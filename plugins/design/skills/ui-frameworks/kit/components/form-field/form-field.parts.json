@@ -1,0 +1,54 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "invalid": {
+      "part": "root",
+      "source": "[invalid]"
+    },
+    "required": {
+      "part": "root",
+      "source": "[required]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[disabled]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-form-field",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "label": {
+      "element": "label",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root"
+    },
+    "help": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root",
+      "count": "0..1"
+    },
+    "error": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

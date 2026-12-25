@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "option",
   "kind": "component",
   "family": "listbox",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
   "summary": "One option of a listbox.",
-  "role": "option",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "option.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -28,17 +25,14 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus",
     "highlighted",
-    "active",
-    "selected",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A row. highlighted: its listbox's thumb is its tint (C32); the option names itself the thumb's anchor and paints no face of its own for it. selected: face solid, no relief, over the thumb."
     }

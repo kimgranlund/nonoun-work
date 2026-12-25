@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "accordion",
   "kind": "component",
   "family": "accordion",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/",
   "summary": "A stack of disclosures, of which it can keep only one open.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "accordion.parts.json",
   "attributes": {
     "single": {
       "type": "boolean",
@@ -18,10 +15,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks its disclosures with a hairline between them."
     }

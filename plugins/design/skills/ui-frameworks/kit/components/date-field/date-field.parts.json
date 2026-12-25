@@ -1,0 +1,71 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "root",
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    },
+    "required": {
+      "part": "input",
+      "source": "[aria-required=true]"
+    },
+    "invalid": {
+      "part": "input",
+      "source": "[aria-invalid=true]"
+    },
+    "read-only": {
+      "part": "input",
+      "source": "[readonly]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-date-field",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "input": {
+      "element": "input",
+      "owner": "page",
+      "role": "combobox",
+      "name": "any",
+      "content": "none",
+      "in": "root",
+      "relations": {
+        "aria-controls": {
+          "to": "popup"
+        }
+      }
+    },
+    "toggle": {
+      "element": "span",
+      "owner": "component",
+      "role": "button",
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "at": "end",
+      "attrs": {
+        "tabindex": {
+          "value": "-1"
+        }
+      }
+    },
+    "popup": {
+      "element": "*",
+      "owner": "page",
+      "role": "dialog",
+      "name": "any",
+      "content": "any",
+      "in": "root"
+    }
+  }
+}

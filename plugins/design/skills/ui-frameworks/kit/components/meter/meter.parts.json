@@ -1,0 +1,22 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-meter",
+      "owner": "page",
+      "role": "meter",
+      "name": "any",
+      "content": "none"
+    },
+    "fill": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

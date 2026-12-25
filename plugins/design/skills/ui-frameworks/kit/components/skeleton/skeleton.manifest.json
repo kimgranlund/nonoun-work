@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "skeleton",
   "kind": "recipe",
   "family": "skeleton",
   "stratum": "layout",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#aria-busy",
   "summary": "A grey shape that holds the place of content that is loading.",
-  "element": "span",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "skeleton.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -26,10 +22,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",

@@ -1,0 +1,33 @@
+{
+  "focus": "item",
+  "label": null,
+  "form": null,
+  "states": {
+    "current": {
+      "part": "item",
+      "source": "[aria-current=page]"
+    },
+    "disabled": {
+      "part": "item",
+      "source": ":disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "nav",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "any"
+    },
+    "item": {
+      "element": "a button",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "count": "1.."
+    }
+  }
+}

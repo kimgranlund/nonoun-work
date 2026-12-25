@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { index, readManifests, render } from './manifests.mjs';
+import { index, readManifests, recordOf, render } from './manifests.mjs';
 import { rewrite, variantsOf } from './rewrite-recipe.mjs';
 import { reads, trim } from './trim-tokens.mjs';
 
@@ -58,6 +58,7 @@ export function createKit({ destination, target = 'web-components', components =
   for (const id of [...chosen].sort()) {
     const c = byId[id], folder = `kit/components/${id}`;
     copy(`${folder}/${id}.manifest.json`);
+    copy(`${folder}/${recordOf(id)}`);
     if (c.kind === 'recipe' || target === 'web-components') {
       copy(`${folder}/${id}.css`);
       if (c.kind !== 'recipe') for (const f of reach(`${folder}/${id}.js`)) copy(f);

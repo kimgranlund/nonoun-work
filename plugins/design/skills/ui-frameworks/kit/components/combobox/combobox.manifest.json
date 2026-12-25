@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "combobox",
   "kind": "component",
   "family": "combobox",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
   "summary": "A text field with a list of suggestions that narrows as the user types.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "combobox.parts.json",
   "attributes": {
     "open": {
       "type": "boolean",
@@ -19,15 +16,11 @@
     }
   },
   "resets": [],
-  "states": [
-    "open",
-    "focus-within",
-    "read-only",
-    "disabled"
+  "interaction": [
+    "focus-within"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -36,12 +29,10 @@
       "note": "The field: a recessed box around the input. It is the anchor the popup is placed against."
     },
     "input": {
-      "kind": "author",
       "material": null,
       "note": "A native input the author writes and marks with data-part=\"input\" (D14). It gets the combobox role and carries the form value under its own name. While it carries readonly the list does not open, an open list closes, and the component does not change its value."
     },
     "popup": {
-      "kind": "author",
       "material": null,
       "note": "The element marked data-part=\"popup\" that holds the listbox. It shows in the top layer while open."
     }

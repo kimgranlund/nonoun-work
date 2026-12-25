@@ -1,0 +1,37 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "current": {
+      "part": "item",
+      "source": "[aria-current=step]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ol",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "none"
+    },
+    "item": {
+      "element": "li",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root",
+      "count": "1.."
+    },
+    "marker": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "item"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "vertical": {
+      "part": "root",
+      "source": "[aria-orientation=vertical]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-tab-list",
+      "owner": "page",
+      "role": "tablist",
+      "name": "any",
+      "content": "any"
+    },
+    "thumb": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

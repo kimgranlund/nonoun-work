@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "card",
   "kind": "recipe",
   "family": "card",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/tutorials/page-structure/content/",
   "summary": "A framed group of content, such as one item of a set.",
-  "element": "div",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "card.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -25,10 +21,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",

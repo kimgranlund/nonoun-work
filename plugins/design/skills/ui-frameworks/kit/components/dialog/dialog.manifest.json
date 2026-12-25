@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "dialog",
   "kind": "component",
   "family": "dialog",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
   "summary": "A window over the page that holds focus until it is closed. It wraps the browser's own dialog element.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "dialog.parts.json",
   "attributes": {
     "open": {
       "type": "boolean",
@@ -35,17 +32,13 @@
     }
   },
   "resets": [],
-  "states": [
-    "open"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Takes no room; the panel part shows in the top layer."
     },
     "panel": {
-      "kind": "author",
       "material": {
         "layer": "overlay",
         "relief": "ground",
@@ -54,17 +47,14 @@
       "note": "A native dialog element the author writes and marks with data-part=\"panel\". The browser makes the rest of the page inert, keeps focus inside, and closes on Escape."
     },
     "title": {
-      "kind": "author",
       "material": null,
       "note": "Inside the dialog: the heading the dialog is named after, in ui-geometry's heading-sm type."
     },
     "description": {
-      "kind": "author",
       "material": null,
       "note": "Inside the dialog: the text the dialog is described by, in the body type and the muted ink. An alert dialog needs one."
     },
     "actions": {
-      "kind": "author",
       "material": null,
       "note": "Optional, inside the dialog: the element that holds the dialog's buttons, as a row at the inline end. A form with method=\"dialog\" that holds only buttons is the actions without it."
     }

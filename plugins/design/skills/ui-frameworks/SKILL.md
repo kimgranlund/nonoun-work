@@ -5,7 +5,7 @@ description: Create or extend a UI kit of accessible components (custom elements
 
 # UI frameworks
 
-A kit is a folder of components that load alone: a shared `reset.css` and `tokens.css`, then per component one class, one defining module, one recipe (CSS) and one manifest. Nothing is bundled and nothing needs a build step. The kit in `kit/` is complete and tested; creating a kit means copying the parts a project needs and regenerating its tokens.
+A kit is a folder of components that load alone: a shared `reset.css` and `tokens.css`, then per component one class, one defining module, one recipe (CSS), one manifest and one parts record. Nothing is bundled and nothing needs a build step. The kit in `kit/` is complete and tested; creating a kit means copying the parts a project needs and regenerating its tokens.
 
 Contents: [Route](#route) · [Create a kit](#create-a-kit) · [Use a component](#use-a-component) · [Restyle](#restyle) · [Extend](#extend) · [Commands](#commands) · [Files](#files)
 
@@ -14,7 +14,7 @@ Contents: [Route](#route) · [Create a kit](#create-a-kit) · [Use a component](
 | The request | Read | Then |
 |---|---|---|
 | Create a kit, or add components to one | `kit/registry.json` | [Create a kit](#create-a-kit) |
-| How one component is used: markup, attributes, keys, tokens | `kit/components/<id>/<id>.manifest.json` | [Use a component](#use-a-component) |
+| How one component is used: markup, attributes, keys, tokens | `kit/components/<id>/<id>.manifest.json`, `<id>.parts.json` | [Use a component](#use-a-component) |
 | Change colours, density, font size or icons | `kit/styles/kit.config.json` | [Restyle](#restyle) |
 | Override one component's look | The `tokens` list of its manifest | Set the public token on any ancestor: `--button-face: …` |
 | Integrate a kit with host resets, utilities, nested materials or narrow panels | [Host CSS checks](references/hosts.md) | Compare matched controls, state styles and token bindings in the host |
@@ -54,7 +54,7 @@ Markup is the API: `<ui-button variant="primary">Save</ui-button>`. State is an 
 
 ## Use a component
 
-Open its manifest. `attributes` are its API, `parts` the children it expects (`author`) or creates (`element`), `keys` its keyboard, `events` what it dispatches, `tokens` what can be overridden, `guidance` and `notYet` its limits. Style-only items (link, card, badge, table) have `kind: "recipe"`: a native element carrying `data-ui="<id>"`.
+Open its manifest and the parts record beside it, `<id>.parts.json`. In the manifest `attributes` are its API, `keys` its keyboard, `events` what it dispatches, `tokens` what can be overridden, `guidance` and `notYet` its limits. In the record `parts` are the children it expects (`owner` is `page`) or creates (`component`), with their roles and names. Style-only items (link, card, badge, table) have `kind: "recipe"`: a native element carrying `data-ui="<id>"`.
 
 In React the same manifest holds: `import { Tabs } from './kit/react/tabs/tabs.js'`, attributes are props in camel case, a held value is `value` with `onChange(value, event)` or `defaultValue`, and events are `on<Name>` props. Link `kit/styles/kit.css` of the React kit, which adds `native.css`. A component with parts is composed as in its manifest, each `ui-<id>` child being that id's component and an author part staying a native element: `<Select name="plan" defaultValue="b"><div data-part="popup"><Listbox><Option value="a">Free</Option></Listbox></div></Select>`. A style-only recipe has no React component: write the native element with `data-ui`. In Svelte 5: `import Tabs from './kit/svelte/tabs/tabs.svelte'`, a held value is bound (`bind:value`) or given plain to start it, events are lower-case callback props (`onchange(value, event)`), and children are markup inside the component. The selected tab is `value` on the tabs element; a tab has no `selected`. A select's chosen text appears at hydration. A control with no native input (listbox, select, slider, calendar) submits through a hidden input and has no `required` validity; the targets spec lists what else differs.
 
@@ -64,16 +64,18 @@ Restyle the project's copy, never this skill's own kit: copy this skill's `scrip
 
 ## Extend
 
-A new component starts as a manifest (schema: `references/manifest.schema.json`), then its files beside it. The rules it must follow are the specs in `docs/specs/`: the CSS contract for the recipe, the foundation for the class, the state matrix (`references/states.json`) for every state selector, copied unchanged. Then run the commands below until they pass. Copy from a family that is close: tabs for a coordinating element, menu button for an overlay, checkbox for a form control, meter for a value shown as a share. Motion that repeats is a `@keyframes <id>-<word>` block after the recipe's scope, used only inside the reduced-motion query.
+A new component starts as a manifest (schema: `references/manifest.schema.json`) and a parts record ([its fields](scripts/peers/ui-anatomy/references/structure.md)), then its files beside them. The rules it must follow are the specs in `docs/specs/`: the CSS contract for the recipe, the foundation for the class, the state matrix (`references/states.json`) for every state selector, copied unchanged. Then run the commands below until they pass. Copy from a family that is close: tabs for a coordinating element, menu button for an overlay, checkbox for a form control, meter for a value shown as a share. Motion that repeats is a `@keyframes <id>-<word>` block after the recipe's scope, used only inside the reduced-motion query.
 
 ## Commands
 
 Run from the kit's parent folder (this folder, or a project that copied `scripts/` and `references/` too).
 
 - `node scripts/manifests.mjs`: checks every manifest, writes `kit/registry.json` and `kit/styles/kit.css`. `--check` writes nothing. In a kit made with `create-kit.mjs`, `kit/kit.json` names its one target, and only that target's files are asked for: keep the file.
+- `node scripts/move-structure.mjs`: for a kit made before the parts records, prints what would move out of its manifests. `--write` moves it.
+- `node scripts/check-structure.mjs <scratch>` (optional, from this skill): compares every component of this kit with its parts record in Chromium. Without `<scratch>` it needs no browser and checks the rules only.
 - `node scripts/lint-recipes.mjs`: holds every recipe to the CSS contract and names the rule it finds broken.
 - `node scripts/probe-hosts.mjs <scratch>` (optional, from this skill): checks the shipped button in Chromium against host CSS conflicts and broken controls. See [host fixtures and API](references/hosts.md).
-- `node scripts/props.mjs`: writes each `<id>.props.js` from its manifest.
+- `node scripts/props.mjs`: writes each `<id>.props.js` from its manifest and parts record.
 - `node scripts/tokens.mjs`, `node scripts/icons.mjs`: write `tokens.css` and `icons.css`.
 - `node scripts/targets.mjs`: writes the React and Svelte recipes (in a one-target kit, only those of components added there); `node scripts/panda.mjs`: writes the Panda preset.
 - `python3 scripts/verify-kit.py commands|escape|geometry|icons|shadow|sheet`, from this skill's folder: checks a disposable copied kit, regenerated and rendered. All but `commands` and `icons` need `PW`, a folder whose `node_modules` has playwright and its Chromium.
@@ -82,7 +84,7 @@ Run from the kit's parent folder (this folder, or a project that copied `scripts
 
 - `kit/registry.json`: the index of every component. Generated.
 - `kit/foundation/`: the signals kernel, `UIElement`, `UIFormElement`. `kit/behaviours/`: roving focus, grid focus, typeahead, dismiss, press, active descendant, as plain functions any framework can mount.
-- `kit/components/<id>/`: class, defining module, generated props, recipe, manifest.
+- `kit/components/<id>/`: class, defining module, generated props, recipe, manifest, parts record.
 - `kit/react/<id>/`: the React component of every component, as a plain module with no build step. `kit/svelte/<id>/`: the Svelte 5 component of every component, as `.svelte` source for the project's compiler. `kit/panda/preset.js`: the Panda preset.
 - `kit/styles/`: `reset.css`, `tokens.css`, `icons.css`, `kit.css`, `kit.config.json`.
 - `docs/specs/`: vocabulary, state matrix, foundation, CSS contract, manifest, component sheet, icons, patterns (the rules of every component, J1 onwards), targets. `docs/decisions.md`: why.

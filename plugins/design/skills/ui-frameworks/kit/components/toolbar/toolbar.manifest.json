@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "toolbar",
   "kind": "component",
   "family": "toolbar",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
   "summary": "A row of controls that is one stop in the Tab order; the arrow keys move among them.",
-  "role": "toolbar",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "toolbar.parts.json",
   "attributes": {
     "orientation": {
       "type": "enum",
@@ -24,12 +21,9 @@
     }
   },
   "resets": [],
-  "states": [
-    "vertical"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A row of the author's controls with ui-geometry's gap for grouped controls. It paints nothing."
     }

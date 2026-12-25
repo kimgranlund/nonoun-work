@@ -34,7 +34,7 @@ Read the row whose question is open.
 
 ## Words
 
-Root, part, author attribute and managed attribute mean what they mean in `ui-frameworks`.
+These words have their home here. `ui-frameworks` uses them and the parts record for its kit, from a generated copy.
 
 | Word | Meaning here |
 |---|---|

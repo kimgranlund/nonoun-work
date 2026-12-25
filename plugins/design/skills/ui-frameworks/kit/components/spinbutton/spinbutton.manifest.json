@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "spinbutton",
   "kind": "component",
   "family": "spinbutton",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/",
   "summary": "A number the user types or steps up and down, in a field with two small buttons.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "spinbutton.parts.json",
   "attributes": {
     "min": {
       "type": "number",
@@ -32,16 +29,12 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
-    "focus-within",
-    "invalid",
-    "read-only",
-    "disabled"
+    "focus-within"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -50,29 +43,14 @@
       "note": "The field around the input and the two buttons. While the input is read-only it has the etched face and the buttons are hidden, in the same room."
     },
     "input": {
-      "kind": "author",
       "material": null,
       "note": "A native text input the author writes and marks with data-part=\"input\" (D14). It gets the spinbutton role and carries the form value under its own name."
     },
     "decrease": {
-      "kind": "element",
-      "tag": "span",
-      "at": "end",
-      "attrs": {
-        "role": "button",
-        "tabindex": "-1"
-      },
       "material": null,
       "note": "One step down. Not a Tab stop: the keys do the same."
     },
     "increase": {
-      "kind": "element",
-      "tag": "span",
-      "at": "end",
-      "attrs": {
-        "role": "button",
-        "tabindex": "-1"
-      },
       "material": null,
       "note": "One step up."
     }

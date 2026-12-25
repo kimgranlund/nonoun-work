@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "toaster",
   "kind": "component",
   "family": "toast",
   "stratum": "layout",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/",
   "summary": "The place toasts show: a stack in a corner of the window, above everything else.",
-  "role": "region",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "toaster.parts.json",
   "attributes": {
     "placement": {
       "type": "enum",
@@ -26,10 +23,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A stack fixed to a corner of the window, in the top layer while it holds an open toast. It paints nothing itself."
     }

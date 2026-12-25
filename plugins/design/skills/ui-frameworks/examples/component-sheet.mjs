@@ -56,7 +56,11 @@ export const examples = {
 export const documented = ['button/web-components', 'button/react', 'button/solid', 'checkbox/web-components', 'badge/web-components'];
 
 const json = async (/** @type {URL} */ url) => (await fetch(url)).json();
-const manifest = (/** @type {string} */ id) => json(new URL(`components/${id}/${id}.manifest.json`, KIT));
+/** The manifest of a component, and the parts of the record it names: what is an element and what is drawn. */
+const contract = async (/** @type {string} */ id) => {
+  const manifest = await json(new URL(`components/${id}/${id}.manifest.json`, KIT));
+  return { tokens: manifest.tokens, parts: (await json(new URL(`components/${id}/${manifest.record}`, KIT))).parts };
+};
 const add = (/** @type {Element} */ to, /** @type {string} */ tag, text = '', attrs = {}) => {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -89,12 +93,12 @@ export async function guide(host, calls = stub) {
 
 /** The rendered size of one declared part of a live element, before anything is enlarged. */
 function size(/** @type {Element} */ element, /** @type {string} */ name, /** @type {any} */ part) {
-  if (part.kind === 'pseudo') { const s = getComputedStyle(element, part.pseudo); return [parseFloat(s.inlineSize), parseFloat(s.blockSize)]; }
-  const { width, height } = (part.kind === 'root' ? element : element.querySelector(`:scope > [data-part="${name}"]`))?.getBoundingClientRect() ?? { width: 0, height: 0 };
+  if (part.element?.startsWith('::')) { const s = getComputedStyle(element, part.element); return [parseFloat(s.inlineSize), parseFloat(s.blockSize)]; }
+  const { width, height } = (name === 'root' ? element : element.querySelector(`:scope > [data-part="${name}"]`))?.getBoundingClientRect() ?? { width: 0, height: 0 };
   return [width, height];
 }
 
-/** An enlarged, inert copy with labels from the manifest's parts and tokens and the sizes measured on the live element. */
+/** An enlarged, inert copy with labels from the parts of the record, the tokens of the manifest and the sizes measured on the live element. */
 function anatomy(/** @type {HTMLElement} */ host, /** @type {any} */ { key, row, element }, /** @type {any} */ m) {
   const sizes = row.parts.map((/** @type {string} */ name) => [name, ...size(element, name, m.parts[name] ?? {})]);
   const [, width, height] = sizes[0];
@@ -126,7 +130,7 @@ export async function sheet(host, calls = stub) {
   const { states } = await json(STATES);
   for (const r of mounted) if (r.row?.status === 'live' && r.element && r.row.parts && r.row.states) {
     add(host, 'h2', r.key);
-    anatomy(host, r, await manifest(r.id));
+    anatomy(host, r, await contract(r.id));
     frozenStates(host, r, states);
   }
   add(host, 'h2', 'Coverage');

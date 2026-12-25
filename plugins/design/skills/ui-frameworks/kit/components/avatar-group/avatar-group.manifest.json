@@ -1,24 +1,20 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "avatar-group",
   "kind": "recipe",
   "family": "avatar",
   "stratum": "collections",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#group",
   "summary": "A row of avatars that overlap, each cut where the one before it lies.",
-  "element": "div",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "avatar-group.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
+      "roleBy": "author",
       "note": "A row of avatars that does not wrap. It gives its avatars the gap of their crescents; each avatar after the first overlaps the one before by a quarter of its height and is cut by a circle concentric with it."
     }
   },

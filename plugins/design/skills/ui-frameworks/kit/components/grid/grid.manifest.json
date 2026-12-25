@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "grid",
   "kind": "component",
   "family": "grid",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
   "summary": "A table whose cells the user moves among with the arrow keys, to read, select or act on them. It wraps the browser's own table.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "grid.parts.json",
   "attributes": {
     "tree": {
       "type": "boolean",
@@ -18,20 +15,17 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A block around the table; it scrolls when the table is wider."
     },
     "table": {
-      "kind": "author",
       "material": null,
       "note": "A native table the author writes and marks with data-part=\"table\". It gets the grid role, or treegrid, and is one stop in the Tab order."
     },
     "header": {
-      "kind": "author",
       "material": null,
       "note": "The column headers: the author's th cells in the thead, not marked. A label printed on the ground, with no face: ui-geometry's label type in a medium weight and the muted ink, the cell's height, inset and alignment, and the strong line under the last header row. A th in the body is a row header: data in the ink, with the same weight."
     }

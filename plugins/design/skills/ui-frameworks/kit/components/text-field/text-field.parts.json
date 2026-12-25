@@ -1,0 +1,37 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "input",
+  "tabStops": "0..1",
+  "states": {
+    "invalid": {
+      "part": "input",
+      "source": "[aria-invalid=true]"
+    },
+    "read-only": {
+      "part": "input",
+      "source": "[readonly]"
+    },
+    "disabled": {
+      "part": "input",
+      "source": ":disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-text-field",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "input": {
+      "element": "input",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

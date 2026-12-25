@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "slider",
   "kind": "component",
   "family": "slider",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
   "summary": "A value in a range, set by dragging a thumb along a track or with the arrow keys. It is a form control.",
-  "role": "slider",
-  "focus": "own",
-  "tabindex": 0,
-  "formAssociated": true,
+  "record": "slider.parts.json",
   "attributes": {
     "value": {
       "type": "number",
@@ -54,22 +51,17 @@
   "resets": [
     "value"
   ],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "vertical",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "The hit area: as tall as ui-geometry's slider hit area, with the track centred in it."
     },
     "track": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -78,8 +70,6 @@
       "note": "A recessed tray as tall as the thumb and fully rounded. The filled share is solid."
     },
     "thumb": {
-      "kind": "pseudo",
-      "pseudo": "::after",
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -88,8 +78,6 @@
       "note": "Round and as tall as the track, inside it: its edge meets the track's start at the minimum and its end at the maximum. It draws the focus ring, which the root does not."
     },
     "fill": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",

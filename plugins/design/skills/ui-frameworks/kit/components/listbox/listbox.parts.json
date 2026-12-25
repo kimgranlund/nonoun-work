@@ -1,0 +1,43 @@
+{
+  "focus": "root",
+  "label": "root",
+  "form": "root",
+  "tabStops": "0..1",
+  "states": {
+    "required": {
+      "part": "root",
+      "source": "[aria-required=true]"
+    },
+    "invalid": {
+      "part": "root",
+      "source": "[aria-invalid=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-listbox",
+      "owner": "page",
+      "role": "listbox",
+      "name": "any",
+      "content": "any",
+      "attrs": {
+        "tabindex": {
+          "value": "0",
+          "owner": "component"
+        }
+      }
+    },
+    "thumb": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

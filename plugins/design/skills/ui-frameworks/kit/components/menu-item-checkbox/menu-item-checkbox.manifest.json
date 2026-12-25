@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "menu-item-checkbox",
   "kind": "component",
   "family": "menu-button",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "A menu item that is on or off.",
-  "role": "menuitemcheckbox",
-  "focus": "roving",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "menu-item-checkbox.parts.json",
   "attributes": {
     "checked": {
       "type": "boolean",
@@ -24,22 +21,17 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "focus",
     "focus-visible",
-    "active",
-    "checked",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A menu row with room at its start for the mark."
     },
     "mark": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": null,
       "note": "The check icon, shown while checked."
     }

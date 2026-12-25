@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "separator",
   "kind": "recipe",
   "family": "separator",
   "stratum": "layout",
   "pattern": "https://www.w3.org/TR/wai-aria-1.2/#separator",
   "summary": "A line between two groups of content.",
-  "element": "hr",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "separator.parts.json",
   "attributes": {
     "orientation": {
       "type": "enum",
@@ -25,10 +21,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A hairline of ui-geometry's separator thickness across the inline axis, or along the block axis, as tall as its row, when vertical."
     }

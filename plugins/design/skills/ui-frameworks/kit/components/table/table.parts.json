@@ -1,0 +1,23 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "table",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "any"
+    },
+    "header": {
+      "element": "th",
+      "owner": "page",
+      "role": null,
+      "name": "content",
+      "content": "any",
+      "in": "root",
+      "count": "0.."
+    }
+  }
+}

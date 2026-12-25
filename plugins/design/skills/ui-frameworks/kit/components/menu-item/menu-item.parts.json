@@ -1,0 +1,21 @@
+{
+  "focus": "root",
+  "label": null,
+  "form": null,
+  "tabStops": "0..1",
+  "states": {
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-menu-item",
+      "owner": "page",
+      "role": "menuitem",
+      "name": "any",
+      "content": "static"
+    }
+  }
+}

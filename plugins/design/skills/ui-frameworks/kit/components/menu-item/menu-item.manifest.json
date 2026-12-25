@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "menu-item",
   "kind": "component",
   "family": "menu-button",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
   "summary": "One action in a menu.",
-  "role": "menuitem",
-  "focus": "roving",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "menu-item.parts.json",
   "attributes": {
     "disabled": {
       "type": "boolean",
@@ -19,15 +16,13 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "focus",
     "focus-visible",
-    "active",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "No face at rest. The item that has focus has a tint: it is the one marked row of the menu, moved by the keys and by the pointer."
     }

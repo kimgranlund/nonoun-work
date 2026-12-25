@@ -449,15 +449,17 @@ SHEET_PAGE = """<!doctype html><html lang="en" class="light" data-density="defau
   for (const type of ['click', 'input', 'change']) document.addEventListener(type, (e) => { const row = window.rows.find((r) => r.row?.status === 'live' && r.element?.contains(e.target)); if (row) window.events.push(row.key + ' ' + type); }, true);
   window.look = (el) => [null, '::before', '::after'].map((p) => { const s = getComputedStyle(el, p); return [s.backgroundColor, s.color, s.outline, s.boxShadow, s.visibility].join(); }).join('|');
 </script></body></html>"""
-SHEET_ROWS = """(async () => { await window.ready; return { documented: window.documented, given: Object.entries(window.examples).flatMap(([id, by]) => Object.keys(by).map((t) => id + '/' + t)), rows: await Promise.all(window.rows.map(async ({ key, id, target, row, element }) => {
-  const m = await fetch(`kit/components/${id}/${id}.manifest.json`).then((r) => r.ok ? r.json() : null).catch(() => null);
+SHEET_ROWS = """(async () => { await window.ready; const { whole } = await import('./scripts/structure.mjs'); return { documented: window.documented, given: Object.entries(window.examples).flatMap(([id, by]) => Object.keys(by).map((t) => id + '/' + t)), rows: await Promise.all(window.rows.map(async ({ key, id, target, row, element }) => {
+  const get = (file) => fetch(`kit/components/${id}/${file}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const written = await get(`${id}.manifest.json`), m = written && whole(written, written.record && await get(written.record));
   const { mount, ...fields } = row ?? {}, box = element?.getBoundingClientRect();
   const shipped = element && row.status === 'live' && target === 'web-components' ? Object.values(await import(`./kit/components/${id}/${id}.class.js`).catch(() => ({}))).includes(element.constructor) : null;
   const present = !element || !m ? [] : Object.entries(m.parts).filter(([name, p]) => p.kind === 'root' || (p.kind === 'pseudo' ? !['none', 'normal'].includes(getComputedStyle(element, p.pseudo).content) : element.querySelector(`:scope > [data-part="${name}"]`))).map(([name]) => name);
   const figure = document.querySelector(`[data-anatomy="${key}"]`), copy = figure?.querySelector('[inert] > *')?.getBoundingClientRect();
   const labels = (kind) => [...figure.querySelectorAll(`[data-${kind}-label]`)].map((l) => l.getAttribute(`data-${kind}-label`));
   return { key, id, target, row: row ? fields : null, manifest: m, mounted: !!(element && box.width && box.height), shipped, present, size: box && [box.width, box.height],
-    anatomy: figure && { enlarged: [copy.width, copy.height], parts: labels('part'), tokens: labels('token'), text: figure.querySelector('[data-part-label="root"]')?.textContent } };
+    anatomy: figure && { enlarged: [copy.width, copy.height], parts: labels('part'), tokens: labels('token'), text: figure.querySelector('[data-part-label="root"]')?.textContent,
+      unsized: Object.keys(m.parts).filter((name) => m.parts[name].kind === 'pseudo' && present.includes(name) && /not shown$/.test(figure.querySelector(`[data-part-label="${name}"]`)?.textContent)) } };
 })) }; })()"""
 # How the runner brings each state about on a live control. A state it cannot bring about may not be claimed.
 EXERCISED = ("hover", "focus-visible", "active", "checked", "disabled")
@@ -502,7 +504,7 @@ def static_problems(r):
 
 
 def sheet_page(kit, examples, view):
-    return {"html": SHEET_PAGE % view, "routes": {"kit/": str(kit), "examples/": str(examples), "references/": str(SKILL / "references")}, "steps": [{"eval": SHEET_ROWS}]}
+    return {"html": SHEET_PAGE % view, "routes": {"kit/": str(kit), "examples/": str(examples), "references/": str(SKILL / "references"), "scripts/": str(SKILL / "scripts")}, "steps": [{"eval": SHEET_ROWS}]}
 
 
 def live_steps(r, conditions):
@@ -558,12 +560,18 @@ def live_problems(r, got):
             out.append("the anatomy says %r, but the control is %g by %g" % (a["text"], w, h))
         if any(abs(big - 3 * small) > 0.5 for big, small in zip(a["enlarged"], (w, h))):
             out.append("the anatomy is not the control enlarged three times")
+        out += ["the anatomy gives no size for the drawn part %r" % p for p in a["unsized"]]
     return out
+
+
+def matrix():
+    """The condition of each painted state. A record also names states that only say when a part is there."""
+    return {s["id"]: s["condition"] for s in json.loads((SKILL / "references/states.json").read_text())["states"]}
 
 
 def examine(kit, views):
     """Mounts each (examples folder, view) and gives [(problems, coverage, rows)]. Only a verified row counts as live."""
-    conditions = {s["id"]: s["condition"] for s in json.loads((SKILL / "references/states.json").read_text())["states"]}
+    conditions = matrix()
     found = []
     for (_, view), page in zip(views, browse([sheet_page(kit, *v) for v in views])):
         outside = [url for url in page["blocked"] if not url.startswith("http://kit.test/")]
@@ -662,7 +670,9 @@ def sheet(tmp, examples=None, kit=None):
         for key in coverage["live"]:
             r = next(r for r in rows if r["key"] == key)
             row = r["row"]
-            unseen = [s for s in r["manifest"]["states"] if s not in row["states"]]
+            unseen = [s for s in r["manifest"]["states"] if s in matrix() and s not in row["states"]]
+            if key == "button/web-components" and not own:
+                report(not unseen, "%s: a state that is not painted is not listed as not shown" % view, unseen)
             print("     %s %s: %s gives one %s and only %r; disabled, nothing. States %s%s" % (view, key, row["key"], row["event"], row["call"],
                   ", ".join(row["states"]), "; not shown: " + ", ".join(unseen) if unseen else ""))
         print("     coverage of the %s: %s" % (view, " · ".join("%s %d%s" % (s, len(keys), " (%s)" % ", ".join(keys) if keys else "") for s, keys in coverage.items())))

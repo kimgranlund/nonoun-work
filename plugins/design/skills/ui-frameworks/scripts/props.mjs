@@ -1,10 +1,12 @@
-// Writes <id>.props.js beside each component manifest: the part of the contract a class needs at run time (D42).
+// Writes <id>.props.js beside each component manifest: the part of the contract a class needs at run time (D42),
+// from the manifest and its parts record.
 //
 //   node scripts/props.mjs           write the files
 //   node scripts/props.mjs --check   exit 1 if a file is missing or differs from its manifest
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readManifest } from './manifests.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // --components <dir> reads another folder of components, so a test can show a stale file without touching a real one.
@@ -38,7 +40,7 @@ let problems = 0;
 for (const id of fs.readdirSync(components)) {
   const manifestFile = path.join(components, id, `${id}.manifest.json`);
   if (!fs.existsSync(manifestFile)) continue;
-  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  const manifest = readManifest(components, id);
   if (manifest.id !== id) { console.log(`ERROR ${id}: the manifest's id is "${manifest.id}"`); problems++; continue; }
   if (manifest.kind !== 'component') continue;
   const target = path.join(components, id, `${id}.props.js`);

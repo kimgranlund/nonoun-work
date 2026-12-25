@@ -1,22 +1,18 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "breadcrumb",
   "kind": "component",
   "family": "breadcrumb",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/",
   "summary": "The trail of links from the top of a site to the current page.",
-  "role": "navigation",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "breadcrumb.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A row of the author's links, with a separator drawn before each but the first."
     }

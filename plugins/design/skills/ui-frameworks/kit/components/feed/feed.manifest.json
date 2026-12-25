@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "feed",
   "kind": "component",
   "family": "feed",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/",
   "summary": "A list of articles that grows as the user reads, such as a timeline. Page keys move from article to article.",
-  "role": "feed",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "feed.parts.json",
   "attributes": {
     "loading": {
       "type": "boolean",
@@ -19,12 +16,9 @@
     }
   },
   "resets": [],
-  "states": [
-    "loading"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks its articles with a gap."
     }

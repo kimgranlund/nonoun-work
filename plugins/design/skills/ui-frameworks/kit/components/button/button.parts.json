@@ -1,0 +1,53 @@
+{
+  "focus": "root",
+  "label": "root",
+  "form": "root",
+  "tabStops": "0..1",
+  "states": {
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    },
+    "submit": {
+      "part": "root",
+      "source": "[type=submit]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-button",
+      "owner": "page",
+      "role": "button",
+      "name": "any",
+      "content": "static",
+      "attrs": {
+        "tabindex": {
+          "value": "0",
+          "owner": "component"
+        }
+      }
+    },
+    "submit": {
+      "element": "button",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root",
+      "at": "end",
+      "when": "submit",
+      "lazy": true,
+      "attrs": {
+        "type": {
+          "value": "submit"
+        },
+        "hidden": {
+          "value": ""
+        },
+        "tabindex": {
+          "value": "-1"
+        }
+      }
+    }
+  }
+}

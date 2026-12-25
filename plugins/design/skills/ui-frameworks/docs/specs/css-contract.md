@@ -155,7 +155,7 @@ The conditions differ in specificity: the checked condition ranks above the disa
 | # | Rule | Basis | Check |
 |---|---|---|---|
 | C14 | A recipe shall select a part as a child of the root, or of another part of the same component, with the child combinator: `:scope > [data-part="mark"]`. | D30, D56; check 7 | Built: check 7 for the pattern, and the recipe lint on every recipe |
-| C15 | A part that holds no content and takes no events should be a pseudo-element of the root, not an element. The manifest records which kind each part is. | D40, D43, D57 | Judgement, reviewed with each manifest |
+| C15 | A part that holds no content and takes no events should be a pseudo-element of the root, not an element. The parts record says which kind each part is. | D40, D43, D57 | Judgement, reviewed with each manifest |
 | C16 | A recipe whose root sets `display` shall restate that a hidden root is not displayed. | agent-ui: an author's `display` rule defeats `hidden` | Built: the recipe lint |
 
 C14 is what keeps a part rule from reaching a part of the same name in a component nested inside. Check 7 shows the leak when a part is selected as any descendant.

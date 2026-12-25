@@ -1,28 +1,22 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "link",
   "kind": "recipe",
   "family": "link",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/link/",
   "summary": "A link: the browser's own anchor, in the kit's ink.",
-  "element": "a",
-  "role": null,
-  "focus": "own",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "link.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "current"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Text in the accent ink, underlined. The current page's link is in the plain ink."
     }

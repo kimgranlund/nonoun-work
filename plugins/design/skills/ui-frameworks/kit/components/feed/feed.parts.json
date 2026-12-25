@@ -1,0 +1,20 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "loading": {
+      "part": "root",
+      "source": "[aria-busy=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-feed",
+      "owner": "page",
+      "role": "feed",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

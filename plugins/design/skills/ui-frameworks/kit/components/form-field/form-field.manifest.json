@@ -1,41 +1,30 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "form-field",
   "kind": "component",
   "family": "form-field",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/tutorials/forms/labels/",
   "summary": "A control with its label, its help text and its error message, wired to each other.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "form-field.parts.json",
   "attributes": {},
   "resets": [],
-  "states": [
-    "invalid",
-    "required",
-    "disabled"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Stacks the label, the control, the help and the error."
     },
     "label": {
-      "kind": "author",
       "material": null,
       "note": "A native label element the author marks with data-part=\"label\"."
     },
     "help": {
-      "kind": "author",
       "material": null,
       "note": "Optional text marked data-part=\"help\" that describes the control."
     },
     "error": {
-      "kind": "author",
       "material": null,
       "note": "Optional text marked data-part=\"error\". It shows only while the control is invalid and the user is due to be told."
     }

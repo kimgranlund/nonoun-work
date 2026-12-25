@@ -22,7 +22,7 @@ element.js              UIElement; imports signals
 form.js                 UIFormElement; imports element
 behaviours/<name>.js    one behaviour each; imports nothing from the three above
 <id>/<id>.class.js      a component class; imports element or form, and behaviours
-<id>/<id>.props.js      the component's prop schema; generated from its manifest
+<id>/<id>.props.js      the component's prop schema; generated from its manifest and parts record
 <id>/<id>.js            defines the element; imports the class
 ```
 
@@ -58,7 +58,7 @@ There is no `batch()`. K4 already groups writes made in one task. There is also 
 
 ### Props and attributes
 
-A component's props come from a schema that is generated from its manifest (D13) and imported by its class. A prop has one of four types: `boolean`, `string`, `number` or `enum`.
+A component's props come from a schema that is generated from its manifest and parts record (D13, D123) and imported by its class. A prop has one of four types: `boolean`, `string`, `number` or `enum`.
 
 | # | Rule | Basis | Check |
 |---|---|---|---|
@@ -102,7 +102,7 @@ A binding is an effect that writes one thing: a part's text, one attribute or on
 |---|---|---|---|
 | P1 | The element shall never move, wrap or remove a child the author wrote. | D8, D40 | Test that compares the author's nodes before and after connect, by identity |
 | P2 | For each part the component needs, the element shall use a child the author marked with that `data-part`, and shall create the default only when there is none. | D8, D30 | Unit test both ways |
-| P3 | A part the element creates shall be added at the start or at the end of the root, as the component's manifest states. | D40 | Unit test |
+| P3 | A part the element creates shall be added at the start or at the end of the root, as the component's parts record states. | D40 | Unit test |
 | P4 | A part the element creates shall be a plain HTML element, never another component. | D41 | Import-graph test: a class imports no defining module |
 | P5 | When the element looks for a part, it shall ignore parts that belong to a component nested inside it. | gen-ui-kit's ownership walk | Test with a component inside a component |
 | P6 | A binding shall look a part up each time it runs and shall not keep a reference between runs. | gen-ui-kit: a cached part is lost when the children are replaced | Test that replaces a part, then changes state |

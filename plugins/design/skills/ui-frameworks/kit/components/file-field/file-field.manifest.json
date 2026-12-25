@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "file-field",
   "kind": "component",
   "family": "file-field",
   "stratum": "controls",
   "pattern": "https://html.spec.whatwg.org/multipage/input.html#file-upload-state-(type=file)",
   "summary": "A place to choose files or drop them, around a native file input.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "file-field.parts.json",
   "attributes": {
     "disabled": {
       "type": "boolean",
@@ -19,15 +16,12 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
-    "focus-within",
-    "invalid",
-    "disabled"
+    "focus-within"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "ground",
@@ -36,7 +30,6 @@
       "note": "A frame with a dashed boundary around the input and any hint the author writes. Files dropped on it go to the input."
     },
     "input": {
-      "kind": "author",
       "material": null,
       "note": "A native file input the author writes and marks with data-part=\"input\" (D14). It carries the files under its own name; its button is painted as a button of the kit."
     }

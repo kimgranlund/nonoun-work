@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readManifest } from './manifests.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LAYERS = '@layer reset, base, tokens, recipes, utilities;';
@@ -353,7 +354,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const file = path.join(components, id, `${id}.css`);
     if (!fs.existsSync(file)) continue;
     files++;
-    const manifest = JSON.parse(fs.readFileSync(path.join(components, id, `${id}.manifest.json`), 'utf8'));
+    const manifest = readManifest(components, id);
     for (const p of lint(id, fs.readFileSync(file, 'utf8'), { ...shared, manifestTokens: manifest.tokens, focusable: takesFocus(manifest), parts: partsOf(manifest), styleOnly: manifest.kind === 'recipe' })) { count++; console.log(`ERROR kit/components/${id}/${id}.css ${p.rule}: ${p.message}`); }
   }
   console.log(count ? `${count} problem(s) in ${files} recipe(s)` : `${files} recipe(s) follow the CSS contract`);

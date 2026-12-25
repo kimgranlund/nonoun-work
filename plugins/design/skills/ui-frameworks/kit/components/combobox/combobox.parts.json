@@ -1,0 +1,45 @@
+{
+  "focus": "input",
+  "label": "input",
+  "form": "input",
+  "tabStops": "0..1",
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    },
+    "read-only": {
+      "part": "input",
+      "source": "[readonly]"
+    },
+    "disabled": {
+      "part": "input",
+      "source": ":disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-combobox",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "input": {
+      "element": "input",
+      "owner": "page",
+      "role": "combobox",
+      "name": "any",
+      "content": "none",
+      "in": "root"
+    },
+    "popup": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    }
+  }
+}

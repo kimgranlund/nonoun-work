@@ -1,0 +1,51 @@
+{
+  "focus": "root",
+  "label": "root",
+  "form": "root",
+  "tabStops": "0..1",
+  "states": {
+    "checked": {
+      "part": "root",
+      "source": "[aria-checked=true]"
+    },
+    "indeterminate": {
+      "part": "root",
+      "source": "[aria-checked=mixed]"
+    },
+    "required": {
+      "part": "root",
+      "source": "[aria-required=true]"
+    },
+    "invalid": {
+      "part": "root",
+      "source": "[aria-invalid=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-checkbox",
+      "owner": "page",
+      "role": "checkbox",
+      "name": "any",
+      "content": "static",
+      "attrs": {
+        "tabindex": {
+          "value": "0",
+          "owner": "component"
+        }
+      }
+    },
+    "mark": {
+      "element": "::before",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "none",
+      "in": "root"
+    }
+  }
+}

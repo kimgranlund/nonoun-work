@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "radio",
   "kind": "component",
   "family": "radio-group",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
   "summary": "One choice of a radio group.",
-  "role": "radio",
-  "focus": "roving",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "radio.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -28,22 +25,17 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
-    "active",
-    "checked",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Holds the author's label text and draws no face and no focus ring of its own. In a segmented group it is the segment: no face at rest, its ink taken from the group; while checked it is the anchor of the group's thumb, which is its raised face (C32), and paints none of its own; there it draws the focus ring, inside itself."
     },
     "well": {
-      "kind": "pseudo",
-      "pseudo": "::before",
       "material": {
         "layer": "base",
         "relief": "recessed",
@@ -52,8 +44,6 @@
       "note": "Round, the full icon size of ui-geometry (a.full, one q more than a.md). Keyboard focus draws the ring round it. Not drawn in a segmented group, where ::before has no paint and is the segment's hit area over the track's padding."
     },
     "bead": {
-      "kind": "pseudo",
-      "pseudo": "::after",
       "material": {
         "layer": "base",
         "relief": "raised",

@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-menubar",
+      "owner": "page",
+      "role": "menubar",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

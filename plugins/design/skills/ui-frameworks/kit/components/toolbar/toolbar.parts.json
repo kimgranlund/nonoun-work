@@ -1,0 +1,20 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "vertical": {
+      "part": "root",
+      "source": "[aria-orientation=vertical]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-toolbar",
+      "owner": "page",
+      "role": "toolbar",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

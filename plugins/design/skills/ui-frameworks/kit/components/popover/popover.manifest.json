@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "popover",
   "kind": "component",
   "family": "popover",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
   "summary": "A panel beside the control that opens it, for content the user can act on without leaving the page.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "popover.parts.json",
   "attributes": {
     "open": {
       "type": "boolean",
@@ -19,17 +16,13 @@
     }
   },
   "resets": [],
-  "states": [
-    "open"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "An inline box around the control that opens it; it is the anchor the content is placed against."
     },
     "content": {
-      "kind": "author",
       "material": {
         "layer": "overlay",
         "relief": "raised",

@@ -1,0 +1,37 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-disclosure",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "panel": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    },
+    "caret": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

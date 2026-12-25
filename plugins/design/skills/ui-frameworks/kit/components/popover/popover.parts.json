@@ -1,0 +1,34 @@
+{
+  "focus": "content",
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-popover",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "content": {
+      "element": "*",
+      "owner": "page",
+      "role": "dialog",
+      "name": "any",
+      "content": "any",
+      "in": "root",
+      "attrs": {
+        "tabindex": {
+          "value": "-1",
+          "owner": "component"
+        }
+      }
+    }
+  }
+}

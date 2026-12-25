@@ -1,0 +1,28 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-tooltip",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any"
+    },
+    "content": {
+      "element": "*",
+      "owner": "page",
+      "role": "tooltip",
+      "name": "content",
+      "content": "static",
+      "in": "root"
+    }
+  }
+}

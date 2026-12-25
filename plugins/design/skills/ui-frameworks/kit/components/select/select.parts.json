@@ -1,0 +1,60 @@
+{
+  "focus": "root",
+  "label": "root",
+  "form": "root",
+  "tabStops": "0..1",
+  "states": {
+    "expanded": {
+      "part": "root",
+      "source": "[aria-expanded=true]"
+    },
+    "open": {
+      "part": "root",
+      "source": "[open]"
+    },
+    "required": {
+      "part": "root",
+      "source": "[aria-required=true]"
+    },
+    "invalid": {
+      "part": "root",
+      "source": "[aria-invalid=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-select",
+      "owner": "page",
+      "role": "combobox",
+      "name": "any",
+      "content": "none",
+      "attrs": {
+        "tabindex": {
+          "value": "0",
+          "owner": "component"
+        }
+      }
+    },
+    "value": {
+      "element": "span",
+      "owner": "component",
+      "role": null,
+      "name": "none",
+      "content": "text",
+      "in": "root",
+      "at": "start"
+    },
+    "popup": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "any",
+      "in": "root"
+    }
+  }
+}

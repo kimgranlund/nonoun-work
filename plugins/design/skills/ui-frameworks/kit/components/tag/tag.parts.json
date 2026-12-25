@@ -1,0 +1,30 @@
+{
+  "focus": "remove",
+  "label": null,
+  "form": null,
+  "tabStops": "0..1",
+  "states": {
+    "disabled": {
+      "part": "remove",
+      "source": ":disabled"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "span",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static"
+    },
+    "remove": {
+      "element": "button",
+      "owner": "page",
+      "role": null,
+      "name": "any",
+      "content": "static",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

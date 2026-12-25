@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tabs",
   "kind": "component",
   "family": "tabs",
   "stratum": "collections",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
   "summary": "Shows one of several panels at a time. It holds a tab list and the panels, and keeps the selected tab and the shown panel in step.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tabs.parts.json",
   "attributes": {
     "value": {
       "type": "string",
@@ -27,10 +24,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "Lays out the tab list and the panels, and paints nothing."
     }

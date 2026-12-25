@@ -1,0 +1,24 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "selected": {
+      "part": "root",
+      "source": "[aria-selected=true]"
+    },
+    "disabled": {
+      "part": "root",
+      "source": "[aria-disabled=true]"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-option",
+      "owner": "page",
+      "role": "option",
+      "name": "any",
+      "content": "static"
+    }
+  }
+}

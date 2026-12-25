@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "alert",
   "kind": "component",
   "family": "alert",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
   "summary": "A short message that assistive technology announces as soon as it appears.",
-  "role": "alert",
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "alert.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -27,10 +24,9 @@
     }
   },
   "resets": [],
-  "states": [],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -39,7 +35,6 @@
       "note": "A row of an optional icon and the message. One line of it is a control tall. A variant tints the face, the ink and the line."
     },
     "icon": {
-      "kind": "author",
       "material": null,
       "note": "An optional leading icon the author marks with data-part=\"icon\", at the icon offset from the start and centred on the message's first line."
     }

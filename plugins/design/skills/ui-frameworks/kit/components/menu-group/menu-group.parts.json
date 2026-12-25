@@ -1,0 +1,35 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "states": {
+    "labelled": {
+      "part": "root",
+      "source": ":has(> [data-part=label])"
+    }
+  },
+  "parts": {
+    "root": {
+      "element": "ui-menu-group",
+      "owner": "page",
+      "role": "group",
+      "name": "any",
+      "content": "any",
+      "relations": {
+        "aria-labelledby": {
+          "to": "label",
+          "when": "labelled"
+        }
+      }
+    },
+    "label": {
+      "element": "*",
+      "owner": "page",
+      "role": null,
+      "name": "none",
+      "content": "static",
+      "in": "root",
+      "count": "0..1"
+    }
+  }
+}

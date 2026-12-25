@@ -1,0 +1,14 @@
+{
+  "focus": null,
+  "label": null,
+  "form": null,
+  "parts": {
+    "root": {
+      "element": "ui-toaster",
+      "owner": "page",
+      "role": "region",
+      "name": "any",
+      "content": "any"
+    }
+  }
+}

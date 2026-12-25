@@ -1,22 +1,28 @@
-// Checks every component manifest against references/manifest.schema.json and the rules of
-// docs/specs/manifest.md, and writes kit/registry.json, the generated index of the components.
+// Checks every component manifest against references/manifest.schema.json, the parts record it names against the format
+// of ui-anatomy, and both against the rules of docs/specs/manifest.md, and writes kit/registry.json, the generated index of the components.
 //
 //   node scripts/manifests.mjs           check the manifests, then write the registry and kit/styles/kit.css
 //   node scripts/manifests.mjs --check   exit 1 if a manifest breaks a rule or the registry is stale
 //
+// A kit from before the parts records gets one message with the command that moves it, scripts/move-structure.mjs.
+//
 // In a kit create-kit made, kit/kit.json names its one target: the files of the others are not asked for, and the
 // registry and kit.css name the files that target has.
 //
-// Each problem names the rule it breaks (H1 to H12). kit/components/manifests.test.js runs this on the real
-// manifests and, as the negative control, on copies with one rule broken at a time.
+// Each problem names the rule it breaks (H1 to H16). scripts/check-structure.mjs runs the rules about
+// the structure on copies with one of them broken at a time.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { problems as recordProblems } from './peers/ui-anatomy/scripts/parts-record.mjs';
+import { holdsStructure, whole } from './structure.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PREFIX = 'ui';
 /** The files a component built for the Web Components target has (D48). */
 const FILES = (m) => (m.kind === 'recipe' ? [`${m.id}.css`, `${m.id}.manifest.json`] : [`${m.id}.class.js`, `${m.id}.js`, `${m.id}.props.js`, `${m.id}.css`, `${m.id}.manifest.json`]);
+/** The parts record of a component, beside its manifest. @param {string} id */
+export const recordOf = (id) => `${id}.parts.json`;
 /** The framework targets whose files the checker knows, and the files a built component has in each (X10). */
 export const TARGET_FILES = { targets: ['react', 'svelte'], files: (/** @type {string} */ id, /** @type {string} */ target = 'react') => [target === 'svelte' ? `${id}.svelte` : `${id}.js`, `${id}.css`] };
 /** The fields a consumer routes by. The registry keeps each one unchanged (H11). */
@@ -75,18 +81,36 @@ export function made(kit = KIT) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 }
 export const schema = () => JSON.parse(fs.readFileSync(path.join(root, 'references/manifest.schema.json'), 'utf8'));
-/** @returns {Record<string, any>} Every manifest, by the name of its folder. */
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+/** One component's manifest and its record, which is undefined when the file is not there. @param {string} dir @param {string} id */
+function source(dir, id) {
+  const file = path.join(dir, id, recordOf(id));
+  return { manifest: readJson(path.join(dir, id, `${id}.manifest.json`)), record: fs.existsSync(file) ? readJson(file) : undefined };
+}
+const idsIn = (dir) => fs.readdirSync(dir).filter((id) => fs.existsSync(path.join(dir, id, `${id}.manifest.json`)));
+/** Every manifest with its record, as written, by the name of its folder. @returns {Record<string, { manifest: any, record: any }>} */
+export function readSources(kit = KIT) {
+  const dir = path.join(kit, 'components');
+  return Object.fromEntries(idsIn(dir).map((id) => [id, source(dir, id)]));
+}
+/** One manifest with the structure of its record. @param {string} dir The components folder. @param {string} id */
+export function readManifest(dir, id) {
+  const { manifest, record } = source(dir, id);
+  if (!record && !holdsStructure(manifest)) throw new Error(`${id}.manifest.json has no parts record ${recordOf(id)} beside it; run node scripts/manifests.mjs --check`);
+  return whole(manifest, record);
+}
+/** @returns {Record<string, any>} Every manifest with the structure of its record, by the name of its folder. */
 export function readManifests(kit = KIT) {
   const dir = path.join(kit, 'components');
-  return Object.fromEntries(fs.readdirSync(dir).filter((id) => fs.existsSync(path.join(dir, id, `${id}.manifest.json`)))
-    .map((id) => [id, JSON.parse(fs.readFileSync(path.join(dir, id, `${id}.manifest.json`), 'utf8'))]));
+  return Object.fromEntries(idsIn(dir).map((id) => [id, readManifest(dir, id)]));
 }
 /** What the rules need from the rest of the kit. A test passes its own, to break one thing at a time. */
 export function context() {
   const dir = path.join(root, 'kit/components'), behaviours = path.join(root, 'kit/behaviours');
   return {
     made: made(),
-    states: JSON.parse(fs.readFileSync(path.join(root, 'references/states.json'), 'utf8')).states.map((s) => s.id),
+    /** The states of the matrix, id to group. */
+    states: Object.fromEntries(readJson(path.join(root, 'references/states.json')).states.map((s) => [s.id, s.group])),
     // A copied kit of components that mount none has no such folder.
     behaviours: (fs.existsSync(behaviours) ? fs.readdirSync(behaviours) : []).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)),
     files: (id) => (fs.existsSync(path.join(dir, id)) ? fs.readdirSync(path.join(dir, id)) : []),
@@ -97,26 +121,42 @@ export function context() {
 
 // ---------- the rules ----------
 /**
- * @param {Record<string, any>} manifests  By folder name.
+ * @param {Record<string, { manifest: any, record: any }>} sources  By folder name.
  * @param {ReturnType<typeof context>} kit
  * @returns {{ rule: string, id: string, message: string }[]}
  */
-export function check(manifests, kit = context()) {
+export function check(sources, kit = context()) {
   const problems = [];
   const shape = schema();
+  // Relations are read from every manifest, also from one whose own rules are broken.
+  const manifests = Object.fromEntries(Object.entries(sources).map(([id, { manifest }]) => [id, manifest]));
   /** Whether the kit has this target: a kit made for one target has no files of the others. */
   const has = (target) => !kit.made || kit.made.target === target;
-  for (const [folder, m] of Object.entries(manifests)) {
+  for (const [folder, { manifest, record }] of Object.entries(sources)) {
     const fail = (rule, message) => problems.push({ rule, id: folder, message });
-    if (m.id !== folder) fail('H1', `the id is "${m.id}", but the folder and the file are named "${folder}"`);
-    const broken = validate(m, shape);
+    if (manifest.id !== folder) fail('H1', `the id is "${manifest.id}", but the folder and the file are named "${folder}"`);
+    const broken = validate(manifest, shape);
     for (const message of broken) fail('H2', message);
-    if (broken.length) continue; // the rules below read fields the schema has just refused
+    const file = recordOf(folder);
+    const unsound = manifest.record !== file ? [`the record is "${manifest.record}", but the record of this component is ${file}`]
+      : !record ? [`the parts record ${file} is missing`]
+        : recordProblems(record).map((message) => `${file}: ${message}`);
+    for (const message of unsound) fail('H16', message);
+    if (broken.length || unsound.length) continue; // the rules below read fields a schema has just refused
+    const apart = [...Object.keys(manifest.parts).filter((name) => !record.parts[name]).map((name) => `the part "${name}" is not in ${file}`),
+      ...Object.keys(record.parts).filter((name) => !manifest.parts[name]).map((name) => `${file} has the part "${name}", which the manifest does not list`)];
+    for (const message of apart) fail('H9', message);
+    if (apart.length) continue;
+    const m = whole(manifest, record), structure = record.parts;
 
     // A style-only recipe is for a native element, which takes focus by itself and is given no tabindex.
-    if (m.kind === 'recipe' ? m.tabindex !== null || !m.element || m.formAssociated || m.behaviours.length || Object.keys(m.attributes).some((name) => m.attributes[name].kind !== 'variant') : m.element !== undefined) fail('H15', m.kind === 'recipe' ? 'a style-only recipe names its native element, and has no tabindex, no behaviour, no form association and no attribute other than a variant' : 'only a style-only recipe names a native element');
-    if (m.kind !== 'recipe' && (m.focus === 'own') !== (m.tabindex !== null)) fail('H3', `focus is "${m.focus}" and tabindex is ${m.tabindex}; a tabindex goes with focus "own", and only with it`);
-    for (const state of m.states) if (!kit.states.includes(state)) fail('H4', `the state "${state}" is not in the state matrix`);
+    if (m.kind === 'recipe' ? m.tabindex !== null || !/^[a-z][a-z0-9]*$/.test(m.element) || m.formAssociated || m.behaviours.length || Object.keys(m.attributes).some((name) => m.attributes[name].kind !== 'variant') : structure.root.element !== `${PREFIX}-${folder}`) fail('H15', m.kind === 'recipe' ? 'a style-only recipe names its native element, and has no tabindex, no behaviour, no form association and no attribute other than a variant' : `the root is "${structure.root.element}", not ${PREFIX}-${folder}; only a style-only recipe has a native element`);
+    if (m.tabindex !== null && (m.focus !== 'own' || !Number.isInteger(m.tabindex))) fail('H3', `the root has tabindex ${JSON.stringify(structure.root.attrs.tabindex.value)} and focus is on ${record.focus ?? 'no part'}; a root with a tabindex, a whole number, takes focus`);
+    for (const state of manifest.interaction) if (kit.states[state] !== 'interaction') fail('H4', `the state "${state}" is no state of the group interaction in the state matrix`);
+    for (const state of Object.keys(record.states ?? {})) {
+      if (kit.states[state] === 'interaction') fail('H4', `the state "${state}" belongs in interaction of the manifest: no attribute of the markup says it`);
+      else if (!kit.states[state] && !Object.values(structure).some((p) => [p, ...Object.values(p.relations ?? {})].some(({ when }) => when === state))) fail('H4', `the state "${state}" is not in the state matrix, and no part or relation is there only while it holds`);
+    }
     for (const [name, a] of Object.entries(m.attributes)) {
       if (a.state && !m.states.includes(a.state)) fail('H4', `the attribute "${name}" sets the state "${a.state}", which the manifest does not list`);
       if ((a.type === 'enum') !== Array.isArray(a.values)) fail('H5', `the attribute "${name}" has type ${a.type} ${a.values ? 'and' : 'but no'} values; values go with type enum, and only with it`);
@@ -130,10 +170,10 @@ export function check(manifests, kit = context()) {
     // A component that is only planned may name a behaviour that is still to be written.
     if (web) for (const name of m.behaviours) if (!kit.behaviours.includes(name)) fail('H8', `the behaviour "${name}" has no file in kit/behaviours`);
     for (const [name, p] of Object.entries(m.parts)) {
-      if ((name === 'root') !== (p.kind === 'root')) fail('H9', `the part "${name}" has kind ${p.kind}; the root, and only the root, has kind root`);
-      if (p.kind === 'element' && !(p.tag && p.at)) fail('H9', `the element part "${name}" needs a tag and a place (at)`);
-      if (p.kind === 'pseudo' && !p.pseudo) fail('H9', `the pseudo part "${name}" does not say which pseudo-element it is`);
+      if (p.kind === 'element' && !(/^[a-z][a-z0-9]*$/.test(p.tag) && ['start', 'end'].includes(p.at))) fail('H9', `the component creates the part "${name}", so its record needs one tag and a place, start or end`);
     }
+
+    for (const [name, p] of Object.entries(manifest.parts)) if (p.roleBy && !(structure[name].role && ['root', 'element'].includes(m.parts[name].kind))) fail('H9', `the part "${name}" has roleBy, which is for the root or a part the component creates, with a role in the record`);
 
     // Relations: a family is led by the component it is named for; uses points outside it; writes stays inside both.
     const lead = manifests[m.family];
@@ -228,8 +268,13 @@ export function index(manifests, kit = KIT) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const onlyCheck = process.argv.includes('--check');
-  const manifests = readManifests();
-  const problems = check(manifests);
+  const sources = readSources();
+  const old = Object.values(sources).filter(({ manifest }) => holdsStructure(manifest)).length;
+  if (old) {
+    console.log(`ERROR kit/components: ${old} manifest(s) still hold the structure of their component, which now has a file of its own, <id>.parts.json. "node scripts/move-structure.mjs" shows what would move and changes nothing; "node scripts/move-structure.mjs --write" moves it.\n1 problem(s)`);
+    process.exit(1);
+  }
+  const problems = check(sources), manifests = problems.length ? {} : readManifests();
   for (const p of problems) console.log(`ERROR kit/components/${p.id}/${p.id}.manifest.json ${p.rule}: ${p.message}`);
   if (!problems.length) {
     // --registry <file> holds another file against the manifests, so a test can show a stale one without touching the real one.
@@ -242,6 +287,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       else { fs.writeFileSync(target, wanted); console.log(`wrote ${file}`); }
     }
   }
-  console.log(problems.length ? `${problems.length} problem(s)` : `${Object.keys(manifests).length} manifest(s) follow the schema and the rules${onlyCheck ? ', and the registry matches them' : ''}`);
+  console.log(problems.length ? `${problems.length} problem(s)` : `${Object.keys(sources).length} manifest(s) follow the schema and the rules${onlyCheck ? ', and the registry matches them' : ''}`);
   process.exit(problems.length ? 1 : 0);
 }

@@ -1,16 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "splitter",
   "kind": "component",
   "family": "splitter",
   "stratum": "containers",
   "pattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
   "summary": "Two panes side by side with a bar between them that the user drags, or moves with the arrow keys, to give one more room.",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "splitter.parts.json",
   "attributes": {
     "value": {
       "type": "number",
@@ -39,33 +36,21 @@
     }
   },
   "resets": [],
-  "states": [
-    "vertical"
-  ],
+  "interaction": [],
   "parts": {
     "root": {
-      "kind": "root",
       "material": null,
       "note": "A grid of the first pane, the bar and the second pane."
     },
     "start": {
-      "kind": "author",
       "material": null,
       "note": "The first pane, marked data-part=\"start\"."
     },
     "end": {
-      "kind": "author",
       "material": null,
       "note": "The second pane, marked data-part=\"end\"."
     },
     "bar": {
-      "kind": "element",
-      "tag": "div",
-      "at": "end",
-      "attrs": {
-        "role": "separator",
-        "tabindex": "0"
-      },
       "material": null,
       "note": "The bar the user moves. The recipe places it between the panes."
     }

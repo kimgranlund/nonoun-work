@@ -11,7 +11,7 @@ Terms such as root, part, condition, author attribute and managed attribute are 
 - **A recipe author** takes the condition for a state and writes no other selector for it.
 - **A component author**, in any target, reads which author attribute to accept and which managed attribute to write.
 - **The Panda preset** takes the conditions table as its `conditions`.
-- **A manifest** names the states a component has by their ids.
+- **A manifest and its parts record** name the states a component has by their ids.
 
 ## Rules
 

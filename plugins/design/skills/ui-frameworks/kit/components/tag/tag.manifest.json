@@ -1,17 +1,13 @@
 {
   "$schema": "../../../references/manifest.schema.json",
-  "schema": 1,
+  "schema": 2,
   "id": "tag",
   "kind": "recipe",
   "family": "tag",
   "stratum": "controls",
   "pattern": "https://www.w3.org/WAI/tutorials/images/informative/",
   "summary": "A word that labels or filters something, which the user may be able to remove.",
-  "element": "span",
-  "role": null,
-  "focus": "none",
-  "tabindex": null,
-  "formAssociated": false,
+  "record": "tag.parts.json",
   "attributes": {
     "variant": {
       "type": "enum",
@@ -28,16 +24,14 @@
     }
   },
   "resets": [],
-  "states": [
+  "interaction": [
     "hover",
     "focus-visible",
     "focus-within",
-    "active",
-    "disabled"
+    "active"
   ],
   "parts": {
     "root": {
-      "kind": "root",
       "material": {
         "layer": "base",
         "relief": "raised",
@@ -46,7 +40,6 @@
       "note": "A small rounded box with a label that does not wrap, in the subtle fill of its role."
     },
     "remove": {
-      "kind": "author",
       "material": null,
       "note": "An optional native button the author marks with data-part=\"remove\", holding a glyph of the small icon size, such as <ui-icon name=\"close\" size=\"sm\">. It takes no room: it lies over the end of the tag as a fade, a ghost glyph on the tag's own face that covers the end of the label, painted only while the pointer is over the tag or focus is inside it, and always where the pointer cannot hover. Hover and press change the glyph's ink only. A disabled one is never painted. The page removes the tag when it is pressed."
     }
