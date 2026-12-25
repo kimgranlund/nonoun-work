@@ -8,7 +8,7 @@ Usage: redck.py {record <handoff.md | dir> [--attempt-id ID] [--timeout S] | aud
             JSON line per span is appended to <records dir>/red-checkpoint.jsonl: type control, ts, attempt_id,
             handoff_sha256 (provenance), criterion_sha256 (sha256 of the criterion line, a newline, and the span: the
             key an audit matches on, T-0425), base_sha (the dir's base-sha, else HEAD), criterion (the exact line), span, exit,
-            result (red, green, or timeout), phase, dirty, at_sha (HEAD at record time, None outside git). phase is
+            result (red, green, timeout, or not-run: exit 126 or 127, the command could not run, T-1313), phase, dirty, at_sha (HEAD at record time, None outside git). phase is
             read against the working tree at HEAD, not base_sha (T-0473): pre-edit only when no source path differs
             from HEAD (git diff against HEAD plus untracked files, paths under .sdlc/, the handoff dir and its ticket folder left out, T-0658),
             so a resumed builder on a branch that already holds earlier commits records pre-edit; otherwise
@@ -19,7 +19,7 @@ Usage: redck.py {record <handoff.md | dir> [--attempt-id ID] [--timeout S] | aud
             phase retrospective, and the control stores {path: sha256} in prelude; any other dirty path,
             declared tests included only when named, still does. The attempt id is --attempt-id, else
             SDLC_ATTEMPT_ID (a run.sh role has it), else the newest running builder *.attempt.json of the dir
-            (a Claude sub-agent), else empty, which no audit accepts. A span that is green now or times out is
+            (a Claude sub-agent), else empty, which no audit accepts. A span that is green now, could not run, or times out is
             surfaced on stderr and the exit is 1: a criterion already green cannot detect the change, so it is
             never a successful red control (fix the criterion or report `plan defect:`). A retrospective
             record exits 0 and says so: on a resumed build it is a base control, not the original checkpoint.
@@ -32,10 +32,10 @@ Usage: redck.py {record <handoff.md | dir> [--attempt-id ID] [--timeout S] | aud
             and its span intact, such as steps.py widen, keeps its control valid; an edited criterion or span
             unbinds only that control:
               ok                this attempt has a pre-edit control and its latest one was red
-              preserved         this attempt has no pre-edit red control (none, or its latest was green or timed
+              preserved         this attempt has no pre-edit red control (none, or its latest was green, not run or timed
                                 out), but an earlier attempt has a bound pre-edit red one: a resumed build keeps
                                 the original
-              green-baseline    this attempt's pre-edit control was green or timed out and no earlier attempt
+              green-baseline    this attempt's pre-edit control was green, not run or timed out and no earlier attempt
                                 has a bound pre-edit red one (not a red control)
               retrospective     only post-edit controls (phase retrospective)
               prelude-changed   the pre-edit control is red but a declared test no longer matches the sha256 it stored
@@ -209,7 +209,7 @@ def cmd_record(target, attempt_id='', timeout=steps.DEFAULT_GUARD_TIMEOUT):
     with steps.span_tmp(top) as tmp:
         refusals = steps.red_first([(None, span, timeout) for _, span in items], top, top or str(d), base, got, tmp)
     for (crit, span), (_, _, rc) in zip(items, got):
-        result = 'timeout' if rc is None else 'green' if rc == 0 else 'red'
+        result = 'timeout' if rc is None else 'green' if rc == 0 else 'not-run' if rc in steps.CANNOT_RUN else 'red'
         append(d, dict(type='control', ts=now(), attempt_id=aid, handoff_sha256=sha, criterion_sha256=criterion_hash(crit, span), base_sha=base, at_sha=at, tree=top, criterion=crit, span=span,
                        exit=rc, result=result, phase=phase, dirty=dirty or [], prelude=prelude))
     if not aid:
@@ -220,7 +220,7 @@ def cmd_record(target, attempt_id='', timeout=steps.DEFAULT_GUARD_TIMEOUT):
     for m in refusals:
         print(f'redck: {m}', file=sys.stderr)
     if refusals:
-        print(f'redck: {len(refusals)} refusal(s); a green or timed-out span is not a red control (fix the criterion or report plan defect)', file=sys.stderr)
+        print(f'redck: {len(refusals)} refusal(s); a span that is green, could not run or timed out is not a red control (fix the criterion or report plan defect)', file=sys.stderr)
         return 1
     print(f'redck: recorded {len(items)} {phase} control(s) red in {d / CHECKPOINT}')
     return 0
@@ -460,6 +460,28 @@ def selftest():
         check('green on the baseline: record exits 1 naming it, audit green-baseline deviation',
               rc == 1 and 'is green now; it cannot detect the change' in err and entries(d)[0]['result'] == 'green'
               and out2.rstrip().endswith('audit: green-baseline') and len(devs(d)) == 1)
+
+        # T-1313: a command that could not run is no red control; a program that ran and failed is one
+        noexec = '- (red) `./README --x`'
+        for crit, code in (('- (red) `./no-such-command.sh --x`', 127), (noexec, 126)):
+            d = task(crit)
+            rc, out, err = run_main(['record', str(d), '--attempt-id', 'A1'])
+            e = entries(d)
+            rc2, out2, _ = run_main(['audit', str(d), '--attempt-id', 'A1'])
+            check(f'T-1313: exit {code} is recorded not-run, record exits 1 saying so, the audit counts no red control',
+                  rc == 1 and f'could not run (exit {code})' in err and (e[0]['exit'], e[0]['result']) == (code, 'not-run')
+                  and out2.rstrip().endswith('audit: green-baseline') and len(devs(d)) == 1)
+        run_main(['audit', str(d), '--attempt-id', 'A2'])
+        check('T-1313: a later attempt does not inherit a not-run control as the red original', any('attempt A2' in x for x in devs(d)))
+        d = task('- (red) `sh -c "exit 3"`')
+        rc, _, _ = run_main(['record', str(d), '--attempt-id', 'A1'])
+        check('T-1313: a program that ran and failed is recorded red',
+              rc == 0 and (entries(d)[0]['exit'], entries(d)[0]['result']) == (3, 'red'))
+        d = task(noexec)
+        run_main(['record', str(d), '--attempt-id', 'A1'])
+        (d / CHECKPOINT).write_text(json.dumps(dict(entries(d)[0], result='red')) + '\n')
+        _, out2, _ = run_main(['audit', str(d), '--attempt-id', 'A1'])
+        check('T-1313: an old record of exit 126 that says red reads as before', out2.rstrip().endswith('audit: ok'))
 
         # post-edit retrospective control
         d = task(red)

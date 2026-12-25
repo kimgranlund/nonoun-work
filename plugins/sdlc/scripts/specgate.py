@@ -38,7 +38,8 @@ Usage: specgate.py {check <planner.md | task dir> | red <task dir | handoff.md> 
             from the git toplevel of the target (else its dir), under --timeout S (default 300), with
             SDLC_BASE_SHA from <step dir>/base-sha or <task dir>/base-sha when it names a commit, else
             HEAD. Refused, one stderr line each "specgate: red-first: [step <n>: ]`<span>` is green now;
-            it cannot detect the change", "... timed out after <s>s; a (red) span must exit
+            it cannot detect the change", "... could not run (exit 126 or 127), so it tested nothing: <last
+            line of output>" (T-1313), "... timed out after <s>s; a (red) span must exit
             nonzero quickly", or "specgate: red-first: (red) spans changed the work tree: <paths>
             (restored)": in a git work tree the tree is snapshotted (status plus the content of every
             dirty file) before the first span and what a span changed is put back, so a refusal leaves
@@ -437,6 +438,13 @@ def selftest():
               and (r / 'tracked.txt').read_text(encoding='utf-8') == 'a\nedited by the builder\n'
               and (r / 'builder.txt').read_text(encoding='utf-8') == 'builder work\n'
               and not (r / 'fresh').exists() and porcelain(r) == pre)
+
+        r = make_repo('red-not-run', {'plain.txt': 'x\n', '.sdlc/t1/handoff.md': ticket(
+            '- (red) `./no-such-command.sh --x`', '- (red) `./plain.txt --x`', '- (red) `sh -c "exit 3"`')})
+        rc, out, err = run_main(['red', str(r / '.sdlc' / 't1')])
+        check('red: T-1313: a command that could not run (exit 127, exit 126) is refused; one that ran and failed is red',
+              red_refusal(rc, out, err, k=2) and '`./no-such-command.sh --x` could not run (exit 127), so it tested nothing: ' in err
+              and '`./plain.txt --x` could not run (exit 126), so it tested nothing: ' in err)
 
         r = make_repo('red-slow', {'.sdlc/t1/handoff.md': ticket('- (red) `sleep 30`')})
         t0 = time.monotonic()
