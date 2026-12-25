@@ -42,6 +42,16 @@ Put each fact in the first row that fits. One home per fact; everywhere else lin
 - Don't copy into memory anything that already has a home in the table: it will drift from the original.
 - Memory is replaced as a whole when saved, so read it again right before writing.
 
+## Start fresh
+A long thread carries old guesses along with the facts. Start a new one when:
+- the task is finished. The next task gets its own thread; an owner thread stays open.
+- two corrections of the same mistake have failed. A third in the same thread argues with the same wrong idea.
+
+Write down first, because the new thread sees nothing of this one:
+1. The facts, through the audit below.
+2. Every safety rule that was only said in chat, such as "never touch the live patches". It goes to its home in the table as soon as it is said, not only now.
+3. For unfinished work, a new brief (`code-projects:instructions`, `references/agent-work.md`): the last commit, what was tried, why each try failed, and what is left.
+
 ## End of thread: audit and promote
 Before resolving a thread, take five minutes:
 1. List the facts this thread learned or relied on that weren't written down.
@@ -50,11 +60,12 @@ Before resolving a thread, take five minutes:
 4. If a fact appears in two homes, keep the one higher in the table and delete the other.
 5. If an operating fact has been needed by three threads, promote it to a file (usually the nearest existing `CONTEXT.md` or a decision record; create none the profile does not ask for).
 6. If the thread opened, merged or closed a PR, or asked or answered a question for the person, make sure the Project status page is rebuilt (`code-projects:instructions`, section 15).
-7. Say in the thread's last message what you recorded and where.
+7. If a mistake came back that was corrected before, writing it down again is not enough: take the four steps in rule 6 of `references/agent-work.md` in `code-projects:instructions`.
+8. Say in the thread's last message what you recorded and where.
 
 Optional, at a milestone or when the person asks: a read-only review of which lessons could improve reusable tools across projects, sorted into local facts, duplicates of known issues and new proposals, with privacy and authorization rules applied before anything is shared. See [milestone review](references/milestone-review.md).
 
-A weekly scheduled digest may run the same audit across the project, but only report what it finds; changes go through a thread.
+A weekly scheduled digest may run the same audit across the project. Like every scheduled task it only reports (`code-projects:instructions`, section 2).
 
 ## Worked example: NOISE
 Project memory is off. Decisions already live in `docs/decisions/` and `docs/decisions.md`, and folder rules in each `CONTEXT.md`; `docs/INTENT.md` is being added by the review-process work. What NOISE lacks today is a home for operating facts such as "assign Kim instead of requesting review" and "CI's browser smoke test uses the runner's Chrome (PR 22)". With this skill they go in a Facts list at the end of the root `CONTEXT.md`. A thread that adds a chorus module then reads `AGENTS.md`, the Facts list and `modules/CONTEXT.md`, and needs to ask Kim nothing.

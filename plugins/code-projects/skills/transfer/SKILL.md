@@ -79,7 +79,7 @@ Follow the owner named in the header. While the host owns the instructions, upda
 
 ### 5. Adapt to the target
 Each harness reads different files and has different limits. Follow the target's section in [targets](references/targets.md). The common points:
-- Claude Code reads `CLAUDE.md`; Codex and Pi read `AGENTS.md`. Preserve local conventions. For a new shared layout, use canonical `AGENTS.md` and a `CLAUDE.md` that imports `@AGENTS.md`.
+- Claude Code reads `CLAUDE.md`; Codex and Pi read `AGENTS.md`. Preserve local conventions. For a new shared layout, set up both as `code-projects:context`, stage 1, says.
 - Skills: one real copy, linked into `.claude/skills/` and `.agents/skills/` (`dev-tools:claude-code-projects`, `references/cross-harness.md`).
 - Rules that live only in a host feature (claude.ai project instructions, a Claude hook, a permission rule) do not bind another harness. Anything critical is backed by a test or a git hook.
 - Tool names that only one harness has (`post_message`, `request_decision`, `subscribe_pr_activity`) are rewritten in the mirror as what to do, not which tool does it, or labelled with the harness they belong to.
