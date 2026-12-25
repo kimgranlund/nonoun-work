@@ -27,4 +27,6 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 
 ## Constraints
 - Files: `plugins/design/skills/ui-frameworks/**`, `plugins/design/skills/ui-anatomy/**`, `plugins/design/skills/ui-geometry/scripts/peer-copies.mjs`
-- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`
+- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
+- A new check script is listed in `scripts/check-design.sh`; one that needs a browser also runs in `scripts/check-design-browser.sh`, with its stub in `scripts/test-design-browser.sh`.
+- Work through the 60 components with one script that moves the fields, so that a mistake is fixed in one place. Prove a rule per kind of rule, not once per component.
