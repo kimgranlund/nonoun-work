@@ -4,15 +4,20 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Added
 
 - `memory`: an optional, read-only milestone review (`references/milestone-review.md`) sorts project lessons into local facts, duplicates of known issues and new proposals, with a compact record, three synthetic worked examples, privacy rules applied before sharing, publication only within the person's authorization, and source proposals tracked apart from consolidated tickets with filed, implemented and verified outcomes (T-1118, #309).
+- `instructions`: a project sets up standing owner threads beside its goal threads. `references/owner-threads.md` says which owners to start with, their rules and a template with examples, who keeps the words and knowledge, and how a project can choose local checks instead of CI on every PR (T-1308)
+- `instructions`: threads work from complete briefs and return results with proof. `references/agent-work.md` holds the rules, each with what enforces it, and a brief and a result template with examples (T-1309)
 
 ### Changed
 
 - `context`: the reference check resolves one profile for setup and validation. Only an affirmative declaration counts (a negated, quoted or pointer mention of a profile declares nothing); an existing repository that names no profile keeps its layout, with routes and inventories still checked and no file proposed; a new one without entry files gets the full layout; a nearer folder's declaration owns its subtree and is reported as an override; and two different declarations for one folder exit 2 with both lines named and nothing written (T-1132, #332).
 - `context`: the reference check (`tests/check_context.py`) reads a marked generated inventory's rows only from its `generated:begin`/`generated:end` block, as Context's `refresh_inventory.py` writes it, and compares them with the files its source matches. An authored link outside the block is route-checked but is no longer a row, a generated row moved out of the block is reported missing, and malformed markers fail with the path (T-1131, #331).
 - `context` and `memory` follow the repository's context profile: explicit local conventions first, then the declared profile (the lean repository profile from `context:context-system`), then the full layout. Neither requires a root `INDEX.md` or `CONTEXT.md` for a lean repository; completeness applies only to generated inventories; refresh keeps authored indexes; a memory-off fact goes to the existing designated Facts home, and an ambiguous home is asked about first. Conflicts are named, never migrated. `tests/` adds lean and full fixtures with a stdlib route check (T-1117, #308).
+- `instructions`: one writing thread by default, with conditions for a second; every change of behaviour, also in the Quick lane, gets an independent review in a fresh context on another model; a person approves a change that loosens a shared test, threshold, golden file or check script. `memory` says when to start a fresh thread and what to write down first (T-1309)
 
 ## [0.3.0] - 2026-12-18
 

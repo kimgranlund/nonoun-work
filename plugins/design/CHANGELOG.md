@@ -4,6 +4,24 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-25
+
+### Added
+
+- `ui-anatomy`: a guide to the structure of a component. It says which element to use, who owns each part and attribute, which element holds focus, role, name, label and value, and where the state lives, with seven mistakes as wrong and right HTML, and pages for shadow DOM and for React, Svelte and Solid (T-1325)
+- `ui-anatomy`: `scripts/check-page.mjs` opens a page in a project's Playwright, as loaded and in each state you name, and reports structural mistakes: half-built comboboxes, references that lead nowhere, a role twice in one widget, popups without a name, labels tied to nothing, nested controls, extra tab stops and focus lost in a redraw. It also reads what is set through ElementInternals. The guide compares the rules with axe-core 4.14.1 (T-1326)
+- `ui-anatomy`: a parts record describes the structure of a component as JSON: per part the element, owner, role, name source and allowed content, and for the whole its focus, label and form target. `scripts/compare-record.mjs` compares a record with a rendered page or with another record and names the first differing part and its owner; a map gives a project's own names and selectors. `scripts/draft-record.mjs` writes a first record from a page, state by state, and marks what the page cannot say as open. Records and pages for combobox (also on a text area), grid, tree, menu, labelled field and two-axis pad are in `examples/` (T-1327)
+- `ui-frameworks`: `scripts/check-structure.mjs` compares every component of the kit with its parts record on a rendered page, and `scripts/move-structure.mjs` moves the structure of a kit made earlier into records. It writes only with `--write` (T-1328)
+
+### Changed
+
+- `ui-frameworks`: the structure of each kit component is a parts record, `<id>.parts.json`, in the format of `ui-anatomy`. The manifest (schema 2) names the record and no longer holds role, focus, tabindex, form association, element or the structure of its parts; `interaction` holds the states only a pointer or the keyboard brings about. The registry, the stylesheets, the props files and the React and Svelte targets are the same as before. `manifests.mjs` tells the owner of an older kit which command moves it (T-1328)
+- `ui-anatomy`: the words root, part, author attribute and managed attribute have their home here, and `ui-frameworks` ships a generated copy (T-1328)
+
+### Fixed
+
+- `ui-geometry`: the Page row of `derive.mjs --containers` prints the preset's own page gutter where the preset sets one, as the `layout › grid` table does. The affine presets printed half the margin: 15px in place of 10px for `affine` at 14px text (T-1316)
+
 ## [0.24.0] - 2026-12-24
 
 ### Added

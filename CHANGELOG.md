@@ -4,6 +4,33 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.89] - 2026-12-25
+
+Report: [docs/reports/2026-12-25-release-1-0-89.md](docs/reports/2026-12-25-release-1-0-89.md)
+
+Marketplace release: `sdlc` 1.21.0, `design` 0.25.0, `code-projects` 0.5.0, `dev-tools` 0.9.1; `context` 0.15.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. The new design skill `ui-anatomy` describes how a component is built and checks a rendered page against that, project threads get standing owners and complete briefs, and a repository can mark areas where only one ticket at a time may write.
+
+### Added
+
+- SDLC: a project names its parts in `.sdlc/config` with `area: <name> [alone] <glob>...` lines, read with `write_areas: on`. In an area marked `alone` `lanes.py open` and `claim` refuse a second writer lane, also when the files differ, and name the area and the lane that holds it. `open` prints the areas a ticket writes in and says when it crosses them, with the advice to split a large one; `lanes.py list` shows the areas of each open writer lane. Without an `area:` line nothing changes (T-1320)
+- SDLC: `docs_check.py` finds retired words. Put an alias in backticks in the last column of `docs/references/glossary.md`, and rule S-8 warns, with file and line, where it stands in a Markdown file git tracks. An alias without backticks stays advice, and a repository without a checked alias sees no change (T-1321)
+
+### Changed
+
+- `dev-tools:claude-code-projects`: the cloud handoff prompt names the owned paths, a stop condition and the evidence to return (T-1309)
+
+### Fixed
+
+- SDLC: `lanes.py finish` no longer says to discard a conflict that was resolved by hand in the finish tree. It names the files still in conflict, or prints the command that commits the merge. With `write_areas: on` it prints each file a commit made by hand there changes and stops before main moves on one the lane did not claim; a commit that resolves a conflict changes only the files that were in conflict (T-1311)
+- A receipt now stands in for a land or cover gate only when every later gate is covered too, so a later gate no longer runs without the build output of a skipped one (T-1312)
+- A `(red)` criterion whose command could not run (exit 126 or 127) is refused and recorded `not-run`; it no longer counts as a test that failed first (T-1313)
+- SDLC: a verifier report rewritten after it was recorded is no longer passed over in silence. `dispatch.py record` prices the row, then exits 2 and says a new verdict needs a new verifier run, and `lanes.py finish` stops at `verdict` on it (T-1314)
+- SDLC: a mistake in an agent file or in the packaging check is caught before it lands. In the marketplace repository `check.sh` runs `check-packaging.py --selftest` as a fast job, and `check.sh --changed` keeps the packaging job for a changed agent file or agent access file. A change to `lanes.py` or a `lane_*.py` module picks `migrate-worktrees`. A sharded selftest with no case fails `shards.py check`, and so does a `lanes_tests` case function that no registered case calls (T-1315)
+- SDLC: opening, landing and closing a lane no longer lists each file of an installed package folder (`node_modules` and the other built-in caches) that is itself the ignored folder, as at the top of a tree (T-1317)
+- SDLC: `dispatch.py record` and `advance` remove the scratch folder of the Claude solo run they record, also with `--no-result`. The folder is the one the run's dispatch record names, and only one under the scratch root of the run's tree goes. A run with no report yet keeps it, and so does recording a run a second time (T-1318)
+- SDLC: a plain issue two tickets name in `source_issues:` keeps the label `status:claimed` until the last claimed one is released or closed, and the output says which ticket still holds it. `lanes.py open` and `finish` and `fanout.py land` now print each warning of the `tickets.py` call they run, such as a label GitHub refused, and the source issues still open (T-1330)
+- SDLC: `lanes.py finish --no-ticket` stops where `finish` with a ticket stops. With `write_areas: on` the pass a `hash_bound:` lane needs counts only for the commit on the `Review sha:` line of the verifier's brief, so a later change, or a brief without that line, stops the landing. A land gate that ran no tests is no pass, one that only waited for a slot is not called red, and a red one names its log and, with `write_areas: on`, the way on. A conflict in a `merge_union:` file merges by union, behind `merge_union_gate:`. A `finish` after one that ended between the landing and `lane_after_land:` names the commands that did not run and exits 1. `--backup` on a finished lane that landed into another branch than that of the main checkout pushes nothing and exits 1 (T-1331)
+
 ## [1.0.88] - 2026-12-24
 
 Report: [docs/reports/2026-12-24-release-1-0-88.md](docs/reports/2026-12-24-release-1-0-88.md)
