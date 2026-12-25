@@ -744,7 +744,7 @@ def ticket_id(task, fm):
 
 def read_thresholds(root):
     th = dict(THRESHOLDS)
-    p = Path(root) / '.sdlc' / 'config'
+    p = roots.settings_path(Path(root) / '.sdlc')
     if not p.exists():
         return th
     text = read_text(p)

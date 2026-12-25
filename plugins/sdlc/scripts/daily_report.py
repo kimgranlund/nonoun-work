@@ -39,6 +39,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import roots  # noqa: E402  the project settings (T-1336)
 
 DEFAULT_TARGET = 'kimgranlund/nonoun-work'
 DEFAULT_MAX = 3
@@ -88,11 +89,10 @@ def repo_name(repo):
 
 def config_target(repo):
     try:
-        with open(os.path.join(repo, '.sdlc', 'config'), encoding='utf-8') as f:
-            for line in f:
-                m = re.match(r'\s*report_target:\s*(\S+)', line)
-                if m:
-                    return m.group(1)
+        for line in (roots.read_config(os.path.join(repo, '.sdlc')) or '').split('\n'):
+            m = re.match(r'\s*report_target:\s*(\S+)', line)
+            if m:
+                return m.group(1)
     except OSError:
         pass
     return None

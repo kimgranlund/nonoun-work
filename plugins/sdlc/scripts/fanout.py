@@ -544,6 +544,7 @@ import argparse, contextlib, datetime, fcntl, json, os, pathlib, re, shlex, shut
 import tickets  # same scripts/ dir: the only front matter parser
 import steps  # same scripts/ dir: next_action and section read step results
 import order  # same scripts/ dir: newest result file of a role
+import roots  # same scripts/ dir: the file with the project settings (T-1336)
 import results  # same scripts/ dir: checked_verdict, the verdict a land acts on (T-1187)
 import wtroot  # same scripts/ dir: the worktree root under the main checkout (T-0550)
 import lanes  # same scripts/ dir: the lane lifecycle (open, close, sweep)
@@ -948,7 +949,7 @@ def preflight(a, copy_ignored=False, reuse_integ=False):
             p = git(cwd, 'rev-parse', '-q', '--verify', f'refs/heads/{ext}^{{commit}}')
             if ext not in registered:
                 errs.append(f'lane {name}: branch {ext} is not registered; an external lane needs the line '
-                            f'`external_branch: {ext}` in {root / "config"}')
+                            f'`external_branch: {ext}` in {roots.settings_path(root)}')
             elif p.returncode:
                 errs.append(f'lane {name}: external branch {ext} is registered but refs/heads/{ext} is not a '
                             f'local branch with a commit')
@@ -1147,7 +1148,7 @@ def close_reason(ctx, t, gate=None, has_filer=True, folder=None):
 def light_refusal(a, root):
     """Refuse --light-gate when <root>/config does not declare `merge_gate: light` (T-0481): the owner opts in there."""
     if getattr(a, 'light_gate', None) and not tickets.merge_gate_declared(root):
-        raise Refuse(f'--light-gate needs a `merge_gate: light` line in {root / "config"}: the repo owner declares the '
+        raise Refuse(f'--light-gate needs a `merge_gate: light` line in {roots.settings_path(root)}: the repo owner declares the '
                      f'light gate class there, with its `light_scope: <glob>...` lines')
 
 
@@ -1472,10 +1473,10 @@ def setup(ctx):
                         order.records_dir(dst_rec, create=True)
         # .sdlc/config is often untracked (the trail is gitignored): without it a fresh worktree reads the
         # default ticket root and numbering, so tickets.py close would look for <root>/<slug>, not <root>/tickets/<slug>
-        src_cfg = ctx['root'] / 'config'
+        src_cfg = roots.settings_path(ctx['root'])
         if src_cfg.is_file():
             for wt in [ctx['integ_dir']] + [lane.dir for lane in regular]:
-                dst_cfg = wt / ctx['rel'] / 'config'
+                dst_cfg = roots.settings_path(wt / ctx['rel'])
                 if not dst_cfg.exists() and dst_cfg.parent.is_dir():
                     shutil.copyfile(str(src_cfg), str(dst_cfg))
         missing = [str(lane.dir / ctx['trel'] / t.slug / 'handoff.md')
@@ -2952,8 +2953,8 @@ def land_setup(ctx):
             made_branch = True
         if not ctx['integ_exists']:
             git_out(cwd, 'worktree', 'add', '-q', str(integ), integration)
-        src_cfg = ctx['root'] / 'config'  # .sdlc/config is often untracked: a fresh worktree would read the defaults
-        dst_cfg = integ / ctx['rel'] / 'config'
+        src_cfg = roots.settings_path(ctx['root'])  # .sdlc/config is often untracked: a fresh worktree would read the defaults
+        dst_cfg = roots.settings_path(integ / ctx['rel'])
         if src_cfg.is_file() and not dst_cfg.exists() and dst_cfg.parent.is_dir():
             shutil.copyfile(str(src_cfg), str(dst_cfg))
         ctx['logs'].mkdir(parents=True, exist_ok=True)
@@ -3234,8 +3235,8 @@ def roll_setup(ctx):
         ctx['lanes_dir'].mkdir(parents=True, exist_ok=True)
         if not ctx['roll_exists']:
             git_out(cwd, 'worktree', 'add', '-q', '--detach', str(roll), f"refs/heads/{ctx['main']}")
-        src_cfg = ctx['root'] / 'config'  # as land_setup: an untracked .sdlc/config would read as the defaults
-        dst_cfg = roll / ctx['rel'] / 'config'
+        src_cfg = roots.settings_path(ctx['root'])  # as land_setup: an untracked .sdlc/config would read as the defaults
+        dst_cfg = roots.settings_path(roll / ctx['rel'])
         if src_cfg.is_file() and not dst_cfg.exists() and dst_cfg.parent.is_dir():
             shutil.copyfile(str(src_cfg), str(dst_cfg))
         ctx['logs'].mkdir(parents=True, exist_ok=True)

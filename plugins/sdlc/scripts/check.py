@@ -289,6 +289,8 @@
    agents/live.md name its path as `${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md` beside the rules that must hold without opening it. The phrases are in
    WAIT_PHRASES. Negative controls: each phrase and each path removed, and the reference missing, must be flagged; the controls are written out in full, so a
    phrase dropped from WAIT_PHRASES is flagged too.
+65. The project settings (T-1336): no script or hook builds the path of the settings file but roots.settings_path (settings_check.paths). The negative controls are in
+   `settings_check.py selftest`, one per rule of the search, and check.sh must have the job that runs it.
 """
 import os, re, sys, json, pathlib, subprocess, tempfile, shutil
 
@@ -1950,6 +1952,10 @@ _wc += [(f'{_p!r} removed from {_rel}', wait_bad(dict(_wt, **{_rel: _wt[_rel].re
 _wc.append(('a missing reference', wait_bad(dict(_wt, **{'references/while-work-runs.md': ''})), ['references/while-work-runs.md is missing']))
 _wc = [f'{_why}: got {_got}, want {_want}' for _why, _got, _want in _wc if _got != _want]
 if _wc: errors.append(f'check.py: while work runs: {len(_wc)} cases fail, first {_wc[0]}')
+# The project settings (docstring item 65, T-1336): one function knows where they are.
+import settings_check
+errors.extend(settings_check.paths(root))
+if not re.search(r'(?m)^job fast settings_check .*/settings_check\.py" selftest$', _rd(root/'scripts/check.sh')): errors.append('scripts/check.sh: no job runs settings_check.py selftest')
 for e in errors: print('FAIL', e)
 print(f'{"FAIL" if errors else "ok"}: {len(run)} role levels, {len(agents)} agents, {len(GENERATED)} generated definitions checked')
 sys.exit(1 if errors else 0)

@@ -3,7 +3,12 @@
 work, tickets, roadmap, notes, tasks, archive, evals, proposals and the fleet registry (T-0621).
 
 Usage: roots.py paths [--root DIR]   print `key<TAB>path` for each Roots field (default --root .sdlc)
+       roots.py settings-path DIR... print the file with the project settings of each state root DIR, one per line, whether it
+                                     exists or not: the way for a shell script
        roots.py selftest             prove the resolver on throwaway fixtures
+
+Every script and hook gets the project settings here (T-1336): read_config(state) is their text and settings_path(state) their
+file, the only place that names it. settings_check.py fails a script or hook that builds the path itself.
 
 The state root (<top>/.sdlc) holds `config`. Its opt-in `work_root: <path>` line moves the tracked work records
 (ticket and task folders, ROADMAP.md, NOTES.md, archive/, evals/, proposals/, fleet.json) to <top>/<path>;
@@ -133,9 +138,14 @@ def router_target(top, value):
     return path
 
 
+def settings_path(state):
+    """The file with the project settings of state root `state`, which may be relative to a repository top or a commit."""
+    return pathlib.Path(state) / 'config'
+
+
 def read_config(state):
-    """<state>/config's text, or None when there is no such file."""
-    path = pathlib.Path(state) / 'config'
+    """The text of the project settings of state root `state`, or None when there is no such file. An unreadable file raises."""
+    path = settings_path(state)
     return path.read_text(encoding='utf-8') if path.is_file() else None
 
 
@@ -202,7 +212,7 @@ def ticket_dir(state, config_text=None):
     if config_text is None:
         config_text = read_config(state)
     cfg = parse(config_text)
-    label = state / 'config'
+    label = settings_path(state)
     nested = _ticket_root(cfg, label)
     work = _work_root(cfg, label, state.name)
     if work is not None:
@@ -226,7 +236,7 @@ def resolve_text(top, state_rel, config_text):
 
 def _resolve(top, state, config_text):
     cfg = parse(config_text)
-    label = state / 'config'
+    label = settings_path(state)
     layout = _layout(cfg, label)  # layout before ticket_root: the order tickets.layout_paths refused in
     nested = _ticket_root(cfg, label)
     work = _work_root(cfg, label, os.path.relpath(state, top) if state.is_absolute() == top.is_absolute()
@@ -271,7 +281,7 @@ def state_of(path):
         if text is None:
             continue
         try:
-            work = _work_root(parse(text), state / 'config', '.sdlc')
+            work = _work_root(parse(text), settings_path(state), '.sdlc')
         except Fail:
             continue
         if work is not None and (p == a / work or (a / work) in p.parents):
@@ -281,8 +291,8 @@ def state_of(path):
 
 def record_prefixes(top):
     """Repo-relative prefixes of the tracked work records: ('.sdlc/',) plus '<work_root>/' when one is set."""
-    work = _work_root(parse(read_config(pathlib.Path(top) / '.sdlc')), pathlib.Path(top) / '.sdlc' / 'config',
-                      '.sdlc')
+    state = pathlib.Path(top) / '.sdlc'
+    work = _work_root(parse(read_config(state)), settings_path(state), '.sdlc')
     return ('.sdlc/',) if work is None else ('.sdlc/', work + '/')
 
 
@@ -457,6 +467,10 @@ def main(argv):
             return 1
         for k, v in r._asdict().items():
             print(f'{k}\t{v}')
+        return 0
+    if argv[:1] == ['settings-path']:
+        for state in argv[1:]:
+            print(settings_path(state))
         return 0
     print(__doc__.split('\n\n')[1], file=sys.stderr)
     return 2

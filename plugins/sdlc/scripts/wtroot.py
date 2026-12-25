@@ -82,6 +82,7 @@ scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evide
 lanes_root, destination, path_blocked, host_dirs, lane_record.
 """
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+import roots as sdlc_roots  # same scripts/ dir: the project settings (T-1336); `roots` is a local name here
 
 Path = pathlib.Path
 SUFFIX = '.wt'  # the sibling root is <main checkout parent>/<main checkout name>.wt (T-1254)
@@ -130,7 +131,7 @@ def bare_parent(cwd='.'):
 def _config_root(top, key='worktree_root'):
     """The <key>: line (worktree_root, or lanes_root) of <top>/.sdlc/config, or None."""
     try:
-        text = Path(top, '.sdlc', 'config').read_text(encoding='utf-8')
+        text = sdlc_roots.read_config(Path(top, '.sdlc')) or ''
     except (OSError, TypeError):
         return None
     for line in text.splitlines():

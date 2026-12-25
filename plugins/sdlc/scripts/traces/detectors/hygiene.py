@@ -49,6 +49,7 @@ Detectors (cause_hint files are plugin-relative):
 import os
 
 import docs_check  # same scripts/ dir: the docs layout's reports homes
+import roots  # same scripts/ dir: the file with the project settings (T-1336)
 import tickets  # same scripts/ dir: the external_branch config line
 
 from .. import findings
@@ -332,7 +333,7 @@ def unregistered_external_branch(ctx):
                              'registered in the ticket config'))
     branches = ctx.git.get('branches') or []
     if branches:  # an empty list means git.read failed, not that every branch is gone
-        config = os.path.join(_ticket_root(ctx), 'config')
+        config = str(roots.settings_path(_ticket_root(ctx)))
         for name in registered:
             if name in branches:
                 continue

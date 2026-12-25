@@ -34,6 +34,7 @@ turned into a warning, a weaker case under the same name: only the verifier sees
 """
 import ast, functools, math, os, re, subprocess, sys, tempfile, types
 from pathlib import Path
+import roots  # same scripts/ dir: where the project settings are (T-1336)
 
 LABELS = r'(?:\w+_)?(?:expect|check|case|ok|need|mutant|refused|control|want\w*)'
 TEST_NAME = re.compile(r'(?:^|[/_])(?:tests?|__tests__)/|(?:^|[/_.-])(?:self)?(?:test|spec)s?[_.-]')
@@ -48,7 +49,7 @@ SH_SKIP = re.compile(r'(?m)^\s*skip(?:\s|$)')
 OTHERS = {'.go': (GO, GO_SKIP), '.sh': (SH, SH_SKIP), '.bats': (SH, SH_SKIP),
           **{x: (JS, JS_SKIP) for x in ('.js', '.cjs', '.mjs', '.jsx', '.ts', '.cts', '.mts', '.tsx')}}
 JOB = re.compile(r'(?m)^(?:[^#\n]*?[ \t;&|])?job[ \t]+(fast|full)[ \t]+(\S+)[ \t]+([^\n]*?)(?:;[ \t]*fi)?[ \t]*$')
-CONFIG = '.sdlc/config'
+CONFIG = roots.settings_path('.sdlc').as_posix()  # in a commit
 APPROVED = 'loosened check approved: '  # a line of the skips.md in the ticket's records dir, which tickets.py close copies into the ## Outcome
 
 

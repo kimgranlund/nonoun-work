@@ -38,6 +38,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import roots  # same scripts/ dir: where the project settings are (T-1336)
+
 PLUGIN = Path(__file__).resolve().parent.parent
 LINE_RE = re.compile(r'\s*plugin_min\s*:\s*(\S*)\s*(?:#.*)?')
 VERSION_RE = re.compile(r'\d+(\.\d+)*')
@@ -77,13 +79,14 @@ def config_path(start):
     """The nearest .sdlc/config at or above start, else the main checkout's, else None."""
     start = Path(os.path.abspath(start))
     for d in [start] + list(start.parents):
-        if (d / '.sdlc' / 'config').is_file():
-            return d / '.sdlc' / 'config'
+        cfg = roots.settings_path(d / '.sdlc')
+        if cfg.is_file():
+            return cfg
     probe = start if start.is_dir() else start.parent
     r = subprocess.run(['git', '-C', str(probe), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
                        capture_output=True, text=True)
     if r.returncode == 0 and r.stdout.strip():
-        cfg = Path(r.stdout.strip()).parent / '.sdlc' / 'config'
+        cfg = roots.settings_path(Path(r.stdout.strip()).parent / '.sdlc')
         if cfg.is_file():
             return cfg
     return None

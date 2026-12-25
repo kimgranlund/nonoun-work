@@ -269,6 +269,7 @@ import cost_estimate  # noqa: E402
 import order  # noqa: E402
 import plugin_min  # noqa: E402
 import results  # noqa: E402
+import roots  # noqa: E402
 import tickets  # noqa: E402
 import run_lifecycle  # noqa: E402
 import shards  # noqa: E402
@@ -879,10 +880,10 @@ def verifier_scope_diff(path):
     """T-0812: True when the nearest .sdlc/config above path has an uncommented `verifier_scope: diff` line. The diff brief
     saved no verifier cost or wall against the full brief (T-0801, T-0812), so a repo without the line gets the full brief."""
     for parent in Path(os.path.abspath(path)).parents:
-        cfg = parent / '.sdlc' / 'config'
-        if cfg.is_file():
+        state = parent / '.sdlc'
+        if roots.settings_path(state).is_file():
             try:
-                return any(re.fullmatch(r'verifier_scope:\s*diff\s*(#.*)?', ln.strip()) for ln in cfg.read_text(encoding='utf-8').splitlines())
+                return any(re.fullmatch(r'verifier_scope:\s*diff\s*(#.*)?', ln.strip()) for ln in roots.read_config(state).splitlines())
             except (OSError, ValueError):
                 return False
     return False
@@ -1320,10 +1321,10 @@ def wait(dispatch_file, timeout=None, interval=2.0):
 def inner_loop(path):
     """True when the nearest .sdlc/config above path declares `profile: inner-loop` (T-0514); a repo without it sees no change."""
     for parent in Path(os.path.abspath(path)).parents:
-        cfg = parent / '.sdlc' / 'config'
-        if cfg.is_file():
+        state = parent / '.sdlc'
+        if roots.settings_path(state).is_file():
             try:
-                return any(re.fullmatch(r'profile:\s*inner-loop\s*(#.*)?', ln.strip()) for ln in cfg.read_text(encoding='utf-8').splitlines())
+                return any(re.fullmatch(r'profile:\s*inner-loop\s*(#.*)?', ln.strip()) for ln in roots.read_config(state).splitlines())
             except (OSError, ValueError):
                 return False
     return False
