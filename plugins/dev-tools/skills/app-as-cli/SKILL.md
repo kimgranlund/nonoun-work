@@ -148,7 +148,7 @@ Work in this order; each step is its own change, because steps 1 to 3 touch shar
 
 ### Audit
 
-Score each part with evidence (a file and line, a test name, or a command and its output), never from the README alone:
+Run [the checker](references/checker.md) on the app first. Score each part with evidence (a file and line, a test name, or a command and its output), never from the README alone:
 
 | Part | Status | Evidence | Next step |
 |---|---|---|---|
