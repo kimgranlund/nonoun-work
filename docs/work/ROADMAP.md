@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🟡 claimed |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
 | T-1311 | [1311-finish-tree-after-a-conflict](https://github.com/kimgranlund/nonoun-work/issues/684) | sdlc: a finish stopped by a conflict gives safe advice and checks what is added there | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1312 | [1312-receipt-skips-a-needed-build](https://github.com/kimgranlund/nonoun-work/issues/685) | sdlc: a gate that builds is not skipped when a later gate still has to run | bug | L1 | P2 | T-1303 | 🔵 ready |
@@ -24,7 +23,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 
-Closed: 1274 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1275 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -44,14 +43,13 @@ Closed: 1274 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 4
-  - T-1308 code-projects: a project sets up standing owner threads beside its goal threads (1308-project-owner-threads), claimed by nonoun-author 2026-12-24
+- claimed: 3
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1321-t1321
   - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide), claimed by nonoun-author 2026-12-24
 - paused: 0
 - blocked: 0
-- done: 1274
+- done: 1275
 - dropped: 31
 
 ## Open follow-ups
@@ -161,3 +159,4 @@ Closed: 1274 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here). (from T-1329: sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (2026-12-24))
 - decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it. (from T-1305: sdlc: the working code of lanes.py lives in one module per area (2026-12-24))
 - decide: docs/references/sdlc-internals.md:189 the table records six rules that one form lacks by accident (verdict tied to a commit, `merge_union:`, gate with no tests, slot wait told from red, red-gate log, `--backup` on a finished lane). None is added here, as criterion 3 requires. (from T-1306: sdlc: finish with and without a ticket is one landing path (2026-12-24))
+- decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception. (from T-1308: code-projects: a project sets up standing owner threads beside its goal threads (2026-12-24))

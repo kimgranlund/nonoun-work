@@ -3,7 +3,7 @@ id: T-1308
 issue: 681
 title: "code-projects: a project sets up standing owner threads beside its goal threads"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1306]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -67,3 +67,23 @@ contracts-engineer takes in the api-engineer of the maintainer's first list (202
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/code-projects/skills/instructions/**`, `plugins/code-projects/AGENTS.md`, `plugins/code-projects/README.md`
 - Shared: `plugins/code-projects/CHANGELOG.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 473d2e052d50
+- Changed: see commits
+- Commits: 044953c T-1308: standing owner threads beside goal threads; cfd6a83 T-1308: record lane T-1308-t1308
+- Check: 1 owner table, the five marked always, add when true, releases with verification-engineer: pass
+- Check: 2 five-line template and one filled example for each of the five: pass
+- Check: 3 rules for every owner: pass
+- Check: 4 domain-expert rules and example: pass
+- Check: 5 local verification: pass
+- Check: 6 SKILL.md section 2, setup step, link, size: pass
+- Check: 7 title rule for owner threads: pass
+- Check: 8 packaging check and tests: pass
+- Check: 9 contracts-engineer rules and example: pass
+- Check: 10 words, kinds, relations and knowledge: pass
+- Follow-up: note: rule proofs none: holds, all five changed files are Markdown and no... -> notes.md
+- Follow-up: note: plugins/code-projects/changelog.d/T-1308.md is not literally under... -> notes.md
+- Follow-up: decide: plugins/code-projects/skills/instructions/references/owner-threads.... -> notes.md
+- Follow-up: note: plugins/code-projects/skills/instructions/SKILL.md:38 "A thread... -> notes.md

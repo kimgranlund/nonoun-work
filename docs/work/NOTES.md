@@ -2173,3 +2173,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_landing.py:301 `run.merged` is not set in `Landing.__init__`, so a new `merging=True` rule placed above `rule_landed` would raise `AttributeError`.
 - note: plugins/sdlc/scripts/lane_landing.py:298 the limit of `--allow-root` to the no-ticket form sits in `finish_steps`, not on the `rule_scope` line of `RULES`.
 - note: .sdlc/runtime/tasks/1306-one-landing-path/1306-solo-L3.md the builder reports that a mistyped command of theirs emptied `/tmp/x`, a file that was not theirs.
+
+## T-1308: code-projects: a project sets up standing owner threads beside its goal threads (2026-12-24)
+
+- note: rule proofs `none:` holds, all five changed files are Markdown and no code or check changed; `redck.py deviations` printed nothing.
+- note: `plugins/code-projects/changelog.d/T-1308.md` is not literally under the handoff's `changelog.d/**`; `check.sh --changed` listed it as the pending entry (`docs/references/maintainer-guide.md:96` gives the plugin changelog flag), with changelog-repo ok and 2 jobs ok.
+- decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception.
+- note: `plugins/code-projects/skills/instructions/SKILL.md:38` "A thread ends in something concrete" is not clearly covered by the owner exemption on line 29, which names one goal, goal titles and resolving.
