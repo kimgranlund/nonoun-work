@@ -50,4 +50,4 @@ The areas to describe, each with a suggested rule:
 - Out of scope: new agents or roles, owner threads (T-1308), writing the lines for a project during onboarding, and enforcing the landing order.
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/**`, `docs/planning/sdlc/write-areas.md`
-- Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`
+- Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md` (the line for `area:`)
