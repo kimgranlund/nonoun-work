@@ -3,7 +3,7 @@ id: T-1305
 issue: 678
 title: "sdlc: the working code of lanes.py lives in one module per area"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1304]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -46,3 +46,21 @@ Facts from the base, to be confirmed against the tree you start from:
 - No GitHub writes, no CI, no paid calls, no installs.
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/migrate-worktrees.sh`
 - Shared: `plugins/sdlc/scripts/check.sh` (only the `lanes` job lines), `.sdlc/config`, `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-24 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f297688d8249
+- Changed: see commits
+- Commits: 3d16f52 T-1305: job selection and migrate-worktrees.sh follow the moved code; 2e52d94 T-1305: scope takes in migrate-worktrees.sh and the job selection; 7e6ffb8 T-1305: the working code of lanes.py lives in one module per area; 203af3d T-1305: record lane T-1305-t1305
+- Check: 1 Modules by area plus shared, one direction, a check fails on a cycle: pass
+- Check: 2 `lanes.py` is the command and passes on every name; the only importing-script change is the MOVE-...: pass
+- Check: 3 Same syntax trees, none missing or twice, move changes listed: pass
+- Check: 4 Help the same byte for byte: pass
+- Check: 5 A replaced name still takes effect; the report lists each place: pass
+- Check: 6 Planted faults aim at the holding module, none of the 186 lost, each seen red, other scripts' fau...: pass
+- Check: 7 A case replaces the scripts during `finish`: pass
+- Check: 8 Full selftests of `lanes.py` and its importers, `migrate-worktrees.sh` included: pass
+- Check: 9 `check_select.py` selects no fewer jobs for any script than on base: pass
+- Follow-up: note: docs/work/1305-lanes-code-by-area/handoff.md:30 the lane's copy at... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/check_select.py:168 a change to lanes.py or a... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_shared.py:530 who sits in the shared... -> notes.md

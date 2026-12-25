@@ -2160,3 +2160,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/sdlc/scripts/lanes_tests/closing.py:1425` (`need(k, ...)`, variable label) removed alone gives no sign; the builder report says all 151 labelled check statements lower the count, and whether it counted this one is unchecked.
 - fix-now: plugins/sdlc/references/worktrees.md:149 still describes sign `a` as fewer test cases "in a file"; it does not mention that a script and its test folder count as one.
 - note: contract dependents traced with `git grep` (`plugins/sdlc/scripts/lanes.py:2450-2547`, `tickets.py:4864-4941`, `lanes_tests/landing.py`): they use `signs`, `keep`, `kept` and `APPROVED` and take each sign line whole, so the longer line breaks none found.
+
+## T-1305: sdlc: the working code of lanes.py lives in one module per area (2026-12-24)
+
+- note: docs/work/1305-lanes-code-by-area/handoff.md:30 the lane's copy at the Review sha still has the older 8 criteria; I judged the 9 in the main checkout's handoff, as the brief names it.
+- decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it.
+- note: plugins/sdlc/scripts/lane_shared.py:530 `who` sits in the shared module although its test is in `lanes_tests/view.py`; the report gives the reason.

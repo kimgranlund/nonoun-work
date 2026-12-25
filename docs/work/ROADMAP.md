@@ -5,7 +5,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
-| T-1305 | [1305-lanes-code-by-area](https://github.com/kimgranlund/nonoun-work/issues/678) | sdlc: the working code of lanes.py lives in one module per area | chore | L3 | P2 | T-1304 | 🟡 claimed (branch lane/T-1305-t1305) |
 | T-1306 | [1306-one-landing-path](https://github.com/kimgranlund/nonoun-work/issues/679) | sdlc: finish with and without a ticket is one landing path | chore | L3 | P2 | T-1305 | 🔵 ready |
 | T-1308 | [1308-project-owner-threads](https://github.com/kimgranlund/nonoun-work/issues/681) | code-projects: a project sets up standing owner threads beside its goal threads | feature | L2 | P2 | T-1306 | 🔵 ready |
 | T-1309 | [1309-projects-follow-the-spec](https://github.com/kimgranlund/nonoun-work/issues/682) | code-projects: threads work from complete briefs, one writer by default, and proof before a merge | feature | L2 | P2 | T-1308 | 🔵 ready |
@@ -25,7 +24,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 
-Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1273 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -49,11 +48,10 @@ Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
   - T-1327 design: ui-anatomy describes a component in a parts record and compares pages with it (1327-ui-anatomy-parts-record)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
-- claimed: 1
-  - T-1305 sdlc: the working code of lanes.py lives in one module per area (1305-lanes-code-by-area), claimed by nonoun-author 2026-12-24, branch lane/T-1305-t1305
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1272
+- done: 1273
 - dropped: 31
 
 ## Open follow-ups
@@ -161,3 +159,4 @@ Closed: 1272 done, 31 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here). (from T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24))
 - decide: `plugins/dev-tools/skills/input-request/SKILL.md:4` makes the skill user-only, so no agent starts it by itself; the builder asks the maintainer to confirm. (from T-1324: dev-tools: input-request, an issue that any agent can answer from its link alone (2026-12-24))
 - decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here). (from T-1329: sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (2026-12-24))
+- decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it. (from T-1305: sdlc: the working code of lanes.py lives in one module per area (2026-12-24))
