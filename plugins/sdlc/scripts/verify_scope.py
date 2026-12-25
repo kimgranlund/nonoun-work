@@ -491,7 +491,7 @@ def selftest():
     TOOL = 'x = 1\n\n\ndef helper():\n    return 1\n'
 
     def gate(tmp, name, size='L2', lane='solo', crit=RED, extra_crit='', tail='', phase='pre-edit', pilot=True,
-             tool=TOOL.replace('x = 1', 'x = 2'), more=(), report=f'- `{SPAN}` exit 0\n', work_root=None):
+             tool=TOOL.replace('x = 1', 'x = 2'), more=(), report=f'- `{SPAN}` exit 0\n', work_root=None, result='red'):
         """(root, base, handoff, report) of the positive fixture with the named properties flipped."""
         r = os.path.join(tmp, name)
         os.makedirs(r)
@@ -511,7 +511,7 @@ def selftest():
         put(r, '.sdlc/t/skips.md', f'# Skips\n\n## Lane\n- lane: lean; point: p; reasons: r\n- lane: {lane}; point: p; reasons: r\n')
         key = hashlib.sha256(f'{RED}\n{SPAN}'.encode('utf-8')).hexdigest()
         put(r, '.sdlc/t/red-checkpoint.jsonl', ''.join(json.dumps(
-            {'type': 'control', 'criterion_sha256': key, 'phase': ph, 'result': 'red'}) + '\n' for ph in ('pre-edit', phase)))
+            {'type': 'control', 'criterion_sha256': key, 'phase': ph, 'result': result}) + '\n' for ph in ('pre-edit', phase)))
         put(r, '.sdlc/t/solo-L2-a.md', report)
         put(r, 'tool.py', tool)
         for rel, text in more:
@@ -539,6 +539,9 @@ def selftest():
         expect(f'tests-gate red: criteria: {got}', got.startswith('tests-gate: criteria'))
         got = why(tmp, 'retro', phase='retrospective')
         expect(f'tests-gate red: red-control, a retrospective entry: {got}', got.startswith('tests-gate: red-control'))
+        got = why(tmp, 'notrun', result='not-run')  # T-1313
+        expect(f'tests-gate red: red-control, a command that could not run: {got}',
+               got.startswith('tests-gate: red-control: control was not-run'))
         got = why(tmp, 'nored', crit=f'- `{SPAN}`')
         expect(f'tests-gate red: red-control, no (red) criterion: {got}', got.startswith('tests-gate: red-control'))
         got = why(tmp, 'protected', more=[('pkg/hooks/h.py', 'y = 1\n')])
