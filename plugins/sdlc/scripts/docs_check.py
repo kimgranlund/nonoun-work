@@ -19,9 +19,10 @@ is silent without the registry.
 
 S-8 (T-1321) warns where a checked glossary alias stands as a whole word, in any letter case, in a Markdown file git
 tracks. An alias is checked when it is in backticks in the last column of a docs/references/glossary.md table whose
-heading there names aliases; one without backticks is advice. It reads line by line and skips fenced blocks, inline code
-spans, link targets (inline, reference definition, bare URL), the glossary, docs/work/, docs/reports/, docs/archive/,
-CHANGELOG.md files and changelog.d/ folders. A legacy or frozen path is not exempt.
+heading there names aliases; one without backticks is advice. It skips fenced blocks, inline code spans, link targets
+(inline, reference definition, bare URL), the glossary, docs/work/, docs/reports/, docs/archive/, CHANGELOG.md files and
+changelog.d/ folders. It reads line by line, so it also warns inside an indented code block and inside a code span that
+wraps over two lines. A legacy or frozen path is not exempt.
 
 The layout comes from docs/layout.md (parsed by onboard.parse_layout). Without that file the
 thirteen default homes apply. A `## Legacy` glob exempts a path from D-1, D-2, D-3, D-4, D-9, D-10,
@@ -735,12 +736,12 @@ SHALL = re.compile(r'\bshall\b', re.I)
 MODAL = re.compile(r'\b(must|shall|should|may)\b', re.I)
 CODE_SPAN = re.compile(r'(`+)(.+?)\1')
 GLOSSARY = 'docs/references/glossary.md'
-CHECKED_ALIAS = re.compile(r'^`([^`]+)`$')
+CHECKED_ALIAS = re.compile(r'`([^`]+)`$')
 ALIAS_SKIP_DIRS = ('docs/work/', 'docs/reports/', 'docs/archive/')
-CHANGELOG_PATH = re.compile(r'(^|/)(CHANGELOG\.md$|changelog\.d/)')
+CHANGELOG_PARTS = {'CHANGELOG.md', 'changelog.d'}
 LINK_TARGET = re.compile(r'\]\([^)]*\)')
-LINK_DEFINITION = re.compile(r'^ {0,3}\[[^\]]+\]:.*')
-BARE_URL = re.compile(r'\bhttps?://[^\s<>)]+')
+LINK_DEFINITION = re.compile(r'^\s*\[[^\]]+\]:.*')
+BARE_URL = re.compile(r'https?://\S+')
 NUMBERED = re.compile(r'^\d+\. ')
 PATH_SPAN = re.compile(r'^[^\s<*$:]*/[^\s<*$:]*\.[A-Za-z0-9]+$')
 
@@ -888,7 +889,7 @@ def checked_aliases(text):
     """(alias, term) for each alias in backticks in the last column of a glossary table (T-1321)."""
     out, header = [], None
     for line, fenced in onboard.scan_lines(text):
-        if fenced or not line.lstrip().startswith('|'):
+        if fenced or not line.startswith('|'):
             header = None
             continue
         cells = _cells(line)
@@ -903,8 +904,7 @@ def checked_aliases(text):
 def tracked_markdown(root):
     """The Markdown files git tracks and the work tree holds; none outside a git repository."""
     r = subprocess.run(['git', '-C', root, 'ls-files', '-z'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    paths = [p.decode('utf-8', 'surrogateescape') for p in r.stdout.split(b'\0')]
-    return [p for p in paths if p.lower().endswith('.md')]
+    return [p for p in map(os.fsdecode, r.stdout.split(b'\0')) if p.lower().endswith('.md')]
 
 
 def alias_rule(repo, disable):
@@ -916,7 +916,7 @@ def alias_rule(repo, disable):
     skips = [d for d in ALIAS_SKIP_DIRS if use(d)]
     out = []
     for rel in tracked_markdown(repo.root) if aliases else ():  # speed only: no alias finds nothing
-        if (use('glossary') and rel == GLOSSARY) or rel.startswith(tuple(skips)) or (use('changelog') and CHANGELOG_PATH.search(rel)):
+        if (use('glossary') and rel == GLOSSARY) or rel.startswith(tuple(skips)) or (use('changelog') and CHANGELOG_PARTS & set(rel.split('/'))):
             continue
         for n, (line, fenced) in enumerate(onboard.scan_lines(repo.text(rel)), 1):
             if fenced and use('fence'):
@@ -1554,16 +1554,21 @@ def gate_glossary(runner):
         'plugins/x/README.md': ('A work card.\n', 1),
         'docs/workshop.md': ('A work card.\n', 1),
         'docs/specs/changelog.md': ('A work card.\n', 1),
+        'docs/specs/upper.MD': ('A work card.\n', 1),
+        'docs/specs/after-link.md': ('See [it](api.md), a work card (old).\n', 1),
+        'docs/specs/after-url.md': ('See https://example.com for the work card.\n', 1),
+        'docs/specs/after-note.md': ('As in [1]: a work card.\n', 1),
     }
     good = {
         'docs/specs/advice.md': 'A story.\n',
         'docs/specs/span.md': 'Not `work card` here.\n',
         'docs/specs/fence.md': '```\nwork card\n```\n',
         'docs/specs/target.md': 'See [it](<work card.md>).\n',
-        'docs/specs/definition.md': '[it]: <work card.md>\n',
-        'docs/specs/url.md': 'See https://example.com/chit for it.\n',
+        'docs/specs/definition.md': '[it]: <work card.md>\n  [at]: <work card.md>\n',
+        'docs/specs/url.md': 'See https://example.com/chit for it.\nOr http://example.com/chit here.\n',
         'docs/specs/left.md': 'A rework card.\n',
         'docs/specs/right.md': 'Two work cards.\n',
+        'docs/specs/dot.md': 'Version 1x5 here.\n',
         'docs/specs/other.txt': 'A work card.\n',
         'docs/work/0001-x/handoff.md': 'A work card.\n',
         'docs/reports/2026-10-07-old.md': 'A work card.\n',
@@ -1576,7 +1581,8 @@ def gate_glossary(runner):
     with tempfile.TemporaryDirectory() as tmp:
         for rel, text in list(good.items()) + [(rel, text) for rel, (text, _) in bad.items()]:
             _write(tmp, rel, text)
-        _write(tmp, GLOSSARY, '# G\n\nNot a work card.\n\n' + row % '`work card`, story, `chit`')
+        _write(tmp, GLOSSARY, '# G\n\nNot a work card.\n\n| Mark | Example |\n|---|---|\n| a | b |\n\n'
+               + (row % '`work card`, story, `chit`, `1.5`').replace('Unapproved aliases', 'Aliases'))
         _git_fixture(tmp, clean=False)
         _write(tmp, 'docs/specs/untracked.md', 'A work card.\n')
         got = [f for f in runner(tmp) if f.rule == 'S-8']
@@ -1585,10 +1591,17 @@ def gate_glossary(runner):
             raise GateFailure('S-8 gave %r, expected %r' % ([f.line() for f in got], sorted(want)))
         if {f.level for f in got} != {'warning'}:
             raise GateFailure('S-8 is not a warning: %r' % [f.line() for f in got])
+        if not any(f.line().endswith('docs/specs/second.md: line 1 uses the retired word "chit"; the glossary term is "ticket" (%s)' % GLOSSARY)
+                   for f in got):
+            raise GateFailure('S-8 does not name the word and its term: %r' % [f.line() for f in got])
         quiet = (('only advice aliases', '# G\n\n' + row % 'work card, chit'), ('no table', '# G\n\nNot `work card`.\n'),
                  ('another last column', '# G\n\n' + (row % '`work card`').replace('Unapproved aliases', 'Example')),
                  ('a table in a fence', '# G\n\n```\n' + row % '`work card`' + '```\n'),
-                 ('backticks in the heading only', '# G\n\n| Term | `work card`, aliases |\n|---|---|\n| a | b |\n'), ('no glossary', None))
+                 ('backticks in the heading only', '# G\n\n| Term | `work card`, aliases |\n|---|---|\n| a | b |\n'), ('no glossary', None),
+                 ('a note after the backticks', '# G\n\n' + row % '`work card` as a noun'),
+                 ('a note before the backticks', '# G\n\n' + row % 'old `work card`'),
+                 ('an alias heading that is not last', '# G\n\n| Alias | Example |\n|---|---|\n| a | `work card` |\n'),
+                 ('backticks in another column', '# G\n\n' + (row % 'story').replace('Work.', '`work card`')))
         for label, text in quiet:
             if text is None:
                 os.remove(os.path.join(tmp, GLOSSARY))
