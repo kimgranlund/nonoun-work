@@ -194,7 +194,7 @@ Modules (T-1305): `lanes.py` is the command. It reads the arguments and passes o
 
 Landing rules (T-1306): `finish` with and without a ticket runs one ordered list, `RULES` in `lane_landing.py`. A new landing rule is one `rule_*` function and one line there, and holds for both forms unless the line names the one form and says why. `merging=True` skips it once the lane is merged, so a rerun goes on from a stop. A rule returns the exit code that ends the run, or 0 or None to go on; `run.stop(step, why)` prints the stop. It must not load a script of this folder for the first time after the landing. The cases `rule added` and `rule killed` hold the list: the second has the rule names of both forms in full, so add a new name there.
 
-Every rule of the two paths as they were before T-1306, which joined them and added none:
+Every rule of the two paths. T-1306 joined them and changed none; T-1331 closed the six differences that were there by accident:
 
 | Rule | With a ticket | `--no-ticket` | In `RULES` | Why one form lacks it |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ Every rule of the two paths as they were before T-1306, which joined them and ad
 | a `land_gate:` line with `write_areas: on` | yes | yes | `rule_gate_line` | |
 | each pending dispatch is recorded | yes | no | `rule_record` | on purpose: no records dir |
 | the newest verifier result passes, per step for a chain ticket | yes | no | `rule_verdict` | on purpose: no criteria to judge |
-| with `write_areas: on` a pass counts only for the commit it judged | yes | no | `rule_verdict` | by accident: the pass a `hash_bound:` lane needs is tied to no commit, so a change after it lands |
+| with `write_areas: on` a pass counts only for the commit it judged | the `review_sha` of its dispatch | the `Review sha:` line the verifier of a `hash_bound:` lane was sent (`judged_commit`) | `rule_verdict`, `rule_hash_bound` | |
 | a `hash_bound:` path needs a pass verdict | no | yes | `rule_hash_bound` | on purpose: a ticket always needs one |
 | a loosened check needs a person's approval | yes | no | `rule_loosened` | on purpose: no verdict that lists them and no `## Outcome` to keep the approval |
 | a new or changed host-loaded root file is there on purpose | named in the handoff | `--allow-root` | `rule_scope` | |
@@ -220,19 +220,20 @@ Every rule of the two paths as they were before T-1306, which joined them and ad
 | no commit of the lane added a conflict marker | yes | yes | `rule_markers` | |
 | with `write_areas: on` a `finish/<lane>` without the lane's present tip starts again | yes | no | `rule_land` | on purpose: the scratch merge always starts again |
 | a conflict in generated files alone is resolved | sdlc's own files, by `fanout.py` | `lane_generated:` with `lane_regenerate:` | `rule_land`, `rule_merge` | on purpose: T-0872 left the merge rules of a ticket as they were |
-| `merge_union:` files merge by union | yes | no | `rule_land` | by accident: such a conflict stops `--no-ticket` |
+| `merge_union:` files merge by union, and `merge_union_gate:` has to pass after it | yes | yes | `rule_land`, `rule_merge` | |
 | the land gate passes on the merged code, or a green receipt covers it | yes | yes | `rule_land`, `rule_gate` | |
-| a gate that ran no tests is no pass | yes | no | `rule_land` | by accident: `--no-ticket` lands on `Ran 0 tests` |
-| a gate that waited for a slot and did not run is told from a red one | yes | no | `rule_land` | by accident: `--no-ticket` stops too, but calls it red |
-| a red gate names its log and, with `write_areas: on`, the way on | yes | no | `rule_land`, `rule_settle` | by accident: `--no-ticket` prints the last line of the gate and keeps no log |
+| a gate that ran no tests is no pass | yes | yes | `rule_land`, `rule_gate` | |
+| a gate that waited for a slot and did not run is told from a red one | yes, after a second try | yes, at once | `rule_land`, `rule_gate` | |
+| a red gate names its log and, with `write_areas: on`, the way on | yes | yes, in `<lanes root>/finish-checks/<lane>/land-gate.log` until the lane lands | `rule_land`, `rule_settle`, `rule_gate` | |
 | the merge tree of a killed run does not block the next one, unless its folder is lost | goes on in it | makes it again | `rule_land`, `rule_merge` | |
 | into only fast-forwards | yes | yes | `rule_settle`, `rule_advance` | |
 | into that moved after the merge is merged in and gated again | in `settle` | by a new merge on the rerun | `rule_settle`, `rule_merge` | |
 | `lane_after_land:` runs after the landing | no | yes | `rule_after_land` | on purpose: T-0872 is for lanes with no ticket |
+| a `finish` after one that ended between the landing and `lane_after_land:` names the commands that did not run, runs none and exits 1 | no | yes | `rule_after_land` | on purpose: as the row above |
 | the ticket closes when the land did not close it | yes | no | `rule_close` | on purpose: no ticket |
 | the lane closes, and what that wrote in main is committed | yes | yes | `rule_lane` | |
 | `--backup` pushes into | yes | yes | `rule_backup` | |
-| `--backup` on a lane that is finished already pushes into | yes | no | before the list | by accident: it pushes main, also for a lane that landed into another branch |
+| `--backup` on a lane that is finished already pushes into only when that is the branch of the main checkout, else nothing, with exit 1 | yes, a ticket always lands there | yes | before the list | |
 
 Added since (T-1311), both for a ticket only, since `--no-ticket` merges in a throwaway tree: `rule_open_merge` stops on a merge left open in the finish tree and says how to commit it; with `write_areas: on` `rule_by_hand` checks each commit there that `finish` did not make. `noted` keeps the ones it made in `<lanes root>/finish/<lane>/commits`, and `hand_changes` compares a merge with what `git merge-tree` makes of its parents (git 2.38 or newer; an older one stops).
 

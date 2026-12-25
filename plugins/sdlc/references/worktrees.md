@@ -106,6 +106,7 @@ verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser c
 - The ticket's own `handoff.md`, `skips.md` and run records do not count. Any other file in the ticket folder does.
 - In a ticket with steps the newest pass of all steps decides, so verify the last change also when its step has a recorded skip.
 - A pass with no pinned commit stops too: one prepared before the setting was on, or by `run.sh` (Codex), which pins nothing.
+- A lane with no ticket needs a pass only when it changes a `hash_bound:` path (T-1331). Commit its work, put the line `Review sha: <that commit>` in the verifier's brief, and run `lanes.py finish <lane> --no-ticket --verifier-agent-id <id>`. A pass without that line, or any change after that commit, stops. The verifier may be asked again: the last such line before its final message counts.
 
 `lanes.py finish` lands only claimed files, and only code that was tested as merged (T-1288). It stops before it commits or merges anything when:
 
@@ -120,7 +121,7 @@ Then it merges the lane into a copy of main and runs `land_gate:` there. When th
 land: stopped: the merged code fails the land gate: red: npm test rc=1 (log ...); main did not move. Merge main into the lane to see it there, fix it, and have the lane verified again; ...
 ```
 
-Rerun the same `finish` after the claim or the fix; it goes on from there.
+Rerun the same `finish` after the claim or the fix; it goes on from there. `finish --no-ticket` stops the same way, and keeps the log of the red gate until the lane lands (T-1331).
 
 When the merge itself stops on a conflict, merge main into the lane and have the lane verified again, or resolve it in the finish tree, `<lanes root>/finish/<lane>/integration` (T-1311). With `gate_files:` set, `finish` stops at `gate files` on a conflict before it makes that tree, so merge main into the lane there:
 
