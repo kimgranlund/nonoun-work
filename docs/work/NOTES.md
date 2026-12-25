@@ -2227,3 +2227,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a host also leaves the target without the lane's commits, so that lane likely holds its areas until closed (read from the code by attempt 2, not run).
 - decide: plugins/sdlc/scripts/lane_view.py:89 `lanes.py list` with a bad `area:` line says nothing about it (carried from attempt 1, not rerun).
 - decide: in attempt 2's bare-clone fixture, whose main worktree sorts after the lane folders, a second `open` took `into lane/T-0001-n1`, so later landings on main did not release; the diff does not touch how main is chosen, and the base was not compared.
+
+## T-1313: sdlc: a command that cannot run does not count as a test that failed first (2026-12-25)
+
+- decide: plugins/sdlc/scripts/steps.py:1400 `./no-such-command.sh; false` was recorded `red` in my scratch repo, because a missing command that is not last in a span ends with another exit code.
+- decide: plugins/sdlc/scripts/steps.py:1400 a shell syntax error (`if then fi`) exits 2 and was recorded `red` in my scratch repo, although no command ran.
+- decide: plugins/sdlc/scripts/steps.py:4177 `red_at_base` drops the refusals of `red_first` and flags only exit 0, so plan review does not report a span that cannot run; split and record still refuse it.
+- note: plugins/sdlc/scripts/redck.py:276 the audit labels a `not-run` control `green-baseline`, which misnames the cause.
+- note: docs/work/1313-missing-command-is-not-red/handoff.md in the lane is older than the main checkout copy (4 criteria, narrower Files line); I judged the main copy, which the brief names.
+- note: docs/work/1313-missing-command-is-not-red/skips.md is untracked in the lane.
+- note: `check.sh --changed` was not run by this verifier, since no criterion names it and `gate_receipt.py covers` found no receipt for this tree; `check.py` exit 0.
