@@ -4,6 +4,13 @@ lane_landing: local
 ticket_store: github
 changelog: fragments
 write_areas: on
+area: tooling alone scripts/** .github/** .sdlc/config .claude-plugin/** .agents/plugins/** plugins/*/.claude-plugin/** plugins/*/.codex-plugin/** plugins/sdlc/scripts/check.sh plugins/sdlc/scripts/check.py plugins/sdlc/scripts/check_pool.py
+area: contracts alone plugins/sdlc/scripts/results.py plugins/sdlc/skills/handoff-format/** plugins/sdlc/agents/** plugins/sdlc/adapters/**
+area: design-system alone plugins/design/shared/** plugins/design/skills/ui-design-system/**
+area: knowledge alone AGENTS.md CLAUDE.md docs/CONTEXT.md docs/INDEX.md docs/references/maintainer-guide.md docs/references/glossary.md
+area: tests alone plugins/sdlc/scripts/shards.py plugins/sdlc/scripts/lanes_tests/__init__.py plugins/sdlc/scripts/lanes_tests/fixtures.py
+area: sdlc plugins/sdlc/**
+area: plugins plugins/**
 max_writers: 4
 shared_paths: changelog.d/** plugins/*/changelog.d/** plugins/*/AGENTS.md docs/references/sdlc-internals.md plugins/sdlc/references/worktrees.md
 lane_generated: docs/work/ROADMAP.md
