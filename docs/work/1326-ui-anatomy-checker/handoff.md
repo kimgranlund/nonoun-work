@@ -29,7 +29,10 @@ Known since T-1325 landed (2026-12-24, Chromium 153, Firefox 155, WebKit 26.6): 
 - [ ] 4. A finding names the element, the rule, what is expected and its source. A rule that needs a person's judgment is reported as a question.
 - [ ] 5. States are part of a run: the caller names how to open each one, and the report says which states were looked at. A rule or a selector that finds no element is a failure, never a pass.
 - [ ] 6. It runs from its own folder with a project's Playwright, and exits 2 without a browser.
+- [ ] 7. `scripts/check-design-browser.sh`, which runs before each release, runs the browser proof in Chromium, and its stub test covers it (added 2026-12-24, after the first check).
+- [ ] 8. A native name counts as a name: a grid, listbox or dialog named by its own markup, such as a table with a `caption`, gives no finding (added 2026-12-24).
 
 ## Constraints
+- A text area that has `aria-activedescendant` and `aria-controls` is a question, not a finding: ARIA in HTML allows a `textarea` no role but textbox.
 - Files: `plugins/design/skills/ui-anatomy/**`
-- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`
+- Shared: `plugins/design/changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
