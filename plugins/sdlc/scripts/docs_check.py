@@ -12,10 +12,16 @@ The check is read-only: it reads the target, writes nothing, calls no model. Pri
 `--only` takes rule ids (D-3) or the groups `docs` (D-*), `goals` (G-*), `boundary` (B-*) and
 `standards` (S-*).
 
-The document standards rules S-1 to S-7 have their home in docs/specs/doc-standards/README.md, the
+The document standards rules S-1 to S-8 have their home in docs/specs/doc-standards/README.md, the
 registry. S-2, S-4, S-5 and S-6 apply only to a file that opts in with a `doc-type:` front matter key
 (requirements, runbook, policy, report); S-1 is silent without docs/assets/schemas/kpi.json and S-7
 is silent without the registry.
+
+S-8 (T-1321) warns where a checked glossary alias stands as a whole word, in any letter case, in a Markdown file git
+tracks. An alias is checked when it is in backticks in the last column of a docs/references/glossary.md table whose
+heading there names aliases; one without backticks is advice. It reads line by line and skips fenced blocks, inline code
+spans, link targets (inline, reference definition, bare URL), the glossary, docs/work/, docs/reports/, docs/archive/,
+CHANGELOG.md files and changelog.d/ folders. A legacy or frozen path is not exempt.
 
 The layout comes from docs/layout.md (parsed by onboard.parse_layout). Without that file the
 thirteen default homes apply. A `## Legacy` glob exempts a path from D-1, D-2, D-3, D-4, D-9, D-10,
@@ -562,6 +568,8 @@ def run(root, only=None, today=None, disable=()):
         out.extend(typed_rules(root, repo, on))
     concept_rules(repo, kinds, today, add, on, root)
     standards_rules(repo, kinds, add, on, root)
+    if on('S-8'):
+        out.extend(alias_rule(repo, disable))
     out.sort(key=lambda f: (f.rule, f.path, f.message))
     return out
 
@@ -726,6 +734,13 @@ HEADING = re.compile(r'^#{1,6}(\s|$)')
 SHALL = re.compile(r'\bshall\b', re.I)
 MODAL = re.compile(r'\b(must|shall|should|may)\b', re.I)
 CODE_SPAN = re.compile(r'(`+)(.+?)\1')
+GLOSSARY = 'docs/references/glossary.md'
+CHECKED_ALIAS = re.compile(r'^`([^`]+)`$')
+ALIAS_SKIP_DIRS = ('docs/work/', 'docs/reports/', 'docs/archive/')
+CHANGELOG_PATH = re.compile(r'(^|/)(CHANGELOG\.md$|changelog\.d/)')
+LINK_TARGET = re.compile(r'\]\([^)]*\)')
+LINK_DEFINITION = re.compile(r'^ {0,3}\[[^\]]+\]:.*')
+BARE_URL = re.compile(r'\bhttps?://[^\s<>)]+')
 NUMBERED = re.compile(r'^\d+\. ')
 PATH_SPAN = re.compile(r'^[^\s<*$:]*/[^\s<*$:]*\.[A-Za-z0-9]+$')
 
@@ -867,6 +882,53 @@ def _registry(repo, add, root):
             add('error', 'S-7', reg, 'line %d Enforcement must be enforced or advisory (found %r)' % (n, enforcement))
         elif check == '-' and enforcement != 'advisory':
             add('error', 'S-7', reg, 'line %d has Check - so its Enforcement must be advisory' % n)
+
+
+def checked_aliases(text):
+    """(alias, term) for each alias in backticks in the last column of a glossary table (T-1321)."""
+    out, header = [], None
+    for line, fenced in onboard.scan_lines(text):
+        if fenced or not line.lstrip().startswith('|'):
+            header = None
+            continue
+        cells = _cells(line)
+        if header is None:
+            header = cells
+        elif 'alias' in header[-1].lower():
+            found = [CHECKED_ALIAS.match(a.strip()) for a in cells[-1].split(',')]
+            out += [(m.group(1), cells[0]) for m in found if m]
+    return out
+
+
+def tracked_markdown(root):
+    """The Markdown files git tracks and the work tree holds; none outside a git repository."""
+    r = subprocess.run(['git', '-C', root, 'ls-files', '-z'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    paths = [p.decode('utf-8', 'surrogateescape') for p in r.stdout.split(b'\0')]
+    return [p for p in paths if p.lower().endswith('.md')]
+
+
+def alias_rule(repo, disable):
+    """S-8: a checked glossary alias in the prose of a tracked Markdown file. `disable` is for the selftest."""
+    use = lambda key: 'S-8-' + key not in disable  # noqa: E731
+    aliases = [(a, term, re.compile(r'(?i)%s%s%s' % (r'(?<!\w)' if use('left') else '', re.escape(a),
+                                                     r'(?!\w)' if use('right') else '')))
+               for a, term in checked_aliases(repo.text(GLOSSARY))]
+    skips = [d for d in ALIAS_SKIP_DIRS if use(d)]
+    out = []
+    for rel in tracked_markdown(repo.root) if aliases else ():  # speed only: no alias finds nothing
+        if (use('glossary') and rel == GLOSSARY) or rel.startswith(tuple(skips)) or (use('changelog') and CHANGELOG_PATH.search(rel)):
+            continue
+        for n, (line, fenced) in enumerate(onboard.scan_lines(repo.text(rel)), 1):
+            if fenced and use('fence'):
+                continue
+            for key, pattern in (('span', CODE_SPAN), ('target', LINK_TARGET), ('definition', LINK_DEFINITION), ('url', BARE_URL)):
+                if use(key):
+                    line = pattern.sub(' ', line)
+            for alias, term, word in aliases:
+                if word.search(line):
+                    out.append(Finding('warning', 'S-8', rel, 'line %d uses the retired word "%s"; the glossary term is "%s" (%s)'
+                                       % (n, alias, term, GLOSSARY)))
+    return out
 
 
 def _mtime(root, rel):
@@ -1450,8 +1512,9 @@ def gate_typed(runner):
             raise GateFailure('a v2 repo holding .sdlc/AGENTS.md gave %r' % got(tmp))
 
 
-def _git_fixture(tmp):
-    _clean(tmp)
+def _git_fixture(tmp, clean=True):
+    if clean:
+        _clean(tmp)
     subprocess.run(['git', 'init', '-q', tmp], check=True)
     subprocess.run(['git', '-C', tmp, 'add', '-A'], check=True)
 
@@ -1477,6 +1540,69 @@ def gate_next(alloc):
         except NextError:
             return
         raise GateFailure('a folder with no numbered form was given a number')
+
+
+def gate_glossary(runner):
+    """S-8 finds a checked alias in prose, and in nothing it skips; without a checked alias it reports nothing."""
+    row = '| Term | Part of speech | Definition | Unapproved aliases |\n|---|---|---|---|\n| ticket | noun | Work. | %s |\n'
+    bad = {  # path -> (text, line of the finding)
+        'docs/specs/prose.md': ('# P\n\nOpen a work card.\n', 3),
+        'docs/specs/matter.md': ('---\ntitle: A work card\n---\n# M\n', 2),
+        'docs/specs/case.md': ('Work Card first.\n', 1),
+        'docs/specs/link.md': ('See [the work card](api.md).\n', 1),
+        'docs/specs/second.md': ('An old chit.\n', 1),
+        'plugins/x/README.md': ('A work card.\n', 1),
+        'docs/workshop.md': ('A work card.\n', 1),
+        'docs/specs/changelog.md': ('A work card.\n', 1),
+    }
+    good = {
+        'docs/specs/advice.md': 'A story.\n',
+        'docs/specs/span.md': 'Not `work card` here.\n',
+        'docs/specs/fence.md': '```\nwork card\n```\n',
+        'docs/specs/target.md': 'See [it](<work card.md>).\n',
+        'docs/specs/definition.md': '[it]: <work card.md>\n',
+        'docs/specs/url.md': 'See https://example.com/chit for it.\n',
+        'docs/specs/left.md': 'A rework card.\n',
+        'docs/specs/right.md': 'Two work cards.\n',
+        'docs/specs/other.txt': 'A work card.\n',
+        'docs/work/0001-x/handoff.md': 'A work card.\n',
+        'docs/reports/2026-10-07-old.md': 'A work card.\n',
+        'docs/archive/old.md': 'A work card.\n',
+        'CHANGELOG.md': 'A work card.\n',
+        'plugins/x/CHANGELOG.md': 'A work card.\n',
+        'changelog.d/T-1.md': 'A work card.\n',
+        'plugins/x/changelog.d/T-1.md': 'A work card.\n',
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        for rel, text in list(good.items()) + [(rel, text) for rel, (text, _) in bad.items()]:
+            _write(tmp, rel, text)
+        _write(tmp, GLOSSARY, '# G\n\nNot a work card.\n\n' + row % '`work card`, story, `chit`')
+        _git_fixture(tmp, clean=False)
+        _write(tmp, 'docs/specs/untracked.md', 'A work card.\n')
+        got = [f for f in runner(tmp) if f.rule == 'S-8']
+        want = {(rel, 'line %d ' % n) for rel, (_, n) in bad.items()}
+        if {(f.path, f.message[:len('line 1 ')]) for f in got} != want or len(got) != len(want):
+            raise GateFailure('S-8 gave %r, expected %r' % ([f.line() for f in got], sorted(want)))
+        if {f.level for f in got} != {'warning'}:
+            raise GateFailure('S-8 is not a warning: %r' % [f.line() for f in got])
+        quiet = (('only advice aliases', '# G\n\n' + row % 'work card, chit'), ('no table', '# G\n\nNot `work card`.\n'),
+                 ('another last column', '# G\n\n' + (row % '`work card`').replace('Unapproved aliases', 'Example')),
+                 ('a table in a fence', '# G\n\n```\n' + row % '`work card`' + '```\n'),
+                 ('backticks in the heading only', '# G\n\n| Term | `work card`, aliases |\n|---|---|\n| a | b |\n'), ('no glossary', None))
+        for label, text in quiet:
+            if text is None:
+                os.remove(os.path.join(tmp, GLOSSARY))
+            else:
+                _write(tmp, GLOSSARY, text)
+            got = [f.line() for f in runner(tmp) if f.rule == 'S-8']
+            if got:
+                raise GateFailure('a glossary with %s gave %r' % (label, got))
+    with tempfile.TemporaryDirectory() as tmp:
+        _write(tmp, GLOSSARY, row % '`work card`')
+        _write(tmp, 'docs/specs/prose.md', 'A work card.\n')
+        got = [f.line() for f in runner(tmp) if f.rule == 'S-8']
+        if got:
+            raise GateFailure('a folder without git gave %r' % got)
 
 
 def gate_grandfather(migrate):
@@ -1531,6 +1657,10 @@ def selftest():
                                                ('ignores CONTEXT.md for D-7', _without('context-D-7')),
                                                ('ignores CONTEXT.md for D-11', _without('context-D-11')),
                                                ('ignores CONTEXT.md for D-13', _without('context-D-13'))]),
+             ('glossary', gate_glossary, _real, [('drops S-8', _without('S-8'))]
+              + [('drops the %s rule' % k, _without('S-8-' + k)) for k in (
+                  'left', 'right', 'glossary', 'docs/work/', 'docs/reports/', 'docs/archive/', 'changelog', 'fence', 'span',
+                  'target', 'definition', 'url')]),
              ('grandfather', gate_grandfather, grandfather, [('writes nothing', lambda root, write: grandfather(root, False))]),
              ('next', gate_next, next_number, [('reserves no ref', lambda root, folder: next_number(root, folder, reserve=False))]),
              ('typed', gate_typed, _real, [('drops D-16', _without('D-16')), ('drops D-17', _without('D-17')),

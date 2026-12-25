@@ -20,7 +20,7 @@ One row per document type: where it lives, the standard it follows, its card, it
 | Postmortem / incident | `reports/` | Blameless template; timestamped timeline; action items with owners | [knowledge-ops.md](knowledge-ops.md) | [postmortem.tmpl](../../assets/templates/postmortem.tmpl) | - | advisory |
 | Decision records | `decisions/` | ADR, Nygard shape; one per file; immutable once accepted | [design.md](design.md) | [adr.tmpl](../../assets/templates/adr.tmpl) | docs_check S-3 | enforced |
 | Changelog / release notes | `CHANGELOG.md` | Keep a Changelog with Conventional Commits categories; semantic versioning | [delivery.md](delivery.md) | - | - | advisory |
-| Glossary / ontology | `references/` | One term, one part of speech, one definition, unapproved aliases | [knowledge-ops.md](knowledge-ops.md) | - | - | advisory |
+| Glossary / ontology | `references/` | One term, one part of speech, one definition, unapproved aliases | [knowledge-ops.md](knowledge-ops.md) | - | docs_check S-8 | advisory |
 | Policies / guardrails | `specs/` | RFC 2119 keywords; one rule per statement; EARS for conditional rules | [knowledge-ops.md](knowledge-ops.md) | - | docs_check S-5 | enforced |
 | Bug report | tracker or `.sdlc/` | Fixed template; STE reproduction steps; severity on a defined scale | [work-items.md](work-items.md) | [bug.tmpl](../../assets/templates/bug.tmpl) | - | advisory |
 | Feature request / enhancement | tracker or `.sdlc/` | Plain Language problem; user story with Gherkin acceptance; no solution in the body | [work-items.md](work-items.md) | [feature-request.tmpl](../../assets/templates/feature-request.tmpl) | - | advisory |
@@ -54,6 +54,7 @@ docs_check S-* and G-* errors fail check.sh's repository gate (`docs_check.py --
 - S-5 (enforced): a `doc-type: policy` file writes must, shall, should, and may in upper case only.
 - S-6 (enforced): in a `doc-type: report` file in `reports/`, each relative link and path code span resolves.
 - S-7 (enforced): this registry links every card in its folder, its card and asset links resolve, its header is the one above, and each row's Enforcement is `enforced` or `advisory`, `advisory` when Check is `-`.
+- S-8 (advisory, a warning): in a Markdown file git tracks, an alias that stands in backticks in the last column of the glossary is not used as a word. Code, link targets, `docs/work/`, `docs/reports/`, `docs/archive/` and changelogs are skipped.
 
 prompt_lint P-1 to P-3 errors fail check.py item 53; P-4 to P-6 never change an exit code ([prompts.md](prompts.md)).
 

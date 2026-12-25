@@ -1016,7 +1016,7 @@ def clarify_glossary_aliases(glossary):
         cells = [c.strip() for c in line.strip().strip('|').split('|')] if line.lstrip().startswith('|') else []
         if len(cells) < 2 or cells[0] == 'Term' or set(cells[0]) <= set('-: '):
             continue
-        aliases += [a.strip() for a in cells[-1].split(',') if a.strip()]
+        aliases += [a.strip().strip('`') for a in cells[-1].split(',') if a.strip()]  # backticks: docs_check.py S-8 checks it
     return aliases
 
 
@@ -1665,7 +1665,7 @@ A code, skill, agent or hook change MUST NOT skip the verifier.
 CLARIFY_FIXTURE_GLOSSARY = """| Term | Part of speech | Definition | Unapproved aliases |
 |---|---|---|---|
 | lane | noun | The route a ticket runs through. | track, mode |
-| step | noun | One ordered unit of a plan. | phase |
+| step | noun | One ordered unit of a plan. | `phase` |
 """
 
 
@@ -1763,6 +1763,7 @@ def clarify_selftest(expect):
     warn_mutant('clarify-goal-length', 'a Goal over 50 words', swap('with no verifier run.', 'with no verifier run' + ', and one more clause' * 10 + '.'))
     warn_mutant('clarify-glossary', 'an unapproved alias in the Goal', swap('closes on its own checks', 'closes on its own track'))
     warn_mutant('clarify-glossary', 'an unapproved alias in a Do step', swap('for a docs-only diff.', 'for a docs-only diff in any mode.'))
+    warn_mutant('clarify-glossary', 'an alias in backticks in the glossary (T-1321)', swap('closes on its own checks', 'closes on its own phase'))
     expect('clarify: clarify-glossary an empty glossary yields no alias', clarify_glossary_aliases('') == [])
     expect('clarify: clarify-goal a passing block exits 0 through report()', report('clarify', *check_clarify(C, ''), out=lambda s: None) == 0)
     r = subprocess.run([sys.executable, str(HERE / 'plan_check.py'), 'clarify', '--text', 'x'], capture_output=True, text=True)
@@ -1906,6 +1907,8 @@ def compaction_selftest(expect):
            rules(swap(opened, 'Merge of the lane | "approved" turn 9\nPush is authorised [U]')) == [])
     got, bad = warned(swap('0 dirty files', '0 dirty files on this track')), rules(swap('0 dirty files', '0 dirty files on this track'))
     expect('compaction: compaction-glossary warns on an unapproved alias and fails nothing', got == ['compaction-glossary'] and bad == [])
+    expect('compaction: compaction-glossary warns on an alias in backticks in the glossary (T-1321)',
+           warned(swap('0 dirty files', '0 dirty files in this phase')) == ['compaction-glossary'])
     expect('compaction: compaction-glossary skips an alias inside a code span', warned(swap('0 dirty files', '0 dirty files in `track`')) == [])
     r = subprocess.run([sys.executable, str(HERE / 'plan_check.py'), 'compaction', '--text', 'DROP x'], capture_output=True, text=True)
     expect('compaction: compaction-order compaction --text "DROP x" exits 1 after the lines and pin counts',

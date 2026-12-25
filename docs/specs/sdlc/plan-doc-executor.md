@@ -16,7 +16,7 @@ Facts the design leans on:
 - The pasted `/goal` text is not a file: it is capped near 5000 characters by `plan-goal`, cannot be re-read after a crash, and cannot be linted per step [V, plan-goal step 3].
 - `steps.py lint` already accepts a whole planner-format plan file by path and printed `steps lint: ok` for `.sdlc/plan-reliability-docs/plan.md` [V, run on 2026-10-09]. Step blocks in the plan doc therefore use the planner's step format unchanged.
 - `dispatch.py family` keeps a verifier off the model the work was done on, reading the solo or builder record, so independence is already enforced at dispatch [V, `dispatch.py:205`].
-- `fanout.py prep` and `land` already do the per-ticket sequence a plan needs: lane choice, the solo or chain dispatch, the batched verifier command for L2 and L3, the locked merge, gates, close [V, fanout.py docstring].
+- `fanout.py prep` and `land` already do the per-ticket sequence a plan needs: route choice, the solo or chain dispatch, the batched verifier command for L2 and L3, the locked merge, gates, close [V, fanout.py docstring].
 - `levels.json` holds no Haiku row for solo or builder, and no Claude row is Haiku now (the scout row is `sonnet` low) [V]. A smaller driver session is therefore not a role row, and a Haiku step worker would be a model change, which the maintainer decides [D, section 6].
 - The goal 002 plan builds `dispatch.py recover --root`, the one-command restart sweep. Today `dispatch.py recover` and `run_lifecycle.py recover` take one handoff directory [V, restart plan section 1]. The first customer therefore runs before the tool it would use.
 
@@ -89,7 +89,7 @@ upserts: [docs/references/sdlc-internals.md]
 - (guard) `...`
 ```
 
-`level:` is the ticket size, which `steps.py lane` turns into the lane (solo for L1 and L2 by default [V, AGENTS.md]). For `ticket: new`, `run-plan` runs `tickets.py new` and copies Do and Acceptance criteria into the new handoff once; after a role has read that handoff it is frozen (repository rule) and a change is a replan, not an edit. For an existing ticket the handoff keeps its own Done when and the step's criteria must read `see ticket` or equal it.
+`level:` is the ticket size, which `steps.py lane` turns into the route (solo for L1 and L2 by default [V, AGENTS.md]). For `ticket: new`, `run-plan` runs `tickets.py new` and copies Do and Acceptance criteria into the new handoff once; after a role has read that handoff it is frozen (repository rule) and a change is a replan, not an edit. For an existing ticket the handoff keeps its own Done when and the step's criteria must read `see ticket` or equal it.
 
 ### 3.3 The new `plan_check.py plan` rules
 
@@ -184,7 +184,7 @@ The loop, every pass starting from the files and never from memory:
 1. Preflight, once per session: `plan_check.py plan <doc> --run` (exit 0), `tickets.py --root .sdlc check`, `dispatch.py recover <handoff dir>` for each step folder that exists (once goal 002 step 4 lands: `dispatch.py recover --root .`), then `dispatch.py status` on the same dirs. An attempt marked interrupted is re-dispatched by a fresh `prepare`; the `resume` ladder (`SendMessage` by name, then `prepare`) applies to a live agent.
 2. `plan_done.py <doc>`. Exit 0 or 4: stop and report. Exit 2: stop, plan defect. Exit 1: take the first open item.
 3. Step prep: `ticket: new` runs `tickets.py new` and copies the step body; set `budget.py set` from `cap`; claim; write `Lane: <lane> because <reason>` from `steps.py lane`.
-4. Dispatch with the existing path: `fanout.py prep <lane>=<id>` prints the dispatch JSON, the executor spawns exactly that JSON (`name`, `model`, `prompt`, `isolation`), then `fanout.py land <branch>` merges, gates and closes. A `full` lane step is driven by `/sdlc:chain` against the lane tree. Independent steps with disjoint Upserts may run as parallel lanes, at most three; the default is one at a time.
+4. Dispatch with the existing path: `fanout.py prep <lane>=<id>` prints the dispatch JSON, the executor spawns exactly that JSON (`name`, `model`, `prompt`, `isolation`), then `fanout.py land <branch>` merges, gates and closes. A `full` route step is driven by `/sdlc:chain` against the lane tree. Independent steps with disjoint Upserts may run as parallel lanes, at most three; the default is one at a time.
 5. The batched verifier for L2 and L3 is the command `prep` prints; the executor runs it as printed, `record`s it, and reads `steps.py next`. It never chooses a verifier model or level.
 6. Every routing decision after a role ends comes from `steps.py next <step dir>` and from the `dispatch.py record` exit code, as the factory already does. The skill restates none of that table; it says "follow `steps.py next`".
 7. After a step closes, run `plan_done.py <doc> --records-only` and loop to 2.

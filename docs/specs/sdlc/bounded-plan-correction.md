@@ -98,7 +98,7 @@ A build is one ticket of level L2, planned later; nothing here is built.
 - `plugins/sdlc/skills/chain/SKILL.md`: section 3 gains the `correct` action.
 - `plugins/sdlc/scripts/results.py`: the `planner` schema accepts the `Corrects:` header line; `Verdict` and findings stay as they are.
 - `plugins/sdlc/scripts/check.py` and `docs/specs/sdlc/README.md`: register the spec and run the selftest.
-- Contract files other roles parse (`agents/`, `steps.py`, `results.py`) make this a non-lean ticket for any lane-script decision, so plan it as its own ticket.
+- Contract files other roles parse (`agents/`, `steps.py`, `results.py`) make this a non-lean ticket for any route decision, so plan it as its own ticket.
 
 ## 11. Rejected alternatives
 
