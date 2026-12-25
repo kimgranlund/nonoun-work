@@ -208,7 +208,9 @@ def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
     import wtroot  # same scripts/ dir: the scratch root dispatch.py prepare uses
     # T-1307: a removal through a variable stops at the host's prompt; one folder per run, so none has to clear another's
     scratch = wtroot.scratch_dir(f'{d["name"]}-{attempt[:8]}', worktree or tree or tdir)
+    d['scratch'] = str(scratch)  # T-1318: dispatch.py record removes this folder when it records the run
     scratch_lines = (f'Scratch folder for this run: {scratch} (make it with mkdir -p when you first need it; put scratch files there).\n'
+                     'The folder is removed when the run is recorded. '
                      'Use a new folder name there instead of deleting an old one. '
                      'When a deletion is needed, write the full literal path in a Bash call that does nothing else. '
                      'Never repeat a deletion that was refused.\n')
@@ -414,11 +416,12 @@ def reprice(row, model, agent_id, usage, duration_ms=None, transcript=None, bega
     return est
 
 
-def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_id=None, tool_uses=None, duration_ms=None, failed=None):
+def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_id=None, tool_uses=None, duration_ms=None, failed=None, first=None):
     """Price the solo row dispatch_json wrote (usage null) from the sub-agent transcript or the notice token count (T-0328).
     Rewrites that row in place so budget.py does not count the run twice. Returns the priced cost, or None with no new cost.
     A row already priced is only raised, for the same agent (reprice, T-1296); another agent's record never changes a row.
-    failed, a reason string, marks the row `status: failed` with exit_code 1 and that error (T-0978: record --no-result)."""
+    failed, a reason string, marks the row `status: failed` with exit_code 1 and that error (T-0978: record --no-result).
+    The first call for a run marks its row `recorded` and runs first(); a later one, the builder maybe resumed, does not (T-1318)."""
     sys.path.insert(0, str(SCRIPTS))
     import cost_estimate
     usage = cost_estimate.transcript_usage(transcript) if transcript else None
@@ -431,7 +434,7 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
     if not f.is_file():
         unmark_live(task_dir, attempt)
         return None
-    rows, cost, touched = [], None, False
+    rows, cost, touched, fresh = [], None, False, False
     for line in f.read_text(encoding='utf-8').splitlines():
         try:
             r = json.loads(line)
@@ -444,6 +447,8 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
             if raised is not None:
                 cost, touched = raised, True
         elif mine and (not agent_id or r.get('agent_id') in (None, agent_id)):
+            if not r.get('recorded'):  # T-1318: a mark of its own, since a record may price nothing
+                r['recorded'], touched, fresh = True, True, True
             if failed:  # T-0978: a solo closed with --no-result is a durable failed row, not exit_code 0
                 r.update(status='failed', exit_code=1, error=failed)
                 touched = True
@@ -465,6 +470,8 @@ def complete(task_dir, attempt, model_tier, transcript=None, tokens=None, agent_
     if touched:
         f.write_text('\n'.join(rows) + '\n', encoding='utf-8')
     unmark_live(task_dir, attempt)
+    if fresh and first:
+        first()
     return cost
 
 
@@ -1429,6 +1436,106 @@ def selftest():
         r1 = [json.loads(l) for l in (order.records_dir(d) / 'runs.jsonl').read_text().splitlines()][0]
         expect('complete: with nothing to price, agent_id and duration still land', r1.get('agent_id') == 'ag-8' and r1.get('duration_ms') == 77
                and r1['cost_usd'] is None)
+    with tempfile.TemporaryDirectory() as tmp:  # T-1318: recording a solo run removes the scratch folder its record names
+        import dispatch  # same scripts/ dir
+        import wtroot
+        tmp = pathlib.Path(tmp)
+        roots = []
+
+        def made(folder):
+            (folder / 'sub').mkdir(parents=True, exist_ok=True)
+            (folder / 'sub' / 'f').write_text('x')
+            return folder
+
+        def start(name):
+            t = tmp / name
+            t.mkdir()
+            (t / 'handoff.md').write_text('x\n')
+            disp = dispatch_json(str(t), 'L1', 'brief')[1]
+            roots.append(wtroot.scratch_root(t.resolve()))
+            return t, disp, made(wtroot.scratch_root(t.resolve()) / (disp['name'] + '-' + disp['attempt_id'][:8]))
+
+        def edit(t, disp, **keys):
+            f = order.records_dir(t) / f'{disp["name"]}.dispatch.json'
+            d = {k: v for k, v in {**json.loads(f.read_text()), **keys}.items() if v is not None}
+            f.write_text(json.dumps(d))
+
+        def report(disp):
+            pathlib.Path(disp['result']).write_text('## Report\ndone\n', encoding='utf-8')
+
+        def rec(t, disp, *flags, cmd='record'):
+            return subprocess.run([sys.executable, str(SCRIPTS / 'dispatch.py'), cmd, *flags, str(order.records_dir(t) / f'{disp["name"]}.dispatch.json')],
+                                  capture_output=True, text=True, timeout=60)
+
+        t, disp, s = start('plain')
+        sibling, outside = made(s.parent / 'another-run'), made(tmp / 'kept-by-link')
+        (s / 'link').symlink_to(outside)
+        expect('T-1318 the solo dispatch record names the scratch folder of its prompt',
+               disp.get('scratch') == str(wtroot.scratch_root(t.resolve()) / (disp['name'] + '-' + disp['attempt_id'][:8]))
+               and f"\nScratch folder for this run: {disp.get('scratch')} (" in disp['prompt'])
+        expect('T-1318 the prompt says the folder is removed when the run is recorded',
+               '\nThe folder is removed when the run is recorded. ' in disp['prompt'])
+        report(disp)
+        rp = rec(t, disp)
+        expect('T-1318 record removes the run scratch folder and nothing outside it',
+               rp.returncode == 0 and not s.exists() and (sibling / 'sub' / 'f').is_file() and (outside / 'sub' / 'f').is_file())
+        t, disp, s = start('closed')
+        rp = rec(t, disp, '--no-result')
+        expect('T-1318 record --no-result removes the run scratch folder', rp.returncode == 1 and not s.exists())
+        t, disp, s = start('advanced')
+        report(disp)
+        rp = rec(t, disp, cmd='advance')
+        expect('T-1318 advance removes the run scratch folder', rp.returncode == 0 and not s.exists())
+        t, disp, s = start('unreported')
+        rp = rec(t, disp)
+        expect('T-1318 a run not recorded for want of a report keeps the folder', rp.returncode == 2 and s.is_dir())
+        for label, flags in (('that priced nothing', ()), ('that was priced', ('--tokens', '1000'))):
+            t, disp, s = start('again' + str(len(flags)))
+            report(disp)
+            rec(t, disp, *flags)
+            made(s)
+            rp = rec(t, disp, '--tokens', '9000')
+            expect(f'T-1318 recording again a run {label} keeps the folder', rp.returncode == 0 and s.is_dir())
+        t, disp, s = start('nokey')
+        edit(t, disp, scratch=None)
+        report(disp)
+        rp = rec(t, disp)
+        expect('T-1318 a record that names no scratch folder removes nothing', rp.returncode == 0 and s.is_dir())
+        t, disp, s = start('outside')
+        away = made(tmp / 'away')
+        edit(t, disp, scratch=str(away))
+        report(disp)
+        rp = rec(t, disp)
+        expect('T-1318 a path outside the scratch root of the tree is left alone', rp.returncode == 0 and away.is_dir())
+        t, disp, s = start('atroot')
+        edit(t, disp, scratch=str(s.parent))
+        report(disp)
+        rp = rec(t, disp)
+        expect('T-1318 the scratch root itself is left alone', rp.returncode == 0 and s.is_dir())
+        t, disp, s = start('linked')
+        (s.parent / 'link').symlink_to(s)
+        handed, real_rmtree = [], dispatch.shutil.rmtree
+        dispatch.shutil.rmtree = lambda path, **kw: handed.append(str(path))
+        try:
+            dispatch.remove_scratch(str(t.resolve()), str(s.parent / 'link'))
+            dispatch.remove_scratch(str(t.resolve()), None)
+            dispatch.remove_scratch(str(t.resolve()), str(s))
+        finally:
+            dispatch.shutil.rmtree = real_rmtree
+        expect('T-1318 a symlink or a missing path is never handed to the removal, the folder itself is', handed == [str(s)])
+        t, disp, s = start('role')  # sweep_tmp, what record runs for every other role, removes through the same function
+        with contextlib.redirect_stdout(io.StringIO()):
+            dispatch.sweep_tmp(str(t.resolve()), str(s))
+        expect('T-1318 sweep_tmp still removes the scratch folder of another role', not s.exists())
+        t, disp, s = start('unmarked')  # no time to derive and no agent: only the recorded mark changes the row
+        runs = order.records_dir(t) / 'runs.jsonl'
+        runs.write_text(json.dumps({**json.loads(runs.read_text()), 'ts': 'unreadable'}) + '\n')
+        seen = []
+        for _ in range(2):
+            complete(t, disp['attempt_id'], 'L1', first=lambda: seen.append(1))
+        expect('T-1318 the recorded mark is saved when the record changes nothing else in the row', seen == [1])
+        for root in roots:
+            shutil.rmtree(root, ignore_errors=True)
     with tempfile.TemporaryDirectory() as tmp:  # T-1296: a resumed solo is priced again, upward and for the same agent only
         d = pathlib.Path(tmp)
         (d / 'handoff.md').write_text('x\n')
@@ -1546,6 +1653,14 @@ def selftest():
             got = dispatch_json(str(td), 'L1', 'b', *trees)[1]
             expect(f'T-1307 {label}: the scratch folder is under the lane repository scratch root',
                    f"\nScratch folder for this run: {wtroot.scratch_root(other) / (got['name'] + '-' + got['attempt_id'][:8])} (" in got['prompt'])
+        got = dispatch_json(str(td), 'L1', 'b', None, str(other))[1]
+        built = wtroot.scratch_root(other) / (got['name'] + '-' + got['attempt_id'][:8])
+        built.mkdir(parents=True)
+        pathlib.Path(got['result']).write_text('## Report\ndone\n', encoding='utf-8')
+        rp = subprocess.run([sys.executable, str(SCRIPTS / 'dispatch.py'), 'record', str(order.records_dir(td) / f'{got["name"]}.dispatch.json')],
+                            cwd=str(sess), capture_output=True, text=True, timeout=60)
+        expect('T-1318 record removes a folder under the scratch root of the tree the solo builds in, not the task folder repository',
+               rp.returncode == 0 and not built.exists())
         expect('T-1271 the report check names the base and the tree the solo builds in',
                f' --base {other_head} --root {shlex.quote(real)}; ' in dc.get('prompt', ''))
         dn = cli()
