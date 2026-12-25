@@ -1,11 +1,11 @@
 ---
 name: ui-anatomy
-description: Decide or review the structure of a UI component, in plain HTML, custom elements, React, Svelte or Solid; NOT its keys and events (ui-interaction-dev). Covers which element to use, who owns each part and attribute, which element holds focus, role, name, label and form value, relations by id, late or nested children, where state lives. NOT for lengths (ui-geometry), paint (ui-materials), words (ui-content) or building a kit (ui-frameworks).
+description: Decide or review the structure of a UI component, in plain HTML, custom elements, React, Svelte or Solid; NOT its keys and events (ui-interaction-dev). Covers which element to use, who owns each part and attribute, which element holds focus, role, name, label and form value, relations by id, late or nested children, where state lives. Checks a rendered page for structural mistakes. NOT for lengths (ui-geometry), paint (ui-materials), words (ui-content) or building a kit (ui-frameworks).
 ---
 
 # UI anatomy
 
-The structure of a component: its elements, who owns each one, and where role, name, focus, value and state live. Use it before you build a component and when you review one. It is a guide to decisions; it ships no code and no checker.
+The structure of a component: its elements, who owns each one, and where role, name, focus, value and state live. Use it before you build a component and when you review one. It is a guide to decisions, with a checker for rendered pages.
 
 Contents: [Route](#route) · [Words](#words) · [Procedure](#procedure) · [Neighbors](#neighbors) · [Sources](#sources)
 
@@ -28,6 +28,7 @@ Read the row whose question is open.
 | What changes in shadow DOM? | [shadow-dom.md](references/shadow-dom.md) |
 | What changes in React, Svelte or Solid, and with server rendering? | [frameworks.md](references/frameworks.md) |
 | What does the mistake look like, and what is right? | [mistakes.md](references/mistakes.md) |
+| Which structural mistakes does this rendered page have? | [page-check.md](references/page-check.md), run `node scripts/check-page.mjs <project-with-playwright> <url>` |
 
 ## Words
 
@@ -57,7 +58,7 @@ Three words have several meanings across projects. Here each has one:
 4. Name the one source of each state.
 5. Replace, wrap, move and nest the children once, and draw the list again with focus in it.
 6. Compare the result with the [seven mistakes](references/mistakes.md).
-7. In a review, report the element, the rule and the fix. Look at the rendered page with its popups open, not only at the source.
+7. In a review, report the element, the rule and the fix. Look at the rendered page with its popups open, not only at the source: [the checker](references/page-check.md) opens the states you name and reports what a program can see. Run axe-core too; the guide says what each covers.
 
 ## Neighbors
 

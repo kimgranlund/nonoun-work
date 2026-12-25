@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>relation-target: pass, with the popup drawn when it opens</title>
+<p id="hint">Opens a list</p>
+<button id="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-describedby="hint">More</button>
+<script>
+  const more = document.querySelector('#more')
+  more.addEventListener('click', () => {
+    more.insertAdjacentHTML('afterend', '<div role="menu" id="more-menu" aria-labelledby="more"><div role="menuitem" tabindex="-1">Copy</div></div>')
+    more.setAttribute('aria-expanded', 'true')
+  })
+</script>

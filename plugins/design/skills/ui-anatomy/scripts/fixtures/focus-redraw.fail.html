@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>focus-redraw: the toolbar is drawn again and the focused button is replaced</title>
+<div role="toolbar" id="tools" aria-label="Format"><button id="bold">Bold</button> <button id="italic" tabindex="-1">Italic</button></div>
+<script>
+  function draw() { document.querySelector('#tools').innerHTML = document.querySelector('#tools').innerHTML }
+</script>
