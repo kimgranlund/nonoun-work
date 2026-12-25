@@ -2190,3 +2190,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `.sdlc/runtime/tasks/1309-projects-follow-the-spec/1309-solo-L2.md` has no command for criteria 1 to 9; they are prose and were checked here by reading the text at the review sha.
 - note: `plugins/code-projects/changelog.d/T-1309.md` is outside the handoff's literal Files and Shared lists; `.sdlc/config` shared_paths `plugins/*/changelog.d/**` covers it, so it is not listed as out of scope.
 - note: all 14 changed files are `.md` (`git diff --name-only` filtered by `grep -v '\.md$'` exits 1), which confirms the builder's "none" rule proof and that no test, guard or limit changed.
+
+## T-1325: design: ui-anatomy, the skill and its guide to the structure of a component (2026-12-24)
+
+- decide: plugins/design/skills/ui-anatomy/references/element.md:62 sources the single tab stop and arrow keys of native radios for Chromium only; Firefox and WebKit have no source, and the builder reports that WebKit's Tab passed over radios in its Playwright run (not observed by me).
+- decide: plugins/design/skills/ui-anatomy/references/element.md:62 links a whole source file of 387 lines with no line anchor; the two places that carry the claim are lines 124-126 and 205-214.
+- decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built twice" (two combobox roles) is prose only; the HTML pair of mistake 1 shows the half-built case.
+- note: docs/work/1325-ui-anatomy-guide/handoff.md in the lane lacks the Shared entry for `scripts/context_review_probes.json` that the main checkout's handoff has.
+- note: for T-1326, WebKit 26.6 has no `moveBefore` and Tab in the Playwright WebKit build passed over two buttons (first verifier run); the builder reports the same for radios.

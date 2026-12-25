@@ -15,14 +15,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1318 | [1318-solo-scratch-folder-is-removed](https://github.com/kimgranlund/nonoun-work/issues/691) | sdlc: recording a builder's run removes its scratch folder | bug | L1 | P3 | T-1301, T-1307 | 🔵 ready |
 | T-1320 | [1320-named-write-areas](https://github.com/kimgranlund/nonoun-work/issues/693) | sdlc: a project names its write areas, and a ticket sees when it crosses them | feature | L2 | P2 | T-1306 | 🟡 claimed (branch lane/T-1320-t1320) |
 | T-1321 | [1321-glossary-words-are-checked](https://github.com/kimgranlund/nonoun-work/issues/694) | docs: 'lane' gets one meaning in the glossary, and retired words are found by a check | chore | L2 | P3 | none | 🟡 claimed (branch lane/T-1321-t1321) |
-| T-1325 | [1325-ui-anatomy-guide](https://github.com/kimgranlund/nonoun-work/issues/698) | design: ui-anatomy, the skill and its guide to the structure of a component | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1325-t1325) |
 | T-1326 | [1326-ui-anatomy-checker](https://github.com/kimgranlund/nonoun-work/issues/699) | design: ui-anatomy checks the structure of a rendered page without any setup | feature | L2 | P2 | T-1325 | 🔵 ready |
 | T-1327 | [1327-ui-anatomy-parts-record](https://github.com/kimgranlund/nonoun-work/issues/700) | design: ui-anatomy describes a component in a parts record and compares pages with it | feature | L2 | P2 | T-1326 | 🔵 ready |
 | T-1328 | [1328-ui-frameworks-uses-parts-records](https://github.com/kimgranlund/nonoun-work/issues/701) | design: the structure of the kit components moves from ui-frameworks to parts records | feature | L3 | P2 | T-1327 | 🔵 ready |
 | T-1330 | [1330-claimed-mark-holds](https://github.com/kimgranlund/nonoun-work/issues/703) | sdlc: the claimed mark on a source issue is right, and a failed one is seen | bug | L2 | P2 | T-1306 | 🔵 ready |
 | T-1331 | [1331-landing-rule-gaps](https://github.com/kimgranlund/nonoun-work/issues/704) | sdlc: a landing without a ticket follows the rules it lacked by accident | bug | L2 | P2 | T-1306 | 🔵 ready |
 
-Closed: 1276 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1277 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -40,14 +39,13 @@ Closed: 1276 done, 31 dropped (git log or .NNNN-* folders)
   - T-1328 design: the structure of the kit components moves from ui-frameworks to parts records (1328-ui-frameworks-uses-parts-records)
   - T-1330 sdlc: the claimed mark on a source issue is right, and a failed one is seen (1330-claimed-mark-holds)
   - T-1331 sdlc: a landing without a ticket follows the rules it lacked by accident (1331-landing-rule-gaps)
-- claimed: 4
+- claimed: 3
   - T-1312 sdlc: a gate that builds is not skipped when a later gate still has to run (1312-receipt-skips-a-needed-build), claimed by nonoun-author 2026-12-24
   - T-1320 sdlc: a project names its write areas, and a ticket sees when it crosses them (1320-named-write-areas), claimed by nonoun-author 2026-12-24, branch lane/T-1320-t1320
   - T-1321 docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (1321-glossary-words-are-checked), claimed by nonoun-author 2026-12-24, branch lane/T-1321-t1321
-  - T-1325 design: ui-anatomy, the skill and its guide to the structure of a component (1325-ui-anatomy-guide), claimed by nonoun-author 2026-12-24, branch lane/T-1325-t1325
 - paused: 0
 - blocked: 0
-- done: 1276
+- done: 1277
 - dropped: 31
 
 ## Open follow-ups
@@ -160,3 +158,6 @@ Closed: 1276 done, 31 dropped (git log or .NNNN-* folders)
 - decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception. (from T-1308: code-projects: a project sets up standing owner threads beside its goal threads (2026-12-24))
 - decide: `plugins/code-projects/skills/memory/SKILL.md:53` hands unfinished work to a new thread with a brief, `skills/transfer/references/targets.md:59` with a pickup prompt; decide which one applies when, and link them. (from T-1309: code-projects: threads work from complete briefs, one writer by default, and proof before a merge (2026-12-24))
 - decide: `plugins/code-projects/skills/instructions/SKILL.md:61` the tiers can name the builder's own model (an Opus-built workflow change goes to Opus, a Fable-built Deep fork to Fable), against "never the builder's model" at :58. The tiers predate this change. (from T-1309: code-projects: threads work from complete briefs, one writer by default, and proof before a merge (2026-12-24))
+- decide: plugins/design/skills/ui-anatomy/references/element.md:62 sources the single tab stop and arrow keys of native radios for Chromium only; Firefox and WebKit have no source, and the builder reports that WebKit's Tab passed over radios in its Playwright run (not observed by me). (from T-1325: design: ui-anatomy, the skill and its guide to the structure of a component (2026-12-24))
+- decide: plugins/design/skills/ui-anatomy/references/element.md:62 links a whole source file of 387 lines with no line anchor; the two places that carry the claim are lines 124-126 and 205-214. (from T-1325: design: ui-anatomy, the skill and its guide to the structure of a component (2026-12-24))
+- decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built twice" (two combobox roles) is prose only; the HTML pair of mistake 1 shows the half-built case. (from T-1325: design: ui-anatomy, the skill and its guide to the structure of a component (2026-12-24))

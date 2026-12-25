@@ -3,7 +3,7 @@ id: T-1325
 issue: 698
 title: "design: ui-anatomy, the skill and its guide to the structure of a component"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed
+status: done
 size: L2
 priority: P2
 depends: []
@@ -32,3 +32,21 @@ Scope: `docs/planning/design/ui-anatomy.md`, decided on 2026-12-24 from the answ
 ## Constraints
 - Files: `plugins/design/skills/ui-anatomy/**`, `plugins/design/AGENTS.md`
 - Shared: `plugins/design/changelog.d/**`, `scripts/context_review_probes.json` (its own probes only, which the packaging check asks of a new skill)
+
+## Outcome
+
+2026-12-24 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 5a15da0e55f1
+- Changed: see commits
+- Commits: 1dfc0db T-1325: a source for every claim about a browser or a specification; 6af2115 T-1325: ui-anatomy, the skill and its guide; 99e0e96 T-1325: record lane T-1325-t1325
+- Check: 1 SKILL.md routes by question and names the neighbors: pass
+- Check: 2 The guide covers the ten topics: pass
+- Check: 3 Seven kinds of mistake, each as a wrong and a right HTML example: pass
+- Check: 4 Root, part, author attribute, managed attribute taken over with the same meaning; slot, host, var...: pass
+- Check: 5 Plain HTML and custom elements in light and shadow DOM, part content, one page for React, Svelte ...: pass
+- Check: 6 Every claim about a specification or a browser links to a primary source; rules of ui-interaction...: pass
+- Check: 7 `plugins/design/AGENTS.md` lists the skill, and both commands exit 0: pass
+- Follow-up: decide: plugins/design/skills/ui-anatomy/references/element.md:62 sources... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-anatomy/references/element.md:62 links a... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built... -> notes.md
+- Follow-up: note: docs/work/1325-ui-anatomy-guide/handoff.md in the lane lacks the... -> notes.md
+- Follow-up: note: for T-1326, WebKit 26.6 has no moveBefore and Tab in the Playwright... -> notes.md
