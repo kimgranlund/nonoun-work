@@ -2267,3 +2267,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1316: design: the containers table shows the preset's own page gutter (2026-12-25)
 
 - decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision.
+
+## T-1317: sdlc: opening a lane does not walk an ignored node_modules at the top (2026-12-25)
+
+- note: plugins/sdlc/scripts/lane_closing.py:398: an ignore pattern such as `node_modules/*` makes git name each package folder, whose own name is not in `DISPOSABLE`, so those are still walked. This is read from the code, not run, and lies outside criterion 1.
+- note: the builder's `check.sh --changed` run (18 jobs ok) was not repeated and `gate_receipt.py covers` found no receipt for it, so that claim is unverified here; no criterion names it.
+- note: the run of shards 8, 24 and 29 passed the 595s Bash limit under load and the host moved it to background; its finished output was read before this verdict.
