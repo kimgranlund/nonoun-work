@@ -29,5 +29,5 @@ Since T-1296 `record` on a completed verifier exits 0 and prints `repriced` when
 ## Constraints
 - Starts after release 1.0.88 (maintainer decision 2026-12-24).
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/dispatch.py`
+- Files: `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/lanes_tests/landing.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
