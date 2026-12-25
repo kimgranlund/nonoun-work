@@ -30,5 +30,5 @@ T-1306 put both forms on one list, `RULES` in `lane_landing.py`, and changed no 
 ## Constraints
 - Starts after T-1306 has landed. Same files as T-1311, T-1317, T-1320 and T-1330: not beside them.
 - No GitHub writes, no CI, no paid calls, no installs.
-- Files: `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/**`
+- Files: `plugins/sdlc/scripts/lane_*.py`, `plugins/sdlc/scripts/lanes_tests/landing.py`, `plugins/sdlc/scripts/lanes_tests/closing.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`, `plugins/sdlc/references/worktrees.md`
