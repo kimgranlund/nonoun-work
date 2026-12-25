@@ -2198,3 +2198,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built twice" (two combobox roles) is prose only; the HTML pair of mistake 1 shows the half-built case.
 - note: docs/work/1325-ui-anatomy-guide/handoff.md in the lane lacks the Shared entry for `scripts/context_review_probes.json` that the main checkout's handoff has.
 - note: for T-1326, WebKit 26.6 has no `moveBefore` and Tab in the Playwright WebKit build passed over two buttons (first verifier run); the builder reports the same for radios.
+
+## T-1312: sdlc: a gate that builds is not skipped when a later gate still has to run (2026-12-24)
+
+- fix-now: docs/specs/sdlc/gate-lock-admission.md:254 still says only a gate that installs dependencies is held back when a later gate has to run; the rule now holds for every gate. The file is outside this ticket's Files and Shared.
+- decide: plugins/sdlc/scripts/fanout.py:167-169 describes receipt reuse without the later-gate condition, so a user who sees a covered gate run again finds no reason in the help.
+- note: the builder's result file predates commit 091659731; it says sdlc-internals.md was not edited, and that commit edits it. I did not run `check.sh --changed` on the final commit; the builder reports it green on 81372cf73, and the later commit changes one line of that page only.
+- note: my own slip, not the build's: I copied gate_receipt.py to /tmp/null, outside my scratch folder. The guard hook refused the removal, so that file can be deleted by hand.
