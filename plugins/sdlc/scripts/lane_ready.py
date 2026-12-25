@@ -115,19 +115,24 @@ def moved_since(d, folder, passes):
     if not passes:  # PIN-SKIPPED: a chain ticket whose every verifier was skipped: nothing was judged
         return None
     newest = max(passes, key=lambda p: str((read_json(Path(p).with_suffix('.attempt.json')) or {}).get('started_at') or ''))  # PIN-NEWEST
-    name, again = os.path.basename(newest), 'verify again with a new dispatch.py prepare verifier'
     sha = (read_json(Path(newest).with_suffix('.dispatch.json')) or {}).get('review_sha')
+    return changed_since(d, sha, f'pass ({os.path.basename(newest)})', 'verify again with a new dispatch.py prepare verifier', folder)
+
+
+def changed_since(d, sha, name, again, folder=''):
+    """The comparison of moved_since for the pass called name that judged the commit sha (None: it names none); again says how to get a new one.
+    Without folder, as for a lane with no ticket (T-1331), every file counts."""
     if not sha:  # PIN-NONE
-        return f'pass ({name}) names no commit it judged; {again}'
+        return f'{name} names no commit it judged; {again}'
     r = git(d['path'], 'diff-tree', '-r', '-z', '--no-renames', '--name-only', f'{sha}^{{tree}}', snapshot(d['path'])[1])
     if r.returncode:  # PIN-READ
-        return f'pass ({name}): cannot read the commit it judged, {sha[:12]}: {err(r)}; {again}'
+        return f'{name}: cannot read the commit it judged, {sha[:12]}: {err(r)}; {again}'
     own = f'{folder}/'
     moved = [p for p in r.stdout.split('\0') if p and not (p.startswith(own) and RUN_RECORD.fullmatch(p[len(own):]))]  # PIN-OWN
     if not moved:
         return None
     more = f' and {len(moved) - 20} more' if len(moved) > 20 else ''
-    return f'pass ({name}) judged {sha[:12]}, and {d["lane"]} changed since: {", ".join(moved[:20])}{more}; {again}'
+    return f'{name} judged {sha[:12]}, and {d["lane"]} changed since: {", ".join(moved[:20])}{more}; {again}'
 
 
 def warned_before(ctx):

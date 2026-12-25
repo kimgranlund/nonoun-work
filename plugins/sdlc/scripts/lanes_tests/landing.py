@@ -175,7 +175,7 @@ def case_finish_generated(script, base):
     t.commit('main keeps', {'keep.txt': 'main\n', 'gen/out.txt': 'main\n'})
     head = t.g('rev-parse', 'main')
     rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
-    if rc != 1 or 'conflict in keep.txt (not a lane_generated: path)' not in o or 'nothing merged' not in o:
+    if rc != 1 or 'conflict in keep.txt (not a lane_generated: or merge_union: path)' not in o or 'nothing merged' not in o:
         fails.append(f'other conflict: want exit 1 naming keep.txt, got {rc}: {o}')
     if t.g('rev-parse', 'main') != head or not tree.is_dir():
         fails.append('other conflict: main moved or the lane was closed')
@@ -813,7 +813,7 @@ def case_checks_no_ticket(script, base, only=None):
     fails = []
     for label, was, now, code, want in (
             ('gutted', 'grep -q good code.txt\n', 'echo fine\n', 'bad\n', "gate files: stopped: main's own checks refused the change to gate.sh"),
-            ('own gate', 'grep -q good code.txt\n', 'exit 3\n', 'good\n', 'land: stopped: land gate red (exit 3)'),
+            ('own gate', 'grep -q good code.txt\n', 'exit 3\n', 'good\n', 'land: stopped: land gate red (exit 3, log '),
             ('empty', 'echo Ran 0 tests in 0.1s\n', 'echo fine\n', 'bad\n', 'ran no tests with gate.sh as main has it'),
             ('waited', 'echo gate_lock: timeout after 5s\nexit 3\n', 'echo fine\n', 'good\n', 'gate files: stopped: the land gate waited 5 s for a slot and did not run')):
         if only not in (None, label):
@@ -1304,7 +1304,7 @@ CHECKS_MUTANTS = (  # T-1298
      'without it an approval covers a later change of the lane (T-1298)'),
     ('CHECKS-IN-PLACE', 'if porcelain(tree):' + '  # CHECKS-IN-PLACE', 'if False:  # CHECKS-IN-PLACE', case_checks_direct, 'checks in place',
      'without it a ticket with its records in its folder loses the approval (T-1298)'),
-    ('CHECKS-LOG', "shutil.rmtree(str(ctx.root / 'finish-checks' / name), ignore_errors=True)" + '  # CHECKS-LOG', 'pass  # CHECKS-LOG', case_checks_approved, 'checks approved',
+    ('CHECKS-LOG', "shutil.rmtree(str(run.checks), ignore_errors=True)" + '  # CHECKS-LOG', 'pass  # CHECKS-LOG', case_checks_approved, 'checks approved',
      'without it the log of an approved refusal stays for good (T-1298)'),
     ('CHECKS-LEFT', 'drop()' + '  # CHECKS-LEFT', 'pass  # CHECKS-LEFT', lambda s, b: case_checks_refuse(s, b, ('killed',)), 'checks refuse killed', 'without it a finish killed in that run blocks every later one (T-1298)'),
     ('CHECKS-LOCKED', "git(top, 'worktree', 'remove', '--force', '--force'," + ' str(tree))', "git(top, 'worktree', 'remove', '--force', str(tree))", lambda s, b: case_checks_refuse(s, b, ('lost',)), 'checks refuse lost',
@@ -1977,7 +1977,7 @@ def case_rule_killed(script, base, only=None):
          'rule_commit', 'rule_landed', 'rule_open_merge', 'rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_by_hand', 'rule_settle', 'rule_close', 'rule_lane', 'rule_backup'),
         ('rule_tree', 'rule_no_ticket', 'rule_claims', 'rule_gate_line', 'rule_hash_bound', 'rule_scope', 'rule_checkout', 'rule_in_use', 'rule_commit', 'rule_landed',
          'rule_markers', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land', 'rule_lane', 'rule_backup'))
-    merging = ('rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance', 'rule_after_land')
+    merging = ('rule_own_checks', 'rule_in_finish', 'rule_markers', 'rule_land', 'rule_merge', 'rule_own_checks_merged', 'rule_gate', 'rule_advance')
     got = tuple(r.check.__name__ for r in mod.RULES if r.merging)
     if got != merging:
         return [f'rule list: want {merging} skipped for a merged lane, got {got}']
@@ -2006,6 +2006,184 @@ def case_rule_killed(script, base, only=None):
             fails.append(f'rule killed {form}: want one merge, {gates} gate run(s) and nothing left, got {merges}, {len(runs)} and {left}: {o}')
     if only != 'no ticket' and finish_state(t, forms[0][3], forms[0][1]) != ('done', False, False, False):
         fails.append(f'rule killed ticket: want the ticket done, got {finish_state(t, forms[0][3], forms[0][1])}')
+    return fails
+
+
+def talk(base, agent_id, *said):
+    """The transcript of a sub-agent with the messages said, each (role, content), where finish --verifier-agent-id finds it."""
+    d = base / 'projects' / '-p' / 's' / 'subagents'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f'agent-{agent_id}.jsonl').write_text(''.join(json.dumps(dict(type=role, message=dict(role=role, content=text))) + '\n' for role, text in said))
+
+
+def case_judged(script, base):
+    """T-1331: with write_areas: on the pass of a hash_bound: lane with no ticket counts only for the commit the verifier was last sent before its final
+    message. A sha in what it read or wrote, or sent after that, is none. With the setting off it counts as before."""
+    beside(script)
+    fails, env, who = [], dict(FIN_ENV, SDLC_CLAUDE_PROJECTS=str(base / 'projects')), Path(script).parent.name
+    for on in (False, True):
+        t = area_fixture(script, base, 'judged', 'hash_bound: gen/*', 'land_gate: echo ran', on=on)
+        leaf, tree, _ = t.open('live', None, '--kind', 'live')
+        t.work(tree, {'gen/x.json': '{}\n'})
+        t.lanes('claim', leaf, 'gen/x.json', 'late.txt')
+        old, main = t.g('rev-parse', 'HEAD', cwd=tree), t.g('rev-parse', 'main')
+        t.write({'late.txt': 'x\n'}, cwd=tree)  # not committed
+        new = t.g('commit-tree', '-p', old, '-m', 'x', load_script(script).snapshot(tree)[1], cwd=tree)
+        said, passed = f'Check it.\nReview sha: {{}} (pinned)', ('assistant', [dict(type='text', text=FIN_VERDICT.format('pass'))])
+        first = (('user', said.format(old)), ('user', [dict(type='tool_result', tool_use_id='a', content=[dict(type='text', text=f'Review sha: {new}')])]),
+                 ('assistant', [dict(type='text', text=f'Review sha: {new}')]), passed)
+        moved = f'judged {old[:12]}, and {leaf} changed since: late.txt; commit the lane\'s work and verify again, with the line `Review sha: '
+        for label, talked, want in (('none', (('user', f'Review sha: HEAD, not {new}'), passed), 'names no commit it judged; commit the lane'), ('moved', first, moved),
+                                    ('after', (*first, ('user', said.format(new)), ('assistant', [dict(type='tool_use', id='b', name='Bash', input={})])), moved),
+                                    ('again', (*first, ('user', [dict(type='text', text=said.format(new))]), passed), None)):
+            if not on and label != 'none':
+                continue
+            talk(base, f'{who}-{label}-{on}', *talked)
+            rc, o = t.lanes('finish', leaf, '--no-ticket', '--verifier-agent-id', f'{who}-{label}-{on}', env=env)
+            if want and on:
+                if rc != 1 or f'verdict: stopped: pass (agent {who}-{label}-{on}) {want}' not in o or 'nothing committed or merged' not in o or t.g('rev-parse', 'main') != main \
+                        or t.g('rev-parse', 'HEAD', cwd=tree) != old:
+                    return fails + [f'judged {label}: want a stop with {want!r} and nothing changed, got {rc}: {o}']
+            elif rc or not t.ok('cat-file', '-e', 'main:late.txt'):
+                fails.append(f'judged {label}, setting {on}: want the lane landed, got {rc}: {o}')
+    return fails
+
+
+def case_gate_says(script, base, only=None):
+    """T-1331: what finish --no-ticket says of a land gate that is no pass: one that ran no tests, one that waited for a slot, a red one with its log and, with
+    write_areas: on, the way on. Main does not move and no tree stays; the lane lands once the gate passes, and the log goes. only: one label, for a mutant."""
+    fails = []
+    for label, gate, on, want in (
+            ('empty', 'echo Ran 0 tests in 0.1s', False, 'land: stopped: the land gate ran no tests: bash gate.sh (log {log}); nothing merged'),
+            ('waited', 'echo gate_lock: timeout after 5s\nexit 3', False, 'land: stopped: the land gate waited 5 s for a slot and did not run; nothing merged'),
+            ('red', 'echo FAIL one\necho bye\nexit 4', False, 'land: stopped: land gate red (exit 4, log {log}): FAIL one; nothing merged'),
+            ('silent', 'exit 4', False, 'land: stopped: land gate red (exit 4, log {log}); nothing merged'),
+            ('way on', 'echo FAIL one\nexit 4', True, 'land: stopped: the merged code fails the land gate: red: bash gate.sh rc=4 (log {log}): FAIL one; main did not move. '
+                                                      'Merge main into the lane to see it there, fix it, and have a lane that needs a verdict verified again')):
+        if only not in (None, label):
+            continue
+        t = area_fixture(script, base, 'gate-' + label.replace(' ', '-'), 'land_gate: bash gate.sh', on=on)
+        t.commit('gate', {'gate.sh': gate + '\n'})
+        leaf, tree, _ = t.open('live', None, '--kind', 'live')
+        t.work(tree, {'new.txt': 'x\n'})
+        t.lanes('claim', leaf, 'new.txt', 'gate.sh')
+        main, checks = t.g('rev-parse', 'main'), t.tree(leaf).parent / 'finish-checks' / leaf
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        log = checks / 'land-gate.log'
+        if rc != 1 or want.format(log=log) not in o or t.g('rev-parse', 'main') != main or f'finish/{leaf}' in t.g('worktree', 'list'):
+            return fails + [f'gate says {label}: want {want!r} and main unmoved, got {rc}: {o}']
+        if gate.split('\n')[0].removeprefix('echo ') not in log.read_text() and label != 'silent':
+            fails.append(f'gate says {label}: want the output of the gate in {log}, got {log.read_text()!r}')
+        t.work(tree, {'gate.sh': 'echo fine\n'})
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        if rc or not t.ok('cat-file', '-e', 'main:new.txt') or checks.exists():
+            fails.append(f'gate says {label}: want the fixed lane landed and its log gone, got {rc}: {o}')
+    return fails
+
+
+def case_union(script, base, only=None):
+    """T-1331: finish --no-ticket merges a conflict in a merge_union: file by union and runs merge_union_gate: after one; a file that is also generated is
+    generated again, from the merged files. A binary file and a conflict in any other file stop with nothing merged. only: one label, for a mutant."""
+    beside(script)
+    fails, both = [], ('merge_union: *.log out.txt', 'lane_generated: out.txt', 'lane_regenerate: cat a.log > out.txt')
+    base_log = 'one\n' + 'same\n' * 9 + 'two\n'
+    ours, theirs = base_log.replace('one', 'one M').replace('two', 'two M'), base_log.replace('one', 'one L').replace('two', 'two L')
+    merged = ('one M\none L\n' + 'same\n' * 9 + 'two M\ntwo L').strip()
+    for label, config, now, lane, want, holds in (
+            ('union', ('merge_union: *.log', 'merge_union_gate: grep -q "one L" a.log && grep -q "one M" a.log'), {'a.log': ours}, {'a.log': theirs}, 'land: union-merged a.log', {'a.log': merged}),
+            ('generated', both, {'a.log': ours, 'out.txt': 'M\n'}, {'a.log': theirs, 'out.txt': 'L\n'}, 'land: regenerated out.txt (', {'a.log': merged, 'out.txt': merged}),
+            ('no union', (*both, 'merge_union_gate: exit 1'), {'out.txt': 'M\n'}, {'out.txt': 'L\n'}, 'land: regenerated out.txt (', {'out.txt': base_log.strip()}),
+            ('not generated', ('merge_union: *.log', 'lane_generated: out.txt', 'lane_regenerate: exit 3'), {'a.log': ours}, {'a.log': theirs}, 'land: union-merged a.log', {'a.log': merged}),
+            ('gate', ('merge_union: *.log', 'merge_union_gate: echo broken; exit 7'), {'a.log': ours}, {'a.log': theirs},
+             'land: stopped: merging {b} into main failed: merge_union_gate: red (exit 7) after the union of a.log: broken; nothing merged', None),
+            ('binary', ('merge_union: *.log',), {'a.log': '\0M'}, {'a.log': '\0L'}, 'cannot merge a.log by union: ', None),
+            ('other', ('merge_union: *.log',), {'a.log': ours, 'keep.txt': 'M\n'}, {'a.log': theirs, 'keep.txt': 'L\n'},
+             'conflict in keep.txt (not a lane_generated: or merge_union: path); nothing merged', None)):
+        if only not in (None, label):
+            continue
+        t = Fixture(base, script, 'union-' + label.replace(' ', '-'))
+        t.write({'.sdlc/config': '\n'.join(config) + '\n'})
+        t.commit('files', {'a.log': base_log, 'out.txt': 'x\n'})
+        leaf, tree, b = t.open('live', None, '--kind', 'live')
+        t.work(tree, lane)
+        t.commit('main', now)
+        main = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        if want.format(b=b) not in o or (rc, t.g('rev-parse', 'main') != main) != ((1, False) if holds is None else (0, True)):
+            fails.append(f'union {label}: want {want!r} and the lane {"kept" if holds is None else "landed"}, got {rc}: {o}')
+        elif any(t.g('show', f'main:{f}') != text for f, text in (holds or {}).items()) or t.g('status', '--porcelain'):
+            fails.append(f'union {label}: want {holds} in main, got {[t.g("show", f"main:{f}") for f in holds]}: {o}')
+    return fails
+
+
+def case_backup_into(script, base):
+    """T-1331: --backup on a lane that is finished already pushes main only when the newest landing of that lane was into main; else it pushes nothing and says so."""
+    beside(script)
+    t, fails = Fixture(base, script, 'backup-into'), []
+    t.g('branch', 'dev')
+    t.g('update-ref', 'refs/archive/2026-01-01/lane/old', 'main')  # an archive that names no branch
+    for into, f in (('main', 'one.txt'), ('dev', 'two.txt')):
+        leaf, tree, _ = t.open('live', None, '--kind', 'live', '--into', into)
+        t.work(tree, {f: 'x\n'})
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        if rc or not t.ok('cat-file', '-e', f'{into}:{f}'):
+            return [f'backup into {into}: the fixture must land there, got {rc}: {o}']
+    for lane, where in ((leaf, 'dev'), ('old', 'a branch its archive does not name')):
+        fixed(t, fails, f'backup into {lane}', 'finish', lane, '--no-ticket', '--backup', 'origin/b1', tell=f'backup: stopped: {lane} landed into {where}, not main', env=FIN_ENV)
+        fixed(t, fails, f'backup none {lane}', 'finish', lane, '--no-ticket', want=0, tell=f'finish: {lane} is already finished', env=FIN_ENV)
+    if (t.top / '.git' / 'sdlc-backup.log').exists():
+        fails.append('backup into dev: want no push started')
+    leaf, tree, b = t.open('full', None, '--kind', 'live')
+    t.work(tree, {'three.txt': 'x\n'})
+    t.merge(b)
+    t.lanes('close', leaf, '--into', 'refs/heads/main')
+    rc, o = t.lanes('finish', leaf, '--no-ticket', '--backup', 'origin/b2', env=FIN_ENV)
+    if rc or 'backup: pushing main to origin' not in o or wait_origin(t, 'refs/heads/b2') != t.g('rev-parse', 'main'):
+        fails.append(f'backup into refs/heads/main: want main pushed, got {rc}: {o}')
+    return fails
+
+
+CUT = '''import os, sys
+sys.path.insert(0, sys.argv[1])
+import lanes, lane_landing as landing
+
+moves = landing.advance
+landing.advance = lambda *a: (moves(*a), os.kill(os.getpid(), 9))
+lanes.main(['finish', *sys.argv[2:]])
+'''  # a finish that ends as a lost machine would, as soon as into has moved
+
+
+def case_after_due(script, base):
+    """T-1331: a finish cut short as soon as main moved leaves its lane_after_land: commands undone: the next one names them, runs none, closes the lane and exits 1.
+    When they ran, or the lane was merged by hand, it says nothing."""
+    beside(script)
+    t, fails = Fixture(base, script, 'after-due'), []
+    note = t.dir / 'note'
+    t.write({'.sdlc/config': f'lane_after_land: echo one >> {note}\nlane_after_land: echo two >> {note}\n'})
+    for label in ('cut', 'ran', 'by hand', 'cut with none'):
+        leaf, tree, b = t.open(label.replace(' ', '-'), None, '--kind', 'live')
+        t.work(tree, {f'{leaf}.txt': 'x\n'})
+        if label == 'cut with none':
+            t.write({'.sdlc/config': ''})
+        if label.startswith('cut'):
+            r = subprocess.run([sys.executable, '-c', CUT, str(Path(t.script).parent), leaf, '--no-ticket'], cwd=str(t.top), env=dict(os.environ, **FIN_ENV),
+                               capture_output=True, text=True, timeout=300)
+            o = r.stdout + r.stderr
+        elif label == 'ran':
+            rc, o = planted(t, 'rule_after_land', 'stop', 'both', leaf, '--no-ticket')
+        else:
+            t.merge(b)
+        if not t.ok('merge-base', '--is-ancestor', b, 'main') or not tree.exists() or note.exists() != (label != 'cut'):
+            return fails + [f'after due {label}: the fixture must leave a landed lane that is open: {o}']
+        ran = note.read_text() if note.exists() else ''
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        due = f'after-land: did not run, or not to the end: the finish that landed {leaf} was cut short: echo one >> {note}; echo two >> {note}'
+        end = f'finish: {leaf} landed and closed, but lane_after_land did not run; run what the after-land line names where main is checked out'
+        if label == 'cut' and not (rc == 1 and due in o and end in o) or label != 'cut' and (rc or 'did not run' in o) or tree.exists():
+            fails.append(f'after due {label}: want the lane closed, and the commands named only when they did not run, got {rc}: {o}')
+        if (note.read_text() if note.exists() else '') != ran:
+            fails.append(f'after due {label}: want no command run by the later finish')
+        note.write_text('')
     return fails
 
 
@@ -2059,6 +2237,69 @@ LATE_MUTANTS = (  # T-1305
      'without the early load of messages.py the close step of finish takes it from the version it just landed'),
     ('LATE-ISSUES', 'import messages, ticket_issues  #', 'import messages  #', case_finish_replaced, 'the new ticket_issues.py was loaded',
      'without the early load of ticket_issues.py the close step of finish takes it from the version it just landed'),
+)
+
+def without(case, label):
+    """The case for a mutant, with that one label."""
+    return lambda s, b: case(s, b, label)
+
+
+GAP_MUTANTS_1 = (  # T-1331
+    ('JUDGED-ON', "if run.ctx.cfg['write_areas']:" + '  # JUDGED-ON', 'if True:  # JUDGED-ON', case_judged, 'judged none, setting False', 'without the setting test every repository needs the line'),
+    ('JUDGED-STOP', 'if why:' + '  # JUDGED-STOP', 'if False:  # JUDGED-STOP', case_judged, 'judged none: want a stop', 'without it a change after the pass lands'),
+    ('JUDGED-SENT', "if b.get('type') == 'text')" + '  # JUDGED-SENT', "for b in (b.get('content') or [b] if b.get('type') == 'tool_result' else [b]) if 'text' in b)  # JUDGED-SENT",
+     case_judged, 'judged moved: want a stop', 'without it a commit in a file the verifier read counts as judged'),
+    ('JUDGED-USER', "if role == 'user':" + '  # JUDGED-USER', "if text.strip():  # JUDGED-USER\n            judged = asked\n        if True:", case_judged, 'judged moved: want a stop',
+     'without it a commit the verifier wrote itself counts as judged'),
+    ('JUDGED-FINAL', 'elif text.strip():' + '  # JUDGED-FINAL', 'if True:  # JUDGED-FINAL', case_judged, 'judged after: want a stop', 'without it a commit sent after the pass counts as judged'),
+    ('JUDGED-EMPTY', 'elif text.strip():' + '  # JUDGED-FINAL', 'elif True:  # JUDGED-FINAL', case_judged, 'judged after: want a stop', 'without it a tool call after the pass counts as a pass'),
+    ('JUDGED-LAST', 'or [asked])[-1]', 'or [asked])[-1] if not asked else asked', case_judged, 'judged again, setting True', 'without it a verifier asked again never passes'),
+    ('GATE-EMPTY', 'if fanout.gate_vacuous(rc, text, gate):' + '  # GATE-EMPTY', 'if False:  # GATE-EMPTY', without(case_gate_says, 'empty'), 'gate says empty', 'without it a gate that tested nothing is a pass'),
+    ('GATE-WAITED', 'if waited:' + '  # GATE-WAITED', 'if False:  # GATE-WAITED', without(case_gate_says, 'waited'), 'gate says waited', 'without it a gate that never ran is called red'),
+    ('GATE-RED', 'if rc:' + '  # GATE-RED', 'if False:  # GATE-RED', without(case_gate_says, 'red'), 'gate says red', 'without it a red gate lands'),
+    ('GATE-LOG', "log = run.checks / 'land-gate.log'", "log = scratch / 'land-gate.log'", without(case_gate_says, 'red'), 'gate says red', 'in the scratch tree the log is gone when a person looks for it'),
+    ('GATE-WAY', "if run.ctx.cfg['write_areas']:" + '  # GATE-WAY', 'if False:  # GATE-WAY', without(case_gate_says, 'way on'), 'gate says way on', 'without it the stop does not say how to go on'),
+    ('GATE-WAY-OFF', "if run.ctx.cfg['write_areas']:" + '  # GATE-WAY', 'if True:  # GATE-WAY', without(case_gate_says, 'red'), 'gate says red', 'without the setting test every repository reads the text of write areas'),
+    ('GATE-LINE', "return f': {bad}' if bad else ''", "return f': {bad}'", without(case_gate_says, 'silent'), 'gate says silent', 'without it a silent gate ends in a bare colon'),
+    ('GATE-TAG', ".removeprefix('[finish] ')", '', without(case_gate_says, 'red'), 'gate says red', 'without it the line has the tag of the log'),
+    ('GATE-GONE', "shutil.rmtree(str(run.checks), ignore_errors=True)" + '  # CHECKS-LOG', 'pass  # CHECKS-LOG', without(case_gate_says, 'red'), 'gate says red: want the fixed lane landed',
+     'without it the log of a landed lane stays for good'),
+)
+NOTE_FIRST = ("        (run.checks / 'after-land').write_text('; '.join(cmds), encoding='utf-8')  # AFTER-NOTE: before into moves, so no stop falls in between\n",
+              '    run.landed_tree, why = advance(top, into, run.commit)\n')
+GAP_MUTANTS_2 = (  # T-1331
+    ('UNION-KEY', 'if not (globs or cmd or unions):', 'if not (globs or cmd):', without(case_union, 'union'), 'union union', 'without it merge_union: counts only beside the keys of generated files'),
+    ('UNION-FILES', "union = [p for p in unmerged(unions) if p not in gen] if unions else []" + '  # UNION-GENERATED', 'union = []  # UNION-GENERATED', without(case_union, 'union'), 'union union',
+     'without it a conflict in a merge_union: file stops finish'),
+    ('UNION-GENERATED', "if p not in gen] if unions else []" + '  # UNION-GENERATED', '] if unions else []  # UNION-GENERATED', without(case_union, 'no union'), 'union no union',
+     'without it a generated file is merged by union as well'),
+    ('UNION-NONE', "if p not in gen] if unions else []" + '  # UNION-GENERATED', 'if p not in gen]  # UNION-GENERATED', case_finish_generated, 'other conflict',
+     'without it every conflict merges by union in a repository with no merge_union: line'),
+    ('UNION-OTHER', "if other:\n        return f'conflict in", "if False:\n        return f'conflict in", without(case_union, 'other'), 'union other', 'without it the stop does not name the file in conflict'),
+    ('UNION-COMMAND', 'if gen and not cmd:', 'if not cmd:', without(case_union, 'union'), 'union union', 'without it a union needs lane_regenerate:'),
+    ('UNION-REGENERATE', "    if gen:\n        bad = regenerate(", "    if cmd:\n        bad = regenerate(", without(case_union, 'not generated'), 'union not generated',
+     'without it lane_regenerate: runs for a conflict in no generated file'),
+    ('UNION-BINARY', 'if r.returncode:' + '  # UNION-FAILED', 'if False:  # UNION-FAILED', without(case_union, 'binary'), 'union binary', 'without it a binary file lands empty'),
+    ('UNION-BAD', "        if bad:\n            return f'{bad}; nothing merged'\n    if gen:", "    if gen:", without(case_union, 'binary'), 'union binary', 'without it a file that has no union is passed over'),
+    ('UNION-GATE', 'if gate:' + '  # UNION-GATE', 'if False:  # UNION-GATE', without(case_union, 'gate'), 'union gate', 'without it a union that breaks the file lands'),
+    ('UNION-GATE-ONLY', 'gate = tickets.merge_union_gate(root) if union else None', 'gate = tickets.merge_union_gate(root)', without(case_union, 'no union'), 'union no union',
+     'without it the check of a union runs with no union made'),
+    ('BACKUP-INTO', "if backup and short_branch(gone['into']) != ctx.main:" + '  # BACKUP-INTO', 'if False:  # BACKUP-INTO', case_backup_into, 'backup into live', 'without it main is pushed for a lane that landed elsewhere'),
+    ('BACKUP-UNNAMED', '{gone["into"] or "a branch its archive does not name"}', '{gone["into"]}', case_backup_into, 'backup into old', 'without it the stop names no branch at all'),
+    ('BACKUP-ASKED', "if backup and short_branch(gone['into']) != ctx.main:" + '  # BACKUP-INTO', "if short_branch(gone['into']) != ctx.main:  # BACKUP-INTO", case_backup_into, 'backup none live',
+     'without it a finish that asks for no backup fails'),
+    ('BACKUP-FULL', "if backup and short_branch(gone['into']) != ctx.main:" + '  # BACKUP-INTO', "if backup and gone['into'] != ctx.main:  # BACKUP-INTO", case_backup_into, 'backup into refs/heads/main',
+     'without it a lane closed into refs/heads/main gets no backup'),
+    ('BACKUP-NEWEST', "return max(rows, key=lambda e: e['time'], default=None)" + '  # BACKUP-NEWEST', 'return rows[0] if rows else None  # BACKUP-NEWEST', case_backup_into, 'backup into live',
+     'without it the first lane of that name decides'),
+    ('AFTER-NOTE', "(run.checks / 'after-land').write_text('; '.join(cmds), encoding='utf-8')" + '  # AFTER-NOTE', 'pass  # AFTER-NOTE', case_after_due, 'after due cut', 'without it nobody hears that the commands did not run'),
+    ('AFTER-BEFORE', NOTE_FIRST[0] + NOTE_FIRST[1], NOTE_FIRST[1] + NOTE_FIRST[0].replace('        (', '    cmds and (', 1), case_after_due, 'after due cut', 'written after main moved, the note misses a stop in between'),
+    ('AFTER-NONE', "if cmds:" + "\n        run.checks.mkdir", "if True:\n        run.checks.mkdir", case_after_due, 'after due cut with none', 'without it a lane with no such command is called undone'),
+    ('AFTER-LATER', 'if run.merged:' + '  # AFTER-LATER', 'if False:  # AFTER-LATER', case_after_due, 'after due cut', 'without it a later finish takes the landing for its own'),
+    ('AFTER-DUE', 'if due.is_file():' + '  # AFTER-DUE', 'if cmds:  # AFTER-DUE', case_after_due, 'after due ran', 'without it a rerun after the commands calls them undone'),
+    ('AFTER-RAN', 'due.unlink(missing_ok=True)' + '  # AFTER-RAN', 'pass  # AFTER-RAN', case_after_due, 'after due ran', 'without it a rerun after the commands calls them undone'),
+    ('AFTER-WHY', "run.after_why = f'did not run;" + '', "why = f'did not run;", case_after_due, 'after due cut', 'without it finish ends as if all was done'),
+    ('AFTER-LISTED', "'lane_after_land: is documented for finish --no-ticket alone (T-0872)')", "'', merging=True)", case_after_due, 'after due cut', 'skipped for a landed lane, the rule never names them'),
 )
 
 NOTES_MUTANTS = (  # T-1330
@@ -2242,3 +2483,22 @@ def register_selftest(script, base, cases, need, each_mutant):
              'a made-up rule in the list stops finish with and without a ticket; one for a single form stops that form alone (T-1306)')
         need('rule killed', case_rule_killed(script, base), 'finish killed after each rule goes on from there in both forms and lands the lane once (T-1306)')
         each_mutant(LIST_MUTANTS)
+
+    @cases(118)
+    def gaps():
+        need('judged', case_judged(script, base),
+             'the pass of a hash_bound: lane with no ticket counts for the commit its verifier was sent, with write_areas: on; a later change, or no commit, stops it (T-1331)')
+        need('gate says', case_gate_says(script, base),
+             'finish --no-ticket: a gate that ran no tests is no pass, one that waited is not called red, a red one names its log and the way on (T-1331)')
+        need('union', case_union(script, base),
+             'finish --no-ticket: a conflict in a merge_union: file merges by union behind merge_union_gate:; a binary or any other file stops (T-1331)')
+        need('backup into', case_backup_into(script, base), '--backup on a finished lane pushes main only when the lane last landed into main (T-1331)')
+        need('after due', case_after_due(script, base), 'a finish after one cut short between the landing and lane_after_land: names the commands and exits 1 (T-1331)')
+
+    @cases(154)
+    def gap_mutants_1():
+        each_mutant(GAP_MUTANTS_1)
+
+    @cases(271)
+    def gap_mutants_2():
+        each_mutant(GAP_MUTANTS_2)

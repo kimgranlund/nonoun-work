@@ -1222,7 +1222,7 @@ def archive_entries(top):
         refname, typ, obj = line.split(' ', 2)
         rest = refname[len('refs/archive/'):]
         date, _, leaf = rest.partition('/')
-        e = dict(ref=refname, date=date, leaf=leaf, branch=leaf, sha=obj, reason='', title='')
+        e = dict(ref=refname, date=date, leaf=leaf, branch=leaf, sha=obj, reason='', title='', into='', time='')
         if typ == 'tag':
             e['sha'] = out(top, 'rev-parse', refname + '^{commit}') or obj
             body = out(top, 'cat-file', 'tag', obj) or ''
@@ -1231,7 +1231,7 @@ def archive_entries(top):
             e['title'] = mlines[0] if mlines else ''
             for l in mlines[1:]:
                 k, _, v = l.partition(': ')
-                if k in ('reason', 'branch') and v:
+                if k in ('reason', 'branch', 'into', 'time') and v:
                     e[k] = v
         rows.append(e)
     return rows
