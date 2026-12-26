@@ -1473,12 +1473,8 @@ def setup(ctx):
                         order.records_dir(dst_rec, create=True)
         # .sdlc/config is often untracked (the trail is gitignored): without it a fresh worktree reads the
         # default ticket root and numbering, so tickets.py close would look for <root>/<slug>, not <root>/tickets/<slug>
-        src_cfg = roots.settings_path(ctx['root'])
-        if src_cfg.is_file():
-            for wt in [ctx['integ_dir']] + [lane.dir for lane in regular]:
-                dst_cfg = roots.settings_path(wt / ctx['rel'])
-                if not dst_cfg.exists() and dst_cfg.parent.is_dir():
-                    shutil.copyfile(str(src_cfg), str(dst_cfg))
+        for wt in [ctx['integ_dir']] + [lane.dir for lane in regular]:
+            roots.copy_config(ctx['root'], wt / ctx['rel'])
         missing = [str(lane.dir / ctx['trel'] / t.slug / 'handoff.md')
                    for lane in regular for t in lane.tickets
                    if not (lane.dir / ctx['trel'] / t.slug / 'handoff.md').is_file()]
@@ -2953,10 +2949,7 @@ def land_setup(ctx):
             made_branch = True
         if not ctx['integ_exists']:
             git_out(cwd, 'worktree', 'add', '-q', str(integ), integration)
-        src_cfg = roots.settings_path(ctx['root'])  # .sdlc/config is often untracked: a fresh worktree would read the defaults
-        dst_cfg = roots.settings_path(integ / ctx['rel'])
-        if src_cfg.is_file() and not dst_cfg.exists() and dst_cfg.parent.is_dir():
-            shutil.copyfile(str(src_cfg), str(dst_cfg))
+        roots.copy_config(ctx['root'], integ / ctx['rel'])  # .sdlc/config is often untracked: a fresh worktree would read the defaults
         ctx['logs'].mkdir(parents=True, exist_ok=True)
     except BaseException:
         drop_trees(cwd, [] if ctx['integ_exists'] else [integ], ctx['lanes_dir'] if made_dir else None)
@@ -3235,10 +3228,7 @@ def roll_setup(ctx):
         ctx['lanes_dir'].mkdir(parents=True, exist_ok=True)
         if not ctx['roll_exists']:
             git_out(cwd, 'worktree', 'add', '-q', '--detach', str(roll), f"refs/heads/{ctx['main']}")
-        src_cfg = roots.settings_path(ctx['root'])  # as land_setup: an untracked .sdlc/config would read as the defaults
-        dst_cfg = roots.settings_path(roll / ctx['rel'])
-        if src_cfg.is_file() and not dst_cfg.exists() and dst_cfg.parent.is_dir():
-            shutil.copyfile(str(src_cfg), str(dst_cfg))
+        roots.copy_config(ctx['root'], roll / ctx['rel'])  # as land_setup: an untracked .sdlc/config would read as the defaults
         ctx['logs'].mkdir(parents=True, exist_ok=True)
     except BaseException:
         drop_trees(cwd, [] if ctx['roll_exists'] else [roll], ctx['lanes_dir'] if made_dir else None)

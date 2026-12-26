@@ -3,15 +3,17 @@
 
 Usage: plugin_min.py check <dir> [--host claude|codex] [--plugin DIR]   exit 2 with one stderr line when refused
 
-A `plugin_min: X.Y.Z` line in .sdlc/config names the oldest sdlc a repo accepts. Claude Code and Codex install
+A `plugin_min: X.Y.Z` line in the project settings (the settings block of the root AGENTS.md, or .sdlc/config) names the oldest sdlc
+a repo accepts. Claude Code and Codex install
 the plugin separately, so one repo can run two versions with different rules; `dispatch.py prepare`, `run.sh` and
 `lanes.py open` refuse with exit 2 when the running plugin is older, naming both versions and the host's update
 command, and `tickets.py check` warns. The running version is the `version` of the plugin's own manifest for the
 host (.claude-plugin/plugin.json for claude, .codex-plugin/plugin.json for codex); the host defaults to
-$SDLC_BACKEND, else claude. The config is the nearest .sdlc/config at or above <dir>, else the main checkout's (a
-lane worktree often has no copy, since the config is usually untracked). No `plugin_min:` line means no check. The
+$SDLC_BACKEND, else claude. The settings are the nearest at or above <dir>, else the main checkout's (a
+lane worktree often has no copy of .sdlc/config, which is usually untracked). No `plugin_min:` line means no check. The
 comparison is numeric per part, missing parts read as 0 (0.10.0 is above 0.9.0; 1.0 equals 1.0.0). A malformed
-value refuses too, so a typo never silently disables the gate.
+value refuses too, so a typo never silently disables the gate, and so does a settings block that cannot be used, with its line
+(T-1337). A `plugin_min:` line in .sdlc/config counts beside the block, for plugin versions that do not know the block.
 
 T-0596: `solo_run.py run` refuses the same way, and on claude the check also reads the installed plugin whose hooks
 run in the session: $CLAUDE_PLUGIN_ROOT's manifest when set, else the newest version folder under the plugin cache
@@ -75,34 +77,39 @@ def below(have, need):
     return a + (0,) * (n - len(a)) < b + (0,) * (n - len(b))
 
 
-def config_path(start):
-    """The nearest .sdlc/config at or above start, else the main checkout's, else None."""
+def config_state(start):
+    """The nearest state folder with settings (the settings block or .sdlc/config) at or above start, else the main checkout's, else
+    None."""
     start = Path(os.path.abspath(start))
     for d in [start] + list(start.parents):
-        cfg = roots.settings_path(d / '.sdlc')
-        if cfg.is_file():
-            return cfg
+        if roots.settings_path(d / '.sdlc').is_file():
+            return d / '.sdlc'
+    state = main_state(start)
+    return state if state and roots.settings_path(state).is_file() else None
+
+
+def main_state(start):
+    """The state folder of the main checkout of the repository that holds start, there or not, or None outside one."""
     probe = start if start.is_dir() else start.parent
     r = subprocess.run(['git', '-C', str(probe), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
                        capture_output=True, text=True)
-    if r.returncode == 0 and r.stdout.strip():
-        cfg = roots.settings_path(Path(r.stdout.strip()).parent / '.sdlc')
-        if cfg.is_file():
-            return cfg
-    return None
+    return Path(r.stdout.strip()).parent / '.sdlc' if r.returncode == 0 and r.stdout.strip() else None
 
 
-def required(cfg):
-    """The plugin_min: value of cfg ('' for a line with no value), or None when there is no line."""
+def required(state):
+    """(the plugin_min: value of a state folder, '' for a line with no value, the file it is in), or (None, None) when there is no line.
+    Beside a settings block .sdlc/config, or that of the main checkout when a worktree has none, may hold a line too (T-1337): then the
+    higher one counts, and a malformed one before both."""
     try:
-        lines = Path(cfg).read_text(encoding='utf-8').splitlines()
+        places = {roots.settings_path(state): roots.read_config(state)}
+        if roots.config_file(state) not in places:
+            old = next((f for f in map(roots.config_file, filter(None, (state, main_state(state.parent)))) if f.is_file()), None)
+            places.update({old: old.read_text(encoding='utf-8')} if old else {})
     except (OSError, ValueError):
-        return None
-    for ln in lines:
-        m = LINE_RE.fullmatch(ln)
-        if m:
-            return m.group(1)
-    return None
+        return None, None
+    found = [(next((m.group(1) for m in map(LINE_RE.fullmatch, text.splitlines()) if m), None), path) for path, text in places.items()]
+    found = [(need, path) for need, path in found if need is not None]
+    return max(found, key=lambda x: (0, parts(x[0])) if VERSION_RE.fullmatch(x[0]) else (1,), default=(None, None))
 
 
 def running(plugin=PLUGIN, host='claude'):
@@ -188,9 +195,13 @@ def host_of(host=None):
 
 
 def refusal(start, plugin=PLUGIN, host=None):
-    """None when the running plugin meets the repo's plugin_min (or there is none); else the one-line refusal."""
-    cfg = config_path(start)
-    need = required(cfg) if cfg else None
+    """None when the running plugin meets the repo's plugin_min (or there is none); else the one-line refusal. A settings block that
+    cannot be used refuses too, with its line (T-1337)."""
+    try:
+        state = config_state(start)
+        need, cfg = required(state) if state else (None, None)
+    except roots.Broken as e:
+        return 'settings: %s' % e
     if need is None:
         return None
     host = host_of(host)

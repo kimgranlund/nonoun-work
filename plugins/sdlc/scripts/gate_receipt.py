@@ -190,13 +190,15 @@ class Receipt:
 # ---- reading: covers and the merge step ----------------------------------------------------------------------
 
 def reuse_off(repo, top, dirs=()):
-    """The config file that turns reuse off, or None. Any value but `on` is off."""
+    """The settings file that turns reuse off, or None. Any value but `on` is off, and so is a settings block that cannot be used."""
     dirs = [*dirs, os.path.join(top, '.sdlc')]
     if os.path.basename(repo) == '.git':
         dirs.append(os.path.join(os.path.dirname(repo), '.sdlc'))
     for d in dirs:
         try:
             text = roots.read_config(d) or ''
+        except roots.Broken:
+            return str(roots.agents_file(d))
         except (OSError, ValueError):
             continue
         m = re.search(r'^\s*gate_receipts\s*:\s*([^#\n]*)', text, re.M)

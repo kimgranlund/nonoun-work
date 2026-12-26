@@ -42,7 +42,7 @@
 | `--explain` | print each flag's rule, value and threshold | off |
 | `--no-snapshot` | do not store this snapshot | stores one |
 
-An option a view does not use is accepted and ignored. Threshold overrides are not options: they live in `.sdlc/config` so a grade means the same thing every run. `--session <name>` (another session) is reserved and refused until the cross-session read exists.
+An option a view does not use is accepted and ignored. Threshold overrides are not options: they live in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`) so a grade means the same thing every run. `--session <name>` (another session) is reserved and refused until the cross-session read exists.
 
 ## Entry grammar
 

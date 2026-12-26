@@ -7,7 +7,7 @@ description: "Layout and templates for sdlc task folders and handoff.md files: r
 
 ## Layout
 
-Task folders, the roadmap, the notes, `evals/`, `proposals/`, and `fleet.json` live in the work root: `.sdlc/` by default, or the folder a `work_root: <path>` line in `.sdlc/config` names (`docs/work` recommended), where the roadmap and notes are `ROADMAP.md` and `NOTES.md`. `.sdlc/` keeps the config, templates, runtime, messages, and router either way. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints every path.
+Task folders, the roadmap, the notes, `evals/`, `proposals/`, and `fleet.json` live in the work root: `.sdlc/` by default, or the folder a `work_root: <path>` line in the settings names (`docs/work` recommended), where the roadmap and notes are `ROADMAP.md` and `NOTES.md`. `.sdlc/` keeps the config, templates, runtime, messages, and router either way. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints every path.
 
 ```
 <work root>/<task-slug>/  the task folder, committed
@@ -41,8 +41,8 @@ Task folders, the roadmap, the notes, `evals/`, `proposals/`, and `fleet.json` l
 .sdlc/_templates/<type>.md  optional; overrides the plugin's skills/ticket/templates/<type>.md
 .sdlc/AGENTS.md         router: a pointer to the roadmap's `## Stages`, procedures; tickets.py roadmap, new, close regenerate it; it forwards to .sdlc/CONTEXT.md when folder contracts are declared
 .sdlc/CLAUDE.md         @AGENTS.md, so Claude Code loads the router
-.sdlc/config            optional lines: ticket_folders: numbered, external_branch: <branch>, ticket_root: tickets, layout: topics|flat, work_root: <path> (refused together with ticket_root: tickets or layout: topics)
-.sdlc/tickets/          the ticket folders when config has ticket_root: tickets (a new repo's first `tickets.py new` writes that line; `onboard.py setup --init` in a new repo writes `work_root: docs/tickets` instead), with its own AGENTS.md and CLAUDE.md; roadmap.md, notes.md, config, and _templates/ stay in .sdlc/ unless `layout: topics` moves them
+root AGENTS.md          the settings block (else .sdlc/config): ticket_folders: numbered, external_branch: <branch>, ticket_root: tickets, layout: topics|flat, work_root: <path> (refused together with ticket_root: tickets or layout: topics)
+.sdlc/tickets/          the ticket folders with ticket_root: tickets (a new repo's first `tickets.py new` writes that line; `onboard.py setup --init` in a new repo writes `work_root: docs/tickets` instead), with its own AGENTS.md and CLAUDE.md; roadmap.md, notes.md, config, and _templates/ stay in .sdlc/ unless `layout: topics` moves them
 .sdlc/work/             `layout: topics` only (with `ticket_root: tickets`): task folders with no ticket, each laid out as a task above; with its own AGENTS.md and CLAUDE.md; tickets/roadmap.md and notes/notes.md hold the roadmap and the notes
 .sdlc/runtime/          local and ignored: the records dirs (runtime/tasks/), and traces analysis outputs and cursor written by `traces.py` (runtime/traces/<repo-key>/)
 .sdlc/messages/         git-ignored mailbox written by scripts/messages.py: new/, read/, done/ per receiver, shared by worktrees; never committed; its AGENTS.md (the procedures) and CLAUDE.md at the root and in each stage folder are written by messages.py send and tickets.py roadmap
@@ -100,7 +100,7 @@ claimed_by: <harness> <YYYY-MM-DD>   # optional, who works on it; shown in the r
 paused_reason: <one line>   # required when status is paused
 branch: <lane branch>   # optional, written by the lane opener (lanes.py open, tickets.py branch); removed when the lane closes
 worktree: <path>   # optional, beside branch: the lane worktree relative to the main checkout (../<repo>.wt/<lane>); check warns when it is not registered on that branch
-area: <name>   # optional, one of the areas: line in .sdlc/config; a domain, never a lane
+area: <name>   # optional, one of the areas: setting; a domain, never a lane
 router: .sdlc/AGENTS.md   # stamped by new: the folder rules (.sdlc/tickets/AGENTS.md with ticket_root: tickets); declared: .sdlc/CONTEXT.md
 ---
 ```

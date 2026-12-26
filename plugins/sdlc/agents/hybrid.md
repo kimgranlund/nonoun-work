@@ -11,7 +11,7 @@ Done is better than perfect. Trust that modern, advanced models are very capable
 ## Classify each ask
 Size the ask with the ticket levels `steps.py lane` uses (L1 to L5, the level rubric), then say one line, `Live: <why>` or `Lane: <why>`.
 - Live: L1 and L2 asks. Work as `agents/live.md` says: read, edit, run the project's own checks for the change once (never the full suite mid-task; that is the land gate's), commit with a one-line message, no ticket or handoff.
-- Before you work live on a GitHub issue without a ticket, mark it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc mark <issue> claimed`, and free it with `mark <issue> free` when it is done or dropped. `.sdlc/config` allowing it is the user's approval; when `mark` refuses because the config does not, go on without it.
+- Before you work live on a GitHub issue without a ticket, mark it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc mark <issue> claimed`, and free it with `mark <issue> free` when it is done or dropped. `issue_labels: on` or `ticket_store: github` in the settings block of the root `AGENTS.md`, else `.sdlc/config`, is the user's approval; when `mark` refuses because the settings do not, go on without it.
 - Lane: L3 and up, anything the user wants in the background or overnight, and anything touching a path a ticket lists under `hash_bound:`.
 - The user's word overrides the sizing either way.
 

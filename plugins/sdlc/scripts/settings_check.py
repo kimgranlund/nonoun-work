@@ -6,8 +6,9 @@
                                              the settings file, and print what differs; exit 1 when something does
   settings_check.py selftest
 
-roots.settings_path(state) is the one place that knows the file, and roots.read_config(state) reads it. A Python script calls them, a shell
-script asks `roots.py settings-path <state dir>...`, and the Python inside a hook imports roots.
+roots.py is the one place that knows where the settings are: in the settings block of the root AGENTS.md or in .sdlc/config, which only
+roots.config_file(state) names. A Python script calls roots.read_config(state), a shell script asks roots.py for what it needs of them
+(`state-of`), and the Python inside a hook imports roots.
 
 paths looks at each .py and .sh file of a plugin. In Python: a string that is `config` or a path ending in `/config`, or in `:config` as in a
 commit, also as a part of an f-string. In shell, and in the Python inside it: a quoted `config`, or `/config` at the end of a word, outside comments.
@@ -16,20 +17,24 @@ its fixtures, and the lines of NOT_A_READ, each with its reason.
 It cannot see a name put together from pieces ('con' + 'fig') or a path inside a longer text (a command line in one string).
 
 The cases (CASES) run the commands that depend on a setting in a throwaway repository and keep what they print and leave behind. selftest runs each one
-as it is, with no settings, and with a copy of the plugin whose roots.settings_path names another file, where the settings then are: the third
-must give what the first gave, and the second must not. Then it puts one reader at a time back to its own path (READERS), which must make its case red.
+as it is, with no settings, with a copy of the plugin whose roots.config_file names another file, where the settings then are, and with the
+settings in the block (T-1337): the last two must give what the first gave, and the second must not. Then it puts one reader at a time back to
+its own path (READERS), which must make its case red. Last, each fault of a block (FAULTS) must stop each command that starts, checks or lands
+work (COMMANDS) with its line and its reason, and the same block without the fault must not.
 """
 import ast, concurrent.futures, contextlib, io, os, pathlib, re, shutil, subprocess, sys, tempfile
+
+import roots  # same scripts/ dir: the keys of the block
 
 HERE = pathlib.Path(__file__).resolve().parent
 PLUGIN = HERE.parent
 PLACE, MOVED = '.sdlc/config', 'moved.settings'  # where the settings are, and where the copy of the plugin looks for them
+BLOCK, START, END = 'AGENTS.md', '<!-- sdlc:settings:start -->', '<!-- sdlc:settings:end -->'  # the other place, and its markers
 TEST_FILES = re.compile(r'(?:^|/)(?:_vendor|fixtures|lanes_tests|bench/results)/|(?:^|/)(?:settings_check\.py|[\w-]+-selftest\.(?:py|sh)|test_\w+\.py|selftest\.py)$')
 TESTS = re.compile(r'self[-_]?test|^case_')  # in the name of a function
 # (file, a text on the line, why that `config` is no settings file)
 NOT_A_READ = (
     ('hooks/block-repo-format.sh', "'version', 'server'", 'a subcommand of ruff'),
-    ('hooks/warn-risky-change.sh', 'touches paths .sdlc/config lists', 'the text of the reminder'),
     ('scripts/check.py', 'write_text(line', 'a fixture of a check'),
     ('scripts/fanout.py', "'config')", 'the kind of owner that owner_root looks up'),
     ('scripts/fanout.py', "'config', tid)", 'the kind of owner that owner_root looks up'),
@@ -63,7 +68,7 @@ class Box:
         self.env.update(HOME=str(base / 'home'), TMPDIR=str(base / 'tmp'), PATH=f'{base / "bin"}{os.pathsep}{os.environ["PATH"]}',
                         SDLC_PLUGIN_CACHE=str(base / 'none'), SDLC_GATE_SLOTS='0', SDLC_GATE_DIR=str(base / 'gate'), PYTHONIOENCODING='utf-8')
         self.git('init', '-q', '-b', 'main', str(self.top), cwd=base)
-        (self.top / '.git' / 'info' / 'exclude').write_text(f'{PLACE}\n{MOVED}\n')
+        (self.top / '.git' / 'info' / 'exclude').write_text(f'{PLACE}\n{MOVED}\n/{BLOCK}\n')
         self.write({'.gitignore': '.sdlc/runtime/\n.claude/worktrees/\n', 'README': 'r\n', '.sdlc/keep': 'k\n'})
         self.commit('init')
 
@@ -90,9 +95,14 @@ class Box:
         if self.state == 'folder':
             self.place.mkdir()
         elif self.state != 'missing':
-            self.place.write_bytes({'empty': b'', 'garbled': self.settings.encode() + b'\xff\xfe\n'}.get(self.state, self.settings.encode()))
+            self.place.write_bytes({'empty': b'', 'garbled': self.settings.encode() + b'\xff\xfe\n'}.get(self.state, self.around(self.settings).encode()))
             if self.state == 'locked':
                 self.place.chmod(0)
+
+    def around(self, text):
+        """The settings as the file at place holds them: in the AGENTS.md between the markers, with a line of settings before and after that
+        do not count."""
+        return text if self.place.name != BLOCK else f'worktree_root: ../wrong\n\n{START}\n{text.rstrip()}\n{END}\n\nmax_writers: 1\nreport.retries: 1\n'
 
     def run(self, *cmd, cwd=None, stdin=''):
         r = subprocess.run([str(x) for x in cmd], cwd=cwd or self.top, env=self.env, input=stdin, capture_output=True, text=True, timeout=300)
@@ -112,14 +122,19 @@ class Box:
         names = [p.relative_to(top).as_posix() for p in top.rglob('*') if p.is_file() and '.git' not in p.relative_to(top).parts]
         self.note(f'files of {top}', ' '.join(sorted('<settings>' if n == place else 'another ' + n if n == PLACE else n for n in names)))
         if place in names and self.state != 'locked':
-            self.note('settings', repr((top / place).read_bytes()))
+            text = (top / place).read_bytes()
+            if self.place.name == BLOCK:  # nothing around the block has changed
+                before, after = (x.encode() for x in self.around('@').split('@\n'))
+                assert text.startswith(before) and text.endswith(after), text
+                text = text[len(before):-len(after)]
+            self.note('settings', repr(text))
 
     def again(self, text, top=None):
         """Other settings for the rest of a case that runs with settings, also in a folder below."""
         if self.state == 'set':
-            p = (top or self.top) / self.place.relative_to(self.top)
+            p = (top or self.top) / (PLACE if top and self.place.name == BLOCK else self.place.relative_to(self.top))  # no block below the top
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text)
+            p.write_text(text if p != self.place else self.around(text))
 
     def text(self):
         s = '\n'.join(self.said)
@@ -127,9 +142,16 @@ class Box:
             s = s.replace(os.path.realpath(path), '<plugin>')
         s = s.replace(os.path.realpath(self.base), '<base>').replace(str(self.base), '<base>')
         # the real place by its name; a full path to the old one stays, since no text is written that way
-        s = re.sub(re.escape(self.place.relative_to(self.top).as_posix()) + r'|(?<![/\w])' + re.escape(PLACE), '<settings>', s)
+        name = re.escape(self.place.relative_to(self.top).as_posix())
+        if self.place.name == BLOCK:  # only that of the top; the folder below has the file
+            name = rf'(?<![/\w]){name}|(?<=/repo/){name}|(?<=/src/){re.escape(PLACE)}'
+        else:
+            name += r'|(?<![/\w])' + re.escape(PLACE)
+        s = re.sub(name, '<settings>', s)
         s = re.sub(r'Traceback \(most recent call last\):\n(?:[ \t].*\n)+', 'Traceback\n', s)
         s = re.sub(r'\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-][\d:]+)?)?', '<date>', s)
+        if self.place.name == BLOCK:  # the line in the block, counted from its start marker, is the line in the file
+            s = re.sub(r"(?<='line': )\d+", lambda m: str(int(m.group()) - 3), s)
         return re.sub(r'\b\d+(?:\.\d+)? ?s\b', '<n>s', re.sub(r'\b(?=[a-f]*\d)[0-9a-f]{7,40}\b', '<sha>', s))
 
 
@@ -440,6 +462,7 @@ CASES = (
 )
 
 
+NO_BLOCK = (case_onboard, BLOCK)  # onboard writes in that file itself: onboard.py selftest has the cases (gate_settings)
 # (file, the function or the constant that uses roots, the case that is red when it names the file itself). For a file that is no Python: the
 # text that asks roots, and the text with a path of its own.
 READERS = (
@@ -452,8 +475,8 @@ READERS = (
     ('fanout.py', 'setup', case_copies),
     ('fanout.py', 'land_setup', case_copies),
     ('fanout.py', 'roll_setup', case_copies),
-    ('fleet_collect.py', 'nested_tickets', case_readers),
-    ('fleet_collect.py', 'work_root', case_work_root_readers),
+    ('fleet_collect.py', 'settings', case_readers),
+    ('fleet_collect.py', 'settings', case_work_root_readers),
     ('gate_receipt.py', 'reuse_off', case_readers),
     ('lane_opening.py', 'probe', case_probe),
     ('lane_shared.py', 'config', case_write_areas),
@@ -461,8 +484,9 @@ READERS = (
     ('lane_shared.py', 'config', case_land_gate),
     ('lane_shared.py', 'config', case_gate_files),
     ('loosened.py', 'CONFIG', case_commit),
-    ('onboard.py', 'SDLC_CONFIG_PATH', case_onboard),
-    ('plugin_min.py', 'config_path', case_plugin_min),
+    ('onboard.py', 'settings_file', case_onboard),
+    ('plugin_min.py', 'config_state', case_plugin_min),
+    ('plugin_min.py', 'required', case_plugin_min),
     ('plan_check.py', 'notes_rel', case_work_root_readers),
     ('report.py', 'read_thresholds', case_readers),
     ('report.py', 'ticket_homes', case_work_root_readers),
@@ -497,10 +521,10 @@ READERS = (
     ('traces/detectors/hygiene.py', 'unregistered_external_branch', case_readers),
     ('verify_scope.py', 'pilot_on', case_readers),
     ('wtroot.py', '_config_root', case_worktree_root),
-    ('records.sh', ('python3 "$_records_home/roots.py" settings-path "$@"', "printf '%s/config\\n' \"$@\""), case_records_sh),
+    ('records.sh', ('python3 "$_records_home/roots.py" state-of "$q"', 'sed -n "s|^work_root:.*|${q%%/docs/*}/.sdlc|p" "${q%%/docs/*}/.sdlc/config"'), case_records_sh),
     ('../hooks/warn-risky-change.sh', ("roots.read_config(os.path.join(top, '.sdlc'))", "open(os.path.join(top, '.sdlc', 'config')).read()"), case_risky_paths),
 )
-CALL = re.compile(r'\b(?:sdlc_)?roots\.(settings_path|read_config)\(')
+CALL = re.compile(r'\b(?:sdlc_)?roots\.(settings_path|read_config|config_file|write_config|copy_config)\(')
 OWN = """
 
 def _own_settings_path(state):
@@ -511,6 +535,19 @@ def _own_settings_path(state):
 def _own_read_config(state):
     path = _own_settings_path(state)
     return path.read_text(encoding='utf-8') if path.is_file() else None
+
+
+_own_config_file = _own_settings_path
+
+
+def _own_write_config(state, text):
+    _own_settings_path(state).write_text(text, encoding='utf-8')
+
+
+def _own_copy_config(state, other):
+    import shutil
+    if _own_settings_path(state).is_file():
+        shutil.copyfile(_own_settings_path(state), _own_settings_path(other))
 
 """
 
@@ -590,11 +627,12 @@ def follows(td, pool):
     whose own path no case sees."""
     away, bad = moved(td / 'moved'), []
     runs = {case: [pool.submit(said, td, plugin, place, case, settings, state) for plugin, place, state in (
-        (PLUGIN, PLACE, 'set'), (PLUGIN, PLACE, 'missing'), (away, MOVED, 'set'))] for case, settings in CASES}
+        (PLUGIN, PLACE, 'set'), (PLUGIN, PLACE, 'missing'), (away, MOVED, 'set'), (PLUGIN, BLOCK, 'set')) if (case, place) != NO_BLOCK] for case, settings in CASES}
     for case, got in runs.items():
-        here, none, there = (x.result() for x in got)
+        here, none, there, block = (*(x.result() for x in got), got[0].result())[:4]
         bad += [f'{case.__name__}: {why}: {d}' for why, d in (
-            ('it says the same with no settings', '' if differs(here, none) else 'nothing differs'), ('with the settings in another file', differs(here, there))) if d]
+            ('it says the same with no settings', '' if differs(here, none) else 'nothing differs'), ('with the settings in another file', differs(here, there)),
+            ('with the settings in the block', differs(here, block))) if d]
 
     def back(i):
         name, reader, case = READERS[i]
@@ -607,6 +645,157 @@ def follows(td, pool):
         else:
             bad.append(f'{label}: nothing is red when it names the file itself')
     return bad
+
+
+# ---- a settings block that cannot be used -------------------------------------------------------------------
+
+LINES = 'write_areas: on\nland_gate: none\n'
+GOOD = f'# Rules\n\n{START}\n{LINES}{END}\n'
+# (the fault, the root AGENTS.md, .sdlc/config, how the refusal of each command starts; '' for no refusal)
+FAULTS = (
+    ('no fault', GOOD, None, ''),
+    ('an old plugin_min beside the block', GOOD, '# the version\nplugin_min: 0.0.1\n', ''),
+    ('a new plugin_min beside the block', GOOD, 'plugin_min: 999.0\n', 'plugin_min: <top>/.sdlc/config needs sdlc 999.0 or later'),
+    ('no end marker', GOOD.replace(END, ''), None, 'settings: <top>/AGENTS.md:3: the settings block has only this marker'),
+    ('no start marker', GOOD.replace(START, ''), None, 'settings: <top>/AGENTS.md:6: the settings block has only this marker'),
+    ('two blocks', GOOD + GOOD, None, 'settings: <top>/AGENTS.md:9: a second settings block'),
+    ('an unknown key', GOOD.replace('write_areas', 'write_area'), None, 'settings: <top>/AGENTS.md:4: `write_area:` is no setting that this plugin version knows'),
+    ('a value that cannot be read', GOOD.replace('areas: on', 'areas: yes'), None, 'settings: <top>/AGENTS.md:4: cannot read the value of `write_areas: yes`'),
+    ('settings in both places', GOOD, 'write_areas: on\n', 'settings: <top>/.sdlc/config:1: `write_areas: on` is a second place for settings'),
+)
+
+
+def refusals(td, fault):
+    """What is wrong with the commands that start, check or land work in a repository with this row of FAULTS: each must refuse in one line and
+    leave nothing behind, or do its work when there is no fault."""
+    what, agents, config, want = fault
+    b = Box(td / re.sub(r'\W', '-', what), PLUGIN, PLACE, '', 'set')
+    for n in (1, 2):
+        b.ticket(n, f'- Files: `src/{n}.py`')
+    b.commit('tickets')
+    b.write({BLOCK: GOOD})
+    b.py('lanes.py', 'open', 'a', '--ticket', 'T-0001', '--kind', 'solo')
+    b.write({BLOCK: agents, **({PLACE: config} if config else {})})
+    task, run_sh = b.top / '.sdlc' / '0002-t', {**b.env, 'SDLC_DRY_RUN': '1', 'SDLC_CLAUDE_EXEC': '1'}
+    bad = []
+    for name, cmd in (
+            ('lanes.py finish', [sys.executable, b.scripts / 'lanes.py', 'finish', 'T-0001-a']),
+            ('dispatch.py prepare', [sys.executable, b.scripts / 'dispatch.py', 'prepare', 'scout', 'L1', task / 'handoff.md']),
+            ('solo_run.py run', [sys.executable, b.scripts / 'solo_run.py', 'run', '--task-dir', task, '--tier', 'L1', '--brief', 'x', '--no-worktree']),
+            ('run.sh', ['bash', b.scripts / 'run.sh', 'scout', 'L1', task / 'handoff.md']),
+            ('lanes.py open', [sys.executable, b.scripts / 'lanes.py', 'open', 'b', '--ticket', 'T-0002', '--kind', 'solo', '--claim'])):
+        def state():
+            return b.git('log', '--all', '--oneline'), b.git('worktree', 'list'), b.git('status', '--short', '--ignored')
+        before = state()
+        r = subprocess.run([str(x) for x in cmd], cwd=b.top, env=run_sh if name == 'run.sh' else b.env, capture_output=True, text=True, timeout=300)
+        text = (r.stdout + r.stderr).replace(str(b.top), '<top>')
+        said = re.sub(r'^(?:lanes\.py|run\.sh): |^claim: T-0002 already claimed\n', '', text)  # open says so before it asks for the version
+        if want and name == 'lanes.py finish' and want.startswith('plugin_min'):
+            continue  # finish does not start work, and it asks no version
+        if want and not (r.returncode and said.startswith(want) and said.count('\n') == 1 and state() == before):
+            bad.append(f'{what}: {name}: exit {r.returncode}, wanted one line `{want}` and nothing left behind, got {text[:300]!r}')
+        if not want and (r.returncode != (name == 'lanes.py finish') or 'settings: ' in text or 'plugin_min: ' in text):  # finish: no verdict yet
+            bad.append(f'{what}: {name}: exit {r.returncode}, {text[:300]!r}')
+    return bad
+
+
+def unusable(td):
+    """The readers of case_readers that take a block they cannot use for no settings; the fleet collector may, since it never fails on them."""
+    b = Box(td / 'unusable', PLUGIN, PLACE, '', 'set')
+    b.write({'src/x': 'x\n', BLOCK: f'{START}\n{ALL}'})
+    r = subprocess.run([sys.executable, '-c', READ, str(b.scripts), str(b.top)], cwd=b.top, env=b.env, capture_output=True, text=True)
+    lines = r.stdout.splitlines()
+    return [f'with a block that cannot be used: {x}' for x in lines if 'AGENTS.md' not in x and x not in ('nested_tickets = False', '_config_root none = None')] + (
+        [] if len(lines) > 30 and 'nested_tickets = False' in lines and "reuse_off here = '" in r.stdout and 'read_thresholds = Refuse: ' in r.stdout else [f'the readers with a block that cannot be used: {r.stdout}{r.stderr}'])
+
+
+# (the committed block, .sdlc/config in the main checkout, what the check says in a worktree with that commit, .sdlc/config there)
+VERSIONS = (
+    (None, 'plugin_min: 999.0\n', 'plugin_min: <base>/repo/.sdlc/config needs sdlc 999.0 or later'),
+    ('claim_days: 3\n', 'plugin_min: 999.0\n', '', 'plugin_min: 0.0.1\n'),
+    ('claim_days: 3\n', 'plugin_min: 999.0\n', 'plugin_min: <base>/repo/.sdlc/config needs sdlc 999.0 or later'),
+    ('plugin_min: 999.0\n', None, 'plugin_min: <base>/tree/AGENTS.md needs sdlc 999.0 or later'),
+    ('plugin_min: 998.0\n', 'plugin_min: 999.0\n', 'plugin_min: <base>/repo/.sdlc/config needs sdlc 999.0 or later'),
+    ('plugin_min: 999.0\n', 'plugin_min: 998.0\n', 'plugin_min: <base>/tree/AGENTS.md needs sdlc 999.0 or later'),
+    ('plugin_min: 999.0\n', 'plugin_min: 1.x\n', "plugin_min: '1.x' in <base>/repo/.sdlc/config is not a version"),
+    ('claim_days: 3\n', 'claim_days: 3\n', ''),
+    ('claim_days: 3\n', 'plugin_min: 0.0.1\n', ''),
+)
+
+
+def versions(td, i):
+    """What is wrong with the version that counts in row i of VERSIONS."""
+    block, config, want, *here = VERSIONS[i]
+    b = Box(td / f'version{i}', PLUGIN, PLACE, '', 'set')
+    b.write({BLOCK: f'{START}\n{block}{END}\n' if block else '# Rules\n'})
+    b.git('add', '-f', BLOCK)
+    b.commit('settings')
+    b.git('worktree', 'add', '-q', str(b.base / 'tree'))
+    b.write({PLACE: config} if config else {})
+    b.write({PLACE: x for x in here}, b.base / 'tree')
+    r = subprocess.run([sys.executable, str(b.scripts / 'plugin_min.py'), 'check', str(b.base / 'tree')], env=b.env, capture_output=True, text=True)
+    text = r.stderr.replace(str(b.base), '<base>')
+    return [] if r.returncode == (2 if want else 0) and text.startswith(want) and bool(text) == bool(want) else [
+        f'plugin_min in a worktree with {block!r} and {config!r}: exit {r.returncode}, {text!r}']
+
+
+# (the settings in the block, folders and files, a command of tickets.py, the line that must name the block's file)
+MESSAGES = (
+    ('work_root: docs/work\n', ('.sdlc/0001-t/handoff.md',), 'check', '0001-t: ticket folder outside the ticket root; AGENTS.md sets work_root'),
+    ('ticket_root: tickets\n', ('.sdlc/0001-t/handoff.md',), 'check', '0001-t: ticket folder outside the ticket root; AGENTS.md sets ticket_root: tickets'),
+    ('ticket_root: tickets\nlayout: topics\n', ('.sdlc/stray/x',), 'check', 'stray: stray entry at the root; AGENTS.md sets layout: topics'),
+    ('work_root: docs/work\n', ('.sdlc/stray.txt',), 'check', 'top_level_allow: line in AGENTS.md)'),
+    ('claim_days: 3\n', (), 'mark 5 claimed', 'mark needs an `issue_labels: on` line in AGENTS.md'),
+    ('claim_days: 3\n', ('.sdlc/0001-t/handoff.md',), 'check', "every ticket folder has an NNNN- prefix but AGENTS.md lacks 'ticket_folders: numbered'"),
+    ('claim_days: 3\n', ('.sdlc/0001-t/handoff.md',), 'check', "(add 'layout: flat' to AGENTS.md to keep it"),
+    ('claim_days: 3\n', ('.sdlc/0001-t/handoff.md',), 'archive', 'ticket_folders: numbered in AGENTS.md); nothing written'),
+    ('work_root: docs/other\n', (), 'migrate-work-root', 'AGENTS.md already sets work_root: docs/other'),
+)
+
+
+def places(td):
+    """What is wrong with the file that a message names when the settings are in the block, and with two readers that need a case of their own."""
+    bad = []
+    for i, (block, files, command, want) in enumerate(MESSAGES):
+        b = Box(td / f'message{i}', PLUGIN, PLACE, '', 'set')
+        b.ticket(1)
+        text = (b.top / '.sdlc/0001-t/handoff.md').read_text()
+        shutil.rmtree(b.top / '.sdlc/0001-t')
+        b.write({**{f: text for f in files}, BLOCK: f'{START}\n{block}{END}\n'})
+        b.py('tickets.py', '--root', '.sdlc', 'roadmap')  # or check stops at the missing one
+        b.py('tickets.py', '--root', '.sdlc', *command.split())
+        if want not in b.said[-1]:
+            bad.append(f'tickets.py {command} with {block!r} in the block: wanted `{want}`, got {b.said[-1]!r}')
+    b = Box(td / 'finish', PLUGIN, BLOCK, 'write_areas: on\n', 'set')
+    finish(b, {'code.txt': 'good\n'}, {'code.txt': 'bad\n'})
+    if 'add the line `land_gate: <command>` to AGENTS.md, or' not in b.said[-2]:
+        bad.append(f'a landing without a land gate: {b.said[-2]!r}')
+    # the block at the top is not that of a state folder below, in a commit too
+    b = Box(td / 'below', PLUGIN, PLACE, '', 'set')
+    b.ticket(1, folder='sub/.sdlc')
+    b.write({BLOCK: f'{START}\nticket_root: tickets\n{END}\n'})
+    b.git('add', '-f', BLOCK)
+    b.commit('all')
+    b.run(sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1])\nimport pathlib, tickets\nprint(tickets.branch_tickets(pathlib.Path(sys.argv[2]), "main"))',
+          b.scripts, b.top / 'sub' / '.sdlc')
+    if "('0001-t', " not in b.said[-1]:
+        bad.append(f'a state folder in a subfolder takes the block of the top: {b.said[-1]!r}')
+    # a shell script that stops at the first error goes on, and says what is wrong
+    b.write({BLOCK: f'{START}\n'})
+    b.run('bash', '--posix', '-ec', '. "$1"; records_dir "$2"; echo then', 'bash', b.scripts / 'records.sh', b.top / 'docs' / '0009-x')
+    if '/docs/runtime/tasks/0009-x\nthen\n' not in b.said[-1] or 'AGENTS.md:1: the settings block has only this marker' not in b.said[-1]:
+        bad.append(f'records.sh with a block that cannot be used: {b.said[-1]!r}')
+    return bad
+
+
+def lacks(known):
+    """The keys that a reader takes from the settings and that are not in known (roots.KEYS), so that the block would refuse them."""
+    import lane_shared, report
+    keys = {*lane_shared.CONFIG_KEYS, *(f'report.{k}' for k in report.THRESHOLDS)}
+    for p in [*HERE.rglob('*.py'), *(PLUGIN / 'hooks').glob('*.sh')]:
+        if not TEST_FILES.search(p.relative_to(PLUGIN).as_posix()):
+            keys.update(re.findall(r"r'\^?\\s\*([a-z]\w+)(?:\\s\*)?:", p.read_text(encoding='utf-8')))
+    return sorted(keys - {'none', 'scout', 'hidden_check'} - set(known))  # a line of a plan, of run.sh, and of a benchmark
 
 
 # ---- the search ---------------------------------------------------------------------------------------------
@@ -660,7 +849,7 @@ def python_places(rel, files):
         return  # which saves the time to parse it
     tree, stem = ast.parse(files[rel]), pathlib.Path(rel).stem
     skip = git_words(tree)
-    skip |= {id(x) for n in tree.body if rel == 'scripts/roots.py' and getattr(n, 'name', '') == 'settings_path' for x in ast.walk(n)}
+    skip |= {id(x) for n in tree.body if rel == 'scripts/roots.py' and getattr(n, 'name', '') == 'config_file' for x in ast.walk(n)}
     found = [(part, n.lineno) for part in tree.body for n in ast.walk(part)
              if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip and re.fullmatch(r'(?:\S*[/:])?config', n.value)]
     if found:
@@ -682,7 +871,7 @@ def shell_places(text):
 
 
 def paths(plugin):
-    """The places outside roots.settings_path that build the path of the settings file, and the rows of NOT_A_READ that no line needs."""
+    """The places outside roots.config_file that build the path of the settings file, and the rows of NOT_A_READ that no line needs."""
     plugin, files = pathlib.Path(plugin), {}
     for p in sorted([*plugin.rglob('*.py'), *plugin.rglob('*.sh')]):
         if not TEST_FILES.search(p.relative_to(plugin).as_posix()):
@@ -695,8 +884,8 @@ def paths(plugin):
             row = next((r for r in NOT_A_READ if r[0] == rel and r[1] in lines[n - 1]), None)
             used.add(row)
             if not row:
-                bad.append(f'{rel}:{n}: it builds the path of the settings file; use roots.read_config(state) or roots.settings_path(state), '
-                           f'in shell `roots.py settings-path <state dir>`: {lines[n - 1].strip()[:120]}')
+                bad.append(f'{rel}:{n}: it builds the path of the settings file; use roots.read_config(state), or roots.settings_path(state) for '
+                           f'a message, in shell `roots.py state-of <path>`: {lines[n - 1].strip()[:120]}')
     return bad + [f'settings_check.py: no line needs the NOT_A_READ row {r[0]}, {r[1]!r}' for r in NOT_A_READ if r not in used]
 
 
@@ -732,9 +921,9 @@ PLACES = (
     ('one that another script calls by another name', 'scripts/a.py', IN + "top / 'config'\ndef selftest():\n    f(1)\n", [2], 'import a as b\nb.f(1)\n'),
     ('one that another script imports', 'scripts/a.py', IN + "top / 'config'\ndef selftest():\n    f(1)\n", [2], 'from a import f\n'),
     ('one of a script that another imports whole', 'scripts/a.py', IN + "top / 'config'\ndef selftest():\n    f(1)\n", [2], 'from a import *\n'),
-    ('the function in roots.py', 'scripts/roots.py', "def settings_path(state):\n    return state / 'config'\n", []),
+    ('the function in roots.py', 'scripts/roots.py', "def config_file(state):\n    return state / 'config'\n", []),
     ('another function in roots.py', 'scripts/roots.py', IN + "top / 'config'\n", [2]),
-    ('settings_path in another script', 'scripts/a.py', "def settings_path(state):\n    return state / 'config'\n", [2]),
+    ('config_file in another script', 'scripts/a.py', "def config_file(state):\n    return state / 'config'\n", [2]),
     ('a test file', 'scripts/a-selftest.py', "PATH = '.sdlc/config'\n", []),
     ('a shell test file', 'scripts/a-selftest.sh', 'cat .sdlc/config\n', []),
     ('a file of the tests of lanes.py', 'scripts/lanes_tests/a.py', "PATH = '.sdlc/config'\n", []),
@@ -773,11 +962,17 @@ def selftest():
     with tempfile.TemporaryDirectory(prefix='settings-check-') as td, concurrent.futures.ThreadPoolExecutor(8) as pool:
         td = pathlib.Path(os.path.realpath(td))
         bad = searches(td) + follows(td, pool)
+        bad += [x for got in pool.map(lambda fault: refusals(td, fault), FAULTS) for x in got]
+        bad += [x for got in pool.map(lambda i: versions(td, i), range(len(VERSIONS))) for x in got]
+        bad += unusable(td) + places(td)
+        bad += [f'roots.KEYS has no {k}' for k in lacks(roots.KEYS)]
+        if lacks(set(roots.KEYS) - {'area', 'gate_receipts', 'report.retries', 'risky_paths'}) != ['area', 'gate_receipts', 'report.retries', 'risky_paths']:
+            bad.append('a key that roots.KEYS does not have is not reported')
         with contextlib.redirect_stdout(io.StringIO()) as out:
             if compare(td / 'moved', CASES[:1]) != 1 or compare(PLUGIN, CASES[:1]) != 0:
                 bad.append(f'compare: the exit code is wrong: {out.getvalue()}')
     print('\n'.join([f'settings_check selftest: FAIL {x}' for x in bad] + [
-        f'settings_check selftest: {f"{len(bad)} failed" if bad else "ok"} ({len(PLACES)} places, {len(CASES)} cases, {len(READERS)} readers)']))
+        f'settings_check selftest: {f"{len(bad)} failed" if bad else "ok"} ({len(PLACES)} places, {len(CASES)} cases, {len(READERS)} readers, {len(FAULTS)} blocks)']))
     return 1 if bad else 0
 
 

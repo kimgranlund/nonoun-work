@@ -8,6 +8,7 @@ import order  # same scripts/ dir: newest-result ordering
 import results  # same scripts/ dir: the verifier verdict
 import gate_receipt  # same scripts/ dir: a green run that covers the merged tree (T-1269)
 import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
+import roots  # same scripts/ dir: where the project settings are (T-1337)
 from lane_shared import (
     commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
     script_why, short_branch, snapshot, ticket_notes, under, worktrees)
@@ -1047,13 +1048,13 @@ def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
 
 
 def gate_stop(ctx, d, say):
-    """T-1288: why finish may not land lane d with write_areas: on, or None: .sdlc/config has no land_gate: line, so nothing would
+    """T-1288: why finish may not land lane d with write_areas: on, or None: the settings have no land_gate: line, so nothing would
     test the merged code. `land_gate: none` lands, and says so."""
     if not ctx.cfg['write_areas'] or nothing_left(ctx, d):  # LAND-REQUIRED
         return None
     if not ctx.cfg['land_gate']:
         return ('write_areas: on needs a land gate, the tests to run on the merged code; add the line `land_gate: <command>` to '
-                '.sdlc/config, or `land_gate: none` to land without testing it; nothing committed or merged')
+                f'{os.path.relpath(roots.settings_path(Path(ctx.top, ".sdlc")), ctx.top)}, or `land_gate: none` to land without testing it; nothing committed or merged')
     if not land_gate(ctx):
         say('gate: land_gate: none, so the merged code is not tested')
     return None

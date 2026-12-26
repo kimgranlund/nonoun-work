@@ -6,7 +6,7 @@
 #   records_dir_make <dir>   same, and for a runtime result mkdir -p it and write
 #                            <base>/runtime/.gitignore ('*') when missing
 # Rules, first match wins (<base> is the nearest ancestor named .sdlc, else <A>/.sdlc for the
-# nearest ancestor A whose .sdlc/config sets a work_root holding the dir, else the parent: the
+# nearest ancestor A whose settings set a work_root holding the dir, else the parent: the
 # roots.py state_of rule; <key> is the folder name without leading dots):
 #   1. a path already inside <base>/runtime/tasks/ is itself;
 #   2. a step-<n> dir (or step-<n>.superseded-<k>) is records_dir(parent)/<name>;
@@ -15,8 +15,8 @@
 #      that holds one of those; records stay in place (skips.md is no marker);
 #   5. else <base>/runtime/tasks/<key>.
 # A relative input is prefixed with $PWD/. Symlinks are not resolved.
-# Where a project's settings are comes from `roots.py settings-path` (T-1336), asked once per call for all ancestors: without
-# python3 a work_root is not seen.
+# The settings are read by `roots.py state-of` (T-1336, T-1337), so without python3 a work_root is not seen. A settings block it
+# cannot use is named on stderr, and the parent counts: run.sh and the other commands that start work refuse before that.
 
 _records_home=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)  # $0 names a sourced file in zsh
 
@@ -32,47 +32,9 @@ _records_base() {
   done
   q=${1%/*}
   q=${q:-/}
-  # rule 2: the nearest ancestor A (q itself included) whose A/.sdlc/config sets a work_root W holding q
-  local a=$q w cfg
-  set --
-  while :; do
-    set -- "$@" "${a%/}/.sdlc"
-    [[ $a == / ]] && break
-    a=${a%/*}
-    a=${a:-/}
-  done
-  a=$q
-  while IFS= read -r cfg; do
-    w=$(_records_work_root "$cfg")
-    if [[ -n $w ]]; then
-      case $q in
-        "${a%/}/$w"|"${a%/}/$w"/*) printf '%s\n' "${a%/}/.sdlc"; return 0 ;;
-      esac
-    fi
-    a=${a%/*}
-    a=${a:-/}
-  done <<EOF
-$(python3 "$_records_home/roots.py" settings-path "$@")
-EOF
-  printf '%s\n' "$q"
-}
-
-# The work_root value of a config file (roots.py rules), normalized with no ./ or trailing /; nothing when the file
-# is absent or sets no work_root, or the value is one roots.py refuses (empty, ., absolute, .., under .sdlc, two
-# different values, beside ticket_root).
-_records_work_root() {
-  local cfg=$1 vals v
-  [[ -f $cfg ]] || return 0
-  vals=$(sed -n -E 's/^[[:space:]]*work_root[[:space:]]*:[[:space:]]*([^#]*[^#[:space:]])?[[:space:]]*(#.*)?$/=\1/p' "$cfg" | sort -u)
-  [[ -n $vals && $vals != *$'\n'* ]] || return 0
-  grep -Eq '^[[:space:]]*ticket_root[[:space:]]*:' "$cfg" && return 0
-  v=${vals#=}
-  while [[ $v == ./* ]]; do v=${v#./}; done
-  while [[ $v == */ ]]; do v=${v%/}; done
-  case $v in
-    ''|.|/*|..|../*|*/..|*/../*|.sdlc|.sdlc/*) return 0 ;;
-  esac
-  printf '%s\n' "$v"
+  # rule 2: the nearest ancestor A (q itself included) whose settings set a work_root W holding q
+  up=$(python3 "$_records_home/roots.py" state-of "$q") || up=
+  printf '%s\n' "${up:-$q}"
 }
 
 # find in a here-doc, not a glob (a glob with no match aborts under zsh) and not <(...)

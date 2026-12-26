@@ -54,7 +54,7 @@
 # is alive running, and its handoff stays frozen.
 # warn-risky-change.sh (T-0876), opt-in by a risky_paths: line in .sdlc/config, reminds once (additionalContext) for a
 # commit staging or a merge bringing a risky path and is silent for a repeat, a non-risky commit, a role, SDLC_HEADLESS=1,
-# merge --abort, and a repo with only hash_bound:.
+# merge --abort, and a repo with only hash_bound:. It names the file with the setting, and a settings block that cannot be used.
 # Publish phrases, kill-pattern words, and root-search phrases are built with printf so this
 # file never holds one as a command.
 # Never inherits the caller's SDLC_ROLE/SDLC_HEADLESS/SDLC_TMP_WORKTREES.
@@ -1486,6 +1486,7 @@ echo a2 >"$wr/src/auth/a.ts"; git -C "$wr" add src/auth/a.ts
 o=$(wrc_out "$(wrcj 'git commit -m "auth change"' "$wr")"); rc=$?
 [[ $rc -eq 0 ]] || fail "warn-risky-change risky commit: exit $rc, want 0"
 wrc_remind "$o" src/auth/a.ts || fail "warn-risky-change: a commit staging a risky path got no reminder: '$o'"
+grep -qF 'touches paths .sdlc/config lists' <<<"$o" || fail "warn-risky-change: the reminder does not name .sdlc/config: '$o'"
 o=$(wrc_out "$(wrcj 'git commit -m "auth change"' "$wr")")
 [[ -z "$o" ]] || fail "warn-risky-change: a second identical commit reminded again: '$o'"
 o=$(wrc_out "$(wrcj 'git commit -m x' "$wr")" SDLC_ROLE=builder); [[ -z "$o" ]] || fail "warn-risky-change: SDLC_ROLE=builder got '$o'"
@@ -1508,5 +1509,19 @@ wh2="$wrt/hashbound"; wrepo "$wh2" 'hash_bound: src/auth/**'
 echo a2 >"$wh2/src/auth/a.ts"; git -C "$wh2" add src/auth/a.ts
 o=$(wrc_out "$(wrcj 'git commit -m x' "$wh2")"); rc=$?
 [[ $rc -eq 0 && -z "$o" ]] || fail "warn-risky-change: a repo with only hash_bound: printed '$o' (exit $rc)"
+# T-1337: the settings in the block of the root AGENTS.md, then the same block without its end marker.
+wb="$wrt/block"; wrepo "$wb" '# none'; git -C "$wb" rm -qf .sdlc/config
+printf '%s\n' '# Rules' '<!-- sdlc:settings:start -->' 'risky_paths: src/auth/**' '<!-- sdlc:settings:end -->' >"$wb/AGENTS.md"
+echo a2 >"$wb/src/auth/a.ts"; git -C "$wb" add -A
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); rc=$?
+[[ $rc -eq 0 ]] && wrc_remind "$o" src/auth/a.ts && grep -qF 'touches paths AGENTS.md lists' <<<"$o" ||
+  fail "warn-risky-change: a risky path of the settings block: '$o' (exit $rc)"
+printf '%s\n' '# Rules' '<!-- sdlc:settings:start -->' 'risky_paths: src/auth/**' >"$wb/AGENTS.md"
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); rc=$?
+[[ $rc -eq 0 ]] && jq -e '(.hookSpecificOutput.additionalContext | contains("settings cannot be read") and contains("AGENTS.md:2: the settings block has only this marker"))
+  and (.hookSpecificOutput | has("permissionDecision") | not)' <<<"$o" >/dev/null 2>&1 || fail "warn-risky-change: a broken settings block: '$o' (exit $rc)"
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); [[ -z "$o" ]] || fail "warn-risky-change: a broken settings block was reported again: '$o'"
+git -C "$wb" commit -qm next
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); grep -qF 'settings cannot be read' <<<"$o" || fail "warn-risky-change: a broken settings block is not reported after the next commit: '$o'"
 
 echo "hook selftest: PASS"

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) hook (T-0876, #98; Claude Code only, Codex runs no hooks). Opt-in: it acts only when the
-# repository's .sdlc/config has a `risky_paths: <glob> [<glob>...]` line (git :(glob) pathspecs from the repo
-# root, parsed like hash_bound:; hash_bound: alone does not turn it on). It is silent for a role (_role.sh) and
+# project settings (the block in the root AGENTS.md, else .sdlc/config) have a `risky_paths: <glob> [<glob>...]`
+# line (git :(glob) pathspecs from the repo root, parsed like hash_bound:; hash_bound: alone does not turn it on). It is silent for a role (_role.sh) and
 # for a headless session (SDLC_HEADLESS=1), where no user is there to answer an offer.
 # For a `git commit` or `git merge <ref>` in command position whose paths match a glob (commit: the staged paths,
 # plus tracked changes with -a and worktree changes and untracked files when a `git add` runs earlier in the same
 # command; merge: git diff --name-only HEAD...<ref>), it prints hookSpecificOutput.additionalContext asking the
 # model to offer /sdlc:verify once in one line, and writes a marker under the git dir keyed by the sorted hit
 # paths and the staged tree (with the worktree blob ids in the -a or git add case) or the merged ref's sha, so
-# the same change is reminded once. Never blocks: it prints no permission decision and always exits 0.
+# the same change is reminded once. A settings block that cannot be used is named with its line and the reason, once
+# per HEAD (T-1337), since no path can be checked then. Never blocks: it prints no permission decision and always exits 0.
 set -uo pipefail
 input="$(cat)"
 # Cheap bail for the common case: one glob match per word, linear in the command length.
@@ -130,6 +131,22 @@ def lines(text):
     return sorted({p for p in (text or '').splitlines() if p})
 
 
+def remind(top, key, msg):
+    """Print msg for the model, unless a marker says that it was printed for this key; True when printed."""
+    digest = hashlib.sha256('\0'.join(key).encode()).hexdigest()[:32]
+    mdir = (git(top, 'rev-parse', '--git-path', 'sdlc-risky-reminded') or '').strip()
+    if not mdir:
+        return False
+    mdir = os.path.join(top, mdir)
+    marker = os.path.join(mdir, digest)
+    if os.path.exists(marker):
+        return False
+    os.makedirs(mdir, exist_ok=True)
+    open(marker, 'w').close()
+    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': msg}}))
+    return True
+
+
 def main():
     d = json.loads(os.environ['SDLC_RISKY_INPUT'])
     cmd = (d.get('tool_input') or {}).get('command') or ''
@@ -151,7 +168,12 @@ def main():
         top = (git(repo, 'rev-parse', '--show-toplevel') or '').strip()
         if not top:
             continue
-        gl = globs(top)
+        try:
+            gl = globs(top)
+        except roots.Broken as e:
+            return remind(top, ['settings', str(git(top, 'rev-parse', 'HEAD'))],
+                          f'the project settings cannot be read, so no path was checked for a risky change: {e}. '
+                          'Say so to the user once, in one line. (warn-risky-change.sh never blocks.)')
         if not gl:
             return
         spec = ['--'] + [f':(top,glob){g}' for g in gl]
@@ -184,22 +206,13 @@ def main():
             key = ['merge', sha]
             what = f'this merge of {ref}'
         key += hits
-        digest = hashlib.sha256('\0'.join(key).encode()).hexdigest()[:32]
-        mdir = (git(top, 'rev-parse', '--git-path', 'sdlc-risky-reminded') or '').strip()
-        if not mdir:
-            continue
-        mdir = os.path.join(top, mdir)
-        marker = os.path.join(mdir, digest)
-        if os.path.exists(marker):
-            continue
-        os.makedirs(mdir, exist_ok=True)
-        open(marker, 'w').close()
         shown = ', '.join(hits[:5]) + (f' (+{len(hits) - 5} more)' if len(hits) > 5 else '')
-        msg = (f'risky change: {what} touches paths .sdlc/config lists under risky_paths: {shown}. '
+        place = os.path.relpath(roots.settings_path(os.path.join(top, '.sdlc')), top)
+        msg = (f'risky change: {what} touches paths {place} lists under risky_paths: {shown}. '
                'Offer /sdlc:verify to the user once, in one line; never force it, and do not offer it again for this change. '
                '(warn-risky-change.sh reminds once per change.)')
-        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': msg}}))
-        return
+        if remind(top, key, msg):
+            return
 
 
 try:

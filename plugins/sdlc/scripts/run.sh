@@ -246,13 +246,14 @@ handoff="$(cd "$(dirname "$handoff")" && pwd)/$(basename "$handoff")"
 # scripts/order.py records_dir rule), where everything this run writes or numbers goes. skips.md stays in the
 # task folder (order.py task-dir).
 hdir="$(dirname "$handoff")"
+# T-0593: a plugin_min: line in the project settings above this plugin's own manifest version stops the run (exit 2, one line
+# naming both versions and the host's update command); no line, no check. So does a broken settings block (T-1337), before the
+# records dir below is read from it.
+python3 "$plugin_root/scripts/plugin_min.py" check "$hdir" --host "$backend" || exit 2
 # shellcheck source=records.sh
 . "$plugin_root/scripts/records.sh"
 # A dry run only names it; a real run makes it (records_dir_make) once every gate has passed, before the lifecycle owner.
 dir="$(records_dir "$hdir")"
-# T-0593: a plugin_min: line in .sdlc/config above this plugin's own manifest version stops the run (exit 2, one line
-# naming both versions and the host's update command); no line, no check.
-python3 "$plugin_root/scripts/plugin_min.py" check "$hdir" --host "$backend" || exit 2
 # Never overwrite an earlier result: the first run is <role>-<level>, later ones <role>-<level>-<k>.
 name="${SDLC_ATTEMPT_NAME:-$role-$level}"
 if [[ -z "${SDLC_ATTEMPT_NAME:-}" && ( -e "$dir/$name.md" || -e "$dir/$name.request.json" ) ]]; then

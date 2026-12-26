@@ -28,7 +28,7 @@ The limits:
 
 ## Readers and writers
 
-- One writer per lane, and at most `max_writers:` of `.sdlc/config` at once, 4 without that line. `lanes.py open` holds this limit only with `write_areas: on`; without it, count them yourself. (factory, hybrid)
+- One writer per lane, and at most `max_writers:` of the project settings (the settings block of the root `AGENTS.md`, else `.sdlc/config`) at once, 4 without that line. `lanes.py open` holds this limit only with `write_areas: on`; without it, count them yourself. (factory, hybrid)
 - Start no new writer while a finished lane waits for a check or a landing. (factory, hybrid)
 - Readers are not limited in number; only the preparing agent above is. Start a role that only reads as a reader: a read-only role such as `scout` or `verifier`, or a read-only search agent, never a builder. (all)
 - `dispatch.py record` prints a line when files changed while a reader ran:

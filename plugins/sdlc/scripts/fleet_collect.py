@@ -385,16 +385,26 @@ def num(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
+def settings(sdlc):
+    """The project settings of the state folder sdlc, '' when there are none or they cannot be used: the collector never fails on them."""
+    try:
+        return sdlc_roots.read_config(sdlc) or ''
+    except (sdlc_roots.Broken, OSError):
+        return ''
+    except ValueError:  # an old file that is not UTF-8
+        return read_text(sdlc_roots.config_file(sdlc))
+
+
 def nested_tickets(sdlc):
-    """True when `<sdlc>/config` has a `ticket_root: tickets` line (roots.parse): the ticket folders then live in
+    """True when the project settings have a `ticket_root: tickets` line (roots.parse): the ticket folders then live in
     `<sdlc>/tickets/`, and any other folder under `.sdlc` is a plain task."""
-    return any(v == 'tickets' for v, _ in sdlc_roots.parse(read_text(sdlc_roots.settings_path(sdlc))).ticket_root)
+    return any(v == 'tickets' for v, _ in sdlc_roots.parse(settings(sdlc)).ticket_root)
 
 
 def work_root(sdlc):
-    """The work_root value `<sdlc>/config` sets (roots.py), as a path relative to the checkout, else None. A value
+    """The work_root value the project settings set (roots.py), as a path relative to the checkout, else None. A value
     roots.py refuses is None too: the collector never fails on config."""
-    text = read_text(sdlc_roots.settings_path(sdlc))
+    text = settings(sdlc)
     if not sdlc_roots.parse(text).work_root:
         return None
     try:

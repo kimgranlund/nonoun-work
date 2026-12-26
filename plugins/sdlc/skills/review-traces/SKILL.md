@@ -121,14 +121,14 @@ A session with no person present (`SDLC_HEADLESS=1`, a fanout lane, or `claude -
 
 Otherwise ask one AskUserQuestion round over the drafts: at most 4 options per question, so batch the drafts four at a time, recommendation first. For each approved draft:
 
-1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py new bug <slug> "<title>"`. Numbered mode follows `<root>/config`.
+1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py new bug <slug> "<title>"`. Numbered mode follows the project settings.
 2. Write the ticket's `handoff.md` body from the draft:
    - Repro: the draft's repro steps.
    - Expected: the draft's expected behavior.
    - Actual: the draft's quoted actual behavior.
    - Context: the evidence paths, the diagnose result path, and the verify result path.
    - Constraints: the red check lands before or with the fix.
-3. When `.sdlc/config` has `ticket_store: github`, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` to publish the body to its issue.
+3. When the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`) have `ticket_store: github`, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` to publish the body to its issue.
 
 Each `guidance-gap` finding is offered in the same round as a draft `chore` ticket in the reviewed repo: its Goal names the proposed rule (the finding's `cause_hint.rule`) and the repo skill to add it to, its Context lists the evidence paths. An approved one is filed with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py new chore <slug> "<title>"` run in the reviewed repo. A headless run writes it to `report.md` with the other drafts.
 

@@ -744,10 +744,14 @@ def ticket_id(task, fm):
 
 def read_thresholds(root):
     th = dict(THRESHOLDS)
-    p = roots.settings_path(Path(root) / '.sdlc')
-    if not p.exists():
-        return th
-    text = read_text(p)
+    state = Path(root) / '.sdlc'
+    try:
+        p = roots.settings_path(state)
+        if not p.exists():
+            return th
+        text = read_text(p) if p == roots.config_file(state) else roots.read_config(state)
+    except roots.Broken as e:
+        raise Refuse(2, 'report.py: settings: %s' % e)
     if text is None:
         raise Refuse(2, 'report.py: cannot read %s' % p)
     for n, line in enumerate(text.splitlines(), 1):

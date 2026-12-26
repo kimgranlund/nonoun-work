@@ -398,7 +398,7 @@ def root_blocked(ctx):
     if ctx.wts[0]['bare'] is False and wtroot.root(ctx.cwd) is None:
         return 'git names no primary checkout here: set core.worktree or run from the primary checkout'
     if os.path.islink(root) and samepath(root.parent, wtroot.default_root(ctx.top).parent) and root.name == wtroot.default_root(ctx.top).name:
-        return f'worktree root {root} is a symlink to {os.path.realpath(root)}: name that path in a worktree_root: line of .sdlc/config'
+        return f'worktree root {root} is a symlink to {os.path.realpath(root)}: name that path in a worktree_root: line of the project settings'
     why = wtroot.path_blocked(root, ctx.top)
     return f'worktree root {root} is blocked: {why}' if why else None
 
@@ -647,7 +647,7 @@ def probe(name, kind=None, ids=(), agent=None, cwd='.', **kw):
     if kind == 'standalone' and not fam:
         raise LaneError('name the agent: --agent claude or --agent codex')
     r = locate(ctx, name, kind, ids, fam, who, bool(agent), steer=True, **kw)
-    r['instructions'] = [f for f in ('AGENTS.md', 'CLAUDE.md', roots.settings_path('.sdlc').as_posix()) if Path(ctx.top, f).is_file()]
+    r['instructions'] = [f for f in ('AGENTS.md', 'CLAUDE.md', roots.config_file('.sdlc').as_posix()) if Path(ctx.top, f).is_file()]
     argv = ['python3', str(HERE / 'lanes.py'), 'open', name, '--kind', kind]
     for flag, v in [('--ticket', t) for t in ids] + [('--agent', agent or (fam if kind == 'standalone' else None))] + \
             [('--' + k, v) for k, v in kw.items()]:
@@ -837,7 +837,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     if rec['port']:
         lines.append(f'port {rec["port"]}')
     if not ctx.cfg['lane_setup'] and Path(top, 'package.json').is_file():  # T-0773: a new tree has no node_modules
-        lines.append('note: package.json but no lane_setup: in .sdlc/config; the new tree has no node_modules '
+        lines.append('note: package.json but no lane_setup: in the project settings; the new tree has no node_modules '
                      '(set lane_setup: to an install command; a node_modules symlink is no fix)')
     if ctx.cfg['lane_setup']:
         rec['setup'] = 'ok'
