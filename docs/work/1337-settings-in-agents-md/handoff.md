@@ -37,5 +37,5 @@ Plan: `docs/planning/sdlc/state-folder.md`, accepted on 2026-12-25. Read "Decisi
 ## Constraints
 - Only the root `AGENTS.md` counts, never one in a subfolder.
 - A `.sdlc/config` with an unknown key keeps working as today: the strict reading is for the block only.
-- Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/skills/ticket/**`, `plugins/sdlc/references/**`, `plugins/sdlc/agents/**`
+- Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/skills/ticket/**`, `plugins/sdlc/references/**`, `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
