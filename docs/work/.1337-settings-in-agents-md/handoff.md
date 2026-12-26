@@ -3,7 +3,7 @@ id: T-1337
 issue: 710
 title: "sdlc: project settings live in a block of AGENTS.md"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1336]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,25 @@ Plan: `docs/planning/sdlc/state-folder.md`, accepted on 2026-12-25. Read "Decisi
 - A `.sdlc/config` with an unknown key keeps working as today: the strict reading is for the block only.
 - Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/skills/**`, `plugins/sdlc/hooks/warn-risky-change.sh`, `docs/references/glossary.md`, `docs/references/claude-hooks.md`, `plugins/sdlc/references/**`, `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-26 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 67c8b82c38cf
+- Changed: see commits
+- Commits: 5544246 T-1337: every page names the settings block, and the missing proofs; 729d96b T-1337: every page that explains a setting belongs to its files; fa15674 T-1337: the generated Codex roles belong to its files; 99e07a3 T-1337: project settings live in a block of AGENTS.md; 9b456a1 T-1337: record lane T-1337-t1337
+- Check: 1 A project with the block and no `.sdlc/config` behaves the same as one with the same lines in the...: pass
+- Check: 2 Each fault makes the five commands refuse with the line and the reason, and a `plugin_min:` file ...: pass
+- Check: 3 `loosened.py` gives the same signs for the block as for the file: pass
+- Check: 4 Setup leaves the block byte for byte, remove keeps it and says so, check warns above 1,500 bytes: pass
+- Check: 5 `setup --init` in a new project writes into the block and makes no `.sdlc/config`: pass
+- Check: 6 The references that explain a setting name the block and say the old file is still read: pass
+- Deviation: loosened check approved: Kim, AskUserQuestion 2026-12-25: 'Approve it (Recommended)' for the gate files stop of T-1337 (hook-selftest.sh, onboard.py, roots.py, settings_check.py): 13 of 76 jobs fail with main's versions, 11 pass with the new roots.py, the last two because the old settings_check.py names code and wording this ticket changed: gate files: plugins/sdlc/scripts/hook-selftest.sh, plugins/sdlc/scripts/onboard.py, plugins/sdlc/scripts/roots.py, plugins/sdlc/scripts/settings_check.py: main's own checks refused the change
+- Follow-up: fix-now: plugins/sdlc/scripts/changelog.py:99 the refusal tells the user to... -> notes.md
+- Follow-up: decide: plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md:36 says... -> notes.md
+- Follow-up: note: rule proofs attempt 1 found missing are now proven -> notes.md
+- Follow-up: note: attempt 1's loosened line is cleared: loosened.py selftest shows... -> notes.md
+- Follow-up: note: bash plugins/sdlc/scripts/hook-selftest.sh PASS -> notes.md
+- Follow-up: note: reviewed tree equals the review sha git diff --stat 5544246cbbc9... -> notes.md
+- Follow-up: note: builder report says changelog.py and wtroot.py root end in a... -> notes.md
+- Follow-up: note: the builder report points to a rule-proofs/ folder that is not in... -> notes.md
+- Follow-up: note: the lane copy of docs/work/1337-settings-in-agents-md/handoff.md... -> notes.md

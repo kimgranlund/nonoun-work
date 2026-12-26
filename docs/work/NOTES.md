@@ -2342,3 +2342,15 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`.
 - decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval.
 - note: plugins/sdlc/scripts/gate_receipt.py:204 and plugins/sdlc/scripts/traces/detectors/hygiene.py:336 now print the path in normal form (`//`, `./`); the builder found no command that shows it.
+
+## T-1337: sdlc: project settings live in a block of AGENTS.md (2026-12-26)
+
+- fix-now: plugins/sdlc/scripts/changelog.py:99 the refusal tells the user to add a line to `.sdlc/config`, which a project with a block then refuses as a second place; changelog.py:368, solo_run.py:138 and steps.py:3375 also name only the file.
+- decide: plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md:36 says `lanes_root:` is in `.sdlc/config` and does not name the block (another plugin, outside `Files:`).
+- note: rule proofs attempt 1 found missing are now proven. In scratch copies each rule was reverted alone to the file-only test and `gate_migrate_settings` run: unchanged GREEN; `_sdlc_plan` reverted RED ("the .sdlc/AGENTS.md is no carry"); `_migrate` preview reverted RED ("the dry run does not name the .sdlc/ router files").
+- note: attempt 1's loosened line is cleared: `loosened.py selftest` shows red without "only the config" and without "only the root AGENTS.md". The dropped mutant "a moved config" left with the code it mutated, and the git case still wants three signs for the config.
+- note: `bash plugins/sdlc/scripts/hook-selftest.sh` PASS. `gate_receipt.py covers` for `check.sh --changed 67c8b82c3...` exit 0, receipt ../../../.local/state/sdlc/gate-lock/receipts/af019262e8089a7d81efa4337a4a4547.json, log "96 jobs ok in 1830s".
+- note: reviewed tree equals the review sha (`git diff --stat 5544246cbbc9` empty, `git status` clean).
+- note: builder report says `changelog.py` and `wtroot.py root` end in a traceback on a broken block (not checked here).
+- note: the builder report points to a `rule-proofs/` folder that is not in the artifacts dir.
+- note: the lane copy of docs/work/1337-settings-in-agents-md/handoff.md has the older `Files:` list; scope was judged against the main checkout's handoff, which the brief names.
