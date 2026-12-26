@@ -33,7 +33,7 @@ paid for so far. Update this file when a new lesson lands — stale context is a
 ## Daily operations
 
 - Where a worktree goes: follow the repo's own rule first (its `AGENTS.md`, `worktree_root:` or
-  `lanes_root:` in `.sdlc/config`). SDLC puts lanes of a bare clone in `<bare parent>/lanes/`; the
+  `lanes_root:` in its SDLC settings). SDLC puts lanes of a bare clone in `<bare parent>/lanes/`; the
   `<project>.wt/` sibling root is for an ordinary checkout, not this layout. With SDLC installed,
   `lanes.py probe <name>` prints the path and branch and creates nothing.
 - New branch worktree: `git worktree add ../<name> -b <branch>` from any sibling (or the

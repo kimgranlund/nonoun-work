@@ -31,9 +31,11 @@ Plan: `docs/planning/sdlc/state-folder.md`, accepted on 2026-12-25. Read "Decisi
 - [ ] 5. `fanout.py cover` and `settle --require-covered` work with the ledger in the ticket folder; a ledger that is there only in the old place is still read.
 - [ ] 6. The managed block names the skill for ticket work and no path into the plugin or into `.sdlc/`. Its template number goes up, and `onboard setup` brings an older block up to date.
 - [ ] 7. A project in the old layout passes its present selftests unchanged.
+- [ ] 8. Every message of a script or hook that tells a person where a setting goes names the place that holds it: the block, or the old file. Left by T-1337: `changelog.py` (two), `solo_run.py`, `steps.py`, `lane_shared.read_areas`. A search shows there are no others.
 
 ## Constraints
 - A lane has its own copy of the project: the folder is made in the place where each command writes today.
 - The managed block gets shorter, not longer.
-- Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/skills/**`, `plugins/sdlc/references/**`, `plugins/sdlc/agents/**`
+- This repository itself is not moved here (T-1339): its own `.sdlc/` files and `AGENTS.md` stay as they are, and its checks stay green with them.
+- Files: `plugins/sdlc/scripts/**`, `plugins/sdlc/skills/**`, `plugins/sdlc/references/**`, `plugins/sdlc/agents/**`, `plugins/sdlc/adapters/codex/agents/**`, `plugins/sdlc/hooks/**`, `docs/references/glossary.md`, `docs/references/claude-hooks.md`, `docs/references/maintainer-guide.md`, `docs/specs/repo-onboarding/icm-layout.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
