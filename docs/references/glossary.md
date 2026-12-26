@@ -8,7 +8,7 @@ One term, one part of speech, one definition. An alias in the last column is una
 | fanout lane | noun | A lane that `/fanout` opens: its tickets are written one at a time in that worktree and branch, in parallel with other fanout lanes, and it is merged into an integration branch behind gates. | worker, shard |
 | folder route | noun | A line in the `## Folder routes` block of the root `AGENTS.md` that sends an agent to a folder's entry file. Not a ticket's route. | |
 | handoff | noun | The self-contained file a role reads as its whole brief: a task's or ticket's `handoff.md`, or a step's `step-N/handoff.md`. | brief file, prompt file |
-| land gate | noun | The checks that must pass on the merged code before a lane lands: the `land_gate:` line in `.sdlc/config`. | |
+| land gate | noun | The checks that must pass on the merged code before a lane lands: the `land_gate:` line in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`). | |
 | lane | noun | The git worktree and branch one ticket is written in, opened and closed with `lanes.py`. The way the ticket is worked is its route. | |
 | lane gate | noun | The check before a planner, builder or plan-reviewer starts that refuses a ticket whose route is `solo`. It keeps its name, though it reads the route. | |
 | level | noun | A rung from L1 to L5. A ticket's `size:` is its level; a role's level fixes its model and effort (`adapters/claude/levels.json`). | size class, rank |

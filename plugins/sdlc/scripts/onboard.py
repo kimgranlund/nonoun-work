@@ -5154,6 +5154,36 @@ def gate_migrate_topics(run):
                        % (script, ' '.join(args), r.returncode, r.stdout.strip(), r.stderr.strip()))
 
 
+def gate_migrate_settings(run):
+    """T-1337: migrate-context counts the settings block of a repo without .sdlc/config: the dry run lists the hand-written .sdlc/AGENTS.md as
+    a carry and says that the .sdlc/ router files are regenerated, and --apply carries the text into .sdlc/CONTEXT.md."""
+    with _fixture(MIGRATE_DOCS) as root:
+        _put(root, 'AGENTS.md', MINE + '\n' + (_text(root, 'AGENTS.md') if _exists(root, 'AGENTS.md') else ''))
+        if _exists(root, SDLC_CONFIG_PATH):
+            os.remove(os.path.join(root, *SDLC_CONFIG_PATH.split('/')))
+        _git(root, 'add', '-A')
+        rc, out, err = _call(run_setup, root, REAL, init=True)
+        expect(rc == 0 and not _exists(root, SDLC_CONFIG_PATH), 'migrate settings fixture: setup exited %d: %s' % (rc, err.strip()))
+        _put(root, '.sdlc/AGENTS.md', '# By hand\n\nAsk Ada first.\n')
+        _git(root, 'add', '-A')
+        rc, out, err = _mcall(run, root)
+        expect(rc == 0 and 'move .sdlc: .sdlc/AGENTS.md' in out, 'a block: the .sdlc/AGENTS.md is no carry: %d %r %r' % (rc, out, err))
+        expect('regenerate .sdlc/: ' in out, 'a block: the dry run does not name the .sdlc/ router files: %r' % out)
+        rc, out, err = _mcall(run, root, apply=True)
+        expect(rc == 0 and 'Ask Ada first.' in _text(root, '.sdlc/' + CONTRACT) and not _exists(root, '.sdlc/AGENTS.md'),
+               'a block: --apply did not carry .sdlc/AGENTS.md: %d %r %r' % (rc, out, err))
+
+
+def _migrate_config_only(*args, **kw):
+    """_migrate as it was before T-1337: only .sdlc/config is a place for settings."""
+    real = globals()['settings_file']
+    globals()['settings_file'] = lambda root: os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/')))
+    try:
+        return _migrate(*args, **kw)
+    finally:
+        globals()['settings_file'] = real
+
+
 REMOVE_USER_TEXT = '# Mine\n\nUser text.\n\n```\n<!-- sdlc:managed:end -->\n```\n'
 
 
@@ -5341,6 +5371,9 @@ GATES = [
     ]),
     ('migrate-topics', gate_migrate_topics, _migrate, [
         ('leaves the .sdlc/work and .sdlc/notes pairs', functools.partial(_migrate, topics=False)),
+    ]),
+    ('migrate-settings', gate_migrate_settings, _migrate, [
+        ('takes a settings block for no settings', _migrate_config_only),
     ]),
     ('migrate-edited-root', gate_migrate_edited_root, _migrate, [
         ('applies past an edited root block', functools.partial(_migrate, edited_root=False)),

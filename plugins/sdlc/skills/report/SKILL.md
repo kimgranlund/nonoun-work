@@ -48,4 +48,4 @@ The `needs` lines are the only reason to ask. None: stop after the output. Other
 - State is derived (pid liveness, time since the last tool call, an open question in the transcript), never asserted by the session about itself.
 - Status lines use the closed verb list and tense rule of [the entry grammar](references/views.md#entry-grammar): past tense for what finished, present progressive for what runs, future with a trigger for what comes next.
 - `next` comes from ticket `depends:`, the ready queue and `steps.py next`. An item with no ticket or step is marked `intended`, not `planned`.
-- A grade is a band over measured flags and names the flags that set it. Thresholds live in `.sdlc/config`; `--explain` shows each rule, value and threshold. A flag is `[U]` until its threshold is calibrated.
+- A grade is a band over measured flags and names the flags that set it. Thresholds live in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`); `--explain` shows each rule, value and threshold. A flag is `[U]` until its threshold is calibrated.

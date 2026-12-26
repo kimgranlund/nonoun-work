@@ -305,6 +305,11 @@ def compare(path, old, new, now):
     return out
 
 
+def root_settings(files, read):
+    """{path: read(path)} of the root AGENTS.md and .sdlc/config, where files holds them; one in a subfolder does not count."""
+    return {p: read(f) for p in (roots.AGENTS, CONFIG) for f in files if f == p}
+
+
 def setting_signs(was, now):
     """[(sign, line)] of the project settings, from {path: text} of the root AGENTS.md and .sdlc/config before and now; none when there
     were no settings before."""
@@ -344,7 +349,7 @@ def signs(top, base, now):
     moved = {old: new for kind, old, new in rows if kind == 'R'}
     was, has = (git(top, 'ls-tree', '-r', '-z', '--name-only', '--full-tree', x).split('\0') for x in (base, now))
     split = {script(f) for f in (*was, *has) if script(f) != f} & {*was, *has}  # the scripts with a test folder, before or now
-    settings = [{f: git(top, 'show', f'{x}:{f}') for f in (roots.AGENTS, CONFIG) if f in files} for x, files in ((base, was), (now, has))]
+    settings = [root_settings(files, lambda f, x=x: git(top, 'show', f'{x}:{f}')) for x, files in ((base, was), (now, has))]
     out, done = setting_signs(*settings), set()
     for kind, old, new in rows:
         if kind == 'A' or os.path.splitext(old)[1] not in ('.py', *OTHERS):
@@ -633,7 +638,9 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a deleted file', "if kind == 'D' else", "if False else", 'git'),
     ('a renamed file', "'-M', ", "'--no-renames', ", 'git'),
     ('a new file', "if kind == 'A' or ", 'if ', 'git'),
-    ('only files that are there', 'for f in (roots.AGENTS, CONFIG) if f in files}', 'for f in (roots.AGENTS, CONFIG)}', 'git'),
+    ('only files that are there', 'for f in files if f == p}', 'for f in [p]}', 'git'),
+    ('only the config', 'if f == p}', 'if f == p or p == CONFIG and f.endswith(p)}', 'e another file'),
+    ('only the root AGENTS.md', 'if f == p}', 'if f == p or p != CONFIG and f.endswith(p)}', 'e another file'),
     ('a folder of tests', '(?:^|[/_])(?:tests?|', '(?:^|/)(?:tests?|', 'a a test folder without its script'),
     ('one file shares no table', 'if len(trees) > 1 else []', '', 'a a local name that is no table'),
     ('a table of another file', 'return self.joined(name)', 'return None', 'folder a row'),
@@ -762,8 +769,10 @@ def problems(m, tmp, only=None):
     for name, path, old, new, want in (*CASES, *values()):
         if only in (None, name):
             try:
-                said = [m.compare(path, old, new, path)] if path != CONFIG else [
-                    m.setting_signs(a, b) for a in ({CONFIG: old}, {roots.AGENTS: block(old)}) for b in ({CONFIG: new}, {roots.AGENTS: block(new)})]
+                agents = path.replace(CONFIG, roots.AGENTS)  # beside it
+                said = [m.compare(path, old, new, path)] if not path.endswith(CONFIG) else [
+                    m.setting_signs(*(m.root_settings(x, x.get) for x in (a, b)))
+                    for a in ({path: old}, {agents: block(old)}) for b in ({path: new}, {agents: block(new)})]
                 got = ' or '.join(sorted({''.join(sorted({s for s, _ in x})) for x in said}))  # the same in the file, in the block, and moved
             except (KeyError, RecursionError) as e:
                 got = f'{type(e).__name__} {e}'

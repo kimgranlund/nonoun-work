@@ -16,13 +16,13 @@ Arguments: `$ARGUMENTS`
 | Argument | Meaning | Default | Example |
 |---|---|---|---|
 | `<lane>=<ids>` | A lane: a worktree whose tickets run one at a time; ids are comma separated | - | `alpha=T-0101,T-0102` |
-| `<lane>@<branch>=<ids>` | An external lane: a branch an outside agent owns, registered by an `external_branch: <branch>` line in `.sdlc/config` | - | `codex@feat-x=T-0103` |
+| `<lane>@<branch>=<ids>` | An external lane: a branch an outside agent owns, registered by an `external_branch: <branch>` line in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`) | - | `codex@feat-x=T-0103` |
 | `--root DIR` | The dir holding the tickets | `.sdlc` | `--root .sdlc` |
 | `--base REF` | The ref the integration branch starts from | `HEAD` | `--base main` |
 | `--integration BRANCH` | The integration branch name | `fanout/<today>` | `--integration fanout/wave3` |
 | `--lanes-dir DIR` | The dir holding the lane worktrees | `<worktree root>/fanout` | `--lanes-dir ../<repo>.wt/wave3` |
 | `--gate CMD` | A gate command run on each merge; repeat it for more gates | the project check or test commands, added in step 1 | `--gate "scripts/check.sh"` |
-| `--light-gate CMD` | A light-set gate; repeat it for more; needs a `merge_gate: light` line in `.sdlc/config` | none | `--light-gate "npm run lint"` |
+| `--light-gate CMD` | A light-set gate; repeat it for more; needs a `merge_gate: light` line in the project settings | none | `--light-gate "npm run lint"` |
 | `--paths P,...` | With `sync`: copy only these paths from the integration branch into a running lane as one commit, no merge | none | `sync --paths .agents/,AGENTS.md,.claude/ fanout/wave3-a` |
 | `--regen CMD` | With `sync`: regenerate the `hash_bound:` files after their conflicts took the integration side | none | `sync fanout/wave3-a --regen "npm run gen"` |
 | `--rewrite-refs` | Rewrite files that cite a closed ticket folder to its `.NNNN-<slug>` path; added only when the user picks it in step 2 | off | `--rewrite-refs` |
@@ -58,7 +58,7 @@ An external lane (`<lane>@<branch>=<ids>`) names a branch an outside agent owns:
 5. A `full` ticket is driven by the parent factory, not a lane process: it dispatches each role of `/chain` as a sub-agent against the lane tree prep printed (`<lanes-dir>/<lane>` on branch `<integration>-<lane>`), each brief carrying a `Tree: <path>` line, and per role completion calls `dispatch.py advance --agent-id <id> <dispatch_file>` and follows what it prints (`TaskStop`, the next spawn, or `stop: <action> <reason>`; a `stop: blocked` after a solo report means answer its question, nothing is verified). The parent then commits `<id>: <title>` in the tree and lands `<integration>-<lane>`; the lane runs no filer. Full wording and the `lane red` stop: `references/land.md`. The headless factory per lane is the default of `run`, and on Claude needs `SDLC_CLAUDE_EXEC=1`.
 
 ## 1. Dry run
-Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py run <arguments> --gate "<cmd>"... --dry-run`, adding the project's own check or test commands (for example `scripts/check.sh` or the test command from its README, AGENTS.md, or CLAUDE.md) as `--gate`s unless the arguments already name gates, and the light set as `--light-gate`s only when `.sdlc/config` has a `merge_gate: light` line. Show the plan it prints; its `close:` line shows whether the repo is in numbered mode. A refusal (exit 2) stops here: show it and fix the arguments with the user.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py run <arguments> --gate "<cmd>"... --dry-run`, adding the project's own check or test commands (for example `scripts/check.sh` or the test command from its README, AGENTS.md, or CLAUDE.md) as `--gate`s unless the arguments already name gates, and the light set as `--light-gate`s only when the project settings have a `merge_gate: light` line. Show the plan it prints; its `close:` line shows whether the repo is in numbered mode. A refusal (exit 2) stops here: show it and fix the arguments with the user.
 
 ## 2. Confirm
 Ask with AskUserQuestion which lanes and gates to run. Recommended first: run as planned. Other choices: change the gates, change the lanes, cancel.
@@ -74,7 +74,7 @@ When notified, print `<lanes-dir>/report.md` verbatim, then `python3 ${CLAUDE_PL
 ## 5. Main
 Ask with AskUserQuestion. When every ticket merged, recommended first: bring the integration branch into main. The other choice: leave main as it is. When some ticket did not merge, recommend leaving main and name the lanes to inspect. After the user picks it, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py settle <integration> --forward --gate "<cmd>"...`: it fast-forwards main, and when the integration branch has diverged (main moved after it was cut) it first merges main into the branch, regenerates the roadmap and router files, unions `notes.md`, runs the gates at the new tip and fast-forwards only on green; a conflict outside those files exits 2 with nothing changed and comes to the user with its paths, never to a hand merge. Then it closes the integration tree (its archive ref first); when lanes are still open into it, it keeps the tree and prints `settled: main advanced; integration kept (lanes open: ...)` with exit 0 (T-0770), and any other close refusal prints `lane still open: <path> (<outcome>)` with exit 1. `fanout.py` never pushes, and moves main only by that fast-forward. If another sub-agent round follows, `prep` needs main on the remote: ask the user with AskUserQuestion (push now, or stop here) and never push unasked (`references/main.md`). To bring main's new tickets into the integration branch without settling, run `settle <integration> --catch-up`; merge main into an integration branch only with `settle --catch-up` or `settle --forward`, never a hand `git merge`.
 
-When `.sdlc/config` has a `merge_gate: light` line, the main step runs `fanout.py cover <integration>` and then `fanout.py settle <integration> --require-covered` in place of that settle (`references/main.md`).
+When the project settings have a `merge_gate: light` line, the main step runs `fanout.py cover <integration>` and then `fanout.py settle <integration> --require-covered` in place of that settle (`references/main.md`).
 
 PR merge: the plugin ships no PR merge script; a project's own must keep two invariants: the head contains the base tip (`git merge-base --is-ancestor origin/main HEAD`) and the gates ran at that head (`gh pr checks <n> --watch --fail-fast`; in a cloud thread, where `gh pr` is refused, `gh api repos/{owner}/{repo}/commits/<head sha>/check-runs`). Detail: `references/main.md`.
 

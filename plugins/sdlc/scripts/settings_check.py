@@ -35,7 +35,6 @@ TESTS = re.compile(r'self[-_]?test|^case_')  # in the name of a function
 # (file, a text on the line, why that `config` is no settings file)
 NOT_A_READ = (
     ('hooks/block-repo-format.sh', "'version', 'server'", 'a subcommand of ruff'),
-    ('hooks/warn-risky-change.sh', 'touches paths .sdlc/config lists', 'the text of the reminder'),
     ('scripts/check.py', 'write_text(line', 'a fixture of a check'),
     ('scripts/fanout.py', "'config')", 'the kind of owner that owner_root looks up'),
     ('scripts/fanout.py', "'config', tid)", 'the kind of owner that owner_root looks up'),
@@ -146,7 +145,6 @@ class Box:
         name = re.escape(self.place.relative_to(self.top).as_posix())
         if self.place.name == BLOCK:  # only that of the top; the folder below has the file
             name = rf'(?<![/\w]){name}|(?<=/repo/){name}|(?<=/src/){re.escape(PLACE)}'
-            s = s.replace(f'touches paths {PLACE} lists', 'touches paths <settings> lists')  # the reminder of warn-risky-change.sh names no other place
         else:
             name += r'|(?<![/\w])' + re.escape(PLACE)
         s = re.sub(name, '<settings>', s)
