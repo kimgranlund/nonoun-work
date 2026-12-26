@@ -1272,7 +1272,7 @@ def watcher_running(folder):
 
 def cmd_init(a):
     folder = supervisor_dir(a.root)
-    os.makedirs(folder, exist_ok=True)
+    messages.roots.make(folder)
     written = write_entry_files(folder)
     defaults = {k: d for k, d, *_ in LIMITS}
     for name, obj in (('limits.json', defaults), ('hosts.local.json', {'receivers': {}})):

@@ -31,6 +31,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import roots  # noqa: E402  same scripts/ dir: make
+
 GH_TIMEOUT = 60
 LIMIT = 200
 PAGE = 100
@@ -129,7 +132,7 @@ def load_state(path):
 
 def write_state(path, state):
     p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
+    roots.make(p.parent)
     fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix='.issue-sweep.')
     with os.fdopen(fd, 'w') as f:
         json.dump(state, f, indent=1, sort_keys=True)

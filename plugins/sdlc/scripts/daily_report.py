@@ -108,7 +108,7 @@ def read_state(repo):
 
 def write_state(repo, when):
     path = os.path.join(repo, STATE)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    roots.make(os.path.dirname(path))
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'last_run': iso(when)}, f)
         f.write('\n')

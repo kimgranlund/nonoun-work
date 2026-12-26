@@ -293,7 +293,7 @@ def _next_mark(item):
 
 def _write_snapshot(root, record, now):
     d = Path(root) / '.sdlc' / 'runtime' / 'report'
-    d.mkdir(parents=True, exist_ok=True)
+    roots.make(d)
     p = d / (now.astimezone(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.json')
     p.write_text(json.dumps(record, indent=1, sort_keys=True) + '\n', encoding='utf-8')
     return p
@@ -1670,7 +1670,7 @@ def cmd_render(argv, root, env, now, out):
                 raise Refuse(2, 'report.py: cannot read snapshot %s' % p)
             prev_name = p.name
     rec = collect(root, env, now, th, o['since'], o['last'], o['next'])
-    if o['snapshot'] and (Path(root) / '.sdlc').is_dir():
+    if o['snapshot'] and roots.in_use(Path(root) / '.sdlc'):
         RULES['write_snapshot'](root, rec, now or utcnow())
     if any(v in ('lanes', 'waves') for v in o['views']):
         fleet = RULES['collect_fleet'](root, env)

@@ -128,7 +128,7 @@ def current_results(task):
 def sweep(root, scope=None):
     """(output lines, lookup errors)."""
     r = layout(root)
-    if not r.state.is_dir():
+    if not roots.in_use(r.state):
         raise Fail(f'{root}: state root does not exist; run from the repository root or pass --root')
     keep = scope_filter(r, scope) if scope is not None else lambda d: True
     lines, errors = [], []

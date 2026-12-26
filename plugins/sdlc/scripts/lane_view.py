@@ -14,7 +14,7 @@ from lane_closing import evaluate, gh_pulls, landed, PROOF, tip_age
 
 USAGE = {'list': """\
   lanes.py list [--all] [--stale [--fail]] [--json]
-                                           with area: lines in .sdlc/config each open writer lane shows the areas it writes in (T-1320)
+                                           with area: lines in the project settings each open writer lane shows the areas it writes in (T-1320)
   lanes.py list --ready [--json]           one line per ready ref: ticket, lane, sha, path, and stale when the lane moved
   lanes.py list --overlap <path>...        `overlap <lane> <path>` per open plugin lane (not the current tree) whose diff
                                            from its base (committed, uncommitted, untracked) holds the path or a path under it,

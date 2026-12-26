@@ -18,6 +18,7 @@ import datetime, json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cost_estimate  # noqa: E402
+import roots  # noqa: E402
 
 GIT_TIMEOUT = 10
 CHECK_RE = re.compile(r'(?<![\w-])(pytest|selftest|check\.sh|check\.py|check-packaging\.py|vitest|jest|playwright|'
@@ -75,7 +76,7 @@ def build_row(inp, env=None):
     if env.get('SDLC_ROLE'):
         return None, None
     root = git(inp.get('cwd') or os.getcwd(), 'rev-parse', '--show-toplevel')
-    if not root or not os.path.isdir(os.path.join(root, '.sdlc')):
+    if not root or not roots.in_use(os.path.join(root, '.sdlc')):
         return None, None
     t = inp.get('transcript_path')
     started, ended, checks = scan(t)
@@ -95,7 +96,7 @@ def record(inp, env=None):
     if row is None:
         return None
     d = os.path.join(root, '.sdlc', 'runtime')
-    os.makedirs(d, exist_ok=True)
+    roots.make(d)
     with open(os.path.join(d, 'sessions.jsonl'), 'a', encoding='utf-8') as f:
         f.write(json.dumps(row) + '\n')
     return row

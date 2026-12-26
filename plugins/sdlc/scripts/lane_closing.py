@@ -486,7 +486,7 @@ def unfinished(ctx, d, into):
             continue
         if st:
             return f'active claim: ticket {t} is {st[0]}'
-        if LOCAL_ID.fullmatch(t) and (Path(ctx.top) / '.sdlc').is_dir() and metas:
+        if LOCAL_ID.fullmatch(t) and roots.in_use(Path(ctx.top) / '.sdlc') and metas:
             return f'ticket {t} not found, so its status is unknown'
         if has_ref(ctx.top, TICKETS.CLAIM_REFS + t):
             return f'active claim: ticket {t} is claimed'
@@ -772,7 +772,7 @@ def merge_runs(src, dst):
             add.append(ln.strip() + '\n')
     if not add:
         return False
-    d.parent.mkdir(parents=True, exist_ok=True)
+    roots.make(d.parent)
     d.write_text(have + ('\n' if have and not have.endswith('\n') else '') + ''.join(add), encoding='utf-8')
     return True
 
@@ -838,7 +838,7 @@ def copy_newer(src, dst, saved=None):
             if d.exists() and d.stat().st_mtime >= s.stat().st_mtime:
                 continue
             with noted(saved, d, s):
-                d.parent.mkdir(parents=True, exist_ok=True)
+                roots.make(d.parent)
                 shutil.copy2(str(s), str(d))
             n += 1
     return n
@@ -1067,10 +1067,10 @@ def close_tree(ctx, closer, into):
     """T-0769 (#77): the tree `ticket still open` reads ticket status in: the one owning ticket-close (wtroot.owner_tree,
     resolved before the lane tree is removed), since fanout.py land closes the ticket on the integration branch and main
     still reads it open. A lane whose tree is already gone has no record for the helper to read, so closer None takes the
-    worktree holding into; no such tree with a .sdlc takes the main checkout."""
+    worktree holding into; no such tree that uses SDLC (roots.in_use) takes the main checkout."""
     into = short_branch(into)
     wt = closer if closer is not None else next((Path(w['path']) for w in worktrees(ctx.top) if into and w['branch'] == into), None)
-    return wt if wt is not None and (wt / '.sdlc').is_dir() else ctx.top
+    return wt if wt is not None and roots.in_use(wt / '.sdlc') else ctx.top
 
 
 def clear_integration_record(ctx, d, into, owner=None):
@@ -1081,7 +1081,7 @@ def clear_integration_record(ctx, d, into, owner=None):
     top, b = ctx.top, d['branch']
     into = short_branch(into)
     wt = owner if owner is not None else next((Path(w['path']) for w in worktrees(top) if into and w['branch'] == into), None)
-    if wt is None or samepath(str(wt), str(top)) or not (wt / '.sdlc').is_dir():
+    if wt is None or samepath(str(wt), str(top)) or not roots.in_use(wt / '.sdlc'):
         return [], []
     pre = porcelain(wt)
     cleared = []

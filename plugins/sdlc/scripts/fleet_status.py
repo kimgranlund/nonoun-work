@@ -775,7 +775,7 @@ def scan_repo(entry, procs, now, active_s, gh, since=None):
     linked = [w for w in linked if os.path.isdir(w)]
     out['worktrees'] = len(linked)
     now_ts = now.timestamp()
-    if root.is_dir():
+    if sdlc_roots.in_use(root):
         for task in sorted(board.task_dirs(root), key=lambda t: t.name.lstrip('.')):
             try:
                 meta = tickets.parse(task.joinpath('handoff.md').read_text(encoding='utf-8')) or {}

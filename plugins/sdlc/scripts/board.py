@@ -25,7 +25,7 @@ claude or codex). A lane's own task is a task dir whose run record the main
 worktree lacks; a lane with none shows `-`, and the main row shows `-` throughout. It never renders the task board or touches the state file; --waiting still prints
 above it and --summary, --task and --sort are ignored. After the table, one
 `Uncovered light merge <id> <sha> on <branch>` line per merge lists the first-parent `Merge <branch>: <id>` commits after
-the `to` of the newest <root>/gate-ledger.jsonl entry there (T-0482; `fanout.py cover` clears them); nothing is
+the `to` of the newest gate-ledger.jsonl entry there (T-0482; `fanout.py cover` clears them); nothing is
 added when none are uncovered or the worktree has no ledger. Outside a git work tree (any git
 failure) it prints "<root>: not inside a git work tree" on stderr and exits 1. The default board
 is unchanged.
@@ -294,7 +294,7 @@ def task_dirs(root: pathlib.Path):
 
 
 def summary(root: pathlib.Path) -> str:
-    if not root.is_dir():
+    if not tickets.roots.in_use(root):
         return ''
     tasks = task_dirs(root)
     if not tasks:
@@ -582,9 +582,9 @@ MERGE_SUBJECT = re.compile(r'Merge (\S+): (T-\d+)')  # the subject fanout.py mer
 
 def uncovered_merges(tree: pathlib.Path, rel: pathlib.Path, git) -> list:
     """[(sha, ticket)] oldest first: the first-parent `Merge <branch>: <id>` commits in worktree `tree` after
-    the `to` of the newest <rel>/gate-ledger.jsonl entry there (T-0481 `cover` writes it). No ledger file,
+    the `to` of the newest gate-ledger.jsonl entry there (roots.ledgers; T-0481 `cover` writes it). No ledger file,
     no entry, or an unknown `to` gives []: without a covered point there is no range to name. Read-only."""
-    f = tree / rel / 'gate-ledger.jsonl'
+    f = next((x for x in tickets.roots.ledgers(tree / rel) if x.is_file()), tree / rel / tickets.roots.LEDGER)
     try:
         lines = [x for x in f.read_text(encoding='utf-8', errors='replace').splitlines() if x.strip()]
     except OSError:
@@ -1548,7 +1548,7 @@ def main():
     if a.summary:
         print(summary(root))
         return
-    if not root.is_dir():
+    if not tickets.roots.in_use(root):
         print(f'no task dirs: {root} does not exist', file=sys.stderr)
         sys.exit(1)
     candidates = task_dirs(root)

@@ -4,6 +4,7 @@ work, tickets, roadmap, notes, tasks, archive, evals, proposals and the fleet re
 
 Usage: roots.py paths [--root DIR]   print `key<TAB>path` for each Roots field (default --root .sdlc)
        roots.py state-of PATH        print the state root that owns PATH (state_of), or an empty line: the way for a shell script
+       roots.py make PATH            make the folder PATH as make() does: the way for a shell script
        roots.py selftest             prove the resolver on throwaway fixtures
 
 Every script and hook gets the project settings here (T-1336): read_config(state) is their text, settings_path(state) the file they
@@ -16,6 +17,11 @@ settings in both places raise Broken, which names the line, so a mistake stops a
 `plugin_min:` may be in <state>/config beside a block, for plugin versions that do not know the block. A marker counts wherever it
 is the whole line, in a code fence too: a fence left open above the block must not hide it. <state>/config is read as ever, with a
 key nobody knows ignored.
+
+The state root holds nothing for git when local_state(state) (T-1338): the settings are in the block and set a work_root, in a project
+with typed folder files. Then the
+guidance files, by-hand.md and gate-ledger.jsonl are not in it, and make(path), through which every writer makes its folder there,
+gives it a .gitignore with `*`. The folder may be missing, so a script that asks whether a project uses SDLC calls in_use(state).
 
 The state root (<top>/.sdlc) may hold `config`. The opt-in `work_root: <path>` line moves the tracked work records
 (ticket and task folders, ROADMAP.md, NOTES.md, archive/, evals/, proposals/, fleet.json) to <top>/<path>;
@@ -322,6 +328,58 @@ def with_settings(agents, text):
     at, lines = find_settings(agents), agents.splitlines(keepends=True)
     end = '\r\n' if lines[at[0] - 1].endswith('\r\n') else '\n'
     return ''.join(lines[:at[0]]) + text.replace('\r\n', '\n').replace('\n', end) + ''.join(lines[at[1] - 1:])
+
+
+def local_state(state):
+    """True when the state root `state` holds nothing for git (T-1338): the settings are in the block, not in the old file, they set a
+    work_root, so the tickets are not in the state root either, and docs/layout.md declares typed folder files, since the older root blocks
+    name the router there. Any other project keeps its guidance files there."""
+    state = pathlib.Path(state)
+    return (settings_path(state) != config_file(state) and bool(parse(read_config(state)).work_root)
+            and typed_declared(state.parent))
+
+
+def in_use(state):
+    """True when the project of state root `state` uses SDLC: the folder is there, or the settings are, in a clone where nothing has been
+    written yet (T-1338). A block that cannot be used is there too."""
+    try:
+        return pathlib.Path(state).is_dir() or settings_path(state).is_file()
+    except Broken:
+        return True
+
+
+def make(path):
+    """Make the folder `path`, its parents too, and return it. A state root on the way that holds nothing for git (local_state) first gets
+    a .gitignore with `*`, so a project needs no line for it. While the settings cannot be read it gets none: the next call does it."""
+    path = pathlib.Path(path)
+    full = pathlib.Path(os.path.abspath(path))
+    state = next((d for d in (full, *full.parents) if d.name == '.sdlc'), None)
+    if state is not None and not (state / '.gitignore').exists():
+        try:
+            local = local_state(state)
+        except (Fail, OSError):
+            local = False
+        if local:
+            state.mkdir(parents=True, exist_ok=True)
+            (state / '.gitignore').write_text('*\n', encoding='utf-8')
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def place(state):
+    """The place of the settings of `state` as a message names it: where one is, or where a person adds one (T-1338)."""
+    return 'the settings block of AGENTS.md' if settings_path(state) != config_file(state) else config_file('.sdlc').as_posix()
+
+
+LEDGER = 'gate-ledger.jsonl'  # one line per full check of a merged state (fanout.py cover)
+OLD_LEDGER = '.sdlc/' + LEDGER
+
+
+def ledgers(state):
+    """Where the ledger can lie, the place to write first. When the state root holds nothing for git that is the ticket folder, and the old
+    place is read as long as there is none (T-1338)."""
+    state = pathlib.Path(state)
+    return [ticket_dir(state) / LEDGER, state / LEDGER] if local_state(state) else [state / LEDGER]
 
 
 def write_config(state, text):
@@ -872,6 +930,53 @@ def settings_cases():
         copy_config(state, base / 'nowhere' / '.sdlc')
         need(not (base / 'nowhere').exists(), 'copy_config makes a folder')
 
+        # the state folder of a project that has nothing of it in git (T-1338)
+        typed = '# Layout\n\n## Folder contracts\n\n- CONTEXT.md\n\n## Typed folder files\n\n- INDEX.md\n- INSTRUCTIONS.md\n- CONTRIBUTING.md\n'
+        work = block
+        for name, agents, config, layout, local in (
+                ('new', work, None, typed, True), ('new with a plugin_min line', work, 'plugin_min: 1.0\n', typed, True),
+                ('old file', '# Rules\n', 'work_root: docs/work\n', typed, False), ('no work_root', A + 'claim_days: 3\n' + Z, None, typed, False),
+                ('not typed', work, None, '# Layout\n', False), ('no layout', work, None, None, False)):
+            top = base / ('state-' + name.replace(' ', '-'))
+            state = put(top, agents, config)
+            if layout is not None:
+                (top / 'docs').mkdir()
+                (top / 'docs' / 'layout.md').write_text(layout)
+            need(local_state(state) == local, f'local_state, {name}')
+            need(ledgers(state) == ([ticket_dir(state) / 'gate-ledger.jsonl'] if local else []) + [state / 'gate-ledger.jsonl'], f'ledgers, {name}: {ledgers(state)}')
+            need(place(state) == ('.sdlc/config' if name == 'old file' else 'the settings block of AGENTS.md'), f'place, {name}: {place(state)}')
+            if config is None:
+                state.rmdir()
+            need(in_use(state), f'in_use, {name}')
+            made = make(state / 'runtime' / 'x')
+            ignore = state / '.gitignore'
+            need(made == state / 'runtime' / 'x' and made.is_dir() and ignore.exists() == local and (not local or ignore.read_text() == '*\n'), f'make, {name}')
+            ignore.write_text('mine\n')
+            make(state / 'y')
+            need(ignore.read_text() == 'mine\n', f'make, {name}: it replaces a .gitignore')
+        top = base / 'state-none'
+        need(not in_use(top / '.sdlc'), 'in_use with nothing there')
+        need(make(top / 'x' / 'y').is_dir() and not list(top.rglob('.gitignore')), 'make outside a state folder')
+        need(in_use(put(base / 'state-folder-only', None, None)), 'in_use with the folder alone')
+        was = os.getcwd()
+        try:
+            os.chdir(str(base / 'state-new' / '.sdlc'))
+            os.unlink('.gitignore')
+            make('z')
+            need(pathlib.Path('.gitignore').is_file(), 'make with a path from inside the state folder')
+        finally:
+            os.chdir(was)
+        for name, text in (('a layout that cannot be read', work), ('a block that cannot be used', A + 'claim_days: 3\n')):
+            state = put(base / f'state-{name.replace(" ", "-")}', text, None)
+            (state.parent / 'docs').mkdir()
+            (state.parent / 'docs' / 'layout.md').write_text(typed)
+            if text == work:
+                if os.geteuid() == 0:  # root reads it all the same
+                    continue
+                (state.parent / 'docs' / 'layout.md').chmod(0)
+            state.rmdir()
+            need(in_use(state) and make(state / 'x').is_dir() and not (state / '.gitignore').exists(), f'settings that cannot be read, {name}')
+
         # files that cannot be read
         for name, path in (('AGENTS.md', AGENTS), ('the old file', '.sdlc/config')):
             top = base / f'locked-{path[0]}'
@@ -904,6 +1009,9 @@ def main(argv):
             return 1
         for k, v in r._asdict().items():
             print(f'{k}\t{v}')
+        return 0
+    if argv[:1] == ['make'] and len(argv) == 2:
+        make(argv[1])
         return 0
     if argv[:1] == ['state-of'] and len(argv) == 2:
         try:

@@ -146,7 +146,7 @@ def flock(path):
 # ---- config and repository context ------------------------------------------------------------------------
 
 def read_areas(values):
-    """T-1320: ([(name, alone, globs)], faults) of the `area:` values of .sdlc/config, in order; a fault names its line."""
+    """T-1320: ([(name, alone, globs)], faults) of the `area:` values of the settings, in order; a fault names its line."""
     areas, faults = [], []
     for v in values:
         name, *globs = re.split(r'[\s,]+', v.strip(' \t,'))
@@ -157,7 +157,7 @@ def read_areas(values):
             'it names no path' if not globs else \
             next((f'{g} is no path inside the repository' for g in globs if claim_path(g) is None), None)
         if why:
-            faults.append(f'bad line in .sdlc/config: `area: {v}`: {why}')
+            faults.append(f'`area: {v}`: {why}')
         else:
             areas.append((name, alone, [claim_path(g) for g in globs]))
     return areas, faults
@@ -211,6 +211,7 @@ def config(toplevel):
     # T-0561: no lanes_root line takes wtroot.py root (a worktree_root: line, else the sibling <parent>/<name>.wt
     # of the main checkout, T-1254, else a bare clone's <bare parent>/lanes), never a path under the current lane
     areas, faults = read_areas(parts if vals.get('write_areas') == 'on' else ())  # AREAS-ON
+    faults = [f"bad line in {roots.place(top / '.sdlc')}: {f}" for f in faults]
     root = os.path.expanduser(vals.get('lanes_root') or str(wtroot.root(top) or wtroot.default_root(top)))
     return dict(lanes_root=Path(os.path.normpath(os.path.join(str(top), root))), lane_into=vals.get('lane_into') or None,
                 lane_setup=setups, lane_ports=ports, lane_stale_days=num('lane_stale_days', 10),
@@ -432,7 +433,7 @@ def port_free(port):
 
 def local_tickets(top):
     rootp = Path(top) / '.sdlc'
-    if not rootp.is_dir():
+    if not roots.in_use(rootp):
         return []
     try:
         return tickets.load(tickets.ticket_dir(rootp))

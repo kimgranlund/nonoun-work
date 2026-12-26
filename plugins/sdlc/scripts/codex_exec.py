@@ -12,6 +12,7 @@ import threading
 import time
 
 import codex_roles
+import roots
 
 
 def run(role, level, prompt, model=None, effort=None, request_file=None):
@@ -30,7 +31,7 @@ def run(role, level, prompt, model=None, effort=None, request_file=None):
         if not request_file and role in ('factory', 'solo'):
             import uuid
             exchange_dir = Path.cwd() / '.sdlc' / 'runtime'  # ignored runtime state, never a committed record
-            exchange_dir.mkdir(parents=True, exist_ok=True)
+            roots.make(exchange_dir)
             if not (exchange_dir / '.gitignore').exists():
                 (exchange_dir / '.gitignore').write_text('*\n', encoding='utf-8')
             request_file = str(exchange_dir / ('native-' + role + '-' + uuid.uuid4().hex + '.request.json'))

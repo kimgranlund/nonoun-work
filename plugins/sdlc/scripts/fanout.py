@@ -147,8 +147,8 @@ settle (T-0438, T-0452)
   --notes-of <id> also allows the one section close appends for that ticket to the notes file (roots.py says where it is).
   Another file, any other edit of the notes file, a file mode, a symlink, a merge of the current branch, another command, a run that was red, empty, stopped or
   green only through a flaky rerun, or `gate_receipts: off` runs them.
-  --require-covered (T-0481; --root, default .sdlc, names the ledger <rel>/gate-ledger.jsonl) runs before the
-  fast-forward: it reads the ledger with `git show <integration>:<rel>/gate-ledger.jsonl` and refuses (exit 2, branch
+  --require-covered (T-0481; --root, default .sdlc, names the project whose gate-ledger.jsonl is read, roots.py ledgers) runs before the
+  fast-forward: it reads the ledger with `git show <integration>:<ledger>` and refuses (exit 2, branch
   kept, nothing merged, the uncovered range `<from-or-to>..<tip>` printed) unless the newest entry has rc 0 and either
   its `to` is the integration tip or `git diff --name-only <to> <integration>` lists only the ledger path.
   --catch-up (T-0681) is the --forward merge alone: it merges the current branch into the integration branch in its
@@ -177,7 +177,7 @@ cover (T-0481)
   `cover <integration> --gate CMD...` finds the integration worktree in `git worktree list --porcelain` (none, or no
   --gate, refuses with exit 2), then under <lanes-dir>/merge.lock (default the worktree's parent) runs each --gate at the
   tip through gate_argv and run_logged (logs <lanes-dir>/logs/cover-<run_id>-<k>.log; the first red one stops; a
-  vacuous gate is red unless --allow-empty-gate), appends one line to <tree>/<rel>/gate-ledger.jsonl with at, run_id,
+  vacuous gate is red unless --allow-empty-gate), appends one line to gate-ledger.jsonl there with at, run_id,
   integration, from (the previous entry's `to`, else `git merge-base <integration> HEAD`), to (the tip), gates, rc,
   log (gates and log with no absolute path: tickets.relative_paths, the log as `logs:cover-<run_id>-<k>.log` under
   the lanes dir, T-0662) and merges ([{sha, ticket}] from the first-parent `Merge <branch>: <id>` commits in
@@ -911,7 +911,7 @@ def preflight(a, copy_ignored=False, reuse_integ=False):
         rel = root.relative_to(top)
     except ValueError:
         raise Refuse(f'--root {a.root} is {root}, outside the git toplevel {top}')
-    if not root.is_dir():
+    if not roots.in_use(root):
         raise Refuse(f'--root {a.root}: {root} is not a dir')
 
     try:
@@ -1176,7 +1176,7 @@ def owner_root(ctx, kind, ticket=None):
     config (merge_gate, light_scope) of the integration tree land merges into counts before main has it (T-0722, #58)."""
     for d in owner_dirs(ctx, kind, ticket):
         r = d / ctx['root'].relative_to(ctx['top'])
-        if r.is_dir():
+        if roots.in_use(r):
             return r
     return ctx['root']
 
@@ -2798,7 +2798,7 @@ def branch_repo(a, verb='landing'):
         rel = root.relative_to(top)
     except ValueError:
         raise Refuse(f'--root {a.root} is {root}, outside the git toplevel {top}')
-    if not root.is_dir():
+    if not roots.in_use(root):
         raise Refuse(f'--root {a.root}: {root} is not a dir')
     try:
         tdir = tickets.ticket_dir(root)
@@ -3451,8 +3451,7 @@ def running_roles(a, cwd):
     """One `settle: running in <tree>: <role>-<level> (<task>)` line per `<role>-<level>.running` marker (T-0656) under
     <root>/runtime/tasks/<task>/ in the worktree that has the integration branch checked out and in every worktree whose
     lane record has `into` equal to it (lanes.discover)."""
-    lpath, _top = ledger_rel(cwd, a.root)
-    rel = pathlib.PurePosixPath(lpath).parent
+    _lpath, rel = ledger_rel(cwd, a.root)
     trees = []
     for line in git_out(cwd, 'worktree', 'list', '--porcelain').splitlines():
         if line.startswith('worktree '):
@@ -3476,7 +3475,7 @@ def settle_forward(a, cwd, head):
     merge lock, unless the ledger already holds a pass for that tip (require_covered), which prints
     `settle: gates already passed at <sha7>`; red exits 1 and the current branch stays unmoved. With --records (T-1303) they
     do not run either when only those paths changed since the merge they ran green on (gate_receipt.still_green)."""
-    lpath, _top = ledger_rel(cwd, a.root)
+    lpath, rel = ledger_rel(cwd, a.root)
 
     def cover(wt, lanes_dir):
         ctx = {'gate_needs': gate_needs_of(a), 'gate_lock': not a.no_gate_lock and not gate_slots_off(),
@@ -3505,7 +3504,7 @@ def settle_forward(a, cwd, head):
         if git_out(wt, 'status', '--porcelain', '--untracked-files=no'):
             raise Refuse(f'settle --forward: {wt} has uncommitted tracked changes: commit or discard them first; '
                          f'nothing moved')
-        root = (wt / lpath).parent
+        root = wt / rel
         got = a.records and gate_receipt.still_green(wt, a.gate, a.records, git_out(cwd, 'rev-parse', 'HEAD'), (root,), notes=(
             tickets.layout_paths(root).notes.relative_to(wt).as_posix(), a.notes_of) if a.notes_of else (None, ''))  # SETTLE-NOTES
         if got:  # SETTLE-RECORDS
@@ -3545,8 +3544,7 @@ def merge_into_integration(a, cwd, head, label, subject, then=None):
     same lock, or the merged sha without it. Raises Refuse (exit 2, messages prefixed `<label>:`): no or dirty
     integration worktree, a conflict outside the generated files, or a failed regeneration, each with the merge
     aborted."""
-    lpath, _top = ledger_rel(cwd, a.root)
-    rel = pathlib.PurePosixPath(lpath).parent
+    _lpath, rel = ledger_rel(cwd, a.root)
     wt, cur = None, None
     for line in git_out(cwd, 'worktree', 'list', '--porcelain').splitlines():
         if line.startswith('worktree '):
@@ -3589,19 +3587,21 @@ def merge_into_integration(a, cwd, head, label, subject, then=None):
         return then(wt, lanes_dir) if then else sha
 
 
-LEDGER = 'gate-ledger.jsonl'  # <root>/gate-ledger.jsonl on the integration branch, one line per `cover` run (T-0481)
 MERGE_SUBJECT = re.compile(r'Merge (\S+): (T-\d+)')  # the subject merge_gate_close writes
 
 
 def ledger_rel(cwd, root_arg):
-    """The ledger path relative to the toplevel (<rel>/gate-ledger.jsonl) and the toplevel. Raises Refuse."""
+    """The ledger to write (roots.ledgers, one line per `cover` run, T-0481) and the state root, both relative to the toplevel. Raises Refuse."""
     top = pathlib.Path(git_out(cwd, 'rev-parse', '--show-toplevel')).resolve()
     root = (cwd / root_arg).resolve()
     try:
         rel = root.relative_to(top)
     except ValueError:
         raise Refuse(f'--root {root_arg} is {root}, outside the git toplevel {top}')
-    return (rel / LEDGER).as_posix(), top
+    try:
+        return roots.ledgers(root)[0].relative_to(top).as_posix(), rel
+    except tickets.Fail as e:
+        raise Refuse(str(e))
 
 
 def read_ledger(text):
@@ -3619,9 +3619,12 @@ def require_covered(cwd, a):
     """settle --require-covered (T-0481): the newest gate-ledger.jsonl entry on the integration branch has rc 0 and
     either `to` is the branch tip or the only path changed since `to` is the ledger. Raises Refuse naming the
     uncovered range."""
-    lpath, _top = ledger_rel(cwd, a.root)
+    lpath, _rel = ledger_rel(cwd, a.root)
     tip = git_out(cwd, 'rev-parse', f'refs/heads/{a.integration}')
     p = git(cwd, 'show', f'{a.integration}:{lpath}')
+    if p.returncode and lpath != roots.OLD_LEDGER:  # T-1338: no ledger in the ticket folder yet
+        lpath = roots.OLD_LEDGER
+        p = git(cwd, 'show', f'{a.integration}:{lpath}')
     entries = read_ledger(p.stdout) if p.returncode == 0 else []
     last = entries[-1] if entries else None
     if last and last.get('rc') == 0 and last.get('to'):
@@ -3649,7 +3652,7 @@ def cmd_cover(a):
             raise Refuse('not a git repo: run fanout.py inside a git work tree with a commit')
         if not a.gate:
             raise Refuse('cover needs at least one --gate CMD: the full gate set to run at the integration tip')
-        lpath, top = ledger_rel(cwd, a.root)
+        lpath, _rel = ledger_rel(cwd, a.root)
         wt, cur = None, None
         for line in git_out(cwd, 'worktree', 'list', '--porcelain').splitlines():
             if line.startswith('worktree '):
@@ -3681,7 +3684,8 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
     The caller holds MergeLock(<lanes dir>/merge.lock). Returns (rc, to, frm, merges, ledger). Raises Refuse."""
     ledger = wt / lpath
     to = git_out(wt, 'rev-parse', 'HEAD')
-    prior = read_ledger(ledger.read_text(encoding='utf-8')) if ledger.is_file() else []
+    last = ledger if ledger.is_file() else wt / roots.OLD_LEDGER
+    prior = read_ledger(last.read_text(encoding='utf-8')) if last.is_file() else []
     frm = (prior[-1].get('to') if prior else None) or git(cwd, 'merge-base', a.integration, 'HEAD').stdout.strip()
     rc, log = 0, ''
     who = types.SimpleNamespace(name='cover')
@@ -3791,8 +3795,7 @@ def cmd_sync(a):
             return 0
         if git_out(wt, 'status', '--porcelain', '--untracked-files=no'):
             raise Refuse(f'sync: {wt} has uncommitted tracked changes: commit or discard them first; nothing synced')
-        lpath, _top = ledger_rel(cwd, a.root)
-        root = wt / pathlib.PurePosixPath(lpath).parent
+        root = wt / ledger_rel(cwd, a.root)[1]
         specs = [':(top,glob)' + g for g in tickets.hash_bound_globs(root)]
         lanes_dir = (cwd / a.lanes_dir).resolve() if a.lanes_dir else (trees.get(integ) or wt).parent
         logs = lanes_dir / 'logs'
@@ -7671,7 +7674,7 @@ USAGE = ('usage: fanout.py run <spec>... [--root .sdlc] [--base REF] [--integrat
          'fanout.py selftest [--shard i/n] [--list]\n'
          '  each <spec> is <lane>=<id>[,<id>...] (a worktree and a driver per ticket) or '
          '<lane>@<branch>=<id>[,<id>...] (an external branch registered by an `external_branch: <branch>` '
-         'line in <root>/config: no worktree, no driver)')
+         'line in the project settings: no worktree, no driver)')
 
 
 def main(argv):
@@ -7699,9 +7702,9 @@ def main(argv):
                                      'first, then the tree and the branch (local only).')
         sp.add_argument('integration', help='the integration branch `prep` printed, for example fanout/2026-10-11')
         sp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc): the ledger is '
-                        f'<root>/{LEDGER} on the integration branch')
+                        f'{roots.LEDGER} on the integration branch')
         sp.add_argument('--require-covered', action='store_true', help='refuse (exit 2, nothing merged) unless the newest '
-                        f'{LEDGER} entry is green and covers the integration tip (fanout.py cover, T-0481)')
+                        f'{roots.LEDGER} entry is green and covers the integration tip (fanout.py cover, T-0481)')
         sp.add_argument('--forward', action='store_true', help='a diverged integration branch (T-0489): merge the current '
                         'branch into it under the merge lock, regenerate the roadmap and router files, union notes.md, '
                         'run cover with --gate at the new tip, and fast-forward only when it is green (needs --gate)')
@@ -7729,8 +7732,8 @@ def main(argv):
                                      'hash-bound files, run the light gates; or, with --paths, copy guidance files only.')
         yp.add_argument('lane', help='the lane branch or its worktree path')
         yp.add_argument('--integration', metavar='BRANCH', help='the branch to sync from (default: the lane record\'s `into`)')
-        yp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc): its config '
-                        'declares the hash_bound globs and `tickets.py roadmap` regenerates its generated files')
+        yp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc): its settings '
+                        'declare the hash_bound globs and `tickets.py roadmap` regenerates its generated files')
         yp.add_argument('--lanes-dir', help='where merge.lock and logs/ are (default: the integration worktree\'s parent, '
                         'else the lane tree\'s)')
         yp.add_argument('--gate', action='append', metavar='CMD', help='a light gate run in the lane tree after the merge '
@@ -7744,7 +7747,7 @@ def main(argv):
         return cmd_sync(yp.parse_args(argv[1:]))
     if argv[0] == 'cover':
         cp = argparse.ArgumentParser(prog='fanout.py cover', description='Run the full gate set at the integration tip '
-                                     f'under the merge lock and append one <root>/{LEDGER} entry, committed on the '
+                                     f'under the merge lock and append one {roots.LEDGER} entry, committed on the '
                                      'integration branch (T-0481). Red prints the git bisect line and exits 1.')
         cp.add_argument('integration', help='the integration branch, checked out in its worktree')
         cp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc)')
@@ -7758,7 +7761,7 @@ def main(argv):
     if argv[0] == 'roll':
         rp = argparse.ArgumentParser(prog='fanout.py roll', description='Land one rolling lane on main at once (T-0374): '
                                      'verified, based on an ancestor of main, touching no hash_bound path in '
-                                     '<root>/config. Main only fast-forwards; any other lane is `integration`.')
+                                     'the project settings. Main only fast-forwards; any other lane is `integration`.')
         rp.add_argument('branch', help='the finished branch, for example worktree-T-0001-solo')
         rp.add_argument('--ticket', metavar='T-NNNN', help='as for land')
         rp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc)')
@@ -7791,7 +7794,7 @@ def main(argv):
                         'merge; red resets the merge (repeatable, in order)')
         lp.add_argument('--receipt', action='store_true', help='keep a receipt of each gate run, which `settle --records` reads (T-1303)')
         lp.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate when '
-                        'every merged path outside the ticket root matches a light_scope glob and <root>/config declares '
+                        'every merged path outside the ticket root matches a light_scope glob and the project settings declare '
                         '`merge_gate: light` (else exit 2; repeatable, T-0481)')
         lp.add_argument('--rewrite-refs', action='store_true', help='as for run')
         lp.add_argument('--lane', choices=('auto', 'solo', 'full'), default='auto',
@@ -7804,7 +7807,7 @@ def main(argv):
     ap.add_argument('lanes', nargs='+', metavar='<lane>[@<branch>]=<id>[,<id>...]',
                     help='a lane spec: <lane>=<id>[,<id>...] runs a worktree and a driver per ticket; '
                     '<lane>@<branch>=<id>[,<id>...] merges an outside agent\'s branch, registered by an '
-                    '`external_branch: <branch>` line in <root>/config (else run refuses with exit 2), with no '
+                    '`external_branch: <branch>` line in the project settings (else run refuses with exit 2), with no '
                     'worktree and no driver, and never writes that branch')
     ap.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc)')
     ap.add_argument('--base', help='commit for a new integration branch (default HEAD)')
@@ -7816,7 +7819,7 @@ def main(argv):
                     'red resets the merge (repeatable, in order)')
     ap.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate for a '
                     'merge whose paths outside the ticket root all match a light_scope glob; needs `merge_gate: light` '
-                    'in <root>/config (else exit 2; repeatable, T-0481)')
+                    'in the project settings (else exit 2; repeatable, T-0481)')
     if argv[0] == 'run':
         ap.add_argument('--driver', metavar='CMD', help='run per ticket in the lane worktree via bash -c '
                         '(default: a headless sdlc factory running /sdlc:chain; on Claude it needs SDLC_CLAUDE_EXEC=1)')

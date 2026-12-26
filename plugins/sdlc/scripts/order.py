@@ -99,7 +99,7 @@ def records_dir(task_dir, create=False):
     """
     p, base = _resolve(os.path.abspath(os.fspath(task_dir)))
     if create and base is not None:
-        os.makedirs(p, exist_ok=True)
+        roots.make(p)
         ignore = os.path.join(base, 'runtime', '.gitignore')
         if not os.path.exists(ignore):
             with open(ignore, 'w', encoding='utf-8') as f:

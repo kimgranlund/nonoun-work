@@ -1,0 +1,39 @@
+# Create, claim, open a lane, close
+
+The steps for a ticket, from first to last (T-1338). Run every command from the repository root. `<folder>` is the ticket's folder name, `<work>` the folder that holds the tickets: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints it as `tickets`. Every option is in the table of the ticket skill. Without the plugin, follow `by-hand.md` in `<work>`; `tickets.py roadmap` writes it.
+
+## Create a ticket
+
+1. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <feature|bug|chore|spike|idea> <slug> "<title>"`. Never pick an id by hand: `new` takes the next id above every worktree's.
+2. Fill in the sections of the new `handoff.md`.
+3. Only with `ticket_store: github` in the project settings: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` puts the filled handoff into its GitHub issue.
+
+## Claim a ticket
+
+1. Open its `handoff.md`. A `claimed_by:` line means that somebody works on it: pick another ticket or ask the user.
+2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <agent>`. It reserves `refs/sdlc/claims/<id>` first, so a second claim from any worktree is refused and names the holder. To take over a stale claim, add `--handover --reason "<why>"`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints the way to work it: the solo agent, `/sdlc:fix` or `/sdlc:chain <work>/<folder>`. Progress shows on `/sdlc:board`.
+4. To give it back: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc release <id>`. To pause it: set `status: paused`, add a one-line `paused_reason:`, and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap`.
+
+## Open a lane
+
+1. Claim the ticket first, or add `--claim`: `lanes.py open` refuses an unclaimed ticket.
+2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py open <name> --kind solo --ticket <id>` makes the worktree and the branch and writes both into the ticket. For a worktree made by hand: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc branch <id> <branch> --worktree <path>`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py close <lane>` takes both lines out again, with the lane.
+
+## Close a ticket
+
+1. One independent verifier per ticket: `/sdlc:verify`. Then land the branch: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a fanout lane, else merge it.
+2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists each follow-up as `<i>. <tag>: <title>` and ends with `expect <digest>`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
+4. Work done elsewhere, with no verdict: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "<why>"`.
+
+## What lies where
+
+In a project with its settings in the root `AGENTS.md`, a `work_root:` among them and typed folder files in `docs/layout.md` (what `onboard.py setup --init` makes in a new repository):
+
+- `<work>` holds everything about tickets that is in git: the ticket folders, `ROADMAP.md`, `NOTES.md`, `by-hand.md`, and `gate-ledger.jsonl` once `fanout.py cover` has run.
+- `.sdlc/` holds run records, mail and locks. It is not in git. The first command that writes there makes it, with a `.gitignore` that holds `*`, so the project needs no line for it, and a command that only reads makes nothing. A lane has a folder of its own.
+- There is no router: a new ticket has no `router:` line. An older ticket keeps its line, which may name a file that is gone.
+
+Any other project keeps `CONTEXT.md` or `AGENTS.md`, `by-hand.md` and `gate-ledger.jsonl` in `.sdlc/`, in git: [layout-and-router.md](layout-and-router.md).

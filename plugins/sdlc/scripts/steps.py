@@ -2595,7 +2595,8 @@ def lint_steps(plan, steps, tree=None, base_sha_exempt=()):
         for line, text in [(x, t) for x in criteria_lines(block) for t in line_spans(x)]:
             if text in full_gates and is_guard_line(line):
                 findings.append(f'steps: {plan} step {n}: plan defect: full gate `{text}` owned by the merge gate; '
-                                'a (guard) names the local_gate: command instead (inner-loop profile, .sdlc/config)')
+                                'a (guard) names the local_gate: command instead (inner-loop profile, '
+                                f'{sdlc_roots.place(sdlc_root(pathlib.Path(plan).resolve().parent))})')
                 continue
             probe = fill_placeholders(text)
             try:
@@ -3372,7 +3373,8 @@ def pre_verify_action(step_dir, d, b, read):
     r = order.newest(d, role)
     if r is None or not order.counts_after(r, b):
         return ('review', int(level[1:]), f'{os.path.basename(b)} touches pre_verify_paths ({", ".join(hits[:3])}); '
-                f'{role} {level} reviews before the verifier (.sdlc/config pre_verify_role)', read)
+                f'{role} {level} reviews before the verifier (pre_verify_role in '
+                f'{sdlc_roots.place(sdlc_roots.state_of(os.path.abspath(step_dir)))})', read)
     verdict = results._key_body_value(results._lines(r), 'Verdict')[1].strip().lower()
     if verdict == 'changes-required':
         return ('rebuild', result_level(b), f'{os.path.basename(r)} says changes-required; rebuild at L{result_level(b)} '

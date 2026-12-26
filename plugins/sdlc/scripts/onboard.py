@@ -469,7 +469,7 @@ def resolve_entries(root, check_import=True, check_links=True, contracts=True):
 # repo renders: the root block linking docs/CONTEXT.md and the CONTEXT.md shapes. A later change bumps only its set.
 TEMPLATE_VERSION = 1
 CONTRACT_VERSION = 2
-TYPED_VERSION = 6  # T-1254: v6 puts lanes in <repo>.wt/ and adds the probe rule; T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block; T-1183 adds live and hybrid Work records at v5 (ROOT_MODE_TEMPLATES)
+TYPED_VERSION = 7  # T-1338: v7 names the ticket skill and no path into the plugin or .sdlc/ in the root block; T-1254: v6 puts lanes in <repo>.wt/ and adds the probe rule; T-0996: the typed folder-file set (docs/specs/repo-onboarding/icm-layout.md, Typed folder files); T-1060: v4 adds the precedence line to the root block; T-1163: v5 adds the talk block; T-1183 adds live and hybrid Work records at v5 (ROOT_MODE_TEMPLATES)
 
 TEMPLATE_START = '<!-- sdlc:managed:start v<N> sha256:<H> -->'
 START_MARKER = '<!-- sdlc:managed:start v%d sha256:%s -->'
@@ -717,8 +717,7 @@ One job: say in one sentence the subject these documents specify.
 <!-- sdlc:managed:end -->
 """
 
-# The typed set (T-0996): TYPED_VERSION blocks. The root block is the v2 block naming .sdlc/INSTRUCTIONS.md, where the
-# typed .sdlc/ folder keeps its procedures. docs/CONTEXT.md is the v2 docs block without its Adding a document and
+# The typed set (T-0996): TYPED_VERSION blocks. The root block has its own Work records section (T-1338). docs/CONTEXT.md is the v2 docs block without its Adding a document and
 # Contents sections, which move to docs/CONTRIBUTING.md and docs/INDEX.md. A hub or working folder gets a create-only
 # CONTEXT.md (the starter text above the v2 block, no block) and an INDEX.md holding its Contents block.
 # T-1060: the v4 typed root block adds one precedence sentence after the "Managed by" line; v1 and v2 stay as frozen.
@@ -751,11 +750,25 @@ These rules cover the main session's chat with the user only, never role reports
 TALK_BLOCK = TALK_SECTION[TALK_SECTION.index('<!-- sdlc:talk:start -->'):]
 PROBE_RULE = ('Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of '
               'the same task and owner, and report a blocker instead of choosing another folder. ')  # T-1254, typed set only
-ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE.replace('Lane open, the solo', PROBE_RULE + 'Lane open, the solo').replace('The `.sdlc/CONTEXT.md` Folder layout',
-                                                     'The `.sdlc/INSTRUCTIONS.md` Folder layout')
+# T-1338: from v7 the Work records section is a text of its own. It names the skills for the procedures, and no path into the plugin or
+# into .sdlc/: the plugin's folder differs per host and version, and .sdlc/ is not in git. The `.sdlc/` paths below are placeholders that
+# render_templates replaces with the project's own.
+WORK_RECORDS = """\
+## Work records
+
+`.sdlc/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`). A closed ticket keeps only its `handoff.md` with its `## Outcome`; run records stay on the machine, outside git.
+
+- Tickets are created, claimed, closed, and archived through the `sdlc:ticket` skill. Handoff files follow the `sdlc:handoff-format` skill.
+- Pick the lane first with `steps.py lane <task dir>`: `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
+- Worktrees: lanes live in `../<repo>.wt/`. """ + PROBE_RULE + """Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
+- Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done.
+- `.sdlc/roadmap.md` is generated. Do not edit it by hand.
+- Do not move or rewrite a finished run record. Write no loose file in the project root: notes go to `.sdlc/notes.md`, an answer to another agent goes by `messages.py send`.
+"""
+ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE[:ROOT_CONTEXT_TEMPLATE.index('## Work records\n')]
                        .replace('Managed by SDLC onboard, template <N>.\n',
                                 'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n')
-                       .replace(END_MARKER + '\n', TALK_SECTION + END_MARKER + '\n'))
+                       + WORK_RECORDS + TALK_SECTION + END_MARKER + '\n')
 # T-1183: the typed root block's Work records section follows the session mode (session_mode): factory, no declared
 # agent and any other agent keep ROOT_TYPED_TEMPLATE byte for byte; live swaps the section for a short note plus the
 # lines that still hold; hybrid adds one routing line. Both are cut from the factory text, so the path replacements in
@@ -767,11 +780,11 @@ _WORK_TO = ROOT_TYPED_TEMPLATE.index(TALK_SECTION)
 _WORK_LINES = re.findall(r'[^\n]*\n', ROOT_TYPED_TEMPLATE[_WORK_FROM:_WORK_TO])
 LIVE_NOTE = ('This repository runs in live mode (`sdlc:live`): the session does the work directly with the user. '
              'Tickets, handoffs, lanes and pipeline roles stay installed and run only when the user asks for one by '
-             'name; then the `sdlc:ticket` skill and the lane rules in the plugin\'s `AGENTS.md` apply as written.\n')
+             'name; then the `sdlc:ticket` skill applies as written.\n')
 HYBRID_LINE = ('- This repository runs in hybrid mode (`sdlc:hybrid`): ticket level L1 and L2 asks are done live in the '
                'session; larger asks, background asks and changes to a path a ticket lists under `hash_bound:` go to a '
                'ticket and a solo lane with one independent verifier.\n')
-LIVE_KEPT = ('- `.sdlc/roadmap.md`', '- `.sdlc/messages/`', '- Do not move')
+LIVE_KEPT = ('- `.sdlc/roadmap.md`', '- Do not move')
 ROOT_LIVE_TEMPLATE = (ROOT_TYPED_TEMPLATE[:_WORK_FROM] + '## Work records\n\n' + LIVE_NOTE + '\n'
                       + ''.join(ln for ln in _WORK_LINES if ln.startswith(LIVE_KEPT)) + ROOT_TYPED_TEMPLATE[_WORK_TO:])
 ROOT_HYBRID_TEMPLATE = ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', HYBRID_LINE + '- Pick the lane first', 1)
@@ -837,6 +850,7 @@ Model.__doc__ = ('name: repository folder name. topics: list of Topic with one o
                  'mode: the session mode (a MODES key, session_mode) the typed root block\'s Work records section '
                  'renders for (T-1183); the v1 and v2 sets ignore it.')
 NO_SDLC_LINE = 'SDLC tickets are not set up here: the repository has no `.sdlc/` folder.'
+NO_SETTINGS_LINE = 'SDLC tickets are not set up here: the repository has no SDLC settings.'  # the typed root block (T-1338)
 Topic = collections.namedtuple('Topic', 'name docs readme')
 Home = collections.namedtuple('Home', 'path readme entry context', defaults=(False, False))
 NESTED_LINK_CAP = 20
@@ -916,8 +930,8 @@ def render_templates(model):
     CONTEXT.md (it links a child contract) or a working one per folder, with no stub beside any. The root block is v2,
     linking docs/CONTEXT.md, in a declared repo only; the root CLAUDE.md stub is v1 in both.
 
-    A typed repo (model.typed, T-0996) gets the typed set, every block TYPED_VERSION: the root block naming
-    .sdlc/INSTRUCTIONS.md, docs/CONTEXT.md, docs/CONTRIBUTING.md and docs/INDEX.md, and per hub or working folder a
+    A typed repo (model.typed, T-0996) gets the typed set, every block TYPED_VERSION: the root block,
+    docs/CONTEXT.md, docs/CONTRIBUTING.md and docs/INDEX.md, and per hub or working folder a
     create-only CONTEXT.md plus an INDEX.md holding its Contents; a child link names the child's INDEX.md."""
     typed = model.typed
     v2 = model.declared
@@ -934,7 +948,7 @@ def render_templates(model):
                                 t.after, rv)
     if model.tickets is None:
         out['AGENTS.md'] = out['AGENTS.md']._replace(block=''.join(
-            NO_SDLC_LINE + '\n' if line.startswith('`') else line
+            (NO_SETTINGS_LINE if typed else NO_SDLC_LINE) + '\n' if line.startswith('`') else line
             for line in _split_keep(out['AGENTS.md'].block) if line.startswith('`') or '.sdlc' not in line))
     stub = _split_template(CLAUDE_TEMPLATE)
     out['CLAUDE.md'] = stub
@@ -1536,9 +1550,14 @@ def render_routes(root, planned=()):
     the git-visible files and planned (paths setup is about to write), sorted by path, naming the typed files there
     in roots.TYPED_FILES order, each link relative to the root. The fixed mailbox entry MAILBOX_ROUTE is added
     whenever there are project settings or they are planned, whether or not the mailbox is on disk, so a lane renders the same
-    block."""
+    block; not when .sdlc/ holds nothing for git (roots.local_state, T-1338: the settings in the block set a work_root, as the first ones do)."""
     files = route_top(route_sources(set(_visible(root)) | set(planned)))
-    if SDLC_CONFIG_PATH in planned or settings_file(root):
+    if SDLC_CONFIG_PATH in planned:
+        old = new_settings_file(root) != ROUTES_PATH
+    else:
+        old = settings_file(root) and not (settings_file(root) == ROUTES_PATH
+                                           and roots.parse(roots.read_config(os.path.join(root, '.sdlc'))).work_root)
+    if old:
         files.append(MAILBOX_ROUTE)
     lines = []
     for folder in sorted({p.rsplit('/', 1)[0] for p in files}):
@@ -1877,7 +1896,8 @@ def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
         _write(scratch, place, settings_block(config_text) if place == ROUTES_PATH else config_text)
         state = pathlib.Path(scratch, '.sdlc')
         tickets.write_router(state, ts)
-        messages.write_entries(str(state / 'messages'))
+        if not roots.local_state(state):  # T-1338: there the mailbox commands write them, with the mailbox
+            messages.write_entries(str(state / 'messages'))
         out = []
         for folder, dirs, names in os.walk(scratch):
             dirs[:] = [d for d in dirs if d != '.git']
@@ -2663,7 +2683,8 @@ def _drop_claude(root, folder, claude, stub, out, err, stub_only=True, report_ke
 
 def _regenerate_sdlc(root):
     """Migration step 6 (T-0996): the .sdlc/ router files through tickets.write_router, which writes INSTRUCTIONS.md
-    in a typed repo, and the mailbox entry files, as tickets.py roadmap writes them. False without project settings."""
+    in a typed repo, and the mailbox entry files, as tickets.py roadmap writes them; the work root's files alone when the
+    state root holds nothing for git (T-1338). False without project settings."""
     import pathlib
     import tickets  # function-local: tickets.py imports this module at its top level
     import messages
@@ -2675,7 +2696,8 @@ def _regenerate_sdlc(root):
         tickets.write_router(state, tickets.load(tickets.layout_paths(state).tickets))
     except tickets.Fail as e:
         raise SetupError('could not regenerate the .sdlc/ router files: %s' % e)
-    messages.write_entries(str(state / 'messages'))
+    if not roots.local_state(state):  # T-1338
+        messages.write_entries(str(state / 'messages'))
     return True
 
 
@@ -3248,10 +3270,11 @@ V1_LAYOUT = {'docs/layout.md': LAYOUT_V1}  # seeds an undeclared repo
 V2_LAYOUT = {LAYOUT_PATH: _rename_work_home(CONTRACT_LAYOUT_TEMPLATE, 'docs/tickets/')}  # seeds a v2 repo, as a v2 init wrote
 TYPED_BASE_FILES = ['AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.md', 'docs/CONTRIBUTING.md', 'docs/INDEX.md',
                     'docs/layout.md']  # the typed set (T-0996)
-TYPED_SDLC_FILES = ['.sdlc/CONTEXT.md', '.sdlc/INSTRUCTIONS.md', '.sdlc/by-hand.md', '.sdlc/messages/.gitignore',
+TYPED_SDLC_FILES = ['docs/tickets/CONTEXT.md', 'docs/tickets/by-hand.md']  # what a typed init of a new project adds for its tickets (T-1338)
+OLD_SDLC_FILES = ['.sdlc/CONTEXT.md', '.sdlc/INSTRUCTIONS.md', '.sdlc/by-hand.md', '.sdlc/messages/.gitignore',
                     '.sdlc/messages/CONTEXT.md', '.sdlc/messages/done/CONTEXT.md', '.sdlc/messages/messages-run.py',
                     '.sdlc/messages/new/CONTEXT.md', '.sdlc/messages/read/CONTEXT.md',
-                    'docs/tickets/CONTEXT.md']  # what a typed init with a new .sdlc/config adds (T-0996 step 3)
+                    'docs/tickets/CONTEXT.md']  # the same with the settings in .sdlc/config (T-0996 step 3)
 RICH_DOCS = {
     'docs/alpha/design.md': '# Design\n',
     'docs/alpha/notes/one.md': '# One\n',
@@ -3354,8 +3377,9 @@ def _expect_hash(block, what, version=TEMPLATE_VERSION):
 
 def gate_create(impl):
     """setup --init in a new repo declares typed folder files in the docs/layout.md it creates and writes the typed set
-    (T-0996): the root pair (a v3 block naming .sdlc/INSTRUCTIONS.md, the v1 stub), docs/CONTEXT.md, docs/CONTRIBUTING.md
-    and docs/INDEX.md, every docs block v3, and the routes block after the root block; no stub under docs/."""
+    (T-0996): the root pair (a TYPED_VERSION block, the v1 stub), docs/CONTEXT.md, docs/CONTRIBUTING.md
+    and docs/INDEX.md, every docs block that version too, and the routes block after the root block; no stub under docs/, and no .sdlc/ and
+    no path into it or into the plugin (T-1338)."""
     _gate_create(impl, {}, True)
 
 
@@ -3376,11 +3400,10 @@ def _gate_create(impl, seed, typed):
                                       + [SETTINGS_PATH]),
                'empty fixture: files are %r' % _files(root))
         if typed:
-            instructions = _parts(_text(root, '.sdlc/INSTRUCTIONS.md'), '.sdlc/INSTRUCTIONS.md')[1].text
-            router = _parts(_text(root, '.sdlc/CONTEXT.md'), '.sdlc/CONTEXT.md')[1].text
-            expect(instructions.startswith('# Working in .sdlc\n\n## Procedures\n') and '## Procedures' not in router
-                   and '](INSTRUCTIONS.md)' in router and '`supervisor/CONTEXT.md`' in router,
-                   'typed .sdlc/ router files: %r %r' % (router[-300:], instructions[:80]))
+            entry, root_text = _text(root, 'docs/tickets/CONTEXT.md'), _text(root, 'AGENTS.md')
+            expect('`sdlc:ticket` skill' in entry and '](by-hand.md)' in entry and '.sdlc' not in entry, 'docs/tickets/CONTEXT.md: %r' % entry)
+            expect('through the `sdlc:ticket` skill' in root_text and '.sdlc' not in root_text and 'scripts/' not in root_text
+                   and "plugin's `" not in root_text, 'AGENTS.md names a path into .sdlc/ or the plugin: %r' % root_text)
             expect('- [tickets/](tickets/CONTEXT.md)\n' in _text(root, 'docs/INDEX.md'),  # T-1061: D-19's route
                    'docs/INDEX.md does not link the work root setup wrote: %r' % _text(root, 'docs/INDEX.md'))
         before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
@@ -3393,8 +3416,7 @@ def _gate_create(impl, seed, typed):
         _expect_hash(block, 'AGENTS.md', version)
         for line in (ROOT_CONTRACT_LINE, 'Managed by SDLC onboard, template %d.' % version, ROLE_LINE) + ((PRECEDENCE_SENTENCE,) if typed else ()):
             expect(line in block.text, 'AGENTS.md: block lacks %r' % line)
-        router = '.sdlc/INSTRUCTIONS.md' if typed else '.sdlc/CONTEXT.md'
-        expect('The `%s` Folder layout' % router in block.text, 'AGENTS.md: the block does not name %s' % router)
+        expect(typed or 'The `.sdlc/CONTEXT.md` Folder layout' in block.text, 'AGENTS.md: the block does not name .sdlc/CONTEXT.md')
         expect(_text(root, 'CLAUDE.md') == _region(TEMPLATE_VERSION, STUB), 'CLAUDE.md is %r' % _text(root, 'CLAUDE.md'))
         before, block, after = _parts(_text(root, docs), docs)
         expect(before == '' and after == '', '%s: starter text %r %r' % (docs, before, after))
@@ -3514,21 +3536,33 @@ def gate_routes(impl):
     docs/INDEX.md links a home's CONTEXT.md even beside a README.md; a v2 repo gets no block and check labels it."""
     sdlc_line = '- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there'
     mailbox_line = '- `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first'
-    with _fixture() as root:
+    for settings in (True, False):  # T-1338: settings in the block, there or about to be written, that set a work_root route nothing of .sdlc/
+        with _fixture({'AGENTS.md': MINE} if settings else {}) as root:
+            rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
+            expect('+' + ROUTES_HEADING in out.splitlines() and '.sdlc/' not in out, 'dry run of a new project (settings %s): %r' % (settings, out))
+            rc, out, err = _call(run_setup, root, impl, init=True)
+            _put(root, '.sdlc/messages/CONTEXT.md', '# x\n')
+            _put(root, '.sdlc/.gitignore', '*\n')
+            expect('](docs/CONTEXT.md) first' in render_routes(root) and '.sdlc' not in render_routes(root) and _call(run_check, root, impl)[0] == 0,
+                   'a new project routes its mailbox (settings %s): %r' % (settings, render_routes(root)))
+    for files in ({'AGENTS.md': FIRST_SETTINGS.replace('work_root: docs/tickets', 'claim_days: 3')}, {SDLC_CONFIG_PATH: 'work_root: docs/mine\n'}):
+        with _fixture(files) as root:
+            expect(mailbox_line in render_routes(root), 'an old project does not route its mailbox: %r' % files)
+    with _fixture({SDLC_CONFIG_PATH: 'work_root: docs/tickets\n'}) as root:
         rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
         lines = out.splitlines()
         expect(rc == 0 and '+' + ROUTES_HEADING in lines and '+- `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; '
                '[INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or '
                'changing a file there' in lines and '+' + sdlc_line in lines and '+' + mailbox_line in lines,
                'dry run: the diff lacks the routes block: %r' % out)
-        expect(all('+++ b/' + p in lines for p in TYPED_SDLC_FILES), 'dry run: the planned .sdlc/ creates are missing')
-        expect(_files(root) == [], 'dry run: wrote %r' % _files(root))
+        expect(all('+++ b/' + p in lines for p in OLD_SDLC_FILES), 'dry run: the planned .sdlc/ creates are missing')
+        expect(_files(root) == [SDLC_CONFIG_PATH], 'dry run: wrote %r' % _files(root))
         rc, out, err = _call(run_setup, root, impl, init=True)
         text = _text(root, ROUTES_PATH)
         expect(rc == 0 and text.endswith(render_routes(root)) and text.count(ROUTES_HEADING) == 1
                and sdlc_line + '\n' in text and mailbox_line + '\n' in text,
                'init: the routes block is missing or not last: %r' % text[-400:])
-        expect(all('created ' + p in out.splitlines() for p in TYPED_SDLC_FILES), 'init: setup printed %r' % out)
+        expect(all('created ' + p in out.splitlines() for p in OLD_SDLC_FILES), 'init: setup printed %r' % out)
         shutil.move(os.path.join(root, '.sdlc', 'messages'), os.path.join(root, 'mailbox-away'))
         expect(render_routes(root) == text[text.find(ROUTES_START_PREFIX):], 'a lane with no mailbox renders another block')
         shutil.move(os.path.join(root, 'mailbox-away'), os.path.join(root, '.sdlc', 'messages'))
@@ -4468,8 +4502,7 @@ def gate_session_mode(impl):
            and impl.render(Model('demo', [], [], [], False, declared=True, typed=True))['AGENTS.md'].block == base,
            'factory control: the no-mode typed root block is not ROOT_TYPED_TEMPLATE byte for byte')
     live = impl.render(Model('demo', [], [], [], False, declared=True, typed=True, mode='live'))['AGENTS.md'].block
-    expect(all(k in live for k in ('\n- `.sdlc/roadmap.md` is generated', '\n- `.sdlc/messages/` is a local mailbox',
-                                    '\n- Do not move or rewrite')) and 'Pick the lane first' not in live,
+    expect(all(k in live for k in ('\n- `.sdlc/roadmap.md` is generated', '\n- Do not move or rewrite')) and 'Pick the lane first' not in live,
            'live: the Work records section keeps the factory routing or drops a kept line')
     head, tail = base[:base.index('## Work records\n')], base[base.index(TALK_SECTION):]
     blocks = {}
@@ -4613,7 +4646,7 @@ def gate_block_paths(impl):
                'a ticket_root: tickets block does not name .sdlc/tickets/: %r' % block)
     with _fixture() as root:
         block = _root_block(root, impl)
-        expect('.sdlc' not in block.replace(NO_SDLC_LINE, '') and NO_SDLC_LINE in block,
+        expect('.sdlc' not in block and 'SDLC tickets are not set up here: the repository has no SDLC settings.' in block,
                'a repo with no .sdlc/ folder gets .sdlc/ lines: %r' % block)
         expect('`%s`' % _lane_root(root) in block, 'a repo with no .sdlc/ folder lost the wtroot.root() lane line')
 
@@ -5278,13 +5311,18 @@ def gate_settings(impl):
         with _fixture(files) as root:
             rc, out, err = _call(run_setup, root, impl, init=True)
             expect(rc == 0, 'work_root: docs/mine: %d %r' % (rc, err))
-            made.append({k: re.sub(b'sha256:[0-9a-f]+', b'', v.replace(b'the settings block of the root `AGENTS.md`', b'`.sdlc/config`')) for k, v in _snapshot(root).items()
-                         if v is not None and k not in (config, 'AGENTS.md')})
-            expect(('the settings block of the root `AGENTS.md`' in _text(root, '.sdlc/CONTEXT.md')) == ('AGENTS.md' in files),
-                   '.sdlc/CONTEXT.md names another place for the settings: %r' % _text(root, '.sdlc/CONTEXT.md'))
+            made.append({k: v for k, v in _snapshot(root).items() if v is not None and k not in (config, 'AGENTS.md')})
             _, block, _ = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
             expect('`docs/mine/` holds SDLC tickets' in block.text and 'docs/mine/CONTEXT.md' in made[-1], 'the block does not name docs/mine/: %r' % block.text)
-    expect(made[0] == made[1], 'the settings block gives other files than .sdlc/config: %r' % sorted(k for k in {**made[0], **made[1]} if made[0].get(k) != made[1].get(k)))
+    differ = sorted(k for k in {**made[0], **made[1]} if made[0].get(k) != made[1].get(k))
+    expect(differ == sorted(p.replace('docs/tickets/', 'docs/mine/') for p in OLD_SDLC_FILES + ['docs/tickets/by-hand.md'])
+           and not any(k.startswith('.sdlc/') for k in made[1]), 'the settings block gives other files than .sdlc/config, but for the work records: %r' % differ)
+    # a root block of an older template, as T-1337 wrote it, comes up to date (T-1338)
+    with _fixture({'AGENTS.md': _region(6, '## Documents\n\nThe `.sdlc/INSTRUCTIONS.md` Folder layout lists it.\n') + '\n' + MINE}) as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        got = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')[1]
+        expect(rc == 0 and got.version == 7 and 'INSTRUCTIONS.md' not in got.text and 'through the `sdlc:ticket` skill' in got.text,
+               'the block of template 6 was not brought up to date: %r' % got.text)
     # byte for byte, wherever it stands, with every other block stale or edited
     old, routes = _region(TEMPLATE_VERSION, 'STALE\n', 'as written\n'), ROUTES_START % (ROUTES_VERSION, digest('- old\n')) + '\n- STALE\n' + ROUTES_END + '\n'
     for nl in ('\n', '\r\n'):
