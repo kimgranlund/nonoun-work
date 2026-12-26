@@ -46,7 +46,7 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
   A writer lane is every open plugin lane but an integration lane: ticket, live, standalone and host lanes, claims or not.
   One may write anything when it claims `**` (what open claims for a ticket with no `Files:` path) or has a ticket and no claim (a
   lane opened before the setting, or by fanout.py run). A ticketless lane claims nothing at open; it claims by lanes.py claim.
-  Areas (T-1320): each `area: <name> [alone] <glob>...` line of .sdlc/config names a part of the project. A path belongs to the first line
+  Areas (T-1320): each `area: <name> [alone] <glob>...` line of the project settings names a part of the project. A path belongs to the first line
   that matches it, and one that none matches goes by files alone. A lane writes in the areas of its own claims; append claims and what
   shared_paths: covers count in none, and a claimed folder or glob counts in each area it can reach (areas_of). In an area marked alone a
   second writer lane is refused, by open and by claim, also when the files differ: `area refused: ...` with the area and the lane. A lane

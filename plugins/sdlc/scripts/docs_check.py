@@ -128,7 +128,7 @@ SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals'
 SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
 TICKET_DIR = re.compile(r'^\.?\d{4}-')
 WORK_RECORD_DIRS = ('archive', 'evals', 'proposals', 'drafts')  # drafts: T-1048
-WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES)
+WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES, 'by-hand.md')  # by-hand.md: T-1338
 PLANNING_AGE_DAYS = 30
 OTHER_MAX_AHEAD_DAYS = 90
 ENTRY_TARGET_DOCS = 60
@@ -582,7 +582,8 @@ def typed_rules(root, repo, on):
     sources = onboard.route_sources(repo.files)
     if on('D-16'):
         linked = {os.path.normpath(t).replace(os.sep, '/') for t in links if t}
-        mailbox = [onboard.MAILBOX_ROUTE] if os.path.isfile(os.path.join(root, onboard.MAILBOX_ROUTE)) else []
+        mailbox = ([onboard.MAILBOX_ROUTE] if os.path.isfile(os.path.join(root, onboard.MAILBOX_ROUTE))
+                   and not roots.local_state(os.path.join(root, '.sdlc')) else [])  # T-1338: there no file of .sdlc/ is routed
         for rel in onboard.route_top(sources) + mailbox:
             if rel not in linked:
                 out.append(Finding('error', 'D-16', rel, 'typed file not declared in the routes block of %s; run '

@@ -3,7 +3,7 @@
 # It only sets _records_home, the folder of this file, when sourced. Usage:
 #   . scripts/records.sh
 #   records_dir <dir>        print the records dir for a task or step dir (no create)
-#   records_dir_make <dir>   same, and for a runtime result mkdir -p it and write
+#   records_dir_make <dir>   same, and for a runtime result make it (roots.py make) and write
 #                            <base>/runtime/.gitignore ('*') when missing
 # Rules, first match wins (<base> is the nearest ancestor named .sdlc, else <A>/.sdlc for the
 # nearest ancestor A whose settings set a work_root holding the dir, else the parent: the
@@ -106,7 +106,7 @@ records_dir_make() {
   [[ $# -eq 1 && -n $1 ]] || { echo "usage: records_dir_make <dir>" >&2; return 2; }
   _records_resolve "$(_records_abs "$1")"
   if [[ -n $_records_runtime_base ]]; then
-    mkdir -p "$_records_path" || return 1
+    [[ -d $_records_path ]] || python3 "$_records_home/roots.py" make "$_records_path" || mkdir -p "$_records_path" || return 1
     [[ -e $_records_runtime_base/runtime/.gitignore ]] \
       || printf '*\n' > "$_records_runtime_base/runtime/.gitignore" || return 1
   fi

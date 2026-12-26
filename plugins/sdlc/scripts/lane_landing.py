@@ -76,7 +76,7 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               earlier finish printed for the same lane content. A rerun skips this once finish/<lane> holds the lane and into.
               finish --no-ticket runs it too, on its scratch merge, with no --approved.
   4. land     fanout.py land <branch> --ticket <id> --integration finish/<lane> --lanes-dir <lanes root>/finish/<lane>
-              --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when .sdlc/config sets it,
+              --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when the settings set it,
               default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
               fanout's. Skipped when the branch is already in into or in finish/<lane>. Before the merge the marker
               guard reads <into>..<branch> (T-1186): a conflict marker any commit added stops it, `land: stopped:

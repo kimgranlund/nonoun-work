@@ -66,7 +66,7 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   checked here`. With --claim [--by AGENT] (T-0800) the CLI open first runs tickets.py claim on each unclaimed local
   id in the main checkout and commits what it changed as `claim <ids>` (printed `claim: committed <sha> claim <ids>`;
   an id already claimed prints `claim: <id> already claimed`; a main tracking an upstream gets no commit, as T-0609,
-  unless a `lane_landing: local` config line says the repo lands locally, T-0804),
+  unless a `lane_landing: local` line of the settings says the repo lands locally, T-0804),
   then prints each warning of that claim (T-1330); a failed claim stops before any lane is made. After a close by row 9 or pr merged, close prints `ticket still open: <id>` for each local
   ticket of the record whose status is neither done nor dropped, read in the tree owning ticket-close (wtroot.owner_tree:
   the integration tree holding the lane's into branch, else main; main for a ticket that tree lacks, T-0769).
@@ -124,7 +124,7 @@ FIELDS = ('lane', 'kind', 'branch', 'base', 'base_sha', 'into', 'tickets', 'port
 
 def claim(rootp, tid):
     """('local', title) | ('external', directive) | ('refuse', message) by the 8.1 claim rule."""
-    if LOCAL_ID.fullmatch(tid) and rootp.is_dir():
+    if LOCAL_ID.fullmatch(tid) and roots.in_use(rootp):
         try:
             metas = tickets.load(tickets.ticket_dir(rootp))
         except tickets.Fail as e:
@@ -258,7 +258,7 @@ def record_tree(ctx, tree, root, ids):
     rel = os.path.relpath(os.path.realpath(str(wt)), os.path.realpath(str(ctx.top)))
     want = [t for t in ids if LOCAL_ID.fullmatch(t)]
     try:
-        have = {m.get('id') for _, m in TICKETS.load(TICKETS.ticket_dir(wt / root))} if (wt / root).is_dir() else set()
+        have = {m.get('id') for _, m in TICKETS.load(TICKETS.ticket_dir(wt / root))} if roots.in_use(wt / root) else set()
     except TICKETS.Fail:
         have = set()
     missing = [t for t in want if t not in have]
@@ -383,7 +383,7 @@ def claim_holder(rootp, ids):
         return ''
     g = TICKETS.ref_git(rootp)
     holder = (TICKETS.ref_read(g, TICKETS.CLAIM_REFS + tid)[1] or '') if g else ''
-    if not holder.strip() and rootp.is_dir():
+    if not holder.strip() and roots.in_use(rootp):
         try:
             cb = next((m.get('claimed_by') for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == tid), '')
         except (TICKETS.Fail, OSError):
@@ -468,7 +468,7 @@ def move_blocked(ctx, dest, home):
 def ticket_branch(rootp, ids):
     """The branch: line of the first ticket of ids when it is local, else None."""
     branch = None
-    if LOCAL_ID.fullmatch(ids[0]) and rootp.is_dir():
+    if LOCAL_ID.fullmatch(ids[0]) and roots.in_use(rootp):
         with contextlib.suppress(TICKETS.Fail, OSError):
             m = next((m for _, m in TICKETS.load(TICKETS.ticket_dir(rootp)) if m.get('id') == ids[0]), {})
             branch = str(m.get('branch') or '').strip() or None  # TICKET-BRANCH
@@ -698,7 +698,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     rootp = Path(cwd, root)
     titles = {}
     for t in ids:
-        if not check_claim and LOCAL_ID.fullmatch(t) and rootp.is_dir():
+        if not check_claim and LOCAL_ID.fullmatch(t) and roots.in_use(rootp):
             titles[t] = ticket_title(rootp, t)
             continue
         st, msg = claim(rootp, t)
@@ -787,11 +787,11 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     # T-0609: a main tracking an upstream lands through it (a PR repo), so a record commit there would diverge from origin;
     # a `lane_landing: local` line says finish lands into main locally, so the record commits there (T-0804)
     upstream = pr_upstream(ctx)
-    if upstream and record_branch and rootp.is_dir() and any(LOCAL_ID.fullmatch(t) for t in ids):
+    if upstream and record_branch and roots.in_use(rootp) and any(LOCAL_ID.fullmatch(t) for t in ids):
         lines.append(f'not recorded: {ctx.main} tracks {upstream}, so open writes no branch: or worktree: line in main')
         record_branch = False
     rtop, rrootp = top, rootp  # T-0680: an --into checked out in an integration tree takes the record there
-    if record_branch and not explicit_root and rootp.is_dir() and any(LOCAL_ID.fullmatch(t) for t in ids):
+    if record_branch and not explicit_root and roots.in_use(rootp) and any(LOCAL_ID.fullmatch(t) for t in ids):
         rtop, note = record_tree(ctx, tree, root, ids)
         rrootp = rtop / root if rtop != top else rootp
         if note:
@@ -799,7 +799,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
     with integration_lock(top, rtop) if rtop != top else contextlib.nullcontext():  # T-0725: never under a land
         pre = porcelain(rtop)
         written, handoffs = [], []
-        for t in ids if record_branch and rrootp.is_dir() else ():
+        for t in ids if record_branch and roots.in_use(rrootp) else ():
             if LOCAL_ID.fullmatch(t):
                 try:
                     # relative to the main checkout: inside it, or under the sibling root (../<name>.wt/..., T-0563)
@@ -832,7 +832,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
             for h in handoffs:
                 if h in pre_paths:
                     lines.append(f'not committed: {h} (dirty before open); commit it yourself')
-    if rootp.is_dir():
+    if roots.in_use(rootp):
         lines += move_main_skips(top, rootp, tree, [t for t in ids if LOCAL_ID.fullmatch(t)])  # SKIPS-MOVE
     if rec['port']:
         lines.append(f'port {rec["port"]}')

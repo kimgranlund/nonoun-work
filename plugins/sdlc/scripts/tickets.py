@@ -212,7 +212,7 @@ Usage: tickets.py [--root DIR] {new <type> <slug> ["title"] [--numbered] | close
             (T-0568)
             Inside git it prints `warning: <file>:<line>: absolute path in a tracked work record` (exit stays 0,
             at most 5 lines, then `<N> more`) for each line holding /Users/, /home/, /var/folders/ or /private/tmp/
-            in a tracked notes.md, open ticket handoff.md or <root>/gate-ledger.jsonl; closed handoffs are not
+            in a tracked notes.md, open ticket handoff.md or gate-ledger.jsonl; closed handoffs are not
             scanned afterwards. close writes every path under the repo as repo-relative and under the lanes root as
             `<lane>:<rest>` in notes.md and ## Outcome (T-0662), and a path in the home directory or the repo's
             parent directory (a sibling workspace) as `../<sibling>/...`; it prints the same warning for each line
@@ -632,12 +632,17 @@ def config_ticket_repo(root):
     return v
 
 
+class Areas(list):
+    place = 'the project settings'  # where a person adds one, for a message; config_areas sets the file
+
+
 def config_areas(root):
     """The allowed ticket areas: the comma-separated names on every `areas: a, b, c` line of <root>/config, in
     order, each stripped, empty names dropped. A missing file or no such line gives []. Blank and # comment lines
     are ignored. An area is a ticket's domain (the `area:` front matter value), never a lane or branch name:
     lanes stay `lane/<ticket>-<slug>`."""
-    out = []
+    out = Areas()
+    out.place = roots.settings_path(root)
     for line in (roots.read_config(root) or '').splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
@@ -1151,7 +1156,7 @@ def worktree_roots(root):
 
 def worktree_pairs(root):
     """(worktree dir, ticket root) pairs. The same-relative ticket root in every other git worktree of root's repo: <worktree>/<rel>, where rel is
-    root relative to its worktree's toplevel. Only existing dirs; the current root is left out. [] when git is
+    root relative to its worktree's toplevel. Only trees that use SDLC (roots.in_use, T-1338); the current root is left out. [] when git is
     missing, a git call fails, or root is outside the toplevel (not in git: the local root decides alone).
     GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE are dropped so an outer git context cannot redirect the lookup."""
     try:
@@ -1174,7 +1179,7 @@ def worktree_pairs(root):
             if not line.startswith('worktree '):
                 continue
             other = (pathlib.Path(line[len('worktree '):]) / rel).resolve()
-            if other != here and other.is_dir():
+            if other != here and roots.in_use(other):
                 out.append((pathlib.Path(line[len('worktree '):]), other))
         return out
     except (OSError, ValueError):
@@ -1733,7 +1738,7 @@ def problems(ts, numbered=False, areas=None):
             a = m['area']
             if not areas:
                 errs.append(f'{slug}: area {a!r} but no areas are configured; add `areas: <name>, ...` to '
-                            f'<root>/config')
+                            f'{getattr(areas, "place", Areas.place)}')
             elif not (isinstance(a, str) and a.strip() in areas):
                 errs.append(f'{slug}: area {a!r} not in the config areas {", ".join(areas)}')
     prov = providers(ts)
@@ -2021,11 +2026,11 @@ def binary_warnings(root):
 
 def abs_path_warnings(root, ts):
     """T-0662: one `warning: <file>:<line>: absolute path in a tracked work record` line per line of a tracked
-    notes.md, open (undotted, not done or dropped) ticket handoff or <root>/gate-ledger.jsonl holding ABS_PATH_RE;
+    notes.md, open (undotted, not done or dropped) ticket handoff or gate-ledger.jsonl (roots.ledgers) holding ABS_PATH_RE;
     at most PLACEHOLDER_SHOWN lines, then one count line. Closed handoffs are history and never scanned. Nothing
     outside git."""
     base = file_base(root)
-    files = [layout_paths(root).notes, root / 'gate-ledger.jsonl']
+    files = [layout_paths(root).notes, *roots.ledgers(root)]
     files += [layout_paths(root).tickets / slug / 'handoff.md' for slug, m in ts
               if not DOT_RE.fullmatch(slug) and m.get('status') not in ('done', 'dropped')]
     env = {k: v for k, v in os.environ.items() if k not in GIT_ENV_DROP}
@@ -2554,7 +2559,7 @@ def issue_ticket(root, ref, numbered):
 def handoff_text(root, tid):
     """T-1286: the handoff text of ticket tid: its local folder's, else in the github store what claim would write from
     its issue; None when neither has it. Writes nothing."""
-    if not root.is_dir():
+    if not roots.in_use(root):
         return None
     td = ticket_dir(root)
     hit = next((s for s, m in load(td) if m.get('id') == tid), None)
@@ -2584,7 +2589,7 @@ def issue_base_file(root, tid):
 def record_issue_base(root, tid, text):
     """Keep text as the last text this checkout published for tid; close compares the issue and the handoff to it."""
     f = issue_base_file(root, tid)
-    f.parent.mkdir(parents=True, exist_ok=True)
+    roots.make(f.parent)
     ignore = root / 'runtime' / '.gitignore'
     if not ignore.exists():
         ignore.write_text('*\n', encoding='utf-8')
@@ -3429,8 +3434,9 @@ def write_roadmap(root, ts, merged=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(render(ts, root, links).encode('utf-8'))
         write_router(root, ts)
-    import messages  # same scripts/ dir; local so board, fanout and traces, which import tickets to parse, skip it
-    messages.write_entries(os.path.join(root, 'messages'))
+    if not roots.local_state(root):  # T-1338: there the mailbox commands write them, with the mailbox
+        import messages  # same scripts/ dir; local so board, fanout and traces, which import tickets to parse, skip it
+        messages.write_entries(os.path.join(root, 'messages'))
     onboard.refresh_routes(str(file_base(root)))  # T-0996: a new router or work root file is declared at once
     return path
 
@@ -3689,6 +3695,11 @@ do not edit inside it.
 Stage counts and the open tickets: `## Stages` in `<ROADMAP>`.
 """
 
+WORK_ROOT_ROUTER = 'How to create, claim, and close a ticket is in [`<R>/AGENTS.md`](<UP>/AGENTS.md).'
+WORK_ROOT_SKILL = ('The `sdlc:ticket` skill holds how to create, claim, and close a ticket; without the plugin follow '
+                   '[`by-hand.md`](by-hand.md). `gate-ledger.jsonl`, when it is there, has one line per full check of a merged state.')  # T-1338
+WORK_ROOT_CMD = ' `<CMD>` runs `tickets.py` in this repository.'  # tickets_cmd:, which the router's procedures name
+
 NOTES_TEMPLATE = """\
 # Notes
 
@@ -3779,8 +3790,12 @@ def router_files(root):
     handoffs whose `router:` line names them) beside their CLAUDE.md stubs, and work/ and notes/ get CONTEXT.md
     alone, their legacy pairs no longer managed. In a typed repo (typed_declared, T-0996) the router is
     <root>/CONTEXT.md plus <root>/INSTRUCTIONS.md, and no forwarder or CLAUDE.md stub is managed anywhere: an
-    existing one is left untouched, because only the migration removes it."""
+    existing one is left untouched, because only the migration removes it. In a project whose state root holds nothing for git
+    (roots.local_state, T-1338) only the work root's entry and by-hand.md, there too, are managed."""
     name = contract_name(root)
+    if roots.local_state(root):
+        t, wd = router_paths(root)[1], work_dir(root)
+        return [(f'{t}/{n}', wd / n, 'agents') for n in (name, BY_HAND)]
     out = [(name, root / name, 'agents')]
     if typed_declared(root):  # T-0996: CONTEXT.md and INSTRUCTIONS.md, no forwarder, no stub
         out.append((TYPED_INSTRUCTIONS, root / TYPED_INSTRUCTIONS, 'agents'))
@@ -3850,6 +3865,9 @@ def by_hand_body(root, ts):
         rename = f'mv {t}/{folder} {t}/.{folder}\n'
         note = ' The last command marks the folder closed: fix any link that cites the old path.'
     template = BY_HAND_TEMPLATE
+    if roots.local_state(root):  # T-1338: no router, so no line for it
+        template = template.replace(" 'router: <HAND_ROUTER>'", '').replace(
+            '` and the routers stay stale until the next plugin run regenerates them', '` stays stale until the next plugin run regenerates it')
     if typed_declared(root):  # T-1008: a typed docs/CONTEXT.md has no Adding a document section; CONTRIBUTING.md is it
         if template.count(BY_HAND_DOCS_LINE) != 1:
             raise RuntimeError(f'by-hand docs line hits {template.count(BY_HAND_DOCS_LINE)} times, expected 1')
@@ -3873,10 +3891,16 @@ def router_bodies(root, ts):
     get ROUTER_FORWARD and TICKETS_FORWARD. In a typed repo (T-0996) the router CONTEXT.md is that text up to, not
     including, `## Procedures`, plus ROUTER_SUPERVISOR_LINE after the Mailbox line and TYPED_PROCEDURES_LINE at the
     end; INSTRUCTIONS.md is TYPED_INSTRUCTIONS_TITLE plus the `## Procedures` text byte for byte; no forwarder.
-    An undeclared repo's text is byte for byte the legacy text."""
+    An undeclared repo's text is byte for byte the legacy text. Without a router (roots.local_state, T-1338) the work root's
+    entry names the skill that holds the procedures, and by-hand.md beside it."""
     r, t = router_paths(root)
     name = contract_name(root)
     wd = work_dir(root)
+    if roots.local_state(root):
+        lp, cmd = layout_paths(root), tickets_cmd(root)
+        body = (WORK_ROOT_TEMPLATE.replace(WORK_ROOT_ROUTER, WORK_ROOT_SKILL + (WORK_ROOT_CMD.replace('<CMD>', cmd) if cmd else ''))
+                .replace('<ROADMAP>', lp.roadmap.name).replace('<NOTES>', lp.notes.name))
+        return {f'{t}/{name}': body, f'{t}/{BY_HAND}': by_hand_body(root, ts)}
     nested = ticket_dir(root) != root and wd is None
     topics = layout_paths(root).layout == 'topics'
     line = ROUTER_WORK if wd is not None else ROUTER_TICKETS if nested else ROUTER_HERE
@@ -4124,7 +4148,7 @@ def stamp(root, ts, kind, slug, title='', origin=None, context=None, numbered=Fa
         gap = '\n\n' if m.end(1) < len(text) else '\n'
         text = text[:m.start(1)] + context.strip('\n') + gap + text[m.end(1):]
     fm = re.match(r'---\r?\n.*?^(---[ \t]*\r?$)', text, re.S | re.M)
-    if fm:
+    if fm and not roots.local_state(root):  # T-1338: without a router no line
         r, t = router_paths(root)
         t = r if work_dir(root) is not None else t  # the router stays in <root> under a work root (T-0623)
         text = (text[:fm.start(1)] + f'router: {t}/{contract_name(root)}  # how to claim and close this ticket\n'
@@ -5386,7 +5410,8 @@ def cmd_roadmap(root, numbered=False):
     if errs:
         raise Fail('\n'.join(errs + ['roadmap not written: fix the problems above first']))
     router_preflight(root)
-    root.mkdir(parents=True, exist_ok=True)
+    if not roots.local_state(root):  # T-1338: a roadmap writes nothing there
+        root.mkdir(parents=True, exist_ok=True)
     return f'wrote {write_roadmap(root, ts, merged)}'
 
 
@@ -5995,15 +6020,15 @@ def close_wait_notice(path):
 
 def close_lock(root):
     """T-0581: an open handle holding an exclusive flock on <root>/runtime/close.lock, so closes in one root run one
-    at a time; a second close prints close_wait_notice and blocks until the first releases it. None when <root> is
-    not a dir (root_guard refuses it next). main takes it, not run, so the selftest's in-process closes write no
+    at a time; a second close prints close_wait_notice and blocks until the first releases it. None when no project uses
+    <root> (roots.in_use; root_guard refuses it next). main takes it, not run, so the selftest's in-process closes write no
     lock file. A runtime/ dir it creates gets a `*` .gitignore, so the lock never dirties a tree that does not
     ignore runtime/ (a fanout integration worktree). Closing the handle releases the lock."""
-    if not root.is_dir():
+    if not roots.in_use(root):
         return None
     path = root / 'runtime' / 'close.lock'
     if not path.parent.is_dir():
-        path.parent.mkdir(parents=True, exist_ok=True)
+        roots.make(path.parent)
         (path.parent / '.gitignore').write_text('*\n', encoding='utf-8')
     fh = open(path, 'a')
     try:
@@ -11134,7 +11159,7 @@ def main(argv):
     ap = argparse.ArgumentParser(prog='tickets.py', description=__doc__.split('\n')[0])
     ap.add_argument('--root', default='.sdlc',
                     help='dir holding roadmap.md, config, notes.md, _templates and the ticket dirs (default: .sdlc '
-                         'in the cwd); `ticket_root: tickets` in <root>/config moves the ticket dirs to <root>/tickets')
+                         'in the cwd); `ticket_root: tickets` in the project settings moves the ticket dirs to <root>/tickets')
     sub = ap.add_subparsers(dest='cmd')
     p = sub.add_parser('new', help='stamp a typed ticket with the next id')
     p.add_argument('type')
@@ -11142,7 +11167,7 @@ def main(argv):
     p.add_argument('title', nargs='?', default='')
     p.add_argument('--numbered', action='store_true',
                    help='name the folder NNNN-<slug> after the new id and persist '
-                        '`ticket_folders: numbered` in <root>/config (also on via that config)')
+                        '`ticket_folders: numbered` in the project settings (also on via that line)')
     p = sub.add_parser('close', help='check the verifier verdict, set the ticket done, append ## Outcome, file at '
                                      'most one decide: verifier note as a ticket (--ticket N) and append the rest '
                                      'to <root>/notes.md (skipping duplicates of existing tickets); --dry-run lists '
@@ -11199,7 +11224,7 @@ def main(argv):
                         'warnings; an Outcome Deviation line lists the stale citations (--dry-run lists `keep <file>`)')
     p.add_argument('--numbered', action='store_true',
                    help='name each follow-up folder NNNN-<slug> after its own new id and, on success, persist '
-                        '`ticket_folders: numbered` in <root>/config (also on via that config)')
+                        '`ticket_folders: numbered` in the project settings (also on via that line)')
     p.add_argument('--preflight', action='store_true',
                    help='read-only: run the same gates for the same route (--filer, --reason, the refs flags) and '
                         'print `ready` (exit 0), or one line per item close would demand (exit 1): the verdict, the '
@@ -11223,7 +11248,7 @@ def main(argv):
                                     'labels); claim, release and close move claimed, done and dropped')
     p.add_argument('id', help='the ticket id (T-NNNN) or folder name')
     p = sub.add_parser('mark', help='put the label status:claimed on one plain GitHub issue you work on without a '
-                                    'ticket, or take it off (free); the file store needs issue_labels: on in config')
+                                    'ticket, or take it off (free); the file store needs issue_labels: on in the project settings')
     p.add_argument('issue', help='the issue number')
     p.add_argument('state', choices=('claimed', 'free'))
     p = sub.add_parser('issues', help='read-only: the open issues with status:claimed that no claimed ticket is or '
@@ -11238,10 +11263,10 @@ def main(argv):
     p.add_argument('--worktree', help='the lane worktree, relative to the main checkout (../<repo>.wt/<lane>)')
     p = sub.add_parser('roadmap', help='regenerate roadmap.md')
     p.add_argument('--numbered', action='store_true',
-                   help='also refuse on a NNNN-<slug> folder whose id is not T-NNNN (also on via <root>/config)')
+                   help='also refuse on a NNNN-<slug> folder whose id is not T-NNNN (also on via the project settings)')
     p = sub.add_parser('check', help='validate tickets and roadmap freshness')
     p.add_argument('--numbered', action='store_true',
-                   help='also fail a NNNN-<slug> folder whose id is not T-NNNN (also on via <root>/config)')
+                   help='also fail a NNNN-<slug> folder whose id is not T-NNNN (also on via the project settings)')
     p = sub.add_parser('archive', help='numbered mode: rename done and dropped NNNN-<slug> folders to .NNNN-<slug>')
     p.add_argument('--dry-run', action='store_true',
                    help='print each <name> -> .<name> rename (and each rewrite <file> with --rewrite-refs); '
@@ -11251,8 +11276,8 @@ def main(argv):
     p.add_argument('--force', action='store_true',
                    help='archive even when files reference a folder, leaving those references')
     p.add_argument('--numbered', action='store_true',
-                   help='turn numbered mode on and, on success, persist it in <root>/config '
-                        '(also on via that config)')
+                   help='turn numbered mode on and, on success, persist it in the project settings '
+                        '(also on via that line)')
     p = sub.add_parser('tidy', help='list each loose top-level entry of the root (not on the layout allow-list) with '
                                     'its move into archive/; a dry run unless --apply')
     p.add_argument('--apply', action='store_true',

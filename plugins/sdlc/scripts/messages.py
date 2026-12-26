@@ -953,7 +953,7 @@ def write_entries(mbox):
                     continue
         except OSError:
             pass
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        roots.make(os.path.dirname(path))
         write_replace(path, data)
         written.append(path)
     return written

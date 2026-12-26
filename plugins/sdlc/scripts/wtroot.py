@@ -465,7 +465,7 @@ OWNERS = {
     'skips': (('lane', 'primary'), 'steps.py lane and the step cap, dispatch.py prepare (lane override, replan and time approvals) via steps.skips_path (T-0787)',
               'steps.py lane, step cap and solo skips, dispatch.py lane_gate and ticket_time (steps.skips_path)',
               'steps.skips_path moves only a main-checkout task folder; fanout.py land writes the integration tree\'s own copy'),
-    'config': (('integration', 'primary'), 'the repo owner (.sdlc/config: merge_gate, light_scope)',
+    'config': (('integration', 'primary'), 'the repo owner (the project settings: merge_gate, light_scope)',
                'fanout.py run, prep and land gate_class and light_refusal via fanout.owner_root (T-0722, T-0751)',
                '#58: lanes.py reads the primary config only; wtroot._config_root reads the current tree'),
     'branch': (('integration', 'primary'), 'lanes.py open (T-0680; primary with --root or a ticket missing there)',

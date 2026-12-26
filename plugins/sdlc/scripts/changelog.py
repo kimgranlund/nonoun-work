@@ -8,7 +8,7 @@ Usage:
   changelog.py selftest
   Each command but selftest takes [--root DIR], default the git top level of the current folder.
 
-Opt-in: the line `changelog: fragments` in <top>/.sdlc/config. Without it check prints `off` and exits 0, and add and join
+Opt-in: the line `changelog: fragments` in the project settings. Without it check prints `off` and exits 0, and add and join
 refuse. Exit 0 ok, 1 a refusal or a finding (nothing written), 2 usage.
 
 An entry file is changelog.d/<ticket or slug>.md beside the CHANGELOG.md it belongs to, so two branches never edit one
@@ -94,9 +94,13 @@ def enabled(top):
     return bool(vals)
 
 
+def place(top):
+    return roots.place(os.path.join(top, '.sdlc'))
+
+
 def need_enabled(top):
     if not enabled(top):
-        raise Fail('this repository keeps no changelog.d/ entries; add the line `changelog: fragments` to .sdlc/config')
+        raise Fail('this repository keeps no changelog.d/ entries; add the line `changelog: fragments` to ' + place(top))
 
 
 # ---- entry files -------------------------------------------------------------------------------------------
@@ -365,7 +369,7 @@ def leftovers(top, home, rels):
 def check(top):
     """([line to print], [problem])."""
     if not enabled(top):
-        return ['changelog: off (no `changelog: fragments` line in .sdlc/config)'], []
+        return ['changelog: off (no `changelog: fragments` line in %s)' % place(top)], []
     out, bad, count = [], [], 0
     for home, rels in pending(top).items():
         try:

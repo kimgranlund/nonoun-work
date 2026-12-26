@@ -135,7 +135,7 @@ def inner_loop_brief(task_dir, brief):
     for span in results.criterion_spans(text):
         if span in full:
             raise Refuse(f'full gate `{span}` in a criterion; the merge gate owns it, the local gate is: '
-                         + (', '.join(local) if local else '(no local_gate: line in .sdlc/config)'))
+                         + (', '.join(local) if local else f'(no local_gate: line in {tickets.roots.place(root)})'))
     if local and not re.search(r'(?m)^\s*Checks:', brief):
         brief = brief.rstrip('\n') + '\nChecks: ' + '; '.join(local)
     return brief

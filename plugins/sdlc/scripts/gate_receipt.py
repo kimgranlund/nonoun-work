@@ -27,7 +27,7 @@ A receipt covers a tree and a command when all of these hold; the first that doe
 The newest receipt that matches the tree and command decides, so a later red run voids an earlier green one; a run that
 never started binds no tree, so it says nothing. `bash -c '<plain words>'` and the same plain words are one command, because the merge
 step runs its gates through bash -c; anything a shell would interpret must match exactly.
-`gate_receipts: off` in .sdlc/config (the tree's or the main checkout's) turns reuse off.
+`gate_receipts: off` in the project settings (the tree's or the main checkout's) turns reuse off.
 
 Flaky tests: the receipt keeps its red outcome and gains `failed_tests` and `alone` ([{test, failure, load_full, load_alone,
 result, run}]); it counts as green only when every failed test passed alone. Refused: over 2 failed tests, a run stopped,

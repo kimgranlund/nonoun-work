@@ -958,13 +958,365 @@ def searches(td):
     return bad
 
 
+# ---- the state folder (T-1338) ------------------------------------------------------------------------------
+
+BY_HAND = {'T-NNNN': 'T-0007', 'NNNN': '0007', '<slug>': 'hand', '<title>': 'Hand', '<by>': 'ada', '<one line>': 'by hand', 'YYYY-MM-DD': '2026-12-26'}
+IN_BLOCK = 'the settings block of AGENTS.md'
+
+
+def folder(td):
+    """What is wrong with the state folder of a new project, whose settings are in the block: nothing of it is in git, only a command that
+    writes there makes it, with a .gitignore, the ledger and by-hand.md are in the ticket folder, and messages name the block."""
+    import argparse, json, types
+    import board, changelog, codex_exec, codex_exchange, daily_report, dispatch, fanout, fleet_status, issue_sweep, lane_closing, lane_opening
+    import lane_shared, messages, order, report, session_record, solo_run, steps, supervisor, task_paths, tickets
+    bad = []
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
+               HOME=str(td / 'home'), **{f'GIT_{who}_{x}': 'a@b' for who in ('AUTHOR', 'COMMITTER') for x in ('NAME', 'EMAIL')})
+
+    def need(ok, what):
+        if not ok:
+            bad.append(f'folder: {what}')
+
+    def run(top, *cmd):
+        return subprocess.run([str(x) for x in cmd], cwd=top, env=env, capture_output=True, text=True, timeout=300)
+
+    def py(top, name, *a):
+        r = run(top, sys.executable, HERE / name, *a)
+        return r.returncode, r.stdout + r.stderr
+
+    def git(top, *a):
+        return run(top, 'git', *a).stdout
+
+    def commit(top):
+        git(top, 'add', '-A')
+        git(top, 'commit', '-q', '-m', 'x')
+
+    def clone(name, src=None):
+        run(td, 'git', 'clone', '-q', src or first, td / name)
+        return td / name
+
+    def reads(top, when):
+        for cmd in (('tickets.py', 'list'), ('tickets.py', 'check'), ('lanes.py', 'list'), ('onboard.py', 'check'), ('docs_check.py',)):
+            rc, said = py(top, *cmd)
+            need(rc == 0 and not (top / '.sdlc').exists(), f'{" ".join(cmd)} {when}: {rc}, or it makes the folder: {said[-400:]}')
+
+    # a new project: a new, a claimed and a closed ticket
+    first = td / 'first'
+    first.mkdir()
+    git(first, 'init', '-q', '-b', 'main')
+    rc, said = py(first, 'onboard.py', 'setup', '--init', '--yes')
+    need(rc == 0 and not (first / '.sdlc').exists(), f'setup --init: {rc} {said[-400:]}')
+    commit(first)
+    reads(first, 'in a new project')
+    for cmd in (('roadmap',), ('new', 'feature', 'one', 'One'), ('new', 'feature', 'two', 'Two'), ('claim', 'T-0001', '--by', 'ada'), ('claim', 'T-0002', '--by', 'ada')):
+        rc, said = py(first, 'tickets.py', *cmd)
+        need(rc == 0 and not (first / '.sdlc').exists(), f'tickets.py {" ".join(cmd)}: {rc}, or it makes the folder: {said[-400:]}')
+    commit(first)
+    rc, said = py(first, 'tickets.py', 'close', 'one', '--reason', 'done elsewhere')
+    need(rc == 0 and (first / '.sdlc/runtime/close.lock').is_file(), f'close: {rc} {said[-400:]}')
+    need((first / '.sdlc/.gitignore').read_text() == '*\n' and not (first / '.gitignore').exists(), 'close: the folder is made without its .gitignore')
+    need('.sdlc' not in git(first, 'status', '--porcelain', '-uall'), f'git status shows the folder: {git(first, "status", "--porcelain", "-uall")}')
+    need('router:' not in (first / 'docs/tickets/two/handoff.md').read_text(), 'a new ticket has a router: line')
+    old = (first / 'docs/tickets/one/handoff.md')  # as a ticket closed before T-1338 has it
+    old.write_text(old.read_text().replace('\ncreated: ', '\nrouter: .sdlc/CONTEXT.md  # how to claim and close this ticket\ncreated: ', 1))
+    commit(first)
+    need(git(first, 'ls-files', '.sdlc') == '', f'git has {git(first, "ls-files", ".sdlc")}')
+    reads(clone('fresh'), 'in a fresh clone')
+    need('status: done' in old.read_text() and '\nrouter: .sdlc/CONTEXT.md' in old.read_text(), 'the closed ticket has no router: line, so the clone tests nothing')
+
+    rc, said = py(td / 'fresh', 'onboard.py', 'migrate-context', '--apply')
+    need(rc == 0 and not (td / 'fresh/.sdlc').exists(), f'onboard.py migrate-context: {rc}, or it makes the folder: {said[-400:]}')
+
+    entry = (first / 'docs/tickets/CONTEXT.md').read_text()
+    need('`sdlc:ticket` skill' in entry and '](by-hand.md)' in entry and '<' not in entry.replace('<!--', ''), f'docs/tickets/CONTEXT.md: {entry}')
+    top = clone('launcher')
+    agents = top / 'AGENTS.md'
+    agents.write_text(agents.read_text().replace('work_root: docs/tickets\n', 'work_root: docs/tickets\ntickets_cmd: ./t\n'))
+    py(top, 'tickets.py', 'roadmap')
+    need('`./t` runs `tickets.py`' in (top / 'docs/tickets/CONTEXT.md').read_text(), f'tickets_cmd: {(top / "docs/tickets/CONTEXT.md").read_text()}')
+    for mode in ('factory', 'hybrid', 'live'):  # what the managed block names in each mode
+        top = td / f'mode-{mode}'
+        top.mkdir()
+        git(top, 'init', '-q', '-b', 'main')
+        rc, said = py(top, 'onboard.py', 'setup', '--init', '--yes', '--mode', mode)
+        text = (top / 'AGENTS.md').read_text()
+        need(rc == 0 and '`sdlc:ticket` skill' in text and not re.search(r"\.sdlc|plugin's `|scripts/|INSTRUCTIONS|CLAUDE_PLUGIN", text), f'the managed block in mode {mode}: {rc} {text}')
+
+    # by hand in a clone, with git and a shell alone: the four blocks of the page as they stand
+    for numbered in (False, True):
+        top = clone(f'hand{numbered}')
+        if numbered:
+            agents = top / 'AGENTS.md'
+            agents.write_text(agents.read_text().replace('work_root: docs/tickets\n', 'work_root: docs/tickets\nticket_folders: numbered\n'))
+            py(top, 'tickets.py', 'roadmap')
+        page = (top / 'docs/tickets/by-hand.md').read_text()
+        name = '0007-hand' if numbered else 'hand'
+        for block, there, want in (('New', name, 'status: proposed'), ('Claim', name, 'claimed_by: ada 2026-12-26'), ('Release', name, 'status: ready'),
+                                   ('Claim', name, 'status: claimed'), ('Close', ('.' if numbered else '') + name, 'closed by hand (unverified)')):
+            script = re.search(rf'^## {block}\n.*?^```sh\n(.*?)^```', page, re.S | re.M).group(1)
+            for a, b in BY_HAND.items():
+                script = script.replace(a, b)
+            r = subprocess.run(['sh', '-e', '-c', script], cwd=top, env=dict(env, PATH='/usr/bin:/bin'), capture_output=True, text=True)
+            text = (top / 'docs/tickets' / there / 'handoff.md')
+            text = text.read_text() if text.is_file() else ''
+            need(r.returncode == 0 and want in text and 'router' not in text + page, f'by-hand.md, {block} (numbered {numbered}): {r.returncode} {r.stderr} {text!r}')
+        need(not (top / '.sdlc').exists() and py(top, 'tickets.py', 'roadmap')[0] == 0 and py(top, 'tickets.py', 'check')[0] == 0, f'check after by-hand.md (numbered {numbered})')
+
+    # each script that writes there can be the first
+    row, results = {'attempt_id': 'a', 'role': 'solo'}, td / 'source'
+    results.mkdir()
+    (results / 'runs.jsonl').write_text(json.dumps(row) + '\n')
+    (results / 'note.md').write_text('x\n')
+
+    def session(top):
+        said = td / 'transcript.jsonl'
+        said.write_text(json.dumps({'type': 'assistant', 'timestamp': '2026-12-26T10:00:00Z', 'message': {'model': 'x', 'usage': {}}}) + '\n')
+        session_record.record({'cwd': str(top), 'transcript_path': str(said)}, {})
+
+    def exchange(top):
+        was, there = codex_exchange.wait_for_agent, os.getcwd()
+        try:
+            codex_exchange.wait_for_agent = lambda *a: 0
+            os.environ['SDLC_CODEX_TRANSPORT'] = 'subagent'
+            os.chdir(top)
+            codex_exec.run('solo', 'L1', 'x')
+        finally:
+            os.environ.pop('SDLC_CODEX_TRANSPORT', None)
+            os.chdir(there)
+            codex_exchange.wait_for_agent = was
+
+    now = report.utcnow()
+    for what, write in (
+            ('order.records_dir', lambda top: order.records_dir(top / 'docs/tickets/two', create=True)),
+            ('records.sh', lambda top: run(top, 'bash', '-c', f'. "{HERE}/records.sh"; records_dir_make "$PWD/docs/tickets/two"')),
+            ('roots.py make', lambda top: py(top, 'roots.py', 'make', top / '.sdlc/x')),
+            ('messages.py register', lambda top: py(top, 'messages.py', 'register', '--name', 'a', '--harness', 'claude')),
+            ('messages.write_entries', lambda top: messages.write_entries(str(top / '.sdlc/messages'))),
+            ('supervisor.py init', lambda top: py(top, 'supervisor.py', 'init')),
+            ('report._write_snapshot', lambda top: report._write_snapshot(top, {}, now)),
+            ('report.py', lambda top: py(top, 'report.py', 'render', 'summary')),
+            ('daily_report.write_state', lambda top: daily_report.write_state(str(top), now)),
+            ('issue_sweep.write_state', lambda top: issue_sweep.write_state(top / issue_sweep.DEFAULT_STATE, {})),
+            ('session_record.record', session),
+            ('dispatch.prune_edit', lambda top: dispatch.prune_edit(top, lambda entries: entries)),
+            ('codex_exec.run', exchange),
+            ('tickets.record_issue_base', lambda top: tickets.record_issue_base(top / '.sdlc', 'T-0002', 'x')),
+            ('tickets.close_lock', lambda top: tickets.close_lock(top / '.sdlc').close()),
+            ('lane_closing.merge_runs', lambda top: lane_closing.merge_runs(results / 'runs.jsonl', top / '.sdlc/runtime/tasks/two/runs.jsonl')),
+            ('lane_closing.copy_newer', lambda top: lane_closing.copy_newer(results / 'only', top / '.sdlc/runtime/tasks/two'))):
+        (results / 'only').mkdir(exist_ok=True)
+        (results / 'only/note.md').write_text('x\n')
+        top = clone('write-' + re.sub(r'\W+', '-', what))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                write(top)
+        except Exception as e:
+            need(False, f'{what}: {type(e).__name__}: {e}')
+        made = sorted(p.relative_to(top).as_posix() for p in (top / '.sdlc').rglob('*') if p.is_file())
+        need('.sdlc/.gitignore' in made and (len(made) > 1 or what == 'roots.py make') and git(top, 'status', '--porcelain', '-uall') == '', f'{what}: {made}, git status {git(top, "status", "--porcelain", "-uall")!r}')
+        if what.startswith('messages'):
+            need(py(top, 'docs_check.py')[0] == 0, f'{what}: docs_check.py asks for a route to the mailbox: {py(top, "docs_check.py")[1][-400:]}')
+            need('.sdlc/messages/CONTEXT.md' in made, f'{what}: the mailbox has no guidance: {made}')
+
+    # a checkout with settings and tickets and no folder counts as one that uses SDLC
+    main, wt = clone('main'), td / 'lane'
+    git(main, 'worktree', 'add', '-q', '-b', 'integration', str(wt))
+    text = wt / 'docs/tickets/two/handoff.md'
+    text.write_text(text.read_text().replace('\ncreated: ', '\nbranch: feat\nworktree: x\ncreated: ', 1))
+    commit(wt)
+    ctx = types.SimpleNamespace(top=str(main), cwd=str(main))
+    real = lane_opening.wtroot.owner_tree
+    lane_opening.wtroot.owner_tree = lambda *a, **k: wt
+    try:
+        tree = lane_opening.record_tree(ctx, str(wt), '.sdlc', ['T-0002'])
+    finally:
+        lane_opening.wtroot.owner_tree = real
+    need(tree == (wt, None), f'lane_opening.record_tree: {tree}')
+    need(tickets.worktree_pairs(main / '.sdlc') != [], 'tickets.worktree_pairs: no pair')
+    need('id: T-0002' in (tickets.handoff_text(main / '.sdlc', 'T-0002') or ''), 'tickets.handoff_text: none')
+    need(lane_closing.close_tree(ctx, None, 'integration') == wt, 'lane_closing.close_tree: the main checkout')
+    gone = {'tickets': ['T-0099'], 'path': str(wt), 'exists': False, 'branch': 'feat', 'lane': 'feat'}
+    need('not found' in (lane_closing.unfinished(ctx, gone, 'integration') or ''), 'lane_closing.unfinished: a ticket that is nowhere')
+    cleared = lane_closing.clear_integration_record(ctx, dict(gone, tickets=['T-0002']), 'integration', wt)[1]
+    need(cleared == ['T-0002'], f'lane_closing.clear_integration_record: {cleared}')
+    for what, call in (('task_paths.sweep', lambda: task_paths.sweep(main / '.sdlc')[0]), ('board.summary', lambda: board.summary(main / '.sdlc'))):
+        try:
+            got = call()
+        except Exception as e:
+            got = [f'{type(e).__name__}: {e}']
+        need('two' in str(got), f'{what}: {got}')
+    need('two' in py(main, 'board.py', '--root', '.sdlc')[1], f'board.py: {py(main, "board.py", "--root", ".sdlc")}')
+    got = fleet_status.scan_repo({'name': 'main', 'path': str(main)}, [], now, 60, False)['tickets']
+    need('T-0002' in got, f'fleet_status.scan_repo: {got}')
+    need(lane_opening.claim(main / '.sdlc', 'T-0002')[0] == 'local', f'lane_opening.claim: {lane_opening.claim(main / ".sdlc", "T-0002")}')
+    need(lane_opening.claim_holder(main / '.sdlc', ['T-0002']) == 'ada', f'lane_opening.claim_holder: {lane_opening.claim_holder(main / ".sdlc", ["T-0002"])!r}')
+    text.write_text(text.read_text().replace('\ncreated: ', '\nbranch: feat\ncreated: ', 1))
+    need(lane_opening.ticket_branch(wt / '.sdlc', ['T-0002']) == 'feat', 'lane_opening.ticket_branch: none')
+    git(wt, 'checkout', '-q', '--', '.')
+    got = fanout.owner_root({'cwd': main, 'top': main, 'root': main / '.sdlc', 'integ_dir': wt}, 'config')
+    need(got == wt / '.sdlc', f'fanout.owner_root: {got}')
+    held = main / 'docs/tickets/two/handoff.md'
+    text = held.read_text()
+    held.write_text(re.sub(r'\nclaimed_by: .*', '', text))
+    got = lane_opening.open_lane('c', tickets=['T-0002'], kind='solo', dry_run=True, cwd=str(main), check_claim=False)
+    held.write_text(text)
+    need(str(got.get('message', got)).startswith('would open'), f'lane_opening.open_lane for fanout.py: {got}')
+    for cmd in (('run', 'x=T-0002', '--dry-run'), ('land', 'integration')):
+        said = py(main, 'fanout.py', *cmd)[1]
+        need('is not a dir' not in said and said, f'fanout.py {" ".join(cmd)}: {said[-300:]}')
+    need(not (main / '.sdlc').exists() and not (wt / '.sdlc').exists(), 'a script that only looks made the folder')
+    for name, remote, into in (('open-pr', True, ()), ('open-local', False, ()), ('open-into', False, ('--into', 'integration'))):
+        top = clone(name)
+        if not remote:
+            git(top, 'remote', 'remove', 'origin')
+        if into:
+            git(top, 'worktree', 'add', '-q', '-b', 'integration', str(td / f'{name}-tree'))
+        (top / 'docs/tickets/two/skips.md').write_text('lane: solo\n')
+        rc, said = py(top, 'lanes.py', 'open', 'b', '--ticket', 'T-0002', '--kind', 'solo', *into)
+        there = (td / f'{name}-tree' if into else top) / 'docs/tickets/two/handoff.md'
+        need(rc == 0 and ('not recorded: main tracks origin/main' in said) == remote and ('\nbranch: ' in there.read_text()) != remote, f'lanes.py open, {name}: {rc} {said}')
+        leaf = re.search(r'^opened (\S+) at ', said, re.M)
+        rc, closed = py(top, 'lanes.py', 'close', leaf.group(1) if leaf else 'none')
+        need(rc == 0 and '\nbranch: ' not in there.read_text(), f'lanes.py close, {name}: {rc} {closed[-400:]}')
+        need('moved' in said and not (top / 'docs/tickets/two/skips.md').exists() and not (top / '.sdlc').exists(), f'lanes.py open, {name}, skips.md: {said}')
+
+    # the ledger: in the ticket folder, and read in the old place as long as there is none
+    top = clone('ledger')
+    lanes = td / 'ledger-lanes'
+    git(top, 'worktree', 'add', '-q', '-b', 'fanout/x', str(lanes / 'integration'))
+    integ = lanes / 'integration'
+    settle = argparse.Namespace(root='.sdlc', integration='fanout/x')
+
+    def covered():
+        was = os.getcwd()
+        try:
+            os.chdir(top)
+            fanout.require_covered(top, settle)
+        except fanout.Refuse as e:
+            return str(e)
+        finally:
+            os.chdir(was)
+
+    def merge(n):
+        (integ / f'{n}.txt').write_text('x\n')
+        git(integ, 'add', '-A')
+        git(integ, 'commit', '-q', '-m', f'Merge feat: T-000{n}')
+
+    def light():
+        return [t for _, t in board.uncovered_merges(integ, pathlib.Path('.sdlc'), lambda *a: git(integ, *a))]
+
+    merge(1)
+    tip = git(integ, 'rev-parse', 'HEAD').strip()
+    need('is uncovered: no ' in (covered() or ''), f'settle with no ledger: {covered()}')
+    (integ / '.sdlc').mkdir()
+    (integ / '.sdlc/gate-ledger.jsonl').write_text(json.dumps({'from': tip, 'to': tip, 'rc': 0}) + '\n')
+    git(integ, 'add', '-f', '.sdlc/gate-ledger.jsonl')
+    git(integ, 'commit', '-q', '-m', 'cover')
+    need(covered() is None, f'settle with the ledger in the old place: {covered()}')
+    merge(2)
+    try:
+        need(light() == ['T-0002'], f'board with the ledger in the old place: {light()}')
+    except Exception as e:
+        need(False, f'board.uncovered_merges: {type(e).__name__}: {e}')
+    rc, said = py(top, 'fanout.py', 'cover', 'fanout/x', '--gate', 'echo ok', '--no-gate-lock')
+    ledger = integ / 'docs/tickets/gate-ledger.jsonl'
+    last = json.loads(ledger.read_text().splitlines()[-1]) if ledger.is_file() else {}
+    need(rc == 0 and last.get('from') == tip and last.get('rc') == 0 and [m['ticket'] for m in last['merges']] == ['T-0002'], f'cover: {rc} {last} {said[-400:]}')
+    need('docs/tickets/gate-ledger.jsonl' in git(integ, 'ls-files') and covered() is None and light() == [], f'settle and board after cover: {covered()} {light()}')
+    merge(3)
+    need('older than the tip' in (covered() or '') and light() == ['T-0003'], f'settle and board after a merge that no cover saw: {covered()} {light()}')
+    rc, said = py(top, 'fanout.py', 'cover', 'fanout/x', '--gate', 'echo ok', '--no-gate-lock')
+    rows = [json.loads(x) for x in ledger.read_text().splitlines()]
+    need(rc == 0 and len(rows) == 2 and rows[1]['from'] == rows[0]['to'], f'a second cover: {rc} {rows} {said[-400:]}')
+    # what settle and sync do in the integration tree finds the state root there, not the folder of the ledger
+    (integ / '.sdlc/runtime/tasks/two').mkdir(parents=True)
+    (integ / '.sdlc/runtime/tasks/two/solo-L1.running').write_text('')
+    was, green = os.getcwd(), fanout.gate_receipt.still_green
+    args, seen = argparse.Namespace(root='.sdlc', integration='fanout/x', gate=['true'], records=['docs/tickets'], notes_of='T-0002', lanes_dir=None), []
+    merge(4)  # no cover has seen the tip
+    try:
+        os.chdir(top)
+        fanout.gate_receipt.still_green = lambda wt, gate, records, head, homes, notes: seen.append((homes, notes)) or (['0' * 40], [{'receipt': 'r', 'log': 'l'}])
+        need([x.split(': ')[-1] for x in fanout.running_roles(args, top)] == ['solo-L1 (two)'], f'fanout.running_roles: {fanout.running_roles(args, top)}')
+        with contextlib.redirect_stdout(io.StringIO()):
+            fanout.settle_forward(args, top, 'main')
+    finally:
+        fanout.gate_receipt.still_green = green
+        os.chdir(was)
+    need(seen == [((integ / '.sdlc',), ('docs/tickets/NOTES.md', 'T-0002'))], f'fanout.settle_forward: {seen}')
+    (integ / '.sdlc/runtime/tasks/two/solo-L1.running').unlink()
+    lane = lanes / 'lane'
+    git(top, 'worktree', 'add', '-q', '-b', 'feat', str(lane))
+    for tree, slug in ((top, 'three'), (integ, 'four'), (lane, 'five')):  # each changes the same lines of the roadmap
+        py(tree, 'tickets.py', 'new', 'feature', slug, slug)
+        commit(tree)
+    for what, cmd, tree, want in (('settle --catch-up', ('settle', 'fanout/x', '--catch-up'), integ, ('three', 'four')),
+                                  ('sync', ('sync', 'feat', '--integration', 'fanout/x'), lane, ('three', 'four', 'five'))):
+        rc, said = py(top, 'fanout.py', *cmd)
+        text = (tree / 'docs/tickets/ROADMAP.md').read_text()
+        need(rc == 0 and all(x in text for x in want), f'fanout.py {what}: {rc} {said[-400:]}')
+    rc, said = py(top, 'fanout.py', 'cover', 'fanout/x', '--gate', 'echo ok', '--no-gate-lock')
+    rc, said = py(top, 'fanout.py', 'settle', 'fanout/x', '--require-covered')
+    need(rc == 0 and (top / '3.txt').is_file(), f'settle --require-covered: {rc} {said[-400:]}')
+    rc, said = py(top, 'docs_check.py')
+    need(rc == 0 and 'by-hand' not in said, f'docs_check.py with the ledger and by-hand.md: {rc} {said[-400:]}')
+    agents = (top / 'AGENTS.md').read_text()
+    (top / 'AGENTS.md').write_text(agents.replace(END, ''))
+    rc, said = py(top, 'fanout.py', 'cover', 'fanout/x', '--gate', 'echo ok', '--no-gate-lock')
+    need(rc == 2 and 'Traceback' not in said and 'AGENTS.md' in said, f'cover with a block that cannot be used: {rc} {said[-400:]}')
+    (top / 'AGENTS.md').write_text(agents)
+    ledger = top / 'docs/tickets/gate-ledger.jsonl'
+    ledger.write_text(ledger.read_text() + '{"log": "/Users/x/y"}\n')
+    commit(top)
+    need(re.search(r'docs/tickets/gate-ledger\.jsonl:\d+: absolute path', py(top, 'tickets.py', 'check')[1]), 'tickets.py check does not look for a path in the ledger')
+
+    # a message that tells where a setting goes names the block here, and the old file in an old project; a value that cannot be is refused
+    # by roots.py when it is in the block, with its line (FAULTS)
+    for what, settings, call, want in (
+            ('changelog.need_enabled', '', lambda top: changelog.need_enabled(str(top)), 'add the line `changelog: fragments` to {}'),
+            ('changelog.check', '', lambda top: changelog.check(str(top)), 'line in {})'),
+            ('solo_run.inner_loop_brief', 'profile: inner-loop\nfull_gate: make all', lambda top: solo_run.inner_loop_brief(top / 'docs/tickets/t', 'x'), 'no local_gate: line in {})'),
+            ('steps.lint_steps', 'profile: inner-loop\nfull_gate: make all',
+             lambda top: steps.lint_steps(top / 'docs/tickets/t/plan.md', {1: '## Step 1: x\nlevel: L1\n### Acceptance criteria\n- (guard) `make all`\n'}), 'inner-loop profile, {})'),
+            ('steps.pre_verify_action', 'pre_verify_role: ui-designer L1\npre_verify_paths: ui/*',
+             lambda top: steps.pre_verify_action(str(top / 'docs/tickets/t'), top / 'docs/tickets/t', str(top / 'docs/tickets/t/builder-L1.md'), []), '(pre_verify_role in {})'),
+            ('dispatch.pre_verify_review', '', lambda top: review(top), 'lines of {} (T-0732)'),
+            ('lane_shared.config', 'write_areas: on\narea: a x/**\narea: a y/**', lambda top: lane_shared.config(top), 'bad line in {}: `area: a y/**`: the name a is used twice'),
+            ('tickets.problems', '', lambda top: tickets.problems([('t', {'id': 'T-0001', 'area': 'x'})], areas=tickets.config_areas(top / '.sdlc')), 'add `areas: <name>, ...` to {file}')):
+        for place, path in ((IN_BLOCK, BLOCK), (PLACE, PLACE)):
+            top = td / f'say-{re.sub(chr(92) + "W+", "-", what)}-{path == BLOCK}'
+            body = f'claim_days: 3\nwork_root: docs/tickets\n{settings}\n'
+            for rel, x in ((path, f'{START}\n{body}{END}\n' if path == BLOCK else body), ('.sdlc/keep', ''), ('ui/a', ''),
+                           ('docs/tickets/t/handoff.md', '---\nid: T-0001\n---\n\n## Acceptance criteria\n- `make all`\n'), ('docs/tickets/t/builder-L1.md', '')):
+                (top / rel).parent.mkdir(parents=True, exist_ok=True)
+                (top / rel).write_text(x)
+            git(top, 'init', '-q', '-b', 'main')
+            commit(top)
+            (top / 'ui/a').write_text('changed\n')
+
+            def review(top):
+                was, dispatch.prepare = dispatch.prepare, lambda *a, **k: {}
+                try:
+                    dispatch.pre_verify_review('ui-designer', 'L1', str(top / 'docs/tickets/t/handoff.md'), ['ui/a'], '')
+                finally:
+                    dispatch.prepare = was
+                return (top / 'docs/tickets/t/pre-verify.md').read_text()
+            try:
+                said = str(call(top))
+            except Exception as e:
+                said = f'{type(e).__name__}: {e}'
+            need(want.format(place, file=top / path) in said, f'{what} with the settings in {path}: {said[-500:]}')
+    return bad
+
+
 def selftest():
     with tempfile.TemporaryDirectory(prefix='settings-check-') as td, concurrent.futures.ThreadPoolExecutor(8) as pool:
         td = pathlib.Path(os.path.realpath(td))
         bad = searches(td) + follows(td, pool)
         bad += [x for got in pool.map(lambda fault: refusals(td, fault), FAULTS) for x in got]
         bad += [x for got in pool.map(lambda i: versions(td, i), range(len(VERSIONS))) for x in got]
-        bad += unusable(td) + places(td)
+        bad += unusable(td) + places(td) + folder(td)
         bad += [f'roots.KEYS has no {k}' for k in lacks(roots.KEYS)]
         if lacks(set(roots.KEYS) - {'area', 'gate_receipts', 'report.retries', 'risky_paths'}) != ['area', 'gate_receipts', 'report.retries', 'risky_paths']:
             bad.append('a key that roots.KEYS does not have is not reported')

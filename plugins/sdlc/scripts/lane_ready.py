@@ -27,7 +27,7 @@ commit on HEAD (subject `sdlc ready snapshot: <id> in <lane>`, a `Lane-Base: <ba
      printed as `still locked: <reason> (not the lock open set)`.
   3. messages.py send --receiver <factory> --sender <lane name as a mailbox name> --kind handoff --topic "ready <id>"
      --follow-up false with the body `<sha> <lane path>` and a line naming ticket, lane and branch. The receiver is the
-     .sdlc/config factory: line, else factory. A receiver with no registered mailbox prints a `warning: not
+     factory: line of the project settings, else factory. A receiver with no registered mailbox prints a `warning: not
      sent to <receiver>` line naming `lanes.py list --ready` and `messages.py register --name <receiver>` and exits 0
      (the ref is pinned and the lane unlocked, T-0610); that warning prints in full once per session (the session is
      CLAUDE_CODE_SESSION_ID, else the parent pid; marker files under <git common dir>/sdlc/ready-warned/), and later
