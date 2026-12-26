@@ -6,11 +6,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | ID | Ticket | Title | Type | Size | Pri | Depends on | Status |
 |---|---|---|---|---|---|---|---|
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
-| T-1338 | [1338-state-folder-on-demand](https://github.com/kimgranlund/nonoun-work/issues/711) | sdlc: .sdlc holds no file in git and is made only when something is written | feature | L3 | P2 | T-1337 | 🟡 claimed |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🔵 ready |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1298 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1299 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -19,11 +18,10 @@ Closed: 1298 done, 31 dropped (git log or .NNNN-* folders)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
 - ready: 1
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state)
-- claimed: 1
-  - T-1338 sdlc: .sdlc holds no file in git and is made only when something is written (1338-state-folder-on-demand), claimed by nonoun-author 2026-12-26
+- claimed: 0
 - paused: 0
 - blocked: 0
-- done: 1298
+- done: 1299
 - dropped: 31
 
 ## Open follow-ups
@@ -166,3 +164,5 @@ Closed: 1298 done, 31 dropped (git log or .NNNN-* folders)
 - decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))
 - decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))
 - decide: plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md:36 says `lanes_root:` is in `.sdlc/config` and does not name the block (another plugin, outside `Files:`). (from T-1337: sdlc: project settings live in a block of AGENTS.md (2026-12-26))
+- decide: AGENTS.md:34 `onboard.py check` at this repository's root now reports `stale AGENTS.md` (base: `current`), because the block stays at template 6 as the constraint asks. The command was already rc 1 at base, and `check.sh` does not run it. T-1339 should run `onboard setup` here. (from T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26))
+- decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`. (from T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26))

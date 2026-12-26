@@ -2354,3 +2354,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: builder report says `changelog.py` and `wtroot.py root` end in a traceback on a broken block (not checked here).
 - note: the builder report points to a `rule-proofs/` folder that is not in the artifacts dir.
 - note: the lane copy of docs/work/1337-settings-in-agents-md/handoff.md has the older `Files:` list; scope was judged against the main checkout's handoff, which the brief names.
+
+## T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26)
+
+- decide: AGENTS.md:34 `onboard.py check` at this repository's root now reports `stale AGENTS.md` (base: `current`), because the block stays at template 6 as the constraint asks. The command was already rc 1 at base, and `check.sh` does not run it. T-1339 should run `onboard setup` here.
+- decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`.
+- note: plugins/sdlc/scripts/onboard.py:756 for an old-layout project with no `work_root:`, the block still names `.sdlc/`, `.sdlc/roadmap.md` and `.sdlc/notes.md`, which is where its tickets are.
+- note: plugins/sdlc/scripts/changelog.py:369 `changelog.py check` prints a traceback for a block that cannot be used; base does the same.
