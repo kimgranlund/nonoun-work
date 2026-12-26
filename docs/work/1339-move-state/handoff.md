@@ -3,12 +3,13 @@ id: T-1339
 issue: 712
 title: "sdlc: onboard moves a project out of the .sdlc folder"
 type: feature        # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1338]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-25
+claimed_by: nonoun-author 2026-12-26
 router: .sdlc/CONTEXT.md  # how to claim and close this ticket
 ---
 
