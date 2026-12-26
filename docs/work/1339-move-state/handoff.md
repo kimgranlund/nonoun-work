@@ -39,6 +39,10 @@ Left by T-1338: `check_select.py` writes `.sdlc/runtime/` without the ignore fil
 - The landing changes watched settings and asks a person. Show that no protection is lost.
 - Try the command on copies of a project; ignored files in this repository's `.sdlc/` (records, `runtime/factory/`, mail) stay untouched.
 - The lane has no ignored files of the main checkout. After the landing the factory checks that they are still there.
+- `plugin_min:` gets 1.22.0. sdlc 1.21.0 is released and does not know the new place; 1.22.0 is the next release and ships it. Do not raise the version in the plugin manifests here, the release does that. Until then `dispatch.py prepare`, `solo_run.py` and `lanes.py open` refuse in the moved tree, which is right; `lanes.py finish`, `tickets.py close` and the checks must work.
+- The landing runs `lanes.py finish` with the old settings before the merge and the new ones after it. Try that on a copy: one finish from start to end on a project whose lane is the move.
+- The main checkout has ignored files in `.sdlc/`. They must stay out of `git status` right after the merge, before any command has written there.
+- For every role that reads this: write full absolute paths, literally, in every Bash call; no relative paths, no `~`, no shell variable that stands for a path.
 - Run it with no other lane open. Do not run `--finish` in this repository: the maintainer decides when.
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/traces/detectors/hygiene.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/skills/onboard/**`, `.sdlc/**`, `AGENTS.md`, `.gitignore`, `docs/work/CONTEXT.md`, `docs/work/by-hand.md`, `docs/work/gate-ledger.jsonl`, `docs/README.md`, `docs/references/maintainer-guide.md`, `docs/references/glossary.md`, `docs/references/claude-hooks.md`, `docs/specs/sdlc/**`, `docs/specs/ticket-stages/design.md`, `docs/specs/repo-onboarding/**`, `docs/specs/doc-standards/work-items.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
