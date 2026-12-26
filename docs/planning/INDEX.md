@@ -11,6 +11,7 @@
 - [merge-ops-and-queue.md](merge-ops-and-queue.md)
 - [design/ui-anatomy.md](design/ui-anatomy.md)
 - [dev-tools/app-as-cli.md](dev-tools/app-as-cli.md)
+- [dev-tools/model-gateway.md](dev-tools/model-gateway.md)
 - [doc-standards/source-list.md](doc-standards/source-list.md)
 - [docs-schema/design.md](docs-schema/design.md)
 - [ticket-stages/watcher-design.md](ticket-stages/watcher-design.md)
