@@ -1,5 +1,5 @@
 ---
-status: draft
+status: proposed
 owner: maintainer
 ---
 # model-gateway: one agent, several model providers
