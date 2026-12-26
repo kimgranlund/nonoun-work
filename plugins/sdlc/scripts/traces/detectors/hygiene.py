@@ -333,10 +333,10 @@ def unregistered_external_branch(ctx):
                              'registered in the ticket config'))
     branches = ctx.git.get('branches') or []
     if branches:  # an empty list means git.read failed, not that every branch is gone
-        config = str(roots.settings_path(_ticket_root(ctx)))
         for name in registered:
             if name in branches:
                 continue
+            config = str(roots.settings_path(_ticket_root(ctx)))
             out.append(_make(ctx, 'unregistered-external-branch', 'scripts/tickets.py',
                              'a registered external branch exists locally',
                              [_ev(ctx, config, _config_line(ctx, config, name), branch=name)],

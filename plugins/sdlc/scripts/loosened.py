@@ -15,7 +15,9 @@ in one file hides a row lost in another: ROWS = (1, 2) now (1, 2, 5) in a.py and
   b more skipped  it has more skipped cases and no more running ones
   c job gone      a `job` line of check.sh is gone: no line has its name, and none runs its command
   d job moved     a `job` line went from fast to full
-  e config        in .sdlc/config: write_areas: or land_gate: changed or gone, max_writers: raised (default 4), a shared_paths: entry added
+  e config        in the project settings: write_areas: or land_gate: changed or gone, max_writers: raised (default 4), a shared_paths:
+                  entry added; or their block in the root AGENTS.md cannot be used, before or now. The settings are those of the block, else
+                  of .sdlc/config (roots.settings_text), so moving them from one to the other is no sign (T-1337).
 
 What a case is (cases()), in Python, in a test file or a script with a selftest (Python.count):
   - a function named test* or case*
@@ -49,7 +51,7 @@ SH_SKIP = re.compile(r'(?m)^\s*skip(?:\s|$)')
 OTHERS = {'.go': (GO, GO_SKIP), '.sh': (SH, SH_SKIP), '.bats': (SH, SH_SKIP),
           **{x: (JS, JS_SKIP) for x in ('.js', '.cjs', '.mjs', '.jsx', '.ts', '.cts', '.mts', '.tsx')}}
 JOB = re.compile(r'(?m)^(?:[^#\n]*?[ \t;&|])?job[ \t]+(fast|full)[ \t]+(\S+)[ \t]+([^\n]*?)(?:;[ \t]*fi)?[ \t]*$')
-CONFIG = roots.settings_path('.sdlc').as_posix()  # in a commit
+CONFIG = roots.config_file('.sdlc').as_posix()  # in a commit
 APPROVED = 'loosened check approved: '  # a line of the skips.md in the ticket's records dir, which tickets.py close copies into the ## Outcome
 
 
@@ -252,7 +254,7 @@ def jobs(text):
 
 
 def config(text):
-    """({key: value}, max_writers, shared paths) of the .sdlc/config text, read as lanes.config reads it: the last line of a key wins,
+    """({key: value}, max_writers, shared paths) of the text of the settings, read as lanes.config reads it: the last line of a key wins,
     a max_writers: that is no positive number is 4, and every shared_paths: line counts."""
     vals, shared = {}, []
     for k, v in re.findall(r'(?m)^[ \t]*(write_areas|land_gate|max_writers|shared_paths)[ \t]*:[ \t]*(.*?)[ \t]*$', text):
@@ -300,14 +302,26 @@ def compare(path, old, new, now):
                 out.append(('c', f'{now}: the job {name} is gone'))
             elif (tier, t) == ('fast', 'full'):
                 out.append(('d', f'{now}: the job {name} moved from fast to full'))
-    if path == CONFIG:
-        (v0, top0, shared0), (v1, top1, shared1) = config(old), config(new if now == path else '')
-        out += [('e', f'{path}: {k}: {v0[k]} ' + (f'is now {v1[k]}' if k in v1 else 'is gone'))
-                for k in ('write_areas', 'land_gate') if k in v0 and v1.get(k) != v0[k]]
-        if top1 > top0:
-            out.append(('e', f'{path}: max_writers: raised from {top0} to {top1}'))
-        out += [('e', f'{path}: shared_paths: {x} added') for x in dict.fromkeys(shared1) if x not in shared0]
     return out
+
+
+def setting_signs(was, now):
+    """[(sign, line)] of the project settings, from {path: text} of the root AGENTS.md and .sdlc/config before and now; none when there
+    were no settings before."""
+    try:
+        (place, old), (path, new) = ((roots.AGENTS if roots.find_settings(x.get(roots.AGENTS, '')) else CONFIG,
+                                      roots.settings_text(x.get(roots.AGENTS), x.get(CONFIG))) for x in (was, now))
+    except roots.Broken as e:
+        return [('e', f'{e}; so the settings before and now cannot be compared')]
+    if old is None:
+        return []
+    path = place if new is None else path
+    (v0, top0, shared0), (v1, top1, shared1) = config(old), config(new or '')
+    out = [('e', f'{path}: {k}: {v0[k]} ' + (f'is now {v1[k]}' if k in v1 else 'is gone'))
+           for k in ('write_areas', 'land_gate') if k in v0 and v1.get(k) != v0[k]]
+    if top1 > top0:
+        out.append(('e', f'{path}: max_writers: raised from {top0} to {top1}'))
+    return out + [('e', f'{path}: shared_paths: {x} added') for x in dict.fromkeys(shared1) if x not in shared0]
 
 
 def git(top, *args):
@@ -330,9 +344,10 @@ def signs(top, base, now):
     moved = {old: new for kind, old, new in rows if kind == 'R'}
     was, has = (git(top, 'ls-tree', '-r', '-z', '--name-only', '--full-tree', x).split('\0') for x in (base, now))
     split = {script(f) for f in (*was, *has) if script(f) != f} & {*was, *has}  # the scripts with a test folder, before or now
-    out, done = [], set()
+    settings = [{f: git(top, 'show', f'{x}:{f}') for f in (roots.AGENTS, CONFIG) if f in files} for x, files in ((base, was), (now, has))]
+    out, done = setting_signs(*settings), set()
     for kind, old, new in rows:
-        if kind == 'A' or os.path.splitext(old)[1] not in ('.py', *OTHERS) and old != CONFIG:
+        if kind == 'A' or os.path.splitext(old)[1] not in ('.py', *OTHERS):
             continue
         s = script(old)
         if s not in split:
@@ -479,6 +494,23 @@ CASES = (  # name, path, text before, text now, the signs
     ('e another key', CONFIG, CFG, CFG + 'lane_ports: 1-2\n', ''),
     ('e another file', 'sub/.sdlc/config', CFG, '', ''),
 )
+
+
+def block(text):
+    return f'Text.\n\n{roots.SETTINGS_START}\n{text}{roots.SETTINGS_END}\nMore text.\n'
+
+
+CUT = block(CFG).replace(roots.SETTINGS_END, '')
+SETTINGS = (  # name, the root AGENTS.md and .sdlc/config before, the two now, how each line starts
+    ('settings block gone', (block(CFG), None), ('Text.\n', None), ['AGENTS.md: write_areas: on is gone', 'AGENTS.md: land_gate: make test is gone', 'AGENTS.md: max_writers: raised']),
+    ('settings AGENTS.md gone', (block(CFG), None), (None, None), ['AGENTS.md: write_areas: on is gone', 'AGENTS.md: land_gate: make test is gone', 'AGENTS.md: max_writers: raised']),
+    ('settings moved and loosened', (None, CFG), (block(CFG.replace('make test', 'none')), None), ['AGENTS.md: land_gate: make test is now none']),
+    ('settings moved, a version kept', (None, CFG), (block(CFG), 'plugin_min: 9.9.9\n'), []),
+    ('settings in a new block', ('Text.\n', None), (block('max_writers: 9\nshared_paths: a/**\n'), None), []),
+    ('settings with a marker gone', (block(CFG), None), (CUT, None), ['AGENTS.md:3: the settings block has only this marker']),
+    ('settings with a marker gone before', (CUT, None), (block(CFG), None), ['AGENTS.md:3: the settings block has only this marker']),
+    ('settings in both places', (None, CFG), (block(CFG), CFG), ['.sdlc/config:1: ']),
+)
 T, I, A, B = 'p/tool.py', 'p/tool_tests/__init__.py', 'p/tool_tests/a.py', 'p/tool_tests/b.py'
 PAD = '# a long enough line to stay alike\n' * 9
 EACH = 'def each(rows):\n    for x in rows:\n        run(x)\n\n\n'
@@ -584,7 +616,13 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a job with a new name', 'else tiers.get(cmd)', 'else None', 'c new name'),
     ('a job moved', "elif (tier, t) == ('fast', 'full'):", 'elif False:', 'd tier'),
     ('a job made fast', "elif (tier, t) == ('fast', 'full'):", 'elif tier != t:', 'd other way'),
-    ('only the config', 'if path == CONFIG:', 'if path.endswith(CONFIG):', 'e another file'),
+    ('the block', 'roots.settings_text(x.get(roots.AGENTS), x.get(CONFIG))', 'x.get(CONFIG)', 'e setting off'),
+    ('a broken block', "return [('e', f'{e}; ", "return [] and [('e', f'{e}; ", 'settings with a marker gone'),
+    ('no settings before', "    if old is None:\n        return []\n", "    old = old or ''\n", 'settings in a new block'),
+    ('settings gone', "config(new or '')", 'config(new or old)', 'settings block gone'),
+    ('where they were', 'path = place if new is None else path', 'pass', 'settings block gone'),
+    ('where they are', "if roots.find_settings(x.get(roots.AGENTS, '')) else CONFIG", 'if False else CONFIG', 'settings moved and loosened'),
+    ('settings of the two commits', 'out, done = setting_signs(*settings), set()', 'out, done = [], set()', 'git'),
     ('the setting', "for k in ('write_areas', 'land_gate')", "for k in ('land_gate',)", 'e setting off'),
     ('the gate', "for k in ('write_areas', 'land_gate')", "for k in ('write_areas',)", 'e gate gone'),
     ('a line added', 'if k in v0 and v1.get(k) != v0[k]]', 'if v1.get(k) != v0.get(k)]', 'e gate added'),
@@ -595,7 +633,7 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a deleted file', "if kind == 'D' else", "if False else", 'git'),
     ('a renamed file', "'-M', ", "'--no-renames', ", 'git'),
     ('a new file', "if kind == 'A' or ", 'if ', 'git'),
-    ('a moved config', "config(new if now == path else '')", 'config(new)', 'git'),
+    ('only files that are there', 'for f in (roots.AGENTS, CONFIG) if f in files}', 'for f in (roots.AGENTS, CONFIG)}', 'git'),
     ('a folder of tests', '(?:^|[/_])(?:tests?|', '(?:^|/)(?:tests?|', 'a a test folder without its script'),
     ('one file shares no table', 'if len(trees) > 1 else []', '', 'a a local name that is no table'),
     ('a table of another file', 'return self.joined(name)', 'return None', 'folder a row'),
@@ -659,6 +697,10 @@ def git_case(m, tmp):
     run('checkout', '-q', 'main')
     run('merge', '-q', '--no-ff', '-m', 'Merge lane/T-1-x: T-1', 'lane')
     got['replay'] = m.replay(top, 5)[-1]
+    base = commit({roots.AGENTS: block(CFG), 'docs/AGENTS.md': block(CFG)})
+    got['git'] += m.signs(top, base, commit({roots.AGENTS: None, 'moved.md': block(CFG)}))
+    base = commit({roots.AGENTS: block(CFG)})
+    got['git clean'] += m.signs(top, base, commit({'docs/AGENTS.md': None, 'sub/.sdlc/config': CFG}))
     return got
 
 
@@ -720,11 +762,18 @@ def problems(m, tmp, only=None):
     for name, path, old, new, want in (*CASES, *values()):
         if only in (None, name):
             try:
-                got = ''.join(sorted({s for s, _ in m.compare(path, old, new, path)}))
+                said = [m.compare(path, old, new, path)] if path != CONFIG else [
+                    m.setting_signs(a, b) for a in ({CONFIG: old}, {roots.AGENTS: block(old)}) for b in ({CONFIG: new}, {roots.AGENTS: block(new)})]
+                got = ' or '.join(sorted({''.join(sorted({s for s, _ in x})) for x in said}))  # the same in the file, in the block, and moved
             except (KeyError, RecursionError) as e:
                 got = f'{type(e).__name__} {e}'
             if got != want:
                 bad[name] = f'want {want or "no sign"}, got {got or "none"}'
+    for name, *texts, want in SETTINGS:
+        if only in (None, name):
+            got = [x for _, x in m.setting_signs(*({f: t for f, t in zip((roots.AGENTS, CONFIG), x) if t is not None} for x in texts))]
+            if len(got) != len(want) or not all(x.startswith(y) for x, y in zip(got, want)):
+                bad[name] = f'want {want}, got {got}'
     for i, (name, _, _, want) in enumerate(FOLDERS):
         if only in (None, name):
             top = Path(tmp).parent / 'folders'
@@ -740,8 +789,8 @@ def problems(m, tmp, only=None):
         got = git_case(m, tmp)
     except ValueError as e:
         return {'git': str(e)}
-    if got['git clean'] or [x.split(' ')[0] + s for s, x in got['git']] != [CONFIG + ':e'] * 3 + ['test_gone.py:a']:
-        bad['git'] = f'want no sign for the new and renamed files, then three for the config and one for the deleted test, got {got}'
+    if got['git clean'] or [x.split(' ')[0] + s for s, x in got['git']] != [CONFIG + ':e'] * 3 + ['test_gone.py:a'] + [roots.AGENTS + ':e'] * 3:
+        bad['git'] = f'want no sign for the new and renamed files, then three for the config, one for the deleted test and three for the renamed AGENTS.md, got {got}'
     if got['replay'] != 'replay: 1 merges; a stops 1, b stops 0, c stops 0, d stops 0, e stops 1; 1 stopped in total':
         bad['replay'] = got['replay']
     f = Path(tmp) / 'r' / 'skips.md'
@@ -782,7 +831,7 @@ def selftest():
             failed += [] if why else [rule]
     for x in failed:
         print(f'FAIL: {x}')
-    print('loosened.py selftest: ' + (f'{len(failed)} failed' if failed else f'ok ({len(CASES) + len(list(values())) + len(FOLDERS) + 3} cases, {len(MUTANTS)} rules)'))
+    print('loosened.py selftest: ' + (f'{len(failed)} failed' if failed else f'ok ({len(CASES) + len(list(values())) + len(FOLDERS) + len(SETTINGS) + 3} cases, {len(MUTANTS)} rules)'))
     return 1 if failed else 0
 
 

@@ -23,8 +23,9 @@ either settings file already names an agent (then --mode did not apply, and stde
 SDLC_BACKEND=codex it writes no settings and says so on stderr. In a typed repo the root block's Work records section
 follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent, or none,
 gives factory), else --mode with --init outside Codex; factory keeps the template 6 block byte for byte. In a new repo (tickets.new_repo) with no
-.sdlc/config, setup --init creates it as `work_root: docs/tickets`, and the blocks name docs/tickets/ (T-0857);
-an existing .sdlc/config is never changed.
+project settings, setup --init adds the settings block to the root AGENTS.md with `work_root: docs/tickets`, and the blocks name
+docs/tickets/ (T-0857, T-1337; .sdlc/config when AGENTS.md is a symbolic link). The settings belong to the project: a settings block
+or .sdlc/config that is there is never changed, --force included, and check warns when the block holds over SETTINGS_SIZE bytes.
 setup --dry-run prints a unified diff of every change on stdout and nothing else, and writes
 nothing. setup writes the same changes; --force also replaces a managed block or the root AGENTS.md routes block edited
 by hand, which setup without it, --yes included, reports and leaves unchanged.
@@ -63,8 +64,8 @@ whole run writes nothing. Never touched: frozen paths unless --path names the fo
 
 remove (T-1062) strips the sdlc managed block and the root AGENTS.md routes block from the files setup manages and
 deletes a file left with only whitespace; a malformed block, or one edited by hand without --force, is reported and
-its file left unchanged (exit 1). It is a dry run unless --yes, and never touches ticket folders, docs/layout.md, .sdlc/config, the settings files or ignored
-paths.
+its file left unchanged (exit 1). It is a dry run unless --yes, and never touches ticket folders, docs/layout.md, the settings block of
+AGENTS.md (it says so, T-1337), .sdlc/config, the settings files or ignored paths.
 
 Importable from the same scripts/ dir: LayoutError, Layout, parse_layout, frozen_match,
 scan_lines, has_import, find_block, digest, decide, ROWS, plan, run_setup, run_check.
@@ -1104,7 +1105,7 @@ def _sdlc_paths(root, config_text=None):
         raise SetupError(str(e))
     rel = lambda p: pathlib.Path(os.path.relpath(str(p), root)).as_posix()
     tickets_root = (rel(paths.tickets) + '/' if config_text is not None or os.path.isdir(os.path.join(root, '.sdlc'))
-                    else None)
+                    or settings_file(root) else None)
     return rel(paths.roadmap), rel(paths.notes), rel(paths.work / 'archive') + '/', tickets_root
 
 
@@ -1344,8 +1345,48 @@ def block_mode(text, find=None):
     return m.group(1) if m else 'factory'
 
 
-SDLC_CONFIG_PATH = roots.settings_path('.sdlc').as_posix()
-ONBOARD_CONFIG_LINE = 'work_root: docs/tickets'  # T-0857: the config a newly onboarded repo gets
+SDLC_CONFIG_PATH = roots.config_file('.sdlc').as_posix()
+SETTINGS_SIZE = 1500  # T-1337: bytes between the markers of the settings block, which every agent reads in every session
+SETTINGS_HEADING = '## SDLC settings\n\n'  # inside the block, where a # line is no setting
+ONBOARD_CONFIG_LINE = 'work_root: docs/tickets'  # T-0857: the setting a newly onboarded repo gets
+
+
+def settings_file(root):
+    """The file of the project settings relative to root, AGENTS.md or .sdlc/config, or None when there are none. A settings block that
+    cannot be used is a SetupError."""
+    import pathlib
+    try:
+        path = roots.settings_path(pathlib.Path(root, '.sdlc'))
+    except roots.Broken as e:
+        raise SetupError('settings: %s' % e)
+    return pathlib.Path(os.path.relpath(str(path), root)).as_posix() if path.is_file() else None
+
+
+def new_settings_file(root):
+    """Where setup --init writes the first setting: the root AGENTS.md, or .sdlc/config when that is a symbolic link, which setup never
+    writes through."""
+    return SDLC_CONFIG_PATH if os.path.islink(os.path.join(root, ROUTES_PATH)) else ROUTES_PATH
+
+
+def settings_block(text):
+    return '%s\n%s%s\n' % (roots.SETTINGS_START, text, roots.SETTINGS_END)
+
+
+def holds_settings(lines, start, end):
+    """True when a marker of the settings block is among lines start to end, which something is about to replace or remove."""
+    return any(roots.SETTINGS_MARK.match(line.strip()) for line in lines[start:end + 1])
+
+
+def settings_size(root):
+    """The warning of check about a settings block over SETTINGS_SIZE bytes, in a list."""
+    if settings_file(root) != ROUTES_PATH:
+        return []
+    text = _read(os.path.join(root, ROUTES_PATH))
+    start, end = roots.find_settings(text)
+    size = len(''.join(text.splitlines(keepends=True)[start:end - 1]).encode('utf-8', 'surrogateescape'))
+    return [] if size <= SETTINGS_SIZE else [
+        'warning: %s: the settings block holds %d bytes, over the %d-byte target, and every agent reads it in every session; a pattern '
+        'can stand for a list of files' % (ROUTES_PATH, size, SETTINGS_SIZE)]
 
 
 KEPT_CONFIG_LINE = 'work_root: docs/work'  # T-0980: the config a new repo with its own docs/layout.md gets
@@ -1366,17 +1407,27 @@ def onboard_config_line(root):
 
 
 def ticket_root_change(root):
-    """T-0857 (was T-0814): .sdlc/config as a Change (row None). With no config file in a new repo
-    (tickets.new_repo: no ticket folder, no refs/sdlc/ids/ ref) it is planned as ONBOARD_CONFIG_LINE, label
-    missing, so tickets live in docs/tickets/; an existing config is left alone, label present."""
+    """T-0857 (was T-0814): the first settings as a Change of .sdlc/config (row None), which run_setup writes into the settings block
+    (settings_append). With no settings in a new repo (tickets.new_repo: no ticket folder, no refs/sdlc/ids/ ref) they are planned as
+    ONBOARD_CONFIG_LINE, label missing, so tickets live in docs/tickets/; existing settings are left alone, label present."""
     import pathlib
     import tickets  # function-local: tickets.py imports this module at its top level
-    full = os.path.join(root, *SDLC_CONFIG_PATH.split('/'))
-    if os.path.isfile(full):
-        return Change(SDLC_CONFIG_PATH, None, 'none', 'present', _read(full), None, [])
-    if not tickets.new_repo(pathlib.Path(root, '.sdlc')):
+    if settings_file(root) or not tickets.new_repo(pathlib.Path(root, '.sdlc')):
         return Change(SDLC_CONFIG_PATH, None, 'none', 'present', None, None, [])
     return Change(SDLC_CONFIG_PATH, None, 'create', 'missing', None, onboard_config_line(root) + '\n', [])
+
+
+def settings_append(root, todo, config):
+    """The Change that writes the first settings, config (ticket_root_change), into a new settings block at the end of the root AGENTS.md
+    as todo leaves it; config itself when they go to .sdlc/config."""
+    if new_settings_file(root) != ROUTES_PATH:
+        return config
+    full = os.path.join(root, ROUTES_PATH)
+    entry = next((c for c in todo if c.path == ROUTES_PATH), None)
+    text = entry.new if entry else _read(full) if os.path.isfile(full) else None
+    region = settings_block(SETTINGS_HEADING + config.new)
+    return Change(ROUTES_PATH, None, 'append', 'missing', text,
+                  region if text is None else _append_region(text, ('\n' if text.strip() else '') + region), [])
 
 
 def legacy_tree(root):
@@ -1425,7 +1476,7 @@ ROUTES_HEADING = '## Folder routes'
 ROUTE_USES = (('CONTEXT.md', 'first'), ('INDEX.md', 'to find a file'), ('INSTRUCTIONS.md', 'before working there'),
               ('CONTRIBUTING.md', 'before adding or changing a file there'))  # roots.TYPED_FILES order
 ROUTE_SKIP = ('.sdlc/runtime/', '.sdlc/messages/', '.sdlc/supervisor/')
-MAILBOX_ROUTE = '.sdlc/messages/CONTEXT.md'  # the fixed entry: declared whenever .sdlc/config exists, on disk or not
+MAILBOX_ROUTE = '.sdlc/messages/CONTEXT.md'  # the fixed entry: declared whenever there are project settings, on disk or not
 ROUTE_RECORD = re.compile(r'^\.?\d{4}-(?!\d{2}-\d{2}(?:-|$))')  # a ticket or task folder, open or closed; not a dated one
 
 
@@ -1484,10 +1535,10 @@ def render_routes(root, planned=()):
     """The routes block (markers included) for root: one line per top-level folder (route_top) of route_sources over
     the git-visible files and planned (paths setup is about to write), sorted by path, naming the typed files there
     in roots.TYPED_FILES order, each link relative to the root. The fixed mailbox entry MAILBOX_ROUTE is added
-    whenever .sdlc/config exists or is planned, whether or not the mailbox is on disk, so a lane renders the same
+    whenever there are project settings or they are planned, whether or not the mailbox is on disk, so a lane renders the same
     block."""
     files = route_top(route_sources(set(_visible(root)) | set(planned)))
-    if SDLC_CONFIG_PATH in planned or os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
+    if SDLC_CONFIG_PATH in planned or settings_file(root):
         files.append(MAILBOX_ROUTE)
     lines = []
     for folder in sorted({p.rsplit('/', 1)[0] for p in files}):
@@ -1560,6 +1611,8 @@ def routes_change(root, text, planned=(), render=None, force=False, edited=route
                                 ['edited %s routes block: edited by hand; left unchanged (onboard.py setup --force '
                                  'replaces it)' % ROUTES_PATH])
         notes = ['edited %s routes block: replaced a block edited by hand (--force)' % ROUTES_PATH]
+    if holds_settings(lines, *at):
+        return RoutesChange(ROUTES_PATH, None, 'report', label, text, text, ['kept %s routes block: %s' % (ROUTES_PATH, HOLDS_NOTE)])
     return RoutesChange(ROUTES_PATH, None, 'replace', label, text,
                         _replace_region(text, Block(at[0], at[1], None, None, None), region), notes)
 
@@ -1573,7 +1626,7 @@ def _routes_for(root, todo, render=None, force=False, edited=routes_edited):
     if not (roots.typed_declared_text(layout.new) if layout else roots.typed_declared(root)):
         return None
     full = os.path.join(root, ROUTES_PATH)
-    entry = next((c for c in todo if c.path == ROUTES_PATH and c.new is not None), None)
+    entry = next((c for c in reversed(todo) if c.path == ROUTES_PATH and c.new is not None), None)  # the last: the settings come after the block
     if entry is None and os.path.islink(full):
         return None
     base = entry.new if entry else (_read(full) if os.path.isfile(full) else None)
@@ -1668,6 +1721,9 @@ def _size_note(c, text, tops=TOP_ENTRIES, skip_routes=True):
     return None
 
 
+HOLDS_NOTE = 'the settings block is inside the block, which is left unchanged; move the settings out of it first'  # T-1337
+
+
 def _entry_change(root, path, tmpl, impl, force):
     full = os.path.join(root, *path.split('/'))
     if os.path.islink(full):
@@ -1687,6 +1743,9 @@ def _entry_change(root, path, tmpl, impl, force):
     elif row == 3:
         notes.append('newer %s: block is template v%d, this plugin writes v%d; left unchanged'
                      % (path, found.block.version, tmpl.version))
+    elif row in (4, 6) and holds_settings(_split_keep(text), found.block.start, found.block.end):
+        action = 'report'
+        notes.append('kept %s: %s' % (path, HOLDS_NOTE))
     elif row == 4 and force:
         action, new = 'replace', _replace_region(text, found.block, impl.wrap(tmpl.block, tmpl.version))
         notes.append('edited %s: replaced a block edited by hand (--force)' % path)
@@ -1784,10 +1843,10 @@ def _plan_or_report(root, impl, force, err, sdlc_config=None, planned=(), mode=N
 
 
 def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
-    """T-0996: in a typed repo that has, or is getting, .sdlc/config, the .sdlc/ router files, the work root's entry
+    """T-0996: in a typed repo that has, or is getting, project settings, the .sdlc/ router files, the work root's entry
     and the mailbox entry files that are missing, as create Changes sorted by path; [] otherwise. Their text comes
     from the code path tickets.py roadmap runs (tickets.write_router, then messages.write_entries), run in a scratch
-    git repository that holds this run's docs/layout.md and .sdlc/config, over this repo's ticket list. So --dry-run
+    git repository that holds this run's docs/layout.md and settings, over this repo's ticket list. So --dry-run
     shows them, and the docs set and the routes block are planned with them before anything is written. A file
     already there is left to tickets.py roadmap; existing (remove, T-1062) lists it too. A bad config or ticket root is
     a SetupError."""
@@ -1795,8 +1854,10 @@ def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
     import roots
     import tickets  # function-local: tickets.py imports this module at its top level
     import messages
-    config_full = os.path.join(root, *SDLC_CONFIG_PATH.split('/'))
-    config_text = _read(config_full) if os.path.isfile(config_full) else sdlc_config
+    where = settings_file(root)
+    config_text = _read(os.path.join(root, *where.split('/'))) if where else sdlc_config
+    if where == ROUTES_PATH:
+        config_text = roots.settings_text(config_text, None)
     layout_full = os.path.join(root, *LAYOUT_PATH.split('/'))
     if os.path.isfile(layout_full):
         layout_text = _read(layout_full)
@@ -1812,7 +1873,8 @@ def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
             raise SetupError(str(e))
         subprocess.run(['git', 'init', '-q', scratch], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _write(scratch, LAYOUT_PATH, layout_text)
-        _write(scratch, SDLC_CONFIG_PATH, config_text)
+        place = where or new_settings_file(root)
+        _write(scratch, place, settings_block(config_text) if place == ROUTES_PATH else config_text)
         state = pathlib.Path(scratch, '.sdlc')
         tickets.write_router(state, ts)
         messages.write_entries(str(state / 'messages'))
@@ -1821,7 +1883,7 @@ def _sdlc_changes(root, impl, sdlc_config=None, existing=False):
             dirs[:] = [d for d in dirs if d != '.git']
             for name in names:
                 rel = os.path.relpath(os.path.join(folder, name), scratch).replace(os.sep, '/')
-                if rel in (LAYOUT_PATH, SDLC_CONFIG_PATH) or (
+                if rel in (LAYOUT_PATH, place) or (
                         not existing and os.path.lexists(os.path.join(root, *rel.split('/')))):
                     continue
                 with open(os.path.join(folder, name), 'rb') as f:
@@ -1841,12 +1903,12 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     append to is listed on stderr as `--init would <create|append a block to> <path>`, and a missing
     session-agent declaration as `--init would set agent in <path>`. With init the factory is declared
     in .claude/settings.json (local: .claude/settings.local.json) unless a settings file names an agent.
-    In a new repo with no .sdlc/config init creates it as `work_root: docs/tickets` (T-0857) and the blocks name
-    docs/tickets/; without init stderr lists it as `--init would set work_root: docs/tickets in .sdlc/config`.
-    An existing .sdlc/config is never changed. In a typed repo the routes block is a change of its own, chained on the
+    In a new repo with no project settings init adds the settings block with `work_root: docs/tickets` to the root AGENTS.md (T-0857,
+    T-1337; settings_append) and the blocks name docs/tickets/; without init stderr lists it as `--init would set
+    work_root: docs/tickets in AGENTS.md`. Existing settings are never changed. In a typed repo the routes block is a change of its own, chained on the
     root AGENTS.md text this run leaves: created or appended with init, refreshed without it when it exists (T-0996),
     reported and kept when edited by hand unless force (T-1192).
-    A typed repo that has, or is getting, .sdlc/config also gets its missing .sdlc/ router files, work root entry and
+    A typed repo that has, or is getting, project settings also gets its missing .sdlc/ router files, work root entry and
     mailbox entry files (_sdlc_changes) as creates, and the docs set and routes block are planned with them.
     mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write. The
     typed root block renders for session_mode: the agent a settings file already names, else mode with init outside
@@ -1858,7 +1920,7 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
         return 2
     try:
         config = impl.ticket_root(root)
-    except OSError as e:
+    except (SetupError, OSError) as e:
         err.write('onboard.py: %s\n' % e)
         return 1
     sdlc_config = config.new if init and _changed(config) else None
@@ -1886,6 +1948,11 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
             if not impl.refresh(c):
                 err.write('--init would %s %s\n' % ('create' if c.old is None else 'append a block to', c.path))
         todo = [c for c in todo if impl.refresh(c)]
+    if init and _changed(config):
+        if any(c.path == ROUTES_PATH and c.label == 'malformed' for c in changes):
+            err.write('not set: %s in %s: repair that file, then run setup --init again\n' % (config.new.strip(), ROUTES_PATH))
+        else:
+            todo.append(settings_append(root, todo, config))
     # after the filter: chained on what this run writes (T-0996); a config init creates plans the mailbox entry
     routes = _routes_for(root, todo + ([config] if init and _changed(config) else []), impl.routes,
                          force, impl.routes_edited)
@@ -1898,11 +1965,8 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
             else:
                 err.write('--init would %s the routes block %s %s\n'
                           % (('create', 'in', ROUTES_PATH) if routes.old is None else ('add', 'to', ROUTES_PATH)))
-    if _changed(config):
-        if init:
-            todo.append(config)
-        else:
-            err.write('--init would set %s in %s\n' % (config.new.strip(), config.path))
+    if _changed(config) and not init:
+        err.write('--init would set %s in %s\n' % (config.new.strip(), new_settings_file(root)))
     if codex:
         err.write(CODEX_AGENT_NOTE + '\n')
     else:
@@ -1976,7 +2040,7 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     changes = _plan_or_report(root, impl, False, err)
     if changes is None:
         return 1
-    for line in impl.hint(root):
+    for line in impl.hint(root) + settings_size(root):
         err.write(line + '\n')
     for c in changes:
         size = _size_note(c, c.old)
@@ -2541,9 +2605,9 @@ def _claude_plan(root, folder):
 
 
 def _sdlc_plan(root, known=True, topics=True):
-    """(carries, pairs, refusals) for the .sdlc/ folders (T-0996, Migration steps 3 and 4); empty without .sdlc/config."""
+    """(carries, pairs, refusals) for the .sdlc/ folders (T-0996, Migration steps 3 and 4); empty without project settings."""
     carries, pairs, refusals = [], [], []
-    if not os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
+    if not settings_file(root):
         return carries, pairs, refusals
     for folder in SDLC_ROUTERS:
         full = os.path.join(root, *folder.split('/'), 'AGENTS.md')
@@ -2599,11 +2663,11 @@ def _drop_claude(root, folder, claude, stub, out, err, stub_only=True, report_ke
 
 def _regenerate_sdlc(root):
     """Migration step 6 (T-0996): the .sdlc/ router files through tickets.write_router, which writes INSTRUCTIONS.md
-    in a typed repo, and the mailbox entry files, as tickets.py roadmap writes them. False without .sdlc/config."""
+    in a typed repo, and the mailbox entry files, as tickets.py roadmap writes them. False without project settings."""
     import pathlib
     import tickets  # function-local: tickets.py imports this module at its top level
     import messages
-    if not os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
+    if not settings_file(root):
         return False
     state = pathlib.Path(root, '.sdlc')
     try:
@@ -2697,7 +2761,7 @@ def _migrate(root, apply=False, rewrite_refs=False, paths=(), out=None, err=None
     import roots
     if not roots.typed_declared(root):
         out.write('declare %s: %s / - %s, %s\n' % (LAYOUT_PATH, FOLDER_CONTRACTS, CONTRACT, TYPED_SECTION))
-    if os.path.isfile(os.path.join(root, *SDLC_CONFIG_PATH.split('/'))):
+    if settings_file(root):
         out.write('regenerate .sdlc/: tickets.write_router writes %s and INSTRUCTIONS.md\n' % CONTRACT)
     if refusals:
         for r in refusals:
@@ -2888,7 +2952,9 @@ def _strip_blocks(text, separator=True, force=False, check_hash=True):
             return 'edited', 'the managed block was edited by hand'
         if status == 'block' and routes_edited(lines, at):
             return 'edited', 'the routes block was edited by hand'
-
+    for name, region in (('managed', found.block and (found.block.start, found.block.end)), ('routes', at)):
+        if region and holds_settings(lines, *region):
+            return 'malformed', 'the %s block: %s' % (name, HOLDS_NOTE)
     if found.status == 'block':
         drop.update(range(found.block.start, found.block.end + 1))
     if status == 'block':
@@ -2970,6 +3036,8 @@ def _remove(root, yes=False, out=None, err=None, force=False, strip=_strip_block
             err.write('onboard.py: %s\n' % e)
             return 1
         out.write('%s %s\n' % ('deleted' if gone else 'stripped', path))
+    if settings_file(root) == ROUTES_PATH:
+        out.write('kept %s settings block: the settings are the project\'s; delete the block by hand if SDLC is gone for good\n' % ROUTES_PATH)
     if not yes:
         err.write('dry run: nothing written; --yes writes\n')
     return status
@@ -3269,6 +3337,16 @@ def _parts(text, what):
     return ''.join(lines[:found.block.start]), found.block, ''.join(lines[found.block.end + 1:])
 
 
+FIRST_SETTINGS = '\n<!-- sdlc:settings:start -->\n## SDLC settings\n\nwork_root: docs/tickets\n<!-- sdlc:settings:end -->\n'
+
+
+def _without_settings(text):
+    """text without the settings block that setup --init added after it."""
+    for block in (FIRST_SETTINGS, FIRST_SETTINGS.replace('\n', '\r\n')):
+        text = text.replace(block, '')
+    return text
+
+
 def _expect_hash(block, what, version=TEMPLATE_VERSION):
     expect(block.version == version, '%s: block is v%d, expected v%d' % (what, block.version, version))
     expect(block.digest == digest(block.text), '%s: marker hash %s does not match the block text' % (what, block.digest))
@@ -3295,7 +3373,7 @@ def _gate_create(impl, seed, typed):
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, 'empty fixture: setup exited %d: %s' % (rc, err.strip()))
         expect(_files(root) == sorted((TYPED_BASE_FILES + TYPED_SDLC_FILES if typed else CONTRACT_BASE_FILES)
-                                      + [SETTINGS_PATH, SDLC_CONFIG_PATH]),
+                                      + [SETTINGS_PATH]),
                'empty fixture: files are %r' % _files(root))
         if typed:
             instructions = _parts(_text(root, '.sdlc/INSTRUCTIONS.md'), '.sdlc/INSTRUCTIONS.md')[1].text
@@ -3308,7 +3386,7 @@ def _gate_create(impl, seed, typed):
         before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == ROOT_STARTER, 'AGENTS.md: starter text is %r' % before)
         routes = '\n' + render_routes(root) if typed else ''
-        expect(after == routes, 'AGENTS.md: text after the block: %r' % after)
+        expect(_without_settings(after) == routes, 'AGENTS.md: text after the block: %r' % after)
         if typed:
             expect('](docs/INDEX.md) to find a file' in after and '](docs/CONTRIBUTING.md) before adding' in after
                    and _routes_for(root, []).label == 'current', 'AGENTS.md: the routes block is %r' % after)
@@ -3369,7 +3447,7 @@ def _gate_create(impl, seed, typed):
         expect(rc == 0, 'topic fixture: setup exited %d: %s' % (rc, err.strip()))
         base = TYPED_BASE_FILES + TYPED_SDLC_FILES + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md'] if typed else (
             CONTRACT_BASE_FILES + ['docs/alpha/' + CONTRACT])
-        want = sorted(base + list(untracked) + [SETTINGS_PATH, SDLC_CONFIG_PATH])
+        want = sorted(base + list(untracked) + [SETTINGS_PATH])
         expect(_files(root) == want, 'topic fixture: files are %r' % _files(root))
         expect('docs/reference/' not in _snapshot(root), 'topic fixture: created an empty folder docs/reference/')
         working = _split_template(WORKING_CONTEXT_TEMPLATE).before.replace('<folder name>', 'alpha')
@@ -3658,7 +3736,8 @@ LEGACY_DOCS = dict(RICH_DOCS, **NESTED_DOCS)
 
 
 def _managed_bytes(root):
-    """sha256 prefix per entry file, docs/layout.md and .sdlc/config in the fixture. The lane root in the root block is
+    """sha256 prefix per entry file, docs/layout.md and .sdlc/config in the fixture; the settings block setup added counts as
+    the .sdlc/config with its lines, which 1.0.21 wrote (T-1337). The lane root in the root block is
     not frozen: it is what wtroot.root() says (T-0607), .wt/ since T-1254, so it is read back as 1.0.21 wrote it."""
     def old_root(p, v):
         now, then = b'`' + DEFAULT_LANES.encode() + b'`', b'`../<repo>.worktrees/`'
@@ -3666,7 +3745,10 @@ def _managed_bytes(root):
             return v
         before, block, after = _parts(v.decode('utf-8'), p)
         return (before + _region(block.version, block.text.replace(now.decode(), then.decode())) + after).encode('utf-8')
-    return dict((p, hashlib.sha256(old_root(p, v)).hexdigest()[:16]) for p, v in _snapshot(root).items()
+    files = _snapshot(root)
+    if FIRST_SETTINGS.encode() in files['AGENTS.md']:
+        files.update({'AGENTS.md': files['AGENTS.md'].replace(FIRST_SETTINGS.encode(), b''), SDLC_CONFIG_PATH: b'work_root: docs/tickets\n'})
+    return dict((p, hashlib.sha256(old_root(p, v)).hexdigest()[:16]) for p, v in files.items()
                 if v is not None and (p.rsplit('/', 1)[-1] in ('AGENTS.md', 'CLAUDE.md', CONTRACT)
                                       or p in (LAYOUT_PATH, SDLC_CONFIG_PATH)))
 
@@ -3858,7 +3940,7 @@ def gate_preserve(impl):
         for path, (orig, want_before, want_after) in user.items():
             text = _text(root, path)
             expect(text != orig, '%s: did not gain a block' % path)
-            before, block, after = _parts(text, path)
+            before, block, after = _parts(_without_settings(text), path)
             expect(before == want_before, '%s: bytes before the block are %r, expected %r' % (path, before, want_before))
             expect(after == want_after, '%s: bytes after the block are %r, expected %r' % (path, after, want_after))
         region = _text(root, 'docs/AGENTS.md')[len(user['docs/AGENTS.md'][1]):]
@@ -3910,12 +3992,12 @@ def gate_refresh_only(impl):
                          '--init would create docs/CONTEXT.md', '--init would create docs/alpha/CONTEXT.md',
                          '--init would create docs/INDEX.md', '--init would create docs/alpha/INDEX.md',
                          '--init would create docs/layout.md', '--init would set agent in %s' % SETTINGS_PATH,
-                         '--init would set %s in %s' % (ONBOARD_CONFIG_LINE, SDLC_CONFIG_PATH)):
+                         '--init would set %s in AGENTS.md' % ONBOARD_CONFIG_LINE):
                 expect(line in err.splitlines(), 'no --init (dry run %s): stderr lacks %r: %r' % (dry, line, err))
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(rc == 0, '--init: setup exited %d: %s' % (rc, err.strip()))
         want = sorted(TYPED_BASE_FILES + TYPED_SDLC_FILES + list(RICH_DOCS)
-                      + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH, SDLC_CONFIG_PATH])
+                      + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH])
         expect(_files(root) == want, '--init: files are %r' % _files(root))
         before, _, _ = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
         expect(before == '# Mine\n\nkeep me\n', '--init: AGENTS.md bytes before the block are %r' % before)
@@ -3957,12 +4039,19 @@ def gate_row_order(impl):
             rc, out, err = _call(run_setup, root, impl, init=True)
             expect(rc == 0, 'row %d fixture: setup exited %d: %s' % (row, rc, err.strip()))
             old, new = before.get(path), _snapshot(root).get(path)
+            if row in (3, 4):  # the file can take a block after its text; one with a broken marker is left alone
+                first = FIRST_SETTINGS.replace(ONBOARD_CONFIG_LINE, KEPT_CONFIG_LINE).encode()
+                expect(first in new, 'row %d fixture: no settings in %s' % (row, path))
+                new = new.replace(first, b'')
             if action in ('report', 'none'):
                 expect(new == old, 'row %d fixture: %s changed' % (row, path))
             else:
                 expect(new != old, 'row %d fixture: %s did not change' % (row, path))
                 _, block, _ = _parts(_text(root, path), path)
                 expect('Managed by SDLC onboard' in block.text, 'row %d fixture: block is not current' % row)
+            if row == 2:
+                expect('not set: work_root: docs/work in AGENTS.md: repair that file' in err and not _exists(root, SDLC_CONFIG_PATH),
+                       'row 2 fixture: the settings are not reported as not set: %r' % err)
             if row in reported:
                 expect('%s %s' % (reported[row], path) in err, 'row %d fixture: not reported: %r' % (row, err))
             if row == 4:
@@ -3975,7 +4064,7 @@ def gate_malformed_markers(impl):
     old = '# Mine\n\n' + _region(TEMPLATE_VERSION, 'an older block\n') + '\ntail\n'
     with _fixture({'AGENTS.md': old}) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
-        before, block, after = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
+        before, block, after = _parts(_without_settings(_text(root, 'AGENTS.md')), 'AGENTS.md')
         expect(rc == 0 and before == '# Mine\n\n' and after == '\ntail\n', 'well-formed block: outside bytes changed')
         expect(ROLE_LINE in block.text, 'well-formed block: not replaced with the current template')
         _expect_hash(block, 'AGENTS.md')
@@ -4556,29 +4645,32 @@ def _tickets_new(root):
 
 
 def gate_ticket_root(impl):
-    """T-0857: setup --init creates .sdlc/config as `work_root: docs/tickets` in a new repo with no config
-    (--dry-run shows it in the diff and writes nothing; without --init stderr lists it), the root block names
+    """T-0857, T-1337: setup --init adds the settings block with `work_root: docs/tickets` to AGENTS.md in a new repo with no settings,
+    and makes no .sdlc/config (--dry-run shows it in the diff and writes nothing; without --init stderr lists it), the root block names
     docs/tickets/, and tickets.py new then files under docs/tickets/. An existing .sdlc/config (with or without
     a work_root line) and a repo with a ticket folder or a refs/sdlc/ids/ ref are never changed."""
     config = '.sdlc/config'
     line = ONBOARD_CONFIG_LINE
+
+    def first(root, want=line):
+        """True when AGENTS.md holds the settings block with this line, once, and there is no .sdlc/config."""
+        return _text(root, 'AGENTS.md').count(FIRST_SETTINGS.replace(line, want)) == 1 and not _exists(root, config)
     with _fixture(V2_LAYOUT) as root:
         rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
-        expect(rc == 0 and '+++ b/%s' % config in out.splitlines() and '+' + line in out.splitlines(),
-               'new repo: --dry-run --init diff lacks %s: %r' % (config, out))
+        expect(rc == 0 and '+++ b/AGENTS.md' in out.splitlines() and '+' + line in out.splitlines() and config not in out.split(),
+               'new repo: --dry-run --init diff lacks the settings: %r' % out)
         expect(not os.path.exists(os.path.join(root, '.sdlc')), 'new repo: --dry-run wrote .sdlc/')
         rc, out, err = _call(run_setup, root, impl, dry_run=True)
-        expect('--init would set %s in %s' % (line, config) in err.splitlines(),
-               'new repo: setup without --init does not list %s: %r' % (config, err))
+        expect('--init would set %s in AGENTS.md' % line in err.splitlines(),
+               'new repo: setup without --init does not list the settings: %r' % err)
         rc, out, err = _call(run_setup, root, impl, init=True)
-        expect(rc == 0 and 'created %s' % config in out.splitlines() and _text(root, config) == line + '\n',
-               'new repo: --init did not create %s as %r: %r %r' % (config, line, out, err))
+        expect(rc == 0 and first(root), 'new repo: --init did not add the settings block with %r: %r %r' % (line, out, err))
         expect('`docs/tickets/` holds SDLC tickets' in _text(root, 'AGENTS.md'),
                'new repo: the root block does not name docs/tickets/')
         rc, out, err = _tickets_new(root)
         expect(rc == 0 and out.replace(os.sep, '/').endswith('docs/tickets/x/handoff.md')
                and os.path.isfile(os.path.join(root, 'docs', 'tickets', 'x', 'handoff.md'))
-               and _text(root, config) == line + '\n',
+               and first(root),
                'new repo: tickets.py new after --init did not file under docs/tickets/: rc=%d %r %r' % (rc, out, err))
         expect('- `tickets/`' in _text(root, LAYOUT_PATH) and '`work/`' not in _text(root, LAYOUT_PATH)
                and '| `tickets/` | Ticket and task folders' in _text(root, 'docs/' + CONTRACT),
@@ -4596,7 +4688,7 @@ def gate_ticket_root(impl):
     # T-0980: a layout with the work/ home and no config; typed, so the .sdlc/ set has no forwarder (T-0996)
     with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
-        expect(rc == 0 and _text(root, config) == KEPT_CONFIG_LINE + '\n'
+        expect(rc == 0 and first(root, KEPT_CONFIG_LINE)
                and _text(root, LAYOUT_PATH) == LAYOUT_TEMPLATE,
                'own layout, no config: --init did not set %s and keep the layout: %r %r'
                % (KEPT_CONFIG_LINE, out, err))
@@ -4609,7 +4701,7 @@ def gate_ticket_root(impl):
                'own layout, no config: docs_check reports errors after a ticket: %r' % (p.stdout + p.stderr))
     with _fixture({LAYOUT_PATH: _rename_work_home(LAYOUT_TEMPLATE, 'docs/tickets/')}) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)  # a layout that already names tickets/ keeps it
-        expect(rc == 0 and _text(root, config) == line + '\n',
+        expect(rc == 0 and first(root),
                'own layout with a tickets/ home: --init did not set %s: %r %r' % (line, out, err))
     for label, files in (('config without work_root', {config: 'claim_days: 9'}),
                          ('config with work_root', {config: 'work_root: docs/work\n'}),
@@ -5127,7 +5219,107 @@ def gate_remove(remove):
         expect(rc == 0 and out == '' and _snapshot(root) == before, 'a second remove --yes changed: %r' % out)
 
 
+MINE = '<!-- sdlc:settings:start -->\n# ours \xe9\n\n  work_root:  docs/mine  # kept \n# plugin_min: 9\n\t\nclaim_days: 3\n<!-- sdlc:settings:end -->\n'
+
+
+def gate_settings(impl):
+    """T-1337: the settings block of the root AGENTS.md is the project's. setup leaves its bytes as they are wherever it stands, also with
+    --force; remove keeps it and says so; check warns above 1,500 bytes; a block that cannot be used stops all three before they write."""
+    config = '.sdlc/config'
+    check = functools.partial(_call, run_check)
+
+    def remove(root, **kw):
+        return _call(lambda r, i, **k: run_remove(r, True, **k), root, None, **kw)
+    # a new project: once, and then nothing more
+    with _fixture() as root:
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        text = _text(root, 'AGENTS.md')
+        expect(rc == 0 and text.count(FIRST_SETTINGS) == 1 and not _exists(root, config), 'new project: %d %r %r' % (rc, text[-900:], err))
+        expect(out.splitlines().count('created AGENTS.md') == 1, 'new project: AGENTS.md is made more than once: %r' % out)
+        expect(text.index(END_MARKER) < text.index(FIRST_SETTINGS) < text.index(ROUTES_START_PREFIX), 'new project: the order of the blocks: %r' % text)
+        snap = _snapshot(root)
+        rc, out, err = check(root, impl)
+        expect(rc == 0 and 'settings block' not in err, 'new project: check says %d %r %r' % (rc, out, err))
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        expect(rc == 0 and _snapshot(root) == snap and not out, 'new project: a second --init changed something: %r %r' % (out, err))
+    # the same files as with the settings in the file, but for the name of the place
+    made = []
+    for files in ({config: 'work_root: docs/mine\n'}, {'AGENTS.md': MINE}):
+        with _fixture(files) as root:
+            rc, out, err = _call(run_setup, root, impl, init=True)
+            expect(rc == 0, 'work_root: docs/mine: %d %r' % (rc, err))
+            made.append({k: re.sub(b'sha256:[0-9a-f]+', b'', v.replace(b'the settings block of the root `AGENTS.md`', b'`.sdlc/config`')) for k, v in _snapshot(root).items()
+                         if v is not None and k not in (config, 'AGENTS.md')})
+            expect(('the settings block of the root `AGENTS.md`' in _text(root, '.sdlc/CONTEXT.md')) == ('AGENTS.md' in files),
+                   '.sdlc/CONTEXT.md names another place for the settings: %r' % _text(root, '.sdlc/CONTEXT.md'))
+            _, block, _ = _parts(_text(root, 'AGENTS.md'), 'AGENTS.md')
+            expect('`docs/mine/` holds SDLC tickets' in block.text and 'docs/mine/CONTEXT.md' in made[-1], 'the block does not name docs/mine/: %r' % block.text)
+    expect(made[0] == made[1], 'the settings block gives other files than .sdlc/config: %r' % sorted(k for k in {**made[0], **made[1]} if made[0].get(k) != made[1].get(k)))
+    # byte for byte, wherever it stands, with every other block stale or edited
+    old, routes = _region(TEMPLATE_VERSION, 'STALE\n', 'as written\n'), ROUTES_START % (ROUTES_VERSION, digest('- old\n')) + '\n- STALE\n' + ROUTES_END + '\n'
+    for nl in ('\n', '\r\n'):
+        for order in ((MINE, old, routes), (old, MINE, routes), (old, routes, MINE), (MINE,)):
+            text = '# Mine\n\n' + 'text\n'.join(order) + 'the end'
+            with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:
+                _put(root, 'AGENTS.md', text.replace('\n', nl))
+                for force in (False, True):
+                    rc, out, err = _call(run_setup, root, impl, init=True, force=force)
+                    got = _text(root, 'AGENTS.md')
+                    expect(rc == 0 and got.count(MINE.replace('\n', nl)) == 1 and got.count('sdlc:settings:') == 2 and not _exists(root, config),
+                           'the settings block changed (force %s, %r): %r %r' % (force, nl, got, err))
+                expect('STALE' not in got, '--force did not replace the other blocks: %r' % got)
+                rc, out, err = remove(root)
+                got = _text(root, 'AGENTS.md')
+                expect(rc == 0 and MINE.replace('\n', nl) in got and START_PREFIX not in got and ROUTES_START_PREFIX not in got
+                       and "kept AGENTS.md settings block: the settings are the project's" in out, 'remove: %d %r %r %r' % (rc, out, err, got))
+    # inside a block that setup replaces and remove strips
+    stamped = [ROUTES_START % (ROUTES_VERSION, digest(x)) + '\n' + MINE + ROUTES_END + '\n' for x in (MINE, 'as written\n')]
+    for label, inside, edited in (('managed', _region(TEMPLATE_VERSION, MINE), _region(TEMPLATE_VERSION, MINE, 'as written\n')), ('routes', *stamped)):
+        with _fixture({LAYOUT_PATH: LAYOUT_TEMPLATE}) as root:
+            if label == 'managed':
+                _put(root, 'AGENTS.md', edited)
+                rc, out, err = _call(run_setup, root, impl)
+                expect(edited in _text(root, 'AGENTS.md') and 'move the settings out of it first' in err and '--force' not in err, 'an edited block with the settings inside: %r' % err)
+            _put(root, 'AGENTS.md', edited)
+            rc, out, err = _call(run_setup, root, impl, init=True, force=True)
+            expect(rc == 0 and edited in _text(root, 'AGENTS.md') and 'the settings block is inside the block' in err, '%s block with the settings inside, --force: %r %r' % (label, err, _text(root, 'AGENTS.md')))
+            _put(root, 'AGENTS.md', inside)
+            rc, out, err = _call(run_setup, root, impl, init=True)
+            expect(MINE in _text(root, 'AGENTS.md') and 'the settings block is inside the block' in err, '%s block with the settings inside: setup dropped them: %r' % (label, err))
+            _put(root, 'AGENTS.md', inside)
+            rc, out, err = remove(root, force=True)
+            expect(rc == 1 and _text(root, 'AGENTS.md') == inside and 'the settings block is inside the block' in err, '%s block with the settings inside, remove: %d %r' % (label, rc, err))
+    # the size, in bytes between the markers
+    for extra, warns in ((0, False), (1, True)):
+        body = 'work_root: docs/mine\n# \xe9'
+        body += 'x' * (1500 - len(body.encode('utf-8')) - 1 + extra) + '\n'
+        with _fixture({'AGENTS.md': '# Mine\n' + 'y' * 2000 + '\n<!-- sdlc:settings:start -->\n' + body + '<!-- sdlc:settings:end -->\n'}) as root:
+            _call(run_setup, root, impl, init=True)
+            rc, out, err = check(root, impl)
+            expect(rc == 0 and ('warning: AGENTS.md: the settings block holds 1501 bytes, over the 1500-byte target' in err) == warns
+                   and ('settings block holds' in err) == warns, '%d bytes of settings: %d %r' % (1500 + extra, rc, err))
+    # a block that cannot be used, and settings in both places
+    for files, says in (({'AGENTS.md': MINE.replace('settings:end', 'x')}, 'AGENTS.md:1: the settings block has only this marker'),
+                        ({'AGENTS.md': MINE, config: 'claim_days: 3\n'}, '.sdlc/config:1: `claim_days: 3` is a second place')):
+        with _fixture(files) as root:
+            snap = _snapshot(root)
+            for name, (rc, out, err) in (('setup', _call(run_setup, root, impl, init=True)), ('check', check(root, impl)), ('remove', remove(root))):
+                expect(rc == 1 and says in err and err.startswith('onboard.py: ') and _snapshot(root) == snap, '%s: %s: %d %r %r' % (says, name, rc, out, err))
+    # setup never writes through a symbolic link
+    with _fixture({'CLAUDE.md': '# Mine\n'}) as root:
+        os.symlink('CLAUDE.md', os.path.join(root, 'AGENTS.md'))
+        rc, out, err = _call(run_setup, root, impl)
+        expect('--init would set work_root: docs/tickets in .sdlc/config' in err, 'AGENTS.md is a symbolic link: %r' % err)
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        expect('sdlc:settings' not in _text(root, 'CLAUDE.md') and (rc or _text(root, config) == 'work_root: docs/tickets\n'),
+               'AGENTS.md is a symbolic link: %d %r %r' % (rc, err, _text(root, 'CLAUDE.md')))
+
+
 GATES = [
+    ('settings', gate_settings, REAL, [
+        ('adds the settings block again', REAL._replace(ticket_root=_ticket_root_always)),
+        ('overwrites a block with the settings inside', REAL._replace(rows=_swap_rows(ROWS, 4, 6))),
+    ]),
     ('migrate-context', gate_migrate_context, _migrate, [
         ('writes without --apply', functools.partial(_migrate, dry_writes=True)),
         ('skips the hash check', functools.partial(_migrate, check_hash=False)),

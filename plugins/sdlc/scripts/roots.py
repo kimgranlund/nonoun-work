@@ -3,14 +3,21 @@
 work, tickets, roadmap, notes, tasks, archive, evals, proposals and the fleet registry (T-0621).
 
 Usage: roots.py paths [--root DIR]   print `key<TAB>path` for each Roots field (default --root .sdlc)
-       roots.py settings-path DIR... print the file with the project settings of each state root DIR, one per line, whether it
-                                     exists or not: the way for a shell script
+       roots.py state-of PATH        print the state root that owns PATH (state_of), or an empty line: the way for a shell script
        roots.py selftest             prove the resolver on throwaway fixtures
 
-Every script and hook gets the project settings here (T-1336): read_config(state) is their text and settings_path(state) their
-file, the only place that names it. settings_check.py fails a script or hook that builds the path itself.
+Every script and hook gets the project settings here (T-1336): read_config(state) is their text, settings_path(state) the file they
+are in, write_config and copy_config change and copy them. settings_check.py fails a script or hook that builds the path itself.
 
-The state root (<top>/.sdlc) holds `config`. Its opt-in `work_root: <path>` line moves the tracked work records
+The settings are in one of two places (T-1337). The block is the lines between SETTINGS_START and SETTINGS_END in the AGENTS.md
+beside .sdlc, in the top folder of the repository: an AGENTS.md in a folder below never counts. Without a block they are in
+<state>/config. The block is read strictly: a missing or second marker, an unknown key (KEYS), a value its reader cannot use, or
+settings in both places raise Broken, which names the line, so a mistake stops a command instead of switching a protection off. Only
+`plugin_min:` may be in <state>/config beside a block, for plugin versions that do not know the block. A marker counts wherever it
+is the whole line, in a code fence too: a fence left open above the block must not hide it. <state>/config is read as ever, with a
+key nobody knows ignored.
+
+The state root (<top>/.sdlc) may hold `config`. The opt-in `work_root: <path>` line moves the tracked work records
 (ticket and task folders, ROADMAP.md, NOTES.md, archive/, evals/, proposals/, fleet.json) to <top>/<path>;
 config, _templates, runtime, messages and the router stay in the state root. The router is <state>/AGENTS.md, or
 <state>/CONTEXT.md when <top>/docs/layout.md declares `## Folder contracts` with `- CONTEXT.md` (T-0925; AGENTS.md
@@ -31,6 +38,7 @@ import os
 import pathlib
 import posixpath
 import re
+import shutil
 import sys
 import tempfile
 
@@ -52,6 +60,62 @@ Roots = collections.namedtuple('Roots', 'top state config templates runtime mess
 
 class Fail(Exception):
     """A refusal: the message goes to stderr and the command exits 1. Never a traceback. tickets.Fail is this."""
+
+
+class Broken(Fail):
+    """The settings block cannot be used; the message is `<file>:<line>: <reason>`. Never to be read as "no settings"."""
+
+
+AGENTS = 'AGENTS.md'
+SETTINGS_START = '<!-- sdlc:settings:start -->'
+SETTINGS_END = '<!-- sdlc:settings:end -->'
+SETTINGS_MARK = re.compile(r'<!--\s*sdlc:settings\b')  # also a marker with a typing mistake, which must not pass for text
+PLUGIN_MIN_RE = re.compile(r'\s*plugin_min\s*:.*')
+
+
+def _inside(value, name=False):
+    """True when value lists paths inside the repository, after the name of an `area:` when name is set."""
+    globs = re.split(r'[\s,]+', value.strip(' \t,'))
+    if name:
+        first, *globs = globs
+        globs = globs[1:] if globs[:1] == ['alone'] else globs
+        if first == 'alone' or not re.fullmatch(r'[\w-]+', first) or not globs:
+            return False
+    return '#' not in value and all(not g.startswith('/') and '..' not in g.split('/')
+                                    and posixpath.normpath(g).split('/')[0] not in ('.', '.git') for g in globs)
+
+
+def _ports(value):
+    m = re.fullmatch(r'(\d+)\s*-\s*(\d+)', value)
+    return bool(m) and int(m.group(1)) <= int(m.group(2))
+
+
+# Each key of the settings block, and what its reader takes as a value: a pattern for the whole of it, or a function. A reader that
+# leaves out a trailing `# comment` has NOTE in its pattern; the others take the `#` as part of the value, so it is refused here,
+# except in a command. settings_check.py finds a key that a reader knows and this table does not.
+NOTE = r'\s*(?:#.*)?'
+WORD, LIST = r'[^\s#]\S*' + NOTE, r'[^\s#][^#]*(?:#.*)?'
+PLAIN, COMMAND, NUMBER, SWITCH = r'[^\s#][^#]*', r'\S.*', r'\d+(?:\.\d+)?', 'on|off'
+KEYS = {
+    'work_root': LIST, 'ticket_root': 'tickets' + NOTE, 'layout': '(?:flat|topics)' + NOTE,
+    'ticket_folders': 'numbered' + NOTE, 'ticket_store': '(?:github|files)' + NOTE,
+    'ticket_repo': r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' + NOTE, 'issue_labels': f'(?:{SWITCH}){NOTE}', 'claim_days': r'\d+' + NOTE,
+    'tickets_cmd': COMMAND, 'areas': LIST, 'citation_skip': LIST, 'rewrite_skip': LIST, 'top_level_allow': LIST,
+    'external_branch': WORD, 'hash_bound': LIST, 'merge_union': LIST, 'merge_union_gate': LIST, 'light_scope': LIST,
+    'merge_gate': 'light' + NOTE, 'profile': '(?:inner-loop|default)' + NOTE, 'local_gate': LIST, 'full_gate': LIST,
+    'pre_verify_role': r'[a-z][a-z-]*\s+L\d' + NOTE, 'pre_verify_paths': LIST, 'risky_paths': LIST,
+    'changelog': 'fragments' + NOTE, 'report_target': WORD, 'verifier_scope': 'diff' + NOTE, 'tests_gate': 'pilot' + NOTE,
+    'gate_receipts': f'(?:{SWITCH}){NOTE}', 'plugin_min': r'\d+(?:\.\d+)*' + NOTE,
+    'worktree_root': PLAIN, 'lanes_root': PLAIN, 'lane_into': r'[^\s#]+', 'lane_setup': COMMAND, 'lane_ports': _ports,
+    'lane_stale_days': NUMBER, 'lane_min_age_hours': NUMBER, 'lane_keep': PLAIN, 'lane_names': PLAIN, 'lane_sweep': SWITCH,
+    'land_gate': COMMAND, 'gate_files': PLAIN, 'factory': r'[^\s#]+', 'lane_landing': 'local', 'lane_generated': PLAIN,
+    'lane_regenerate': COMMAND, 'lane_after_land': COMMAND, 'lane_disposable': PLAIN, 'standalone_prefix': r'[^\s#]+',
+    'write_areas': SWITCH, 'max_writers': r'0*[1-9]\d*', 'shared_paths': _inside, 'area': lambda v: _inside(v, name=True),
+    **{'report.' + k: NUMBER for k in (  # report.THRESHOLDS
+        'late_failure_ratio', 'late_failure_min_minutes', 'trivial_failure_minutes', 'rework_rounds', 'peak_context_pct',
+        'context_window_tokens', 'compactions', 're_reads', 'read_to_use', 'exploration', 'workaround_chain', 'retries',
+        'noisy_output_tokens', 'stall_minutes', 'gate_wait_minutes')},
+}
 
 
 def parse(config_text):
@@ -138,15 +202,146 @@ def router_target(top, value):
     return path
 
 
-def settings_path(state):
-    """The file with the project settings of state root `state`, which may be relative to a repository top or a commit."""
+def config_file(state):
+    """The file <state>/config, where the settings are without a block. state may be relative to a repository top or a commit."""
     return pathlib.Path(state) / 'config'
 
 
+def agents_file(state):
+    """The AGENTS.md that may hold the settings of state root `state`, or None: the one beside a folder named .sdlc, in the top folder
+    of a repository (it holds .git) or outside one."""
+    full = pathlib.Path(os.path.abspath(state))
+    if full.name != '.sdlc':
+        return None
+    top = full.parent
+    if not os.path.lexists(top / '.git') and any(os.path.lexists(d / '.git') for d in top.parents):
+        return None
+    return (pathlib.Path(state).parent if pathlib.Path(state).name == '.sdlc' else top) / AGENTS
+
+
+def find_settings(text, path=AGENTS):
+    """(line of the start marker, line of the end marker), from 1, of the settings block in the text of an AGENTS.md; None with no
+    marker at all. Anything else raises Broken."""
+    lines = [line.strip().lstrip('\ufeff') for line in text.splitlines()]
+    marks = [(n, line) for n, line in enumerate(lines, 1) if SETTINGS_MARK.match(line)]
+    for n, line in marks:
+        if line not in (SETTINGS_START, SETTINGS_END):
+            raise Broken(f'{path}:{n}: {line} is no marker of the settings block: write {SETTINGS_START} or {SETTINGS_END}')
+    starts, ends = ([n for n, line in marks if line == mark] for mark in (SETTINGS_START, SETTINGS_END))
+    if not marks:
+        return None
+    for here, other in ((starts, ends), (ends, starts)):
+        if len(here) > 1:
+            raise Broken(f'{path}:{here[1]}: a second settings block, the first marker is on line {here[0]}: keep one block')
+        if not other:
+            raise Broken(f'{path}:{here[0]}: the settings block has only this marker: it needs {SETTINGS_START} before the settings and '
+                         f'{SETTINGS_END} after them')
+    if ends[0] < starts[0]:
+        raise Broken(f'{path}:{ends[0]}: the end marker of the settings block is before its start marker')
+    return starts[0], ends[0]
+
+
+def settings_text(agents, config, path=AGENTS, file=None):
+    """The settings in the text of a root AGENTS.md, or without a block there those in the text of the old file, which may be None: how
+    to read a commit. path and file are their names in the message of a Broken."""
+    at = find_settings(agents, path) if agents else None
+    if at is None:
+        return config
+    file = file or config_file('.sdlc')
+    block = agents.splitlines(keepends=True)[at[0]:at[1] - 1]
+    first = None
+    for n, line in enumerate(block, at[0] + 1):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        m = re.fullmatch(r'([\w.]+):\s*(.*)', line)
+        if not m:
+            raise Broken(f'{path}:{n}: `{line}` is no setting: write `key: value`, one per line')
+        key, value = m.groups()
+        if key not in KEYS:
+            raise Broken(f'{path}:{n}: `{key}:` is no setting that this plugin version knows')
+        takes = KEYS[key]
+        if not (takes(value) if callable(takes) else re.fullmatch(takes, value)) or re.search('[\ud800-\udfff]', value):
+            raise Broken(f'{path}:{n}: cannot read the value of `{line}`')
+        if key == 'work_root':
+            _broken(_work_root, parse(line), f'{path}:{n}', '.sdlc')
+        if key in Config._fields:
+            first = first or n
+    for n, line in enumerate((config or '').splitlines(), 1):
+        if line.strip() and not line.lstrip().startswith('#') and not PLUGIN_MIN_RE.fullmatch(line):
+            raise Broken(f'{file}:{n}: `{line.strip()}` is a second place for settings: {path} has the settings block from line {at[0]}. Keep '
+                         f'the settings there; only `plugin_min:` may stay in this file')
+    text = ''.join(block)
+    _broken(_shape, parse(text), f'{path}:{first}', '.sdlc')
+    return text
+
+
+def _broken(check, *args):
+    """check(*args), with its Fail as a Broken."""
+    try:
+        check(*args)
+    except Fail as e:
+        raise Broken(str(e)) from None
+
+
+def _agents_text(state):
+    """(the path, the text) of agents_file(state); the text is None when there is no such file."""
+    path = agents_file(state)
+    if path is None or not path.is_file():
+        return path, None
+    try:
+        return path, path.read_bytes().decode('utf-8', 'surrogateescape')
+    except OSError as e:
+        raise Broken(f'{path}: cannot be read ({e.strerror}), and it may hold the settings') from None
+
+
+def settings_path(state):
+    """The file with the project settings of state root `state`: its AGENTS.md when that has the settings block, else config_file(state),
+    whether it exists or not."""
+    path, text = _agents_text(state)
+    return path if text and find_settings(text, path) else config_file(state)
+
+
 def read_config(state):
-    """The text of the project settings of state root `state`, or None when there is no such file. An unreadable file raises."""
+    """The text of the project settings of state root `state`, or None when it has none. A block that cannot be used raises Broken, an
+    unreadable old file OSError or ValueError."""
+    path, agents = _agents_text(state)
+    file, config = config_file(state), None
+    if file.is_file():
+        try:
+            config = file.read_text(encoding='utf-8')
+        except (OSError, ValueError) as e:
+            if agents and find_settings(agents, path):
+                raise Broken(f'{file}: cannot be read, and beside the settings block of {path} it may hold only `plugin_min:`') from e
+            raise
+    return settings_text(agents, config, path, file)
+
+
+def with_settings(agents, text):
+    """The text of an AGENTS.md with text as the content of its settings block, every other byte as it was."""
+    at, lines = find_settings(agents), agents.splitlines(keepends=True)
+    end = '\r\n' if lines[at[0] - 1].endswith('\r\n') else '\n'
+    return ''.join(lines[:at[0]]) + text.replace('\r\n', '\n').replace('\n', end) + ''.join(lines[at[1] - 1:])
+
+
+def write_config(state, text):
+    """Write text, which ends its last line, as the project settings of state root `state`: into the block when there is one, else into
+    config_file(state)."""
     path = settings_path(state)
-    return path.read_text(encoding='utf-8') if path.is_file() else None
+    if path == config_file(state):
+        path.write_text(text, encoding='utf-8')
+    else:
+        path.write_bytes(with_settings(_agents_text(state)[1], text).encode('utf-8', 'surrogateescape'))
+
+
+def copy_config(state, other):
+    """Give the state root `other`, in another worktree, each settings file of `state` that git did not bring there."""
+    pairs = [(config_file(state), config_file(other))]
+    if settings_path(state) != config_file(state):
+        pairs.append((settings_path(state), agents_file(other)))
+    for src, dst in pairs:
+        if src.is_file() and dst and not dst.exists() and dst.parent.is_dir():
+            shutil.copyfile(str(src), str(dst))
 
 
 def _ticket_root(cfg, label):
@@ -204,6 +399,21 @@ def _layout(cfg, label):
     return cfg.layout[0][0] if cfg.layout else 'flat'
 
 
+def _shape(cfg, label, state_rel):
+    """(layout, nested, work root or None) of cfg; values that are unsupported or do not go together raise Fail."""
+    layout = _layout(cfg, label)  # layout before ticket_root: the order tickets.layout_paths refused in
+    nested = _ticket_root(cfg, label)
+    work = _work_root(cfg, label, state_rel)
+    if work is not None and layout == 'topics':
+        raise Fail(f'{label}: work_root: {work} cannot sit beside layout: topics; the work root is flat, so '
+                   f'drop the layout line; nothing written')
+    if layout == 'topics' and not nested:
+        raise Fail(f'{label}: layout: topics needs a ticket_root: tickets line too (other worktrees, branches, '
+                   f'board.py and traces find the ticket root from ticket_root alone); add ticket_root: tickets; '
+                   f'nothing written')
+    return layout, nested, work
+
+
 def ticket_dir(state, config_text=None):
     """The dir holding the ticket folders: <top>/<work_root> with a work_root line, <state>/tickets with
     `ticket_root: tickets`, else state. Reads only the ticket_root and work_root lines, never `layout`, so a bad
@@ -221,7 +431,7 @@ def ticket_dir(state, config_text=None):
 
 
 def resolve(state, config_text=None):
-    """Roots for the state root `state` (<top>/.sdlc), reading <state>/config unless config_text is given."""
+    """Roots for the state root `state` (<top>/.sdlc), reading its settings unless config_text is given."""
     state = pathlib.Path(state)
     if config_text is None:
         config_text = read_config(state)
@@ -235,29 +445,19 @@ def resolve_text(top, state_rel, config_text):
 
 
 def _resolve(top, state, config_text):
-    cfg = parse(config_text)
     label = settings_path(state)
-    layout = _layout(cfg, label)  # layout before ticket_root: the order tickets.layout_paths refused in
-    nested = _ticket_root(cfg, label)
-    work = _work_root(cfg, label, os.path.relpath(state, top) if state.is_absolute() == top.is_absolute()
-                      else state.name)
+    layout, nested, work = _shape(parse(config_text), label, os.path.relpath(state, top)
+                                  if state.is_absolute() == top.is_absolute() else state.name)
     common = dict(top=top, state=state, config=label, templates=state / '_templates', runtime=state / 'runtime',
                   messages=state / 'messages',
                   router=state / (CONTRACT if contracts_declared(top) else 'AGENTS.md'))
     if work is not None:
-        if layout == 'topics':
-            raise Fail(f'{label}: work_root: {work} cannot sit beside layout: topics; the work root is flat, so '
-                       f'drop the layout line; nothing written')
         w = top / work
         return Roots(work=w, layout='flat', tickets=w, nested=True, roadmap=w / ROADMAP, notes=w / NOTES, tasks=w,
                      archive=w / 'archive', evals=w / 'evals', proposals=w / 'proposals', fleet=w / 'fleet.json',
                      **common)
     tdir = state / 'tickets' if nested else state
     if layout == 'topics':
-        if not nested:
-            raise Fail(f'{label}: layout: topics needs a ticket_root: tickets line too (other worktrees, branches, '
-                       f'board.py and traces find the ticket root from ticket_root alone); add ticket_root: tickets; '
-                       f'nothing written')
         work_dir, roadmap, notes = state / 'work', tdir / 'roadmap.md', state / 'notes' / 'notes.md'
     else:
         work_dir, roadmap, notes = state, state / 'roadmap.md', state / 'notes.md'
@@ -268,8 +468,9 @@ def _resolve(top, state, config_text):
 
 def state_of(path):
     """The state root that owns `path`, or None: (1) its nearest ancestor named .sdlc (itself included); else
-    (2) the nearest ancestor A whose A/.sdlc/config sets a work_root W with path under A/W, giving A/.sdlc;
-    else (3) None, and the caller keeps its own fallback. A refused config in rule 2 is skipped, not raised."""
+    (2) the nearest ancestor A whose settings set a work_root W with path under A/W, giving A/.sdlc;
+    else (3) None, and the caller keeps its own fallback. A refused .sdlc/config in rule 2 is skipped, not raised; a
+    broken settings block raises Broken."""
     p = pathlib.Path(path)
     chain = [p, *p.parents]
     for a in chain:
@@ -277,7 +478,7 @@ def state_of(path):
             return a
     for a in chain:
         state = a / '.sdlc'
-        text = read_config(state) if state.is_dir() else None
+        text = read_config(state)
         if text is None:
             continue
         try:
@@ -443,10 +644,246 @@ def selftest():
         need(state_of(w / '0001-a') is None, 'state_of without work_root')
         need(record_prefixes(top) == ('.sdlc/',), 'record_prefixes without work_root')
 
+    fails += settings_cases()
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
     print('roots selftest: ' + ('FAIL' if fails else 'ok'))
     return 1 if fails else 0
+
+
+A, Z = '<!-- sdlc:settings:start -->\n', '<!-- sdlc:settings:end -->\n'
+# (what, the root AGENTS.md, .sdlc/config, the settings read, or how the Broken starts after the folder)
+BLOCKS = (
+    ('no AGENTS.md', None, 'claim_days: 3\n', 'claim_days: 3\n'),
+    ('no settings', None, None, None),
+    ('an AGENTS.md without a block', '# Rules\nsdlc:settings:start\nclaim_days: 4\n', 'claim_days: 3\n', 'claim_days: 3\n'),
+    ('an unknown key in the file only', '# Rules\n', 'claim_day: 3\n', 'claim_day: 3\n'),
+    ('a block', f'claim_days: 9\n{A}# note\n\n## Heading\n  claim_days: 3\n{Z}claim_days: 9\n', None, '# note\n\n## Heading\n  claim_days: 3\n'),
+    ('an empty block', A + Z, None, ''),
+    ('markers with space around them', f'  {A[:-1]} \nclaim_days: 3\n\t{Z}', None, 'claim_days: 3\n'),
+    ('a marker after a byte order mark', f'\ufeff{A}claim_days: 3\n{Z}', None, 'claim_days: 3\n'),
+    ('no end of the last line', f'{A}claim_days: 3\n{Z[:-1]}', None, 'claim_days: 3\n'),
+    ('Windows line ends', f'{A}claim_days: 3\n{Z}'.replace('\n', '\r\n'), None, 'claim_days: 3\r\n'),
+    ('a marker inside a sentence', f'Write `{A[:-1]}` first.\n', 'claim_days: 3\n', 'claim_days: 3\n'),
+    ('a block in an open code fence', f'```\n{A}claim_days: 3\n{Z}', None, 'claim_days: 3\n'),
+    ('only a start marker', f'x\n{A}claim_days: 3\n', None, 'AGENTS.md:2: the settings block has only this marker'),
+    ('only an end marker', f'x\n\n{Z}', None, 'AGENTS.md:3: the settings block has only this marker'),
+    ('only an end marker, with a file', f'x\n{Z}', 'claim_days: 3\n', 'AGENTS.md:2: the settings block has only this marker'),
+    ('the end first', f'{Z}{A}', None, 'AGENTS.md:1: the end marker of the settings block is before its start marker'),
+    ('two starts', f'{A}{A}{Z}', None, 'AGENTS.md:2: a second settings block, the first marker is on line 1'),
+    ('two ends', f'{A}{Z}{Z}', None, 'AGENTS.md:3: a second settings block, the first marker is on line 2'),
+    ('two blocks', f'{A}{Z}{A}{Z}', None, 'AGENTS.md:3: a second settings block, the first marker is on line 1'),
+    ('a start with a version', f'<!-- sdlc:settings:start v1 -->\n{Z}', None, 'AGENTS.md:1: <!-- sdlc:settings:start v1 --> is no marker'),
+    ('an end with a typing mistake', f'{A}<!--sdlc:settings:ends -->\n', None, 'AGENTS.md:2: <!--sdlc:settings:ends --> is no marker'),
+    ('an unknown key', f'{A}\nclaim_day: 3\n{Z}', None, 'AGENTS.md:3: `claim_day:` is no setting that this plugin version knows'),
+    ('a line without a key', f'{A}claim days\n{Z}', None, 'AGENTS.md:2: `claim days` is no setting: write `key: value`'),
+    ('a list mark before a key', f'{A}- claim_days: 3\n{Z}', None, 'AGENTS.md:2: `- claim_days: 3` is no setting'),
+    ('no value', f'{A}claim_days:\n{Z}', None, 'AGENTS.md:2: cannot read the value of `claim_days:`'),
+    ('a bad value', f'{A}claim_days: 3\nclaim_days: soon\n{Z}', None, 'AGENTS.md:3: cannot read the value of `claim_days: soon`'),
+    ('a byte that is no UTF-8 in a value', f'{A}land_gate: a\udcff\n{Z}', None, 'AGENTS.md:2: cannot read the value of'),
+    ('a byte that is no UTF-8 around the block', f'\udcff\n{A}claim_days: 3\n{Z}', None, 'claim_days: 3\n'),
+    ('a work root that leaves the repository', f'{A}work_root: ../x\n{Z}', None, 'AGENTS.md:2: '),
+    ('a work root that leaves the repository after another line', f'{A}layout: flat\nwork_root: ../x\n{Z}', None, 'AGENTS.md:3: '),
+    ('two work roots', f'{A}\nwork_root: a\nwork_root: b\n{Z}', None, 'AGENTS.md:3: '),
+    ('a layout without its ticket root', f'{A}claim_days: 3\nlayout: topics\n{Z}', None, 'AGENTS.md:3: '),
+    ('settings in both places', f'x\n{A}claim_days: 3\n{Z}', '# x\n\nclaim_days: 3\n', '.sdlc/config:3: `claim_days: 3` is a second place for settings'),
+    ('settings in the file beside an empty block', A + Z, 'claim_days: 3\n', '.sdlc/config:1: `claim_days: 3` is a second place for settings'),
+    ('an unknown key in the file beside a block', A + Z, 'claim_day: 3\n', '.sdlc/config:1: `claim_day: 3` is a second place for settings'),
+    ('only plugin_min in the file', f'{A}claim_days: 3\n{Z}', '# x\n\n plugin_min: 1.2\n', 'claim_days: 3\n'),
+    ('an empty file beside a block', f'{A}claim_days: 3\n{Z}', '', 'claim_days: 3\n'),
+)
+# a value each key takes, and one it does not ('' for a key that takes any text)
+VALUES = '''
+work_root: docs/work  # why | /tmp
+ticket_root: tickets | other
+layout: flat | deep
+ticket_folders: numbered | yes
+ticket_store: github | gitlab
+ticket_repo: a/b-c.d | a
+issue_labels: on | yes
+claim_days: 3  # why | three
+tickets_cmd: ./t --x '#1' |
+areas: ui, api | # none
+citation_skip: gen/* x/** | # none
+rewrite_skip: cold/* | # none
+top_level_allow: x* y | # none
+external_branch: feat/x | # none
+hash_bound: gen/** | # none
+merge_union: log/** | # none
+merge_union_gate: python3 a.py | # none
+light_scope: src/** | # none
+merge_gate: light | heavy
+profile: inner-loop | fast
+local_gate: make quick | # none
+full_gate: make test | # none
+pre_verify_role: ui-designer L1 | ui-designer
+pre_verify_paths: src/** | # none
+risky_paths: src/auth/** | # none
+changelog: fragments | file
+report_target: a/b | # none
+verifier_scope: diff  # why | all
+tests_gate: pilot | on
+gate_receipts: off | no
+plugin_min: 1.21.0 | latest
+worktree_root: ../x y | ../x # why
+lanes_root: ../lanes | ../x # why
+lane_into: main | main # why
+lane_setup: npm ci # here |
+lane_ports: 3000 - 3100 | 3100-3000
+lane_stale_days: 1.5 | 2 # why
+lane_min_age_hours: 4 | -4
+lane_keep: a b | a # why
+lane_names: x-*, y | x # why
+lane_sweep: off | off # why
+land_gate: bash -c 'x # y' |
+gate_files: check.sh a/** | a # why
+factory: main | the main one
+lane_landing: local | remote
+lane_generated: docs/INDEX.md | a # why
+lane_regenerate: python3 a.py |
+lane_after_land: ./a |
+lane_disposable: node_modules | a # why
+standalone_prefix: solo- | a b
+write_areas: on | on # why
+max_writers: 2 | 0
+shared_paths: changelog.d/** a.md | /etc/x
+area: app alone src/** | app
+report.late_failure_ratio: 0.5 | half
+report.late_failure_min_minutes: 5 | five
+report.trivial_failure_minutes: 5 | five
+report.rework_rounds: 5 | five
+report.peak_context_pct: 5 | five
+report.context_window_tokens: 5 | five
+report.compactions: 5 | five
+report.re_reads: 5 | five
+report.read_to_use: 5 | five
+report.exploration: 5 | five
+report.workaround_chain: 5 | five
+report.retries: 9 | 9 # why
+report.noisy_output_tokens: 5 | five
+report.stall_minutes: 5 | five
+report.gate_wait_minutes: 5 | five
+'''
+PATHS = ('/etc/x', '../x', 'a/../../x', 'a/..', '.git/x', '.', 'a # why', '')  # what shared_paths: and area: refuse
+
+
+def settings_cases():
+    """What is wrong with the settings block (T-1337): BLOCKS, VALUES, which AGENTS.md counts, and what writing and copying leave."""
+    import tempfile
+    fails = []
+
+    def need(ok, msg):
+        if not ok:
+            fails.append(msg)
+
+    def put(top, agents, config):
+        (top / '.sdlc').mkdir(parents=True, exist_ok=True)
+        for path, text in ((top / AGENTS, agents), (top / '.sdlc' / 'config', config)):
+            if text is not None:
+                path.write_bytes(text.encode('utf-8', 'surrogateescape'))
+        return top / '.sdlc'
+
+    def read(state, top):
+        try:
+            return read_config(state)
+        except Broken as e:
+            return str(e).replace(f'{top}/', '')
+
+    with tempfile.TemporaryDirectory(prefix='roots-settings-') as td:
+        base = pathlib.Path(td).resolve()
+        for i, (what, agents, config, want) in enumerate(BLOCKS):
+            state = put(base / f'b{i}', agents, config)
+            got = read(state, base / f'b{i}')
+            need(got == want or bool(want) and want.startswith(('AGENTS.md:', '.sdlc/config:')) and (got or '').startswith(want), f'{what}: {got!r}, wanted {want!r}')
+        rows = [x.split(' |') for x in VALUES.split('\n') if x]
+        need([x.split(':')[0] for x, _ in rows] == list(KEYS), 'VALUES has other keys than KEYS')
+        bad = [f"{key}: {x}{p}" for key, x in (('shared_paths', ''), ('area', 'app '), ('area', 'app alone ')) for p in PATHS] + ['area: alone a/**', 'area: a.b c/**', 'lane_ports: 3000']
+        for line, ok in [(x, True) for x, _ in rows] + [(f'{x.split(":")[0]}:{no}', False) for x, no in rows if no] + [(x, False) for x in bad]:
+            try:
+                settings_text(A + line + '\n' + Z, None)
+                got = True
+            except Broken as e:
+                got = False
+                need(str(e).startswith('AGENTS.md:2: '), f'{line}: {e}')
+            need(got == ok, f'the value of `{line}` is {"taken" if got else "refused"}')
+
+        # which AGENTS.md counts: only the one at the top of the repository, beside a folder named .sdlc
+        top = base / 'which'
+        (top / '.git').mkdir(parents=True)
+        block = f'{A}claim_days: 3\nwork_root: docs/work\n{Z}'
+        need(read_config(put(top / 'sub', block, 'claim_days: 5\n')) == 'claim_days: 5\n', 'an AGENTS.md in a subfolder counts')
+        need(read_config(put(top / 'broken', A, None)) is None, 'a broken block in a subfolder is not left alone')
+        need(settings_path(top / 'sub' / '.sdlc') == top / 'sub' / '.sdlc' / 'config', 'settings_path in a subfolder')
+        state = put(top, block, None)
+        need(settings_path(state) == top / AGENTS and read_config(state).startswith('claim_days: 3'), 'the AGENTS.md at the top does not count')
+        (top / 'inner' / '.git').mkdir(parents=True)
+        need(read_config(put(top / 'inner', f'{A}claim_days: 7\n{Z}', None)) == 'claim_days: 7\n', 'the AGENTS.md at the top of a repository inside another does not count')
+        (top / 'other').mkdir()
+        need(read_config(top / 'other') is None and settings_path(top / 'other') == top / 'other' / 'config', 'a state folder with another name has the block')
+        cwd = os.getcwd()
+        try:
+            os.chdir(top)
+            need(settings_path('.sdlc') == pathlib.Path(AGENTS), f'a relative state root: {settings_path(".sdlc")}')
+            os.chdir(state)
+            need(settings_path('.') == top / AGENTS, f'the state root as `.`: {settings_path(".")}')
+        finally:
+            os.chdir(cwd)
+
+        # state_of, also without a .sdlc folder
+        for top in (top, base / 'new'):
+            top.mkdir(exist_ok=True)
+            (top / AGENTS).write_text(block)
+            need(state_of(top / 'docs' / 'work' / 'x') == top / '.sdlc', f'state_of with the block in {top.name}')
+            need(state_of(top / 'docs' / 'y') is None, f'state_of outside the work root in {top.name}')
+        (top / AGENTS).write_text(A)
+        try:
+            need(False, f'state_of with a broken block: {state_of(top / "docs" / "work" / "x")}')
+        except Broken:
+            pass
+
+        # writing: every byte around the settings stays
+        for nl in ('\n', '\r\n'):
+            before, after = f'\udcff text{nl}{nl}{A[:-1]}{nl}', f'{Z[:-1]}{nl}more'
+            top = base / f'write{len(nl)}'
+            state = put(top, f'{before}claim_days: 3{nl}{after}', 'plugin_min: 1.0\n')
+            write_config(state, 'claim_days: 4\nwrite_areas: on\n')
+            need((top / AGENTS).read_bytes().decode('utf-8', 'surrogateescape') == f'{before}claim_days: 4{nl}write_areas: on{nl}{after}', f'write_config with {nl!r}')
+            write_config(state, read_config(state))
+            need((top / AGENTS).read_bytes().decode('utf-8', 'surrogateescape') == f'{before}claim_days: 4{nl}write_areas: on{nl}{after}', f'write_config of what it read with {nl!r}')
+            need((state / 'config').read_text() == 'plugin_min: 1.0\n', 'write_config changed the file beside the block')
+        state = put(base / 'file', '# Rules\n', None)
+        write_config(state, 'claim_days: 4\n')
+        need((state / 'config').read_text() == 'claim_days: 4\n' and (base / 'file' / AGENTS).read_text() == '# Rules\n', 'write_config without a block')
+
+        # copying to another worktree
+        for name, agents, config in (('block', block, 'plugin_min: 1.0\n'), ('old', '# Rules\n', 'claim_days: 3\n')):
+            state, there = put(base / f'from-{name}', agents, config), put(base / f'to-{name}', None, None)
+            copy_config(state, there)
+            need(read_config(there) == read_config(state) and (there / 'config').read_text() == config, f'copy_config with {name}')
+            need((there.parent / AGENTS).exists() == (name == 'block'), f'copy_config with {name} gives an AGENTS.md without settings')
+            (there / 'config').write_text('# own\n')
+            (there.parent / AGENTS).write_text('# own\n')
+            copy_config(state, there)
+            need((there / 'config').read_text() == (there.parent / AGENTS).read_text() == '# own\n', f'copy_config with {name} replaces a file')
+        state, below = put(base / 'from-new', block, None), put(base / 'which' / 'sub2', None, None)
+        copy_config(state, below)
+        need(not any(below.parent.glob('*.md')) and not any(below.iterdir()), 'copy_config writes into a subfolder, or a file that is not there')
+        state = put(base / 'from-old', '# Rules\n', 'claim_days: 3\n')
+        copy_config(state, base / 'nowhere' / '.sdlc')
+        need(not (base / 'nowhere').exists(), 'copy_config makes a folder')
+
+        # files that cannot be read
+        for name, path in (('AGENTS.md', AGENTS), ('the old file', '.sdlc/config')):
+            top = base / f'locked-{path[0]}'
+            state = put(top, block, 'plugin_min: 1.0\n')
+            (top / path).chmod(0)
+            if not os.access(top / path, os.R_OK):  # root reads it
+                need(read(state, top).startswith(f'{path}: cannot be read'), f'{name} is locked: {read(state, top)}')
+            (top / path).chmod(0o600)
+        state = put(base / 'garbled', block, None)
+        (state / 'config').write_bytes(b'\xff\n')
+        need(read(state, base / 'garbled').startswith('.sdlc/config: cannot be read'), 'the old file is no text')
+    return fails
 
 
 def main(argv):
@@ -468,9 +905,13 @@ def main(argv):
         for k, v in r._asdict().items():
             print(f'{k}\t{v}')
         return 0
-    if argv[:1] == ['settings-path']:
-        for state in argv[1:]:
-            print(settings_path(state))
+    if argv[:1] == ['state-of'] and len(argv) == 2:
+        try:
+            state = state_of(argv[1])
+        except (Fail, OSError, ValueError) as e:
+            print(f'roots.py: {e}', file=sys.stderr)
+            return 1
+        print('' if state is None else state)
         return 0
     print(__doc__.split('\n\n')[1], file=sys.stderr)
     return 2

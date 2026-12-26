@@ -12,7 +12,8 @@ USAGE = {'who': """\
                                            an open fanout or solo lane other than the current tree; else `none`; exit 0
 """}
 HELP = {'Config': """
-Config (.sdlc/config of the main worktree; blank and # lines ignored):
+Config (the project settings of the main worktree, in the settings block of the root AGENTS.md or in .sdlc/config; blank and # lines
+ignored; every command refuses, with the line, when the block cannot be used, T-1337):
   lanes_root: <path>        default wtroot.py root: the sibling <main checkout parent>/<name>.wt (T-1254; lanes under the
                             legacy <name>.worktrees, .claude/worktrees and .worktrees stay registered), or a bare clone's <bare parent>/lanes
                             or a worktree_root: line (T-0561); a set path is relative to the main worktree's toplevel
@@ -163,10 +164,14 @@ def read_areas(values):
 
 
 def config(toplevel):
-    """The lane keys of <toplevel>/.sdlc/config with their defaults (see the docstring)."""
+    """The lane keys of the settings of <toplevel> with their defaults (see the docstring)."""
     top = Path(toplevel)
     vals, keep, setups, gen, after, disp, shared, own, parts = {}, [], [], [], [], [], [], [], []
-    for line in (roots.read_config(top / '.sdlc') or '').splitlines():
+    try:
+        text = roots.read_config(top / '.sdlc') or ''
+    except roots.Broken as e:  # T-1337: every command stops here, with the line
+        raise LaneError(f'settings: {e}') from None
+    for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         m = re.match(r'\s*(%s)\s*:\s*(.*?)\s*$' % '|'.join(CONFIG_KEYS), line)

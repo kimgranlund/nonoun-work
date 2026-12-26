@@ -791,7 +791,7 @@ def ensure_numbered_config(root):
     old = roots.read_config(root) or ''
     if old and not old.endswith('\n'):
         old += '\n'
-    roots.settings_path(root).write_text(old + 'ticket_folders: numbered\n', encoding='utf-8')
+    roots.write_config(root, old + 'ticket_folders: numbered\n')
     write_router(root, load(layout_paths(root).tickets))
 
 
@@ -817,7 +817,7 @@ def ensure_topics_config(root, write=True):
         new = ''.join(lines)
         if new and not new.endswith('\n'):
             new += '\n'
-        roots.settings_path(root).write_text(new + ''.join(x + '\n' for x in added), encoding='utf-8')
+        roots.write_config(root, new + ''.join(x + '\n' for x in added))
     return added
 
 
@@ -1016,9 +1016,9 @@ def strays(root):
     wd = work_dir(root)
     if wd is not None:
         dest = pathlib.Path(os.path.relpath(wd, root.parent)).as_posix()
-        return [f'{name}: ticket folder outside the ticket root; {root}/config sets work_root, so move it to '
+        return [f'{name}: ticket folder outside the ticket root; {roots.settings_path(root)} sets work_root, so move it to '
                 f'{dest}/{name}' for name, _ in load(root)]
-    return [f'{name}: ticket folder outside the ticket root; {root}/config sets ticket_root: tickets, so move it '
+    return [f'{name}: ticket folder outside the ticket root; {roots.settings_path(root)} sets ticket_root: tickets, so move it '
             f'to tickets/{name}' for name, _ in load(root) if name != 'tickets']
 
 
@@ -1034,7 +1034,7 @@ def root_strays(root):
     if layout_paths(root).layout != 'topics' or not root.is_dir():
         return []
     reported = {name for name, _ in load(root)}
-    return [f'{p.name}: stray entry at the root; {root}/config sets layout: topics, so move it into tickets/, work/, '
+    return [f'{p.name}: stray entry at the root; {roots.settings_path(root)} sets layout: topics, so move it into tickets/, work/, '
             f'or notes/' for p in sorted(root.iterdir())
             if p.name not in ROOT_ALLOWED and p.name not in reported and not p.name.startswith('_')
             and not (p.name.startswith('.') and not DOT_RE.fullmatch(p.name))]
@@ -1102,7 +1102,7 @@ def top_level_warnings(root):
         return []
     names = top_level_strays(root)
     out = [f'warning: {n}: loose entry at the top of {root}; tickets.py --root {root} tidy lists its move into '
-           f'archive/ (or allow it with a top_level_allow: line in {root}/config)' for n in names[:PLACEHOLDER_SHOWN]]
+           f'archive/ (or allow it with a top_level_allow: line in {roots.settings_path(root)})' for n in names[:PLACEHOLDER_SHOWN]]
     if len(names) > PLACEHOLDER_SHOWN:
         out.append(f'warning: {len(names) - PLACEHOLDER_SHOWN} more loose entries at the top of {root}; '
                    f'tickets.py --root {root} tidy lists them all')
@@ -1223,12 +1223,14 @@ def branch_tickets(root, branch):
 
         top = pathlib.Path(git(anchor, 'rev-parse', '--show-toplevel').decode('utf-8').strip()).resolve()
         rel = here.relative_to(top).as_posix()
-        try:
-            cfg = git(top, 'cat-file', '-p', f'{branch}:{roots.settings_path(rel).as_posix()}')
-        except ValueError:
-            cfg = b''  # no config blob on the branch: no line
+        texts = []
+        for path in ('AGENTS.md' if rel == '.sdlc' else '', roots.config_file(rel).as_posix()):  # T-1337: only the root AGENTS.md
+            try:
+                texts.append(git(top, 'cat-file', '-p', f'{branch}:{path}').decode('utf-8', 'replace') if path else '')
+            except ValueError:
+                texts.append('')  # no such file on the branch: no line
         try:  # the branch's own ticket_root or work_root line (T-0623) moves its ticket root
-            rel = pathlib.Path(os.path.normpath(roots.ticket_dir(pathlib.Path(rel), cfg.decode('utf-8', 'replace'))))
+            rel = pathlib.Path(os.path.normpath(roots.ticket_dir(pathlib.Path(rel), roots.settings_text(*texts))))
             rel = rel.as_posix()
         except Fail:
             pass  # an unsupported value: the folders stay at <branch>:<rel>
@@ -2896,7 +2898,7 @@ def label_sources(root, m, cmd):
 def cmd_mark(root, ref, state):
     """status:claimed on (state claimed) or off (state free) one plain issue, for work without a ticket."""
     if not labels_allowed(root):
-        raise Fail(f'mark needs an `issue_labels: on` line in {root}/config (or ticket_store: github); nothing written')
+        raise Fail(f'mark needs an `issue_labels: on` line in {roots.settings_path(root)} (or ticket_store: github); nothing written')
     if not ISSUE_NO_RE.fullmatch(ref):
         raise Fail(f'{ref!r} is not an issue number like 612; nothing written')
     it = issue_store(root).get(int(ref))
@@ -3900,6 +3902,8 @@ def router_bodies(root, ts):
     if config_ticket_store(root) == 'github':  # T-0997: a filled or paused ticket reaches its issue through push
         body, tickets_body = (b.replace(ROUTER_FILL_LINE, ROUTER_FILL_LINE + ROUTER_PUSH_LINE, 1)
                               .replace(ROUTER_PAUSE_TAIL, ROUTER_PUSH_PAUSE, 1) for b in (body, tickets_body))
+    if roots.settings_path(root) != roots.config_file(root):  # T-1337: the settings are in the block
+        body, tickets_body = (b.replace('`<R>/config`', 'the settings block of the root `AGENTS.md`') for b in (body, tickets_body))
     cmd = tickets_cmd(root) or ROUTER_CMD
     work_entry = WORK_ROOT_TEMPLATE
     typed = typed_declared(root)
@@ -4183,7 +4187,7 @@ def cmd_new(root, kind, slug, title='', origin=None, context=None, numbered=Fals
         text = new_repo_config(root)
         if text is not None:
             root.mkdir(parents=True, exist_ok=True)
-            roots.settings_path(root).write_text(text, encoding='utf-8')
+            roots.write_config(root, text)
             if notes is not None:
                 notes.append(NEW_REPO_NOTE)
     td = layout_paths(root).tickets
@@ -5423,13 +5427,13 @@ def cmd_check(root, numbered=False):
     if pm:
         out.append('warning: ' + pm)
     if not numbered and ts and all(PREFIX_RE.match(slug) or DOT_RE.fullmatch(slug) for slug, _ in ts):
-        out.append(f"warning: every ticket folder has an NNNN- prefix but {root}/config lacks "
+        out.append(f"warning: every ticket folder has an NNNN- prefix but {roots.settings_path(root)} lacks "
                    f"'ticket_folders: numbered'; add that line (or run new/close --numbered once) to enforce it")
     out += [f'warning: external_branch {b} is not a local branch'
             for b in unknown_branches(root, external_branches(root))]
     if layout_paths(root).layout == 'flat' and not layout_lines(root) and work_dir(root) is None:
         out.append(f"warning: {root} uses the flat layout; tickets.py migrate-layout moves it to topic folders "
-                   f"(add 'layout: flat' to {root}/config to keep it and silence this)")
+                   f"(add 'layout: flat' to {roots.settings_path(root)} to keep it and silence this)")
     return '\n'.join(out)
 
 
@@ -5439,7 +5443,7 @@ def cmd_archive(root, numbered=False, dry_run=False, rewrite_refs=False, force=F
     numbered = numbered or config_numbered(root)
     if not numbered:
         raise Fail(f'archive renames NNNN-<slug> folders and needs numbered mode (--numbered or '
-                   f'ticket_folders: numbered in {root}/config); nothing written')
+                   f'ticket_folders: numbered in {roots.settings_path(root)}); nothing written')
     ts = load(td)
     errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
     if errs:
@@ -5558,8 +5562,7 @@ def cmd_migrate_issues(root, apply=False):
     switched = config_ticket_store(root) != 'github'
     if switched:
         cfg, old = roots.settings_path(root), roots.read_config(root) or ''
-        cfg.write_text(old + ('' if not old or old.endswith('\n') else '\n') + 'ticket_store: github\n',
-                       encoding='utf-8')
+        roots.write_config(root, old + ('' if not old or old.endswith('\n') else '\n') + 'ticket_store: github\n')
         lines.append(f'config: ticket_store: github ({cfg})')
     if create or switched:  # the roadmap links the ticket issues once the store is github
         write_roadmap(root, load(td))
@@ -5770,8 +5773,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
     if rel is None:
         raise Fail(f'{label}: {root} is not inside a git work tree; the cite scan needs git to find the files that '
                    f'cite the moved paths; nothing written')
-    path = roots.settings_path(root)
-    text = read_text(path) if path.is_file() else ''
+    text = roots.read_config(root) or ''
     keep = [x for x in text.splitlines(keepends=True)
             if not (x.strip() and not x.lstrip().startswith('#')
                     and (TICKET_ROOT_RE.fullmatch(x.rstrip('\r\n')) or LAYOUT_RE.fullmatch(x.rstrip('\r\n'))
@@ -5781,7 +5783,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
     new = roots.resolve_text(top, rel, new_text)
     cur = roots.parse(text).work_root
     if cur and old.work.resolve() != new.work.resolve():
-        raise Fail(f'{label}: {root}/config already sets {cur[0][1]}; nothing written')
+        raise Fail(f'{label}: {roots.settings_path(root)} already sets {cur[0][1]}; nothing written')
     p = subprocess.run(['git', '-C', str(top), 'status', '--porcelain'], env=env, capture_output=True, text=True)
     if p.returncode:
         raise Fail(f'{label}: git status failed: {p.stderr.strip()}; nothing written')
@@ -5906,7 +5908,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
     for d in (root / n for n in topic_dirs):
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
-    roots.settings_path(root).write_text(new_text, encoding='utf-8')
+    roots.write_config(root, new_text)
     write_roadmap(root, load(layout_paths(root).tickets))
     try:
         checked = cmd_check(root)

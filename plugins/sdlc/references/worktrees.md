@@ -26,9 +26,28 @@ An empty result means the plugin is not installed there. Run the commands from t
 
 A host makes its checkout before it reads any project instruction, so no repository text can choose that first folder. In the Codex app, [Worktree root](https://learn.chatgpt.com/docs/environments/git-worktrees) moves the managed root and [Settings, Git](https://learn.chatgpt.com/docs/developer-settings) sets branch naming; neither documents a per-project path. For the project layout, start Codex in Local or CLI, or start Claude Code in the project checkout, and open a lane.
 
+## Project settings
+
+A setting is one line, `key: value`. The settings of a project stand between two marker lines in the `AGENTS.md` at the top of the repository (T-1337), here with three of them:
+
+```markdown
+<!-- sdlc:settings:start -->
+## SDLC settings
+
+write_areas: on
+max_writers: 3
+land_gate: make test
+<!-- sdlc:settings:end -->
+```
+
+- Blank lines and lines that start with `#` do not count, and neither does text outside the markers or an `AGENTS.md` in a subfolder.
+- The file `.sdlc/config`, with the same lines and no markers, is still read when there is no block. Keep the settings in one place: beside a block that file may hold only a `plugin_min:` line, and the higher version counts.
+- A block that cannot be used stops every command that starts, checks or lands work, and the message names the line: a marker is missing, there are two blocks, a key is unknown, a value cannot be read, or `.sdlc/config` holds settings too. In `.sdlc/config` alone an unknown key is still ignored.
+- `onboard.py setup` never changes the text between the markers, `remove` leaves it, and `check` warns above 1,500 bytes, since every agent reads the block in every session.
+
 ## Names
 
-The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in `.sdlc/config` wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
+The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in the [project settings](#project-settings) wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
 
 | Work | Branch | Folder in the root |
 |---|---|---|
@@ -37,7 +56,7 @@ The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever t
 | Standalone, Codex | `codex/fix-picker` | `fix-picker` |
 | Standalone, Claude Code | `claude/fix-picker` | `fix-picker` |
 
-An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `standalone_prefix:` in `.sdlc/config`. Integration (`wave/<N>`) and release (`release/<X.Y.Z>`) branches keep their names, and scratch trees stay detached. The two standalone rows are alternatives for one path: the second agent is refused and nothing of the first one's changes.
+An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `standalone_prefix:` in the [project settings](#project-settings). Integration (`wave/<N>`) and release (`release/<X.Y.Z>`) branches keep their names, and scratch trees stay detached. The two standalone rows are alternatives for one path: the second agent is refused and nothing of the first one's changes.
 
 ## Commands
 
@@ -68,7 +87,7 @@ Probe and open also refuse, for `--path` too, a destination with a file, an unwr
 
 ## Write areas
 
-Off unless `.sdlc/config` has `write_areas: on` (T-1286). With it, opening a lane claims the files its ticket lists, so two tickets that write one file are never open together. The ticket's handoff says what it writes, each path in backticks and from the repository root:
+Off unless the [project settings](#project-settings) have `write_areas: on` (T-1286). With it, opening a lane claims the files its ticket lists, so two tickets that write one file are never open together. The ticket's handoff says what it writes, each path in backticks and from the repository root:
 
 ```markdown
 - Files: `src/parser.py`, `tests/parser/**`
@@ -76,7 +95,7 @@ Off unless `.sdlc/config` has `write_areas: on` (T-1286). With it, opening a lan
 ```
 
 - `Files:` are paths the lane owns: a file, a glob or a folder with all below it, made or not. List files, not whole plugins or top-level folders: such an entry opens with a warning and keeps every other ticket there waiting.
-- `Shared:` are paths the ticket only adds lines to. Two lanes may hold one with a warning. A `shared_paths: changelog.d/**` line in `.sdlc/config` makes the paths it covers shared for every ticket, also when they stand under `Files:`.
+- `Shared:` are paths the ticket only adds lines to. Two lanes may hold one with a warning. A `shared_paths: changelog.d/**` line in the [project settings](#project-settings) makes the paths it covers shared for every ticket, also when they stand under `Files:`.
 
 | `open` refuses, and makes nothing, when | What to do |
 |---|---|
@@ -113,7 +132,7 @@ verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser c
 | `finish` stops at | Why | What to do |
 |---|---|---|
 | `claims` | the lane changed a file it did not claim, own or append; each is named, also a deleted one and both names of a renamed one | run the `lanes.py claim ...` command it prints, or take the change out of the lane |
-| `gate` | `.sdlc/config` has no `land_gate:` line | add `land_gate: <command>`, or `land_gate: none` to land without testing the merged code |
+| `gate` | the [project settings](#project-settings) have no `land_gate:` line | add `land_gate: <command>`, or `land_gate: none` to land without testing the merged code |
 
 Then it merges the lane into a copy of main and runs `land_gate:` there. When that fails, main does not move:
 
@@ -167,7 +186,7 @@ The lines come from two places:
 | Who finds it | What |
 |---|---|
 | the verifier, under `## Loosened checks` of its report | anything that loosens a check: a test or guard removed, skipped or replaced by a narrower one, a raised limit or time budget, a widened allowed list, a refusal that became a warning |
-| `loosened.py`, comparing the lane with its merge base | fewer test cases in a file (a script `<name>.py` and its test folder `<name>_tests/` count as one, so a case added in one of their files hides one lost in another); more skipped cases with no more running ones; a `job` line gone from `check.sh` or moved from `fast` to `full`; in `.sdlc/config` a changed or removed `write_areas:` or `land_gate:`, a raised `max_writers:`, a new `shared_paths:` entry |
+| `loosened.py`, comparing the lane with its merge base | fewer test cases in a file (a script `<name>.py` and its test folder `<name>_tests/` count as one, so a case added in one of their files hides one lost in another); more skipped cases with no more running ones; a `job` line gone from `check.sh` or moved from `fast` to `full`; in the [project settings](#project-settings) a changed or removed `write_areas:` or `land_gate:`, a raised `max_writers:`, a new `shared_paths:` entry |
 
 - The script sees only that list, and counts cases only in Python, JavaScript, TypeScript, Go and shell. All else is the verifier's to report.
 - In Python it counts test and case functions, labelled calls by bare name or as a method (`expect(...)`, `c.expect(...)`), rows of a list, tuple or dict table the selftest code loops over, and `assert` statements in selftest code. It does not count a helper with a name of its own (`_run_gate(...)` in `prompt_lint.py`), `assertEqual` and its kin beyond the test function they stand in, a bare `if ...: failed.append(...)`, and a table filled by `append`, read from a file or another module, given to `parametrize`, cut by a slice, or filled by `update`. A check taken out from inside a table row or a test function that still counts as a case, such as its only `assert` when it still calls something else, can show no sign; the verifier reports it.
@@ -176,7 +195,7 @@ The lines come from two places:
 - A failed verdict and a red gate stop as before. Adding or tightening a check needs no approval.
 - `finish --no-ticket` does not look for loosened checks.
 
-A changed gate script does not judge its own landing (T-1298). List the files your `land_gate:` runs through in `.sdlc/config`, several on a line or on several lines, with or without `write_areas: on`:
+A changed gate script does not judge its own landing (T-1298). List the files your `land_gate:` runs through in the [project settings](#project-settings), several on a line or on several lines, with or without `write_areas: on`:
 
 ```text
 land_gate: bash check.sh
@@ -198,7 +217,7 @@ gate files: stopped: main's own checks refused the change to check.sh; main did 
 
 ### Areas of a project
 
-Two tickets with separate files can still break each other in meaning: two database migrations, or two changes to the design tokens. Name the parts of the project once in `.sdlc/config`, one `area:` line each, and mark those that take one writer at a time with `alone` (T-1320):
+Two tickets with separate files can still break each other in meaning: two database migrations, or two changes to the design tokens. Name the parts of the project once in the [project settings](#project-settings), one `area:` line each, and mark those that take one writer at a time with `alone` (T-1320):
 
 ```text
 area: contracts alone api/schema/** db/migrations/**
