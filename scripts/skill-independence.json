@@ -28,6 +28,9 @@
     ],
     "dev-tools/author-cross-harness-plugins": [
       "python3 -B scripts/validate_cross_harness.py selftest"
+    ],
+    "dev-tools/model-gateway": [
+      "node --test tests/*.test.ts"
     ]
   }
 }

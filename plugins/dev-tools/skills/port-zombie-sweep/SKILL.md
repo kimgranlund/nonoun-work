@@ -1,6 +1,6 @@
 ---
 name: port-zombie-sweep
-description: "Find dev servers (vite, next, node, workerd) that outlived their session and hold a port; only suggests kills. Use for \"port already in use\", \"what is on port 5173\". NOT for CPU-hogging orphans with no port (flaky-gates)."
+description: "Find dev servers (vite, next, node, workerd) that outlived their session on a port; only suggests kills. Use for \"port already in use\", \"what is on port 5173\". NOT for CPU-hogging orphans with no port (flaky-gates)."
 user-invocable: true
 ---
 
