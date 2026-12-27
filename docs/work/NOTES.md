@@ -2407,3 +2407,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-geometry/SKILL.md:107 the Files list names none of the new reference, example or script.
 - fix-now: plugins/design/skills/ui-geometry/references/examples/panel-layouts.html:86 the 16px zero mark on each gain slider (also :104, :149, :175) has no row in the table of lengths, against the reference's own rule at instrument-panels.md:53.
 - note: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:70 a touch area may pass the outer edge unflagged, for example 142px against an edge ending at 140px in ledger row B (observed).
+
+## T-1345: design: ui-iconographer picks a drawing by size and tests both sides of each limit (2026-12-27)
+
+- note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:168 the reference row needs a drawing for `referencePx` (32 by default), so a catalogue of exact slots without 32 or a fallback stops; `references/proof.md` says so.
+- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits.
+- note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:62 an entry with `drawings` and no `size`, run without `--size`, stops with `no drawing for undefined px` rather than the clearer `Invalid dimensions or grid for <id>`.

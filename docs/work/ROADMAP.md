@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🟡 claimed |
 | T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🟡 claimed (branch lane/T-1347-t1347) |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
 | T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
@@ -49,12 +48,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
+| T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | ⏳ proposed |
+| T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
+| T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
+| T-1395 | [1395-brand-system-applications](https://github.com/kimgranlund/nonoun-work/issues/776) | design: brand-system P4 — touchpoint adapters and product-native generative artwork | feature | L3 | P2 | T-1394 | ⏳ proposed |
 
-Closed: 1305 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 11
+- proposed: 15
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -66,6 +69,10 @@ Closed: 1305 done, 34 dropped (git log or .NNNN-* folders)
   - T-1364 sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations (1364-handoff-session-migration)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
+  - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract)
+  - T-1393 design: brand-system P2 — identity construction, expressive grammar and actual-size proofs (1393-brand-system-expression)
+  - T-1394 design: brand-system P3 — Brand Atlas, asset registry and agent lookup (1394-brand-system-atlas)
+  - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
 - ready: 29
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
@@ -96,14 +103,13 @@ Closed: 1305 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-- claimed: 4
-  - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size), claimed by nonoun-author 2026-12-27
+- claimed: 3
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write), claimed by nonoun-author 2026-12-27
   - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1305
+- done: 1306
 - dropped: 34
 
 ## Open follow-ups
@@ -254,3 +260,4 @@ Closed: 1305 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-iconographer/references/examples/catalogue.json:24 and :25 `page-18` and `page-32` carry the note "An accepted drawing of the same set", while the credit at :35 says every drawing but the letter trials was made for this skill and the proof of #721 holds no neighbour; a reader can take the neighbour for an accepted Ultimate Tokens drawing. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
 - decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:114 the font message stands once above the first row; on the seven-row examples page it is out of view from the second row on, where only the disabled type guides show the state. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
 - decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:111 and :122 the broken copies for "above the row" only hide the message; a copy that moves it below the rows goes red too (my control p1), but the check holds none, so the `r.bottom <= row.top` and `r.bottom <= innerHeight` parts of that rule have no copy of their own. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
+- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits. (from T-1345: design: ui-iconographer picks a drawing by size and tests both sides of each limit (2026-12-27))
