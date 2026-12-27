@@ -1,6 +1,6 @@
 ---
 name: flaky-gates
-description: "Decide whether a RED test gate can be trusted on a host running concurrent agents: reap orphan processes, then tell contention from regression. Use for flaky tests, red in CI but green locally, slow suites. NOT for a test failing in isolation, or port squatters (port-zombie-sweep)."
+description: "Decide whether to trust a RED test gate on a host with concurrent agents: reap orphans, tell contention from regression. Use for flaky tests, red in CI but green locally, slow suites. NOT for a test failing in isolation, test cost (testing-review), port squatters (port-zombie-sweep)."
 disable-model-invocation: false
 user-invocable: true
 ---

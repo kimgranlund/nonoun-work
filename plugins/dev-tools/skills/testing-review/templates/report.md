@@ -1,0 +1,65 @@
+# Testing review: <project>, <date>
+
+Commit: <sha>. Read: <folders, CI files, run records>. Commands run: <each with its result, or "none">. Not read: <what, and why>.
+
+## Summary
+
+<Three sentences at most: the largest saving, the largest gap, and what is not proven yet.>
+
+## 1. Why it was red
+
+Source: <where the runs come from>, <first date> to <last date>, <n> failed of <m> runs.
+
+| Cause | Runs | Example with source |
+|---|---|---|
+| Defect | | |
+| Process | | |
+| Flaky | | |
+| Environment | | |
+| Unknown | | |
+
+## 2. The checks and their cost
+
+One row per check. "Unknown" is a valid value. A guess is not. Say for each time whether it is the wait from start to end or the sum of jobs that ran side by side.
+
+| Check and command | Protects against | Files it really looks at, and how you know | Time, date, machine load | Runs per change | Also run by | Last real finding, with source |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+## 3. Repeated work
+
+| What repeats | Setup or check | Evidence | Option |
+|---|---|---|---|
+| | | | |
+
+## 4. What no check looks at
+
+| Mistake that got through, with source | Why no check saw it | Cheapest place that would |
+|---|---|---|
+| | | |
+
+Tests that no command starts: <number, how long they take, green or red, or "none">.
+
+## 5. Recommendations, by value
+
+### 1. <what to do>
+
+- Option: <run only when its inputs change, merge, move, add or remove>
+- Failure: <what goes wrong for a user or the project>
+- Check that stays: <command>
+- Saves or closes: <number with its source, or "Unknown">
+- Work and risk: <in one sentence>
+- Needs first: <another entry, or "nothing">
+- Proof, planted mistake: <change, command, result>
+- Proof, everyday change: <change, command, result>
+- State: <proven on <date>, or not proven yet>
+
+## 6. What must stay
+
+| Check | Why it looks superfluous | The failure only it catches |
+|---|---|---|
+| | | |
+
+## Not known
+
+- <each open question, and who or what could answer it>
