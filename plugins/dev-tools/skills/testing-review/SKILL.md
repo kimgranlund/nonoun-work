@@ -11,8 +11,8 @@ The request this skill was made for: "Review our codebase from a Typescript, Lin
 
 ## Rules
 
-- **The review only reads.** It changes no code, test, setting or CI file. The report is the only file you write, at the place the user names or outside the repository. Carry out advice only when the user asks for it afterwards.
-- **Run a check only when the run changes nothing.** First read what the command does. Ask before a run that rewrites files (auto-fix, snapshot update, code generation, install), needs a service, a network write or a paid call, or keeps the machine busy for long. If you cannot tell, ask, or run it in a copy outside the repository.
+- **The review only reads.** It changes no code, test, setting or CI file. The report is the only file you write, at the place the user names or outside the repository. Plant mistakes only in a copy outside the repository. Carry out advice only when the user asks for it afterwards.
+- **Run a check only when the run changes nothing.** First read what the command does. Ask before a run that rewrites files (auto-fix, snapshot update, code generation, install), needs a service, a network write or a paid call, or keeps the machine busy for long. A run that is known to rewrite only files inside its own folder may run unasked in a copy outside the repository. If you cannot tell, ask.
 - **Write "Unknown" where you have no source.** A guess in the table looks like a measurement.
 - **A number from another project is an example.** The ones here say "one project" and promise nothing for this one.
 
