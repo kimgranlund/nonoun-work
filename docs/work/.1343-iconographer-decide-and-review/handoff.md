@@ -3,7 +3,7 @@ id: T-1343
 issue: 722
 title: "design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,21 @@ Plan: `docs/planning/design/ui-iconographer.md`, accepted on 2026-12-26. Read "W
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-iconographer/references/workflow.md`, `plugins/design/skills/ui-iconographer/references/drawing.md`, `plugins/design/skills/ui-iconographer/references/registry.md`, `plugins/design/skills/ui-iconographer/references/family.md`, `plugins/design/skills/ui-iconographer/references/brief.template.md`, `plugins/design/skills/ui-iconographer/references/family.template.json`, `plugins/design/skills/ui-iconographer/references/noise-icons/family.example.json`, `plugins/design/skills/ui-iconographer/references/noise-icons/study.md`, `plugins/design/skills/ui-iconographer/evals/proof.test.mjs`, `plugins/design/skills/ui-iconographer/evals/triggers.json`, `plugins/design/skills/ui-iconographer/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 4a0baf265108
+- Changed: see commits
+- Commits: a39ea40 T-1343: ui-iconographer decides what to change before drawing, and reviews drawing and type apart; 9f8e9b6 T-1343: record lane T-1343-t1343
+- Check: 1 `workflow.md` has a decision step before "Draw and fit" with five things told apart, three cases,...: pass
+- Check: 2 "Keep the original" is a result with a line in the record, noted per drawing and per size: pass
+- Check: 3 "Prove the change" has two passes with separate notes, then one decision; one reviewer can do bot...: pass
+- Check: 4 The review asks the meaning before the name is shown and which other action it could be taken for...: pass
+- Check: 5 `drawing.md` says how to judge a letter inside an icon, and the symptom table has a weak return b...: pass
+- Check: 6 `brief.template.md` and `family.template.json` have the six fields; `family.example.json` still r...: pass
+- Check: 7 "Production checks" in `registry.md` asks for every density and for the rendered size of icon and...: pass
+- Check: 8 The 20 px of #720 and the trial numbers of #721 appear only as examples, if at all: pass
+- Follow-up: note: T-1343-t1343:docs/planning/design/ui-iconographer.md:18 the... -> notes.md
+- Follow-up: decide: T-1343-t1343:plugins/design/skills/ui-iconographer/references/famil... -> notes.md
+- Follow-up: decide: T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawi... -> notes.md
+- Follow-up: note: T-1343-t1343:docs/planning/design/ui-iconographer.md:67 "Not known"... -> notes.md

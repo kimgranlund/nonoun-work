@@ -2370,3 +2370,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over.
 - note: 1339-solo-L2.md says both `gate_files:` lists are in `gate-files.txt` beside the report; no such file is in the artifacts dir.
 - note: the constraint "one `lanes.py finish` from start to end on a project whose lane is the move" is the builder's claim; neither verifier run repeated it, and no criterion names it.
+
+## T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27)
+
+- note: `T-1343-t1343:docs/planning/design/ui-iconographer.md:18` the "Missing" column (rows at lines 18, 19, 21 and 22) lists gaps this ticket closes. The table is headed "Checked in the skill at design 0.25.0" and the file is outside the ticket's Files.
+- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it.
+- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is.
+- note: `T-1343-t1343:docs/planning/design/ui-iconographer.md:67` "Not known" still holds: no person or agent has tried the new guidance with only the skill in hand. The builder's report says the same. The criteria ask for the text, which is there.

@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1343 | [1343-iconographer-decide-and-review](https://github.com/kimgranlund/nonoun-work/issues/722) | design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart | feature | L2 | P2 | none | 🟡 claimed |
 | T-1344 | [1344-iconographer-type-row](https://github.com/kimgranlund/nonoun-work/issues/723) | design: ui-iconographer proofs icons beside real type and on a selected surface | feature | L2 | P2 | T-1343 | 🔵 ready |
 | T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🔵 ready |
 | T-1346 | [1346-testing-review-skill](https://github.com/kimgranlund/nonoun-work/issues/725) | dev-tools: testing-review, what a project's checks cost and which are worth it | feature | L2 | P2 | none | 🟡 claimed |
@@ -19,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1351 | [1351-landing-runs-affected-checks](https://github.com/kimgranlund/nonoun-work/issues/730) | checks: a landing runs only the jobs its change can affect | feature | L2 | P2 | T-1350 | 🔵 ready |
 | T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
 
-Closed: 1300 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1301 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -36,12 +35,11 @@ Closed: 1300 done, 31 dropped (git log or .NNNN-* folders)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
-- claimed: 2
-  - T-1343 design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (1343-iconographer-decide-and-review), claimed by nonoun-author 2026-12-26
+- claimed: 1
   - T-1346 dev-tools: testing-review, what a project's checks cost and which are worth it (1346-testing-review-skill), claimed by nonoun-author 2026-12-26
 - paused: 0
 - blocked: 0
-- done: 1300
+- done: 1301
 - dropped: 31
 
 ## Open follow-ups
@@ -187,3 +185,5 @@ Closed: 1300 done, 31 dropped (git log or .NNNN-* folders)
 - decide: AGENTS.md:34 `onboard.py check` at this repository's root now reports `stale AGENTS.md` (base: `current`), because the block stays at template 6 as the constraint asks. The command was already rc 1 at base, and `check.sh` does not run it. T-1339 should run `onboard setup` here. (from T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26))
 - decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`. (from T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26))
 - decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over. (from T-1339: sdlc: onboard moves a project out of the .sdlc folder (2026-12-26))
+- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it. (from T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27))
+- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is. (from T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27))
