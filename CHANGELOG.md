@@ -4,6 +4,16 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.91] - 2026-12-26
+
+Report: [docs/reports/2026-12-26-release-1-0-91.md](docs/reports/2026-12-26-release-1-0-91.md)
+
+Marketplace release: `sdlc` 1.22.1; `dev-tools` 0.10.0, `design` 0.25.0, `context` 0.15.0, `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. The release CI of 1.0.90 failed on one test; this release has the corrected test and changes nothing in how the plugins work.
+
+### Fixed
+
+- The test of `check_select.py` passes where Python writes `__pycache__` beside the scripts, as on Linux. It failed the release CI of 1.0.90; the plugins themselves were not affected.
+
 ## [1.0.90] - 2026-12-26
 
 Report: [docs/reports/2026-12-26-release-1-0-90.md](docs/reports/2026-12-26-release-1-0-90.md)
