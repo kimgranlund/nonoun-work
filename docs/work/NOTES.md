@@ -2420,3 +2420,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs:229 the blank-answer check takes the expected `revision` from the value under test; the "carries a revision" check asserts it against the page, a note-only entry included.
 - decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved."
 - note: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:41 a retyped paste that drops the fingerprint and every revision reads as an older page's paste; it says nothing was checked, as criterion 2 asks.
+
+## T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27)
+
+- fix-now: changelog.d/T-1388.md:3 says no job of another session starts from the queue, but an older version's own `run` does: observed `old-ran` rc=0 from the Base script during an active booking (the booking survived in the ledger). The spec Limits line (docs/specs/sdlc/gate-lock-admission.md:282) speaks only of an older plugin's waiter.
+- decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked".
+- decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number.
+- decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at.
+- note: the load cap still applies to the booker: with `max_load` 16 and load near 16, a second `--booking` job timed out beside the first; with `max_load` 500 it started.

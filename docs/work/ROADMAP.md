@@ -43,7 +43,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1385 | [1385-context-fresh-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/765) | context: context-system repeats trials with a fresh agent and scores the conclusion | feature | L2 | P1 | none | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
 | T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🔵 ready |
-| T-1388 | [1388-book-the-computer](https://github.com/kimgranlund/nonoun-work/issues/768) | sdlc: a session can book a quiet time on the computer | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
@@ -53,9 +52,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1395 | [1395-brand-system-applications](https://github.com/kimgranlund/nonoun-work/issues/776) | design: brand-system P4 — touchpoint adapters and product-native generative artwork | feature | L3 | P2 | T-1394 | ⏳ proposed |
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
-| T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🔵 ready |
+| T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
 
-Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1308 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -76,7 +75,7 @@ Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 29
+- ready: 28
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
@@ -105,15 +104,14 @@ Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-  - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access)
 - claimed: 4
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks), claimed by nonoun-author 2026-12-27
-  - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
+  - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1307
+- done: 1308
 - dropped: 34
 
 ## Open follow-ups
@@ -266,3 +264,6 @@ Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:111 and :122 the broken copies for "above the row" only hide the message; a copy that moves it below the rows goes red too (my control p1), but the check holds none, so the `r.bottom <= row.top` and `r.bottom <= innerHeight` parts of that rule have no copy of their own. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
 - decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits. (from T-1345: design: ui-iconographer picks a drawing by size and tests both sides of each limit (2026-12-27))
 - decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved." (from T-1377: design: fill-worksheet shows what a paste will change and refuses what moved on (2026-12-27))
+- decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked". (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
+- decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number. (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
+- decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at. (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
