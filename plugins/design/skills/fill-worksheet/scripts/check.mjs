@@ -19,6 +19,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { assets, page } from './build.mjs'
+import { revisionOf } from './marks.mjs'
+import { reconcile } from './reconcile.mjs'
 import { validate } from './schema.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -224,7 +226,7 @@ async function blankAnswer(p, broken) {
   return [opened, cleared, spaces].every(pending) &&
     two.e.decision === 'own' && two.e.value === '2' && eq(two.e.breaks, [broken]) && two.live === 'fail' && two.breaks === broken && /^1 of 7 open fields answered: 1 written\. 1 break a check\.$/.test(two.sum) &&
     year.e.decision === 'own' && year.e.value === '2024' && eq(year.e.breaks, []) && year.live === 'pass' && year.answered === 'true' &&
-    eq(note.e, { record: at[0], field: at[1], decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
+    eq(note.e, { record: at[0], field: at[1], revision: note.e.revision, decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
     unknown.e.decision === 'unknown' && unknown.e.value === null && drop.e.decision === 'drop' && drop.e.value === null
 }
 
@@ -248,7 +250,7 @@ const CHECKS = [
     fn: async (p, c) => (await p.locator('fieldset.fw-field').count()) === 8 && c.requests.length === 0 && c.errors.length === 0 },
   { name: 'a fact field shows its candidates, Write my own, Don’t know yet and Drop, and no seed (even one the spec carries)',
     spec: withSeedOnFact,
-    control: { js: (t) => edit(t, "(f.kind === 'copy' ? f.seeds || [] : [])", '(f.seeds || [])') },
+    control: { marks: (t) => edit(t, "(f.kind === 'copy' ? f.seeds || [] : [])", '(f.seeds || [])') },
     fn: async (p) => { const values = await p.locator(`${field('harbour-lights', 'years')} input[type=radio]`).evaluateAll((xs) => xs.map((x) => x.value))
       return eq(values, ['opt:contract', 'opt:old-site', 'own', 'unknown', 'drop']) && await p.locator(`${field('harbour-lights', 'years')} .fw-seed`).count() === 0 &&
         await p.locator(`${field('harbour-lights', 'descriptor')} .fw-seed .fw-draft`).count() === 3 } },
@@ -299,9 +301,20 @@ const CHECKS = [
       await p.locator('.fb-overall input[value="draft"]').check()
       const j = await copied(p), errs = validate(FEEDBACK, j)
       return errs.length === 0 && j.skill === 'fill-worksheet' && j.worksheet === 'demo-studio-projects' && j.round === 1 && j.overall.next === 'draft' &&
-        eq(entry(j, 'harbour-lights', 'years'), { record: 'harbour-lights', field: 'years', decision: 'approve', value: '2019–22', from: 'contract', refs: [], breaks: [], note: '' }) &&
+        eq(entry(j, 'harbour-lights', 'years'), { record: 'harbour-lights', field: 'years', revision: revisionOf(fieldOf(DEMO, 'harbour-lights', 'years')), decision: 'approve', value: '2019–22', from: 'contract', refs: [], breaks: [], note: '' }) &&
         entry(j, 'harbour-lights', 'client').decision === 'unknown' && entry(j, 'fjord-archive', 'years').note === 'no record of the dates' &&
         eq(entry(j, 'fjord-archive', '*'), { record: 'fjord-archive', field: '*', decision: 'merge', note: 'merge into harbour-lights' }) && j.entries.length === 4 } },
+  ...[['revision', { js: (t) => edit(t, 'revision: REV.get(keyOf(rec, f)), decision', 'decision') }], ['fingerprint', { fbjs: (t) => edit(t, 'p.fingerprint = window.fwMarks.fingerprintOf(p);', '') }]].map(([what, control]) => (
+  { name: `the copied JSON carries a ${what}: reconcile reads it as whole, with every field entry at the revision the page shows`, strict: true, expect: 'no ' + what, control,
+    fn: async (p) => {
+      await choose(p, 'harbour-lights', 'years', 'opt:contract'); await own(p, 'fjord-archive', 'role', 'Lead')
+      await noted(p, 'harbour-lights', 'client', 'ask Ines'); await p.locator('.fb-overall input[value="apply"]').check()
+      const j = await copied(p), out = reconcile(DEMO, j)
+      if (j.entries.some((e) => !e.revision)) return 'no revision'
+      if (!j.fingerprint) return 'no fingerprint'
+      const shown = await p.locator('fieldset').evaluateAll((xs) => Object.fromEntries(xs.map((x) => [x.dataset.record + '/' + x.dataset.field, x.dataset.revision])))
+      return out.paste.state === 'whole' && j.entries.length === 3 && j.entries.every((e) => e.revision === shown[e.record + '/' + e.field]) &&
+        eq(out.apply.map((e) => e.field), ['years']) && out.disputes.length === 0 && out.authored.every((a) => a.held === null) } })),
   { name: 'where the clipboard is refused, the JSON is shown and selected',
     refuse: true,
     control: { fbjs: (t) => edit(t, 'const fallback = () => { details.open = true; out.focus(); out.select();', 'const fallback = () => {') },
@@ -373,7 +386,7 @@ const CHECKS = [
         e.decision === 'own' && e.value === '2019–22' && eq(e.breaks, []) } },
   { name: 'an explicit revision wins over the label: kept through a relabel, held when bumped, and Discard drops it for good',
     strict: true, expect: 'held',
-    control: { js: (t) => edit(t, 'REV.set(keyOf(rec, f), f.revision || ', 'REV.set(keyOf(rec, f), ') },
+    control: { marks: (t) => edit(t, 'revisionOf = (f) => f.revision ||', 'revisionOf = (f) =>') },
     fn: async (p, cx) => {
       await choose(p, 'fjord-archive', 'role', 'opt:profile'); await p.reload()
       await cx.rebuild(relabel('fjord-archive', 'role', 'The studio’s role on it'))
@@ -651,7 +664,7 @@ const CHECKS = [
         e.value.length === 161 && eq(e.breaks, ['line', 'constraint:maxLength']) } },
   { name: 'showKind, input and placeholder change no revision, draft or copied answer',
     strict: true, expect: 'held', spec: interview(),
-    control: { js: (t) => edit(t, 'JSON.stringify([f.kind, f.label, ', 'JSON.stringify([f.kind, f.label, f.input, spec.showKind, ') },
+    control: { marks: (t) => edit(t, 'JSON.stringify([f.kind, f.label, ', 'JSON.stringify([f.kind, f.label, f.input, ') },
     fn: async (p, cx) => {
       await choose(p, 'p0', 'q0', 'own'); await editor(p, 'p0', 'q0').fill('2024'); await choose(p, 'p0', 'q1', 'unknown')
       await choose(p, 'p0', 'q4', 'own'); await editor(p, 'p0', 'q4').fill(SIX); await noted(p, 'p1', 'q2', 'ask')

@@ -21,7 +21,8 @@
         "note": { "type": "string" }
       }
     },
-    "capturedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+    "capturedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "fingerprint": { "type": "string", "description": "The number of entries and a hash of the entries, worksheet, round and overall block as the page copied them (scripts/marks.mjs). A paste that does not match it was changed or shortened. Absent only in a paste from an older page." }
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$" },
@@ -32,6 +33,7 @@
       "properties": {
         "record": { "$ref": "#/$defs/id" },
         "field": { "$ref": "#/$defs/id" },
+        "revision": { "type": "string", "description": "The field's revision when the reader answered: the spec's own, else the one the page derived from the kind, label and options. An entry whose field has another revision now is a dispute. Absent only in a paste from an older page. A record entry names no field and has none." },
         "decision": { "enum": ["approve", "edit", "own", "unknown", "drop", null], "description": "null: a note only." },
         "value": { "type": ["string", "null"], "description": "The text for approve, edit and own; null otherwise." },
         "from": { "type": ["string", "null"], "description": "The candidate or seed id an approve or edit started from." },

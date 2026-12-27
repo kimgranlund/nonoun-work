@@ -13,7 +13,7 @@
 // buttons, listed under each record's `group`, with the open fields answered per record and per group. The default is
 // the flat page. The index counts what the summary line counts.
 // Field revisions (issue #323): a field's revision is its `revision`, else a hash of its kind, label and option ids
-// and values. Each answer is saved with it, and an option choice with the option's text. Before the first render a
+// and values (scripts/marks.mjs, which the build puts in the page as window.fwMarks). Each answer is saved and copied with it, and an option choice with the option's text. Before the first render a
 // saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
 // moved to draft.held: never restored, counted or copied. The field shows it with "Recover it" and "Discard it". An
 // Edit whose origin option was reworded keeps the reader's text and loses the origin.
@@ -82,22 +82,15 @@
     node.textContent = empty ? '' : list.length ? 'Breaks: ' + list.map((b) => b.message).join('; ') : 'Passes the checks';
   };
 
-  // A fact field never shows a seed, even if a spec built by other means carries one: the agent never drafts a fact.
-  const optsOf = (f) => [
-    ...(f.candidates || []).map((o) => Object.assign({ type: 'candidate' }, o)),
-    ...(f.kind === 'copy' ? f.seeds || [] : []).map((o) => Object.assign({ type: 'seed' }, o)),
-  ];
+  const { optionsOf: optsOf, revisionOf } = window.fwMarks; // shared with scripts/reconcile.mjs
   const refsOf = (o) => (o.refs || []).map((r) => ({ dictionary: r.dictionary, id: r.id, text: (ENTITY.get(r.dictionary + '/' + r.id) || {}).text || '' }));
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
   const OPEN = new Set(spec.records.flatMap((rec) => rec.fields.filter(isOpen).map((f) => keyOf(rec, f)))); // open fields' keys
   const takesFlags = (rec) => rec.flags !== false; // the whole-record choice and note
   const byItem = spec.view === 'by-item';
-  const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
-  const REV = new Map(); // field key -> its revision: the spec's, else derived in a fixed order
-  for (const rec of spec.records) for (const f of rec.fields) {
-    REV.set(keyOf(rec, f), f.revision || 'h' + hash(JSON.stringify([f.kind, f.label, optsOf(f).map((o) => JSON.stringify([o.type, o.id, o.value])).sort()])));
-  }
+  const REV = new Map(); // field key -> its revision
+  for (const rec of spec.records) for (const f of rec.fields) REV.set(keyOf(rec, f), revisionOf(f));
 
   let fb = null;
   const FIELDS = []; // { rec, f, ... } in page order, rebuilt by render()
@@ -180,7 +173,7 @@
       refs = (s.refs || []).filter((r) => r.text && holds(value, r.text)); // a ref whose text was deleted goes with it
     } else if (s.choice === 'unknown' || s.choice === 'drop') decision = s.choice;
     if (!decision && !note) return null;
-    return { record: rec.id, field: f.id, decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
+    return { record: rec.id, field: f.id, revision: REV.get(keyOf(rec, f)), decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
   }
   function entries() {
     const out = [];

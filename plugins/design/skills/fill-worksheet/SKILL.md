@@ -25,7 +25,8 @@ Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schema
 `schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
 `assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
 `assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example),
-`scripts/reconcile.mjs` (a paste compared with the current spec, before any write), and `scripts/check.mjs` with
+`scripts/reconcile.mjs` (a paste compared with the current spec, before any write; `--table` for the reader),
+`scripts/marks.mjs` (the revision and fingerprint, shared by the page and that script), and `scripts/check.mjs` with
 `scripts/reconcile.test.mjs` (the skill's own checks; run them before and after any change to the scripts or assets).
 
 ## The spec
@@ -98,7 +99,8 @@ A saved answer comes back only into the field it was given for. Each field has a
 spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder`,
 `showKind`, `view`, `group` and `flags` are never part of it, so changing them keeps saved answers.
 The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
-option's text too. Worksheet id, round, record and field ids, and the feedback JSON are unchanged.
+option's text too. The copied JSON holds it as the entry's `revision` (a whole-record entry names no field and has
+none), so a field that changed after the copy is found before any write.
 
 - Before the page shows, counts or copies anything, an answer saved for another revision, one from a draft saved
   before revisions (no revision), and an option choice whose option now says something else (an id reused for new
@@ -125,38 +127,59 @@ gate fails when a copy differs. The draft, the overall block, the payload and th
 ```json
 { "skill": "fill-worksheet", "schema": 1, "worksheet": "demo-studio-projects", "round": 1,
   "entries": [
-    { "record": "harbour-lights", "field": "years", "decision": "approve",
+    { "record": "harbour-lights", "field": "years", "revision": "h1drpoxr", "decision": "approve",
       "value": "2019–22", "from": "contract", "refs": [], "breaks": [], "note": "" },
-    { "record": "fjord-archive", "field": "role", "decision": "own", "value": "Design researcher", "from": null,
-      "refs": [{ "dictionary": "roles", "id": "r-design-research", "text": "Design researcher" }], "breaks": [], "note": "" },
-    { "record": "fjord-archive", "field": "*", "decision": "merge", "note": "merge into harbour-lights" }
+    { "record": "fjord-archive", "field": "*", "decision": "merge", "note": "merge into harbour-lights" },
+    { "record": "fjord-archive", "field": "role", "revision": "role-1", "decision": "own", "value": "Design researcher", "from": null,
+      "refs": [{ "dictionary": "roles", "id": "r-design-research", "text": "Design researcher" }], "breaks": [], "note": "" }
   ],
   "overall": { "next": "apply", "note": "" },
-  "capturedAt": "2026-12-10T14:02:11.000Z" }
+  "capturedAt": "2026-12-27T16:53:18.892Z",
+  "fingerprint": "3-7kpzve" }
 ```
 
-The JSON is the user's answer; treat its notes as their words. Save it beside the page as `feedback.round-<n>.json`
-before acting on it. The spec can have changed since the copy, and the paste still validates, so compare it with the
-spec as the project exports it now, before any write:
+The JSON is the user's answer; treat its notes as their words. Three things happen before any write:
 
-```
-node <skill>/scripts/reconcile.mjs <current worksheet.json> <feedback.round-n.json>
-```
+1. **Save the paste unchanged** as `feedback.round-<n>.json` beside the page: the pasted text itself, never retyped,
+   shortened or tidied. The `fingerprint` shows when it is not what the page copied.
+2. **Show the table.** Run the command and put its output in the chat as it is, all of it:
 
-It checks both files against their schemas, writes nothing and prints:
+   ```
+   node <skill>/scripts/reconcile.mjs --table <current worksheet.json> <feedback.round-n.json>
+   ```
 
-- `apply`: the approvals the project may write now, empty unless the reader chose Apply. `ready` is the same list for
-  any next step. Worksheet, round, record, field, option id and exact value all still match.
-- `disputes`: approvals that no longer match, with the `earlier` value, the `current` one (`null` when the option is
-  gone) and a line to `say`. Write neither value. Show both and ask only about these.
+   The current worksheet is the spec as the project exports it now. The table names a paste that is not whole first,
+   then lists notes and flags, then gives a row per answered field: the value today, the answer, and `will change`,
+   `changed since you looked` or `needs a look first` with the reason. It reads only those two files. Where the project
+   has its own list or check of these values, run that too and show what it says beside the table; name what neither
+   looked at.
+3. **Write after a yes.** Ask whether the rows that say `will change` may be written, and write only those. "Apply" on
+   the page is a wish, not this yes: the reader had not seen the table then. Settle the other rows one by one. A changed or
+   shortened paste gets no yes: ask for a fresh copy from the page, which still holds the answers.
+
+Without `--table` the same command prints the result as JSON, for the project's tooling. It checks both files against
+their schemas, writes nothing and prints:
+
+- `paste`: `state` is `whole`, `changed`, `shortened`, or `unmarked` for a paste from an older page, which has no
+  fingerprint and no revisions and is read without those two checks. `changed` and `shortened` send nothing.
+- `apply`: the approvals the project may write after the yes, empty unless the reader chose Apply. `ready` is the same
+  list for any next step. Worksheet, round, record, field, option id, exact value and revision all still match.
+- `disputes`: approvals that no longer match, and any answer whose field has another revision now, with the `reason`,
+  the `earlier` text, the `current` one (`null` when there is none) and a line to `say`. Write neither value. Show both
+  and ask only about these.
 - `confirm`: approvals that match but break a check, carry a note, or sit in a record with a flag or note. Read that
   first (steps 2 to 4).
 - `authored`: every other entry, as the reader left it. An edit keeps its text even when its `origin` says something
-  else now. `held` names why an entry has no place in this worksheet (`round`, `field`); ask where it goes.
+  else now. `held` names why an entry has no place in this worksheet (`round`, `field`, or `paste` when the paste
+  is not whole); ask where it goes. `why` names what needs a look first (`breaks`, `note`, `record`, or `empty` when
+  there is no value to write).
+
+The rows that `will change` are `ready` and the `authored` field entries with neither `held` nor `why`, without those
+the table lists as the same as today.
 
 For example, `years` was approved as `contract`, 2019–22, and that candidate now reads 2019–23: tell the reader both
-and ask which holds, write neither, and apply the approvals in `apply` meanwhile. The paste carries no label or
-revision, so a field that asks something new under the same ids and texts passes: give such a spec a new `round`. Then:
+and ask which holds, write neither, and go on with the rows that `will change`. In a paste from an older page a field
+that asks something new under the same ids and texts passes: when the spec changed, rebuild the page and ask again. Then:
 
 1. Restate it in two lines: how many fields were approved, edited, written, left unknown and dropped, which records
    are flagged, and the next step they chose.
@@ -167,17 +190,17 @@ revision, so a field that asks something new under the same ids and texts passes
    it silently.
 3. A record entry (`field: "*"`) applies to every field of the record; its note says where a merge goes.
 4. A note outranks a decision when they disagree; quote it. A question in a note gets an answer.
-5. Act on `overall.next`: `apply` writes the reconciled values with the project's own tooling; `draft` makes new seeds
-   for the copy fields left open or flagged in notes; `ask` asks the remaining open fields in chat, one short list;
-   `review` shows the approved copy together, as it will read. When `next` is `null`, apply nothing until asked.
+5. Act on `overall.next`: `apply` writes, after the yes, the rows that `will change` with the project's own tooling;
+   `draft` makes new seeds for the copy fields left open or flagged in notes; `ask` asks the remaining open fields in
+   chat, one short list; `review` shows the approved copy together, as it will read. When `next` is `null`, apply nothing until asked.
 6. In the reply, list what was applied, what is still open, and any choice you made that the user may want different.
 
 ## Rounds
 
-1. Save each paste as `feedback.round-<n>.json` beside the page, and keep it: it is the record of what was decided.
-2. Reconcile it with the current spec ([Reading the feedback](#reading-the-feedback)), before `round` goes up; a
-   disputed approval stays open until the reader answers.
-3. Apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
+1. Save each paste unchanged as `feedback.round-<n>.json` beside the page, and keep it: it is the record of what was decided.
+2. Reconcile it with the current spec and show the table ([Reading the feedback](#reading-the-feedback)), before
+   `round` goes up; a disputed answer stays open until the reader answers.
+3. After the yes, apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
    fields get `status: "decided"` and their `value` (dropped ones `status: "dropped"`), approved candidates
    `state: "approved"`, and `round` goes up by one.
 4. Rebuild the page with the same command. The open fields show; decided and dropped fields stay on the page, hidden
@@ -189,6 +212,6 @@ revision, so a field that asks something new under the same ids and texts passes
 - A fact is chosen from the sources or written by the reader, never drafted by the agent.
 - Seeds differ in kind, at most three, each marked as a draft and listing what it was built from.
 - The skill stays general: no project's rules, dictionaries or write-back code inside it.
-- The feedback JSON is applied only by the project's own tooling, after it was saved beside the page and
-  reconciled with the current spec.
+- The feedback JSON is applied only by the project's own tooling, after it was saved unchanged beside the page,
+  reconciled with the current spec and shown as the table, and the reader said yes.
 - An unverified page is reported as unverified.
