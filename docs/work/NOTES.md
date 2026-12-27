@@ -2448,3 +2448,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: T-1385-t1385:.sdlc/runtime/tasks/1385-context-fresh-agent-trials/1385-solo-L2.md:5 the report says nothing is committed (also line 26), but the lane holds cdff40db3 and 24ba4fb65 and the tree is clean.
 - decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it.
 - note: .sdlc/runtime/tasks/1385-context-fresh-agent-trials/trials/result-1.json the real trial's limits stand as the report states them: answers shortened, files read are the helpers' own word, and the yes came from the main session's brief, not a person.
+
+## T-1348: dev-tools: model-gateway, three example adapters and a test kit with planted faults (2026-12-27)
+
+- note: plugins/dev-tools/skills/model-gateway/kit/checks.ts:225 a rejection with `Object.create(null)` makes `String()` throw, so `runKit` rejects with "Cannot convert object to primitive value" instead of reporting red checks (observed). It is not a false pass.
+- note: plugins/dev-tools/AGENTS.md:10 says each rule in `adapters/`, `call.ts` and `kit/` has a test that is red without it, while the builder report lists a few entries with no observable proof (`max_tokens`, `incomplete`, `flushHeaders()`, the array case in `sortKeys`).
+- note: no type check was run (no `tsc`, no installs), and nothing was tried against a live provider.
+- note: `redck.py deviations` printed no process deviation line; the handoff has no `(red)` criterion.

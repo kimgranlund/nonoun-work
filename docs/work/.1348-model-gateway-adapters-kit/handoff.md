@@ -3,7 +3,7 @@ id: T-1348
 issue: 727
 title: "dev-tools: model-gateway, three example adapters and a test kit with planted faults"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1347]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -42,3 +42,21 @@ Plan: `docs/planning/dev-tools/model-gateway.md`, accepted on 2026-12-26 from re
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/model-gateway/**`, `docs/planning/dev-tools/model-gateway.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 4d89d09d10d9
+- Changed: see commits
+- Commits: ddbd45a T-1348: the kit never passes a gateway that throws something other than an Error; cd6bb1a T-1348: doctor names every check it skipped, and a test proves the fake server is loopback only; f127a87 T-1348: model-gateway gets three example adapters, a test kit with planted faults and doctor; abebe2c T-1348: record lane T-1348-t1348
+- Check: 1 Adapters only translate, headers name the pages and the day: pass
+- Check: 2 Recorded answers for each format, marked as written from documentation: pass
+- Check: 3 Fake server behaviours: pass
+- Check: 4 Every pair of adapters, both ways: pass
+- Check: 5 Planted faults each turn the kit red: pass
+- Check: 6 Kit against another gateway through one small file: pass
+- Check: 7 `doctor`: pass
+- Check: 8 Five usage numbers, provider object kept, three ways compared: pass
+- Follow-up: note: plugins/dev-tools/skills/model-gateway/kit/checks.ts:225 a... -> notes.md
+- Follow-up: note: plugins/dev-tools/AGENTS.md:10 says each rule in adapters/, call.ts... -> notes.md
+- Follow-up: note: no type check was run no tsc, no installs, and nothing was tried... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation line; the handoff... -> notes.md
