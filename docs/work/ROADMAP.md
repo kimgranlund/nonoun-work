@@ -37,7 +37,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1374 | [1374-geometry-hard-conditions](https://github.com/kimgranlund/nonoun-work/issues/754) | design: ui-geometry tries a page under difficult conditions | feature | L3 | P1 | none | 🔵 ready |
 | T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | T-1374 | 🔵 ready |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🔵 ready |
-| T-1377 | [1377-worksheet-look-before-write](https://github.com/kimgranlund/nonoun-work/issues/757) | design: fill-worksheet shows what a paste will change and refuses what moved on | feature | L2 | P1 | none | 🔵 ready |
+| T-1377 | [1377-worksheet-look-before-write](https://github.com/kimgranlund/nonoun-work/issues/757) | design: fill-worksheet shows what a paste will change and refuses what moved on | feature | L2 | P1 | none | 🟡 claimed |
 | T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L3 | P1 | T-1377 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
@@ -75,7 +75,7 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
-- ready: 26
+- ready: 25
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
@@ -88,7 +88,6 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions)
   - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours)
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule)
-  - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write)
   - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place)
   - T-1379 design: fill-worksheet asks 'is this right?' and has a short way in the chat (1379-worksheet-is-this-right)
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file)
@@ -102,9 +101,10 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
-- claimed: 2
+- claimed: 3
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size), claimed by nonoun-author 2026-12-27
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
+  - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
 - done: 1305
