@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🔵 ready |
+| T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🟡 claimed |
 | T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🟡 claimed (branch lane/T-1347-t1347) |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
 | T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
@@ -55,15 +55,15 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
-- ready: 7
-  - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
+- ready: 6
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
-- claimed: 1
+- claimed: 2
+  - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size), claimed by nonoun-author 2026-12-27
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
 - paused: 0
 - blocked: 0
