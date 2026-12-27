@@ -260,7 +260,9 @@ def cmd_start(args):
         shutil.rmtree(copy)
         raise
     print(f'Copy: {copy}, commit {commit[:9]}. Sheet: {args.out}.')
-    if git(root, 'status', '--porcelain').strip():
+    folder = args.tasks.resolve().parent  # never in the copy, and the sheet just written there is not committed
+    leave_out = [f':(exclude){folder.relative_to(root).as_posix()}'] if inside(folder, root) else []
+    if git(root, 'status', '--porcelain', '--', '.', *leave_out).strip():
         print('Not in the copy: changes that are not committed.')
     return 0
 

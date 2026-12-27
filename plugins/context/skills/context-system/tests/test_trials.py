@@ -239,6 +239,14 @@ class Trials(unittest.TestCase):
         self.sheet = self.tasks.parent / 'sheet.json'
         self.assertNotIn('not committed', self.start(0, 'Copy: '))
 
+    def test_only_changes_outside_the_task_folder_are_noted(self):
+        self.commit()
+        self.assertNotIn('not committed', self.start(0, 'Copy: '))
+        shutil.rmtree(self.copy)
+        self.sheet.unlink()
+        self.write('docs/ui.md', UI + 'One more line.\n')
+        self.start(0, 'Not in the copy: changes that are not committed')
+
     def test_start_refuses(self):
         self.start(2, 'not the top folder of a git repository')
         self.git('init', '-q')
