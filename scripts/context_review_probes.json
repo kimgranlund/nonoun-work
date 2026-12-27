@@ -1850,6 +1850,33 @@
    "request": "Port 5173 is already in use."
   },
   {
+   "id": "dev-tools.testing-review.p1",
+   "set": "positive",
+   "skill": "dev-tools:testing-review",
+   "expected": [
+    "dev-tools:testing-review"
+   ],
+   "request": "Review our codebase from a TypeScript, linters and unit testing perspective. Where do we have excessive testing that we could simplify?"
+  },
+  {
+   "id": "dev-tools.testing-review.p2",
+   "set": "positive",
+   "skill": "dev-tools:testing-review",
+   "expected": [
+    "dev-tools:testing-review"
+   ],
+   "request": "Our tests take too long on every change. Which of them are worth keeping?"
+  },
+  {
+   "id": "dev-tools.testing-review.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:testing-review",
+   "expected": [
+    "sdlc:checks-that-bite"
+   ],
+   "request": "I think this one guard test can never fail. Make it catch the bug it is meant for."
+  },
+  {
    "id": "dev-tools.git-bare-repo-setup.p1",
    "set": "positive",
    "skill": "dev-tools:git-bare-repo-setup",
