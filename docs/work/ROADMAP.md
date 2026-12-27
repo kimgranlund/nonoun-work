@@ -31,12 +31,32 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | ⏳ proposed |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
+| T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L2 | P2 | none | ⏳ proposed |
+| T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | none | ⏳ proposed |
+| T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P2 | none | ⏳ proposed |
+| T-1374 | [1374-geometry-hard-conditions](https://github.com/kimgranlund/nonoun-work/issues/754) | design: ui-geometry tries a page under difficult conditions | feature | L2 | P2 | none | ⏳ proposed |
+| T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | none | ⏳ proposed |
+| T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P2 | none | ⏳ proposed |
+| T-1377 | [1377-worksheet-look-before-write](https://github.com/kimgranlund/nonoun-work/issues/757) | design: fill-worksheet shows what a paste will change and refuses what moved on | feature | L2 | P2 | none | ⏳ proposed |
+| T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L2 | P2 | none | ⏳ proposed |
+| T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | none | ⏳ proposed |
+| T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | none | ⏳ proposed |
+| T-1381 | [1381-explore-variants-with-checks](https://github.com/kimgranlund/nonoun-work/issues/761) | design: explore-variants hands over a choice with checks and a record | feature | L2 | P2 | none | ⏳ proposed |
+| T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | none | ⏳ proposed |
+| T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L2 | P2 | none | ⏳ proposed |
+| T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P2 | none | ⏳ proposed |
+| T-1385 | [1385-context-fresh-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/765) | context: context-system repeats trials with a fresh agent and scores the conclusion | feature | L2 | P2 | none | ⏳ proposed |
+| T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | none | ⏳ proposed |
+| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P2 | none | ⏳ proposed |
+| T-1388 | [1388-book-the-computer](https://github.com/kimgranlund/nonoun-work/issues/768) | sdlc: a session can book a quiet time on the computer | feature | L2 | P2 | none | ⏳ proposed |
+| T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | none | ⏳ proposed |
+| T-1390 | [1390-plan-around-shared-files](1390-plan-around-shared-files/handoff.md) | sdlc: say before the start which tickets can run together | feature | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 18
+- proposed: 38
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -55,6 +75,26 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
+  - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift)
+  - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press)
+  - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
+  - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions)
+  - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours)
+  - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule)
+  - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write)
+  - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place)
+  - T-1379 design: fill-worksheet asks 'is this right?' and has a short way in the chat (1379-worksheet-is-this-right)
+  - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file)
+  - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks)
+  - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way)
+  - T-1383 dev-tools: repo-organization lists every mention of a path and who is in the way (1383-repo-map-of-mentions)
+  - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after)
+  - T-1385 context: context-system repeats trials with a fresh agent and scores the conclusion (1385-context-fresh-agent-trials)
+  - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences)
+  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person)
+  - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer)
+  - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
+  - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
 - ready: 6
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
