@@ -1,6 +1,6 @@
 # Tools and their schemas
 
-Code: [`core/schema.ts`](../core/schema.ts), tests: [`tests/schema.test.ts`](../tests/schema.test.ts). Write each tool once, with the full schema. `prepareSchema` makes the smaller one for the provider and keeps the full one for `check`.
+Code: [`core/schema.ts`](../core/schema.ts), tests: [`tests/schema.test.ts`](../tests/schema.test.ts). Write each tool once, with the full schema. `prepareSchema` makes the smaller one for the provider and keeps the full one for `check`. The rules here are advice from projects that answered us. What a provider does stands on its page: [OpenAI](openai-responses.md), [Anthropic](anthropic-messages.md), [Google](google-interactions.md).
 
 - **Check every argument yourself**, also in strict mode. Three projects saw a model send an object as a JSON text. `check` says so in words the model can use.
 - **A problem goes back to the model** as a result with `isError`, and the tool does not run. Limit the number of rounds.

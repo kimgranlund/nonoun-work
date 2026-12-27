@@ -29,6 +29,7 @@ As of 2026-12-27. No provider was called and no key was used while this skill wa
 - The types of `adapters/`, `call.ts` and `kit/` with the TypeScript compiler. Node only strips them. The core was compiled once, with 5.9.
 - The core in a browser or an edge function.
 - The advice for a service that disappears. No code here covers it.
+- The kit with one of the [alternatives](alternatives.md). It ran against our own code and the example gateway only.
 - Amazon Bedrock, Google's Vertex AI, `generateContent`, servers with OpenAI's chat format and local models. There is no adapter for them.
 
 No project that runs two providers live has told us how it went. `node kit/doctor.ts setup.json --live` is the first step to shorten this list. Ask the user first, because it costs money.

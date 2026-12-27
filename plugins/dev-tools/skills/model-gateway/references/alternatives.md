@@ -21,6 +21,6 @@ Looked at on **2026-12-27**, on the linked pages. None was run, and this is no r
 - Does the answer name the model that really wrote it?
 - Which texts does it log or keep, and where?
 
-[The kit](audit.md) runs against these too: connect it with one small file and see.
+[The kit](audit.md) is made to run against another gateway through one small file. Nobody has [tried it](not-tried.md) with one of these yet.
 
 **Your own core stops paying off** at about ten providers, or when nobody has the time to read the pages again every few weeks.
