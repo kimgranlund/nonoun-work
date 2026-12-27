@@ -18,17 +18,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
-| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | ⏳ proposed |
+| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | 🔵 ready |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1360 | [1360-chrome-extension-receipts](https://github.com/kimgranlund/nonoun-work/issues/739) | dev-tools: chrome-extension — Reconcile Chrome submissions with the exact package and public version | feature | L2 | P2 | none | ⏳ proposed |
-| T-1361 | [1361-figma-plugin-launch](https://github.com/kimgranlund/nonoun-work/issues/740) | dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability | feature | L2 | P2 | none | ⏳ proposed |
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
 | T-1364 | [1364-handoff-session-migration](https://github.com/kimgranlund/nonoun-work/issues/743) | sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations | feature | L2 | P2 | none | ⏳ proposed |
-| T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | ⏳ proposed |
-| T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | ⏳ proposed |
-| T-1367 | [1367-repo-organization-baselines](https://github.com/kimgranlund/nonoun-work/issues/746) | dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves | feature | L2 | P2 | none | ⏳ proposed |
-| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | ⏳ proposed |
+| T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | 🔵 ready |
+| T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🔵 ready |
+| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | 🔵 ready |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🔵 ready |
@@ -43,7 +40,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
 | T-1381 | [1381-explore-variants-with-checks](https://github.com/kimgranlund/nonoun-work/issues/761) | design: explore-variants hands over a choice with checks and a record | feature | L2 | P1 | none | 🔵 ready |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
-| T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | none | 🔵 ready |
+| T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | T-1350 | 🔵 ready |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
 | T-1385 | [1385-context-fresh-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/765) | context: context-system repeats trials with a fresh agent and scores the conclusion | feature | L2 | P1 | none | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
@@ -51,37 +48,35 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1388 | [1388-book-the-computer](https://github.com/kimgranlund/nonoun-work/issues/768) | sdlc: a session can book a quiet time on the computer | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
+| T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1305 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 18
+- proposed: 11
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
   - T-1353 design: fill-worksheet, settling many small values at once (open for comments) (1353-fill-worksheet-input)
   - T-1354 design: explore-variants, choosing between different answers to one question (open for comments) (1354-explore-variants-input)
-  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1359 design: ui-design-system, a design system that matches the product (open for comments) (1359-ui-design-system-input)
-  - T-1360 dev-tools: chrome-extension — Reconcile Chrome submissions with the exact package and public version (1360-chrome-extension-receipts)
-  - T-1361 dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability (1361-figma-plugin-launch)
   - T-1362 design: ui-geometry, sizes and distances that follow one system (open for comments) (1362-ui-geometry-input)
   - T-1363 dev-tools: Add google-search-console for sitemap and indexing diagnostics (1363-google-search-console)
   - T-1364 sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations (1364-handoff-session-migration)
-  - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
-  - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
-  - T-1367 dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves (1367-repo-organization-baselines)
-  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
-- ready: 24
+- ready: 29
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
+  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
+  - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
+  - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
+  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift)
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press)
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
@@ -100,6 +95,7 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
+  - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
 - claimed: 4
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size), claimed by nonoun-author 2026-12-27
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
@@ -108,7 +104,7 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
 - paused: 0
 - blocked: 0
 - done: 1305
-- dropped: 31
+- dropped: 34
 
 ## Open follow-ups
 

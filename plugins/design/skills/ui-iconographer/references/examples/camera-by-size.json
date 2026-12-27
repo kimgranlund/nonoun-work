@@ -1,0 +1,24 @@
+{
+  "title": "Camera / One meaning, two drawings",
+  "icons": [{
+    "id": "camera",
+    "size": 16,
+    "drawings": [
+      {
+        "name": "small", "below": 20,
+        "paths": [{"d": "M4 10H10L12.5 6H19.5L22 10H28V26H4Z", "stroke": 2.5}],
+        "dots": [[16, 18, 3.75]],
+        "note": "The lens is one filled dot."
+      },
+      {
+        "name": "large", "from": 20,
+        "paths": [
+          {"d": "M4 10H10L12.5 6H19.5L22 10H28V26H4Z", "stroke": 2},
+          {"d": "M12 18A4 4 0 1 1 20 18A4 4 0 1 1 12 18Z", "stroke": 2}
+        ],
+        "dots": [[16, 18, 1]],
+        "note": "The lens is a ring with a small filled centre."
+      }
+    ]
+  }]
+}
