@@ -2442,3 +2442,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/dev-tools/skills/model-gateway/core/schema.ts:100 replacing `Object.hasOwn(LIMITS, types[0])` with `types[0] in LIMITS` leaves 121 tests green; a type such as `toString` would then still fail, but with "is not iterable" and no path.
 - note: plugins/dev-tools/skills/model-gateway/core/events.ts:48 without `if (done) return;` the reader test loops instead of going red (seen in the first verdict and reported by the builder), and the `model_gateway` job in plugins/sdlc/scripts/check.sh sets no timeout of its own.
+
+## T-1385: context: context-system repeats trials with a fresh agent and scores the conclusion (2026-12-27)
+
+- note: T-1385-t1385:.sdlc/runtime/tasks/1385-context-fresh-agent-trials/1385-solo-L2.md:5 the report says nothing is committed (also line 26), but the lane holds cdff40db3 and 24ba4fb65 and the tree is clean.
+- decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it.
+- note: .sdlc/runtime/tasks/1385-context-fresh-agent-trials/trials/result-1.json the real trial's limits stand as the report states them: answers shortened, files read are the helpers' own word, and the yes came from the main session's brief, not a person.

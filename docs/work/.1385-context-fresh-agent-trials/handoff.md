@@ -3,7 +3,7 @@ id: T-1385
 issue: 765
 title: "context: context-system repeats trials with a fresh agent and scores the conclusion"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,19 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #75
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/context/skills/context-system/**`
 - Shared: `changelog.d/**`, `plugins/context/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: c27ac75b94be
+- Changed: see commits
+- Commits: 528ce1a T-1385: context: context-system repeats trials with a fresh agent and scores the conclusion; 24ba4fb T-1385: start no longer calls its own sheet an uncommitted change; cdff40d T-1385: context-system repeats its trials with fresh agents; 77b5dd6 T-1385: record lane T-1385-t1385
+- Check: 1 Task file and a check that refuses a task holding its answer or naming its file: pass
+- Check: 2 Three scores apart, right without the text is not found: pass
+- Check: 3 Steps for both hosts, fresh agent gets only task and repository, runs and cost named and need a yes: pass
+- Check: 4 Results kept with commit and host, comparison names better, worse or varies, one run is not proof: pass
+- Check: 5 A command says the entry files changed since the last trial: pass
+- Check: 6 Five tasks from past mistakes when nothing is prepared, three for a small repository: pass
+- Check: 7 Tests for the file check and the comparison, each rule red alone, and one real read-only trial of...: pass
+- Follow-up: note: T-1385-t1385:.sdlc/runtime/tasks/1385-context-fresh-agent-trials/13... -> notes.md
+- Follow-up: decide: plugins/context/skills/context-system/scripts/trials.py:79 a... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1385-context-fresh-agent-trials/trials/result-1... -> notes.md
