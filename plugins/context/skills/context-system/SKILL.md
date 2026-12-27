@@ -26,6 +26,7 @@ Read the row whose question is open, do the work, then stop. A link inside a gui
 | What should a published repo show people and agents (README, llms.txt, the agent entry, the repo page), and how is it kept true? | [Public front door](references/routing/public-front-door.md) | Writing or reviewing a public README or llms.txt, or before a first release |
 | Why does a task miss its governing context; how should discovery or delivery change? | [Routing guide](references/routing/guide.md), then the one reference it names | A route fails or a context system is being designed |
 | Can a fresh agent, author or consumer, find what it needs from the entry? | [Review guide](references/review/guide.md) | After a reorganization or a demonstrated discovery gap |
+| Does a fresh agent draw the right conclusion on tasks people really ask, and still after a change? | [Repeat trials](references/review/repeat-trials.md) | Agents went astray before, or entry files changed since the last trial |
 | How should this requirement, step, policy or prompt be phrased so it has one reading? | [Statements guide](references/statements/guide.md), then [patterns](references/statements/patterns.md) | A governed statement is vague, untestable or ambiguous |
 
 ## Layers
@@ -87,6 +88,7 @@ Python 3.9+; run by path from the skill root. Standard library only. Vocabulary 
 | `python3 scripts/check_registry.py --registry R --manifests GLOB [--keep F,F]` | Registry closure, ids, kept routing fields, paths ([rules](references/manifests.md#registries)) |
 | `python3 scripts/validate.py --root CORPUS --profile PROFILE` | Optional JSON descriptors and routing profile ([contracts](references/routing/contracts.md)) |
 | `python3 scripts/replay.py --root CORPUS --profile P --suite S --out NEW.json` | Authored route replay; `replay.py compare` diffs two runs ([evaluation](references/routing/evaluation.md)) |
+| `python3 scripts/trials.py check\|start\|score\|compare\|changed` | Real tasks repeated with fresh agents: refuses a task that gives its answer away, names runs and cost and waits for a yes, scores found, right and evidence apart, compares kept results, and says when entry files changed since the last one; it starts no agent ([steps](references/review/repeat-trials.md)) |
 | `python3 scripts/refresh_profile.py --root CORPUS --profile P [--check]` | Records each source's present hash in the profile after a deliberate edit |
 | `python3 scripts/refresh_inventory.py INDEX [--check]` | Rewrites only the generated block of a declared generated index from its source glob, leaving authored text byte for byte; `--check` writes nothing and exits 1 on a stale block, naming the repair command; an authored, undeclared or malformed index is refused ([index roles](references/routing/entry-files.md#index-roles)) |
 

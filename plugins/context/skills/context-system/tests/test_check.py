@@ -41,7 +41,7 @@ class Check(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         for layer in ('vocabulary', 'routing', 'links'):
             self.assertRegex(r.stdout, rf'(?m)^{layer}\s+PASS')
-        self.assertIn('route replay 10 of 10 passed', r.stdout)
+        self.assertIn('route replay 11 of 11 passed', r.stdout)
 
     def test_a_corpus_with_only_an_entry_reports_absent_layers_and_passes(self):
         r = self.check('--strict')

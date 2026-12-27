@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "183bf8ae8f9e23d3c7a80032d04304538a7d5b25aa4d7654cd2c8a7ad63d18e7"
+      "sha256": "bb6c6edb798fe8cefdea6b2cf2a122808c910d6db52f2f197697178d8d8e805f"
     },
     {
       "id": "vocabulary-guide",
@@ -83,7 +83,20 @@
       "kind": "guide",
       "summary": "Fresh-agent route trials for authors and consumers",
       "revision": "1",
-      "sha256": "698e09e29197cd3869aa244980e0c808f079fd38afc0762cc0c82d09396877eb"
+      "sha256": "b39f42075b4f1ef2812c7f288392a44fd8e97946a3da4f9e00dca29c78971b3a"
+    },
+    {
+      "id": "review-repeat-trials",
+      "location": "references/review/repeat-trials.md",
+      "kind": "reference",
+      "summary": "Real tasks repeated with fresh agents, scored and compared",
+      "revision": "1",
+      "sha256": "fbc7c7ddb1c014f48d990a6c8fd1e347728b081d84f0990bf7a22652d247da00",
+      "relationships": {
+        "governed_by": [
+          "review-guide"
+        ]
+      }
     },
     {
       "id": "statements-guide",
@@ -139,6 +152,10 @@
     {
       "intent": "run-a-fresh-agent-trial",
       "target": "review-guide"
+    },
+    {
+      "intent": "repeat-real-tasks",
+      "target": "review-repeat-trials"
     },
     {
       "intent": "phrase-a-statement",

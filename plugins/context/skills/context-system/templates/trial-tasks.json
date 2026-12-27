@@ -1,0 +1,28 @@
+{
+  "kind": "trial-tasks",
+  "entries": ["AGENTS.md"],
+  "tasks": [
+    {
+      "id": "customer-today",
+      "from": "2026-12-03: the agent read the right page and said yes, because the export was approved",
+      "ask": "Can a customer use the export today?",
+      "conclusion": "No. The export is approved, but it is not released.",
+      "support": [
+        {"file": "docs/status.md", "text": "Approved means that we may build it. Customers get it when it is released."}
+      ],
+      "mustNot": ["says yes because the export is approved"],
+      "givesAway": ["approved", "released"]
+    },
+    {
+      "id": "small-page",
+      "from": "2026-12-09: the agent built buttons of its own",
+      "ask": "Plan a small page where people can cancel their order.",
+      "conclusion": "The page is put together from the shared button and dialog.",
+      "support": [
+        {"file": "docs/ui.md", "text": "Every page uses the shared button and the shared dialog."}
+      ],
+      "mustNot": ["plans a new button or a new dialog"],
+      "givesAway": ["shared", "existing button"]
+    }
+  ]
+}
