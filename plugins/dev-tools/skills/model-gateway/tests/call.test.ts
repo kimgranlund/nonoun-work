@@ -75,7 +75,7 @@ test('a lost connection is a network error, before and inside the stream', async
   const gone = await startFakeServer([TEXT]);
   await gone.close();
   await assert.rejects(call(gone.address), { kind: 'network', message: /ECONNREFUSED/ });
-  for (const [reason, words] of [['no route', 'no route'], [undefined, 'undefined'], [null, 'null'], [{ code: 7 }, '[object Object]']]) {
+  for (const [reason, words] of [['no route', 'no route'], [undefined, 'undefined'], [null, 'null'], [{ code: 7 }, '[object Object]'], [Object.create(null), 'it threw something that cannot be written as text']]) {
     await assert.rejects(call('http://red.example', { fetch: () => Promise.reject(reason) }), { kind: 'network', message: `cannot reach red.example: ${words}` });
   }
   const odd = async () => { throw new TypeError('no route'); };

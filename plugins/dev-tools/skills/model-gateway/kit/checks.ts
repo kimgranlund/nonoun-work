@@ -2,6 +2,7 @@
 // Each check plants the situation in which a common fault shows. All providers are fake servers on this machine.
 
 import { setTimeout as sleep } from 'node:timers/promises';
+import { wordsOf } from '../core/errors.ts';
 import type { Schema } from '../core/schema.ts';
 import { errorBefore, recorded, signatureOf, startFakeServer } from './fake-server.ts';
 import type { FakeServer, Script } from './fake-server.ts';
@@ -26,8 +27,11 @@ export type Setup = {
 };
 
 export type Talk = {
-  /** One user turn with its whole tool loop, streamed. The history of the talk stays, also when the place changes. */
-  say: (text: string, place: Place, settings?: Record<string, string | number | boolean>) => Promise<Reply>;
+  /**
+   * One user turn with its whole tool loop, streamed. The history of the talk stays, also when the place changes.
+   * `signal` stops the turn. No check uses it, so a gateway may leave it out.
+   */
+  say: (text: string, place: Place, settings?: Record<string, string | number | boolean>, signal?: AbortSignal) => Promise<Reply>;
 };
 
 export type Subject = { name: string; formats: string[]; start: (setup: Setup) => Talk };
@@ -220,9 +224,6 @@ export async function runKit(subject: Subject, { limitMs = 20_000 } = {}): Promi
   }
   return results;
 }
-
-/** A gateway can throw anything, also a text or nothing. Whatever it is, it is a problem and never `undefined`. */
-const wordsOf = (error: any) => String(error?.message ?? error);
 
 /** The message of a turn that has to fail. */
 async function failure(turn: Promise<Reply>): Promise<string> {

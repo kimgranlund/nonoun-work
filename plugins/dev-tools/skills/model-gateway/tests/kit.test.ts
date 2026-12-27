@@ -317,7 +317,10 @@ test('a gateway may reject with a text, and one that rejects with nothing has lo
 });
 
 test('planted fault: a gateway that always rejects, with whatever it likes', async () => {
-  for (const [reason, words] of [['always broken', 'always broken'], [undefined, 'undefined'], [null, 'null'], [{ code: 7 }, '[object Object]'], [new Error('broken'), 'broken']]) {
+  for (const [reason, words] of [
+    ['always broken', 'always broken'], [undefined, 'undefined'], [null, 'null'], [{ code: 7 }, '[object Object]'], [new Error('broken'), 'broken'],
+    [Object.create(null), 'it threw something that cannot be written as text'],
+  ]) {
     const subject = { name: 'broken', formats: FORMATS, start: () => ({ say: () => Promise.reject(reason) }) };
     // The five others are about a turn that has to fail, or may, and this one does.
     assert.deepEqual(await redOf(subject), [
@@ -365,6 +368,88 @@ test('our small file gives wrong arguments and unknown tools back to the model',
   };
   assert.match(await answerTo(weather({ minLength: 10 })), /^result 1: Error: .*must have at least 10 characters/);
   assert.match(await answerTo(weather({}, 'other')), /^result 1: Error: .*unknown tool/);
+});
+
+const NOT_FINISHED = 'Error: The tool did not finish, and it may have changed something: ';
+
+for (const broken of ['Oslo', 'Bergen']) {
+  test(`our small file keeps what one tool did when the other one throws (${broken})`, { timeout: 5000 }, async (t) => {
+    const server = await startFakeServer([recorded('openai-responses', 'two-calls'), recorded('openai-responses', 'text')]);
+    t.after(() => server.close());
+    const changed: string[] = [];
+    const runTool = async (_name: string, { city }: { city: string }) => {
+      if (city === broken) throw new Error('no such file');
+      await new Promise((resolve) => setTimeout(resolve, 20)); // it is still running when the other one throws
+      changed.push(city);
+      return `changed ${city}`;
+    };
+    const talk = ours().start({ prompt: 'P', tools: [weather({})], runTool });
+    await talk.say('Both', at(server)).catch(() => talk.say('And now?', at(server)));
+    assert.deepEqual(changed, [broken === 'Oslo' ? 'Bergen' : 'Oslo']);
+    assert.deepEqual(historyOf('openai-responses', server.seen[1].body), [
+      'user: Both', 'call 1: weather {"city":"Oslo"}', 'call 2: weather {"city":"Bergen"}',
+      ...['Oslo', 'Bergen'].map((city, n) => `result ${n + 1}: ${city === broken ? `${NOT_FINISHED}no such file` : `changed ${city}`}`),
+    ]);
+  });
+}
+
+test('our small file records what ran when the talk is stopped while tools run', { timeout: 5000 }, async (t) => {
+  const server = await startFakeServer([recorded('openai-responses', 'two-calls'), recorded('openai-responses', 'text')]);
+  t.after(() => server.close());
+  const stop = new AbortController();
+  const runTool = async (_name: string, { city }: { city: string }) => {
+    if (city === 'Bergen') return 'changed Bergen';
+    setTimeout(() => stop.abort(new Error('the person stopped it')), 20);
+    return new Promise<string>(() => {}); // it never ends
+  };
+  const talk = ours().start({ prompt: 'P', tools: [weather({})], runTool });
+  await assert.rejects(talk.say('Both', at(server), {}, stop.signal), /^Error: the person stopped it$/);
+  assert.equal(server.seen.length, 1);
+  await talk.say('And now?', at(server));
+  assert.deepEqual(historyOf('openai-responses', server.seen[1].body).slice(-3), [
+    `result 1: ${NOT_FINISHED}the person stopped it`, 'result 2: changed Bergen', 'user: And now?',
+  ]);
+});
+
+test('our small file starts no tool after the talk was stopped', { timeout: 5000 }, async (t) => {
+  const server = await startFakeServer([recorded('openai-responses', 'two-calls'), recorded('openai-responses', 'text')]);
+  t.after(() => server.close());
+  const stop = new AbortController();
+  const ran: string[] = [];
+  const runTool = async (_name: string, { city }: { city: string }) => {
+    ran.push(city);
+    stop.abort(new Error('the person stopped it'));
+    return `changed ${city}`;
+  };
+  const talk = ours().start({ prompt: 'P', tools: [weather({})], runTool });
+  await assert.rejects(talk.say('Both', at(server), {}, stop.signal), /^Error: the person stopped it$/);
+  await talk.say('And now?', at(server));
+  assert.deepEqual(ran, ['Oslo']);
+  assert.deepEqual(historyOf('openai-responses', server.seen[1].body).slice(-3), [
+    'result 1: changed Oslo', 'result 2: Error: This call was not run.', 'user: And now?',
+  ]);
+});
+
+test('our small file ends a call at the deadline, also when the talk can be stopped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let signal: AbortSignal | undefined;
+  let asked = () => {};
+  const started = new Promise<void>((resolve) => { asked = resolve; });
+  const fetch = (_address: unknown, init: RequestInit) => new Promise<Response>(() => { signal = init.signal!; asked(); });
+  const talk = ours({ fetch: fetch as typeof globalThis.fetch }).start({ prompt: 'P', tools: [], runTool: async () => '' });
+  const place = { format: 'openai-responses', address: 'http://red.example', model: 'm', key: 'k' };
+  const ended = assert.rejects(talk.say('Oslo?', place, {}, new AbortController().signal));
+  await started;
+  t.mock.timers.tick(10_000);
+  await ended;
+  assert.equal(signal!.aborted, true);
+});
+
+test('our small file stops a call to the provider too', { timeout: 5000 }, async (t) => {
+  const server = await startFakeServer([{ then: 'silence' }]);
+  t.after(() => server.close());
+  const talk = ours().start({ prompt: 'P', tools: [], runTool: async () => '' });
+  await assert.rejects(talk.say('Oslo?', at(server), {}, AbortSignal.timeout(50)), { name: 'TimeoutError' });
 });
 
 test('our small file tries again without the old reasoning when the provider refuses it', async (t) => {

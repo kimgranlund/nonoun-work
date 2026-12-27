@@ -32,6 +32,15 @@ export class GatewayError extends Error {
   }
 }
 
+/** The words of whatever was thrown: an error, a text, nothing, or an object that has no words. It never throws itself. */
+export function wordsOf(error: any): string {
+  try {
+    return String(error?.message ?? error);
+  } catch { // an object without a prototype, for example, has no way to become a text
+    return 'it threw something that cannot be written as text';
+  }
+}
+
 export type NextStep = 'same' | 'other' | 'stop';
 
 /** `again`: how often the same model may try once more. `then`: what follows. */
