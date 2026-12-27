@@ -170,6 +170,30 @@
       }
     },
     {
+      "id": "repeat-real-tasks",
+      "intent": "repeat-real-tasks",
+      "budget": {
+        "reads": 3,
+        "bytes": 32768
+      },
+      "acceptance": {
+        "required": {
+          "review-repeat-trials": [
+            "# Repeat real tasks with a fresh agent"
+          ],
+          "review-guide": [
+            "# Review: author and consumer routing trials"
+          ]
+        },
+        "acceptablePaths": [
+          [
+            "review-guide",
+            "review-repeat-trials"
+          ]
+        ]
+      }
+    },
+    {
       "id": "phrase-a-statement",
       "intent": "phrase-a-statement",
       "budget": {
