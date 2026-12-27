@@ -48,7 +48,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1385 | [1385-context-fresh-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/765) | context: context-system repeats trials with a fresh agent and scores the conclusion | feature | L2 | P1 | none | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
 | T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🔵 ready |
-| T-1388 | [1388-book-the-computer](https://github.com/kimgranlund/nonoun-work/issues/768) | sdlc: a session can book a quiet time on the computer | feature | L2 | P1 | none | 🔵 ready |
+| T-1388 | [1388-book-the-computer](https://github.com/kimgranlund/nonoun-work/issues/768) | sdlc: a session can book a quiet time on the computer | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 
@@ -75,7 +75,7 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
-- ready: 25
+- ready: 24
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
@@ -98,13 +98,13 @@ Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
   - T-1385 context: context-system repeats trials with a fresh agent and scores the conclusion (1385-context-fresh-agent-trials)
   - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences)
   - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person)
-  - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
-- claimed: 3
+- claimed: 4
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size), claimed by nonoun-author 2026-12-27
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write), claimed by nonoun-author 2026-12-27
+  - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
 - done: 1305
