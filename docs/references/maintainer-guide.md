@@ -66,7 +66,7 @@ A skill does its whole job from its own folder (T-1289, #656). A peer may add so
 3. Work a peer does better: name it as optional, and say what this skill does without it and what the result then lacks.
 4. A test that needs a peer's fixture: ship a small fixture, or move the test to the repository's own suite.
 
-`python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that when any skill changes. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
+`python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that for every changed file. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
 `scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and accepted failures (`known`, empty since 2026-12-22). Never add to `known`: fix the reference. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
 
 ## Plugin tests
@@ -102,9 +102,17 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | SDLC role or execution behavior | Relevant regression checks, generated-agent parity, and a focused live run in a throwaway project |
 | Shared runner, cross-workflow behavior, or release | `bash plugins/sdlc/scripts/check.sh` and packaging checks; live evidence for changed host behavior |
 | Skill independence: a link, import or path in a skill, or a peer it uses | `python3 scripts/check_skill_independence.py`, and `--run <skill>` when its code changed ([rule](#skill-independence)) |
-| Design plugin (`plugins/design/`) | The design gate, `bash scripts/check-design.sh --changed <base>` (a release runs it whole), and packaging checks; `check.sh` selects nothing under `plugins/design/` |
+| Design plugin (`plugins/design/`) | The design gate, `bash scripts/check-design.sh --changed <base>` (a release runs it whole), and packaging checks; `check.sh` runs no design check |
 | A script or test of `context`, `dev-tools`, `brand-design`, `rsi` or `code-projects` | `bash plugins/sdlc/scripts/check.sh --changed <base>`, which starts its test commands ([rule](#plugin-tests)) |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
+
+### What a landing leaves to the release
+
+The land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts only the fast jobs that the lane's own change can turn red. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted file and an error while selecting each start every fast job.
+
+- A green landing does not say that the whole tree is green. Every job the selection did not start is left to [the release](release.md), and so are the `full` jobs of `check.sh`, which no landing runs.
+- The output names the jobs that ran (`changed: ...`), counts the rest (`skipped: N jobs`) and gives the reason when every fast job ran (`every fast job: <path>`).
+- When a new job reads a file outside `plugins/sdlc/`, add that file to the rules in `plugins/sdlc/scripts/check_select.py`. Its docstring holds them.
 
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
 If a required check cannot run, report it as unverified and explain the limitation. Do not silently substitute offline fixtures for live host validation.

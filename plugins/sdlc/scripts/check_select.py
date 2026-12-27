@@ -5,9 +5,10 @@ Usage:
   check_select.py select <path>...        print the selected job names, one per line, in check.sh order
   check_select.py changed [<base>]        the same for `git diff --name-only --no-renames <base>` plus untracked
                                           files (a rename lists both its old and new path)
-  check_select.py prune <list dir> [<base>]
+  check_select.py prune <list dir> [<base>] [--landing]
                                           check.sh --changed: delete the queued job files the changed paths
-                                          do not select; exit 3 with `nothing to check` when none is left
+                                          do not select; exit 3 with `nothing to check` when none is left.
+                                          --landing is the land gate, check.sh --fast --changed (Landing below)
   check_select.py snapshot                print `<head sha> <tree>`: the tree hashes the tracked, dirty and untracked
                                           files (a temporary index; the real one is not touched)
   check_select.py record <results> <tier> <sha> <tree> [--merge]
@@ -25,8 +26,12 @@ Paths are relative to the repository top. The job map comes from check.sh itself
 <command...>` line), so a new job needs no second edit here. Rules, first match per path:
   - docs/: check.py and docs-repo
   - a CHANGELOG.md or a changelog.d/ file outside plugins/sdlc/ and docs/: changelog-repo
-  - outside plugins/sdlc/ and docs/: the jobs whose command names the path (`$root/../dev-tools/...`) or the skill
-    folder it is in (T-1347), else nothing
+  - any path of this repository: check.py and packaging, which read every tracked text file (product name, broken link,
+    conflict marker) (T-1351)
+  - outside plugins/sdlc/: the jobs whose command names the path (`$root/../dev-tools/...`) or the skill folder it is in
+    (T-1347); docs/: docs-repo; a changelog: changelog-repo; a path of PEERS: context_review; a path of READERS: the jobs
+    named there. Any other path is unknown and starts every fast job (T-1351). An installed sdlc plugin has none of the
+    repository's scripts beside it, so a path outside it selects nothing there.
   - any path: also the test commands of the other plugins that scripts/plugin-tests.py of this repository picks for it
     (T-1350: its list, and the plugin-tests.json of a skill, name the files each command reads)
   - scripts/check.sh, scripts/check_pool.py: every job
@@ -43,6 +48,12 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
     description limits) and any job naming the file
   - any other plugins/sdlc/ path: every job
+
+Landing (T-1351): a job that a landing leaves out waits for the release, so what these rules only approximate starts every
+fast job: a path in plugins/sdlc/ (the import rule sees direct importers only, and some selftests read the scripts and texts
+of the whole plugin), a script in scripts/ that READERS does not name, a deleted or renamed path (a job can test that it
+exists without reading it), and no changed path at all. A new job that reads a file outside plugins/sdlc/ needs that file in
+READERS or in a rule of `outside`; until then only a release runs the job for it.
 """
 import fnmatch
 import importlib.util
@@ -62,6 +73,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 PREFIX = 'plugins/sdlc/'
 ALL = '*'
+FAST = 'fast'  # every fast job
+EVERY = {'check.py', 'packaging'}  # T-1351: both read every tracked text file
+PEERS = tuple('plugins/%s/' % p for p in ('brand-design', 'code-projects', 'context', 'design', 'dev-tools', 'rsi'))
+# T-1351: paths outside plugins/sdlc/ with their jobs beside EVERY, from a trace of the files each fast job reads.
+READERS = {
+    'README.md': set(), 'CLAUDE.md': set(), 'CONTRIBUTING.md': set(),
+    'docs/reports/2026-10-06-l3-verifier-row-outlier.md': {'cost_estimate', 'docs-repo'},
+    'scripts/agent-access.json': set(), 'scripts/skill-independence.json': set(),  # packaging reads both
+    '.claude-plugin/marketplace.json': set(), '.agents/plugins/marketplace.json': set(),  # and the catalogs
+    'scripts/context_review_probes.json': {'context_review'},
+    # The design gate, scripts/check-design.sh --changed, tests these three.
+    'scripts/check-design.sh': set(), 'scripts/check-design-browser.sh': set(), 'scripts/test-design-browser.sh': set(),
+}
 NOTHING_EXIT = 3
 
 REFUSE_EXIT = 2
@@ -148,6 +172,8 @@ class Selector:
         self.jobs = parse_jobs(os.path.join(plugin, 'scripts', 'check.sh'))
         self.top = os.path.dirname(os.path.dirname(os.path.abspath(plugin)))
         self.others = plugin_tests(self.top)
+        self.here = bool(self.others) or os.path.isfile(os.path.join(self.top, 'scripts', 'check-packaging.py'))
+        self.wide = ''  # why the last select started every fast job: a path that did
         self.names = [n for n, _ in self.jobs] + (self.others.names(self.top) if self.others else [])
         self.tiers = parse_tiers(os.path.join(plugin, 'scripts', 'check.sh'))
         self.importers = {}  # module name -> [relative script path that imports it]
@@ -166,18 +192,30 @@ class Selector:
         """Jobs whose command names rel through a glob (shellcheck's scripts/*.sh)."""
         return [n for n, paths in self.jobs if any('*' in p and fnmatch.fnmatch(rel, p) for p in paths)]
 
-    def one(self, path):
-        """The job names one repository-relative path selects; ALL for every job."""
+    def outside(self, path, landing):
+        """The jobs a path outside plugins/sdlc/ selects; FAST for a path no rule knows."""
+        if path in READERS:
+            return READERS[path]
+        if path.startswith('docs/') and path != 'docs/layout.md':  # roots.py and the fleet scripts read the layout
+            return {'check.py', 'docs-repo'}
+        if posixpath.basename(path) == 'CHANGELOG.md' or 'changelog.d' in path.split('/')[:-1]:
+            return {'changelog-repo'}
+        rel = posixpath.relpath(path, PREFIX.rstrip('/'))
+        own = set(self.owners(rel) + self.owners('/'.join(rel.split('/')[:4])))  # ../<plugin>/skills/<skill>
+        if path.startswith(PEERS):
+            return own | {'context_review'}
+        return own if own and not landing else FAST
+
+    def one(self, path, landing=False):
+        """The job names one repository-relative path selects; ALL for every job, FAST for every fast one."""
         path = path.replace(os.sep, '/')
         if path.startswith('./'):
             path = path[2:]
-        if path.startswith('docs/'):
-            return {'check.py', 'docs-repo'}
         if not path.startswith(PREFIX):
-            if posixpath.basename(path) == 'CHANGELOG.md' or 'changelog.d' in path.split('/')[:-1]:
-                return {'changelog-repo'}
-            rel = posixpath.relpath(path, PREFIX.rstrip('/'))
-            return set(self.owners(rel) + self.owners('/'.join(rel.split('/')[:4])))  # ../<plugin>/skills/<skill>
+            got = self.outside(path, landing)
+            return got if self.here or got is not FAST else set()
+        if landing:
+            return FAST
         rel = path[len(PREFIX):]
         if rel in ('scripts/check.sh', 'scripts/check_pool.py'):
             return ALL
@@ -207,14 +245,23 @@ class Selector:
             return {'check.py', 'prompt_lint', 'packaging'} | set(own)
         return ALL
 
-    def select(self, paths):
+    def select(self, paths, landing=False):
         """Selected job names in check.sh order."""
         want = self.others.pick(self.top, paths) if self.others else set()
+        want |= EVERY if self.here and paths else set()
+        self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
-            got = self.one(p)
+            got = self.one(p, landing)
             if got is ALL:
                 return list(self.names)
-            want |= got
+            if landing and not os.path.lexists(os.path.join(self.top, p)):
+                got, p = FAST, p + ' is gone'
+            if got is FAST:
+                self.wide = p
+            else:
+                want |= got
+        if self.wide:
+            want |= {n for n in self.names if self.tiers.get(n) != 'full'}
         return [n for n in self.names if n in want]
 
 
@@ -237,17 +284,18 @@ def prefix_of(top, plugin):
     return '' if rel == '.' else rel + '/'
 
 
-def selected_for(base, plugin=PLUGIN):
+def selected_for(base, plugin=PLUGIN, landing=False):
     paths, top = changed_paths(plugin, base)
     pre = prefix_of(top, plugin)
     # The rules are written for this repository's layout; map another install's plugin folder onto it.
     if pre != PREFIX:
         paths = [PREFIX + p[len(pre):] if p.startswith(pre) else p for p in paths]
-    return Selector(plugin).select(paths), paths
+    selector = Selector(plugin)
+    return selector.select(paths, landing), paths, selector.wide
 
 
-def prune(list_dir, base, plugin=PLUGIN, out=sys.stdout):
-    sel, _ = selected_for(base, plugin)
+def prune(list_dir, base, plugin=PLUGIN, out=sys.stdout, landing=False):
+    sel, _, wide = selected_for(base, plugin, landing)
     keep = set(sel)
     files = sorted(f for f in os.listdir(list_dir))
     kept, skipped = [], 0
@@ -262,6 +310,8 @@ def prune(list_dir, base, plugin=PLUGIN, out=sys.stdout):
     if not kept:
         print('nothing to check (base %s)' % base, file=out)
         return NOTHING_EXIT
+    if wide:
+        print('every fast job: %s' % wide, file=out)
     print('changed: %s' % ' '.join(kept), file=out)
     print('skipped: %d jobs' % skipped, file=out)
     return 0
@@ -408,6 +458,8 @@ def proof_cases(env):
         os.makedirs(os.path.join(plug, 'skills'))
         for f in ('check.sh', 'check_select.py', 'check_pool.py', 'roots.py'):
             shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
+        with open(os.path.join(plug, 'scripts', 'check.py'), 'w') as fh:  # every path of a repository starts it (T-1351)
+            fh.write('print("stub check.py ran")\n')
         if with_devtools:
             dev = os.path.join(top, 'plugins', 'dev-tools')
             os.makedirs(os.path.join(dev, '.claude-plugin'))
@@ -544,24 +596,29 @@ def proof_cases(env):
                     'scripts/context_review_probes.json', '.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json',
                     'plugins/design/.claude-plugin/plugin.json', 'plugins/rsi/.codex-plugin/plugin.json'):  # the last five: T-1350
             rc, out = one_new_file(rel)
-            cases.append(('packaging: a changed %s keeps the job' % rel,
-                          rc == 0 and 'changed: packaging (' in out and 'stub packaging ran []' in out, (rc, out)))
+            wide = rel == 'scripts/check_agent_access.py'  # a script no job names: every fast job, most of them not in this fixture
+            cases.append(('packaging: a changed %s keeps the job' % rel, 'stub packaging ran []' in out and
+                          ('every fast job: scripts/check_agent_access.py\n' in out if wide
+                           else rc == 0 and '\nchanged: check.py packaging\n' in '\n' + out), (rc, out)))
         rc, out = one_new_file('plugins/sdlc/agents/new.md')  # an sdlc agent selects other jobs too, which this fixture lacks
         cases.append(('packaging: a changed sdlc agent file keeps the job beside the others',
-                      'changed: packaging (' in out and 'stub packaging ran []' in out, (rc, out)))
-        for rel in ('plugins/design/agents.md', 'plugins/design/notes/agents/new.md', 'scripts/agent-access.json.orig',
-                    'scripts/check_agent_access.pyc', 'README.md', 'scripts/context_review_probes.json.orig',
-                    '.claude-plugin/marketplace.json.orig', 'docs-old/.agents/plugins/marketplace.json',
-                    'plugins/design/.codex-plugin/plugin.json.orig', 'plugins/design/x/.claude-plugin/plugin.json'):
+                      'claude_roles-generate packaging\n' in out and 'stub packaging ran []' in out, (rc, out)))
+        # T-1351: a path that no job has a rule for starts the two that read every file, an unknown one every fast job.
+        two, wide = '\nchanged: check.py packaging\n', '\nevery fast job: '
+        for rel, line in (('plugins/design/agents.md', two), ('plugins/design/notes/agents/new.md', two), ('README.md', two),
+                          ('plugins/design/.codex-plugin/plugin.json.orig', two), ('plugins/design/x/.claude-plugin/plugin.json', two),
+                          ('scripts/agent-access.json.orig', wide), ('scripts/check_agent_access.pyc', wide),
+                          ('scripts/context_review_probes.json.orig', wide), ('.claude-plugin/marketplace.json.orig', wide),
+                          ('docs-old/.agents/plugins/marketplace.json', wide)):
             rc, out = one_new_file(rel)
-            cases.append(('packaging: %s checks nothing' % rel, rc == 0 and 'nothing to check (base HEAD)' in out
-                          and 'stub packaging ran' not in out,
-                          (rc, out)))
+            cases.append(('packaging: %s starts %s' % (rel, 'the two only' if line == two else 'every fast job'),
+                          line + (rel + '\n' if line == wide else '') in '\n' + out and 'nothing to check' not in out
+                          and 'stub packaging ran []' in out and (rc == 0) == (line == two), (rc, out)))
         with open(os.path.join(top, 'scripts', 'check-packaging.py'), 'a') as fh:
             fh.write('# edit\n')
         rc, out = changed_run(top)
         cases.append(('packaging: a changed check-packaging.py runs the check and its selftest',
-                      rc == 0 and 'changed: packaging packaging-selftest' in out and 'stub packaging ran []' in out
+                      rc == 0 and 'changed: check.py packaging packaging-selftest' in out and 'stub packaging ran []' in out
                       and "stub packaging ran ['--selftest']" in out, (rc, out)))
     finally:
         shutil.rmtree(top, ignore_errors=True)
@@ -590,28 +647,154 @@ def proof_cases(env):
         for args in (['add', '-A'], ['commit', '-qm', 'plugin tests', '--no-gpg-sign']):
             subprocess.run(['git', '-C', top] + args, check=True, env=env, stdout=subprocess.DEVNULL)
         put('plugins/rsi/README.md', 'a sentence\n')
-        case('an unrelated file starts nothing', 0, 'nothing to check (base HEAD)')
+        case('an unrelated file starts no job of the list', 0, 'changed: check.py\n')
         put('plugins/rsi/one.py', '# a comment\nimport sys\nprint("one ran", sys.argv[1:] == ["selftest"])\n')
-        case('a changed script starts its job and the check of the list', 0, 'changed: plugin-tests one\n', 'one ran True')
+        case('a changed script starts its job and the check of the list', 0, 'changed: plugin-tests one check.py\n', 'one ran True')
         put('plugins/rsi/one.py', 'import sys\nassert sys.argv[1:] != ["selftest"], "planted"\n')
-        case('a fault in it is red', 1, 'changed: plugin-tests one\n', 'planted')
+        case('a fault in it is red', 1, 'changed: plugin-tests one check.py\n', 'planted')
         subprocess.run(['git', '-C', top, 'checkout', '-q', '--', '.'], check=True)
         home = 'plugins/context/skills/new/'
         put(home + 'scripts/test_new.py', 'print("new ran")\n')
-        case('a new test script that nothing starts is red', 1, 'changed: plugin-tests\n',
+        case('a new test script that nothing starts is red', 1, 'changed: plugin-tests check.py\n',
              home + 'scripts/test_new.py: no job starts this test script')
         put(home + 'plugin-tests.json', '{"tests": [{"name": "new", "run": ["python3", "scripts/test_new.py"]}]}\n')
-        case('the list in its own folder starts it', 0, 'changed: plugin-tests new\n', 'new ran')
+        case('the list in its own folder starts it', 0, 'changed: plugin-tests new check.py\n', 'new ran')
         put(home + 'scripts/test_new.py', 'raise SystemExit("planted")\n')
-        case('a fault in it is red', 1, 'changed: plugin-tests new\n', 'planted')
+        case('a fault in it is red', 1, 'changed: plugin-tests new check.py\n', 'planted')
         for text in ('', '{"tests": [', '{"tests": []}'):
             put(home + 'plugin-tests.json', text)
-            case('the list %r in its own folder is red' % text, 1, 'changed: plugin-tests\n', home + 'plugin-tests.json: ')
+            case('the list %r in its own folder is red' % text, 1, 'changed: plugin-tests check.py\n', home + 'plugin-tests.json: ')
         shutil.rmtree(os.path.join(top, home))
         for name in ('py', 'json'):
             os.remove(os.path.join(top, 'scripts', 'plugin-tests.' + name))
             case('a deleted scripts/plugin-tests.%s is red' % name, 1, 'changed: ', 'plugin-tests', 'plugin-tests.' + name)
             subprocess.run(['git', '-C', top, 'checkout', '-q', '--', '.'], check=True)
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+    return cases + landing_cases(env, source)
+
+
+STUBS = ('check.py', 'steps.py', 'lanes.py', 'docs_check.py')
+
+
+def landing_cases(env, source):
+    """[(case name, passed, output)] for check.sh --fast --changed main (T-1351) in a repository whose check.sh has six jobs: check.py,
+    steps, lanes-1 (full), docs-repo, packaging and context_review, and the commands of a scripts/plugin-tests.json."""
+    cases = []
+    top = os.path.realpath(tempfile.mkdtemp(prefix='check-select-landing-'))
+    tmp = os.path.join(top, '.git', 'tmp')  # TMPDIR of the runs
+
+    def git_(*args):
+        return subprocess.run(['git', '-C', top, *args], check=True, env=env, capture_output=True, text=True).stdout
+
+    def put(rel, text):
+        os.makedirs(os.path.dirname(os.path.join(top, rel)), exist_ok=True)
+        with open(os.path.join(top, rel), 'w') as fh:
+            fh.write(text)
+
+    def commit(what):
+        git_('add', '-A')
+        git_('commit', '-qm', what, '--no-gpg-sign')
+
+    def run(*args):
+        run_env = dict({k: v for k, v in env.items() if k != 'SDLC_BASE_SHA'}, TMPDIR=tmp)
+        r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), *args], cwd=top, env=run_env,
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def case(name, want_rc, needles, absent=(), args=('--fast', '--changed', 'main')):
+        rc, out = run(*args)
+        cases.append(('landing: ' + name, (rc == 0) == (want_rc == 0) and all(n in '\n' + out for n in needles)
+                      and not any(n in out for n in absent) and os.listdir(tmp) == [], (rc, out)))
+
+    def reset():
+        git_('checkout', '-q', '-f', 'main')
+        git_('clean', '-qfd')
+
+    try:
+        with open(os.path.join(HERE, 'check.sh')) as fh:
+            lines = fh.read().splitlines(keepends=True)
+        gone = re.compile(r'job (?:fast|full) (?!(?:check\.py|steps|lanes-1) )')
+        put(PREFIX + 'scripts/check.sh', ''.join('' if gone.match(x) else x.replace('job fast shellcheck', 'true') for x in lines))
+        for f in ('check_select.py', 'check_pool.py', 'roots.py'):
+            shutil.copy(os.path.join(HERE, f), os.path.join(top, PREFIX, 'scripts', f))
+        for f in STUBS:
+            put(PREFIX + 'scripts/' + f, 'print("stub %s ran")\n' % f)
+        put(PREFIX + 'skills/x/SKILL.md', 'x\n')
+        with open(source) as fh:
+            put('scripts/plugin-tests.py', fh.read())
+        put('scripts/plugin-tests.json', json.dumps({'tests': [
+            {'name': 'one', 'dir': 'plugins/rsi', 'files': ['one.py'], 'run': ['python3', 'one.py', 'selftest']},
+            {'name': 'pair', 'dir': 'plugins/context', 'files': ['test_pair.py', 'b.txt'], 'run': ['python3', 'test_pair.py']}]}))
+        put('plugins/rsi/one.py', 'import sys\nprint("one ran", sys.argv[1:] == ["selftest"])\n')
+        put('plugins/context/test_pair.py', 'got = [open(f).read() for f in ("a.txt", "b.txt")]\nassert got != ["new", "new"], "both changed"\n')
+        put('plugins/context/a.txt', 'old')
+        put('plugins/context/b.txt', 'old')
+        put('docs/layout.md', 'x\n')
+        put('docs/old.md', 'x\n')
+        put('scripts/check-packaging.py', 'print("stub packaging ran")\n')
+        put('scripts/context_review.py', 'print("stub context_review ran")\n')
+        put('.gitignore', '__pycache__/\n.sdlc/\n')
+        git_('init', '-q', '-b', 'main')
+        os.makedirs(tmp)
+        commit('base')
+        steps, lanes = 'stub steps.py ran', 'stub lanes.py ran'
+
+        put('docs/new.md', 'x\n')
+        case('a document starts its jobs only', 0, ['\nchanged: check.py docs-repo packaging\n', 'stub docs_check.py ran'],
+             [steps, 'every fast job', 'nothing to check'])
+        put('tools/new.bin', 'x\n')
+        every = '\nchanged: plugin-tests plugin-tests-selftest one pair steps check.py docs-repo context_review packaging packaging-selftest\n'
+        case('a file the selection does not know starts every fast job and no full one', 0,
+             ['\nevery fast job: tools/new.bin\n', every, steps, 'one ran True'], [lanes])
+        reset()
+        put(PREFIX + 'skills/x/SKILL.md', 'y\n')
+        case('a file of the sdlc plugin starts every fast job', 0, ['\nevery fast job: plugins/sdlc/skills/x/SKILL.md\n', every], [lanes])
+        case('without --fast it starts its own', 0, ['\nchanged: check.py packaging\n'], [steps], ('--changed', 'main'))
+        reset()
+        put('scripts/context_review.py', 'print("another")\n')
+        case('a script that judges starts every fast job', 0, ['\nevery fast job: scripts/context_review.py\n', every])
+        case('without --fast it starts the jobs that name it', 0, ['\nchanged: check.py context_review packaging\n'], [steps], ('--changed', 'main'))
+        reset()
+        os.remove(os.path.join(top, 'docs', 'old.md'))
+        case('a deleted file starts every fast job', 0, ['\nevery fast job: docs/old.md is gone\n', every])
+        case('without --fast it starts its own when deleted', 0, ['\nchanged: check.py docs-repo packaging\n'], [steps], ('--changed', 'main'))
+        reset()
+        case('no changed path starts every fast job', 0, ['\nevery fast job: no changed path\n', every])
+
+        # An error while selecting: every fast job, with the line that says so, and the same --jobs.
+        failed = '\nchanged: selecting the jobs failed (exit %d), so every fast job runs\n'
+        for args in (('--fast', '--changed', 'no-such-ref'), ('--changed', 'no-such-ref')):
+            case('%s: a base git does not know starts every fast job' % ' '.join(args), 0, [failed % 2, steps, 'one ran True', 'stub packaging ran'], [lanes], args)
+        case('the fallback keeps --jobs', 1, [failed % 2, "invalid int value: 'nope'"], [steps], ('--fast', '--changed', 'no-such-ref', '--jobs', 'nope'))
+        put(PREFIX + 'scripts/check_select.py', 'raise SystemExit(7)\n')
+        case('a selection that crashes starts every fast job', 0, [failed % 7, steps, 'one ran True'], [lanes])
+        reset()
+
+        # A queue of the plugin tests that fails is red, whatever else passes, at each of the three ends of check.sh.
+        put('scripts/plugin-tests.py', 'import sys\nif sys.argv[1] == "queue":\n    sys.exit(1)\ndef names(root): return []\ndef pick(root, paths): return set()\n')
+        lost = 'plugin-tests.py queue failed, so the test commands of the other plugins do not run: this run is red'
+        case('a failing queue is red', 1, [lost, steps], ['jobs failed'])
+        case('a failing queue is red in the whole fast tier', 1, [lost, steps], ['jobs failed'], ('--fast',))
+        case('a failing queue is red with nothing to rerun', 1, [lost, 'nothing to rerun'], ['jobs failed'], ('--rerun',))
+        git_('checkout', '-q', '-b', 'broken')
+        commit('broken')
+        case('a failing queue is red with nothing to check', 1, [lost, 'nothing to check'], ['jobs failed'], ('--changed',))
+        reset()
+
+        # The gate runs on the merge: main changed one.py and a.txt since the lane began, the lane changed b.txt.
+        git_('checkout', '-q', '-b', 'lane')
+        put('plugins/context/b.txt', 'new')
+        commit('lane')
+        case('the lane alone is green', 0, ['\nchanged: pair check.py context_review packaging\n'])
+        git_('checkout', '-q', 'main')
+        put('plugins/rsi/one.py', 'raise SystemExit("a fault from main")\n')
+        put('plugins/context/a.txt', 'new')
+        commit('main moves')
+        git_('checkout', '-q', '--detach')
+        git_('merge', '-q', '--no-ff', '--no-gpg-sign', '-m', 'merge', 'lane')
+        case('a change that came from main starts nothing, and a fault of both together is red', 1,
+             ['\nchanged: pair check.py context_review packaging\n', 'both changed'], ['a fault from main', 'every fast job'])
     finally:
         shutil.rmtree(top, ignore_errors=True)
     return cases
@@ -633,15 +816,18 @@ def selftest():
     check('check_select has its own job', 'check_select' in s.names)
     check('shellcheck globs a .sh', 'shellcheck' in s.globbed('scripts/run.sh'))
 
+    def sel(*names):  # these jobs, and in this repository the two that every path starts (T-1351)
+        return [n for n in s.names if n in names or (s.here and n in ('check.py', 'packaging'))]
+
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
-    check('leaf script: its job and check.py', leaf == ['check.py', 'cite_check'], leaf)
+    check('leaf script: its job and check.py', leaf == sel('check.py', 'cite_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
     for f in ('__init__', 'claims', 'closing', 'fixtures', 'landing', 'opening', 'ready', 'view'):  # T-1304
         got = s.select([PREFIX + 'scripts/lanes_tests/%s.py' % f])
         check('lanes_tests/%s.py: the lanes jobs and check.py' % f,
-              got == ['lanes-1', 'lanes-2', 'lanes-3', 'lanes-4', 'lanes-5', 'lanes-6', 'check.py'], got)
+              got == sel('lanes-1', 'lanes-2', 'lanes-3', 'lanes-4', 'lanes-5', 'lanes-6', 'check.py'), got)
     for f in ('claims', 'closing', 'landing', 'opening', 'ready', 'shared', 'view'):  # T-1305
         got = s.select([PREFIX + 'scripts/lane_%s.py' % f])
         check('lane_%s.py: the jobs of lanes.py, its importers\' too' % f, got == s.select([PREFIX + 'scripts/lanes.py'])
@@ -661,12 +847,13 @@ def selftest():
         check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, {'lanes-1', 'lanes-6'} <= set(got) and len(got) < n_all, got)
     check('a package that is no <name>_tests folder: all', s.select([PREFIX + 'scripts/traces/cli.py']) == s.names)
     skill_script = s.select([PREFIX + 'skills/decompose/scripts/coverage_check.py'])
-    check('skill script: its job before the skills/ rule', skill_script == ['check.py', 'coverage_check'], skill_script)
+    check('skill script: its job before the skills/ rule', skill_script == sel('check.py', 'coverage_check'), skill_script)
     docs = s.select(['docs/references/sdlc-internals.md'])
-    check('docs-only path: check.py and docs-repo', set(docs) == {'check.py', 'docs-repo'}, docs)
-    check('outside the plugin: nothing', s.select(['README.md', '.sdlc/tickets/x.md', 'plugins/design/x.md']) == [])
-    check('changelog and its entry files: their check', s.select(['CHANGELOG.md']) == ['changelog-repo']
-          and s.select(['plugins/design/changelog.d/T-1.md']) == ['changelog-repo'])
+    check('docs-only path: check.py and docs-repo', docs == sel('check.py', 'docs-repo'), docs)
+    got = s.select(['README.md', 'plugins/design/x.md'])
+    check('outside the plugin: no job of its own', got == sel(*(['context_review'] if s.here else [])), got)
+    check('changelog and its entry files: their check', s.select(['CHANGELOG.md']) == sel('changelog-repo')
+          and s.select(['plugins/design/changelog.d/T-1.md']) == sel('changelog-repo'))
     check('check.sh itself: all', s.select([PREFIX + 'scripts/check.sh']) == s.names)
     check('check_pool.py: all', s.select([PREFIX + 'scripts/check_pool.py']) == s.names)
     check('unmapped plugin path: all', s.select([PREFIX + 'output-styles/x.md']) == s.names)
@@ -680,38 +867,67 @@ def selftest():
     check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
     check('hook: packaging too', 'packaging' in hook, hook)
     packaging = s.select(['scripts/check-packaging.py'])
-    check('the repository packaging script: its two jobs only', packaging == ['packaging', 'packaging-selftest'], packaging)
+    check('the repository packaging script: its two jobs only', packaging == sel('packaging', 'packaging-selftest'), packaging)
     check('the packaging selftest is a fast job', s.tiers.get('packaging-selftest') == 'fast', s.tiers.get('packaging-selftest'))
     check('fixture and doctor scripts: their own jobs',
           'release-fixture' in s.select([PREFIX + 'scripts/release-fixture-selftest.py'])
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
           and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == ['check.py', 'prompt_lint', 'resource_budget_example', 'packaging'],
+    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging'),
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
-    check('outside path a job names: that job only', devtools == listed + ['recording_proof'], devtools)
-    check('outside path no job names: nothing', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == [])
+    peer = ['context_review']  # T-1351: a file of another plugin
+    check('outside path a job names: that job only', devtools == sel('recording_proof', *listed, *peer), devtools)
+    check('outside path no job names: no job of its own', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == sel(*peer))
     gateway = 'plugins/dev-tools/skills/model-gateway/'  # T-1347: the job names the folder, so a file added later counts too
     for f in ('core/retry.ts', 'tests/retry.test.ts', 'core/added_later.ts', 'tests/added/later.test.ts', 'SKILL.md'):
         got = s.select([gateway + f])
         check('a skill folder a job names: %s selects that job only' % f,
-              got == ([] if f == 'SKILL.md' else listed) + ['model_gateway'], got)
+              got == sel('model_gateway', *peer, *([] if f == 'SKILL.md' else listed)), got)
     got = s.select(['plugins/dev-tools/skills/model-gateway-2/core/retry.ts', 'plugins/dev-tools/skills/testing-review/SKILL.md',
                     'plugins/dev-tools/AGENTS.md', 'plugins/design/skills/model-gateway/core/retry.ts'])
-    check('a skill folder a job names: files beside it select nothing', got == listed, got)
+    check('a skill folder a job names: files beside it do not select it', got == sel(*listed, *peer), got)
     if s.others:  # T-1350: the test commands of the other plugins
-        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['plugin-tests', 'rsi-spawn_log']),
-                           ('plugins/brand-design/scripts/_council/test_check.py', ['plugin-tests', 'brand-council_codex', 'brand-council_check']),
-                           ('plugins/dev-tools/skills/figma-plugin/scripts/label.test.mjs', ['plugin-tests', 'dev-tools-figma-plugin']),
-                           ('plugins/context/skills/context-system/tests/test_trials.py', ['plugin-tests', 'context-context-system']),
-                           ('plugins/rsi/README.md', []), ('README.md', []), ('plugins/design/scripts/x.mjs', [])):
+        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['plugin-tests', 'rsi-spawn_log', 'context_review']),
+                           ('plugins/brand-design/scripts/_council/test_check.py', ['plugin-tests', 'brand-council_codex', 'brand-council_check', 'context_review']),
+                           ('plugins/dev-tools/skills/figma-plugin/scripts/label.test.mjs', ['plugin-tests', 'dev-tools-figma-plugin', 'context_review']),
+                           ('plugins/context/skills/context-system/tests/test_trials.py', ['plugin-tests', 'context-context-system', 'context_review']),
+                           ('plugins/rsi/README.md', ['context_review']), ('README.md', []), ('plugins/design/scripts/x.mjs', ['context_review'])):
             got = s.select([path])
-            check('plugin tests: %s selects %s' % (path, want), got == want, got)
+            check('plugin tests: %s selects %s' % (path, want), got == sel(*want), got)
         got = s.select(['scripts/plugin-tests.py'])
         check('plugin tests: a change of their script selects its check, its selftest and every command',
               got[:2] == ['plugin-tests', 'plugin-tests-selftest'] and 'rsi-spawn_log' in got and 'steps' not in got, got)
+        # T-1351: what a path outside plugins/sdlc/ starts at a landing, each name written out.
+        for path, want in (('docs/goals/new.md', ['docs-repo']), ('docs/assets/new.tmpl', ['docs-repo']),
+                           ('docs/reports/2026-10-06-l3-verifier-row-outlier.md', ['docs-repo', 'cost_estimate']),
+                           ('README.md', []), ('CLAUDE.md', []), ('CONTRIBUTING.md', []), ('CHANGELOG.md', ['changelog-repo']),
+                           ('changelog.d/T-1.md', ['changelog-repo']), ('plugins/design/changelog.d/T-1.md', ['changelog-repo']),
+                           ('scripts/context_review_probes.json', ['context_review']), ('scripts/agent-access.json', []),
+                           ('.claude-plugin/marketplace.json', []), ('.agents/plugins/marketplace.json', []),
+                           ('scripts/skill-independence.json', []), ('scripts/check-design.sh', []),
+                           ('scripts/check-design-browser.sh', []), ('scripts/test-design-browser.sh', []),
+                           ('plugins/design/skills/ui-colors/SKILL.md', ['context_review']),
+                           ('plugins/context/new.bin', ['context_review']), ('plugins/code-projects/AGENTS.md', ['context_review']),
+                           ('plugins/brand-design/.mcp.json', ['context_review']), ('plugins/dev-tools/AGENTS.md', ['context_review']),
+                           ('plugins/rsi/hooks/spawn_log.py', ['context_review', 'plugin-tests', 'rsi-spawn_log'])):
+            got = s.one(path, True)
+            got = got if got == 'fast' else got | s.others.pick(s.top, [path]) | {'check.py', 'packaging'}
+            check('landing: %s starts %s' % (path, want), got == {'check.py', 'packaging', *want}, got)
+        for path in ('AGENTS.md', '.gitignore', '.sdlc/config', '.claude/settings.json', '.github/workflows/release-check.yml',
+                     '.claude-plugin/new.json', 'docs/layout.md', 'scripts/check-packaging.py', 'scripts/new.json', 'new.md',
+                     'plugins/new/AGENTS.md', 'plugins/design-2/x.md', PREFIX + 'scripts/cite_check.py', PREFIX + 'AGENTS.md'):
+            check('landing: %s starts every fast job' % path, s.one(path, True) == 'fast', s.one(path, True))
+        for path in ('AGENTS.md', 'docs/layout.md', 'scripts/new.json', 'plugins/new/AGENTS.md'):
+            got = s.select([path])
+            check('during a ticket too, but no full job: %s' % path, {'steps', 'rsi-spawn_log', 'check.py'} <= set(got)
+                  and 'lanes-1' not in got and s.wide == path, (got, s.wide))
+        gate = [x for x in (roots.read_config(os.path.join(s.top, '.sdlc')) or '').splitlines() if x.startswith('land_gate:')]
+        check('the land gate of this repository is this selection', gate == [
+            'land_gate: bash plugins/sdlc/scripts/check.sh --fast --changed main && bash scripts/check-design.sh --changed main'], gate)
+        check('each path of READERS is in the repository', [p for p in READERS if not os.path.isfile(os.path.join(s.top, p))] == [])
         check('plugin tests: a change of check.sh selects them too', 'rsi-spawn_log' in s.select([PREFIX + 'scripts/check.sh']))
     else:
         print('skip: plugin tests (no scripts/plugin-tests.py beside the plugin; repository checkout only)')
@@ -732,15 +948,15 @@ def selftest():
         for args in (['init', '-q'], ['config', '--local', 'diff.renames', 'true'], ['add', '-A'],
                      ['commit', '-qm', 'base', '--no-gpg-sign']):
             subprocess.run(['git', '-C', tmp] + args, check=True, env=env, stdout=subprocess.DEVNULL)
-        sel, _ = selected_for('HEAD', plug)
-        check('changed: a clean tree selects nothing', sel == [], sel)
+        got, _, _ = selected_for('HEAD', plug)
+        check('changed: a clean tree selects nothing', got == [], got)
         with open(os.path.join(plug, 'scripts', 'cite_check.py'), 'a') as fh:
             fh.write('\n')
         os.makedirs(os.path.join(tmp, 'docs'))
         open(os.path.join(tmp, 'docs', 'new.md'), 'w').close()
-        sel, paths = selected_for('HEAD', plug)
+        got, paths, _ = selected_for('HEAD', plug)
         check('changed: an edit plus an untracked file', paths == ['docs/new.md', PREFIX + 'scripts/cite_check.py']
-              and sel == [n for n in Selector(plug).names if n in ('check.py', 'cite_check', 'docs-repo')], (paths, sel))
+              and got == [n for n in Selector(plug).names if n in ('check.py', 'cite_check', 'docs-repo')], (paths, got))
         lst = os.path.join(tmp, 'list')
         os.makedirs(lst)
         for i, name in enumerate(['fanout', 'cite_check', 'check.py']):
@@ -760,10 +976,10 @@ def selftest():
         os.makedirs(os.path.join(plug, 'skills', 'decompose', 'scripts'))
         subprocess.run(['git', '-C', tmp, 'mv', os.path.join(plug, 'scripts', 'cite_check.py'),
                         os.path.join(plug, 'skills', 'decompose', 'scripts', 'coverage_check.py')], check=True)
-        sel, paths = selected_for('HEAD', plug)
+        got, paths, _ = selected_for('HEAD', plug)
         check('changed: a rename between two owned paths selects both owners',
               paths == [PREFIX + 'scripts/cite_check.py', PREFIX + 'skills/decompose/scripts/coverage_check.py']
-              and {'cite_check', 'coverage_check'} <= set(sel), (paths, sel))
+              and {'cite_check', 'coverage_check'} <= set(got), (paths, got))
         subprocess.run(['git', '-C', tmp, 'reset', '-q', '--hard'], check=True)
         os.makedirs(os.path.join(plug, 'skills'), exist_ok=True)  # the reset pruned the emptied folders
 
@@ -885,11 +1101,14 @@ def main(argv):
             print('\n'.join(Selector().select(rest)))
             return 0
         if cmd == 'changed' and len(rest) <= 1:
-            sel, _ = selected_for(rest[0] if rest else 'HEAD')
+            sel, _, _ = selected_for(rest[0] if rest else 'HEAD')
             print('\n'.join(sel) if sel else 'nothing to check')
             return 0
-        if cmd == 'prune' and 1 <= len(rest) <= 2:
-            return prune(rest[0], rest[1] if len(rest) > 1 else 'HEAD')
+        if cmd == 'prune' and rest:
+            landing = rest[-1] == '--landing'
+            rest = rest[:-1] if landing else rest
+            if 1 <= len(rest) <= 2:
+                return prune(rest[0], rest[1] if len(rest) > 1 else 'HEAD', landing=landing)
         if cmd == 'snapshot' and not rest:
             print('%s %s' % snapshot())
             return 0
