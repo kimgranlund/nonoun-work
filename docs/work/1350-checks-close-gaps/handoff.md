@@ -31,7 +31,8 @@ From a review of this repository made with the skill `testing-review` on 2026-12
 - [ ] 5. A changed catalog, manifest or `scripts/context_review_probes.json` starts packaging in the changed tier. A planted wrong plugin name and a removed probe are red there; a sentence in `README.md` starts nothing.
 - [ ] 6. A conflict marker at the start of a line in any tracked text file is red in packaging, with file and line. Quoted markers inside scripts stay green, and the present tree has no hit.
 - [ ] 7. The added time is reported for the fast tier: work and waiting time, before and after, with the machine load.
-- [ ] 8. The jobs also pass with a Python that writes `__pycache__` beside the scripts, as on Linux, and on Node 22.
+- [ ] 8. A skill can name its own test commands in one file in its folder, and the gate finds that file. So a new skill or a new test needs no change to `check.sh`, `check_select.py` or anything under `scripts/`. A planted skill shows it: its job starts, its fault is red, and a broken or empty file of this kind is red too.
+- [ ] 9. The jobs also pass with a Python that writes `__pycache__` beside the scripts, as on Linux, and on Node 22.
 
 ## Constraints
 - A command that fails today for a real reason is reported and not hidden.

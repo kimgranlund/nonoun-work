@@ -29,8 +29,9 @@ Plan: `docs/planning/dev-tools/model-gateway.md`, accepted on 2026-12-26 from re
 - [ ] 4. One page per provider: wire facts, limits, the official address and the day it was read. The skill tells the reader to read the official page again first.
 - [ ] 5. The audit is a list of the rules for an existing gateway, each with what to look for, how to try it with the kit and how bad a miss is. It is tried once on the example gateway of the test kit and finds its planted faults.
 - [ ] 6. A new default model is accepted on the project's own recorded tasks and not on the format alone.
-- [ ] 7. The alternatives are listed with when to choose them and the day they were looked at.
-- [ ] 8. One list says what was never tried live. The page that starts the skill matches the routing prompts that the core ticket added; they are not run, because a run costs money.
+- [ ] 7. The streaming page names every way a stream can end, and only one of them means finished. The guide covers a service that disappears after the page looked ready: the old "ready" label goes, the unsent text stays, nothing is sent again without the person, and no paid fallback starts by itself. (Two later answers on #715.)
+- [ ] 8. The alternatives are listed with when to choose them and the day they were looked at.
+- [ ] 9. One list says what was never tried live. The page that starts the skill matches the routing prompts that the core ticket added; they are not run, because a run costs money.
 
 ## Constraints
 - Every claim about a provider has a source and a date, or is marked as advice.

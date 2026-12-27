@@ -6,7 +6,7 @@ type: feature        # feature | bug | chore | spike | idea
 status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
-depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+depends: [T-1350]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
 ---
@@ -34,6 +34,7 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #74
 ## Constraints
 - The skill works beside what a project already has: it reads the project's own list or check where there is one, and it says what it did not look at.
 - Python standard library or plain Node only.
+- Name the tests in the file for test commands that T-1350 introduced, in this skill's folder.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/dev-tools/skills/repo-organization/**`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `scripts/skill-independence.json`
-- Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`, `docs/references/sdlc-internals.md`
+- Files: `plugins/dev-tools/skills/repo-organization/**`
+- Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
