@@ -24,6 +24,30 @@ Status reads attempt records; `running` may be stale after a forced process kill
 
 Before manually retrying, inspect the actual working tree, logs, and prior report. A headless Claude factory can continue after automatic recovery; it should use the preserved attempt record to recognize the interruption. For Codex native transport, the parent must also stop or await the previously dispatched native agent using the host tools: cancelling a shell waiter cannot cancel a separately hosted subagent. Then rerun the original command as a fresh attempt. Do not replay a late report; native responses are bound to a unique request and its live owner. Recovery does not resume an LLM conversation or guarantee host-managed children have stopped.
 
+## Scoped temporary access for a standalone Codex builder
+
+An operator can authorize one directory for one standalone builder invocation with `SDLC_CODEX_ADD_DIR`. Pass it directly to the official runner, from the ordinary checkout or one of its linked worktrees:
+
+```sh
+SDLC_BACKEND=codex SDLC_CODEX_TRANSPORT=exec \
+  SDLC_CODEX_ADD_DIR="/canonical/parent/project.wt/tmp" \
+  "<plugin-root>/scripts/run.sh" builder L3 /absolute/path/to/handoff.md
+```
+
+Replace the example with the exact canonical absolute default `<primary checkout parent>/<primary checkout name>.wt/tmp`. It must already exist as a directory. The primary checkout must be an ordinary non-bare repository with a real `.git` directory. A linked worktree uses that same primary checkout's sibling root. Non-default `worktree_root` settings in either checkout are unsupported, even when the requested path is the default root.
+
+Before scoped startup inspection, `run.sh` calls the Python acquisition helper with the same generated role sandbox and environment validation as launch. The helper opens every component of the canonical absolute root with `O_DIRECTORY|O_NOFOLLOW`, using directory descriptors; platforms without these operations fail closed. The directory must be the exact parent of this run's `builder-<run pid>` prefix. One atomic descriptor-relative `mkdir` acquires that basename under the existing root, including an empty root. A missing parent or occupied prefix fails closed; a collision is never adopted or deleted. The helper records device/inode identities for the root, its parent and the created prefix in an internal ownership token. Early signal guards defer exit until acquisition returns; early failure and ordinary exit use the same ownership-checked Python cleanup.
+
+Scoped startup is inspect-only: it never invokes the path-following reaper. Through the verified root descriptor, the helper lists names matching `^[a-z]+-[0-9]+$` and inspects entries without following symlinks. It allows unchanged directories with live PIDs, its own identity-bound prefix, and nonmatching neighbors. A proven-dead PID, ambiguous owner (including a failed liveness query), non-directory matching entry, or changed/unavailable entry refuses child launch with its identifier and `cleanup required`. Inspection removes nothing; retained stale entries need operator maintenance before retrying. The helper rechecks the scope identities after inspection and immediately before the Codex child starts. A detected replacement refuses launch and retains the objects. The launcher consumes both the operator value and the internal token before starting the child.
+
+This opt-in supports red-checkpoint temporary data, not general throwaway-worktree cleanup. Scoped teardown uses directory-FD-relative operations on the acquired objects, including removal of an unchanged root only when empty. It never invokes path-based Git worktree removal. If an identity changes or Git still registers any worktree under this prefix, cleanup retains it, prints the exact path and recorded identities with `cleanup required`, and makes an otherwise successful run fail. Preserve the retained objects and registrations for operator inspection; resolve the reported ownership or worktree state before retrying cleanup. Scoped teardown does not run a further path-based reaper after releasing its root. Default cleanup and reaping without the opt-in remain unchanged.
+
+The launcher rejects empty, relative, missing, non-directory, symlinked, aliased or noncanonical paths (including traversal and trailing slashes), unrelated paths, ancestors or descendants of the allowed root, and duplicate or compound values. It also rejects overlap with the primary or current checkout, separate Git directories, bare repositories and their linked worktrees, and non-repository execution. Only the Codex `builder` role with `workspace-write` sandbox and `exec` transport supports the opt-in. Other roles and native `subagent` transport cannot use it; a native exchange cannot change the host-managed agent's permissions.
+
+`run.sh` carries the operator value through its normal lifecycle to the Codex launcher. The launcher consumes it, adds exactly one `--add-dir` argument and removes the variable from the child environment. No handoff text or repository setting authorizes access. Keep this authorization per invocation; do not persist it in project settings or a shell profile. With no opt-in, the command is unchanged. Sandbox mode stays `workspace-write`, approval policy stays `never`, and no network access or gate bypass is added.
+
+This forwards the bounded request to Codex; the host still decides actual authorization. Stub fixtures establish argument forwarding and refusal behavior, without a model call or proof of host enforcement. If a live check is unavailable or blocked, record it as unverified and retain the failure evidence.
+
 ## Run a role from a temporary worktree
 
 Use this when the project's checkout must not be touched, for example a bare-clone layout (`<repo>.git` plus worktrees) whose primary worktree has uncommitted work. `run.sh` runs the role in the current directory and exits 2 outside a git work tree, so give it a clean worktree of its own.

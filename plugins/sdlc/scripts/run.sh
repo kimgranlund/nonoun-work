@@ -39,14 +39,17 @@
 # the sibling <main checkout parent>/<name>.wt outside the repo (T-0563; the main checkout is the parent of
 # git rev-parse --git-common-dir, so a run inside a lane never nests its prefix in the lane, T-0550), or a
 # worktree_root: config line or a bare clone's <bare parent>/lanes (T-0561). run.sh
-# does not create it; a role makes worktrees only under it (git worktree add --detach "$SDLC_TMP_WORKTREES/<name>"
+# creates it before startup inspection only for a validated explicit Codex SDLC_CODEX_ADD_DIR grant; otherwise
+# a role makes worktrees only under it (git worktree add --detach "$SDLC_TMP_WORKTREES/<name>"
 # HEAD makes the parents). The prompt also names the prefix as a literal path, on a "Throwaway worktrees only under" line (T-0711; a dry run prints the same path, with its own pid). On every exit, success or failure (exit 1, exit 3, INT, TERM, HUP), cleanup
-# runs git worktree remove --force on each registered worktree under that prefix (paths compared by
+# in default mode runs git worktree remove --force on each registered worktree under that prefix (paths compared by
 # realpath, since macOS reports /private/var for /var), rm -rf of the prefix, the same remove again for an entry
 # whose folder went without git (no global prune, which drops other trees' registrations, T-1262), then
 # rmdir of <worktree root>/tmp only when empty. It touches only this run's prefix, never other
 # worktrees that appeared during the run (concurrent fanout lanes run other role runs), and never
 # changes the exit code; INT, TERM, and HUP exit 130, 143, and 129 after it.
+# Explicit Codex scoped mode instead uses identity-bound Python directory-FD cleanup, retains changed
+# objects or registered worktrees with a cleanup-required failure, and inspects startup entries read-only.
 # Prompt TERM: the role runs in the background and run.sh waits on it, since bash defers a trap until
 # a foreground child exits. On INT, TERM, or HUP the wait returns at once; the exit handler sends a
 # still-running role TERM, waits up to 2 s, sends KILL, and only then cleans up, so a dying role cannot
@@ -468,7 +471,7 @@ case "$role" in
     read_only=(--disallowedTools Edit Write NotebookEdit) ;;
 esac
 
-# Throwaway worktree prefix owned by this run (see the header). Not created here.
+# Throwaway worktree prefix owned by this run (see the header).
 toplevel="$(git rev-parse --show-toplevel)"
 # T-0550: the worktree root follows the main checkout (the parent of the common .git dir), never the current lane.
 main_top=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || main_top=""
@@ -576,12 +579,20 @@ phys() {
   r=$(cd "${p:-/}" 2>/dev/null && pwd -P) || { printf '%s\n' "$1"; return 0; }
   printf '%s%s\n' "${r%/}" "$rest"
 }
-# Reaps dead-owner prefixes under <worktree root>/tmp and the legacy tmp dirs, never this run's own (see the header). Never fails.
+# Scoped startup inspection is anchored and read-only; only default mode invokes the reaper.
 reap_tmp() {
+  if [[ -n "${scoped_token:-}" ]]; then
+    python3 "$plugin_root/scripts/codex_exec.py" "$role" "$level" '' --scope-check "$scoped_token"
+    return $?
+  fi
   bash "$plugin_root/scripts/reap-tmp-worktrees.sh" "$main_top" "$wt_tmp" >&2 2>/dev/null || :
 }
-# Removes every worktree under this run's prefix only. Runs without errexit; never fails.
+# Default cleanup never fails. Explicit scoped cleanup retains ambiguous objects and reports failure.
 cleanup_worktrees() {
+  if [[ -n "${scoped_token:-}" ]]; then
+    python3 "$plugin_root/scripts/codex_exec.py" "$role" "$level" '' --scope-cleanup "$scoped_token"
+    return $?
+  fi
   local wt_real line p pr
   wt_real=$(phys "$wt_tmp")
   for _ in 1 2; do
@@ -598,7 +609,35 @@ cleanup_worktrees() {
   rmdir "$wt_root/tmp" >/dev/null 2>&1
   return 0
 }
-reap_tmp
+scoped_token=""
+unset SDLC_CODEX_SCOPE_TOKEN
+if [[ "$backend" == codex && "${SDLC_CODEX_ADD_DIR+x}" == x ]]; then
+  # Guard the early interval before on_exit. A failed acquisition never transfers ownership.
+  scoped_signal=0
+  scoped_early_exit() {
+    local rc=$?
+    trap - EXIT
+    if [[ -n "$scoped_token" ]]; then
+      cleanup_worktrees || { (( rc != 0 )) || rc=2; }
+    fi
+    exit "$rc"
+  }
+  trap scoped_early_exit EXIT
+  # Defer signal exit until the anchored helper has returned the ownership token.
+  trap 'scoped_signal=130' INT
+  trap 'scoped_signal=143' TERM
+  trap 'scoped_signal=129' HUP
+  if ! scoped_token=$(trap '' INT TERM HUP; exec python3 "$plugin_root/scripts/codex_exec.py" "$role" "$level" '' --acquire-prefix "$wt_tmp" --run-pid "$$"); then
+    echo "run.sh: cannot acquire owned temporary prefix: $wt_tmp" >&2
+    exit 2
+  fi
+  export SDLC_CODEX_SCOPE_TOKEN="$scoped_token"
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  (( scoped_signal == 0 )) || exit "$scoped_signal"
+fi
+reap_tmp || exit 2
 # Stray report baseline (see the header): worktree paths and local branches before the role runs.
 snap_wt=$(git -C "$toplevel" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p') || snap_wt=""
 snap_br=$(git -C "$toplevel" for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null) || snap_br=""
@@ -677,12 +716,17 @@ stop_role() {
 }
 on_exit() {
   local rc=$?
+  local cleanup_rc=0
   set +e
   stop_role
   rm -f "$running" ${skill_file:+"$skill_file"}
-  cleanup_worktrees
-  detect_strays || :
-  report_strays
+  cleanup_worktrees || cleanup_rc=$?
+  if (( cleanup_rc == 0 )); then
+    detect_strays || :
+    report_strays
+  else
+    (( rc != 0 )) || rc=2
+  fi
   exit "$rc"
 }
 # limit_marker: on a failed run, a 429 or session limit in the log leaves a resume marker and prints the command.
