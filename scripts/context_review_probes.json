@@ -1877,6 +1877,33 @@
    "request": "I think this one guard test can never fail. Make it catch the bug it is meant for."
   },
   {
+   "id": "dev-tools.model-gateway.p1",
+   "set": "positive",
+   "skill": "dev-tools:model-gateway",
+   "expected": [
+    "dev-tools:model-gateway"
+   ],
+   "request": "Our agent only talks to Claude today. Add Gemini beside Claude without pulling in a package."
+  },
+  {
+   "id": "dev-tools.model-gateway.p2",
+   "set": "positive",
+   "skill": "dev-tools:model-gateway",
+   "expected": [
+    "dev-tools:model-gateway"
+   ],
+   "request": "Our gateway loses tool calls when we switch from one model provider to another in the middle of a chat. Find out why and fix it."
+  },
+  {
+   "id": "dev-tools.model-gateway.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:model-gateway",
+   "expected": [
+    "none"
+   ],
+   "request": "Write a small function that sends one prompt to the Gemini API and returns the text. We only use that one provider."
+  },
+  {
    "id": "dev-tools.git-bare-repo-setup.p1",
    "set": "positive",
    "skill": "dev-tools:git-bare-repo-setup",

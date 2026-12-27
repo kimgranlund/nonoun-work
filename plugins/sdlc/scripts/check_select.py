@@ -25,7 +25,8 @@ Paths are relative to the repository top. The job map comes from check.sh itself
 <command...>` line), so a new job needs no second edit here. Rules, first match per path:
   - docs/: check.py and docs-repo
   - a CHANGELOG.md or a changelog.d/ file outside plugins/sdlc/ and docs/: changelog-repo
-  - outside plugins/sdlc/ and docs/: the jobs whose command names the path (`$root/../dev-tools/...`), else nothing
+  - outside plugins/sdlc/ and docs/: the jobs whose command names the path (`$root/../dev-tools/...`) or the skill
+    folder it is in (T-1347), else nothing
   - scripts/check.sh, scripts/check_pool.py: every job
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
@@ -159,7 +160,8 @@ class Selector:
         if not path.startswith(PREFIX):
             if posixpath.basename(path) == 'CHANGELOG.md' or 'changelog.d' in path.split('/')[:-1]:
                 return {'changelog-repo'}
-            return set(self.owners(posixpath.relpath(path, PREFIX.rstrip('/'))))
+            rel = posixpath.relpath(path, PREFIX.rstrip('/'))
+            return set(self.owners(rel) + self.owners('/'.join(rel.split('/')[:4])))  # ../<plugin>/skills/<skill>
         rel = path[len(PREFIX):]
         if rel in ('scripts/check.sh', 'scripts/check_pool.py'):
             return ALL
@@ -445,6 +447,19 @@ def proof_cases(env):
                 rc, out = changed_run(top)
                 cases.append(('proofs: %s.py restored after the rename (diff.renames %s) checks nothing'
                               % (p, renames), rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
+        # The tests of a skill folder (T-1347): a stub skill whose test is fine, then has a fault, then is gone.
+        skill = os.path.join(top, 'plugins', 'dev-tools', 'skills', 'model-gateway')
+        os.makedirs(os.path.join(skill, 'tests', 'later'))
+        for name, code, want in (('passes', '', 'pass 1'), ('fails on a planted fault', 'throw new Error("planted");', 'planted')):
+            with open(os.path.join(skill, 'tests', 'later', 'a.test.ts'), 'w') as fh:
+                fh.write('const n: number = 1; %s\n' % code)
+            rc, out = changed_run(top)
+            cases.append(('model_gateway: the job %s' % name, (rc == 0) == (not code)
+                          and 'changed: model_gateway\n' in out and want in out, (rc, out)))
+        os.rename(os.path.join(skill, 'tests', 'later', 'a.test.ts'), os.path.join(skill, 'tests', 'later', 'a.ts'))
+        rc, out = changed_run(top)
+        cases.append(('model_gateway: the job fails when no test is left', rc != 0 and 'no *.test.ts in ' in out, (rc, out)))
+        shutil.rmtree(skill)
         with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'a') as fh:
             fh.write('y\n')
         rc, out = changed_run(top)
@@ -594,6 +609,13 @@ def selftest():
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     check('outside path a job names: that job only', devtools == ['recording_proof'], devtools)
     check('outside path no job names: nothing', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == [])
+    gateway = 'plugins/dev-tools/skills/model-gateway/'  # T-1347: the job names the folder, so a file added later counts too
+    for f in ('core/retry.ts', 'tests/retry.test.ts', 'core/added_later.ts', 'tests/added/later.test.ts', 'SKILL.md'):
+        got = s.select([gateway + f])
+        check('a skill folder a job names: %s selects that job only' % f, got == ['model_gateway'], got)
+    got = s.select(['plugins/dev-tools/skills/model-gateway-2/core/retry.ts', 'plugins/dev-tools/skills/testing-review/SKILL.md',
+                    'plugins/dev-tools/AGENTS.md', 'plugins/design/skills/model-gateway/core/retry.ts'])
+    check('a skill folder a job names: files beside it select nothing', got == [], got)
     check('union keeps check.sh order', s.select([PREFIX + 'scripts/wtroot.py', 'docs/x.md'])
           == [n for n in s.names if n in set(s.select([PREFIX + 'scripts/wtroot.py'])) | {'check.py', 'docs-repo'}])
 

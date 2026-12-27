@@ -1,6 +1,6 @@
 ---
 name: closed-loop-run
-description: Run bounded verify, diagnose, repair and learn cycles on any agentic task, with predictable stop and escalation and a durable report. Also for capped series of cycles against live or paid systems.
+description: Run bounded verify, diagnose, repair and learn cycles on any agentic task, with predictable stop, escalation and durable report. Also capped series against live or paid systems.
 ---
 
 # Closed Loop Run
