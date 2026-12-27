@@ -30,7 +30,7 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #74
 - [ ] 5. Old list, accepted differences and new list stay in one folder and name both commits.
 - [ ] 6. Without a build it compares lists of files, links and collected tests.
 - [ ] 7. Tests with a missing file at an equal count, a file that changes with each build, and an exception that no longer applies, each red alone.
-- [ ] 8. Tried on Element Capture and on a second project in disposable copies. What needed a login is listed as unverified with the step that would check it, and the maintainer accepts that list.
+- [ ] 8. Tried on Element Capture in a disposable copy: replay the 79 outputs from the revision before its move, expect the two known differences in the offline guide, and stop on a third. Then tried on a second project with other build tools, where a broken runtime reference is found although the file count is the same. What needed a login is listed as unverified with the step that would check it, and the maintainer accepts that list.
 
 ## Constraints
 - The skill works beside what a project already has: it reads the project's own list or check where there is one, and it says what it did not look at.
