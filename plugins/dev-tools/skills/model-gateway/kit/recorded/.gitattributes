@@ -1,0 +1,2 @@
+# The blank line at the end closes the last event of a stream.
+*.sse whitespace=-blank-at-eof

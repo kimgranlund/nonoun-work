@@ -1,0 +1,11 @@
+: Written for this skill from the provider's documentation on 2026-12-27. Not recorded live, and all content is made up.
+
+event: interaction.created
+data: {"event_type":"interaction.created","interaction":{"id":"v1_made_up_1","status":"in_progress","object":"interaction","model":"gemini-made-up-1"}}
+
+event: interaction.status_update
+data: {"event_type":"interaction.status_update","interaction_id":"v1_made_up_1","status":"in_progress"}
+
+event: error
+data: {"event_type":"error","error":{"code":"safety","message":"I cannot help with that."}}
+

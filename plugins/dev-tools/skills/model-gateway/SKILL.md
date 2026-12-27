@@ -13,30 +13,31 @@ A small TypeScript core to copy into a project that talks to more than one model
 
 **A ready-made one is better when** many teams or about ten providers share it. Every provider changes something every few weeks, and with your own core nobody else repairs that.
 
-**Nothing here was tried live.** The tests use made-up providers. What the core assumes about real ones was read in their documentation on 2026-12-26. Read the official pages again before you build, and make a few cheap calls before you trust it. Ask the user before any call that costs money.
-
-This version has no adapters yet, the part that translates to one provider's format. You write them.
+**Nothing here was tried live.** The tests use fake servers and answers written from the documentation. Each adapter names the official pages it was written from and the day they were read. Read them again before you build, because they change within weeks, and make a few cheap calls before you trust it: `kit/doctor.ts` does that. Ask the user before any call that costs money.
 
 ## What is in it
 
-| File in `core/` | What it does |
+| File | What it does |
 |---|---|
-| `events.ts` | reads server-sent events from a response |
-| `schema.ts` | turns a full tool schema into one that strict mode should accept at OpenAI, Anthropic and Google, and checks the arguments against the full one |
-| `transcript.ts` | keeps each answer in a neutral form and exactly as it came, and builds the messages for the next request |
-| `errors.ts` | the list of error kinds, and for each one: same model again, other model, or stop |
-| `retry.ts` | the only place that tries again or changes the model |
-| `catalog.ts` | which model does which job, what it can do, and the name of its key variable |
+| `core/events.ts` | reads server-sent events from a response |
+| `core/schema.ts` | turns a full tool schema into one that strict mode should accept at OpenAI, Anthropic and Google, and checks the arguments against the full one |
+| `core/transcript.ts` | keeps each answer in a neutral form and exactly as it came, and builds the messages for the next request |
+| `core/errors.ts` | the list of error kinds, and for each one: same model again, other model, or stop |
+| `core/retry.ts` | the only place that tries again or changes the model |
+| `core/catalog.ts` | which model does which job, what it can do, and the name of its key variable |
+| `adapters/` | three examples, for OpenAI Responses, Anthropic Messages and Google Interactions. Each turns a request into the format of its provider, and the stream into neutral events. `shared.ts` holds what they have in common |
+| `call.ts` | the only place that uses the network: sends one request, watches for silence, and returns a complete answer or an error of a known kind |
+| `kit/` | checks for any gateway, a fake server, and a doctor for the real setup |
 
-`schema.ts`, `events.ts`, `transcript.ts` and `errors.ts` stand alone. `retry.ts` and `catalog.ts` need `errors.ts`.
+In `core/`, `schema.ts`, `events.ts`, `transcript.ts` and `errors.ts` stand alone. `retry.ts` and `catalog.ts` need `errors.ts`.
 
 ## Copy it
 
-1. Copy `core/` and `tests/` side by side into the project. From then on it is the project's code.
-2. Run the tests there, with Node 22.18 or newer: `node --test "tests/*.test.ts"`. Node runs the TypeScript files as they are. If the nearest `package.json` says `"type": "commonjs"`, Node refuses them: put a `package.json` with `{"type": "module"}` beside the two folders.
+1. Copy `core/`, `adapters/`, `call.ts`, `kit/` and `tests/` side by side into the project. Delete the adapters you do not use, in `call.ts` too, and what the tests say about them. From then on it is the project's code.
+2. Run the tests there, with Node 22.18 or newer: `node --test "tests/*.test.ts"`. Node runs the TypeScript files as they are. If the nearest `package.json` says `"type": "commonjs"`, Node refuses them: put a `package.json` with `{"type": "module"}` beside the folders.
 3. In `tsconfig.json`, allow the imports that end in `.ts`: `allowImportingTsExtensions` with `noEmit`, or `rewriteRelativeImportExtensions` when `tsc` writes the files.
 
-For a browser, an edge function or a plain JavaScript project, strip the types once. The core uses nothing from Node. A bundler does it, or the project's own TypeScript (tried with 5.9):
+For a browser, an edge function or a plain JavaScript project, strip the types once. `core/`, `adapters/` and `call.ts` use nothing from Node. A bundler does it, or the project's own TypeScript (tried with 5.9, for the core only):
 
 ```sh
 node node_modules/typescript/bin/tsc core/*.ts --outDir web --target es2023 --module esnext --strict --rewriteRelativeImportExtensions
@@ -46,20 +47,23 @@ Never put a provider key into code that runs in a browser. Send those calls thro
 
 ## One turn with it
 
-`callProvider` stands for your adapter: it builds the request, reads the stream and turns each failure into a `GatewayError`.
+`kit/ours.ts` shows the whole loop with tools. This is one turn:
 
 ```ts
+import { callProvider, targetOf } from './call.ts';
 import { keyFor, openCatalog } from './core/catalog.ts';
 import { withRetry } from './core/retry.ts';
 import { prepareSchema } from './core/schema.ts';
 import { Transcript } from './core/transcript.ts';
-import { callProvider, targetOf } from './adapters.ts';
 
 const { main } = openCatalog({
   models: {
-    'big-1': { adapter: 'red', address: 'https://red.example', keyVar: 'RED_KEY', abilities: { thinking: ['off', 'low'] } },
+    'big-1': {
+      adapter: 'anthropic-messages', address: 'https://red.example', keyVar: 'RED_KEY',
+      abilities: { thinking: ['low', 'high'], maxOutput: { min: 1, max: 64_000 } },
+    },
   },
-  roles: { main: { models: ['big-1'], settings: { thinking: 'low' } } },
+  roles: { main: { models: ['big-1'], settings: { thinking: 'low', maxOutput: 8_000 } } },
 }, ['main']);
 
 const weather = prepareSchema({
@@ -75,7 +79,14 @@ transcript.append({ role: 'user', parts: [{ type: 'text', text: 'Is it raining i
 
 const answer = await withRetry(main.models, async ({ model, signal, last, commit }) => {
   const request = transcript.prepare({ prompt, tools }, targetOf(model), { withoutReasoning: last?.kind === 'history_changed' });
-  const { parts, raw } = await callProvider({ model, key: keyFor(model, process.env), settings: main.settings, prompt, tools, messages: request.messages, signal, onFirstOutput: commit });
+  const { parts, raw } = await callProvider({
+    model, key: keyFor(model, process.env), settings: main.settings, prompt, tools, messages: request.messages, signal,
+    onEvent(event) {
+      if (event.type !== 'text') return;
+      commit();
+      process.stdout.write(event.delta);
+    },
+  });
   return { role: 'assistant' as const, parts, raw, origin: targetOf(model).origin, before: request.before };
 }, { tries: 4, deadlineMs: 120_000 });
 transcript.append(answer);
@@ -97,6 +108,38 @@ for (const part of answer.parts) {
 - **Switch off all other retries**, such as those of an SDK or a queue. Two layers with three tries each make nine calls.
 - **Drop nothing in silence.** A setting or an event that an adapter does not know is an error or a warning.
 - **Keep `raw` as private as the talk itself**, and write neither prompts nor answers into logs.
+
+## Write or change an adapter
+
+Read the official pages first, and write their addresses and the day into the head of the file. Where a page and the code disagree, the page wins. An adapter makes no call, retries nothing and reads no settings. Then write its answers into `kit/recorded/<format>/`, with made-up content, add it to `adapters` in `call.ts` and its history to `kit/wire.ts`, and run the kit.
+
+Usage always has five numbers: input without the cache, cache read, cache write, output, and reasoning as a part of the output. The providers count differently. OpenAI's input contains the cache, Anthropic's does not, and Google's output leaves out the thinking. `cacheWrite` is `null` where the provider does not say it.
+
+## Check a gateway with the kit
+
+```sh
+node kit/run.ts                          # this gateway
+node kit/run.ts kit/example/connect.ts   # one that is not ours, with faults left in
+```
+
+The kit calls no provider. It plants the situations in which gateways fail: a stream without its end, an error status, a redirect, a cut tool call, a change of provider and more. For your own gateway write one small file like `kit/example/connect.ts`, and add the way its history looks to `kit/wire.ts` if it speaks another format. The kit checks streamed answers only. The example ends with four red checks on purpose.
+
+## Check the real setup with the doctor
+
+Put the catalog, the hosts that may get data and keys, and the prices you read yourself into a file:
+
+```json
+{
+  "catalog": {
+    "models": { "big-1": { "adapter": "anthropic-messages", "address": "https://red.example", "keyVar": "RED_KEY", "abilities": { "thinking": ["low"] } } },
+    "roles": { "main": { "models": ["big-1"], "settings": { "thinking": "low" } } }
+  },
+  "allowedHosts": ["red.example"],
+  "prices": { "readOn": "2026-12-27", "models": { "big-1": { "input": 4, "output": 20 } } }
+}
+```
+
+`node kit/doctor.ts setup.json` checks keys and addresses, says what a live run costs at most, and calls nobody. With `--live` it asks the provider for each model and makes three small paid calls: a text, a tool call and a schema. Ask the user before you add `--live`. It lists what it did not check.
 
 ## What the schemas may contain
 
