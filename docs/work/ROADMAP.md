@@ -18,11 +18,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1355 | [1355-cloud-lessons-upsert](https://github.com/kimgranlund/nonoun-work/issues/734) | dev-tools: claude-code-projects gains six lessons from real cloud sessions | chore | L1 | P2 | none | 🟡 claimed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
 | T-1357 | [1357-instrument-panel-layouts](https://github.com/kimgranlund/nonoun-work/issues/736) | design: ui-geometry compares layouts of control panels as measured drawings | feature | L2 | P3 | none | 🔵 ready |
 
-Closed: 1302 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -41,13 +40,12 @@ Closed: 1302 done, 31 dropped (git log or .NNNN-* folders)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1357 design: ui-geometry compares layouts of control panels as measured drawings (1357-instrument-panel-layouts)
-- claimed: 3
+- claimed: 2
   - T-1344 design: ui-iconographer proofs icons beside real type and on a selected surface (1344-iconographer-type-row), claimed by nonoun-author 2026-12-27
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
-  - T-1355 dev-tools: claude-code-projects gains six lessons from real cloud sessions (1355-cloud-lessons-upsert), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1302
+- done: 1303
 - dropped: 31
 
 ## Open follow-ups

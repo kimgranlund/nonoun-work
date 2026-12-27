@@ -3,7 +3,7 @@ id: T-1355
 issue: 734
 title: "dev-tools: claude-code-projects gains six lessons from real cloud sessions"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,17 @@ The maintainer's own copy of this skill was compared with ours on 2026-12-27, li
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/claude-code-projects/**`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L1 · verdict: closed by reason (delivered by the solo agent (level L1); the ticket's own checks and the fanout gates passed; gate: full) · verifier: verifier-L2 (opus) · base: 0e9d489776db
+- Changed: see commits
+- Commits: bec860e T-1355: claude-code-projects gains six lessons from real cloud sessions; d11b3e6 T-1355: record lane T-1355-t1355
+- Check: 1 `references/gotchas.md` holds all six, in the form of its other entries, 1 to 4 under "Running wo...: pass
+- Check: 2 An entry already in the file is joined, not repeated, and every earlier entry is still there: pass
+- Check: 3 The advice does not contradict `SKILL.md` or the templates, and neither template denies every `gi...: pass
+- Check: 4 `SKILL.md` names the two checks before the first session and stays below its size limit: pass
+- Check: 5 `test_templates.py`, `check-packaging.py` and `docs_check.py` pass: pass
+- Follow-up: note: plugins/dev-tools/skills/claude-code-projects/references/gotchas.md... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/claude-code-projects/SKILL.md:72 a wrong... -> notes.md
+- Follow-up: note: the Docker --cpus=4 advice was not run by the builder or by this... -> notes.md

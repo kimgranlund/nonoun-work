@@ -2384,3 +2384,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: .sdlc/runtime/tasks/1346-testing-review-skill/trial-report.md:9 says "101 of 187 merges since 2026-12-19" (also line 48); 101 of 187 is the first-parent count from 2026-12-20 00:00, and from 2026-12-19 00:00 it is 125 of 230.
 - note: plugins/dev-tools/skills/chrome-extension/SKILL.md:3 "Chrome Web Store review" became "Web Store review"; "Chrome" still opens the description.
 - note: plugins/dev-tools/skills/testing-review/references/gaps.md:13 "A small script finds both" is not in the answers table of the scope note.
+
+## T-1355: dev-tools: claude-code-projects gains six lessons from real cloud sessions (2026-12-27)
+
+- note: plugins/dev-tools/skills/claude-code-projects/references/gotchas.md:49 the tag entry does not link to the earlier entry "GitHub API writes are refused" (line 33), which also says that creating a remote ref does not work from the cloud.
+- note: plugins/dev-tools/skills/claude-code-projects/SKILL.md:72 a wrong anchor in a skill link is not caught by the two checks tried: `#landing-wrk` left check-packaging and docs_check green. The anchors shipped here are correct.
+- note: the Docker `--cpus=4` advice was not run by the builder or by this verifier; it comes from the handoff.
