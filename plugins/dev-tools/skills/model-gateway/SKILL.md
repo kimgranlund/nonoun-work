@@ -5,15 +5,47 @@ description: "Run one agent on several model providers with a core to copy. Use 
 
 # model-gateway
 
-A small TypeScript core to copy into a project that talks to more than one model provider. It uses `fetch` and web streams and no package.
+Plan, build or review a project's own gateway to model providers. There is a small TypeScript core to copy, a test kit for any gateway, and a guide. It uses `fetch` and web streams and no package.
 
-## First: do you need it?
+## First: do you need a gateway?
 
-**You need no gateway when** the project uses one provider and has no plan for a second. Its official SDK, or one plain function around `fetch`, is less work. These parts are still worth copying one by one: the transcript, the catalog, the error kinds and the tests.
+| Your case | What to do |
+|---|---|
+| One provider, and no plan for a second | **No gateway.** The official SDK, or one plain function around `fetch`, is less work. Take the four parts below, and leave the neutral form out |
+| Two or three providers and a handful of models | Build your own: [the build order](#the-build-order) |
+| A gateway that loses tool calls, shows empty answers or fails after a change of model | [The audit](references/audit.md) first, then repair what it finds |
+| Many teams or about ten providers, or nobody who reads the pages again every few weeks | A ready-made one: [alternatives](references/alternatives.md) |
 
-**A ready-made one is better when** many teams or about ten providers share it. Every provider changes something every few weeks, and with your own core nobody else repairs that.
+**With one provider, four parts are still worth it.** Keep the messages in the provider's own format. You need neither `core/transcript.ts` nor `adapters/` nor `call.ts`.
 
-**Nothing here was tried live.** The tests use fake servers and answers written from the documentation. Each adapter names the official pages it was written from and the day they were read. Read them again before you build, because they change within weeks, and make a few cheap calls before you trust it: `kit/doctor.ts` does that. Ask the user before any call that costs money.
+1. **Transcript:** the rules, for your own list of messages. Send each answer back exactly as it came, never edit what was sent, and drop all old reasoning after a change: [transcript](references/transcript.md).
+2. **Catalog:** `core/catalog.ts` with `core/errors.ts`.
+3. **Errors:** `core/errors.ts`, and `core/retry.ts` if nothing else tries again.
+4. **Test kit:** `checks.ts`, `fake-server.ts`, `wire.ts` and `run.ts` from `kit/`, the folder of your format in `kit/recorded/`, and one file like `kit/example/connect.ts`. That example is this case: one provider, its own format. `checks.ts` needs `core/errors.ts`, and takes a type from `core/schema.ts`, which matters only to a type checker.
+
+## Read the official page first
+
+**Before you plan or write anything for a provider, read its official pages again.** They change within weeks. These pages give the addresses, the facts and the limits, with the day they were read: [OpenAI](references/openai-responses.md), [Anthropic](references/anthropic-messages.md), [Google](references/google-interactions.md). Where they and the official page disagree, the official page wins, for the code too.
+
+**Nothing here was tried live**: [what that leaves open](references/not-tried.md). Make a few cheap calls before you trust it. Ask the user before any call that costs money.
+
+## The build order
+
+One step after another. A step is done when its test is green in your project. "Kit" is a check that `node kit/run.ts <your file>` prints, "test" is a name in `tests/`.
+
+| Step | Done when | Read |
+|---|---|---|
+| 1. One adapter with a tool loop | kit: "each result belongs to its call", "broken arguments do not run", "a stream without its end is a failure" | [streaming](references/streaming.md), [tools](references/tools.md), [setup](references/setup.md) |
+| 2. Transcript | kit: "the signature comes back". Test: "the same origin gets the same bytes back" | [transcript](references/transcript.md) |
+| 3. Second adapter | the kit's checks of steps 1 and 2 for the new format, and "a key goes only to its own provider" | the provider's page |
+| 4. Change between user turns | kit: "a talk goes on at every other provider". Test: "a change of the prompt, the tools or the history leaves out the reasoning of all kept answers" | [when to change](references/transcript.md#when-to-change-the-model) |
+| 5. Errors | kit: "the status is checked", "an error inside the stream is a failure", "a token limit inside a call is a failure" | [errors](references/errors.md) |
+| 6. Fallback | kit: "a tool runs once, also after a retry". Tests: "goes to the next model when the same one keeps failing, without a wait", "starts nothing again after output was shown" | [fallback](references/errors.md#fallback) |
+| 7. Usage | kit: "the cache is counted once". Test: "the three ways to count give the same five numbers" | [cost](references/cost.md) |
+
+At the end every check of the kit is green, and [safety](references/safety.md) and the rows of the [audit](references/audit.md) that the kit cannot try are read once against your code. Then the [doctor](references/setup.md#check-the-real-setup-with-the-doctor) looks at the real setup, and the model is accepted [on your own recorded tasks](references/setup.md#a-new-default-model).
+
+Does a page talk to it? Then also build [what happens when the service disappears](references/streaming.md#when-the-service-disappears-after-the-page-looked-ready).
 
 ## What is in it
 
@@ -28,6 +60,7 @@ A small TypeScript core to copy into a project that talks to more than one model
 | `adapters/` | three examples, for OpenAI Responses, Anthropic Messages and Google Interactions. Each turns a request into the format of its provider, and the stream into neutral events. `shared.ts` holds what they have in common |
 | `call.ts` | the only place that uses the network: sends one request, watches for silence, and returns a complete answer or an error of a known kind |
 | `kit/` | checks for any gateway, a fake server, and a doctor for the real setup |
+| `references/` | the guide: one page per topic and per provider, the audit, the alternatives and what was never tried |
 
 In `core/`, `schema.ts`, `events.ts`, `transcript.ts` and `errors.ts` stand alone. `retry.ts` and `catalog.ts` need `errors.ts`.
 
@@ -98,8 +131,10 @@ for (const part of answer.parts) {
 
 ## Rules that keep it working
 
+The short list. The reasons and the rest stand in the topic pages.
+
 - **Send the exact answer back to the model that wrote it.** `raw` is text for this reason. Put it into the request body as it is, without reading and writing it as JSON.
-- **Change the model between two user turns**, not inside a tool loop. Some providers refuse a loop whose first call another model made.
+- **Change the model between two user turns**, not inside a tool loop. Give `withRetry` all models of a role only for the first request of a turn.
 - **Give each answer the `before` of its own request.** It is how the transcript notices that the history, the prompt or the tools changed. Then it leaves out the reasoning of all kept answers and says so in `reasoningLeftOut`.
 - **To shorten a transcript, make a new one**: `new Transcript(transcript.turns.slice(4))`. Cut at a user turn: a result without its call is an error.
 - **Check every argument yourself**, also with strict mode. When `check` returns problems, do not run the tool, and send them back as a result with `isError`. An optional property may arrive as `null`, which means left out.
@@ -113,7 +148,7 @@ for (const part of answer.parts) {
 
 Read the official pages first, and write their addresses and the day into the head of the file. Where a page and the code disagree, the page wins. An adapter makes no call, retries nothing and reads no settings. Then write its answers into `kit/recorded/<format>/`, with made-up content, add it to `adapters` in `call.ts` and its history to `kit/wire.ts`, and run the kit.
 
-Usage always has five numbers: input without the cache, cache read, cache write, output, and reasoning as a part of the output. The providers count differently. OpenAI's input contains the cache, Anthropic's does not, and Google's output leaves out the thinking. `cacheWrite` is `null` where the provider does not say it.
+Usage always has five numbers: input without the cache, cache read, cache write, output, and reasoning as a part of the output. The providers count differently, as the section on the cache says on each provider page. `cacheWrite` is `null` where the provider does not say it.
 
 ## Check a gateway with the kit
 
@@ -124,25 +159,4 @@ node kit/run.ts kit/example/connect.ts   # one that is not ours, with faults lef
 
 The kit calls no provider. It plants the situations in which gateways fail: a stream without its end, an error status, a redirect, a cut tool call, a change of provider and more. For your own gateway write one small file like `kit/example/connect.ts`, and add the way its history looks to `kit/wire.ts` if it speaks another format. The kit checks streamed answers only. The example ends with four red checks on purpose.
 
-## Check the real setup with the doctor
-
-Put the catalog, the hosts that may get data and keys, and the prices you read yourself into a file:
-
-```json
-{
-  "catalog": {
-    "models": { "big-1": { "adapter": "anthropic-messages", "address": "https://red.example", "keyVar": "RED_KEY", "abilities": { "thinking": ["low"] } } },
-    "roles": { "main": { "models": ["big-1"], "settings": { "thinking": "low" } } }
-  },
-  "allowedHosts": ["red.example"],
-  "prices": { "readOn": "2026-12-27", "models": { "big-1": { "input": 4, "output": 20 } } }
-}
-```
-
-`node kit/doctor.ts setup.json` checks keys and addresses, says what a live run costs at most, and calls nobody. With `--live` it asks the provider for each model and makes three small paid calls: a text, a tool call and a schema. Ask the user before you add `--live`. It lists what it did not check.
-
-## What the schemas may contain
-
-The types `string`, `number`, `integer`, `boolean`, `array`, `object` and `null`, a type together with `null`, `enum` for texts and numbers, `anyOf` below the root, `description`, and these limits: `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`. `title` and `$schema` are taken out. Everything else is an error with its path, for example `$ref`, `oneOf` or `format`: write references out, and use `anyOf` or a `pattern`. An object takes no keys beyond its `properties`.
-
-`removed` lists what the sent schema lacks. The limits stand in its descriptions, so the model still reads them.
+The kit knows 14 rules. [The audit](references/audit.md) has the others too, and says how bad a miss is.

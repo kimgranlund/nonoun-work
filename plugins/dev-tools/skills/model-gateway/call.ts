@@ -5,7 +5,7 @@ import { googleInteractions } from './adapters/google-interactions.ts';
 import { openaiResponses } from './adapters/openai-responses.ts';
 import type { Adapter, Ask, Event, Usage, WireRequest } from './adapters/shared.ts';
 import type { Model } from './core/catalog.ts';
-import { GatewayError } from './core/errors.ts';
+import { GatewayError, wordsOf } from './core/errors.ts';
 import { readEvents } from './core/events.ts';
 import type { ServerEvent } from './core/events.ts';
 import type { Answer, Target } from './core/transcript.ts';
@@ -95,7 +95,7 @@ async function send<Result>(
   const signals = signal ? [signal, silence.signal] : [silence.signal];
   const lost = (error: any) => {
     const ending = signals.find((each) => each.aborted);
-    return ending ? ending.reason : new GatewayError('network', `cannot reach ${new URL(address).host}: ${error?.cause?.code ?? error?.message ?? error}`);
+    return ending ? ending.reason : new GatewayError('network', `cannot reach ${new URL(address).host}: ${wordsOf(error?.cause?.code ?? error)}`);
   };
   heard();
   try {

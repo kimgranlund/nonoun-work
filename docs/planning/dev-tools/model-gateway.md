@@ -117,7 +117,7 @@ Write each tool once, with a schema that all three accept in strict mode. Derive
 | No limits on numbers, lengths or counts in the sent schema | Anthropic refuses `minimum`; Google strips `maxLength` |
 | No recursion, references written out | Anthropic refuses recursion |
 | No free keys: a list of `{key, value}` instead of a map | a map has no keys that strict mode can fill |
-| Tool names short, letters, digits and `_` | advice; the limits per provider were not read |
+| Tool names short, letters, digits and `_` | advice; it fits the limits found on 2026-12-27, which stand on the provider pages of the skill |
 
 - **The project keeps the full schema**, with limits. The gateway sends the reduced one, puts the lost limits into the description, and **checks every argument itself against the full one**. Strict mode does not replace that check: an answer can be cut off, refused or, at Anthropic, fail with `schema_enforcement_failed`.
 - A wrong argument goes back to the model as an error result, so that it can repair the call. A cut-off call is never run.
@@ -234,7 +234,7 @@ The line counts are estimates. The real price is upkeep: each provider changes s
 | [LiteLLM](https://docs.litellm.ai) | Python library and server with keys, budgets and fallbacks | many teams, many providers |
 | [Portkey gateway](https://github.com/Portkey-AI/gateway) | open source server, MIT according to its page | a server with rules and little own code |
 | [OpenRouter](https://openrouter.ai/docs) | a hosted service with one bill | trying many models quickly |
-| [pi-ai](https://github.com/badlogic/pi-mono/tree/main/packages/ai) | small library for agents, with changes of model in one talk | closest to our design; worth reading first |
+| [pi-ai](https://github.com/earendil-works/pi/tree/main/packages/ai) | small library for agents, with changes of model in one talk | closest to our design; worth reading first |
 | [Open Responses](https://www.openresponses.org) | an open specification based on OpenAI's Responses | a public interface for an own server |
 | Pydantic AI, LangChain, Google ADK, OpenAI Agents SDK | agent frameworks with model layers | the framework is wanted anyway |
 
@@ -292,14 +292,15 @@ Where they differ. The maintainer decided the language. The other two are workin
 - **Language.** A and C ask for TypeScript, B and D for plain JavaScript. Decided by the maintainer: TypeScript. It is written so that Node 22.18 and newer run it without a build step (only types that can be removed, no enums or namespaces), so a plain JavaScript project can use it there or strip the types once.
 - **Neutral form with one provider.** Three of four do not need it. The guide says so at the start and sends them to the transcript, catalog, errors and test kit.
 
-Tickets, one after another: T-1347, the core with its tests; T-1348, three example adapters with the fake server, the pairs and the planted faults; T-1349, the guide with provider pages and an audit.
+Tickets, one after another: T-1347, the core with its tests; T-1348, three example adapters with the fake server, the pairs and the planted faults; T-1349, the guide with provider pages and an audit. All three are built (2026-12-27). The skill has its own list of what was never tried live.
 
 ## Not known
 
 - Whether all three accept the common schema, and whether a changed-over transcript really works. Both need a few live calls, which cost little money and the maintainer's yes.
 - How Gemini Interactions treats a history that another provider wrote. The page covers only a change between Google's own models.
 - Whether leaving out the thoughts of another Gemini model does harm. Google asks to resend them. The transcript of the core sends exact answers only to the model that wrote them, so it leaves them out.
-- Limits for tool names and tool counts per provider.
+- Limits for tool names and tool counts, in part. Found on 2026-12-27: Anthropic takes names up to 128 characters and 256 strict tools in a request. OpenAI names no hard number of tools and no limit where a tool is defined, and Google names neither.
+- What it costs that the transcript leaves out the reasoning of another model of the same provider. Anthropic asks to keep sending it, as Google does.
 - How well a prompt survives the change of model. That is a question for evaluation, not for the gateway.
 - Whether the pages on Bedrock and Vertex AI hold more surprises. They were read only in part.
 
