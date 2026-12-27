@@ -22,12 +22,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1357 | [1357-instrument-panel-layouts](https://github.com/kimgranlund/nonoun-work/issues/736) | design: ui-geometry compares layouts of control panels as measured drawings | feature | L2 | P3 | none | 🟡 claimed |
 | T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | ⏳ proposed |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
+| T-1360 | [1360-chrome-extension-receipts](https://github.com/kimgranlund/nonoun-work/issues/739) | dev-tools: chrome-extension — Reconcile Chrome submissions with the exact package and public version | feature | L2 | P2 | none | ⏳ proposed |
+| T-1361 | [1361-figma-plugin-launch](https://github.com/kimgranlund/nonoun-work/issues/740) | dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability | feature | L2 | P2 | none | ⏳ proposed |
+| T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
+| T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
 
 Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 7
+- proposed: 11
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -35,6 +39,10 @@ Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
   - T-1354 design: explore-variants, choosing between different answers to one question (open for comments) (1354-explore-variants-input)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1359 design: ui-design-system, a design system that matches the product (open for comments) (1359-ui-design-system-input)
+  - T-1360 dev-tools: chrome-extension — Reconcile Chrome submissions with the exact package and public version (1360-chrome-extension-receipts)
+  - T-1361 dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability (1361-figma-plugin-launch)
+  - T-1362 design: ui-geometry, sizes and distances that follow one system (open for comments) (1362-ui-geometry-input)
+  - T-1363 dev-tools: Add google-search-console for sitemap and indexing diagnostics (1363-google-search-console)
 - ready: 7
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
