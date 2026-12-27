@@ -2413,3 +2413,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:168 the reference row needs a drawing for `referencePx` (32 by default), so a catalogue of exact slots without 32 or a fallback stops; `references/proof.md` says so.
 - decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits.
 - note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:62 an entry with `drawings` and no `size`, run without `--size`, stops with `no drawing for undefined px` rather than the clearer `Invalid dimensions or grid for <id>`.
+
+## T-1377: design: fill-worksheet shows what a paste will change and refuses what moved on (2026-12-27)
+
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:667 the showKind control now adds only `f.input` to the revision (it also added `spec.showKind` before); `revisionOf(f)` cannot see the spec, and the check's assertion is unchanged.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:229 the blank-answer check takes the expected `revision` from the value under test; the "carries a revision" check asserts it against the page, a note-only entry included.
+- decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved."
+- note: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:41 a retyped paste that drops the fingerprint and every revision reads as an older page's paste; it says nothing was checked, as criterion 2 asks.
