@@ -1,14 +1,14 @@
 ---
-status: proposed
+status: accepted
 owner: maintainer
 ---
 # model-gateway: one agent, several model providers
 
-Research of 2026-12-26 for a new skill, working name `model-gateway`. The skill teaches a project to build its own gateway without dependencies. Ready-made gateways are listed as alternatives. Nothing here is built.
+Research of 2026-12-26 for a new skill, working name `model-gateway`. The skill teaches a project to build its own gateway without dependencies. Ready-made gateways are listed as alternatives. Four projects answered [#715](https://github.com/kimgranlund/nonoun-work/issues/715) on 2026-12-26, and the maintainer decided the same evening to build: [What the answers changed](#what-the-answers-changed).
 
 The answer in short: the hard part is not the request format, it is **what one provider hands you that no other provider can read**. Keep every model answer twice, once in a neutral form and once exactly as it came. Send the exact form back to the model that wrote it, and the neutral form to any other. Change the model between turns, not inside a tool loop.
 
-Contents: [Evidence](#evidence) · [Where the providers differ](#where-the-providers-differ) · [Design](#design) · [Setup](#setup) · [Tools and schemas](#tools-and-schemas) · [Transcript](#transcript) · [Streaming](#streaming) · [Errors, retry and fallback](#errors-retry-and-fallback) · [Cost and caching](#cost-and-caching) · [Safety](#safety) · [Tests](#tests) · [What no dependencies costs](#what-no-dependencies-costs) · [Alternatives](#alternatives) · [Proposed skill](#proposed-skill) · [Not known](#not-known) · [Sources](#sources)
+Contents: [Evidence](#evidence) · [Where the providers differ](#where-the-providers-differ) · [Design](#design) · [Setup](#setup) · [Tools and schemas](#tools-and-schemas) · [Transcript](#transcript) · [Streaming](#streaming) · [Errors, retry and fallback](#errors-retry-and-fallback) · [Cost and caching](#cost-and-caching) · [Safety](#safety) · [Tests](#tests) · [What no dependencies costs](#what-no-dependencies-costs) · [Alternatives](#alternatives) · [Proposed skill](#proposed-skill) · [What the answers changed](#what-the-answers-changed) · [Not known](#not-known) · [Sources](#sources)
 
 ## Evidence
 
@@ -244,16 +244,57 @@ Our neutral form is not Open Responses: that specification does not say how reas
 
 1. **`SKILL.md`**: decide first whether a gateway is needed, then the build order: one adapter with a tool loop, transcript with `raw`, second adapter, switch between turns, errors, fallback, usage.
 2. **References**: one per topic above, and one page per provider with its wire facts, the address of the official page and the date it was read. The skill tells the agent to read the official page again first.
-3. **A small core to copy**, plain JavaScript without packages: event parser, schema reducer and checker, transcript, error list. The adapters are built in the project, because they age fastest.
+3. **A small core to copy**, TypeScript without packages: event parser, schema reducer and checker, transcript, error list. Three example adapters show how one is built. A project writes or adapts its own, because they age fastest.
 4. **The test kit**: recorded files, fake server, cut at every byte, pairs, planted faults. It runs against any gateway, also a bought one.
 5. **An audit** for an existing gateway: the rules above as a list, with what was seen and what is missing.
 
 Build order: the test kit and the core first, since they hold longest.
 
+## What the answers changed
+
+| | Project | Kind |
+|---|---|---|
+| A | TypeScript web app, chat with a bounded tool loop, one provider; two more are stubs | K3, K5 |
+| B | browser app, tool loops of up to 20 calls, no streaming, one provider through its SDK | K3, half K5 |
+| C | TypeScript library with own adapters for three providers; the live runs found were all with one | K1, K5 |
+| D | browser editor in plain JavaScript, long tool loops, streaming, one provider over plain HTTP | K3, K5 |
+
+C had read one earlier answer, and D three. We did not check their findings in their code. No project with a ready-made gateway (K2) or local models (K4) answered, and nobody has run two providers live. All four come from the same account.
+
+**Decided on 2026-12-26:** several providers first, as proposed above, although three of four use one. The code to copy is TypeScript. No live calls during the build; the skill says what was never tried live. The issue stays open until 9 January 2027, and later answers become follow-ups.
+
+What the skill takes from the answers:
+
+| Finding | Rests on | Goes to |
+|---|---|---|
+| The test kit is the most wanted part | 4 of 4 | core of the build |
+| Reasoning breaks when the history, the prompt or the tool list changes, with the same model too | B and D, seen; B measured 72 of 132 calls refused once | transcript: after such a change, drop the reasoning of all kept turns, not single blocks |
+| Reasoning was dropped inside a tool loop | A and C, seen; no recorded failure from it | transcript, rule 1 |
+| The status was not checked, or an error event was not passed on: the person saw an empty answer as a success | A and C, seen | planted faults |
+| A stream that ended early counted as a normal end; cut tool arguments became an empty object and the call went out | C, tried with a fake; D stops this | error kinds, planted faults |
+| The adapter dropped a setting without a word (a forced tool, an output limit) | A and C, seen | "nothing is dropped in silence", a planted fault |
+| Abilities are combinations: thinking off only up to some effort, a forced tool only without thinking | A, seen; C has different rules for two models of one generation | the catalog holds rules, not only yes and no |
+| The provider came from whichever key was set, and one provider's key could go to another | C, seen | routing by model, each adapter reads its own key |
+| Client and proxy each built requests and drifted apart; the proxy lost the path that carries the model | C, seen | one builder; a proxy uses the same adapters |
+| Retired model names stayed as defaults or in saved settings | A, C and D, seen | catalog check; a rule for saved choices |
+| A key counted as good because it was not empty | A and C, seen | `doctor` calls the provider |
+| A retry or repair round can run a tool twice; a failed turn has already changed something | A and D, seen | a failed turn says what it changed; nothing runs twice |
+| Cost faults show no error: one missing cache mark cost about 60 % of a run | D, calculated | cache reads and writes in every result |
+| Models send an object as a JSON string | A, B and C, seen | own check, a clear error back to the model |
+| Limits on spending counted before the call, and no provider text in logs | B, seen | cost, safety |
+| A new default model passed the format and behaved differently | D, seen | accept a model on the project's own recorded tasks |
+
+Where they differ. The maintainer decided the language. The other two are working choices for the build and can change:
+
+- **How long to keep the exact answer.** A and C keep only text between turns and miss nothing they know of. B and D send it back over the whole talk. Chosen: it must return inside a tool loop; across turns it is a choice, and the page says what each costs.
+- **Language.** A and C ask for TypeScript, B and D for plain JavaScript. Decided by the maintainer: TypeScript. It is written so that Node 22.18 and newer run it without a build step (only types that can be removed, no enums or namespaces), so a plain JavaScript project can use it there or strip the types once.
+- **Neutral form with one provider.** Three of four do not need it. The guide says so at the start and sends them to the transcript, catalog, errors and test kit.
+
+Tickets, one after another: T-1347, the core with its tests; T-1348, three example adapters with the fake server, the pairs and the planted faults; T-1349, the guide with provider pages and an audit.
+
 ## Not known
 
 - Whether all three accept the common schema, and whether a changed-over transcript really works. Both need a few live calls, which cost little money and the maintainer's yes.
-- Whether plain JavaScript is the right language for the core. Python is the other candidate.
 - How Gemini Interactions treats a history that another provider wrote. No page we read says it.
 - Limits for tool names and tool counts per provider.
 - How well a prompt survives the change of model. That is a question for evaluation, not for the gateway.
