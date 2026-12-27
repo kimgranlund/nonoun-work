@@ -47,10 +47,11 @@ export function pasteState(feedback) {
   return { state: 'changed', say: `This paste was changed after the copy: its text does not match its fingerprint. ${FRESH}` }
 }
 
+const broken = (paste) => paste.state === 'changed' || paste.state === 'shortened'
+
 export function reconcile(spec, feedback) {
   const paste = pasteState(feedback)
-  const broken = paste.state === 'changed' || paste.state === 'shortened'
-  const foreign = broken ? 'paste' : feedback.worksheet !== spec.worksheet ? 'worksheet' : feedback.round !== spec.round ? 'round' : null
+  const foreign = broken(paste) ? 'paste' : feedback.worksheet !== spec.worksheet ? 'worksheet' : feedback.round !== spec.round ? 'round' : null
   const recordOf = (e) => spec.records.find((r) => r.id === e.record)
   const fieldOf = (e) => (recordOf(e) || { fields: [] }).fields.find((f) => f.id === e.field)
   const optionOf = (e) => { const f = fieldOf(e); return f && optionsOf(f).find((o) => o.id === e.from) }
@@ -119,7 +120,7 @@ export function table(spec, feedback) {
   const open = spec.records.flatMap((r) => r.fields.filter((f) => (f.status || 'open') === 'open' && !answered.has(JSON.stringify([r.id, f.id])))).length
   return [
     ...head, ...(notes.length ? ['Notes and flags:', '', ...notes] : ['Notes and flags: none.']), '',
-    `Nothing is written yet: ${count.will} will change, ${count.changed} changed since you looked, ${count.look} ${count.look === 1 ? 'needs' : 'need'} a look first. Your next step: ${NEXT[out.next] || 'none chosen'}.`, '',
+    `Nothing is written yet: ${count.will} will change, ${count.changed} changed since you looked, ${count.look} ${count.look === 1 ? 'needs' : 'need'} a look first. Your next step: ${broken(out.paste) ? 'copy the answers from the page again' : NEXT[out.next] || 'none chosen'}.`, '',
     ...(rows.length ? ['| Field | Value today | Your answer | What happens |', '|---|---|---|---|', ...rows, ''] : []),
     ...(same.length ? [`Same as today, nothing to write: ${same.join('; ')}.`] : []),
     ...(open ? [`Open fields with no answer: ${open}.`] : []),

@@ -24,10 +24,12 @@ field. A page that needs both asks the open question first, with `explore-varian
 Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schemas/worksheet.schema.json` (the spec),
 `schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
 `assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
-`assets/feedback.js` (the feedback module), `assets/demo.worksheet.json` (a made-up example),
+`assets/feedback.js` (the feedback module), `assets/places.js` (values in their places),
+`assets/demo.worksheet.json` (a made-up example),
 `scripts/reconcile.mjs` (a paste compared with the current spec, before any write; `--table` for the reader),
 `scripts/marks.mjs` (the revision and fingerprint, shared by the page and that script), and `scripts/check.mjs` with
-`scripts/reconcile.test.mjs` (the skill's own checks; run them before and after any change to the scripts or assets).
+`scripts/reconcile.test.mjs` and `scripts/places.test.mjs` (the skill's own checks; run them before and after any
+change to the scripts or assets).
 
 ## The spec
 
@@ -46,6 +48,9 @@ written back) comes in through the spec or stays in the project. The schema is t
   ones carry their `value`), `candidates`, `seeds` or `noSeeds`, `constraints` (`minLength`, `maxLength`, `enum`,
   a `pattern` the whole value must match), the `rules` to check by id, the `dictionaries` it completes from, and an
   optional `revision` (see [Field revisions](#field-revisions)).
+- `constraints.enum`, from the project's own list, offers each allowed value as a choice. None is chosen in advance.
+- `places` shows a field's value where it will appear, and names what is cut off. Use it where the room is limited, such
+  as a card: [places](references/places.md) has the fields, the project's own markup as a template, and the limits.
 - `input` sets the size of a field's editor, apart from its `kind`: `short` is one line, `long` starts at four lines
   and grows with its text, for an answer of a paragraph. Without it a fact gets one line and a copy field two rows.
   `placeholder` is a hint in the empty editor, such as `YYYY`. A text with line breaks (an option's, a saved answer's)
@@ -55,8 +60,8 @@ written back) comes in through the spec or stays in the project. The schema is t
 - The page shows the smallest maximum that applies to a field, its `maxLength` or a `length` rule's, beside the label
   as "≤ 80". A longer answer is still taken and shows what it breaks. The kind (Fact or Copy) is the builder's term
   and stays hidden unless the spec sets `showKind: true` at its root (default false).
-- **`fact` fields** (a date range, a title, a status) offer only `candidates`: values found in the sources, each with
-  its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
+- **`fact` fields** (a date range, a title, a status) offer only `candidates` and allowed values. Candidates are
+  values found in the sources, each with its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
   never has seeds: the agent never drafts a fact. When the sources hold nothing, the list is empty and the page says so.
 - **`copy` fields** (a line, a descriptor, a heading) get up to three `seeds` that differ in kind, each with its
   `angle` (what it is, who it is for, what it changed) and its `basis`, the facts it was built from. The page marks
@@ -69,7 +74,7 @@ written back) comes in through the spec or stays in the project. The schema is t
 
 The build refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor `noSeeds`,
 two seeds with one angle, a repeated id, a rule or dictionary a field names that the spec lacks, a pattern that does
-not compile. Fix the spec; never loosen the check.
+not compile, a template with a script or a load. Fix the spec; never loosen the check.
 
 ## Build and publish
 
@@ -79,15 +84,17 @@ node <skill>/scripts/build.mjs <worksheet.json> <page.html>
 
 It writes one self-contained HTML file (the spec, styles and scripts inlined; it loads nothing) and prints the record
 and field counts, or lists every problem and writes nothing. Publish the page as an Artifact, or hand over the file.
-In the reply say what the page asks, how many fields are open, and which fields have no candidates or no seeds.
+In the reply say what the page asks, how many fields are open, which fields have no candidates or no seeds, and what the
+places did not look at.
 
-On the page, per field the reader can approve a candidate or seed, Edit one (its text moves into the field's own
-text, and the answer keeps it as the origin), write their own, say "Don't know yet", or drop the field, with a note
-on any. Typing in a field with dictionaries offers matches (arrow keys and Enter, or a click); a picked entity is
+On the page, per field the reader can approve a candidate or seed, choose an allowed value, Edit one (its text moves
+into the field's own text, and the answer keeps it as the origin), write their own, say
+"Don't know yet", or drop the field, with a note on any. Typing in a field with dictionaries offers matches (arrow keys and Enter, or a click); a picked entity is
 kept by id, and its first mention is prompted for its `firstMention` text. Each candidate, seed and typed text shows
 pass or the rules it breaks, live. "Write my own" with no text is still pending: no check result, no progress, and no
-entry unless the field has a note. The line above the form counts answers to open fields only; an answer to a decided
-or dropped field is named after the count, also while that field is hidden. Per record the reader can flag the whole record to merge or drop, with a note,
+entry unless the field has a note. **Next unanswered**, at the bottom edge, moves to the next open field without
+an answer, after the one last used, and says how many are left. The line above the form counts answers to open fields only; an answer to a decided or dropped field is named after the count, also while that field is hidden. Per record
+the reader can flag the whole record to merge or drop, with a note,
 unless its `flags` is false: feedback saved on it earlier then stays in the draft, is named on the record, is not
 copied, and comes back when `flags` is on again. At the end: what next (apply what was approved, draft more for the flagged fields, ask the rest in chat, review the
 approved copy), an overall note, **Copy feedback JSON**, and a preview. Answers are kept as a draft in the reader's
@@ -97,15 +104,16 @@ browser, per worksheet and round. Where the clipboard is refused, the JSON is sh
 
 A saved answer comes back only into the field it was given for. Each field has a revision: its `revision` when the
 spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder`,
-`showKind`, `view`, `group` and `flags` are never part of it, so changing them keeps saved answers.
+`showKind`, `view`, `group`, `flags`, `places`, `templates` and `constraints` are never part of it, so
+changing them keeps saved answers.
 The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
 option's text too. The copied JSON holds it as the entry's `revision` (a whole-record entry names no field and has
 none), so a field that changed after the copy is found before any write.
 
 - Before the page shows, counts or copies anything, an answer saved for another revision, one from a draft saved
   before revisions (no revision), and an option choice whose option now says something else (an id reused for new
-  text) are held. A held answer is not shown in the controls, counted in the line above the form, previewed or
-  copied; other answers, record flags and the overall block restore as before. It is kept through reloads and saves.
+  text), or an allowed value no longer offered, are held. A held answer is not shown in the
+  controls, counted in the line above the form, previewed or copied; other answers, record flags and the overall block restore as before. It is kept through reloads and saves.
 - The field shows what the held answer said, with **Recover it** and **Discard it**. Recover makes it the field's
   answer, checked against the field as it is now: an option comes back only while its text is the same, otherwise
   the old text waits under "Write my own" and the reader chooses again; an origin that changed is dropped; refs keep
@@ -116,11 +124,8 @@ none), so a field that changed after the copy is found before any write.
   unbumped revision is still held, by its saved text, and an Edit started from it keeps the reader's text but loses
   its origin. Without `revision`, any change to the kind, label or an option holds the old answer.
 
-The feedback module (`assets/feedback.js` and `assets/feedback.css`) shares its common part with explore-variants:
-the form styles, copy with a clipboard fallback and the two-press Clear. That part has one home, the design plugin's
-`shared/page-kit/`, and its block between the `page-kit:begin` and `page-kit:end` lines in each file is generated by
-`shared/page-kit/sync.mjs`, so the skill still ships alone. Fix that part in the home and run the script; the design
-gate fails when a copy differs. The draft, the overall block, the payload and the preview are this skill's own.
+In `assets/feedback.js` and `assets/feedback.css` the block between the `page-kit:begin` and `page-kit:end` lines is a
+generated copy, from the design plugin's `shared/page-kit/`: fix it there. The rest of both files is this skill's own.
 
 ## Reading the feedback
 
@@ -155,7 +160,8 @@ The JSON is the user's answer; treat its notes as their words. Three things happ
    looked at.
 3. **Write after a yes.** Ask whether the rows that say `will change` may be written, and write only those. "Apply" on
    the page is a wish, not this yes: the reader had not seen the table then. Settle the other rows one by one. A changed or
-   shortened paste gets no yes: ask for a fresh copy from the page, which still holds the answers.
+   shortened paste gets no yes, and the table's next step says so: ask for a fresh copy from the page,
+   which still holds the answers.
 
 Without `--table` the same command prints the result as JSON, for the project's tooling. It checks both files against
 their schemas, writes nothing and prints:
@@ -185,7 +191,8 @@ that asks something new under the same ids and texts passes: when the spec chang
    are flagged, and the next step they chose.
 2. A field with no entry was not answered. `decision: null` is a note only. `approve` takes the exact `value` the
    reader approved, once reconciled, never whatever the option in `from` says now; `edit` is the reader's text started
-   from `from`; `own` is their text alone. `refs` are the entities the value names, by id. `breaks` lists the rule and
+   from `from`; `own` is their text alone, or an allowed value they chose. `refs` are the entities the value
+   names, by id. `breaks` lists the rule and
    constraint ids the value broke when copied: the reader kept it anyway, so ask before applying it, and never "fix"
    it silently.
 3. A record entry (`field: "*"`) applies to every field of the record; its note says where a merge goes.

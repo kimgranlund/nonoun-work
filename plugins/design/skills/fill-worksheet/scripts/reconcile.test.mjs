@@ -14,6 +14,7 @@ import { page, problems } from './build.mjs'
 import { fingerprintOf, revisionOf } from './marks.mjs'
 import { reconcile, table } from './reconcile.mjs'
 import { validate } from './schema.mjs'
+import './places.test.mjs' // the gate runs this file: the places of a value (T-1378)
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const read = (...p) => JSON.parse(readFileSync(path.join(here, '..', ...p), 'utf8'))
@@ -240,6 +241,15 @@ test('a shortened paste is named with both counts and nothing from it is sent', 
   assert.ok(table(DEMO, p).startsWith(out.paste.say))
   assert.equal(run(() => {}, p, await without(" || paste.state === 'shortened'", '')).sent.length, 1)
   assert.equal(run(() => {}, p, await without('if (copied > entries.length) return', 'if (false) return')).out.paste.state, 'changed')
+})
+
+test('after a changed or shortened paste the table asks for a fresh copy, whatever next step the reader chose', async () => {
+  const p = mark(paste([YEARS, OWN])), typed = clone(p), short = clone(p), step = (t) => /Your next step: [^.]*\./.exec(t)[0]
+  typed.entries[1].value = 'Lights on the Quay'; short.entries.pop()
+  assert.deepEqual([p, typed, short].map((x) => step(table(DEMO, x))), ['Your next step: apply what was approved.', 'Your next step: copy the answers from the page again.', 'Your next step: copy the answers from the page again.'])
+  const asked = clone(typed); asked.overall.next = 'ask'; assert.equal(step(table(DEMO, asked)), 'Your next step: copy the answers from the page again.')
+  const before = await copyWithout("broken(out.paste) ? 'copy the answers from the page again' : ", '')
+  assert.equal(step(before.table(DEMO, short)), 'Your next step: apply what was approved.')
 })
 
 test('a written answer with a broken check, a note, a record flag or no value says why it needs a look', () => {

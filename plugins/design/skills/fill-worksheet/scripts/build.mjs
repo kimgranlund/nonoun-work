@@ -5,7 +5,7 @@
 //
 // Checks the spec against ../schemas/worksheet.schema.json and the rules a schema cannot say (below), and writes the
 // page only when there is no problem; otherwise lists every problem and exits 1. The page is ../assets/template.html
-// with the spec, ../assets/worksheet.{css,js}, ../assets/feedback.{css,js} and marks.mjs inlined: it loads nothing else.
+// with the spec, ../assets/worksheet.{css,js}, ../assets/feedback.{css,js}, ../assets/places.js and marks.mjs inlined: it loads nothing else.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,11 +17,19 @@ const read = (...p) => readFileSync(path.join(here, '..', ...p), 'utf8')
 export const assets = () => ({
   template: read('assets', 'template.html'),
   css: read('assets', 'worksheet.css'), js: read('assets', 'worksheet.js'),
-  fbcss: read('assets', 'feedback.css'), fbjs: read('assets', 'feedback.js'),
+  fbcss: read('assets', 'feedback.css'), fbjs: read('assets', 'feedback.js'), places: read('assets', 'places.js'),
   marks: read('scripts', 'marks.mjs'),
 })
 
 const compiles = (pattern, flags = '') => { try { new RegExp(pattern, flags); return true } catch (e) { return false } }
+// What a place's template may not hold. The page's frame blocks each of these too; here the author is told.
+const REFUSED = [
+  [/<(script|link|meta|base|iframe|frame|object|embed)[\s/>]/i, 'holds the element'],
+  [/<[^>]*[\s"'/](on[a-z]+)\s*=/i, 'holds the script attribute'],
+  [/<[^>]*[\s"'/]((?:src|srcset|poster)\s*=(?!\s*["']?\s*data:)\s*["']?[^\s"'>]+)/i, 'loads'],
+  [/(@import|url\((?!\s*["']?\s*(?:data:|#))[^)]*\))/i, 'loads'],
+]
+
 const repeats = (ids) => ids.filter((x, i) => ids.indexOf(x) !== i)
 
 // Every problem with the spec, as readable lines; [] when it can be built.
@@ -36,6 +44,12 @@ export function problems(spec) {
     if (r.kind === 'length' && r.min == null && r.max == null) out.push(`rule ${r.id}: a length rule needs min or max`)
   }
   for (const [name, d] of Object.entries(dicts)) for (const id of repeats(d.entries.map((e) => e.id))) out.push(`dictionary ${name}: the id ${id} repeats`)
+  const templates = spec.templates || {}
+  for (const [name, t] of Object.entries(templates)) {
+    const slots = (t.html.replace(/<!--[\s\S]*?-->/g, '').match(/<[^>]*\sdata-value(?=[\s=/>])/gi) || []).length
+    if (slots !== 1) out.push(`template ${name}: one element carries data-value, where the text goes; ${slots} do`)
+    for (const [re, what] of REFUSED) { const m = re.exec(t.html) || re.exec(t.css); if (m) out.push(`template ${name}: ${what} ${m[1]}; a template is plain HTML and CSS that loads nothing (put an image or font in as a data: URL)`) }
+  }
   for (const id of repeats(spec.records.map((r) => r.id))) out.push(`records: the id ${id} repeats`)
   for (const rec of spec.records) {
     for (const id of repeats(rec.fields.map((f) => f.id))) out.push(`record ${rec.id}: the field id ${id} repeats`)
@@ -53,6 +67,7 @@ export function problems(spec) {
       for (const o of [...(f.candidates || []), ...seeds]) for (const r of o.refs || []) {
         if (!dicts[r.dictionary] || !dicts[r.dictionary].entries.some((e) => e.id === r.id)) out.push(`${at}: option ${o.id} refers to ${r.dictionary}/${r.id}, which no dictionary holds`)
       }
+      for (const p of f.places || []) if (p.template && !Object.hasOwn(templates, p.template)) out.push(`${at}: the place ${p.label} names the template ${p.template}, which the spec does not list`)
       if (f.constraints && f.constraints.pattern && !compiles(f.constraints.pattern, 'u')) out.push(`${at}: the constraint pattern ${f.constraints.pattern} does not compile`)
       if (f.status === 'decided' && f.value == null) out.push(`${at}: a decided field carries its value`)
     }
@@ -71,11 +86,11 @@ export function page(spec, a = assets()) {
     '/*@worksheet.css*/': a.css.trim(), '/*@feedback.css*/': a.fbcss.trim(),
     // the module's functions as window.fwMarks, for the page's plain scripts
     '/*@marks.mjs*/': `window.fwMarks = (() => {\n${a.marks.trim().replace(/^export /gm, '')}\nreturn { optionsOf, revisionOf, fingerprintOf };\n})();`,
-    '/*@feedback.js*/': a.fbjs.trim(), '/*@worksheet.js*/': a.js.trim(),
+    '/*@feedback.js*/': a.fbjs.trim(), '/*@places.js*/': a.places.trim(), '/*@worksheet.js*/': a.js.trim(),
   }
   for (const m of Object.keys(fill)) if (a.template.split(m).length !== 2) throw new Error(`template.html must hold the marker ${m} once`)
   // one pass, so a marker's text inside the spec or an asset is never filled in turn
-  return a.template.replace(/<!--@title-->|\/\*@(?:spec|worksheet\.css|feedback\.css|marks\.mjs|feedback\.js|worksheet\.js)\*\//g, (m) => fill[m])
+  return a.template.replace(/<!--@title-->|\/\*@(?:spec|worksheet\.css|feedback\.css|marks\.mjs|feedback\.js|places\.js|worksheet\.js)\*\//g, (m) => fill[m])
 }
 
 // run as a command, also through a symlinked path (Node reports this module by its real path)
