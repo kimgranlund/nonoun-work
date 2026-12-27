@@ -181,3 +181,45 @@ test('the fake server closes, also with a silent connection', async () => {
   assert.equal(await Promise.race([server.close(), limit]), undefined);
   await open.body!.cancel().catch(() => {});
 });
+
+test('the fake server listens on this machine only', async (t) => {
+  const { address } = await serve(t, [TEXT]);
+  assert.match(address, /^http:\/\/127\.0\.0\.1:\d+$/);
+});
+
+test('a project can bring its own adapters under its own names', async (t) => {
+  const { adapters } = await import('../call.ts');
+  const own = { mine: { ...adapters[FORMAT], callId: (n: number) => `mine_${n}` } };
+  const server = await serve(t, [{ body: '{}' }]);
+  const model = { id: 'm', adapter: 'mine', address: server.address, abilities: {} };
+  assert.equal(targetOf(model, own).callId(1), 'mine_1');
+  assert.equal(await knowsModel({ model, key: 'k', adapters: own }), true);
+});
+
+test('the fake server reads long bodies, names its content, and can fall silent or break off without a word', async (t) => {
+  const server = await serve(t, [{ body: '' }, errorBefore(FORMAT), { then: 'silence' }, { then: 'break' }]);
+  const long = '€'.repeat(300_000);
+  const first = await fetch(server.address, { method: 'POST', body: long });
+  assert.equal(first.headers.get('content-type'), 'text/event-stream');
+  assert.ok(server.seen[0].body === long, 'the long body changed on its way');
+  assert.equal((await fetch(server.address)).headers.get('content-type'), 'application/json');
+  const stop = new AbortController();
+  const limit = setTimeout(() => stop.abort(new Error('no headers')), 5000);
+  const silent = await fetch(server.address, { signal: stop.signal });
+  clearTimeout(limit);
+  assert.equal(silent.status, 200);
+  await silent.body!.cancel();
+  await assert.rejects(fetch(server.address).then((response) => response.text()), TypeError);
+});
+
+test('a fake server that still waits keeps no process alive', async (t) => {
+  const timers = () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
+  const server = await serve(t, [{ waitMs: 60_000 }]);
+  const before = timers();
+  const stop = new AbortController();
+  const asked = fetch(server.address, { signal: stop.signal }).catch(() => {});
+  while (server.seen.length === 0) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(timers(), before);
+  stop.abort();
+  await asked;
+});

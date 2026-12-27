@@ -66,6 +66,7 @@ export async function doctor({ catalog, allowedHosts, prices }: Setup, { env, li
   };
 
   const ready: { who: string; model: Model; settings: Settings; key: string | undefined }[] = [];
+  const notReady: string[] = [];
   for (const [role, { models, settings }] of Object.entries(openCatalog(catalog, []))) {
     for (const model of models) {
       const who = `${role}, ${model.id}`;
@@ -80,6 +81,7 @@ export async function doctor({ catalog, allowedHosts, prices }: Setup, { env, li
       const mayCall = report(who, 'address', addressProblem(model.address, allowedHosts));
       const maxOutput = Math.min(Number(settings.maxOutput ?? OUTPUT_TOKENS), OUTPUT_TOKENS);
       if (hasKey && mayCall) ready.push({ who, model, key, settings: { ...settings, maxOutput } });
+      else notReady.push(who);
     }
   }
 
@@ -88,6 +90,7 @@ export async function doctor({ catalog, allowedHosts, prices }: Setup, { env, li
   print(costOf(ready.map(({ model }) => model.id), paid.length, prices));
 
   if (!live) print(`Not checked without --live: whether the provider knows the model, ${paid.join(', ')}.`);
+  for (const who of live ? notReady : []) print(`Not checked for ${who}: model known, ${paid.join(', ')}.`);
   for (const { who, model, key, settings } of live ? ready : []) {
     const ask: Ask = async (text, tool) => {
       const { parts } = await callProvider({

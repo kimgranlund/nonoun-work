@@ -302,12 +302,33 @@ test('a gateway that never answers is red and does not hang the kit', async () =
   assert.equal(results.filter(({ problem }) => problem === 'no end after 20 ms').length, 13);
 });
 
+test('a gateway that never tries again passes too', async () => {
+  assert.deepEqual(await redOf(ours({ tries: 1 })), []);
+});
+
+test('a gateway may reject with a text, and one that rejects with nothing has lost the words', async () => {
+  const rejecting = (reason: (error: Error) => unknown): Subject => {
+    const inner = ours();
+    return { ...inner, start: (setup) => ({ say: ((talk) => (...turn: Parameters<Talk['say']>) => talk.say(...turn).catch((error) => { throw reason(error); }))(inner.start(setup)) }) };
+  };
+  assert.deepEqual(await redOf(rejecting(({ message }) => message)), []);
+  const red = (await runKit(rejecting(() => undefined))).filter(({ problem }) => problem !== undefined);
+  assert.deepEqual([...new Set(red.map(({ check, problem }) => `${check}: ${problem}`))], ['the status is checked: the words of the provider are lost: undefined']);
+});
+
+test('a gateway that cannot start is red everywhere and does not end the kit', async () => {
+  const results = await runKit({ name: 'broken', formats: ['openai-responses'], start: () => { throw new Error('no start'); } });
+  assert.equal(results.filter(({ problem }) => problem === 'no start').length, 13);
+  await new Promise((resolve) => setImmediate(resolve));
+});
+
 test('a gateway that does nothing passes no check, and the kit leaves no timer behind', async () => {
   const timers = () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
   const before = timers();
   const idle = async () => ({ text: '', finished: true, usage: [], warnings: [] });
   const results = await runKit({ name: 'idle', formats: ['openai-responses'], start: () => ({ say: idle }) });
   assert.deepEqual(results.filter(({ problem }) => problem === undefined).map(({ check }) => check), ['a talk goes on at every other provider']);
+  assert.equal(results[0].problem, 'the second request lacks the signature of the first answer');
   assert.equal(timers(), before);
 });
 

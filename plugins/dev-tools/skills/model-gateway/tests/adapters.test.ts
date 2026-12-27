@@ -436,3 +436,33 @@ test('what each provider needs for its history', () => {
   const rules = FORMATS.map((format) => [adapters[format].callId(3), adapters[format].resultOrder, adapters[format].resultPlace]);
   assert.deepEqual(rules, [['call_3', 'as-called', 'own-message'], ['call_3', 'as-called', 'before-user-text'], ['call_3', 'as-called', 'own-message']]);
 });
+
+test('a code that is null stays out of the message, and an inherited name is no code', () => {
+  const { status, body } = errorBefore(OPENAI);
+  assert.equal(adapters[OPENAI].failure(status, new Headers(), body).message, '400 invalid_request_error Made up: the request is not valid.');
+  assert.equal(adapters[OPENAI].failure(500, new Headers(), '{"error":{"code":"constructor"}}').kind, 'overloaded');
+});
+
+test('the order of an answer is the one the provider numbers, not the one its pieces arrive in', async () => {
+  const names = (outcome: Outcome) => finishOf(outcome).parts.map(({ name }: any) => name);
+  const item = (output_index: number, name: string) => ({ type: 'response.output_item.done', output_index, item: { type: 'function_call', call_id: name, name, arguments: '{}' } });
+  assert.deepEqual(names(await read(OPENAI, stream(item(1, 'second'), item(0, 'first'), { type: 'response.completed', response: { model: 'm' } }))), ['first', 'second']);
+  const call = (index: number, name: string) => block(index, { type: 'tool_use', id: name, name, input: {} });
+  assert.deepEqual(names(await read(ANTHROPIC, anthropic({ stop_reason: 'tool_use' }, ...call(1, 'second'), ...call(0, 'first')))), ['first', 'second']);
+  const part = (index: number, name: string) => step(index, { type: 'function_call', id: name, name, arguments: {} });
+  assert.deepEqual(names(await read(GOOGLE, google('requires_action', ...part(1, 'second'), ...part(0, 'first')))), ['first', 'second']);
+});
+
+test('openai: several summaries are lines of one reasoning', async () => {
+  const reasoning = { type: 'reasoning', summary: [{ type: 'summary_text', text: 'one' }, { type: 'summary_text', text: 'two' }] };
+  const message = { type: 'message', content: [{ type: 'output_text', text: 'x' }] };
+  const done = [reasoning, message].map((item, output_index) => ({ type: 'response.output_item.done', output_index, item }));
+  assert.equal(finishOf(await read(OPENAI, stream(...done, { type: 'response.completed', response: { model: 'm' } }))).parts[0].summary, 'one\ntwo');
+});
+
+test('anthropic: the reason has no empty words, and a spend limit counts inside the stream too', async () => {
+  const cut = await read(ANTHROPIC, anthropic({ stop_reason: 'max_tokens', stop_details: { category: null, explanation: 'too long' } }, ...block(0, { type: 'text', text: 'x' })));
+  assert.equal(cut.error?.message, 'the answer is not complete: max_tokens too long');
+  const limit = { type: 'error', error: { type: 'rate_limit_error', message: 'x', details: { error_code: 'enforced_spend_limit_reached' } } };
+  assert.equal(await kindOf(read(ANTHROPIC, stream(limit))), 'quota');
+});

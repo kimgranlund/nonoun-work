@@ -107,6 +107,27 @@ test('an address that is not allowed gets nothing', async (t) => {
   }
 });
 
+test('a live run names what it skipped for a model that is not ready', async (t) => {
+  const server = await serve(t, willing);
+  const elsewhere = await serve(t, willing);
+  const model = { adapter: FORMAT, address: server.address, abilities: {} };
+  const catalog = {
+    models: { a: model, b: { ...model, keyVar: 'BLUE_KEY' }, c: { ...model, address: elsewhere.address } },
+    roles: { main: { models: ['a'] }, quick: { models: ['b'] }, judge: { models: ['c'] } },
+  };
+  const { healthy, lines } = await examine(setupFor(server.address, { catalog }));
+  assert.equal(healthy, false);
+  assert.match(lines[2], /^BAD {2}quick, b: key: the key is missing/);
+  assert.match(lines[5], /^BAD {2}judge, c: address: .* is not in allowedHosts$/);
+  assert.deepEqual(lines.filter((line) => line.startsWith('Not checked')), [
+    'Not checked for quick, b: model known, a tiny call, a tool call, a schema.',
+    'Not checked for judge, c: model known, a tiny call, a tool call, a schema.',
+  ]);
+  assert.deepEqual([server.seen.length, elsewhere.seen.length], [4, 0]);
+  const offline = await examine(setupFor(server.address, { catalog }), { live: false });
+  assert.deepEqual(offline.lines.filter((line) => line.startsWith('Not checked')).length, 1);
+});
+
 test('an unknown model, a wrong key, an overloaded and a slow service each say so', async (t) => {
   for (const [status, words] of [[404, 'the provider does not know big-1'], [401, 'auth: 401'], [529, 'overloaded: 529'], [504, 'the service is not reachable: 504']] as const) {
     const server = await serve(t, [{ status, body: '' }]);
@@ -124,6 +145,7 @@ test('a model that calls no tool, another tool, or breaks the schema is found', 
 
   assert.equal(await lineOf(only((request) => (asks(request, 'note') ? recorded(FORMAT, 'text') : undefined)), 6), 'BAD  main, big-1: a tool call: the model did not call the tool');
   assert.equal(await lineOf(only((request) => (asks(request, 'order') ? recorded(FORMAT, 'one-call') : undefined)), 7), 'BAD  main, big-1: a schema: the model did not call the tool');
+  assert.equal(await lineOf(only((request) => (asks(request, 'order') ? recorded(FORMAT, 'text') : undefined)), 7), 'BAD  main, big-1: a schema: the model did not call the tool');
   const zero = only((request) => (asks(request, 'order') ? { body: willing(request).body!.replace('\\"count\\":2', '\\"count\\":0') } : undefined));
   assert.equal(await lineOf(zero, 8), NEVER); // nothing is left after the last step
   assert.match(await lineOf(zero, 7), /^BAD {2}main, big-1: a schema: the input breaks the schema: .*at least 1/);
@@ -141,6 +163,16 @@ test('a model without a price has an unknown cost, and a smaller limit of the ro
   await examine(setupFor(server.address, { catalog: large }));
   assert.equal(JSON.parse(server.seen[5].body).generation_config.max_output_tokens, 2000);
   assert.equal((await examine(setupFor(server.address, { prices: { readOn: 'x', models: {} } }), { live: false })).lines[3], 'Its cost is unknown: no price for big-1.');
+});
+
+test('a model may reason before it calls a tool, and an inherited name has no price', async (t) => {
+  const thought = recorded(FORMAT, 'reasoning-and-call').body;
+  const server = await serve(t, (request) => (request.method === 'POST' && JSON.parse(request.body).tools[0]?.name === 'note'
+    ? { body: thought.replace('"name":"weather"', '"name":"note"') } : willing(request)));
+  assert.equal((await examine(setupFor(server.address))).lines[6], 'ok   main, big-1: a tool call');
+  const { catalog } = setupFor(server.address);
+  const odd = { models: { constructor: catalog.models['big-1'] }, roles: { main: { models: ['constructor'] } } };
+  assert.equal((await examine(setupFor(server.address, { catalog: odd }), { live: false })).lines[3], 'Its cost is unknown: no price for constructor.');
 });
 
 test('without prices and without a ready model there is no day to name, and a mistake in the setup is an error', async (t) => {
