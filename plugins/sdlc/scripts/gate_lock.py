@@ -4,7 +4,8 @@ OS user and host, across every session, repo and worktree, so a pile of lanes do
 CPU and memory. Design: docs/specs/sdlc/gate-lock-admission.md (protocol sdlc-gate/2, tickets T-0386, T-0409).
 
 Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH]
-                        [--nice] [--timeout SECS] [--receipt [FILE]] -- <cmd...>
+                        [--nice] [--timeout SECS] [--receipt [FILE]] [--booking ID] -- <cmd...>
+       gate_lock.py quiet book --name WHO --reason WHY [--from TIME] --until TIME | quiet list [--json] | quiet release ID
        gate_lock.py context [--json] | capabilities --json | status [--json]
        gate_lock.py policy show | policy set [RES=N...] [max_load=N] [max_rss_mb=N] [short_max_s=N] [--default RES=N...] | policy reset
        gate_lock.py reset --confirm | reap [--older-than MIN] [--kill] [--match REGEX] | selftest
@@ -65,6 +66,17 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
           receipt last (outcome, rc, wait_ms, run_ms, cleanup_ms, total_ms, and the tree, command, folder, host, finish
           time and log that gate_receipt.py covers checks) under <state root>/receipts, and a copy at FILE when given;
           the output is copied to the log on its way out. run itself never reads a receipt: it always runs the command.
+  quiet     books a quiet time on this computer (T-1388). TIME is HH:MM (the next one), +DUR (+90m; for --until counted
+            from the start), YYYY-MM-DDTHH:MM or now; --from defaults to now. The end is required, at most 4 h after the
+            start, and the start at most 7 days ahead; a time that overlaps another booking is refused (exit 3). While a booking
+            is active no queued job starts but the booker's own: a job of the same session (CLAUDE_CODE_SESSION_ID, else
+            CODEX_THREAD_ID, which the sub-agents of one session share), or one run with --booking ID. A waiting job says
+            who booked and until when, and its --timeout keeps counting. A job that already runs is never stopped: the
+            booker's own jobs wait until it ends, and `quiet book` and `quiet list` name it. A booking counts for nothing
+            once its end has passed (wall clock, so also after sleep) or the computer restarted. Anyone may release one.
+            It binds only jobs started through `gate_lock.py run`: not other programs, a run with --slots 0, a job
+            inside a running grant, or the waiter of an older plugin version. `quiet list` needs only Python 3 and this
+            one file, no plugin, project or session; status shows the same rows.
   context   exit 0 and print the grant when the caller runs inside a valid grant, else exit 1.
   status    first `capacity: N (derived from <cpus> CPUs, <ram> GB)`, `(from SDLC_GATE_CAPACITY)` or `(configured)`, then
             queued and admitted rows (name, pid, need, repo, priority, age, then `head <sha>  cwd <path>  session <id>`,
@@ -99,7 +111,8 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
   selftest  real child processes in a temp SDLC_GATE_DIR: weighted caps, FIFO, priority, liveness (a dead holder
           reclaimed, a live group not), nesting, cancel, timeout, reboot, corrupt ledger, receipts, status, the
           legacy bridge, the load cap, the capacity hint, the derived capacity (small host, large host, configured), the room kept for short jobs (a short job
-          passes a waiting long one, an undeclared job never takes the room, a tiny capacity keeps none), the job owner and behind warning (an older entry
+          passes a waiting long one, an undeclared job never takes the room, a tiny capacity keeps none), a quiet time (one
+          copy with a rule removed per row of QUIET_RULES), the job owner and behind warning (an older entry
           without them still renders) and the old exit codes, each control observed failing in a mutant copy of this script;
           then the reap cases with a fake orphan and a live-parent fake.
 
@@ -108,7 +121,7 @@ in one variable (`set -- $c` does not split it in zsh, so the whole string becom
   gated() { local name=$1; shift; python3 <plugin-root>/scripts/gate_lock.py run --name "$name" -- "$@"; }
   gated keys-app-shell node scripts/keys.mjs app-shell
 """
-import argparse, contextlib, fcntl, json, os, pathlib, pwd, re, secrets, shlex, shutil, signal, struct, subprocess, sys, tempfile, time
+import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, pwd, re, secrets, shlex, shutil, signal, struct, subprocess, sys, tempfile, time, types
 
 PROTOCOL = 'sdlc-gate/2'
 DEFAULT_TIMEOUT = 1800.0
@@ -122,6 +135,9 @@ CAPACITY_FLOOR = 6  # the approved fixed compute capacity; the derived default n
 COMPUTE = 'compute_units'
 RSS_SECS = 2.0
 SHORT_MAX_S = 300  # a job whose --expect is at most this many seconds is short (policy key short_max_s overrides it)
+QUIET_MAX_S = 4 * 3600  # the longest quiet time one booking may hold
+QUIET_AHEAD_S = 7 * 86400  # the furthest ahead a quiet time may start
+QUIET_BINDS = 'a quiet time binds only jobs started through gate_lock.py run; other programs are not looked at and not held'
 
 
 class GateError(Exception):
@@ -266,7 +282,8 @@ def boot_id():
     out = ''
     try:
         if sys.platform == 'darwin':
-            out = subprocess.run(['sysctl', '-n', 'kern.bootsessionuuid'], capture_output=True, text=True, timeout=5).stdout.strip()
+            # the full path: with a short PATH (cron, launchd) an unread boot id would read every ledger as an old one
+            out = subprocess.run(['/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid'], capture_output=True, text=True, timeout=5).stdout.strip()
         elif sys.platform.startswith('linux'):
             out = pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     except (OSError, subprocess.SubprocessError):
@@ -634,6 +651,7 @@ def capacity_hint(ledger, pol, legacy_n, load):
     c = pol['capacity'].get(COMPUTE)
     if not ledger['queue'] or not c:
         return None
+    if quiet_active(ledger): return None  # QUIET-HINT
     max_load = pol.get('max_load')
     held = bool(ledger['grants'] or legacy_n)
     if max_load and held and load is not None and load > max_load: return None  # HINT-LOAD
@@ -653,7 +671,75 @@ def capacity_hint(ledger, pol, legacy_n, load):
             f'gate_lock.py policy set {COMPUTE}={c + max(1, step)}')
 
 
+# ---- quiet time: bookings live in the ledger, so a restart empties them with it (T-1388) -----------------------
+
+def quiet_ok(b):
+    """True for a booking this version can read. Any other entry counts for nothing: every waiter on the computer reads
+    the list, so one damaged entry must not stop them all."""
+    if not isinstance(b, dict): return False  # QUIET-DICT
+    if not all(isinstance(b.get(k), str) for k in ('id', 'name', 'reason', 'session')): return False  # QUIET-TEXT
+    if not all(type(b.get(k)) in (int, float) for k in ('start', 'end')): return False  # QUIET-NUMBER
+    return 0 < b['start'] < b['end'] < 1e11  # QUIET-RANGE
+
+
+def quiet_saved(ledger):
+    got = ledger.get('quiet', [])
+    return got if isinstance(got, list) else [None]  # QUIET-LIST, one damaged entry
+
+
+def quiet_live(ledger):
+    """The bookings that count, earliest first: readable, and the end is still ahead."""
+    now = time.time()
+    return sorted((b for b in quiet_saved(ledger) if quiet_ok(b) and b['end'] > now), key=lambda b: b['start'])  # QUIET-END
+
+
+def quiet_active(ledger):
+    return next((b for b in quiet_live(ledger) if b['start'] <= time.time()), None)  # QUIET-START
+
+
+def quiet_own(e, b):
+    """True when the queue entry or grant belongs to who booked: the same session, or a run that named the booking."""
+    if b['session'] and e.get('session') == b['session']: return True  # QUIET-SESSION
+    return e.get('booking') == b['id']  # QUIET-ID
+
+
+def quiet_waits(ledger, b):
+    """The running jobs of others that the booking waits for, by name and pid."""
+    others = [g for g in ledger['grants'] if not quiet_own(g, b)]  # QUIET-OTHERS
+    others = [g for g in others if grant_live(g)]  # QUIET-LIVE
+    return [f"{g.get('name', '?')} (pid {g['pid']})" for g in others]
+
+
+def quiet_time(t):
+    return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))
+
+
+def quiet_note(ledger, e):
+    """What an active booking means for the waiting entry e, to follow the holders in its waiting and timeout lines."""
+    b = quiet_active(ledger)
+    if b is None:
+        return ''
+    if not quiet_own(e, b):
+        return f"; quiet time {b['id']} booked by {b['name']} until {quiet_time(b['end'])}: {b['reason']}"
+    waits = quiet_waits(ledger, b)
+    return f"; your quiet time waits for {', '.join(waits)}, already running" if waits else ''
+
+
 def schedule(ledger, pol, legacy_n=0, load=None):
+    """admit(), with the active booking applied: only the booker's own entries are offered, and none while a job of
+    somebody else still runs. The others keep their place in the queue. A running job is never stopped."""
+    b, queue = quiet_active(ledger), ledger['queue']
+    if b is None:
+        return admit(ledger, pol, legacy_n, load)
+    ledger['queue'] = [e for e in queue if quiet_own(e, b)]  # QUIET-HOLD
+    if quiet_waits(ledger, b): ledger['queue'] = []  # QUIET-RUNNING
+    if legacy_n: ledger['queue'] = []  # QUIET-LEGACY
+    granted = admit(ledger, pol, legacy_n, load)
+    ledger['queue'] = [e for e in queue if e['id'] not in granted]  # QUIET-KEEP
+    return granted
+
+
+def admit(ledger, pol, legacy_n=0, load=None):
     """Grant queue heads while they fit: highest priority first, then arrival; among the repos at the top priority
     round robin after the repo granted last; the selected head keeps its turn until it fits (no backfill). With a
     max_load in the policy, nothing more is granted while the load (read once per call when not given) is above it
@@ -960,7 +1046,7 @@ def run_nested(root, pol, gid, need, nice, cmd, receipt, name, t0):
     return rc
 
 
-def run(slots, name, nice, timeout, cmd, explicit_need=None, priority=0, repo_arg=None, receipt=None, expect_s=None):
+def run(slots, name, nice, timeout, cmd, explicit_need=None, priority=0, repo_arg=None, receipt=None, expect_s=None, booking=None):
     t0 = time.monotonic()
     bare = slots is not None and slots < 1
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
@@ -975,7 +1061,7 @@ def run(slots, name, nice, timeout, cmd, explicit_need=None, priority=0, repo_ar
         gid_env = os.environ.get('SDLC_GATE_GRANT')
         if gid_env:
             return run_nested(root, pol, gid_env, need, nice, cmd, receipt, name, t0)
-        return run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, receipt, t0, expect_s)
+        return run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, receipt, t0, expect_s, booking)
     except GateError as e:
         print(f'gate_lock: {e.code}: {e.detail}', file=sys.stderr)
         write_receipt(receipt, {'protocol': PROTOCOL, 'grant': None, 'name': name, 'outcome': e.code, 'rc': 3, 'wait_ms': 0, 'run_ms': None,
@@ -1008,13 +1094,14 @@ def run_bare(name, nice, cmd, receipt, t0):
     return rc
 
 
-def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, receipt, t0, expect_s=None):
+def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, receipt, t0, expect_s=None, booking=None):
     legacy_n = len(legacy_holders())
     me = {'id': secrets.token_hex(16), 'repo': repo_identity(os.getcwd(), repo_arg), 'name': name, 'cmd': ' '.join(cmd)[:200], 'need': need,
           'priority': priority, 'pid': os.getpid(), 'pid_start': pid_start(os.getpid()) or '', 'pgid': None, 'enqueued_at': time.time(),
           'cwd': os.getcwd(), 'head': git_out(os.getcwd(), 'rev-parse', '--short', 'HEAD', timeout=10), 'session': job_session()}
     if expect_s is not None:
         me['expect_s'] = expect_s
+    me['booking'] = booking  # QUIET-RUN
     gid, child, rc, outcome, pgid = me['id'], None, 1, 'ok', None
     t_grant = t_run = t_exit = None
     env = dict(os.environ)
@@ -1043,6 +1130,7 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
                     qs = queue_view(L)
                     pos = next((i + 1 for i, e in enumerate(qs) if e['id'] == gid), None)
                     holders = holders_text(L)
+                    holders += quiet_note(L, me)  # QUIET-LINE
                     nqueue = len(qs)
                     gate = gate_ids(L)
                     held = bool(L['grants'] or legacy_n)
@@ -1149,6 +1237,8 @@ def status_data(root):
                       **owner(e)})
         ahead += e['need'].get(COMPUTE, 0)
     d = {'protocol': PROTOCOL, 'state_root': str(root), 'boot': L.get('boot', ''), 'grants': grants, 'queue': queue, 'legacy': legacy_holders()}
+    quiet = quiet_view(L, d['legacy'])
+    if quiet: d['quiet'] = quiet  # QUIET-STATUS
     try:
         pol = load_policy(root)[0]
     except GateError:
@@ -1191,6 +1281,7 @@ def cmd_status(argv):
         rows.append(f"reserved: {rv['units']} for jobs that expect at most {dur_text(rv['short_max_s'])}, {free}")
     elif rv:
         rows.append(f"reserved: none (capacity {d['capacity']['value']} is under two default needs of {rv['step']})")
+    rows += quiet_rows(d.get('quiet', []))  # QUIET-ROWS
     for g in d['grants']:
         note = {'admitted': '', 'orphaned_group': '  (orphaned group: wrapper dead, still charged)', 'dead': '  (dead: will be reclaimed)'}[g['state']]
         rows.append(f"{'admitted' if g['state'] != 'dead' else 'dead':<9} name {g['name']}  pid {g['pid']}  need {need_text(g['need'])}  "
@@ -1213,6 +1304,114 @@ def cmd_status(argv):
         rows.append('no holders')
     print('\n'.join(rows))
     return 0
+
+
+def quiet_view(ledger, legacy):
+    """The bookings that count as rows for `quiet list`, `quiet book` and `status`; an active one carries waits_for."""
+    active, old = quiet_active(ledger), [f"{h['name']} (pid {h['pid']})" for h in legacy]
+    return [dict(b, active=b is active, waits_for=quiet_waits(ledger, b) + old if b is active else []) for b in quiet_live(ledger)]
+
+
+def quiet_rows(view):
+    return [f"quiet     {b['id']}  {'now' if b['active'] else 'later'}  by {b['name']}  from {quiet_time(b['start'])}  "
+            f"until {quiet_time(b['end'])}  reason {b['reason']}"
+            + (f"  waits for {', '.join(b['waits_for'])}, already running" if b['waits_for'] else '') for b in view]
+
+
+def quiet_when(text, after):
+    """Whole epoch seconds (what the list prints) from now, +DUR or HH:MM (both counted from `after`) or an ISO date and
+    time; ValueError otherwise."""
+    try:
+        if text == 'now':
+            return int(time.time())
+        if text.startswith('+'):
+            return int(after + parse_duration(text[1:]))
+        if re.fullmatch(r'\d\d?:\d\d', text):
+            base = datetime.datetime.fromtimestamp(after)
+            t = base.replace(hour=int(text.split(':')[0]), minute=int(text.split(':')[1]), second=0, microsecond=0)
+            if t <= base: t += datetime.timedelta(days=1)  # QUIET-NEXT
+            return int(t.timestamp())
+        return int(datetime.datetime.fromisoformat(text).timestamp())
+    except (ValueError, OverflowError, OSError):
+        raise ValueError(f'{text!r} is not a time such as 14:30, +90m or 2026-12-31T14:30')
+
+
+def one_line(text):
+    return ' '.join(''.join(c if c.isprintable() else ' ' for c in text).split())
+
+
+def quiet_book(root, a):
+    now = time.time()
+    start = quiet_when(a.start, now)
+    end = quiet_when(a.until, start)
+    b = {'id': secrets.token_hex(4), 'name': one_line(a.name), 'reason': one_line(a.reason), 'session': job_session(), 'start': start, 'end': end}
+    if not b['name']: raise ValueError('--name is empty')  # QUIET-NAME
+    if not b['reason']: raise ValueError('--reason is empty')  # QUIET-REASON
+    if end <= start: raise ValueError('the end is not after the start')  # QUIET-ORDER
+    if end <= now: raise ValueError('the end has already passed')  # QUIET-PAST
+    if end - start > QUIET_MAX_S: raise ValueError(f'longer than the limit of {dur_text(QUIET_MAX_S)}')  # QUIET-MAX
+    if start > now + QUIET_AHEAD_S: raise ValueError(f'starts more than {QUIET_AHEAD_S // 86400} days ahead')  # QUIET-AHEAD
+    legacy = legacy_holders()
+    with txn(root) as L:
+        live = quiet_live(L)
+        for o in live:
+            if start < o['end'] and o['start'] < end:  # QUIET-OVERLAP
+                raise GateError('booked', f"that time overlaps quiet time {o['id']}, booked by {o['name']} from {quiet_time(o['start'])} "
+                                          f"until {quiet_time(o['end'])}: {o['reason']}")
+        L['quiet'] = live + [b]
+        view = [v for v in quiet_view(L, legacy) if v['id'] == b['id']]
+    print('\n'.join(quiet_rows(view)))
+    me = f'python3 {shlex.quote(os.path.abspath(__file__))}'
+    print(f"your own jobs: started from this session, or with {me} run --booking {b['id']} -- <cmd>" if b['session'] else
+          f"your own jobs: this shell has no session id, so start them with {me} run --booking {b['id']} -- <cmd>")
+    print(f"release it: {me} quiet release {b['id']}\nsee the list: {me} quiet list\n{QUIET_BINDS}")
+    return 0
+
+
+def quiet_list(root, as_json):
+    L = read_ledger(root)
+    view, damaged = quiet_view(L, legacy_holders()), sum(not quiet_ok(b) for b in quiet_saved(L))
+    if as_json:
+        print(json.dumps({'quiet': view, 'damaged': damaged, 'binds': QUIET_BINDS}, indent=1, sort_keys=True))
+        return 0
+    rows = quiet_rows(view) or ['no quiet time booked']
+    if damaged: rows.append(f'{damaged} damaged booking(s) in {root / "ledger.json"} count for nothing')  # QUIET-DAMAGED
+    print('\n'.join(rows + [QUIET_BINDS]))
+    return 0
+
+
+def quiet_release(root, bid):
+    with txn(root) as L:
+        live = quiet_live(L)
+        gone = next((b for b in live if b['id'] == bid), None)
+        if gone is None: raise ValueError(f'no quiet time {bid} is booked')  # QUIET-UNKNOWN
+        L['quiet'] = [b for b in live if b is not gone]
+    print(f"released quiet time {bid}, booked by {gone['name']} until {quiet_time(gone['end'])}")
+    return 0
+
+
+def cmd_quiet(argv):
+    ap = argparse.ArgumentParser(prog='gate_lock.py quiet', description=f'book, list or release a quiet time; {QUIET_BINDS}')
+    sub = ap.add_subparsers(dest='sub', required=True)
+    p = sub.add_parser('book', help='book a quiet time')
+    p.add_argument('--name', required=True, help='who needs the computer quiet')
+    p.add_argument('--reason', required=True, help='why')
+    p.add_argument('--from', dest='start', default='now', metavar='TIME', help='HH:MM, +DUR, YYYY-MM-DDTHH:MM or now (the default)')
+    p.add_argument('--until', required=True, metavar='TIME', help=f'the end, at most {dur_text(QUIET_MAX_S)} after the start; +DUR counts from the start')
+    p = sub.add_parser('list', help='print the booked quiet times')
+    p.add_argument('--json', action='store_true', help='the same list for tools')
+    p = sub.add_parser('release', help='end or cancel a quiet time')
+    p.add_argument('id')
+    a = ap.parse_args(argv)
+    try:
+        root = state_root()
+        return quiet_book(root, a) if a.sub == 'book' else quiet_list(root, a.json) if a.sub == 'list' else quiet_release(root, a.id)
+    except ValueError as e:
+        print(f'gate_lock.py quiet {a.sub}: {e}', file=sys.stderr)
+        return 2
+    except GateError as e:
+        print(f'gate_lock: {e.code}: {e.detail}', file=sys.stderr)
+        return 3
 
 
 def cmd_context(argv):
@@ -2275,6 +2474,315 @@ def case_rr():
     return bad
 
 
+def load_copy(py):
+    """The script at py as a module of its own, so a mutant copy can be called without a process per call."""
+    mod = types.ModuleType('gate_lock_copy')
+    mod.__file__ = str(py)
+    exec(compile(pathlib.Path(py).read_text(), str(py), 'exec'), mod.__dict__)
+    return mod
+
+
+def case_quiet(py, base, label):
+    """The rules of a quiet time (T-1388) on written ledgers, through the copy's own schedule() and commands; no waiting."""
+    from unittest import mock
+    mod, bad, now, me = load_copy(py), [], time.time(), os.getpid()
+    env = env_for(base, label, CLAUDE_CODE_SESSION_ID='S')
+    root = pathlib.Path(env['SDLC_GATE_DIR'])
+    pol = {'capacity': {COMPUTE: 6}, 'default_need': {COMPUTE: 1}}
+    gone = subprocess.Popen(['true'])
+    gone.wait()
+
+    def check(what, fn):
+        """fn gives None when the rule holds, else what it saw; an exception is a miss too."""
+        try:
+            got = fn()
+        except Exception as e:
+            got = f'raised {e!r}'
+        if got is not None:
+            bad.append(f'{what}: {got}')
+
+    def want(cond, seen):
+        return None if cond else repr(seen)
+
+    def cli(*argv, **extra):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, dict(env, **extra), clear=True), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = mod.main(list(argv))
+            except SystemExit as e:
+                rc = e.code
+        return rc, out.getvalue(), err.getvalue()
+
+    def booking(**kw):
+        return dict({'id': 'aa', 'name': 'Ann', 'reason': 'timing', 'session': 'S', 'start': now - 60, 'end': now + 3600}, **kw)
+
+    def job(i, session, **kw):
+        return dict({'id': i, 'seq': int(i[1:]), 'repo': 'R', 'name': i, 'need': {COMPUTE: 1}, 'priority': 0, 'session': session,
+                     'pid': me, 'pid_start': '', 'pgid': None}, **kw)
+
+    def ledger(quiet, queue, grants=()):
+        return {'protocol': PROTOCOL, 'boot': boot_id(), 'seq': 9, 'rr': '', 'grants': list(grants), 'queue': list(queue), 'quiet': quiet}
+
+    def starts(quiet, queue, grants=(), legacy_n=0):
+        return mod.schedule(ledger(quiet, queue, grants), pol, legacy_n)
+
+    def save(d):
+        root.mkdir(parents=True, exist_ok=True)
+        (root / 'ledger.json').write_text(d if isinstance(d, str) else json.dumps(d))
+
+    def book(*args, name='Ann', reason='timing', **extra):
+        return cli('quiet', 'book', '--name', name, '--reason', reason, *args, **extra)
+
+    def listed():
+        rc, out, err = cli('quiet', 'list', '--json')
+        return json.loads(out)['quiet'] if rc == 0 else [f'rc={rc} {err!r}']
+
+    # which jobs may start
+    other, own = job('f1', 'T'), job('o2', 'S')
+
+    def hold():
+        L = ledger([booking()], [other, own])
+        got = mod.schedule(L, pol)
+        return want(got == ['o2'], got) or want([e['id'] for e in L['queue']] == ['f1'], f"the blocked job lost its place, queue {L['queue']}")
+    check('only the own job starts', hold)
+    for what, got, right in (
+            ('a job of another session waits', lambda: starts([booking()], [other]), []),
+            ('a run that names the booking starts', lambda: starts([booking(session='')], [job('o2', '', booking='aa')]), ['o2']),
+            ('two jobs with no session are not one session', lambda: starts([booking(session='')], [job('f1', '')]), []),
+            ('the own job waits for a running job', lambda: starts([booking()], [own], [job('g3', 'T')]), []),
+            ('the own job starts beside an own running job', lambda: starts([booking()], [own], [job('g3', 'S')]), ['o2']),
+            ('a dead holder is not a running job', lambda: starts([booking()], [own], [job('g3', 'T', pid=gone.pid)]), ['o2']),
+            ('the own job waits for a holder of an older version', lambda: starts([booking()], [own], legacy_n=1), []),
+            ('a booking whose end has passed holds nothing', lambda: starts([booking(start=now - 90, end=now - 1)], [other]), ['f1']),
+            ('a booking that has not started holds nothing', lambda: starts([booking(start=now + 600)], [other]), ['f1']),
+            ('with no booking everybody starts', lambda: starts([], [other, own]), ['f1', 'o2'])):
+        check(what, lambda: want(got() == right, got()))
+    full = [job('g3', 'T', need={COMPUTE: 6})]
+    check('a queue held by a booking gets no capacity hint',
+          lambda: want(mod.capacity_hint(ledger([booking()], [other], full), pol, 0, 0) is None, 'a hint')
+          or want(mod.capacity_hint(ledger([], [other], full), pol, 0, 0), 'no hint without a booking'))
+
+    def note(quiet, e, text, grants=()):
+        got = mod.quiet_note(ledger(quiet, [e], grants), e)
+        return want(got == text, got)
+    until = mod.quiet_time(booking()['end'])
+    for what, args in (('no booking', ([], other, '')), ('another job', ([booking()], other, f'; quiet time aa booked by Ann until {until}: timing')),
+                       ('the own job', ([booking()], own, f'; your quiet time waits for g3 (pid {me}), already running', [job('g3', 'T')])),
+                       ('the own job with nothing to wait for', ([booking()], own, '', [job('g3', 'S')]))):
+        check(f'the waiting line, {what}', lambda: note(*args))
+
+    # a damaged file: one bad entry counts for nothing and is counted, a file that does not parse stops as before
+    def damaged(quiet):
+        got = starts(quiet, [other])
+        if got != ['f1']:
+            return f'started {got}'
+        save(ledger(quiet, []))
+        rc, out, err = cli('quiet', 'list')
+        if json.loads(cli('quiet', 'list', '--json')[1])['damaged'] != 1:
+            return 'not counted in --json'
+        return want(rc == 0 and '1 damaged booking(s)' in out and 'no quiet time booked' in out, (rc, out, err))
+    for what, quiet in (('a list that is text', 'x'), ('a list that is a number', 5), ('an entry that is text', ['x']), ('no id', [booking(id=None)]), ('no name', [booking(name=None)]),
+                        ('no reason', [booking(reason=None)]), ('no session', [booking(session=None)]), ('a start that is text', [booking(start='1')]),
+                        ('an end that is text', [booking(end='1')]), ('an end before the start', [booking(start=now + 60, end=now + 30)]),
+                        ('a start without limit', [booking(start=float('-inf'))]), ('an end without limit', [booking(end=1e12)])):
+        check(f'damaged entry, {what}', lambda: damaged(quiet))
+
+    def unparsed():
+        save('{not json')
+        a, b = cli('quiet', 'list'), book('--until', '+1h')
+        return want(a[0] == b[0] == 3 and a[2].startswith('gate_lock: ledger_corrupt') and b[2].startswith('gate_lock: ledger_corrupt'), (a, b))
+    check('a ledger that does not parse', unparsed)
+
+    def restart():
+        save(dict(ledger([booking()], []), boot='another-boot-id'))
+        return want(listed() == [], listed())
+    check('a restart leaves no booking', restart)
+
+    # the commands: what is refused, then book, list, status and release
+    def refused(args, text, rc=2, **kw):
+        save(ledger([], []))
+        got = book(*args, **kw)
+        return want(got[0] == rc and text in got[2] and listed() == [], got)
+    iso = lambda t: time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(t))
+    for what, args, text, kw in (
+            ('no end', (), '--until', {}), ('an empty name', ('--until', '+1h'), '--name is empty', {'name': ' '}),
+            ('an empty reason', ('--until', '+1h'), '--reason is empty', {'reason': '\n'}),
+            ('an end before the start', ('--from', '+2h', '--until', iso(now + 3600)), 'not after the start', {}),
+            ('an end in the past', ('--from', iso(now - 7200), '--until', iso(now - 3600)), 'already passed', {}),
+            ('longer than the limit', ('--until', '+241m'), 'longer than the limit of 4h', {}),
+            ('too far ahead', ('--from', '+169h', '--until', '+1h'), 'more than 7 days ahead', {}),
+            ('no time at all', ('--until', 'soon'), 'is not a time such as', {}),
+            ('a time past every number', ('--from', '+' + '9' * 400, '--until', '+1h'), 'is not a time such as', {}),
+            ('a time past every calendar', ('--from', '+99999999999999h', '--until', '14:30'), 'is not a time such as', {})):
+        check(f'refused, {what}', lambda: refused(args, text, **kw))
+
+    def unnamed():
+        got = [cli('quiet', 'book', '--reason', 'x', '--until', '+1h'), cli('quiet', 'book', '--name', 'x', '--until', '+1h'), cli('quiet')]
+        return want([g[0] for g in got] == [2, 2, 2] and '--name' in got[0][2] and '--reason' in got[1][2], got)
+    check('refused, no name, no reason, no command', unnamed)
+
+    def limits():
+        save(ledger([], []))
+        a, b = book('--until', '+4h'), book('--from', '+167h', '--until', '+4h')
+        c = book('--from', iso(now + 86400) + '.500000', '--until', '+1h')
+        whole = all(type(q[k]) is int for q in listed() for k in ('start', 'end'))  # what the list prints is what counts
+        return want(a[0] == b[0] == c[0] == 0 and whole and [q['end'] - q['start'] for q in listed()] == [14400, 3600, 14400], (a, b, c, listed()))
+    check('the longest and the furthest booking are taken', limits)
+
+    def clock():
+        save(ledger([], []))
+        a = time.strftime('%H:%M', time.localtime(now - 120))
+        r = book('--from', a, '--until', time.strftime('%H:%M', time.localtime(now + 3600)))
+        q = listed()
+        return want(len(q) == 1 and time.time() < q[0]['start'] <= now + 90000 and iso(q[0]['start'])[11:] == a + ':00' and q[0]['end'] > q[0]['start']
+                    and type(q[0]['start']) is int, (r, q))
+    check('HH:MM is the next such time', clock)
+
+    def overlap():
+        save(ledger([], []))
+        first = book('--from', '+60m', '--until', '+60m')
+        q = listed()[0]
+        got = [book('--until', '+90m', name='Bob', CLAUDE_CODE_SESSION_ID='T'), book('--from', '+90m', '--until', '+60m'),
+               book('--from', '+70m', '--until', '+10m'), book('--from', '+50m', '--until', '+90m')]
+        if first[0] or not all(g[0] == 3 and g[2].startswith('gate_lock: booked: ') and q['id'] in g[2] and 'booked by Ann' in g[2] for g in got):
+            return repr((first, got))
+        got = [book('--until', '+30m'), book('--from', mod.quiet_time(q['end']), '--until', '+30m')]
+        return want([g[0] for g in got] == [0, 0] and len(listed()) == 3, got)
+    check('overlap of two bookings', overlap)
+
+    def shown():
+        save(ledger([], [], [job('g3', 'T'), job('g4', 'S')]))
+        slot = pathlib.Path(env['TMPDIR']) / 'sdlc-gate-locks'
+        slot.mkdir(exist_ok=True)
+        (slot / 'slot-0').write_text(json.dumps({'pid': me, 'start': time.time(), 'name': 'oldholder'}))
+        a = book('--until', '+1h', name='An\x1bn\nB')
+        old = cli('quiet', 'list')[1], cli('status')[1]
+        (slot / 'slot-0').unlink()
+        b = book('--from', '+2h', '--until', '+1h', name='Bob', CLAUDE_CODE_SESSION_ID='', CODEX_THREAD_ID='')
+        q = listed()
+        rows = [f"quiet     {q[0]['id']}  now  by An n B  from {mod.quiet_time(q[0]['start'])}  until {mod.quiet_time(q[0]['end'])}  reason timing",
+                f"quiet     {q[1]['id']}  later  by Bob  from {mod.quiet_time(q[1]['start'])}  until {mod.quiet_time(q[1]['end'])}  reason timing"]
+        g3, tail = f'  waits for g3 (pid {me})', ', already running'
+        if a[1].splitlines()[0] != rows[0] + g3 + f', oldholder (pid {me})' + tail or QUIET_BINDS not in a[1]:
+            return f'book does not name the running jobs {a!r}'
+        if not all(f', oldholder (pid {me})' + tail in x for x in old):
+            return f'list or status does not name the holder of an older version {old!r}'
+        if b[1].splitlines()[0] != rows[1] or not b[1].splitlines()[1].startswith('your own jobs'):
+            return f'book prints more than its own row {b!r}'
+        if 'no session id' in a[1] or 'no session id' not in b[1] or f"run --booking {q[1]['id']} --" not in b[1]:
+            return f'book does not say how own jobs start {a!r} {b!r}'
+        if [x.split(': ')[0] for x in b[1].splitlines()[2:4]] != ['release it', 'see the list'] or f"quiet release {q[1]['id']}" not in b[1]:
+            return f'book does not say how to release it and see the list {b!r}'
+        text = cli('quiet', 'list')
+        if text[1].splitlines() != [rows[0] + g3 + tail, rows[1], QUIET_BINDS]:
+            return f'the list {text!r}'
+        st, js = cli('status'), json.loads(cli('status', '--json')[1])
+        if [x for x in st[1].splitlines() if x.startswith('quiet')] != [rows[0] + g3 + tail, rows[1]] or js.get('quiet') != q:
+            return f'status {st!r}'
+        got = cli('quiet', 'release', 'nope'), cli('quiet', 'release', q[0]['id'])
+        if got[0][0] != 2 or 'no quiet time nope' not in got[0][2] or got[1][0] or 'booked by An n B' not in got[1][1] or listed() != q[1:]:
+            return f'release {got!r} left {listed()!r}'
+        save(ledger([], []))
+        st, text = cli('status'), cli('quiet', 'list')
+        return want('quiet' not in st[1] and 'quiet' not in json.loads(cli('status', '--json')[1])
+                    and text[1].splitlines() == ['no quiet time booked', QUIET_BINDS], (st, text))
+    check('book, list, status and release', shown)
+    return bad
+
+
+def case_quiet_run(py, base, label):
+    """A quiet time over real runs: a running job is named and ends by itself; the booker's job waits for it and then starts;
+    a job of another session waits, says who booked and until when, times out with the same words, and starts after release."""
+    m, bad, procs = base / f'm-{label}', [], []
+    m.mkdir()
+    env = env_for(base, label, SDLC_GATE_REPORT_SECS='0.3', CODEX_THREAD_ID='')
+    ann, bob, none = dict(env, CLAUDE_CODE_SESSION_ID='ann'), dict(env, CLAUDE_CODE_SESSION_ID='bob'), dict(env, CLAUDE_CODE_SESSION_ID='')
+    err = lambda n: (m / f'err-{n}').read_text()
+    try:
+        procs.append(holder(py, bob, m, 'run', '--need', 'compute_units=1'))
+        if not waitfor(lambda: (m / 'started-run').exists()):
+            return ['the first job did not start']
+        r = gl(py, ann, 'quiet', 'book', '--name', 'Ann', '--reason', 'timing', '--until', '+1h')
+        if r.returncode or 'waits for Hrun (pid ' not in r.stdout:
+            return [f'book does not name the running job, got rc={r.returncode} {r.stdout!r} {r.stderr!r}']
+        q = json.loads(gl(py, none, 'quiet', 'list', '--json').stdout)['quiet'][0]
+        said = f"quiet time {q['id']} booked by Ann until {quiet_time(q['end'])}: timing"
+        procs += [holder(py, ann, m, 'own', '--need', 'compute_units=1'), holder(py, bob, m, 'other', '--need', 'compute_units=1')]
+        waitfor(lambda: waiting_lines(m / 'err-own') and waiting_lines(m / 'err-other'), 10)
+        if said not in err('other'):
+            bad.append(f'the waiting job does not say who booked, got {err("other")!r}')
+        if 'your quiet time waits for Hrun' not in err('own'):
+            bad.append(f'the own waiting job does not say what it waits for, got {err("own")!r}')
+        if procs[0].poll() is not None or (m / 'started-own').exists():
+            bad.append('the running job was stopped, or the own job did not wait for it')
+        (m / 'go-run').touch()
+        if not waitfor(lambda: (m / 'started-own').exists()) or procs[0].wait() != 0:
+            bad.append('the own job did not start after the running job ended by itself')
+        r = gl(py, none, 'run', '--booking', q['id'], '--need', 'compute_units=1', '--timeout', '3', '--', 'true')
+        if r.returncode:
+            bad.append(f'a run that names the booking did not start, got rc={r.returncode} {r.stderr!r}')
+        r = gl(py, dict(none, SDLC_GATE_REPORT_SECS='60'), 'run', '--need', 'compute_units=1', '--timeout', '1', '--', 'true')
+        if r.returncode != 3 or said not in r.stderr or not r.stderr.endswith('; command not run\n') or len(r.stderr.splitlines()) != 1:
+            bad.append(f'the timeout does not say who booked, got rc={r.returncode} {r.stderr!r}')
+        if (m / 'started-other').exists():
+            bad.append('a job of another session started in the quiet time')
+        alone = m / 'alone'  # this one file; no plugin, project, session or PATH around it
+        alone.mkdir()
+        shutil.copy(py, alone / 'gate_lock.py')
+        r = subprocess.run([sys.executable, '-I', 'gate_lock.py', 'quiet', 'list'], cwd=alone, env={'SDLC_GATE_DIR': env['SDLC_GATE_DIR'], 'TMPDIR': env['TMPDIR']},
+                           capture_output=True, text=True, timeout=60)
+        if r.returncode or 'by Ann' not in r.stdout or f"until {quiet_time(q['end'])}" not in r.stdout or QUIET_BINDS not in r.stdout:
+            bad.append(f'the file alone does not print the list, got rc={r.returncode} {r.stdout!r} {r.stderr!r}')
+        gl(py, bob, 'quiet', 'release', q['id'])
+        if not waitfor(lambda: (m / 'started-other').exists()):
+            bad.append('the waiting job did not start after the release')
+        return bad
+    finally:
+        release_all(m, procs)
+
+
+# one rule removed per row: the tag at the end of its line, the part to change (None: the whole statement) and its new text, the case that must fail
+QUIET_RULES = (
+    ('HINT', None, 'pass', 'no capacity hint'), ('DICT', None, 'pass', 'an entry that is text'), ('TEXT', None, 'pass', 'no name'),
+    ('TEXT', "'id', ", '', 'no id'), ('TEXT', "'name', ", '', 'no name'), ('TEXT', "'reason', ", '', 'no reason'), ('TEXT', ", 'session'", '', 'no session'),
+    ('NUMBER', None, 'pass', 'a start that is text'), ('NUMBER', "'start', 'end'", "'end',", 'a start that is text'),
+    ('NUMBER', "'start', 'end'", "'start',", 'an end that is text'), ('RANGE', '0 < ', '', 'a start without limit'),
+    ('RANGE', "b['start'] < b['end']", "b['start'] and b['end']", 'an end before the start'), ('RANGE', ' < 1e11', '', 'an end without limit'),
+    ('LIST', 'got if isinstance(got, list) else [None]', 'got', 'a list that is a number'), ('LIST', '[None]', '[]', 'a list that is text'),
+    ('END', " and b['end'] > now", '', 'whose end has passed'), ('END', 'quiet_ok(b) and ', '', 'an entry that is text'),
+    ('END', "b['start']", "-b['start']", 'book, list, status'), ('START', " if b['start'] <= time.time()", '', 'that has not started'),
+    ('SESSION', None, 'pass', 'only the own job starts'), ('SESSION', "b['session'] and ", '', 'not one session'),
+    ('ID', "e.get('booking') == b['id']", 'False', 'names the booking'), ('OTHERS', ' if not quiet_own(g, b)', '', 'beside an own running job'),
+    ('LIVE', None, 'pass', 'a dead holder'), ('HOLD', None, 'pass', 'a job of another session waits'),
+    ('RUNNING', None, 'pass', 'waits for a running job'), ('LEGACY', None, 'pass', 'older version'), ('KEEP', None, 'pass', 'lost its place'),
+    ('STATUS', None, 'pass', 'list or status does not name'), ('ROWS', None, 'pass', 'list or status does not name'), ('NEXT', None, 'pass', 'the next such time'),
+    ('NAME', None, 'pass', 'an empty name'), ('REASON', None, 'pass', 'an empty reason'), ('ORDER', None, 'pass', 'an end before the start'),
+    ('PAST', None, 'pass', 'an end in the past'), ('MAX', None, 'pass', 'longer than the limit'), ('AHEAD', None, 'pass', 'too far ahead'),
+    ('OVERLAP', "start < o['end'] and ", '', 'overlap of two'), ('OVERLAP', " and o['start'] < end", '', 'overlap of two'),
+    ('OVERLAP', "start < o['end'] and o['start'] < end", 'False', 'overlap of two'), ('DAMAGED', None, 'pass', 'damaged entry'),
+    ('UNKNOWN', None, 'return 0', 'release ('))
+QUIET_RUN_RULES = (('RUN', None, 'pass', 'names the booking did not start'), ('LINE', None, 'pass', 'does not say who booked'))
+
+
+def quiet_controls(script, src, base, expect):
+    """Both quiet cases on this script, then on a copy per row of the tables with that rule removed, which must fail."""
+    for case, rules, name in ((case_quiet, QUIET_RULES, 'qrule'), (case_quiet_run, QUIET_RUN_RULES, 'qrun')):
+        got = case(script, base, name)
+        expect(f'quiet time: {got}', not got)
+        for i, (tag, old, new, tell) in enumerate(rules):
+            lines = [x for x in src.splitlines() if re.search(rf'  # QUIET-{tag}\b', x)]
+            expect(f'negative control: one line carries QUIET-{tag}, got {len(lines)}', len(lines) == 1)
+            old = lines[0].strip() if old is None else old
+            expect(f'negative control: QUIET-{tag} holds {old!r} once', lines[0].count(old) == 1)
+            mutant = base / f'{name}{i}' / 'gate_lock.py'
+            mutant.parent.mkdir()
+            mutant.write_text(src.replace(lines[0], lines[0].replace(old, new)))
+            got = case(mutant, base, f'{name}{i}')
+            expect(f'negative control: without QUIET-{tag} ({old!r}) the case must fail ({tell!r}), got {got}', any(tell in x for x in got))
+            if got:
+                print(f'gate_lock selftest: negative control observed (QUIET-{tag}): {next((x for x in got if tell in x), got[0])[:120]}')
+
+
 def clean_env(tmp, **extra):
     return env_for(tmp, 'x', **extra)
 
@@ -2405,6 +2913,7 @@ def selftest():
             expect(f'negative control: with the {label} line changed the case must fail ({tell!r}), got {got}', any(tell in x for x in got))
             if got:
                 print(f'gate_lock selftest: negative control observed ({label}): {got[0][:140]}')
+        quiet_controls(script, src, base, expect)
         got = case_rr()
         expect(f'round robin across repos: {got}', not got)
 
@@ -2645,8 +3154,8 @@ def selftest():
     return 0
 
 
-USAGE = ('usage: gate_lock.py run [--need RES=N,...] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH] [--nice] [--timeout SECS] [--receipt [FILE]] -- <cmd...> '
-         '| context [--json] | capabilities --json | status [--json] | policy show|set|reset | reset --confirm | reap [--older-than MIN] [--kill] [--match REGEX] | selftest')
+USAGE = ('usage: gate_lock.py run [--need RES=N,...] [--slots N] [--priority P] [--expect DUR] [--name X] [--repo PATH] [--nice] [--timeout SECS] [--receipt [FILE]] [--booking ID] -- <cmd...> '
+         '| quiet book|list|release | context [--json] | capabilities --json | status [--json] | policy show|set|reset | reset --confirm | reap [--older-than MIN] [--kill] [--match REGEX] | selftest')
 
 
 def main(argv):
@@ -2654,6 +3163,8 @@ def main(argv):
         return selftest()
     if argv[:1] == ['status']:
         return cmd_status(argv[1:])
+    if argv[:1] == ['quiet']:
+        return cmd_quiet(argv[1:])
     if argv[:1] == ['context']:
         return cmd_context(argv[1:])
     if argv[:1] == ['capabilities']:
@@ -2680,6 +3191,7 @@ def main(argv):
     ap.add_argument('--nice', action='store_true', help='run the command at nice 10')
     ap.add_argument('--timeout', type=float, default=DEFAULT_TIMEOUT, help=f'seconds to wait for a grant (default {DEFAULT_TIMEOUT:g}); exit 3 on timeout')
     ap.add_argument('--receipt', nargs='?', const='', metavar='FILE', help='record a receipt gate_receipt.py covers can find, with the output as its log; FILE gets a copy')
+    ap.add_argument('--booking', metavar='ID', help='this job belongs to the quiet time ID, so it may start during it')
     a = ap.parse_args(argv[1:cut])
     cmd = argv[cut + 1:]
     if not cmd:
@@ -2707,7 +3219,7 @@ def main(argv):
         except GateError:
             state = None  # no store: FILE is still written, and covers nothing without a log
         receipt = gate_receipt.Receipt(a.receipt, cmd, state)
-    return run(slots, a.name or os.path.basename(cmd[0]), a.nice, a.timeout, cmd, need, priority, a.repo, receipt, expect_s)
+    return run(slots, a.name or os.path.basename(cmd[0]), a.nice, a.timeout, cmd, need, priority, a.repo, receipt, expect_s, a.booking)
 
 
 if __name__ == '__main__':
