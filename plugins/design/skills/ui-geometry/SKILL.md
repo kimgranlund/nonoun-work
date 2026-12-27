@@ -22,6 +22,7 @@ Read the row whose question is open. Paths are relative to this file.
 | What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas and packing belong to ui-showcase-bento |
 | Which archetype is a preset or a page, or what are an archetype's dials? | `node scripts/derive.mjs --archetype <name>`; `references/archetypes.json`; `references/equations.md` › 20 | Asked for a named character (editorial, fashion, an instrument), or classifying a fitted project |
 | Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or run `scripts/observe.js` in the page and score it with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
+| Which layout suits a control panel, an instrument or an operator dialog, before it is built? | `references/instrument-panels.md` | Comparing whole layouts as measured drawings; `node scripts/panel-layout.mjs` checks their sums and touch areas |
 | How do I define another system? | Presets, below, `references/presets.md` and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file |
 | Which lengths are whole px unrounded, on which line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
 
