@@ -26,12 +26,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1361 | [1361-figma-plugin-launch](https://github.com/kimgranlund/nonoun-work/issues/740) | dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability | feature | L2 | P2 | none | ⏳ proposed |
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
+| T-1364 | [1364-handoff-session-migration](https://github.com/kimgranlund/nonoun-work/issues/743) | sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations | feature | L2 | P2 | none | ⏳ proposed |
+| T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | ⏳ proposed |
+| T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | ⏳ proposed |
+| T-1367 | [1367-repo-organization-baselines](https://github.com/kimgranlund/nonoun-work/issues/746) | dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves | feature | L2 | P2 | none | ⏳ proposed |
+| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | ⏳ proposed |
+| T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 11
+- proposed: 17
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -43,6 +49,12 @@ Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
   - T-1361 dev-tools: figma-plugin — Gate companion launch links and artwork on Figma Community availability (1361-figma-plugin-launch)
   - T-1362 design: ui-geometry, sizes and distances that follow one system (open for comments) (1362-ui-geometry-input)
   - T-1363 dev-tools: Add google-search-console for sitemap and indexing diagnostics (1363-google-search-console)
+  - T-1364 sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations (1364-handoff-session-migration)
+  - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
+  - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
+  - T-1367 dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves (1367-repo-organization-baselines)
+  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
+  - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
 - ready: 7
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
