@@ -154,6 +154,16 @@ test('family example resolves its reference row, roles and masters in the teachi
   }
 })
 
+test('a blank entry has a place for the decision, the correction and what is still open', () => {
+  const { entryTemplate } = JSON.parse(readFileSync(join(skill, 'references/family.template.json')))
+  assert.deepEqual(entryTemplate.filledVersion, { suitable: null, reason: '' })
+  assert.deepEqual(entryTemplate.reviews, [{
+    sizePx: null, state: '', change: '', reason: '', correction: '', keptFixed: '',
+    measured: [], seen: { drawing: '', type: '' }, recognition: 'open'
+  }])
+  assert.deepEqual(entryTemplate.openChecks, [])
+})
+
 function views(output) {
   assert.equal(output.status,0,output.stderr)
   return [...output.stdout.matchAll(/<svg .*?<\/svg>/gs)].map(m=>m[0])

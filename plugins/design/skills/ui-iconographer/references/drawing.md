@@ -16,6 +16,16 @@ Compare the white before, within and after each shape. The gap beside a pointed 
 - Keep intentional corners explicit. At a tangent between a straight and an arc, the radius is perpendicular to the straight. Trim hatching by intersection. For a vertical at x through a circle centred at (a,b), its endpoints lie at y = b ± √(r² − (x − a)²). Account for caps and the painted rim.
 - Mirror endpoints, controls and dots together. For a pair on axis a, x′ = 2a − x. A reflected SVG arc needs its sweep reversed. Inspect both ends of a reversed path, especially where markers or compound fills depend on direction.
 
+## Letters inside an icon
+
+A letter in an icon has to work as a letter and has to sit well in the space that holds it, such as a page or a key. Judge the two apart.
+
+- Mark the letter's own baseline and the edges of the space that holds it. The centre of the icon is often not the centre of that space.
+- Compare the outer margins, from the letter to those edges, separately from the inner space of the letter. Move the letter for uneven margins. Redraw it for a cramped inner space.
+- For a cramped inner space try the height of the crossbar before the line weight. A lower bar opens the triangle of an A and shortens the legs below it, so check both.
+- Judge the small and the large drawing each at its own size. Say whether the change belongs to the small one, the large one or both. A shift that helps the small drawing can put the large one off centre.
+- Change one thing and write down what stayed fixed.
+
 ## Stroke junctions
 
 Inspect the painted silhouette where a stroke meets another contour. A round cap extends half a stroke width beyond its endpoint. If it protrudes past a shoulder, it leaves a small bump or spur. Separate subpaths each have their own caps, even inside a single SVG path. Changing the line join only affects connected segments.
@@ -57,7 +67,8 @@ On the [default grid](grid-and-size.md#default-grid), a 2-unit stroke shown at 2
 | Toolbar arrows seem heavier | Same glyph raw, in mask, in button | Fix scaling or a repeated stroke at the renderer first |
 | A ring looks small | Compare its top and bottom to a square | Allow measured round overshoot |
 | A corner looks pinched | Inspect the inside contour at target size | Open the join or reduce local density |
-| A return looks lumpy | Show the skeleton and tangent at the turn | Shorten the long handle and inspect the adjacent segment |
+| A return looks lumpy | Show the skeleton and tangent at the turn. The curve swells outside the bowl you expect, with its sharpest turn in the middle of the run | Shorten the long handle and inspect the adjacent segment |
+| A return looks weak | Show the same view. The curve runs inside the bowl you expect, looks flat in the middle and turns sharply only where it meets the stem | Keep the endpoints and the handle directions. Lengthen the handles a little at a time and stop before the curve swells |
 | A play triangle looks left-heavy | Compare the mass to the pause bars | Shift the triangle within its slot |
 | Two actions read alike | Hide labels and inspect the pair | Change the identifying gesture before adjusting detail |
 
