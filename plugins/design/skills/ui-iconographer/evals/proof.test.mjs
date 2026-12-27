@@ -1,10 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { makeFont } from './test-font.mjs'
 
 const skill = fileURLToPath(new URL('../', import.meta.url))
 const file = join(skill, 'references/noise-icons/catalogue.json')
@@ -360,4 +362,243 @@ test('an all-sizes return replaces even the native and reference paths', t => {
     }
     assert.ok(result.stdout.includes(args.length ? '2 units → 2 px' : '2 units → 1 px'))
   }
+})
+
+// Taken from the proof before the type specimen existed. Renew them only for a wanted change to the teaching catalogue
+// or to every proof.
+test('a catalogue without a type specimen gives the same bytes as before the setting', () => {
+  for (const [hash, ...args] of [
+    ['45c4e3459a4616af44fffb6da8dee10b593156851d416235aeb6757c9892a45c', file],
+    ['dd578894fceeeceeec6bd9557d67e701c0b4e2e82fc7fc839aa20f7cca1ac56a', '--overlay', file, 'undo-heavy', 'undo'],
+    ['79a6bd638546d569f0add91a985277f6e7a7932db5d0de20bd0b4d1687f29361', '--size', '16', file],
+    ['b80854cae5cf72e80b22568e1655651f3f33aa23cdc0bc388e8bace53f1dc8ca', '--grid', '32', file]
+  ]) assert.equal(createHash('sha256').update(render(...args).stdout).digest('hex'), hash, args.join(' '))
+})
+
+const font = { family:'Test Sans', file:'font.ttf', weight:550, size:13, letterSpacing:-.25, lineHeight:20 }
+const row = { label:'Save', current:'old', trial:'new', neighbour:'next', slots:[[24,24],[40,30]], target:[44,36],
+  correction:'Longer handle', keptFixed:'Both ends', note:'Look at the join' }
+const line = (id, d, more) => ({ id, size:16, paths:[{d, stroke:2}], ...more })
+const drawings = [line('old','M8 8L24 24'), line('new','M8 16H24'), line('next','M16 8V24',{size:14})]
+function specimen(t, change = {}, bytes = makeFont({ x:500, cap:700 })) {
+  const path = fixture(t, change.icons ?? drawings)
+  if (bytes) writeFileSync(join(dirname(path), 'font.ttf'), bytes)
+  writeFileSync(path, JSON.stringify({ title:'Specimen', icons:change.icons ?? drawings, typeSpecimen:{
+    font:{...font, ...change.font}, rows:change.rows ?? [{...row, ...change.row}] } }))
+  return path
+}
+// The bands of one kind, each as its cells.
+const bands = (html, kind) => [...html.matchAll(new RegExp(`<div class="band ${kind} (light|dark)">(.*?)</div>\n?(?=<div class="band|<p>|<h4>)`, 'gs'))]
+  .map(([, theme, body]) => ({ theme, cells: body.split('<div class="cell">').slice(1) }))
+const art = html => [...html.matchAll(/<svg .*?<\/svg>/gs)].map(m => m[0])
+
+test('the type specimen puts three drawings beside the same text at real size before any enlargement', t => {
+  const { status, stdout, stderr } = render(specimen(t))
+  assert.equal(status, 0, stderr)
+  assert.ok(stdout.indexOf('class="band beside') < stdout.indexOf('class="pair'))
+  const beside = bands(stdout, 'beside')
+  assert.deepEqual(beside.map(b => b.theme), ['light', 'dark'])
+  for (const { cells } of beside) {
+    assert.equal(cells.length, 3)
+    cells.forEach((cell, i) => {
+      assert.ok(cell.includes(['M8 8L24 24', 'M8 16H24', 'M16 8V24'][i]))
+      assert.ok(cell.includes(i === 2 ? 'width="14" height="14"' : 'width="16" height="16"'))
+      assert.ok(cell.includes('</span>Save HOx 0123456789</div>'))
+      assert.ok(cell.includes('class="target" style="width:44px;height:36px"><div class="slot" style="width:24px;height:24px"'))
+    })
+  }
+  assert.ok(stdout.includes('.text{font:550 13px/20px "Test Sans";letter-spacing:-0.25px}'))
+  assert.ok(stdout.includes('@font-face{font-family:"Test Sans";font-weight:550;'))
+  assert.ok(stdout.includes('base64,' + makeFont({ x:500, cap:700 }).toString('base64') + ')'))
+  for (const text of ['Correction: Longer handle', 'Stays fixed: Both ends', 'Note: Look at the join', 'trial · new · 16 CSS px high'])
+    assert.ok(stdout.includes(text), text)
+  assert.doesNotMatch(stdout, /<input[^>]* checked/)
+  // Firefox restores a checkbox after a reload unless the page says no.
+  assert.equal(stdout.match(/<input type="checkbox" id="guide-[a-z-]+" autocomplete="off"/g).length, 5)
+  assert.equal(stdout.match(/<script/g).length, 1)
+  assert.doesNotMatch(stdout, /<script[^>]|<link|<img|@import|https?:/)
+  assert.ok(render('--size', '20', specimen(t)).stdout.includes('trial · new · 20 CSS px high'))
+})
+
+test('two drawings share a slot, and one drawing keeps its SVG in two slots', t => {
+  const { stdout } = render(specimen(t))
+  const same = bands(stdout, 'slots same-slot'), moved = bands(stdout, 'slots same-drawing')
+  assert.equal(same.length, 2)
+  assert.equal(moved.length, 2)
+  const box = cell => cell.match(/class="slot" style="([^"]+)"/)[1]
+  for (const { cells: [a, b] } of same) {
+    assert.equal(box(a), box(b))
+    assert.ok(a.includes('M8 8L24 24') && b.includes('M8 16H24'))
+  }
+  for (const { cells: [a, b] } of moved) {
+    assert.deepEqual([box(a), box(b)], ['width:24px;height:24px', 'width:40px;height:30px'])
+    assert.ok(a.includes('M8 16H24'))
+    assert.deepEqual(art(a), art(b))
+  }
+})
+
+test('the selected surface is a labelled sample of the same drawing and pretends to be no control', t => {
+  const { stdout } = render(specimen(t))
+  const sample = bands(stdout, 'sample')
+  assert.deepEqual(sample.map(b => b.theme), ['light', 'dark'])
+  for (const { cells } of sample) for (const cell of cells) {
+    const [rest, selected] = art(cell)
+    assert.equal(rest, selected)
+    assert.match(cell, /class="surface selected"/)
+  }
+  const part = stdout.slice(stdout.indexOf('Selected surface</h4>'), stdout.indexOf('</section>'))
+  assert.match(part, /<p>Sample, not a control\./)
+  assert.doesNotMatch(part, /<(button|input|a|select|summary)\b|\b(role|tabindex|href|onclick|disabled|checked|aria-(?!hidden)[a-z]+|data-state)\b/)
+})
+
+test('a new meaning says that it has no current drawing', t => {
+  const { status, stdout, stderr } = render(specimen(t, { row:{ current:undefined } }))
+  assert.equal(status, 0, stderr)
+  for (const kind of ['beside', 'slots same-slot', 'sample']) for (const { cells } of bands(stdout, kind))
+    assert.match(cells[0], /^No current drawing/)
+  assert.match(stdout, /current · none/)
+  assert.match(stdout, /<p>none and new, both in/)
+  assert.doesNotMatch(stdout, /Registered overlay/)
+  // The three texts under a row are optional.
+  const bare = render(specimen(t, { row:{ correction:undefined, keptFixed:undefined, note:undefined } })).stdout
+  assert.doesNotMatch(bare, /Correction:|Stays fixed:|Note:|undefined/)
+})
+
+test('each row adds an overlay when both drawings share the box and the size', t => {
+  const page = render(specimen(t)).stdout
+  assert.match(page, /Orange · old<br>Blue · new/)
+  assert.ok(page.indexOf('</section>') < page.indexOf('Registered overlay'))
+  assert.ok(page.indexOf('Registered overlay') < page.indexOf('class="pair'))
+  for (const icon of [line('new','M8 16H24',{size:18}), line('new','M8 16H24',{box:[32,16],step:1})]) {
+    const out = render(specimen(t, { icons:[drawings[0], icon, drawings[2]] }))
+    assert.equal(out.status, 0, out.stderr)
+    assert.doesNotMatch(out.stdout, /Registered overlay/)
+  }
+})
+
+test('text from the catalogue stays text in the page, its attributes and its styles', t => {
+  const bad = '</style></script><b x="1">&'
+  const icons = [line(bad,'M8 8L24 24'), line('t' + bad,'M8 16H24'), line('n' + bad,'M16 8V24')]
+  const { status, stdout, stderr } = render(specimen(t, { icons, font:{ family:bad + '\\\n' },
+    row:{ current:bad, trial:'t' + bad, neighbour:'n' + bad, label:bad, correction:bad, keptFixed:bad, note:bad } }))
+  assert.equal(status, 0, stderr)
+  assert.doesNotMatch(stdout, /<b x=/)
+  assert.equal(stdout.match(/<\/style>/g).length, 1)
+  assert.equal(stdout.match(/<\/script>/g).length, 1)
+  const safe = '&lt;/style&gt;&lt;/script&gt;&lt;b x=&quot;1&quot;&gt;&amp;'
+  for (const before of [`</span>`, `<h3>`, `Correction: `, `Stays fixed: `, `Note: `, `current · `, `data-loaded="Font loaded: `,
+    `data-failed="The font `, `">The font `, '<p>']) assert.ok(stdout.includes(before + safe), before)
+  for (const [before, id] of [[' · ', 't'], ['neighbour · ', 'n'], ['&amp; and ', 't'], ['<p>', 't']])
+    assert.ok(stdout.includes(before + id + safe), before + id)
+  assert.ok(stdout.includes('font-family:"\\3c \\2f style\\3e \\3c \\2f script\\3e \\3c b x\\3d \\22 1\\22 \\3e \\26 \\5c \\a "'))
+})
+
+test('a type specimen with a bad font or setting stops with a message and no page', t => {
+  const cases = [
+    [/cannot read the font file .*font\.ttf/, {}, null],
+    [/not a TrueType, OpenType, WOFF or WOFF2 file: .*font\.ttf/, {}, Buffer.from('plain text')],
+    [/expected a font family and a font file/, { font:{ family:' ' } }],
+    [/expected a font family and a font file/, { font:{ file:undefined } }],
+    ...[{ weight:0 }, { weight:1001 }, { weight:'bold' }, { size:0 }, { lineHeight:'20px' }, { letterSpacing:undefined }]
+      .map(font => [/invalid font weight, size, letterSpacing or lineHeight/, { font }]),
+    [/at least one row/, { rows:[] }],
+    [/at least one row/, { rows:{ length:1 } }],
+    [/a row needs a label/, { row:{ label:'' } }],
+    [/a row needs a label/, { rows:[null] }],
+    [/Unknown ID nobody/, { row:{ current:'nobody' } }],
+    [/Unknown ID undefined/, { row:{ trial:undefined } }],
+    [/Unknown ID undefined/, { row:{ neighbour:undefined } }],
+    ...[undefined, [[24,24]], [[24,24],[24,24]], [[24,24],[40,30],[50,50]], [[24,0],[40,30]], [[24,24],[40]], [[24,24],['1px"',30]]]
+      .map(slots => [/expected two different slots/, { row:{ slots } }]),
+    [/expected a target/, { row:{ target:[44,'36px'] } }]
+  ]
+  const bare = specimen(t)
+  writeFileSync(bare, JSON.stringify({ title:'Specimen', icons:drawings, typeSpecimen:{ rows:[row] } }))
+  const error = out => out.stderr.match(/^\w*Error: .*/m)[0]
+  assert.match(error(render(bare)), /expected a font family and a font file/)
+  for (const [message, change, bytes] of cases) {
+    const out = render(specimen(t, change, bytes))
+    assert.notEqual(out.status, 0, String(message))
+    assert.equal(out.stdout, '')
+    assert.match(error(out), message)
+  }
+  for (const start of ['00010000', '4f54544f', '774f4646', '774f4632'])
+    assert.equal(render(specimen(t, {}, Buffer.from(start + '00000000', 'hex'))).status, 0, start)
+})
+
+const examples = JSON.parse(readFileSync(join(skill, 'references/examples/catalogue.json')))
+const example = id => examples.icons.find(icon => icon.id === id)
+const exampleRow = trial => examples.typeSpecimen.rows.find(r => r.trial === trial)
+
+test('the worked examples build with a font put beside them and show every case', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'examples-'))
+  t.after(() => rmSync(dir, {recursive:true}))
+  const path = join(dir, 'catalogue.json')
+  writeFileSync(path, JSON.stringify(examples))
+  assert.match(render(path).stderr, /cannot read the font file .*your-font\.ttf/)
+  writeFileSync(join(dir, 'your-font.ttf'), makeFont({ x:500, cap:700 }))
+  const { status, stdout, stderr } = render(path)
+  assert.equal(status, 0, stderr)
+  assert.deepEqual(examples.typeSpecimen.rows.map(r => r.trial), ['close-heavy', 'chat-filled', 'calendar-small',
+    'typography-18-trial', 'typography-32-trial', 'lexicon-18-trial', 'lexicon-32-trial'])
+  assert.deepEqual([...new Set(examples.icons.map(i => i.size))].sort((a, b) => a - b), [14, 16, 18, 32])
+  assert.equal(stdout.match(/Registered overlay/g).length, 7)
+  // The open sign is the same drawing at rest and on the selected surface.
+  const [rest, selected] = art(bands(stdout, 'sample')[0].cells[0])
+  assert.ok(rest.includes(example('close').paths[0].d))
+  assert.equal(rest, selected)
+  // The small calendar is another drawing than the large one at the same height.
+  const [large, small] = art(bands(stdout, 'beside')[4].cells.join(''))
+  for (const svg of [large, small]) assert.match(svg, /width="16" height="16"/)
+  assert.notEqual(large, small)
+  assert.match(exampleRow('calendar-small').note, /large drawing scaled down to 16 px/)
+  for (const r of examples.typeSpecimen.rows) assert.ok(r.correction && r.keptFixed && r.neighbour, r.trial)
+  for (const part of ['MIT License', 'Copyright (c) 2026 Kim Granlund', 'shall be included in all copies', 'WITHOUT WARRANTY OF ANY KIND'])
+    assert.ok(stdout.includes(part), part)
+})
+
+test('the filled object keeps the openings of its outline', () => {
+  const { dots, paths:[body] } = example('chat'), [fill, edge] = example('chat-filled').paths
+  assert.equal(edge.d, body.d)
+  assert.equal(fill.rule, 'evenodd')
+  assert.equal(fill.d, body.d + dots.map(([x, y]) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z`).join(''))
+})
+
+test('the letter trials change what their text says and keep the rest', () => {
+  const d = id => example(id).paths[0].d
+  // The return of the a: the same ends and directions, longer handles, and less so in the large drawing.
+  const grown = [18, 32].map(size => {
+    const cut = id => { const parts = d(id).split(' C'), v = parts.at(-1).match(/[\d.]+/g).map(Number); return [parts.slice(0, -1).join(' C'), v] }
+    const [head, before] = cut(`typography-${size}-before`), [head2, trial] = cut(`typography-${size}-trial`)
+    assert.equal(head, head2)
+    assert.deepEqual([before[1], ...before.slice(4), before[2]], [trial[1], ...trial.slice(4), trial[2]])
+    assert.ok(trial[0] > before[0] && trial[3] > before[3])
+    return trial[0] - before[0]
+  })
+  assert.ok(grown[0] > grown[1])
+  // The spine stands on a whole pixel after a half pixel move at 18 px. At 32 px it already does, and stays.
+  const spine = id => Number(d(id).match(/^M([\d.]+) 8 /)[1]) * example(id).size / 32
+  assert.deepEqual(['lexicon-18-before', 'lexicon-18-trial', 'lexicon-32-before', 'lexicon-32-trial']
+    .map(id => +spine(id).toFixed(3)), [9, 9.5, 16, 16])
+  assert.match(exampleRow('lexicon-18-trial').note, /may leave the centre/)
+  assert.match(exampleRow('lexicon-32-trial').note, /only put it off centre/)
+})
+
+test('a Markings registry can carry a type specimen too', t => {
+  const path = specimen(t)
+  const { typeSpecimen } = JSON.parse(readFileSync(path))
+  const icons = ['old', 'new', 'next'].map(id => ({ id, size:16, d:'M32 128H224' }))
+  writeFileSync(path, JSON.stringify({ name:'NOISE Markings', version:2, grid:256, step:8, stroke:16, referencePx:24, icons, typeSpecimen }))
+  const { status, stdout, stderr } = render(path)
+  assert.equal(status, 0, stderr)
+  assert.equal(bands(stdout, 'beside').length, 2)
+})
+
+test('the browser check never passes without a project or its Playwright', t => {
+  const check = (...args) => spawnSync(process.execPath, [join(skill, 'scripts/check-type-specimen.mjs'), ...args], { encoding:'utf8' })
+  const none = check(), empty = check(dirname(fixture(t, [])))
+  assert.equal(none.status, 2)
+  assert.match(none.stdout, /^usage:/)
+  assert.equal(empty.status, 2)
+  assert.match(empty.stdout, /^no Playwright in /)
 })

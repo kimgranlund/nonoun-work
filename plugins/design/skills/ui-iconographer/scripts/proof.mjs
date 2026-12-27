@@ -1,14 +1,11 @@
 // Offline drawing proof. Input is geometry data only, never arbitrary SVG markup.
 import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { escape, positive, requireValue } from './input.mjs'
 import { fromMarkings } from './markings.mjs'
+import { typeSpecimen } from './type-specimen.mjs'
 
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-const positive = n => Number.isFinite(n) && n > 0
-function requireValue(ok, message) {
-  if (!ok) throw new Error(message)
-}
 function tuples(values, count) {
   requireValue(Array.isArray(values) && values.every(v => Array.isArray(v) && v.length === count &&
     v.every(Number.isFinite)), 'Invalid construction coordinates')
@@ -118,12 +115,16 @@ for (const icon of icons) {
   byId.set(icon.id, icon)
 }
 const selection = ids.length ? ids : [...byId.keys()]
-const proofs = selection.map(id => {
+const draw = (id, cells) => {
   requireValue(byId.has(id), 'Unknown ID ' + id)
-  return specimen(byId.get(id), referencePx, size, gridCells)
-})
+  return specimen(byId.get(id), referencePx, size, cells)
+}
+const proofs = selection.map(id => draw(id, gridCells))
 const rows = proofs.map(p => p.html)
 if (values.overlay) rows.push(compare(proofs,ids))
+const type = data.typeSpecimen === undefined ? { css:'', html:'', overlays:[] }
+  : typeSpecimen(data.typeSpecimen, id => draw(id), file => resolve(dirname(input), file))
+rows.unshift(...type.overlays.map(pair => compare(pair.map(id => draw(id)), pair)))
 console.log(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><style>
 *{box-sizing:border-box}body{margin:24px;background:#f0efe9;color:#202020;font:15px/22px system-ui}
@@ -139,7 +140,7 @@ p,small{font:13px/20px ui-monospace,monospace}small{letter-spacing:.12em;text-tr
 .large svg{max-width:100%;height:auto}.large div:first-child{background:#f9f9f7}
 @media(max-width:460px){body{margin:12px}h1{line-height:34px}.large{grid-template-columns:1fr}}
 @media print{article{break-inside:avoid}.native{print-color-adjust:exact}}
-</style><h1>${escape(title)}</h1>
+${type.css}</style><h1>${escape(title)}</h1>
 <p>Inspect at 100% · light and dark at the labelled sizes. Enlargements preserve the first row’s weight.<br>
 Blue marks anchors and radii. Orange marks Bézier handles. Dashed lines show supplied keylines.</p>
-<main>${rows.join('\n')}</main>${credit ? `<footer><p>${escape(credit)}</p></footer>` : ''}</html>`)
+${type.html}<main>${rows.join('\n')}</main>${credit ? `<footer><p>${escape(credit)}</p></footer>` : ''}</html>`)

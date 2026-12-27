@@ -25,7 +25,7 @@
 # wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
 # ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
-# ui-interaction-dev/check-inputs, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser,
+# ui-interaction-dev/check-inputs, ui-iconographer/check-type-specimen, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser,
 # ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-frameworks/probe-hosts, ui-frameworks/check-structure, ui-materials/check-paint,
 # component-variants/check-build,
 # ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
@@ -147,6 +147,7 @@ inventory() {
   echo "ui-kit-inspector/check-token-inventory|ui-kit-inspector|node scripts/check-token-inventory.mjs http://127.0.0.1:<port>/token-reference/index.html (in <scratch>)"
   echo "ui-kit-inspector/check-token-inventory:fixtures|ui-kit-inspector|node scripts/check-token-inventory.mjs --fixtures (in <scratch>)"
   echo "ui-interaction-dev/check-inputs|ui-interaction-dev|node scripts/check-inputs.mjs <scratch>"
+  echo "ui-iconographer/check-type-specimen|ui-iconographer|node scripts/check-type-specimen.mjs <scratch>"
   echo "ui-anatomy/check-rules|ui-anatomy|node scripts/check-rules.mjs <scratch>"
   echo "ui-anatomy/check-records|ui-anatomy|node scripts/check-records.mjs <scratch>"
   echo "ui-content/check-examples-browser|ui-content|node scripts/check-examples-browser.mjs <scratch>"
@@ -481,8 +482,8 @@ launch() {
       cd "$scratch" || exit 127; exec node "$skills/ui-kit-inspector/scripts/check-jig.mjs" --fixtures "${1#*:}" ;;
     ui-interaction-dev/check-inputs | ui-anatomy/check-rules | ui-anatomy/check-records | ui-content/check-examples-browser | ui-frameworks/probe-hosts | ui-frameworks/check-structure)
       cd "$skills/$skill" || exit 127; exec node "scripts/${1#*/}.mjs" "$scratch" ;;
-    ui-materials/check-paint | component-variants/check-build)
-      # Both keep a temp folder; here it goes with this call's.
+    ui-materials/check-paint | component-variants/check-build | ui-iconographer/check-type-specimen)
+      # Each makes a temp folder, and some keep it; here it goes with this call's.
       mkdir -p "$tmp/tmp-$skill"
       cd "$skills/$skill" || exit 127; TMPDIR="$tmp/tmp-$skill" exec node "scripts/${1#*/}.mjs" "$scratch" ;;
     ui-geometry/check-fit-browser)

@@ -54,11 +54,11 @@ S="$T/skills"
 mkdir -p "$S/wireframe-review/scripts" "$S/ui-kit-inspector/scripts" "$S/ui-kit-inspector/examples/inspector-panel/examples" \
   "$S/ui-kit-inspector/examples/minimal-system-jig" "$S/ui-kit-inspector/examples/token-reference" \
   "$S/explore-variants/scripts" "$S/fill-worksheet/scripts" "$S/ui-interaction-dev/scripts" "$S/ui-anatomy/scripts" "$S/ui-content/scripts" \
-  "$S/ui-geometry/scripts" "$S/ui-frameworks/scripts" "$S/ui-materials/scripts" "$S/component-variants/scripts" "$S/ui-colors/scripts"
+  "$S/ui-geometry/scripts" "$S/ui-frameworks/scripts" "$S/ui-materials/scripts" "$S/component-variants/scripts" "$S/ui-colors/scripts" "$S/ui-iconographer/scripts"
 for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wireframe-review/scripts/check-review-patterns.mjs \
   ui-kit-inspector/examples/inspector-panel/examples/test.mjs ui-kit-inspector/scripts/check-jig.mjs ui-kit-inspector/scripts/check-token-inventory.mjs \
   ui-interaction-dev/scripts/check-inputs.mjs ui-anatomy/scripts/check-rules.mjs ui-anatomy/scripts/check-records.mjs ui-content/scripts/check-examples-browser.mjs ui-geometry/scripts/check-fit-browser.mjs \
-  ui-frameworks/scripts/probe-hosts.mjs ui-frameworks/scripts/check-structure.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs; do
+  ui-frameworks/scripts/probe-hosts.mjs ui-frameworks/scripts/check-structure.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs ui-iconographer/scripts/check-type-specimen.mjs; do
   cp "$T/stub.mjs" "$S/$f"
 done
 # verify-kit.py is python: its stub becomes the node stub.
@@ -170,6 +170,7 @@ check "--list ids are unique ($total)" '[ "$total" -gt 0 ] && [ -z "$(sort "$T/i
 check "--list gives the same ids for the stub tree" 'cmp -s "$T/ids" "$T/ids.real"'
 check "--list holds the ui-anatomy proof of the records beside that of the rules (T-1327)" '[ "$(grep -cxE "ui-anatomy/check-(rules|records)" "$T/ids")" = 2 ]'
 check "--list holds the kit's components against their parts records (T-1328)" 'grep -qx "ui-frameworks/check-structure" "$T/ids"'
+check "--list holds the type specimen of the icon proof (T-1344)" 'grep -qx "ui-iconographer/check-type-specimen" "$T/ids"'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"
@@ -238,7 +239,7 @@ check "each id ran once across the calls, plus once per recorded interruption" '
 reset_ctl
 r="$T/r2"
 gate --results "$r" --only explore-variants,fill-worksheet >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
-  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors >"$T/g4.out" 2>&1; rc=$?
+  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer >"$T/g4.out" 2>&1; rc=$?
 check "four group calls exit 0" '[ $rc = 0 ]' "$T/g4.out"
 gate --results "$r" --summary >"$T/s.out" 2>&1; rc=$?
 grep '^ok ' "$T/s.out" | awk '{print $2}' >"$T/ids.parts"

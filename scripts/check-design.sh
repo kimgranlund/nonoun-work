@@ -105,6 +105,7 @@ ui-anatomy/scripts/check-page.mjs|checks a page in a browser: needs a page and P
 ui-anatomy/scripts/check-rules.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-content/scripts/check-examples-browser.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-geometry/scripts/check-fit-browser.mjs|browser check: needs a Playwright project (plugins/design/AGENTS.md › Checks)
+ui-iconographer/scripts/check-type-specimen.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a page and Playwright
 ui-kit-inspector/scripts/check-token-inventory.mjs|checks a token reference page in Chromium: needs a page and Playwright
 ui-materials/scripts/check-paint.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)'

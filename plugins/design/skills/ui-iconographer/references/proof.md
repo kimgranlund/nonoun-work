@@ -25,6 +25,60 @@ For a supplied NOISE Markings v2 registry, `--size 32` selects the optical maste
 
 The optional IDs set the order. Use --overlay with exactly two IDs that share the same box and size to compare registered vector outlines. The first drawing appears in orange, the second in blue and shared ink looks dark. This overlay compares geometry. Use paired raster captures for CSS and pixel changes. For a trial, give the current drawing, candidate and neighbour distinct IDs and the same target height. For different contours at different sizes use separate entries. Compare native-size ink first. Read the enlargements as geometry. The long side of each enlarged view fits 184 CSS px before responsive scaling.
 
+## Put icons beside real type
+
+Add `typeSpecimen` to a catalogue and the proof starts with the drawings at real size beside real type. A catalogue without it gives the same proof as before. This one adds a row to the reading light below. Save it beside a font file named `product-font.woff2`, or change the name.
+
+```json
+{
+  "title": "Reading light",
+  "typeSpecimen": {
+    "font": {"family": "Product Sans", "file": "product-font.woff2", "weight": 500, "size": 13, "letterSpacing": 0, "lineHeight": 20},
+    "rows": [{
+      "label": "Reading light",
+      "current": "arch", "trial": "arch-low", "neighbour": "shelf",
+      "slots": [[24, 24], [40, 32]], "target": [32, 32],
+      "correction": "The dot moves down.", "keptFixed": "The arch and the line weight."
+    }]
+  },
+  "icons": [
+    {"id": "arch", "size": 16, "paths": [{"d": "M5 25V16C5 9.925 9.925 5 16 5S27 9.925 27 16V25", "stroke": 2}], "dots": [[16, 18, 2]]},
+    {"id": "arch-low", "size": 16, "paths": [{"d": "M5 25V16C5 9.925 9.925 5 16 5S27 9.925 27 16V25", "stroke": 2}], "dots": [[16, 20, 2]]},
+    {"id": "shelf", "size": 16, "paths": [{"d": "M5 9H27M5 23H27", "stroke": 2}]}
+  ]
+}
+```
+
+- **Font.** `file` is a TrueType, OpenType, WOFF or WOFF2 file, found from the folder of the catalogue. Give `size`, `letterSpacing` and `lineHeight` in CSS px. `weight` picks the weight of a variable font. A font file with one weight shows that weight whatever you write.
+- **Rows.** `current`, `trial` and `neighbour` are drawing IDs. Leave out `current` for a new meaning and the page says so. The text is your label, then H, O, x and the digits. `slots` holds two different boxes in CSS px, `target` the size of the area that reacts. `correction`, `keptFixed` and `note` are optional text.
+- **Read it in this order.** First the row without guides, at 100% zoom. Then two drawings in one slot, which tells you about the drawing. Then one drawing in two slots, which tells you about the space. Then the same drawings on a selected surface, which is a sample and not a control. Below that, an overlay of current and trial comes before the enlarged drawings when both share the box and the size.
+- **Guides.** Five checkboxes show the baseline, x-height, cap height, slot and target. The three type lines are measured from the loaded font.
+- **If the font did not load**, a red message above the rows names it, and the type lines stay off. Without a script the message says that the font was not checked. The page checks that the file loads. It does not check that the font has every letter of your label, so look for a letter that differs.
+
+The font is written into the page. Its licence decides who may get the file, so read it before you send or publish a proof.
+
+A proof cannot answer everything. Look at the raster at 1x and at 2x yourself, because the page shows only the density of your screen. A proof also does not show that a product uses the drawing. Check that [in the product](registry.md#production-checks).
+
+### Worked examples
+
+[The examples](examples/catalogue.json) need a font of yours. Copy the catalogue out of the skill and put the font beside it as `your-font.ttf`.
+
+```sh
+mkdir -p /tmp/icon-examples
+cp references/examples/catalogue.json /tmp/icon-examples/catalogue.json
+cp /path/to/product-font.ttf /tmp/icon-examples/your-font.ttf
+node scripts/proof.mjs /tmp/icon-examples/catalogue.json > /tmp/icon-examples/proof.html
+```
+
+| Row | What it shows |
+|---|---|
+| Close, 14 px | An open sign stays as it is. The thicker trial is not a filled version, and the selected surface shows the state with the same drawing |
+| Messages, 16 px | An object is filled and keeps its three openings |
+| Calendar, 16 px | A small drawing beside the large one scaled down to the same size |
+| Typography and Lexicon, 18 px and 32 px | Two trials with letters inside icons. The small and the large drawing are judged apart. See [letters inside an icon](drawing.md#letters-inside-an-icon) |
+
+The letter trials are published under the MIT licence, which the proof prints. They are not approved, and nobody has tested what people read in them.
+
 ## Catalogue format and construction guides
 
 Adapt a copy of your drawings to this JSON shape. Keep production data in the project's registry. This starter uses the default 32-unit square, 32 cells per side and 32 px comparison. The real slot is 16 px.
@@ -51,4 +105,4 @@ Adapt a copy of your drawings to this JSON shape. Keep production data in the pr
 - Supply path data in d. Set stroke to the positive width for a line. Optional cap and join default to round. Omit stroke for a solid. Optional rule accepts nonzero or evenodd. Filled dots use [cx,cy,r]. For an outlined circle, use two semicircular arc segments in a stroked path. Resolve transforms and styles in the source before export.
 - For a centred dashed keyline, set `guides.keyline` to an object such as `{"shape":"rect","width":20,"height":16}` in drawing units. Use `ellipse` with equal dimensions for a circle. Guides appear only on the construction plate.
 - Optional guides contain points [x,y], handles [anchorX,anchorY,controlX,controlY] and radii [cx,cy,edgeX,edgeY]. Derive them from the same source as the path. The proof does not infer handles or check path topology. Omit missing data. The centre axes are layout references.
-- Optional group and note give a role, decision or comparison question. Use plain text. The tool emits static HTML. Verify fonts, clipping, actual pixel origin, accessible names and interaction in the consuming application.
+- Optional group and note give a role, decision or comparison question. Use plain text. The tool emits static HTML, with one small script only for a type specimen. Verify fonts, clipping, actual pixel origin, accessible names and interaction in the consuming application.
