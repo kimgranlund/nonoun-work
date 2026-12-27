@@ -112,6 +112,10 @@ In a typed repo the root `AGENTS.md` carries a generated `## Folder routes` bloc
 
 Packaging in the marketplace repository (T-1315): the fast job `packaging-selftest` runs `scripts/check-packaging.py --selftest`; `check.sh --changed` picks it with `packaging` when that script changed, and keeps `packaging` for a changed file in `plugins/*/agents/`, `scripts/check_agent_access.py` or `scripts/agent-access.json`. `shards.py check` also fails a sharded script whose selftest registers no case.
 
+Test commands of the other plugins (T-1350): `scripts/plugin-tests.py queue` adds one fast job for each command in `scripts/plugin-tests.json` and in each `plugins/*/skills/*/plugin-tests.json`; neither `check.sh` nor `check_select.py` names them. The job `plugin-tests` fails on a test script that nothing starts and on a list that cannot be read, and `plugin-tests-selftest` tests it. `check_select.py` asks `plugin-tests.py` which of these jobs a changed path starts; an installed plugin has no such script beside it and runs none. The format and the rule for what counts as a test script are in the docstring of `scripts/plugin-tests.py`.
+
+A changed marketplace catalog, plugin manifest or `scripts/context_review_probes.json` also keeps `packaging` in `check.sh --changed` (T-1350). Packaging searches every tracked text file for a conflict marker at the start of a line and names the file and line.
+
 ## `scripts/order.py`
 
 the shared ordering rule for which result is newest (builder, verifier, planner): latest `runs.jsonl` record (run.sh records `file` on each line), else level then rerun index then name; never mtime. `check.sh` runs its selftest.
