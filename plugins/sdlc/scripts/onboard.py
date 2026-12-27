@@ -5867,6 +5867,38 @@ def gate_move_state(run):
         _put(root, SDLC_CONFIG_PATH, MOVE_SETTINGS + 'plugin_min: 1.9\n')
         rc, out, err = _move(run, root)
         expect(rc == 0 and 'leave `plugin_min: 1.22.0`' in out, 'a lower plugin_min: %d %s %s' % (rc, out, err))
+        # a higher one stands in the block, with a remark, or in the file beside the block
+        for block, beside in (('plugin_min: 1.30\n', None), ('plugin_min: 1.30  # the team\n', None), ('', 'plugin_min: 1.30\n')):
+            root = make('block')
+            _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('# ours\n', '# ours\n' + block))
+            if beside:
+                _put(root, SDLC_CONFIG_PATH, beside)
+            rc, out, err = _move(run, root, apply=True)
+            expect(rc == 0 and _text(root, SDLC_CONFIG_PATH) == 'plugin_min: 1.30\n', 'a higher plugin_min beside or in the block (%r, %r): %d %s %r' % (
+                block, beside, rc, err, _text(root, SDLC_CONFIG_PATH)))
+        # settings with other line ends, or none on the last line, stopped after the first step too; and an AGENTS.md that is missing or blank
+        def halt(name):
+            raise _Stopped(name)
+        whole = settings_block(SETTINGS_HEADING + MOVE_SETTINGS)
+        for settings, entry, want in ((MOVE_SETTINGS.replace('\n', '\r\n'), 'Mine.\n', 'Mine.\n\n' + whole),
+                                      (MOVE_SETTINGS, 'Mine.\r\n', ('Mine.\n\n' + whole).replace('\n', '\r\n')),
+                                      (MOVE_SETTINGS.rstrip('\n'), 'Mine.\n', 'Mine.\n\n' + whole),
+                                      (MOVE_SETTINGS, None, whole), (MOVE_SETTINGS, '\n', '\n' + whole)):
+            root = make()
+            for path, text in ((SDLC_CONFIG_PATH, settings), ('AGENTS.md', entry)):
+                full = os.path.join(root, *path.split('/'))
+                os.remove(full)
+                if text is not None:
+                    with open(full, 'wb') as f:
+                        f.write(text.encode())
+            try:
+                _move(run, root, apply=True, hook=halt)
+            except _Stopped as e:
+                expect(str(e) == 'settings', 'line ends (%r, %r): stopped after %s' % (settings[-8:], entry, e))
+            rc, out, err = _move(run, root, apply=True)
+            with open(os.path.join(root, 'AGENTS.md'), 'rb') as f:
+                got = f.read().decode()
+            expect(rc == 0 and got == want, 'line ends (%r, %r): %d %s %r' % (settings[-8:], entry, rc, err, got))
         # a higher plugin_min: stays, wherever it is, and the new ledger keeps its later lines
         root = make()
         _put(root, SDLC_CONFIG_PATH, MOVE_SETTINGS + 'plugin_min: 1.30\n')
