@@ -107,6 +107,13 @@ test('a wait over the own maximum goes to the next model instead', async () => {
   assert.deepEqual(timing.waits, []);
 });
 
+test('a wait of exactly the own maximum is still waited for', async () => {
+  const timing = fakeTiming();
+  const slow = failing(new GatewayError('rate_limit', 'slow down', 7000));
+  assert.equal(await withRetry(['a', 'b'], slow.run, { ...limits, maxWaitMs: 7000 }, timing), 'answer from a');
+  assert.deepEqual(timing.waits, [7000]);
+});
+
 test('a wait that would pass the deadline goes to the next model instead', async () => {
   const timing = fakeTiming();
   const waits = failing(new GatewayError('rate_limit', 'slow down', HOUR - 1), new GatewayError('rate_limit', 'slow down', 1));

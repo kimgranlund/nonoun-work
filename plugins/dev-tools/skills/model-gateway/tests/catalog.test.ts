@@ -99,6 +99,11 @@ test('a key in place of its name fails and is not repeated in the message', () =
   assert.doesNotMatch(message, /made-up/);
 });
 
+test('a key fails too when only its start or only its end looks like a name', () => {
+  assert.match(failure({ models: { big: { ...big, keyVar: 'sk-MADE_UP' }, small } }), /model big: keyVar must be the name of a variable/);
+  assert.match(failure({ models: { big: { ...big, keyVar: 'MADE-up' }, small } }), /model big: keyVar must be the name of a variable/);
+});
+
 test('an unknown field fails, such as one with a key in it, and its value is not repeated', () => {
   const message = failure({ models: { big: { ...big, apiKey: 'sk-made-up-123' } as ModelEntry, small } });
   assert.match(message, /model big has the unknown field apiKey/);

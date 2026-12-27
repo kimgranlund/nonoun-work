@@ -134,6 +134,14 @@ test('a new id never meets one that the target model made itself', () => {
   assert.deepEqual(transcript.prepare(sentWith, red).messages[2], results(result('r2', 'result of x')));
 });
 
+test('a new id goes past several that the target model made itself', () => {
+  const transcript = new Transcript([user('one')]);
+  reply(transcript, blue, 'A', call('x'));
+  transcript.append(results(result('x')));
+  reply(transcript, red, 'B', call('r1'), call('r2'));
+  assert.deepEqual(transcript.prepare(sentWith, red).messages[2], results(result('r3', 'result of x')));
+});
+
 test('an id of another origin takes none away from the new ones', () => {
   const transcript = new Transcript([user('one')]);
   reply(transcript, blue, 'A', call('r1'));

@@ -51,6 +51,11 @@ const samples: { name: string; stream: string; events: ServerEvent[] }[] = [
     events: [{ event: 'message', data: '\u00fc \u20ac \u{1f600}' }],
   },
   {
+    name: 'the line and paragraph separators of Unicode end no line',
+    stream: 'data: a\u2028b\u2029c\n\n',
+    events: [{ event: 'message', data: 'a\u2028b\u2029c' }],
+  },
+  {
     name: 'a byte order mark at the start',
     stream: '\ufeffdata: one\n\n',
     events: [{ event: 'message', data: 'one' }],
