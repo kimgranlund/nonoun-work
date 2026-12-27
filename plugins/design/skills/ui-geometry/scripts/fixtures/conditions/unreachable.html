@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Control out of reach</title>
+<!-- One fault: the panel is fixed and 400px high, so in a low window its button lies below the window for good. -->
+<style>
+  body { margin: 0; font: 16px/1.5 Arial, sans-serif } #panel { position: fixed; top: 0; right: 0; width: 200px; height: 400px }
+  #send { position: absolute; left: 0; bottom: 0; width: 40px; height: 40px }
+</style>
+<body><main><p>Orders</p></main><div id="panel"><button id="send" aria-label="Send"></button></div></body></html>
