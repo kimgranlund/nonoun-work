@@ -3,7 +3,7 @@ id: T-1350
 issue: 729
 title: "checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,25 @@ From a review of this repository made with the skill `testing-review` on 2026-12
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `scripts/check-packaging.py`, `scripts/plugin-tests.*`, `docs/references/sdlc-internals.md`, `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: f1ac0762dd98
+- Changed: see commits
+- Commits: 6e4694b T-1350: the fast tier starts the 48 forgotten tests, the changed tier checks catalogs, packaging finds conflict markers; bf803ee T-1350: record lane T-1350-t1350
+- Check: 1 Every test command in the five plugins is started by the fast tier, with one list and the named e...: pass
+- Check: 2 A test script neither started nor listed with a reason turns a check red; the rule is written bes...: pass
+- Check: 3 A mistake in the tested script turns its job red and a harmless comment leaves it green, listed f...: pass
+- Check: 4 `check.sh --changed` starts a command's job when its script or test changes, and nothing for an u...: pass
+- Check: 5 A changed catalog, manifest or probe file starts packaging in the changed tier; wrong name and re...: pass
+- Check: 6 A conflict marker at the start of a line in a tracked text file is red in packaging with file and...: pass
+- Check: 7 The added fast-tier time is reported, work and waiting, before and after, with load: pass
+- Check: 8 A skill names its own test commands in one file in its folder; planted skill starts, fault red, b...: pass
+- Check: 9 The jobs pass with a Python that writes `__pycache__` beside the scripts, and on Node 22: pass
+- Follow-up: decide: .github/workflows/release-check.yml:33 the fast tier now includes... -> notes.md
+- Follow-up: note: scripts/check-packaging.py:107 a marker in a doc or a plugin script... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check_select.py:263 check.sh --changed prints... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh:83 a failing plugin-tests.py queue is... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1350-checks-close-gaps/1350-solo-L2.md:26 names... -> notes.md
+- Follow-up: note: docs/work/1350-checks-close-gaps/handoff.md:3 the title says 45... -> notes.md
+- Follow-up: note: scripts/plugin-tests.json:1 main has moved since the base; with the... -> notes.md

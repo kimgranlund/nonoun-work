@@ -2455,3 +2455,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/dev-tools/AGENTS.md:10 says each rule in `adapters/`, `call.ts` and `kit/` has a test that is red without it, while the builder report lists a few entries with no observable proof (`max_tokens`, `incomplete`, `flushHeaders()`, the array case in `sortKeys`).
 - note: no type check was run (no `tsc`, no installs), and nothing was tried against a live provider.
 - note: `redck.py deviations` printed no process deviation line; the handoff has no `(red)` criterion.
+
+## T-1350: checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (2026-12-27)
+
+- decide: .github/workflows/release-check.yml:33 the fast tier now includes three jobs that import PyYAML (`classify-and-resolve`, `decision-questions`, `evaluation-system`) and the workflow installs none; whether the ubuntu-24.04 runner's python3 has it, and how the 48 added jobs fit the 20 minute limit there, is unverified; check before the next release tag.
+- note: scripts/check-packaging.py:107 a marker in a doc or a plugin script does not start packaging in `check.sh --changed` (observed rc=0 for a marker in the maintainer guide); it is red only where packaging runs (fast, full, release CI). A line of exactly seven `=` also counts.
+- note: plugins/sdlc/scripts/check_select.py:263 `check.sh --changed` prints `nothing to check (base HEAD)` and then runs packaging, for a changed catalog, manifest or probe file.
+- note: plugins/sdlc/scripts/check.sh:83 a failing `plugin-tests.py queue` is ignored, so its jobs would drop without a line; a bad list is still red through the `plugin-tests` job.
+- note: .sdlc/runtime/tasks/1350-checks-close-gaps/1350-solo-L2.md:26 names four log files in the Artifacts dir; none is there.
+- note: docs/work/1350-checks-close-gaps/handoff.md:3 the title says 45 forgotten tests; the list holds 48 commands.
+- note: scripts/plugin-tests.json:1 main has moved since the base; with the review sha's list, script and check.sh copied onto main, `plugin-tests.py check` passes and `context-context-system` runs 184 tests ok.
