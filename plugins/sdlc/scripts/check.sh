@@ -146,6 +146,8 @@ if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
   job fast app_as_cli_checker python3 -B "$root/../dev-tools/skills/app-as-cli/scripts/test_check_app.py" "$root/../dev-tools/skills/app-as-cli/scripts/check_app.py" "$root/../dev-tools/skills/app-as-cli/references/checker.md" "$root/../dev-tools/skills/app-as-cli/examples/sound/app.json" "$root/../dev-tools/skills/app-as-cli/examples/sound/todo.py" "$root/../dev-tools/skills/app-as-cli/examples/sound/store.py" "$root/../dev-tools/skills/app-as-cli/examples/faulty/app.json" "$root/../dev-tools/skills/app-as-cli/examples/faulty/board.py" "$root/../dev-tools/skills/app-as-cli/examples/faulty/files.py"
   # The script, template and saved issue are named so that --changed runs the test when one of them changes (T-1324).
   job fast input_request python3 "$root/../dev-tools/skills/input-request/scripts/test_input_request.py" "$root/../dev-tools/skills/input-request/scripts/input_request.py" "$root/../dev-tools/skills/input-request/templates/issue.md" "$root/../dev-tools/skills/input-request/scripts/fixtures/issue-696.json"
+  # The template of input-request is named so that a form the finder cannot read fails here.
+  job fast find_requests python3 -B "$root/../dev-tools/skills/find-input-requests/scripts/test_find_requests.py" "$root/../dev-tools/skills/find-input-requests/scripts/find_requests.py" "$root/../dev-tools/skills/input-request/templates/issue.md"
 fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
 if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
