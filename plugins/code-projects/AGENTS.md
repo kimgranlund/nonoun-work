@@ -17,4 +17,4 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships four skills
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.
 - Do not ship `.DS_Store`, `__pycache__` or `node_modules`.
 
-For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, descriptions, relative links) and `git diff --check`. A change to `skills/context`, `skills/memory`, `skills/transfer` or `tests/` also runs `python3 -B -m unittest discover -s plugins/code-projects/tests -v`; no `check.sh` job selects it.
+For any change, run `python3 scripts/check-packaging.py` from the repository root (identity, skill sizes, descriptions, relative links) and `git diff --check`. A change to `skills/context`, `skills/memory`, `skills/transfer` or `tests/` also runs `python3 -B -m unittest discover -s plugins/code-projects/tests -v`; it is the `check.sh` job `code-projects` (T-1350).

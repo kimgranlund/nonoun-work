@@ -9,14 +9,14 @@
 # migrate-worktrees.sh selftest (the legacy .worktrees/ and .claude/worktrees/ to sibling-root migration on a fixture repo), the skill proofs
 # (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
 # dev-tools app-as-cli recording_proof.py, stale_target_proof.py, halfway_save_proof.py and test_check_app.py, the input-request test_input_request.py and all tests of model-gateway), the fleet_doctor.py selftest, the release fixture archive selftest
-# (release-fixture-selftest.py), and in this repository scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
+# (release-fixture-selftest.py), and in this repository the test commands of scripts/plugin-tests.json and of each skill's own plugin-tests.json (T-1350), scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
 # selftest of check_skill_independence.py (T-1289), a shellcheck pass,
 # plugin manifest validation.
 # Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
-# untracked files, and the packaging job when any plugin's skill or agent file or an agent access file changed: the incremental tier during a ticket. The full run, every job, stays the land gate.
+# untracked files, and the packaging job when any plugin's skill or agent file, a catalog, a manifest, the routing prompts or an agent access file changed: the incremental tier during a ticket. The full run, every job, stays the land gate.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
@@ -74,6 +74,14 @@ job full supervisor python3 "$root/scripts/supervisor.py" selftest
 job full tickets python3 "$root/scripts/tickets.py" selftest
 job full ticket_issues python3 "$root/scripts/ticket_issues.py" selftest
 job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
+# The test commands of the plugins without a gate of their own (T-1350), all fast: scripts/plugin-tests.json and each
+# skill's own plugin-tests.json name them, so a new one needs no line here. This repository only, as below. Either file
+# is enough to queue the check, which then fails on the missing one; it also fails on a list that cannot be read.
+if { [ -f "$root/../../scripts/plugin-tests.py" ] || [ -f "$root/../../scripts/plugin-tests.json" ]; } && [ -e "$root/../../.git" ]; then
+  job fast plugin-tests python3 "$root/../../scripts/plugin-tests.py" check
+  job fast plugin-tests-selftest python3 "$root/../../scripts/plugin-tests.py" selftest
+  queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued))
+fi
 job fast steps python3 "$root/scripts/steps.py" selftest
 job fast codex-selftest python3 "$root/scripts/codex-selftest.py"
 job fast hook-selftest bash "$root/scripts/hook-selftest.sh"
@@ -181,12 +189,13 @@ if [ -n "$changed" ]; then
   rc=$?
   # check_select.py maps a path outside this plugin to the jobs that name it, and no job names a skill folder, an agent
   # folder or the files below. So a changed skill (T-1289) or agent file (T-1315) of any plugin, or the script or list of
-  # skill independence or agent access, keeps the packaging job here.
+  # skill independence or agent access, keeps the packaging job here. So does a catalog, a manifest or the routing
+  # prompts (T-1350).
   if { [ "$rc" = 0 ] || [ "$rc" = 3 ]; } && [ -n "$packaging" ] && [ ! -e "$packaging" ]; then
     paths="$(git -C "$root/../.." -c core.quotepath=off diff --name-only --no-renames "$changed" -- && git -C "$root/../.." -c core.quotepath=off ls-files --others --exclude-standard)" || exit 2
-    if grep -qE '^(plugins/[^/]+/(skills|agents)/|scripts/(check_skill_independence\.py|skill-independence\.json|check_agent_access\.py|agent-access\.json)$)' <<<"$paths"; then
+    if grep -qE '^(plugins/[^/]+/(skills|agents)/|scripts/(check_skill_independence\.py|skill-independence\.json|check_agent_access\.py|agent-access\.json|context_review_probes\.json)$|(\.claude-plugin|\.agents/plugins)/marketplace\.json$|plugins/[^/]+/\.(claude|codex)-plugin/plugin\.json$)' <<<"$paths"; then
       printf '%s\0' packaging python3 "$root/../../scripts/check-packaging.py" >"$packaging"
-      echo "changed: packaging (a skill or agent file, or the skill independence or agent access check)"
+      echo "changed: packaging (a skill or agent file, a catalog, a manifest, the routing prompts, or the skill independence or agent access check)"
       rc=0
     fi
   fi

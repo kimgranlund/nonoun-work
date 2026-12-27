@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 from urllib.parse import unquote
@@ -82,20 +83,39 @@ def check(root):
     errors += check_routing_probes(root)
     errors += check_skill_independence.check(root)  # each skill works from its own folder (T-1289)
     errors += check_agent_access.check(root)  # each agent is declared a reader or a writer (T-1299)
+    errors += check_conflict_markers(root)
     return errors
 
 
 def check_wired(root):
-    """check(root), plus an error when check() does not hand on what the agent access list reports (T-1299)."""
-    real, planted = check_agent_access.check, 'planted agent access error'
-    check_agent_access.check = lambda path: real(path) + [planted]
+    """check(root), plus an error when check() does not hand on what the agent access list (T-1299) or the search for
+    conflict markers (T-1350) reports."""
+    global check_conflict_markers
+    access, markers = check_agent_access.check, check_conflict_markers
+    planted = {'planted agent access error': 'check_agent_access.check', 'planted conflict marker': 'check_conflict_markers'}
+    check_agent_access.check = lambda path: access(path) + ['planted agent access error']
+    check_conflict_markers = lambda path: markers(path) + ['planted conflict marker']
     try:
         errors = check(root)
     finally:
-        check_agent_access.check = real
-    if planted not in errors:
-        return errors + ['check-packaging.py: check() leaves out the errors of check_agent_access.check']
-    return [error for error in errors if error != planted]
+        check_agent_access.check, check_conflict_markers = access, markers
+    return [error for error in errors if error not in planted] + [
+        f'check-packaging.py: check() leaves out the errors of {name}' for error, name in planted.items() if error not in errors]
+
+
+# The four lines a merge leaves in a file, at the start of a line. A quoted marker, as in a test, is not at the start.
+CONFLICT_MARKER = r'^(<{7}|>{7}|\|{7})([[:space:]]|$)|^={7}[[:space:]]*$'
+
+
+def check_conflict_markers(root):
+    """No tracked text file holds a conflict marker, also in a commit made on main, which no lane guard reads (T-1350).
+    The files are read as they are on disk. A copy of the tree without git is searched whole."""
+    found = subprocess.run(['git', '-C', str(root), '-c', 'grep.fallbackToNoIndex=true', 'grep', '--no-color', '--no-column',
+                            '-nIzE', CONFLICT_MARKER], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if found.returncode > 1:
+        return [f'conflict markers: git grep failed: {found.stderr.decode(errors="replace").strip()}']
+    hits = [line.split('\0', 2) for line in found.stdout.decode(errors='replace').split('\n') if line]
+    return [f'{path}:{number}: conflict marker: {text.strip()[:60]}' for path, number, text in hits]
 
 
 def check_routing_probes(root):
@@ -299,17 +319,63 @@ def selftest():
             expected = [] if target is None else [f'{path}: broken link {target}']
             if errors != expected:
                 failures.append(f'{name} {body!r}: expected {expected}, got {errors}')
-    for failure in failures:
+    markers = marker_failures()
+    for failure in failures + markers:
         print('FAIL:', failure, file=sys.stderr)
-    if not failures:
-        print(f'PASS: {len(cases)} design link cases')
-    return not failures
+    if not failures and not markers:
+        print(f'PASS: {len(cases)} design link cases and the conflict marker cases')
+    return not failures and not markers
+
+
+def marker_failures():
+    """check_conflict_markers against a scratch repository. The markers are put together here: this file is searched too."""
+    ours, base, half, theirs = '<' * 7, '|' * 7, '=' * 7, '>' * 7
+    red = [f'{ours} HEAD', ours, f'{base} 1a2b3c4', base, half, f'{theirs} lane/T-1', theirs, f'{half}\r', f'{ours}\tx']
+    green = [f'    {ours} HEAD', f"'{ours} HEAD'", f'> {theirs} x', f'{ours}<', f'{half}=', f'{half} text', ours[1:], half[1:], f'x {half}']
+    failures = []
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+
+        def expect(name, wanted):
+            errors = check_conflict_markers(root)
+            if errors != wanted:
+                failures.append(f'conflict markers, {name}: expected {wanted}, got {errors}')
+
+        def git(*args):
+            subprocess.run(['git', '-C', str(root), *args], check=True, stdout=subprocess.PIPE)
+
+        (root / 'docs').mkdir()
+        file = root / 'docs/a b.md'
+        file.write_text('one\ntwo\n')
+        git('init', '-q')
+        git('add', '-A')
+        git('config', 'grep.column', 'true')
+        git('config', 'color.ui', 'always')
+        expect('a clean tree', [])
+        for line in red:
+            file.write_bytes(f'one\n{line}\ntwo\n'.encode())
+            expect(f'{line!r}', [f'docs/a b.md:2: conflict marker: {line.strip()}'])
+        for line in green:
+            file.write_text(f'one\n{line}\ntwo\n')
+            expect(f'{line!r}', [])
+        file.write_bytes(f'\0\n{ours} HEAD\n'.encode())
+        expect('a binary file', [])
+        file.write_text('one\n')
+        (root / 'new.md').write_text(f'{ours} HEAD\n')
+        expect('a file that git does not track', [])
+        (root / '.git/index').write_text('broken')
+        errors = check_conflict_markers(root)
+        if len(errors) != 1 or not errors[0].startswith('conflict markers: git grep failed: '):
+            failures.append(f'conflict markers, a broken index: {errors}')
+        (root / '.git').rename(root / 'was-git')
+        expect('a copy without git', ['new.md:1: conflict marker: ' + ours + ' HEAD'])
+    return failures
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument('--selftest', action='store_true', help='test the design link check on scratch files')
+    parser.add_argument('--selftest', action='store_true', help='test the design link check and the search for conflict markers on scratch files')
     args = parser.parse_args()
     if args.selftest:
         sys.exit(0 if selftest() else 1)
@@ -321,4 +387,4 @@ if __name__ == '__main__':
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence, agent access')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence, agent access, no conflict marker')

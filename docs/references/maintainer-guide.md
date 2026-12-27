@@ -69,6 +69,23 @@ A skill does its whole job from its own folder (T-1289, #656). A peer may add so
 `python3 scripts/check_skill_independence.py` reports every relative link, code import, plugin-root path and versioned cache path that leaves a skill; `scripts/check-packaging.py` runs it, and `check.sh --changed` runs that when any skill changes. `--run <skill>` runs one skill's own checks in place and alone in an empty folder, and compares them.
 `scripts/skill-independence.json` holds the exceptions (`units`: a plugin or a named set of skills, with a reason) and accepted failures (`known`, empty since 2026-12-22). Never add to `known`: fix the reference. A skill's use of its own plugin's `scripts/` or `agents/` is counted, not failed.
 
+## Plugin tests
+
+Every test command of `context`, `dev-tools`, `brand-design`, `rsi` and `code-projects` is a fast job of `check.sh` (T-1350). `scripts/plugin-tests.json` names each one with the files it reads, and `check.sh --changed` starts a job when one of them changes. The docstring of `scripts/plugin-tests.py` holds the format and the rule for what counts as a test script.
+
+- A new test that a listed command finds by itself (`unittest discover`, `scripts/*.test.mjs`) needs no edit.
+- Any other new test script turns the job `plugin-tests` red until a command starts it, or `not_started` gives the reason why none does.
+- A skill can name its own commands in a `plugin-tests.json` in its folder. The command runs in that folder, and nothing under `scripts/` changes:
+
+```json
+{
+  "tests": [{"name": "my-skill", "run": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"]}],
+  "not_started": {"scripts/verify.mjs": "a browser check: it needs Playwright with Chromium"}
+}
+```
+
+`python3 scripts/plugin-tests.py check` checks the lists, and `python3 scripts/plugin-tests.py run <name>` runs one command. The jobs of `classify-and-resolve`, `decision-questions` and `evaluation-system` need PyYAML for the `python3` on `PATH`, and are red without it.
+
 ## Agent access
 
 `scripts/agent-access.json` lists every `plugins/*/agents/*.md` as `reader` or `writer`, with a reason of one line (T-1299). A new agent gets its entry in the same change. A reader's tool line must leave out Edit, NotebookEdit and Write; the `sdlc` readers keep Write, because a hook limits it to their report, and they must match `SDLC_READONLY_ROLES` in `plugins/sdlc/hooks/_role.sh`. What a reader does through a shell command is not checked.
@@ -86,6 +103,7 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | Shared runner, cross-workflow behavior, or release | `bash plugins/sdlc/scripts/check.sh` and packaging checks; live evidence for changed host behavior |
 | Skill independence: a link, import or path in a skill, or a peer it uses | `python3 scripts/check_skill_independence.py`, and `--run <skill>` when its code changed ([rule](#skill-independence)) |
 | Design plugin (`plugins/design/`) | The design gate, `bash scripts/check-design.sh --changed <base>` (a release runs it whole), and packaging checks; `check.sh` selects nothing under `plugins/design/` |
+| A script or test of `context`, `dev-tools`, `brand-design`, `rsi` or `code-projects` | `bash plugins/sdlc/scripts/check.sh --changed <base>`, which starts its test commands ([rule](#plugin-tests)) |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
 
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
