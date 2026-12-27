@@ -11,7 +11,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1343 | [1343-iconographer-decide-and-review](https://github.com/kimgranlund/nonoun-work/issues/722) | design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart | feature | L2 | P2 | none | 🟡 claimed |
 | T-1344 | [1344-iconographer-type-row](https://github.com/kimgranlund/nonoun-work/issues/723) | design: ui-iconographer proofs icons beside real type and on a selected surface | feature | L2 | P2 | T-1343 | 🔵 ready |
 | T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🔵 ready |
-| T-1346 | [1346-testing-review-skill](https://github.com/kimgranlund/nonoun-work/issues/725) | dev-tools: testing-review, what a project's checks cost and which are worth it | feature | L2 | P2 | none | 🔵 ready |
+| T-1346 | [1346-testing-review-skill](https://github.com/kimgranlund/nonoun-work/issues/725) | dev-tools: testing-review, what a project's checks cost and which are worth it | feature | L2 | P2 | none | 🟡 claimed |
 | T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🔵 ready |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
 | T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
@@ -24,15 +24,15 @@ Closed: 1300 done, 31 dropped (git log or .NNNN-* folders)
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
-- ready: 6
+- ready: 5
   - T-1344 design: ui-iconographer proofs icons beside real type and on a selected surface (1344-iconographer-type-row)
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
-  - T-1346 dev-tools: testing-review, what a project's checks cost and which are worth it (1346-testing-review-skill)
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core)
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
-- claimed: 1
+- claimed: 2
   - T-1343 design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (1343-iconographer-decide-and-review), claimed by nonoun-author 2026-12-26
+  - T-1346 dev-tools: testing-review, what a project's checks cost and which are worth it (1346-testing-review-skill), claimed by nonoun-author 2026-12-26
 - paused: 0
 - blocked: 0
 - done: 1300
