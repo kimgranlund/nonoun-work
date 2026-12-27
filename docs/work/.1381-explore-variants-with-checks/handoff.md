@@ -3,7 +3,7 @@ id: T-1381
 issue: 761
 title: "design: explore-variants hands over a choice with checks and a record"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,21 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/explore-variants/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6e567cf0e43f
+- Changed: see commits
+- Commits: 8e5208f T-1381: explore-variants hands over a choice with checks; cead94d T-1381: record lane T-1381-t1381
+- Check: 1 the hand-over holds a list of cases with expected result and how to see it: pass
+- Check: 2 the record: pass
+- Check: 3 comparison after the build: pass
+- Check: 4 the wrong-variant rule is gone: pass
+- Check: 5 recommendation closed, reply says it is there without stating it, template does it: pass
+- Check: 6 one complete worked example and a fresh reader's run in the report: pass
+- Follow-up: decide: plugins/design/skills/explore-variants/references/review.md:8 fixes... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/SKILL.md:29 "takes the three... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/SKILL.md:1 the file has 58... -> notes.md
+- Follow-up: decide: plugins/design/skills/explore-variants/references/handover.md:61... -> notes.md
+- Follow-up: decide: plugins/design/skills/explore-variants/references/handover.md:48 a... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/references/handover.md:103... -> notes.md

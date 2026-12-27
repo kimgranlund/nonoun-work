@@ -2428,3 +2428,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number.
 - decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at.
 - note: the load cap still applies to the booker: with `max_load` 16 and load near 16, a second `--booking` job timed out beside the first; with `max_load` 500 it started.
+
+## T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27)
+
+- decide: plugins/design/skills/explore-variants/references/review.md:8 fixes "before" and "after" as the two variants, while `SKILL.md:46` now says to leave out a variant the agent believes is wrong; neither says which wins for a keep-or-revert page.
+- note: plugins/design/skills/explore-variants/SKILL.md:29 "takes the three every recipe answers" lost the noun "questions" to the size cut.
+- note: plugins/design/skills/explore-variants/SKILL.md:1 the file has 58 characters left under 18000, so T-1382 must move text out first.
+- decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report.
+- decide: plugins/design/skills/explore-variants/references/handover.md:48 a slider's "each step" is read as lowest, starting, highest and form changes, not every value (the worked example has 8); confirm that reading.
+- note: plugins/design/skills/explore-variants/references/handover.md:103 the example spec's "Not chosen" line lists the unjudged tip beside its button, though the record below it keeps it as not judged.

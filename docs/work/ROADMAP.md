@@ -36,7 +36,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L3 | P1 | T-1377 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
-| T-1381 | [1381-explore-variants-with-checks](https://github.com/kimgranlund/nonoun-work/issues/761) | design: explore-variants hands over a choice with checks and a record | feature | L2 | P1 | none | 🟡 claimed |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
 | T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | T-1350 | 🔵 ready |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
@@ -54,7 +53,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
 
-Closed: 1308 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1309 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -102,16 +101,15 @@ Closed: 1308 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-- claimed: 6
+- claimed: 5
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
-  - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks), claimed by nonoun-author 2026-12-27
   - T-1385 context: context-system repeats trials with a fresh agent and scores the conclusion (1385-context-fresh-agent-trials), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1308
+- done: 1309
 - dropped: 34
 
 ## Open follow-ups
@@ -267,3 +265,6 @@ Closed: 1308 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked". (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
 - decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number. (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
 - decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at. (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
+- decide: plugins/design/skills/explore-variants/references/review.md:8 fixes "before" and "after" as the two variants, while `SKILL.md:46` now says to leave out a variant the agent believes is wrong; neither says which wins for a keep-or-revert page. (from T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27))
+- decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report. (from T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27))
+- decide: plugins/design/skills/explore-variants/references/handover.md:48 a slider's "each step" is read as lowest, starting, highest and form changes, not every value (the worked example has 8); confirm that reading. (from T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27))
