@@ -2361,3 +2361,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`.
 - note: plugins/sdlc/scripts/onboard.py:756 for an old-layout project with no `work_root:`, the block still names `.sdlc/`, `.sdlc/roadmap.md` and `.sdlc/notes.md`, which is where its tickets are.
 - note: plugins/sdlc/scripts/changelog.py:369 `changelog.py check` prints a traceback for a block that cannot be used; base does the same.
+
+## T-1339: sdlc: onboard moves a project out of the .sdlc folder (2026-12-26)
+
+- fix-now: docs/work/CONTEXT.md:3 the two moved "Other records" lines (3 and 4) say `../docs/work/evals/` and `../docs/work/proposals/`, which from `docs/work/` resolve to `docs/docs/work/`.
+- fix-now: docs/assets/schemas/ticket.json:81 still says the `area:` names are in `.sdlc/config`; in this repository they are now in the block of `AGENTS.md`.
+- note: docs/layout.md:24 names `.sdlc/config` in a past-tense sentence about T-0636.
+- decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over.
+- note: 1339-solo-L2.md says both `gate_files:` lists are in `gate-files.txt` beside the report; no such file is in the artifacts dir.
+- note: the constraint "one `lanes.py finish` from start to end on a project whose lane is the move" is the builder's claim; neither verifier run repeated it, and no criterion names it.

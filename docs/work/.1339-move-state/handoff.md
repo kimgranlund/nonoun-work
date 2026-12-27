@@ -3,7 +3,7 @@ id: T-1339
 issue: 712
 title: "sdlc: onboard moves a project out of the .sdlc folder"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1338]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -49,3 +49,25 @@ Left by T-1338: `check_select.py` writes `.sdlc/runtime/` without the ignore fil
 - Run it with no other lane open. Do not run `--finish` in this repository: the maintainer decides when.
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/traces/detectors/hygiene.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/skills/onboard/**`, `.sdlc/**`, `AGENTS.md`, `.gitignore`, `docs/work/CONTEXT.md`, `docs/work/by-hand.md`, `docs/work/gate-ledger.jsonl`, `docs/README.md`, `docs/references/maintainer-guide.md`, `docs/references/glossary.md`, `docs/references/claude-hooks.md`, `docs/specs/sdlc/**`, `docs/specs/ticket-stages/design.md`, `docs/specs/repo-onboarding/**`, `docs/specs/doc-standards/work-items.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-26 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 7533e0ab97d8
+- Changed: see commits
+- Commits: 8be7e53 T-1339: a test for a higher plugin_min in the settings block; 90baaed T-1339: onboard moves a project out of the .sdlc folder, and this repository is moved; 3d90290 T-1339: record lane T-1339-t1339
+- Check: 1 preview prints every move and changes nothing; a second apply changes nothing: pass
+- Check: 2 refuses while a lane, a run or an unread message is open, and names it: pass
+- Check: 3 tracked parts in their new place with the same content, hand-written lines included; ignored file...: pass
+- Check: 4 config holds only `plugin_min:`; the last version refuses a role and a lane; `--finish` removes i...: pass
+- Check: 5 a run stopped after any step can be started again and ends in the same state: pass
+- Check: 6 this repository is moved: block at most 1,500 bytes, `gate_files:` coverage kept, `check.sh --cha...: pass
+- Check: 7 docs that describe this repository's own `.sdlc/` files name their new places; search and result ...: pass
+- Check: 8 changelog says how to move and when to run `--finish`: pass
+- Deviation: loosened check approved: user, 2026-12-26: "Approve it (Recommended)", asked with this exact result: with main old scripts 75 of 76 jobs pass and only check.py fails, because the old onboard.py lacks the command move-state (gate.log line 3852: "1 of 76 jobs failed, first check.py"; the quoted line "FAIL out of order" is the expected output of a negative control in a job that passes); the same answer covers the loosened line for skips.md: docs/work/1339-move-state/skips.md: records an approved time budget (121m of 120m), which raises this ticket's time ceiling (`plugins/sdlc/scripts/dispatch.py:1235`). The line quotes the user's approval; `loosened.py signs` on base and review sha is exit 0 `no sign`.
+- Deviation: loosened check approved: user, 2026-12-26: "Approve it (Recommended)", asked with this exact result: with main old scripts 75 of 76 jobs pass and only check.py fails, because the old onboard.py lacks the command move-state (gate.log line 3852: "1 of 76 jobs failed, first check.py"; the quoted line "FAIL out of order" is the expected output of a negative control in a job that passes); the same answer covers the loosened line for skips.md: gate files: plugins/sdlc/scripts/onboard.py, plugins/sdlc/scripts/settings_check.py: main's own checks refused the change
+- Follow-up: fix-now: docs/work/CONTEXT.md:3 the two moved "Other records" lines 3 and 4... -> notes.md
+- Follow-up: fix-now: docs/assets/schemas/ticket.json:81 still says the area: names are... -> notes.md
+- Follow-up: note: docs/layout.md:24 names .sdlc/config in a past-tense sentence about... -> notes.md
+- Follow-up: decide: the landing can write one line to the old .sdlc/gate-ledger.jsonl... -> notes.md
+- Follow-up: note: 1339-solo-L2.md says both gate_files: lists are in gate-files.txt... -> notes.md
+- Follow-up: note: the constraint "one lanes.py finish from start to end on a project... -> notes.md
