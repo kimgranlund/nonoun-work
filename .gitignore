@@ -6,10 +6,8 @@
 *.running
 .run.lock
 plugins/sdlc/bench/logs/
-.sdlc/dogfood/
+/.sdlc/
 .worktrees/
 __pycache__/
-.sdlc/runtime/
-.sdlc/messages/
 .claude/worktrees/
 CLAUDE.local.md

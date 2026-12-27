@@ -8,14 +8,16 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1339 | [1339-move-state](https://github.com/kimgranlund/nonoun-work/issues/712) | sdlc: onboard moves a project out of the .sdlc folder | feature | L2 | P2 | T-1338 | 🟡 claimed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
+| T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
 
 Closed: 1299 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 2
+- proposed: 3
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
+  - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
 - ready: 0
 - claimed: 1
   - T-1339 sdlc: onboard moves a project out of the .sdlc folder (1339-move-state), claimed by nonoun-author 2026-12-26

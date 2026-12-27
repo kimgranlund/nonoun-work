@@ -6,7 +6,8 @@ the git, lanes, and ticket facts in aux.json (ingest.run): aux["git"] (sources/g
 aux["lanes"] (one sources/fanout.read per lanes dir), and aux["tickets"] (sources/tickets.read of
 <repo>/.sdlc). rows is unused. Evidence paths under aux["repo"] are repo-relative, others stay
 absolute; an evidence entry with no line number in a file carries line None. The only raw files
-opened are a report.md and <repo>/.sdlc/config, to find the line an external branch sits on, and
+opened are a report.md and the file with the project settings (roots.settings_path: the root AGENTS.md or
+<repo>/.sdlc/config), to find the line an external branch sits on, and
 <repo>/docs/layout.md, for the reports homes; the only other filesystem reads are whether a report's
 integration worktree still exists and whether a worktree holds a KEEP_MARKER or a .lane.json.
 
@@ -44,7 +45,7 @@ Detectors (cause_hint files are plugin-relative):
                        `external_branch` names, unless its lanes dir's land.jsonl names it (a lane
                        `fanout.py land` merged) or a worktree on it holds a .lane.json (evidence the
                        report line), and a registered name
-                       with no local branch (evidence the config line). Cause scripts/tickets.py.
+                       with no local branch (evidence its line in the settings). Cause scripts/tickets.py.
 """
 import os
 

@@ -1,7 +1,7 @@
-<!-- sdlc:managed:start v1 sha256:71b3dc415939 -->
+<!-- sdlc:managed:start v1 sha256:46c816d1c4ea -->
 # Working by hand
 
-Use this file when the SDLC plugin is not installed: it creates, claims, releases and closes a ticket with git and a POSIX shell. Run each block from the repository root after replacing `T-NNNN` and `NNNN` (the ticket id), `<slug>`, `<title>`, `<by>` (your name), `<one line>` and `YYYY-MM-DD` (today). `tickets.py roadmap` generates this block: do not edit inside it. `docs/work/ROADMAP.md` and the routers stay stale until the next plugin run regenerates them.
+Use this file when the SDLC plugin is not installed: it creates, claims, releases and closes a ticket with git and a POSIX shell. Run each block from the repository root after replacing `T-NNNN` and `NNNN` (the ticket id), `<slug>`, `<title>`, `<by>` (your name), `<one line>` and `YYYY-MM-DD` (today). `tickets.py roadmap` generates this block: do not edit inside it. `docs/work/ROADMAP.md` stays stale until the next plugin run regenerates it.
 
 ## New
 
@@ -11,7 +11,7 @@ The first command prints the highest id in use; the new id is one above it (T-00
 { find docs/work -maxdepth 2 -name handoff.md -exec sed -nE 's/^id: T-([0-9]{4}).*/\1/p' {} +; git for-each-ref --format='%(refname:strip=3)' refs/sdlc/ids/ | cut -c3-; } | sort -n | tail -1
 git update-ref refs/sdlc/ids/T-NNNN "$(printf 'NNNN-<slug>\n' | git hash-object -w --stdin)" ""
 mkdir docs/work/NNNN-<slug>
-printf '%s\n' --- 'id: T-NNNN' 'title: "<title>"' 'type: feature' 'status: proposed' 'size: L2' 'priority: P2' 'depends: []' 'created: YYYY-MM-DD' 'router: .sdlc/CONTEXT.md' --- '' '## Goal' '' '## Acceptance criteria' > docs/work/NNNN-<slug>/handoff.md
+printf '%s\n' --- 'id: T-NNNN' 'title: "<title>"' 'type: feature' 'status: proposed' 'size: L2' 'priority: P2' 'depends: []' 'created: YYYY-MM-DD' --- '' '## Goal' '' '## Acceptance criteria' > docs/work/NNNN-<slug>/handoff.md
 ```
 
 ## Claim

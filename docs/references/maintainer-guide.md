@@ -17,7 +17,7 @@ Maintainer reference, moved whole from the root [AGENTS.md](../../AGENTS.md), wh
 
 ## Map and how work is done here
 
-- `plugins/` holds the plugins; `docs/` holds contracts, designs, and dated evidence ([docs entry](../CONTEXT.md)); `scripts/` holds repo-level checks; `.sdlc/` holds tickets, plans, and run records (router: `.sdlc/CONTEXT.md`, linked from the root `AGENTS.md` Folder routes).
+- `plugins/` holds the plugins; `docs/` holds contracts, designs, and dated evidence ([docs entry](../CONTEXT.md)); `scripts/` holds repo-level checks; `docs/work/` holds tickets and task plans ([its entry](../work/CONTEXT.md)); `.sdlc/` holds run records and the mailbox of one machine, and git ignores it; the project settings are the last block of the root `AGENTS.md`.
 - Do not read unless asked: closed `.NNNN-*` ticket folders, `docs/reports/` evidence, and `docs/other/`.
 - Standing maintainer rulings (what was decided, declined or deferred) live in [docs/work/DECISIONS.md](../work/DECISIONS.md); read it before reopening a settled question. Per-ticket follow-ups are in `docs/work/NOTES.md`.
 - Philosophy: "Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction." Give each role a clear brief and the files it needs; do not add steps or checks for doubt the evidence does not support. Improvements are judged against [the four pillars](../specs/sdlc/pillars.md): performance, cost, quality, resilience.
