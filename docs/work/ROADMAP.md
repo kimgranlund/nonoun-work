@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
+| T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🟡 claimed |
 | T-1350 | [1350-checks-close-gaps](https://github.com/kimgranlund/nonoun-work/issues/729) | checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers | feature | L2 | P2 | none | 🟡 claimed |
 | T-1351 | [1351-landing-runs-affected-checks](https://github.com/kimgranlund/nonoun-work/issues/730) | checks: a landing runs only the jobs its change can affect | feature | L2 | P2 | T-1350 | 🔵 ready |
 | T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
@@ -72,8 +72,7 @@ Closed: 1312 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 24
-  - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
+- ready: 23
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
@@ -97,7 +96,8 @@ Closed: 1312 done, 34 dropped (git log or .NNNN-* folders)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
-- claimed: 5
+- claimed: 6
+  - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide), claimed by nonoun-author 2026-12-27
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps), claimed by nonoun-author 2026-12-27
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
   - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place), claimed by nonoun-author 2026-12-27
