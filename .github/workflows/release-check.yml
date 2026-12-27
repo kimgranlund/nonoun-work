@@ -29,6 +29,8 @@ jobs:
       # The fast tier's plugin-validate job runs `claude plugin validate`, a local check with no model call.
       - run: npm install -g @anthropic-ai/claude-code@2.1.300
       - run: git config --global user.name ci && git config --global user.email ci@localhost
+      # Three test jobs of the context plugin import PyYAML (T-1350); the runner's image does not promise it.
+      - run: python3 -c 'import yaml' || (sudo apt-get update && sudo apt-get install -y python3-yaml)
       - run: python3 scripts/check-packaging.py
       - run: bash plugins/sdlc/scripts/check.sh --fast
       # The design gate (T-1037): 30 checks (29 node and the @repo stub test), about 5 minutes. The two ui-showcase-bento
