@@ -68,6 +68,8 @@ Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`,
 - [ ] Network domains, secrets and plugins needed are listed for the user.
 - [ ] Push rules stated in the entry as the user's standing permission: which repos the agent pushes, branch-only for the outer repo, never merge, never `--no-verify`.
 - [ ] Local-only inputs named in the entry so the cloud agent asks instead of guessing.
+- [ ] Before the first cloud session, the full check has run on Linux with 4 cores, for example in Docker with `--cpus=4` ([why](references/gotchas.md#running-work)).
+- [ ] Before the first cloud session, the `deny` rules leave the session's own `claude/...` branch free to push ([why](references/gotchas.md#landing-work)).
 
 ## Boundaries
 
