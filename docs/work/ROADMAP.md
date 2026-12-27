@@ -15,15 +15,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🔵 ready |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
 | T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
+| T-1350 | [1350-checks-close-gaps](https://github.com/kimgranlund/nonoun-work/issues/729) | checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers | feature | L2 | P2 | none | ⏳ proposed |
+| T-1351 | [1351-landing-runs-affected-checks](https://github.com/kimgranlund/nonoun-work/issues/730) | checks: a landing runs only the jobs its change can affect | feature | L2 | P2 | none | ⏳ proposed |
+| T-1352 | [1352-release-check-as-ci](1352-release-check-as-ci/handoff.md) | checks: one script runs the local release check the way CI does | feature | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1300 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 3
+- proposed: 6
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
+  - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
+  - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
+  - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
 - ready: 5
   - T-1344 design: ui-iconographer proofs icons beside real type and on a selected surface (1344-iconographer-type-row)
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
