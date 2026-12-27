@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.92](reports/2026-12-27-release-1-0-92.md): `testing-review`, icons beside real type and by size in `ui-iconographer`, control panel layouts in `ui-geometry`; `design` 0.26.0, `dev-tools` 0.11.0.
 - [Release 1.0.91](reports/2026-12-26-release-1-0-91.md): the test that failed the release CI of 1.0.90 is corrected; `sdlc` 1.22.1.
 - [Release 1.0.90](reports/2026-12-26-release-1-0-90.md): project settings in the root `AGENTS.md`, `.sdlc/` out of git with a command that moves a project, and a checker in `app-as-cli`; `sdlc` 1.22.0, `dev-tools` 0.10.0.
 - [Release 1.0.89](reports/2026-12-25-release-1-0-89.md): `ui-anatomy`, a design skill for how a component is built, with a page check; standing owner threads for projects; write areas for one ticket at a time; `sdlc` 1.21.0, `design` 0.25.0, `code-projects` 0.5.0, `dev-tools` 0.9.1.
