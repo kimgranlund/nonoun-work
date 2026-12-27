@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { cpSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -601,4 +601,164 @@ test('the browser check never passes without a project or its Playwright', t => 
   assert.match(none.stdout, /^usage:/)
   assert.equal(empty.status, 2)
   assert.match(empty.stdout, /^no Playwright in /)
+})
+
+const cameraFile = join(skill, 'references/examples/camera-by-size.json')
+const body = 'M4 10H10L12.5 6H19.5L22 10H28V26H4Z', ring = 'M12 18A4 4 0 1 1 20 18A4 4 0 1 1 12 18Z'
+// Written out here, so an edit of the example or of its limit is seen.
+const small = { paths:[body], strokes:['2.5'], dots:[['16','18','3.75']] }
+const large = { paths:[body, ring], strokes:['2','2'], dots:[['16','18','1']] }
+const shapes = svg => ({
+  paths: [...svg.matchAll(/ d="([^"]+)"/g)].map(m => m[1]),
+  strokes: [...svg.matchAll(/ stroke-width="([^"]+)"/g)].map(m => m[1]),
+  dots: [...svg.matchAll(/<circle [^>]*cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map(m => m.slice(1))
+})
+// 20 px belongs to the large drawing. Look just below, at and just above it.
+function bothSides(input, tool = join(skill, 'scripts/proof.mjs')) {
+  for (const [size, wanted, name] of [['19', small, 'small (below 20 px)'], ['19.99', small, 'small (below 20 px)'],
+    ['20', large, 'large (from 20 px)'], ['21', large, 'large (from 20 px)']]) {
+    const out = spawnSync(process.execPath, [tool, '--size', size, input], { encoding:'utf8' })
+    const [light, dark, , , , enlarged] = views(out)
+    for (const svg of [light, dark, enlarged]) assert.deepEqual(shapes(svg), wanted, size + ' px')
+    assert.ok(out.stdout.includes(`<p>Drawing · ${name}<br>Reference drawing · large (from 20 px)</p>`), size + ' px')
+    assert.ok(out.stdout.includes('Optical master · ' + size + ' × ' + size + ' CSS px'))
+  }
+}
+
+test('the camera takes the right drawing just below, at and just above its limit', t => {
+  bothSides(cameraFile)
+  // Each wrong copy has to fail the same check.
+  const wrong = (label, change) => {
+    const data = JSON.parse(readFileSync(cameraFile)), [low, high] = data.icons[0].drawings
+    change(low, high)
+    const path = fixture(t, [])
+    writeFileSync(path, JSON.stringify(data))
+    assert.equal(render(path).status, 0, label)
+    assert.throws(() => bothSides(path), { name:'AssertionError', message:/ px/ }, label)
+  }
+  wrong('limit one lower', (low, high) => { low.below = high.from = 19 })
+  wrong('limit one higher', (low, high) => { low.below = high.from = 21 })
+  wrong('small has the filled detail of large', (low, high) => { low.dots = high.dots })
+  wrong('large has the filled detail of small', (low, high) => { high.dots = low.dots })
+  wrong('small has the line weight of large', (low, high) => { low.paths[0].stroke = high.paths[0].stroke })
+  wrong('large has the paths of small', (low, high) => { high.paths = [{ ...low.paths[0], stroke:2 }] })
+  // The other end included: 20 px goes to the small drawing.
+  const dir = mkdtempSync(join(tmpdir(), 'scripts-'))
+  t.after(() => rmSync(dir, { recursive:true }))
+  cpSync(join(skill, 'scripts'), dir, { recursive:true })
+  const tool = join(dir, 'proof.mjs'), source = readFileSync(tool, 'utf8')
+  bothSides(cameraFile, tool)
+  const swapped = source.replace('size >= low && size < high', 'size > low && size <= high')
+  assert.notEqual(swapped, source)
+  writeFileSync(tool, swapped)
+  assert.throws(() => bothSides(cameraFile, tool), { name:'AssertionError', message:/^20 px/ })
+})
+
+test('without a size the entry gives one, and the reference row takes its own drawing', () => {
+  const out = render(cameraFile), [target, , reference] = views(out)
+  assert.match(target, /width="16" height="16"/)
+  assert.deepEqual(shapes(target), small)
+  assert.match(reference, /width="32" height="32"/)
+  assert.deepEqual(shapes(reference), large)
+})
+
+const mark = (name, x, more) => ({ name, paths:[{ d:`M${x} 8V24`, stroke:2 }], ...more })
+const entry = (drawings, more) => ({ id:'tag', size:16, drawings, ...more })
+
+test('exact sizes, ranges in any order and a fallback each give their drawing', t => {
+  const taken = (icon, size) => {
+    const out = render(fixture(t, [icon]), '--size', String(size))
+    const [svg] = views(out)
+    return [Number(svg.match(/ d="M(\d+)/)[1]), out.stdout.match(/<p>Drawing · (.*?)<br>/)[1]]
+  }
+  const mixed = entry([mark('c', 3, { from:20, below:24 }), mark('a', 1, { sizes:[12, 14] }), mark('b', 2, { from:16, below:20 }),
+    mark('d', 4, { sizes:[24] }), mark('e', 5)], { fallback:'e' })
+  for (const [size, x, text] of [[12, 1, 'a (exactly 12, 14 px)'], [14, 1, 'a (exactly 12, 14 px)'],
+    [13, 5, 'e (no sizes of its own), the fallback for 13 px'], [15.9, 5, 'e (no sizes of its own), the fallback for 15.9 px'],
+    [16, 2, 'b (from 16 px, below 20 px)'], [19.9, 2, 'b (from 16 px, below 20 px)'], [20, 3, 'c (from 20 px, below 24 px)'],
+    [24, 4, 'd (exactly 24 px)'], [25, 5, 'e (no sizes of its own), the fallback for 25 px']])
+    assert.deepEqual(taken(mixed, size), [x, text])
+  // Separate exact slots leave no gap to fill, and a fallback may have sizes of its own.
+  const slots = entry([mark('a', 1, { sizes:[16] }), mark('b', 2, { sizes:[32] })])
+  assert.deepEqual(taken(slots, 32), [2, 'b (exactly 32 px)'])
+  assert.deepEqual(taken({ ...slots, fallback:'a' }, 20), [1, 'a (exactly 16 px), the fallback for 20 px'])
+})
+
+test('an entry shares its group and note, and a drawing cannot replace the ID or the size', t => {
+  const page = drawing => render(fixture(t, [entry([mark('a', 1, { from:1, ...drawing })], { group:'shared', note:'for all' })]))
+  const plain = page({}), own = page({ group:'<own>', note:'one', id:'other', size:40, name:'<a>' })
+  assert.match(plain.stdout, /<small>shared<\/small><h2>tag<\/h2>/)
+  assert.match(plain.stdout, /<\/p>for all<\/article>/)
+  assert.match(own.stdout, /<small>&lt;own&gt;<\/small><h2>tag<\/h2>/)
+  assert.match(own.stdout, /<\/p>one<\/article>/)
+  assert.ok(own.stdout.includes('Drawing · &lt;a&gt; (from 1 px)<br>Reference drawing · &lt;a&gt; (from 1 px)'))
+  assert.match(views(own)[0], /width="16" height="16"/)
+  // The note belongs to the drawing at every size it covers.
+  assert.match(render('--size', '20', fixture(t, [entry([mark('a', 1, { from:1, note:'one' })])])).stdout, /<\/p>one<\/article>/)
+})
+
+test('neither row borrows the dots or the box of the other drawing', t => {
+  const bare = mark('bare', 1), full = mark('full', 2, { box:[64, 64], dots:[[40, 40, 3]] })
+  for (const [low, high] of [[bare, full], [full, bare]]) {
+    const [target, , reference] = views(render(fixture(t, [entry([{ ...low, below:20 }, { ...high, from:20 }])])))
+    for (const [svg, { name }] of [[target, low], [reference, high]]) {
+      assert.deepEqual(shapes(svg).dots, name === 'full' ? [['40', '40', '3']] : [], name)
+      assert.ok(svg.includes(name === 'full' ? 'viewBox="0 0 64 64"' : 'viewBox="0 0 32 32"'), name)
+    }
+  }
+})
+
+test('an old entry with a key named taken gives the same page as without it', t => {
+  const icon = line('plain', 'M8 8L24 24')
+  const out = render(fixture(t, [{ ...icon, taken:'x' }]))
+  assert.equal(out.status, 0, out.stderr)
+  assert.equal(out.stdout, render(fixture(t, [icon])).stdout)
+})
+
+test('a wrong list of drawings stops with the ID, the sizes and no page', t => {
+  const a = mark('a', 1, { below:20 }), b = mark('b', 2, { from:20 })
+  const limit = /^Error: tag: a needs exact sizes, or from and below with from smaller, not /
+  const cases = [
+    ['Error: tag: no drawing between 18 px and 20 px, in a (below 18 px) and b (from 20 px)', [b, { ...a, below:18 }]],
+    ['Error: tag: no drawing between 16 px and 20 px, in a (exactly 16 px) and b (from 20 px)', [mark('a', 1, { sizes:[16] }), b]],
+    ['Error: tag: no drawing between 20 px and 24 px, in a (below 20 px) and b (exactly 24 px)', [a, mark('b', 2, { sizes:[24] })]],
+    ['Error: tag: sizes overlap in a (below 21 px) and b (from 20 px)', [b, { ...a, below:21 }]],
+    ['Error: tag: sizes overlap in a (exactly 20 px) and b (from 20 px)', [mark('a', 1, { sizes:[20] }), b]],
+    ['Error: tag: sizes overlap in b (from 20 px) and a (exactly 32 px)', [b, mark('a', 1, { sizes:[32] })]],
+    ['Error: tag: sizes overlap in a (exactly 16 px) and b (exactly 16 px)', [mark('a', 1, { sizes:[16] }), mark('b', 2, { sizes:[16] })]],
+    // A fallback fills a gap. It does not settle an overlap.
+    ['Error: tag: sizes overlap in a (below 21 px) and b (from 20 px)', [{ ...a, below:21 }, b], { fallback:'a' }],
+    ['Error: tag: no drawing for 16 px, only b (from 20 px)', [b]],
+    ['Error: tag: no drawing for 32 px, only a (below 20 px)', [a]],
+    ['Error: tag: missing paths for a (below 20 px)', [{ ...a, paths:undefined }, b], { size:32 }],
+    ['Error: tag: missing paths for a (below 20 px)', [{ ...a, paths:[] }, b], { size:32 }],
+    ['Error: tag: missing paths for a (below 20 px)', [{ ...a, paths:'M1 8V24' }, b], { size:32 }],
+    ['Error: tag: the fallback c is not one of a (below 20 px), b (from 20 px)', [a, b], { fallback:'c' }],
+    ['Error: tag: a has no sizes and is not the fallback', [mark('a', 1), b], { fallback:'b' }],
+    ['Error: tag: expected a list of drawings', []],
+    ['Error: tag: expected a list of drawings', { length:1 }],
+    ['Error: tag: missing or duplicate drawing name undefined', [null]],
+    ['Error: tag: missing or duplicate drawing name  ', [{ ...a, name:' ' }, b]],
+    ['Error: tag: missing or duplicate drawing name 7', [{ ...a, name:7 }, b]],
+    ['Error: tag: missing or duplicate drawing name a', [a, { ...b, name:'a' }]],
+    ['Error: tag: move box into one of the drawings', [a, b], { box:[32, 32] }],
+    ['Error: tag: move step into one of the drawings', [a, b], { step:1 }],
+    ['Error: tag: move paths into one of the drawings', [a, b], { paths:a.paths }],
+    ['Error: tag: move dots into one of the drawings', [a, b], { dots:[[16, 18, 2]] }],
+    ['Error: tag: move guides into one of the drawings', [a, b], { guides:{} }],
+    ...[{ from:0, below:20 }, { below:'20' }, { from:20, below:20 }, { from:21, below:20 }, { sizes:16 }, { sizes:[] }, { sizes:[16, 0] },
+      { sizes:[16], from:16 }, { sizes:[16], below:20 }].map(limits => [limit, [mark('a', 1, limits)], { fallback:'a' }])
+  ]
+  const good = render(fixture(t, [entry([a, b])]))
+  assert.equal(good.status, 0, good.stderr)
+  for (const [message, drawings, more] of cases) {
+    const out = render(fixture(t, [entry(drawings, more)])), label = String(message) + JSON.stringify(drawings)
+    assert.notEqual(out.status, 0, label)
+    assert.equal(out.stdout, '', label)
+    const line = out.stderr.match(/^\w*Error: .*/m)[0]
+    if (message === limit) assert.match(line, limit, label)
+    else assert.equal(line, message)
+  }
+  // An entry that is not asked for is checked as well.
+  assert.match(render(fixture(t, [line('plain', 'M8 8L24 24'), entry([a, { ...b, from:22 }])]), 'plain').stderr, /tag: no drawing between 20 px and 22 px/)
 })
