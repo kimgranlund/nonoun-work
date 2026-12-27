@@ -24,34 +24,30 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 
 [Validation proportional to the change](docs/references/maintainer-guide.md#validation-proportional-to-the-change) and [Completion](docs/references/maintainer-guide.md#completion). A changelog entry is a file in `changelog.d/`, not an edit of `CHANGELOG.md`: [Changelog entries](docs/references/maintainer-guide.md#changelog-entries).
 
-<!-- sdlc:routes:start v2 sha256:04f3094c8516 -->
+<!-- sdlc:routes:start v2 sha256:e46b96c05691 -->
 ## Folder routes
 
-- `.sdlc/`: [CONTEXT.md](.sdlc/CONTEXT.md) first; [INSTRUCTIONS.md](.sdlc/INSTRUCTIONS.md) before working there
-- `.sdlc/messages/`: [CONTEXT.md](.sdlc/messages/CONTEXT.md) first
 - `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; [INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or changing a file there
 <!-- sdlc:routes:end -->
-<!-- sdlc:managed:start v6 sha256:4eec358bcdbd -->
+<!-- sdlc:managed:start v7 sha256:8393f82fd3ab -->
 ## Documents
 
 Read [the docs contract](docs/CONTEXT.md) before adding or moving a document.
 
-Managed by SDLC onboard, template 6.
+Managed by SDLC onboard, template 7.
 
 Where this block and the repository's own guidance differ, the repository's guidance wins.
 
 ## Work records
 
-`docs/work/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`); run records live in the git-ignored `.sdlc/runtime/tasks/<folder>/`, and a closed ticket keeps only its `handoff.md` with its `## Outcome`.
+`docs/work/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`). A closed ticket keeps only its `handoff.md` with its `## Outcome`; run records stay on the machine, outside git.
 
-- Pick the lane first with `steps.py lane <task dir>` (in the plugin's `scripts/` folder): `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
-- Worktrees: lanes live in `../<repo>.wt/` (`wtroot.py root`, in the plugin's `scripts/` folder). Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of the same task and owner, and report a blocker instead of choosing another folder. Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
-- Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done (the Lanes section of the plugin's `AGENTS.md`).
-- Handoff files follow the `sdlc:handoff-format` skill.
-- Tickets are created, closed, and archived through the `sdlc:ticket` skill.
+- Tickets are created, claimed, closed, and archived through the `sdlc:ticket` skill. Handoff files follow the `sdlc:handoff-format` skill.
+- Pick the lane first with `steps.py lane <task dir>`: `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
+- Worktrees: lanes live in `../<repo>.wt/`. Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of the same task and owner, and report a blocker instead of choosing another folder. Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
+- Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done.
 - `docs/work/ROADMAP.md` is generated. Do not edit it by hand.
-- `.sdlc/messages/` is a local mailbox. Never commit it; a `.gitignore` line for it is advised.
-- Do not move or rewrite a finished run record. Write no loose file at the top of `.sdlc/` or the project root: notes go to `docs/work/NOTES.md`, an answer to another agent goes by `messages.py send`. The `.sdlc/INSTRUCTIONS.md` Folder layout lists what may sit at the top; `tickets.py check` warns on anything else and `tickets.py tidy` moves it into `docs/work/archive/`.
+- Do not move or rewrite a finished run record. Write no loose file in the project root: notes go to `docs/work/NOTES.md`, an answer to another agent goes by `messages.py send`.
 
 ## How the main session talks
 
@@ -72,3 +68,26 @@ These rules cover the main session's chat with the user only, never role reports
 12. Never narrate what you are about to do, what you wait on beyond one line, or what you are not doing.
 <!-- sdlc:talk:end -->
 <!-- sdlc:managed:end -->
+
+## SDLC settings
+
+<!-- sdlc:settings:start -->
+ticket_folders: numbered
+work_root: docs/work
+lane_landing: local
+ticket_store: github
+changelog: fragments
+write_areas: on
+area: tooling alone scripts/** .github/** .sdlc/config .claude-plugin/** .agents/plugins/** plugins/*/.c*-plugin/** plugins/sdlc/scripts/check*
+area: contracts alone plugins/sdlc/scripts/results.py plugins/sdlc/skills/handoff-format/** plugins/sdlc/agents/** plugins/sdlc/adapters/**
+area: design-system alone plugins/design/shared/** plugins/design/skills/ui-design-system/**
+area: knowledge alone AGENTS.md CLAUDE.md docs/CONTEXT.md docs/INDEX.md docs/references/m*.md docs/references/g*.md
+area: tests alone plugins/sdlc/scripts/shards.py plugins/sdlc/scripts/lanes_tests/_*.py plugins/sdlc/scripts/lanes_tests/f*.py
+area: sdlc plugins/sdlc/**
+area: plugins plugins/**
+max_writers: 4
+shared_paths: changelog.d/** plugins/*/changelog.d/** plugins/*/AGENTS.md docs/references/sdlc-internals.md plugins/sdlc/references/worktrees.md
+lane_generated: docs/work/ROADMAP.md
+land_gate: bash plugins/sdlc/scripts/check.sh --fast && bash scripts/check-design.sh --changed main
+gate_files: scripts/* */sdlc/scripts/ch* */sdlc/scripts/[ers]*s.py **/onboard.py **/*-selftest.* **/*_check.py **/*_roles.py **/*_lint.py **/*test.mjs **/check*.mjs **/*c[kt].cjs **/schema*.mjs **/style-*.mjs **/t[eo]*s.mjs **/docs.mjs **/kit-map.mjs **/*-[cr]*s.mjs **/manifests.mjs **/verify-kit.py **/*-[gv]*.mjs **/chrome.mjs **/sync.mjs
+<!-- sdlc:settings:end -->

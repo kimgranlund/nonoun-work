@@ -968,7 +968,7 @@ def folder(td):
     """What is wrong with the state folder of a new project, whose settings are in the block: nothing of it is in git, only a command that
     writes there makes it, with a .gitignore, the ledger and by-hand.md are in the ticket folder, and messages name the block."""
     import argparse, json, types
-    import board, changelog, codex_exec, codex_exchange, daily_report, dispatch, fanout, fleet_status, issue_sweep, lane_closing, lane_opening
+    import board, changelog, check_select, codex_exec, codex_exchange, daily_report, dispatch, fanout, fleet_status, issue_sweep, lane_closing, lane_opening
     import lane_shared, messages, order, report, session_record, solo_run, steps, supervisor, task_paths, tickets
     bad = []
     env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
@@ -1068,11 +1068,19 @@ def folder(td):
     results.mkdir()
     (results / 'runs.jsonl').write_text(json.dumps(row) + '\n')
     (results / 'note.md').write_text('x\n')
+    (results / 'jobs.json').write_text('{"jobs": []}')
 
     def session(top):
         said = td / 'transcript.jsonl'
         said.write_text(json.dumps({'type': 'assistant', 'timestamp': '2026-12-26T10:00:00Z', 'message': {'model': 'x', 'usage': {}}}) + '\n')
         session_record.record({'cwd': str(top), 'transcript_path': str(said)}, {})
+
+    def record(top):
+        os.environ['SDLC_CHECK_RECORD'] = str(top / check_select.RECORD)
+        try:
+            check_select.write_record(str(results / 'jobs.json'), 'fast', 'a', 'b')
+        finally:
+            del os.environ['SDLC_CHECK_RECORD']
 
     def exchange(top):
         was, there = codex_exchange.wait_for_agent, os.getcwd()
@@ -1094,6 +1102,7 @@ def folder(td):
             ('messages.py register', lambda top: py(top, 'messages.py', 'register', '--name', 'a', '--harness', 'claude')),
             ('messages.write_entries', lambda top: messages.write_entries(str(top / '.sdlc/messages'))),
             ('supervisor.py init', lambda top: py(top, 'supervisor.py', 'init')),
+            ('check_select.write_record', record),
             ('report._write_snapshot', lambda top: report._write_snapshot(top, {}, now)),
             ('report.py', lambda top: py(top, 'report.py', 'render', 'summary')),
             ('daily_report.write_state', lambda top: daily_report.write_state(str(top), now)),

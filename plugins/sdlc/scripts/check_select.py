@@ -52,6 +52,8 @@ import subprocess
 import sys
 import tempfile
 
+import roots  # same scripts/ dir: makes the state folder
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 PREFIX = 'plugins/sdlc/'
@@ -298,7 +300,7 @@ def write_record(results, tier, sha, tree, merge=False, plugin=PLUGIN):
         jobs[j['name']] = {'rc': j['rc'], 'seconds': j['seconds'], 'sha': sha, 'tree': tree}
     names = Selector(plugin).names
     jobs = {n: jobs[n] for n in names if n in jobs}
-    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    roots.make(os.path.dirname(path) or '.')  # T-1339: the first writer may make .sdlc/
     with open(path + '.tmp', 'w', encoding='utf-8') as fh:
         json.dump({'sha': sha, 'tree': tree, 'tier': tier, 'jobs': jobs}, fh, indent=1, sort_keys=True)
         fh.write('\n')
@@ -379,7 +381,7 @@ def proof_cases(env):
         plug = os.path.join(top, PREFIX)
         os.makedirs(os.path.join(plug, 'scripts'))
         os.makedirs(os.path.join(plug, 'skills'))
-        for f in ('check.sh', 'check_select.py', 'check_pool.py'):
+        for f in ('check.sh', 'check_select.py', 'check_pool.py', 'roots.py'):
             shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
         if with_devtools:
             dev = os.path.join(top, 'plugins', 'dev-tools')

@@ -5,6 +5,7 @@ Usage: onboard.py setup [--dry-run] [--force] [--init [--local] [--mode M]]   re
        onboard.py check                                  report the state of every managed file
        onboard.py migrate-context [--dry-run | --apply] [--rewrite-refs] [--path P]...   move a repo to the typed folder files
        onboard.py remove [--yes] [--force]               take out what setup added (a dry run without --yes)
+       onboard.py move-state [--apply | --finish]        move a project out of the tracked .sdlc/ folder (a dry run without --apply)
        onboard.py selftest                               run the gates on temp fixtures
 
 Design: docs/specs/repo-onboarding/design.md. Standard library only; runs on Python 3.9.
@@ -67,11 +68,20 @@ deletes a file left with only whitespace; a malformed block, or one edited by ha
 its file left unchanged (exit 1). It is a dry run unless --yes, and never touches ticket folders, docs/layout.md, the settings block of
 AGENTS.md (it says so, T-1337), .sdlc/config, the settings files or ignored paths.
 
+move-state (T-1339) takes a project with a work_root: and typed folder files out of the tracked .sdlc/: the settings go into the block of
+the root AGENTS.md word for word, gate-ledger.jsonl, by-hand.md and the hand-written lines of the guidance files into the ticket folder,
+and the generated guidance goes. .gitignore gets one line for the folder, for a checkout that merges the move before a command has
+written there. A `plugin_min:` line alone stays in .sdlc/config, so that an older version, which would find no settings and go on without
+its protections, refuses; --finish removes it. Without --apply it prints each move and writes nothing. It refuses while a lane, a run or an
+unread message is open (the lane it runs in is the move, with its own runs), names what it does not know and leaves that, touches no ignored
+file, and a run that stopped is started again. It stages what it writes and removes, and commits nothing.
+
 Importable from the same scripts/ dir: LayoutError, Layout, parse_layout, frozen_match,
 scan_lines, has_import, find_block, digest, decide, ROWS, plan, run_setup, run_check.
 """
 import argparse
 import collections
+import concurrent.futures
 import contextlib
 import difflib
 import functools
@@ -2287,6 +2297,7 @@ def _verify(old, new, folder, foreign=True, check_hash=True, check_links=True):
 
 def _write_atomic(root, path, text):
     full = os.path.join(root, *path.split('/'))
+    os.makedirs(os.path.dirname(full), exist_ok=True)
     tmp = os.path.join(os.path.dirname(full), MIGRATE_TMP)
     with open(tmp, 'wb') as f:
         f.write(text.encode('utf-8', 'surrogateescape'))
@@ -3069,6 +3080,299 @@ def run_remove(root, yes=False, out=None, err=None, force=False):
     """remove: take out what setup added (a dry run unless yes; force also strips a block edited by hand). Returns the
     exit status."""
     return _remove(root, yes, out, err, force)
+
+
+# ---------------------------------------------------------------- move-state (T-1339)
+
+MOVE_MIN = '1.22.0'  # the first plugin version that reads the settings block and the new places
+MOVE_GUIDES = ('.sdlc/CONTEXT.md', '.sdlc/INSTRUCTIONS.md', '.sdlc/by-hand.md')  # each with a managed block; the text around it is the project's
+OWN_IGNORE = ('.sdlc', '.sdlc/', '/.sdlc', '/.sdlc/')  # a .gitignore line for the whole folder
+
+StatePlan = collections.namedtuple('StatePlan', 'agents config halfway known carried unknown ignore todo')
+StatePlan.__doc__ = ('What move-state has to do. agents, config, ignore: the new text of AGENTS.md, .sdlc/config and .gitignore, None when it stays. '
+                     'halfway: an earlier run stopped with the settings in both places. known: the tracked files that move or go. carried: '
+                     '{file: its hand-written text}. unknown: what stays in .sdlc/, (path, in git). todo: one line per move.')
+
+
+def _git_text(root, *args):
+    r = subprocess.run(('git', '-C', root) + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode:
+        raise SetupError('git %s: %s' % (args[0], r.stderr.decode('utf-8', 'replace').strip()))
+    return r.stdout.decode('utf-8', 'surrogateescape')
+
+
+def _ignore_text(text):
+    """The text of .gitignore with one line for all of .sdlc/ in place of the lines for parts of it. A checkout that merges the move has
+    no .sdlc/.gitignore yet, so the project's own file must hide what lies there."""
+    lines, nl = _split_keep(text), _newline(text)
+    whole = any(line.strip() in OWN_IGNORE for line in lines)
+    out = []
+    for line in lines:
+        if re.match(r'!?/?\.sdlc/.', line.strip()):
+            if not whole:
+                out.append('/.sdlc/' + nl)
+                whole = True
+        else:
+            out.append(line)
+    text = ''.join(out)
+    return text if whole else _append_region(text, '/.sdlc/\n')
+
+
+def _move_plan(root, skip=frozenset()):
+    """The StatePlan of root. It reads the files themselves, since roots.read_config refuses while the settings are in both places. A
+    project that cannot be moved is a SetupError. skip leaves out a rule and exists only for the selftest's defective variants."""
+    import messages
+    texts = []
+    for path in (ROUTES_PATH, SDLC_CONFIG_PATH):
+        full = os.path.join(root, *path.split('/'))
+        if os.path.islink(full) and 'link' not in skip:
+            raise SetupError('%s is a symbolic link; put the file itself there first' % path)
+        texts.append(_read(full) if os.path.isfile(full) else None)
+    agents, config = texts
+    tracked = set(filter(None, _git_text(root, 'ls-files', '-z', '--', '.sdlc').split('\0')))
+    body = SETTINGS_HEADING + _carry_key((config or '').replace('\r\n', '\n'))
+    try:
+        at, halfway = roots.find_settings(agents or ''), False
+        if at is None:
+            if config is None:
+                raise SetupError('there are no project settings, so there is nothing to move')
+            new = settings_block(body) if not agents else _append_region(agents, ('\n' if agents.strip() else '') + settings_block(body))
+            try:
+                text = roots.settings_text(new, None)
+            except roots.Broken as e:  # name the line of the file it is in now
+                shift = roots.find_settings(new)[0] + SETTINGS_HEADING.count('\n')
+                raise SetupError(re.sub(r'^%s:(\d+)' % re.escape(ROUTES_PATH), lambda m: '%s:%d' % (SDLC_CONFIG_PATH, int(m.group(1)) - shift), str(e)))
+        else:
+            new = None
+            text = ''.join(_split_keep(agents)[at[0]:at[1] - 1]).replace('\r\n', '\n')
+            halfway = text == body or 'both' in skip
+            roots.settings_text(agents, None if halfway else config)
+    except roots.Broken as e:
+        raise SetupError('settings: %s' % e)
+    if not roots.parse(text).work_root and 'work-root' not in skip:
+        raise SetupError('the tickets are still in .sdlc/: run tickets.py migrate-work-root first')
+    if not roots.typed_declared(root) and 'typed' not in skip:
+        raise SetupError('docs/layout.md declares no typed folder files: run onboard.py migrate-context --apply first')
+    parse_layout(os.path.join(root, *LAYOUT_PATH.split('/')))  # a fault in it would stop the last step
+    if at is None and SDLC_CONFIG_PATH not in tracked and 'untracked' not in skip:
+        raise SetupError('%s is not in git, so its settings are those of this machine alone: commit it first, or write the settings block by hand'
+                         % SDLC_CONFIG_PATH)
+    mail = {'.sdlc/messages/' + p.replace(os.sep, '/') for p, _ in messages.entry_files(os.path.join(root, '.sdlc', 'messages'))}
+    known = sorted(p for p in tracked if p in MOVE_GUIDES or p == roots.OLD_LEDGER or p in mail)
+    carried = {}
+    for path in MOVE_GUIDES:
+        there = os.path.join(root, *path.split('/'))
+        if path not in known or not os.path.isfile(there):
+            continue
+        found = find_block(_read(there))
+        if found.status == 'malformed' and 'malformed' not in skip:
+            raise SetupError('%s: %s; fix its markers by hand' % (path, found.reason))
+        if found.status == 'block' and digest(found.block.text) != found.block.digest and 'edited' not in skip:
+            raise SetupError('%s: the managed block was edited by hand; move your lines out of the block, above its start marker' % path)
+        text_there = _outside(_read(there))
+        if text_there.strip():
+            carried[path] = text_there
+    loose = _git_text(root, 'ls-files', '-z', '-o', '--exclude-standard', '--directory', '--', '.sdlc').split('\0')
+    unknown = [(p, True) for p in sorted(tracked - set(known) - {SDLC_CONFIG_PATH})]
+    unknown += [(p, False) for p in sorted(filter(None, loose)) if p != SDLC_CONFIG_PATH and not p.startswith(ROUTE_SKIP)]
+    if config is None and not known:  # a new project, or one where --finish has run
+        return StatePlan(None, None, False, [], {}, unknown, None, [])
+    lines = [re.fullmatch(r'\s*plugin_min\s*:\s*(\d+(?:\.\d+)*)\s*(?:#.*)?', x) for x in (text + body).splitlines()]
+    least = max([MOVE_MIN] + [m.group(1) for m in lines if m], key=lambda v: [int(x) for x in v.split('.')])
+    one = 'plugin_min: %s\n' % least
+    home = os.path.relpath(str(roots.resolve_text(root, '.sdlc', text).tickets), root).replace(os.sep, '/')
+    todo = []
+    if new is not None:
+        todo.append('move the settings of %s to the settings block of %s' % (SDLC_CONFIG_PATH, ROUTES_PATH))
+    if config != one:
+        todo.append('leave `%s` as the only line of %s' % (one.strip(), SDLC_CONFIG_PATH))
+    for path in known:
+        name = path.rsplit('/', 1)[-1]
+        if path in carried:
+            todo.append('move the hand-written lines of %s to %s/%s' % (path, home, name if name == 'by-hand.md' else CONTRACT))
+        if path in (roots.OLD_LEDGER, '.sdlc/by-hand.md'):
+            todo.append('move %s to %s/%s' % (path, home, name))
+        else:
+            todo.append('remove %s: %s' % (path, 'a mailbox command writes it again' if path in mail else 'the `sdlc:ticket` skill holds it'))
+    ignore_full = os.path.join(root, '.gitignore')
+    old = _read(ignore_full) if os.path.isfile(ignore_full) else ''
+    ignore = _ignore_text(old)
+    if ignore != old and 'ignore' not in skip:
+        todo.append('write /.sdlc/ to .gitignore, in place of the lines for parts of it')
+    if new is not None or halfway or _entry_refresh(root):
+        todo.append('refresh the blocks of %s, which name the old places' % ROUTES_PATH)
+    return StatePlan(new, one, halfway, known, carried, unknown, ignore, todo)
+
+
+def _entry_refresh(root, err=None):
+    """The Change of the managed block of the root AGENTS.md, or of its routes block, that setup would write now; None when both are current."""
+    for c in plan(root) + [_routes_for(root, [])]:
+        if c is not None and c.path == ROUTES_PATH:
+            for note in c.notes if err else ():
+                err.write(note + '\n')
+            if is_refresh(c):
+                return c
+    return None
+
+
+def _move_open(root, halfway, skip=frozenset()):
+    """One line per lane, run and unread message that is open. The lane the command runs in is the move itself, with its own runs. Lanes, runs
+    and mail are those of the main checkout and its worktrees."""
+    import pathlib
+    import time
+    import lane_shared
+    import messages
+    import solo_run
+    top = lane_shared.worktrees(root)[0]['path']
+    found, own = [], []
+    if not (halfway and lane_shared.samepath(root, top)):  # there no command has opened a lane since: each refuses settings in two places
+        try:
+            ctx = lane_shared.Ctx(root)
+        except lane_shared.LaneError as e:
+            raise SetupError(str(e))
+        for d in lane_shared.discover(ctx):
+            if not d['owner']:
+                continue
+            if lane_shared.samepath(d['path'], root) and 'own-lane' not in skip:
+                own = d['tickets']
+                continue
+            if 'lane' not in skip:
+                found.append('lane %s (%s): land or close it' % (d['lane'], d['path']))
+
+    def mine(folder):
+        if 'own-run' in skip:
+            return False
+        try:
+            text = pathlib.Path(roots.ticket_dir(pathlib.Path(top, '.sdlc')), folder, 'handoff.md').read_text(encoding='utf-8')
+        except (OSError, ValueError, roots.Fail):
+            return False
+        m = re.search(r'(?m)^id:\s*(\S+)', text)
+        return bool(m) and m.group(1) in own
+    for mark in sorted(pathlib.Path(top, '.sdlc', 'runtime', 'tasks').glob('*/*.running')):
+        if 'run' not in skip and not mine(mark.parent.name):
+            found.append('run %s of %s (%s)' % (mark.stem, mark.parent.name, mark))
+    folder = solo_run._live_dir(top)  # a solo that runs as a sub-agent leaves only this
+    for mark in sorted(folder.iterdir()) if folder is not None and folder.is_dir() and 'solo' not in skip else ():
+        if time.time() - mark.stat().st_mtime < solo_run.LIVE_TTL:
+            where = next((p.parent.name for p in pathlib.Path(top, '.sdlc', 'runtime', 'tasks').glob('*/*.dispatch.json')
+                          if mark.name in p.read_text(encoding='utf-8', errors='replace')), None)
+            if where is None or not mine(where):
+                found.append('run solo of %s (%s)' % (where or 'an unknown ticket', mark))
+    box = os.path.join(top, '.sdlc', 'messages')
+    if 'mail' not in skip:
+        found += ['unread message %s for %s' % (mid, who) for who in messages.receivers(box, 'new')
+                  for mid in messages.message_ids(os.path.join(box, 'new', who))]
+    return found
+
+
+def _move_ledger(root, target):
+    """The lines of both ledgers in the order of their time: the next full check starts at the last one, and a landing that began with the old
+    settings still writes its line in the old place."""
+    old, full = _read(os.path.join(root, *roots.OLD_LEDGER.split('/'))), os.path.join(root, *target.split('/'))
+    new = _read(full) if os.path.isfile(full) else ''
+    more = [x for x in _split_keep(_carry_key(old)) if x not in _split_keep(new)]
+    if more:
+        at = lambda line: (re.search(r'"at": "([^"]*)"', line) or ('', ''))[1]
+        _write_atomic(root, target, ''.join(sorted(more + _split_keep(_carry_key(new) if new else ''), key=at)))
+
+
+def _move_state(root, apply=False, finish=False, out=None, err=None, hook=None, skip=frozenset()):
+    """move-state: move the project out of .sdlc/. Without apply it prints each move and writes nothing. finish removes the one-line
+    .sdlc/config. Each step writes only what is missing, in an order that keeps the project's settings and records at every point, so a run
+    that stopped is started again. hook(step) runs after each step; hook and skip exist only for the selftest."""
+    out, err, hook = out or sys.stdout, err or sys.stderr, hook or (lambda step: None)
+    try:
+        p = _move_plan(root, skip)
+        for path, held in p.unknown:
+            out.write('stays %s: no file of SDLC%s\n' % (path, '; it stays in git, and git ignores a new file beside it' if held else
+                                                       '; git ignores it after the move, unless you add it with git add -f'))
+        if finish:
+            if p.todo and 'unfinished' not in skip:
+                raise SetupError('the move is not complete; run move-state --apply first: ' + '; '.join(p.todo))
+            if _git_text(root, 'ls-files', '--', SDLC_CONFIG_PATH):
+                _git_text(root, 'rm', '-q', '-f', '--', SDLC_CONFIG_PATH)
+                out.write('removed %s; commit it\n' % SDLC_CONFIG_PATH)
+            else:
+                out.write('nothing to finish: %s is not there\n' % SDLC_CONFIG_PATH)
+            return 0
+        if not p.todo:
+            out.write('nothing to move\n')
+            return 0
+        if not apply:
+            for line in p.todo:
+                out.write('would %s\n' % line)
+        found = _move_open(root, p.halfway, skip)
+        for line in found:
+            err.write('open: %s\n' % line)
+        if found:
+            err.write('onboard.py move-state: nothing written; a project moves with no lane, run or unread message open\n')
+            return 1
+        if not apply:
+            err.write('dry run: nothing written; --apply writes\n')
+            if 'dry' not in skip:
+                return 0
+        if p.agents is not None:
+            _write_atomic(root, ROUTES_PATH, p.agents)
+            hook('settings')
+        config = os.path.join(root, *SDLC_CONFIG_PATH.split('/'))
+        if not os.path.isfile(config) or _read(config) != p.config:
+            _write_atomic(root, SDLC_CONFIG_PATH, p.config)
+            hook('one line')
+        _git_text(root, 'add', '-f', '--', ROUTES_PATH, SDLC_CONFIG_PATH)  # each commit has the settings and the files of the new place
+        hook('one line in git')
+        home = _sdlc_paths(root)[3].rstrip('/')
+        if roots.OLD_LEDGER in p.known and os.path.isfile(os.path.join(root, *roots.OLD_LEDGER.split('/'))):
+            _move_ledger(root, home + '/' + roots.LEDGER)
+            hook('ledger')
+        for path, text in p.carried.items():
+            target = home + '/' + ('by-hand.md' if path.endswith('/by-hand.md') else CONTRACT)
+            full = os.path.join(root, *target.split('/'))
+            now = _read(full) if os.path.isfile(full) else None
+            if not _carried_in(root, text, now, home, known=False) or 'twice' in skip:
+                _write_atomic(root, target, _carry_into(now, text))
+            hook('lines of ' + path)
+        if p.known:
+            _regenerate_sdlc(root)
+            hook('guidance')
+            _git_text(root, 'add', '-f', '--', *(p for p in (home + '/' + n for n in (CONTRACT, 'by-hand.md', roots.LEDGER))
+                                                 if os.path.isfile(os.path.join(root, *p.split('/')))))
+            hook('new files in git')
+        for path in p.known:
+            _git_text(root, 'rm', '-q', '-f', '--', path)
+            hook('removed ' + path)
+        if 'ignore' not in skip:
+            full = os.path.join(root, '.gitignore')
+            if not os.path.isfile(full) or _read(full) != p.ignore:
+                _write_atomic(root, '.gitignore', p.ignore)
+                _git_text(root, 'add', '-f', '--', '.gitignore')
+                hook('ignore')
+        for notes in (err, None):  # the managed block, then the routes
+            c = _entry_refresh(root, notes)
+            if c is not None:
+                _write_atomic(root, ROUTES_PATH, c.new)
+                _git_text(root, 'add', '--', ROUTES_PATH)
+                hook('entry')
+    except LayoutError as e:
+        err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
+        return 1
+    except (SetupError, OSError, UnicodeError) as e:
+        err.write('onboard.py move-state: %s\n' % e)
+        return 1
+    for line in p.todo:
+        out.write('done: %s\n' % line)
+    for line in settings_size(root):
+        err.write(line + '\n')
+    for what, text in [(ROUTES_PATH, roots.read_config(os.path.join(root, '.sdlc')))] + [(home + '/' + CONTRACT, t) for t in p.carried.values()]:
+        for line in text.splitlines():
+            if '.sdlc/' in line or '../' in line:
+                err.write('check by hand: a moved line of %s names a path that may have changed: %s\n' % (what, line.strip()[:120]))
+    out.write('Next: look at git diff --cached, commit, and update every machine, Codex too, to sdlc %s or later. Then run move-state --finish.\n' % MOVE_MIN)
+    return 0
+
+
+def run_move_state(root, apply=False, finish=False, out=None, err=None):
+    """move-state (T-1339): the project leaves the tracked .sdlc/ folder. Returns the exit status."""
+    return _move_state(root, apply, finish, out, err)
 
 
 # ---------------------------------------------------------------- selftest
@@ -5383,7 +5687,359 @@ def gate_settings(impl):
                'AGENTS.md is a symbolic link: %d %r %r' % (rc, err, _text(root, 'CLAUDE.md')))
 
 
+MOVE_SETTINGS = 'work_root: docs/work\n# ours\nticket_folders: numbered\nland_gate: make all # quick\n'
+MOVE_HAND = '## Ours\n\n- Evals: `../docs/work/evals/`.\n'
+MOVE_LEDGER = '{"to": "a", "rc": 0}\n{"to": "b", "rc": 0}\n'
+MOVE_IGNORED = {'.sdlc/runtime/tasks/0001-a/runs.jsonl': '{}\n', '.sdlc/runtime/note.md': 'n\n', '.sdlc/messages/receivers.json': '{"receivers": {}}\n'}
+
+
+def _move_git(root, *args):
+    return subprocess.run(('git', '-C', root, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false') + args,
+                          check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.decode('utf-8')
+
+
+def _move_state_of(root):
+    """What a run leaves: the files, and what git has of them."""
+    return _snapshot(root), _move_git(root, 'ls-files', '-s')
+
+
+@contextlib.contextmanager
+def _move_base():
+    """make(kind) gives a new copy of a project: `file`, set up with .sdlc/config, or `block`, the same with its settings in AGENTS.md already
+    (T-1337) and the guidance in .sdlc/. Both have hand-written lines, a ledger, files SDLC does not know and ignored ones."""
+    with _fixture({SDLC_CONFIG_PATH: MOVE_SETTINGS, '.gitignore': '*.log\n.sdlc/runtime/\n.sdlc/messages/\n__pycache__/\n'}) as first:
+        rc, out, err = _call(run_setup, first, REAL, init=True)
+        expect(rc == 0 and _exists(first, '.sdlc/INSTRUCTIONS.md') and _exists(first, '.sdlc/messages/CONTEXT.md'), 'move fixture: %d %s' % (rc, err))
+        _put(first, '.sdlc/CONTEXT.md', MOVE_HAND + _text(first, '.sdlc/CONTEXT.md'))
+        _put(first, '.sdlc/INSTRUCTIONS.md', _text(first, '.sdlc/INSTRUCTIONS.md') + 'Ask Ada first.\n')
+        _put(first, '.sdlc/by-hand.md', 'By hand, ours.\n' + _text(first, '.sdlc/by-hand.md'))
+        _put(first, roots.OLD_LEDGER, MOVE_LEDGER)
+        _put(first, '.sdlc/_templates/feature.md', 'ours\n')
+        _git(first, 'add', '-A')
+        _git(first, 'add', '-f', '.sdlc/messages/.gitignore', '.sdlc/messages/CONTEXT.md')
+        _move_git(first, 'commit', '-q', '-m', 'a')
+        for path, text in MOVE_IGNORED.items():
+            _put(first, path, text)
+        _put(first, '.sdlc/own.txt', 'mine\n')
+        count = itertools.count()
+
+        def make(kind='file'):
+            root = os.path.join(os.path.dirname(first), 'copy%d' % next(count))
+            shutil.copytree(first, root, symlinks=True)
+            if kind == 'block':
+                _put(root, 'AGENTS.md', _text(root, 'AGENTS.md') + '\n' + settings_block(MOVE_SETTINGS))
+                os.remove(os.path.join(root, *SDLC_CONFIG_PATH.split('/')))
+                _move_git(root, 'commit', '-q', '-a', '-m', 'b')
+            return root
+        yield make
+
+
+def _move(run, root, **kw):
+    out, err = io.StringIO(), io.StringIO()
+    rc = run(root, out=out, err=err, **kw)
+    return rc, out.getvalue(), err.getvalue()
+
+
+def gate_move_state(run):
+    """T-1339: move-state prints every move and writes nothing without --apply; with it each tracked part of .sdlc/ is in its new place, the
+    ignored files are as they were and stay ignored, a file SDLC does not know stays and is named, an older version refuses, and a second
+    run and one after --finish change nothing."""
+    import plugin_min
+    with _move_base() as make:
+        for kind in ('file', 'block'):
+            root = make(kind)
+            before = _move_state_of(root)
+            rc, out, err = _move(run, root)
+            expect(rc == 0 and _move_state_of(root) == before and 'dry run' in err, 'preview, %s: %d %s' % (kind, rc, err))
+            moves = ['leave `plugin_min: 1.22.0` as the only line of .sdlc/config', 'move the hand-written lines of .sdlc/CONTEXT.md to docs/work/CONTEXT.md',
+                     'move the hand-written lines of .sdlc/INSTRUCTIONS.md to docs/work/CONTEXT.md',
+                     'move the hand-written lines of .sdlc/by-hand.md to docs/work/by-hand.md', 'move .sdlc/by-hand.md to docs/work/by-hand.md',
+                     'move .sdlc/gate-ledger.jsonl to docs/work/gate-ledger.jsonl', 'remove .sdlc/CONTEXT.md: ', 'remove .sdlc/INSTRUCTIONS.md: ',
+                     'remove .sdlc/messages/.gitignore: ', 'remove .sdlc/messages/CONTEXT.md: ', 'write /.sdlc/ to .gitignore', 'refresh the blocks of AGENTS.md']
+            moves += ['move the settings of .sdlc/config to the settings block of AGENTS.md'] if kind == 'file' else []
+            moved = [x.split()[1].rstrip(':') for x in moves if x.startswith(('move .', 'remove '))]
+            stays = ['stays .sdlc/_templates/feature.md: no file of SDLC; it stays in git, and git ignores a new file beside it',
+                     'stays .sdlc/own.txt: no file of SDLC; git ignores it after the move']
+            for line in ['would ' + x for x in moves] + stays:
+                expect('\n' + line in '\n' + out, 'preview, %s: no line `%s`: %s' % (kind, line, out))
+            rc, out, err = _move(run, root, apply=True)
+            expect(rc == 0 and all('\n' + x in '\n' + out for x in ['done: ' + x for x in moves] + stays), 'apply, %s: %d %s %s' % (kind, rc, out, err))
+            expect('check by hand: a moved line of docs/work/CONTEXT.md names a path that may have changed: - Evals' in err, 'apply, %s: %s' % (kind, err))
+            entry, hand = _text(root, 'docs/work/CONTEXT.md'), _text(root, 'docs/work/by-hand.md')
+            expect(MOVE_HAND in entry and 'Ask Ada first.\n' in entry and '`sdlc:ticket` skill' in entry and hand.startswith('By hand, ours.\n')
+                   and 'router' not in hand and _text(root, 'docs/work/gate-ledger.jsonl') == MOVE_LEDGER, 'apply, %s: %r %r' % (kind, entry, hand))
+            expect(MOVE_SETTINGS in roots.read_config(os.path.join(root, '.sdlc')) and _text(root, SDLC_CONFIG_PATH) == 'plugin_min: 1.22.0\n',
+                   'apply, %s: the settings are %r' % (kind, roots.read_config(os.path.join(root, '.sdlc'))))
+            expect(_move_git(root, 'ls-files', '.sdlc').split() == ['.sdlc/_templates/feature.md', SDLC_CONFIG_PATH], 'apply, %s: git has %s' % (
+                kind, _move_git(root, 'ls-files', '.sdlc')))
+            left = {k: v for k, v in _snapshot(root).items() if k.startswith('.sdlc/') and v is not None}
+            ignored = _move_git(root, 'ls-files', '-o', '--', '.sdlc').splitlines()  # with own.txt
+            expect(set(MOVE_IGNORED) < set(ignored) and left == {**{k: before[0][k] for k in ignored + ['.sdlc/_templates/feature.md']},
+                                                                 SDLC_CONFIG_PATH: b'plugin_min: 1.22.0\n'}, 'apply, %s: .sdlc/ holds %s' % (kind, sorted(left)))
+            expect([k for k in before[0] if k.startswith('.sdlc/') and before[0][k] is not None and k not in left] == [
+                k for k in before[0] if k in moved], 'apply, %s: other files are gone' % kind)
+            expect(not any(c.path == ROUTES_PATH and _changed(c) for c in plan(root)), 'apply, %s: the block of AGENTS.md is stale' % kind)
+            expect(not re.search(r'\]\(\.sdlc/', _text(root, 'AGENTS.md')), 'apply, %s: AGENTS.md still links .sdlc/' % kind)
+            expect(_text(root, '.gitignore') == '*.log\n/.sdlc/\n__pycache__/\n', 'apply, %s: .gitignore is %r' % (kind, _text(root, '.gitignore')))
+            got = re.sub(r'(?m)^[AMDR]  .*\n', '', _move_git(root, 'status', '--porcelain', '-uall'))
+            expect(got == '', 'apply, %s: not in git: %s' % (kind, got))
+            old = os.path.join(os.path.dirname(root), 'old-plugin')
+            for version, refused in (('1.21.0', True), ('1.22.0', False)):
+                _put(old, '.codex-plugin/plugin.json', '{"version": "%s"}' % version)
+                expect(bool(plugin_min.refusal(root, old, 'codex')) == refused, 'sdlc %s: %s' % (version, plugin_min.refusal(root, old, 'codex')))
+            after = _move_state_of(root)
+            for kw in ({}, {'apply': True}):
+                rc, out, err = _move(run, root, **kw)
+                expect(rc == 0 and out.endswith('nothing to move\n') and _move_state_of(root) == after, 'a second run, %s: %d %s %s' % (kind, rc, out, err))
+            rc, out, err = _move(run, root, finish=True)
+            expect(rc == 0 and 'removed .sdlc/config' in out and _move_git(root, 'ls-files', '.sdlc') == '.sdlc/_templates/feature.md\n'
+                   and not _exists(root, SDLC_CONFIG_PATH), 'finish, %s: %d %s %s' % (kind, rc, out, err))
+            after = _move_state_of(root)
+            for kw, says in (({'finish': True}, 'nothing to finish'), ({'apply': True}, 'nothing to move')):
+                rc, out, err = _move(run, root, **kw)
+                expect(rc == 0 and says in out and _move_state_of(root) == after, 'after finish, %s: %d %s %s' % (kind, rc, out, err))
+            _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('# ours\n', 'no_such: key\n'))
+            rc, out, err = _move(run, root)
+            expect(rc == 1 and '`no_such:` is no setting' in err, 'after finish, a block that cannot be used, %s: %d %s %s' % (kind, rc, out, err))
+        # the command line
+        root = make()
+        for args, says in (((), 'would move the settings'), (('--apply',), 'done: move the settings'), (('--finish',), 'removed .sdlc/config')):
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), 'move-state', *args], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            expect(r.returncode == 0 and says in r.stdout.decode(), 'move-state %s: %d %s' % (args, r.returncode, r.stdout.decode()))
+        # a block of AGENTS.md edited by hand is named once and kept
+        root = make()
+        _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('## Work records\n', '## Work records\nMine.\n'))
+        os.remove(os.path.join(root, *roots.OLD_LEDGER.split('/')))
+        rc, out, err = _move(run, root, apply=True)
+        expect(rc == 0 and err.count('edited AGENTS.md: ') == 1 and '\nMine.\n' in _text(root, 'AGENTS.md'), 'an edited block: %d %s' % (rc, err))
+        # a project whose files are not as setup leaves them: no .gitignore, a guide without a block and one without a line of its own, one that
+        # is gone, no ticket folder yet, and another block that setup would refresh
+        root = make()
+        shutil.rmtree(os.path.join(root, 'docs/work'))
+        _put(root, '.sdlc/CONTEXT.md', 'All ours.\n')
+        _put(root, '.sdlc/INSTRUCTIONS.md', _text(root, '.sdlc/INSTRUCTIONS.md').replace('Ask Ada first.\n', ''))
+        for path in ('.gitignore', '.sdlc/by-hand.md'):
+            os.remove(os.path.join(root, *path.split('/')))
+        _put(root, SDLC_CONFIG_PATH, MOVE_SETTINGS + 'top_level_allow: .sdlc/keep\n# ' + 'x' * 1500 + '\n')
+        _put(root, 'docs/specs/new.md', '# New\n')
+        entry = _text(root, 'AGENTS.md')
+        _put(root, 'AGENTS.md', _replace_region(entry, find_block(entry).block, _region(TEMPLATE_VERSION - 1, 'older text\n')))
+        index = _text(root, 'docs/INDEX.md')
+        rc, out, err = _move(run, root, apply=True)
+        expect(rc == 0 and 'All ours.\n' in _text(root, 'docs/work/CONTEXT.md') and _text(root, 'docs/work/gate-ledger.jsonl') == MOVE_LEDGER,
+               'other files: %d %s' % (rc, err))
+        expect('lines of .sdlc/INSTRUCTIONS.md' not in out and 'lines of .sdlc/by-hand.md' not in out and 'stays .sdlc/runtime' not in out
+               and 'stays .sdlc/messages' not in out, 'other files: %s' % out)
+        expect('names a path that may have changed: top_level_allow: .sdlc/keep' in err and 'warning: AGENTS.md: the settings block holds' in err,
+               'other files: %s' % err)
+        expect(any(c.path == 'docs/INDEX.md' and _changed(c) for c in plan(root)) and _text(root, 'docs/INDEX.md') == index, 'other files: the block of another file')
+        expect(not any(c.path == ROUTES_PATH and _changed(c) for c in plan(root) + [_routes_for(root, [])]) and _text(root, '.gitignore') == '/.sdlc/\n', 'other files: the root block')
+        # a project with settings, an AGENTS.md of its own and nothing else; a ledger that is not in git is not SDLC's to move
+        root = make()
+        _git(root, 'rm', '-q', '--cached', roots.OLD_LEDGER)
+        _git(root, 'rm', '-q', '-r', '-f', '.sdlc/CONTEXT.md', '.sdlc/INSTRUCTIONS.md', '.sdlc/by-hand.md', '.sdlc/messages')
+        _put(root, 'AGENTS.md', 'Mine.\n')
+        _put(root, '.sdlc/CONTEXT.md', 'Not in git.\n')
+
+        def stop(name):
+            raise _Stopped(name)
+        try:
+            _move(run, root, apply=True, hook=stop)
+        except _Stopped as e:
+            expect(str(e) == 'settings', 'settings alone: stopped after %s' % e)
+        rc, out, err = _move(run, root, apply=True)
+        expect(rc == 0 and _text(root, 'AGENTS.md') == 'Mine.\n\n' + settings_block(SETTINGS_HEADING + MOVE_SETTINGS), 'settings alone: %d %s %r' % (
+            rc, err, _text(root, 'AGENTS.md')))
+        expect('stays .sdlc/gate-ledger.jsonl' in out and _exists(root, roots.OLD_LEDGER) and not _exists(root, 'docs/work/gate-ledger.jsonl'),
+               'settings alone: the ledger: %s' % out)
+        expect(not _exists(root, 'docs/work/CONTEXT.md') or 'Not in git.' not in _text(root, 'docs/work/CONTEXT.md'), 'settings alone: a guide that is not in git')
+        # git takes the files of the move although a line ignores them
+        root = make()
+        _put(root, '.gitignore', _text(root, '.gitignore') + '/AGENTS.md\n/.gitignore\n/docs/work/\n')
+        for path in ('AGENTS.md', '.gitignore', 'docs/work'):
+            _git(root, 'rm', '-r', '-q', '--cached', path)
+        rc, out, err = _move(run, root, apply=True)
+        got = _move_git(root, 'ls-files', 'AGENTS.md', '.gitignore', 'docs/work').split()
+        expect(rc == 0 and got == ['.gitignore', 'AGENTS.md', 'docs/work/CONTEXT.md', 'docs/work/by-hand.md', 'docs/work/gate-ledger.jsonl'],
+               'ignored files of the move: %d %s %s' % (rc, err, got))
+        # a version is compared by number
+        root = make()
+        _put(root, SDLC_CONFIG_PATH, MOVE_SETTINGS + 'plugin_min: 1.9\n')
+        rc, out, err = _move(run, root)
+        expect(rc == 0 and 'leave `plugin_min: 1.22.0`' in out, 'a lower plugin_min: %d %s %s' % (rc, out, err))
+        # a higher plugin_min: stays, wherever it is, and the new ledger keeps its later lines
+        root = make()
+        _put(root, SDLC_CONFIG_PATH, MOVE_SETTINGS + 'plugin_min: 1.30\n')
+        _put(root, 'docs/work/gate-ledger.jsonl', '{"to": "b", "rc": 0}\n{"to": "c", "rc": 0}\n')
+        rc, out, err = _move(run, root, apply=True)
+        expect(rc == 0 and _text(root, SDLC_CONFIG_PATH) == 'plugin_min: 1.30\n', 'a higher plugin_min: %d %s %s' % (rc, err, _text(root, SDLC_CONFIG_PATH)))
+        expect(_text(root, 'docs/work/gate-ledger.jsonl') == '{"to": "a", "rc": 0}\n{"to": "b", "rc": 0}\n{"to": "c", "rc": 0}\n',
+               'two ledgers: %s' % _text(root, 'docs/work/gate-ledger.jsonl'))
+        # a landing that began with the old settings writes its ledger line in the old place: a second run brings it, last
+        _put(root, 'docs/work/gate-ledger.jsonl', '{"at": "2026-01-01", "to": "a"}\n{"at": "2026-01-03", "to": "c"}')
+        _put(root, roots.OLD_LEDGER, '{"at": "2026-01-02", "to": "b"}\n{"at": "2026-01-04", "to": "d"}\n')
+        _git(root, 'add', '-f', roots.OLD_LEDGER)
+        rc, out, err = _move(run, root)
+        expect(rc == 0 and out.count('would ') == 1 and 'would move .sdlc/gate-ledger.jsonl' in out, 'a line in the old ledger, preview: %d %s %s' % (rc, out, err))
+        rc, out, err = _move(run, root, apply=True)
+        expect(rc == 0 and re.findall(r'"to": "(.)"}\n', _text(root, 'docs/work/gate-ledger.jsonl')) == list('abcd') and not _exists(root, roots.OLD_LEDGER),
+               'a line in the old ledger: %d %s %r' % (rc, err, _text(root, 'docs/work/gate-ledger.jsonl')))
+        for text, want in (('', '/.sdlc/\n'), ('a', 'a\n/.sdlc/\n'), ('.sdlc/\n!.sdlc/config\n', '.sdlc/\n'), ('/.sdlc/x\r\nb\r\n', '/.sdlc/\r\nb\r\n'),
+                           ('.sdlc/x\n.sdlc/y\n', '/.sdlc/\n'), ('.sdlc-old/\n', '.sdlc-old/\n/.sdlc/\n')):
+            expect(_ignore_text(text) == want and _ignore_text(want) == want, '.gitignore %r becomes %r' % (text, _ignore_text(text)))
+
+
+class _Stopped(Exception):
+    pass
+
+
+def gate_move_stopped(run):
+    """T-1339: move-state stopped after any step and started again ends as a run that was not stopped, and --finish waits for it."""
+    with _move_base() as make:
+        for kind in ('file', 'block'):
+            whole, steps = make(kind), []
+            rc, out, err = _move(run, whole, apply=True, hook=steps.append)
+            want = _move_state_of(whole)
+            for step in ['one line', 'one line in git', 'ledger', 'lines of .sdlc/CONTEXT.md', 'lines of .sdlc/by-hand.md', 'guidance', 'new files in git', 'removed .sdlc/CONTEXT.md',
+                         'removed .sdlc/messages/CONTEXT.md', 'ignore', 'entry'] + (['settings'] if kind == 'file' else []):
+                expect(rc == 0 and step in steps, 'steps, %s: no `%s` in %s: %s' % (kind, step, steps, err))
+
+            def stopped(n, step):
+                root, left = make(kind), iter(range(n + 1))
+
+                def stop(name):
+                    if next(left) == n:
+                        raise _Stopped(name)
+                try:
+                    _move(run, root, apply=True, hook=stop)
+                    expect(False, 'stop after %s, %s: it did not stop' % (step, kind))
+                except _Stopped:
+                    pass
+                if step == 'one line in git':
+                    expect(MOVE_SETTINGS in _move_git(root, 'show', ':AGENTS.md'), 'stop after %s, %s: git has the line alone' % (step, kind))
+                if step != steps[-1]:
+                    half = _move_state_of(root)
+                    for kw, code, says in (({'finish': True}, 1, 'the move is not complete'), ({}, 0, 'would ')):
+                        rc, out, err = _move(run, root, **kw)
+                        expect(rc == code and says in out + err and 'stays .sdlc/config' not in out and _move_state_of(root) == half, 'stop after %s, %s, %s: %d %s' % (step, kind, kw, rc, err))
+                rc, out, err = _move(run, root, apply=True)
+                got = _move_state_of(root)
+                expect(rc == 0 and got == want, 'stop after %s, %s: %d %s %s' % (step, kind, rc, err, sorted(
+                    k for k in {**got[0], **want[0]} if got[0].get(k) != want[0].get(k)) or got[1]))
+            with concurrent.futures.ThreadPoolExecutor(6) as pool:
+                list(pool.map(stopped, range(len(steps)), steps))
+
+
+def gate_move_refusals(run):
+    """T-1339: what cannot be moved is refused before anything is written, with its name; without the rule it is not (skip)."""
+    def edit(path, old, new):
+        def change(root):
+            text = _text(root, path)
+            expect(old in text, 'refusals: %s has no %r' % (path, old))
+            _put(root, path, text.replace(old, new, 1))
+        return change
+
+    def link(path):
+        def change(root):
+            full = os.path.join(root, *path.split('/'))
+            os.rename(full, full + '.real')
+            os.symlink(os.path.basename(full) + '.real', full)
+        return change
+
+    def untrack(root):
+        _git(root, 'rm', '-q', '--cached', SDLC_CONFIG_PATH)
+
+    def tree(root):
+        _move_git(root, 'worktree', 'add', '-q', '-b', 'lane/T-0002-b', root + '.wt/T-0002-b')
+        _put(root + '.wt/T-0002-b', '.lane.json', json.dumps({'lane': 'T-0002-b', 'branch': 'lane/T-0002-b', 'into': 'main', 'kind': 'solo', 'tickets': ['T-0002']}))
+
+    def solo(root):
+        _put(root, '.git/solo_live/abc', '1')
+        _put(root, '.sdlc/runtime/tasks/0002-b/x.dispatch.json', '{"attempt_id": "abc"}')
+
+    def old_solo(root):
+        solo(root)
+        os.utime(os.path.join(root, '.git/solo_live/abc'), (1, 1))
+
+    def run_mark(root):
+        _put(root, '.sdlc/runtime/tasks/0002-b/solo-L2.running', '1')
+
+    mail = '20260101T000000000000Z-ada-hello'
+    rows = [
+        ('link', 'file', link('AGENTS.md'), 'AGENTS.md is a symbolic link'),
+        ('link', 'file', link(SDLC_CONFIG_PATH), '.sdlc/config is a symbolic link'),
+        ('both', 'block', lambda root: _put(root, SDLC_CONFIG_PATH, 'max_writers: 9\n'), '.sdlc/config:1: `max_writers: 9` is a second place'),
+        ('work-root', 'file', edit(SDLC_CONFIG_PATH, 'work_root: docs/work\n', ''), 'run tickets.py migrate-work-root first'),
+        ('typed', 'file', edit(LAYOUT_PATH, '- INDEX.md\n', ''), 'run onboard.py migrate-context --apply first'),
+        ('untracked', 'file', untrack, '.sdlc/config is not in git'),
+        ('malformed', 'file', edit('.sdlc/CONTEXT.md', END_MARKER, ''), '.sdlc/CONTEXT.md: '),
+        ('edited', 'file', edit('.sdlc/INSTRUCTIONS.md', '## Procedures\n', '## Procedures\nMine.\n'), '.sdlc/INSTRUCTIONS.md: the managed block was edited by hand'),
+        ('lane', 'file', tree, 'open: lane T-0002-b ('),
+        ('run', 'file', run_mark, 'open: run solo-L2 of 0002-b ('),
+        ('solo', 'file', solo, 'open: run solo of 0002-b ('),
+        ('mail', 'file', lambda root: _put(root, '.sdlc/messages/new/bob/%s.md' % mail, 'x'), 'open: unread message %s for bob' % mail),
+        ('solo', 'file', lambda root: _put(root, '.git/solo_live/abd', '1'), 'open: run solo of an unknown ticket ('),
+        (None, 'file', edit(LAYOUT_PATH, '## Kinds\n', '## Kinds\n\n| a |\n'), 'docs/layout.md:'),
+        (None, 'block', edit('AGENTS.md', '# ours\n', 'no_such: key\n'), '`no_such:` is no setting'),
+        (None, 'file', edit(SDLC_CONFIG_PATH, '# ours\n', '# ours\nno_such: key\n'), '.sdlc/config:3: `no_such:` is no setting'),
+        (None, 'file', lambda root: os.remove(os.path.join(root, '.sdlc/config')), 'there are no project settings'),
+        (None, 'file', lambda root: _put(root, 'AGENTS.md', roots.SETTINGS_START + '\n'), 'AGENTS.md:1: the settings block has only this marker'),
+    ]
+    with _move_base() as make:
+        for rule, kind, change, says in rows:
+            root = make(kind)
+            change(root)
+            before = _move_state_of(root)
+            for kw in ({}, {'apply': True}):
+                rc, out, err = _move(run, root, **kw)
+                expect(rc == 1 and says in err and _move_state_of(root) == before and ('would ' in out) == ('open: ' in err and not kw), 'refusal `%s` (%s): %d %s %s' % (says, kw, rc, out, err))
+            if rule:
+                rc, out, err = _move(functools.partial(_move_state, skip=frozenset({rule})), root)
+                expect(says not in err, 'without the rule %s it still says `%s`' % (rule, says))
+        root = make()  # neither is a folder that is no lane, or a lane whose folder is gone
+        _move_git(root, 'worktree', 'add', '-q', '--detach', root + '.plain')
+        tree(root)
+        shutil.rmtree(root + '.wt/T-0002-b')
+        old_solo(root)
+        rc, out, err = _move(run, root)
+        expect(rc == 0, 'a solo that ended without a record: %d %s' % (rc, err))
+        # in the lane that is the move: that lane, and its runs in the main checkout, are not in the way; another lane's are
+        root = make()
+        _put(root, 'docs/work/0002-b/handoff.md', '---\nid: T-0002\n---\n')
+        for prepare in (tree, run_mark, solo):
+            prepare(root)
+        lane = root + '.wt/T-0002-b'
+        for rule, says in (('own-lane', 'open: lane T-0002-b'), ('own-run', 'open: run solo-L2 of 0002-b'), ('own-run', 'open: run solo of 0002-b')):
+            rc, out, err = _move(functools.partial(_move_state, skip=frozenset({rule})), lane)
+            expect(rc == 1 and says in err, 'in the lane, without the rule %s: %d %s' % (rule, rc, err))
+        _put(root, '.sdlc/runtime/tasks/0003-c/solo-L1.running', '1')
+        _put(root, 'docs/work/0003-c/handoff.md', '---\nid: T-0003\n---\n')
+        rc, out, err = _move(run, lane)
+        expect(rc == 1 and err.count('open: ') == 1 and 'open: run solo-L1 of 0003-c' in err, 'in the lane, with another run: %d %s' % (rc, err))
+        os.remove(os.path.join(root, '.sdlc/runtime/tasks/0003-c/solo-L1.running'))
+        main = _move_state_of(root)
+        rc, out, err = _move(run, lane, apply=True)
+        expect(rc == 0 and _move_state_of(root) == main and _text(lane, SDLC_CONFIG_PATH) == 'plugin_min: 1.22.0\n', 'in the lane: %d %s' % (rc, err))
+        # after the merge, and before any command has written there, git still ignores what it ignored
+        _move_git(lane, 'add', '-A', '--', '.', ':(exclude).lane.json')
+        _move_git(lane, 'commit', '-q', '-m', 'move')
+        _move_git(root, 'merge', '-q', 'lane/T-0002-b')
+        got = _move_git(root, 'status', '--porcelain', '-uall')
+        expect(not _exists(root, '.sdlc/.gitignore') and '.sdlc/' not in got and _text(root, '.sdlc/runtime/note.md') == 'n\n', 'after the merge: %s' % got)
+
+
 GATES = [
+    ('move-state', gate_move_state, _move_state, [
+        ('writes without --apply', functools.partial(_move_state, skip=frozenset({'dry'}))),
+        ('leaves .gitignore as it is', functools.partial(_move_state, skip=frozenset({'ignore'}))),
+    ]),
+    ('move-stopped', gate_move_stopped, _move_state, [
+        ('finishes a move that stopped', functools.partial(_move_state, skip=frozenset({'unfinished'}))),
+        ('carries lines twice', functools.partial(_move_state, skip=frozenset({'twice'}))),
+    ]),
+    ('move-refusals', gate_move_refusals, _move_state, [
+        ('counts its own lane', functools.partial(_move_state, skip=frozenset({'own-lane'}))),
+    ]),
     ('settings', gate_settings, REAL, [
         ('adds the settings block again', REAL._replace(ticket_root=_ticket_root_always)),
         ('overwrites a block with the settings inside', REAL._replace(rows=_swap_rows(ROWS, 4, 6))),
@@ -5654,6 +6310,10 @@ def main(argv=None):
                                        'unless --yes)')
     rp.add_argument('--yes', action='store_true', help='write: strip the blocks and delete the files left empty')
     rp.add_argument('--force', action='store_true', help='also strip a block edited by hand')
+    vp = sub.add_parser('move-state', help='move the project out of the tracked .sdlc/ folder (a dry run unless --apply)')
+    mode = vp.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true', help='write the moves; a run that stopped is started again')
+    mode.add_argument('--finish', action='store_true', help='remove the one-line .sdlc/config, once every machine runs sdlc %s or later' % MOVE_MIN)
     sub.add_parser('selftest', help='run the gates on temp fixtures')
     args = ap.parse_args(argv)
     if args.cmd == 'selftest':
@@ -5676,6 +6336,8 @@ def main(argv=None):
         return run_setup(root, dry_run=args.dry_run, force=args.force, init=args.init, local=args.local, mode=args.mode)
     if args.cmd == 'remove':
         return run_remove(root, yes=args.yes, force=args.force)
+    if args.cmd == 'move-state':
+        return run_move_state(root, apply=args.apply, finish=args.finish)
     if args.cmd == 'migrate-context':
         return run_migrate(root, apply=args.apply, rewrite_refs=args.rewrite_refs, paths=args.path)
     return run_check(root)
