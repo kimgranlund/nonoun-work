@@ -4,9 +4,28 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.90] - 2026-12-26
+
+Report: [docs/reports/2026-12-26-release-1-0-90.md](docs/reports/2026-12-26-release-1-0-90.md)
+
+Marketplace release: `sdlc` 1.22.0 and `dev-tools` 0.10.0; `design` 0.25.0, `context` 0.15.0, `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. The settings of a project live in its root `AGENTS.md`, `.sdlc/` is no longer in git and appears only where SDLC runs, one command moves an existing project, `app-as-cli` gets a checker for your own app, and the new skill `repo-organization` plans safe moves in a repository.
+
 ### Added
 
 - dev-tools: new skill `repo-organization` reviews how a repository is laid out, traces what depends on what, and plans moves in safe phases, or advises to keep the tree. It starts only when you name it, and a review changes nothing (#716)
+- dev-tools: `app-as-cli` has a checker for a project's own app. It finds commands that a way in lacks, an undo that does not undo and writes outside their place, lists argument names with two meanings, and proves itself with planted faults (T-1333)
+- dev-tools: `app-as-cli` covers saves of several files that stop halfway, state beside the document and acts that cannot be undone, with a test to copy that stops a save at each step. Its permission rules decide by what a call would remove or replace, and one chat holds two callers, the person and the model (T-1334)
+- sdlc: a project keeps its settings in one block of the root `AGENTS.md`, between `<!-- sdlc:settings:start -->` and `<!-- sdlc:settings:end -->`. `onboard setup --init` makes the block in a new project, and no `.sdlc/config`. A block that cannot be used (a marker missing, two blocks, an unknown key, a value that cannot be read, or settings in both places) stops the commands that start, check or land work and names the line, and a landing asks a person when a change loosens it. `.sdlc/config` is still read when there is no block, and beside one it may hold only `plugin_min:`. The reminder for a risky change names the file with the setting, and says so when the block cannot be used (T-1337)
+- sdlc: `onboard.py move-state` moves a project out of the tracked `.sdlc/` folder. To move: land or close every lane, let runs end and read the mail, run it for a preview, run it with `--apply`, look at the lines it says to check by hand, and commit. The settings are then in the block of the root `AGENTS.md`, and `gate-ledger.jsonl`, `by-hand.md` and your own lines of the guidance files in the ticket folder. `.sdlc/config` stays with one line, `plugin_min: 1.22.0`, so that an older version refuses to start a role or open a lane instead of working without your settings. When the move lands from a lane, the landing can write one more line to the old `gate-ledger.jsonl`: run `--apply` once more in the main checkout and commit. Run `--finish`, which removes the file, and commit only when every machine that works on the project, Codex too, runs sdlc 1.22.0 or later (T-1339)
+
+### Changed
+
+- SDLC: `records.sh`, which finds the folder for run records, now needs `python3` to see a `work_root:` line in `.sdlc/config`, as the other scripts already do (T-1336)
+- sdlc: a new project has nothing of `.sdlc/` in git. The first command that writes there makes the folder, with a `.gitignore` of its own, and a command that only reads makes nothing. `by-hand.md` and the ledger of the full checks (`gate-ledger.jsonl`) are in the ticket folder, a ledger in the old place is still read, and new tickets have no `router:` line. The managed block (template 7) names the `sdlc:ticket` skill and is shorter; `onboard setup` brings an older one up to date. A message about a setting names the place that holds it. A project with `.sdlc/config`, or without typed folder files or `work_root:`, stays as it is (T-1338)
+
+### Fixed
+
+- SDLC: with `write_areas: on` `lanes.py finish` also stops on a commit made by hand in the finish tree that resolves a conflict and changes the roadmap or a `lane_generated:` file that was in none. T-1311 let these through. A commit that resolves no conflict may still change them without a claim (T-1340)
 
 ## [1.0.89] - 2026-12-25
 
