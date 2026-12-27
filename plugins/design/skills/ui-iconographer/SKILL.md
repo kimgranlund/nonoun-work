@@ -15,7 +15,7 @@ Choose the narrowest match. Follow another link only for a missing decision. Sto
 
 | Task | Start here | Retrieve if needed |
 |---|---|---|
-| Add or audit a glyph | [Workflow](references/workflow.md) | [Drawing brief](references/brief.template.md) |
+| Add or audit a glyph | [Workflow](references/workflow.md) · [Decide what to change](references/workflow.md#decide-what-to-change) before drawing | [Drawing brief](references/brief.template.md) |
 | Define a kit, style, projection, angles, motion or axes | [Family and taxonomy](references/family.md) | [Starter record](references/family.template.json) · [Worked record](references/noise-icons/family.example.json) |
 | Fit type, curves, [stroke junctions](references/drawing.md#stroke-junctions), counters, weight or pixels | [Drawing](references/drawing.md) | [Size a master](references/drawing.md#size-a-master-for-a-real-slot) |
 | Choose detail, grid, keylines or size boundaries | [Grid and optical size](references/grid-and-size.md) | [Eight radio drawings](references/radio.svg) · run `node scripts/grid-study.mjs > /tmp/radio.html` |

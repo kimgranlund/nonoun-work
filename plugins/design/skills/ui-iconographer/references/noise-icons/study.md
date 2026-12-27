@@ -76,6 +76,8 @@ Read the [example family record](family.example.json) alongside the [teaching ca
 
 **Draw reroute** for the editing toolbar. Inherit the editing role and the 16 px outline master from teaching revision 2. Compare Undo and Redo. Keep the familiar arrowhead and a single fork that distinguishes changing a route from reversing an edit.
 
+There is no current drawing, so [the decision](../workflow.md#decide-what-to-change) is a new one at 16 px. The fork is an open sign and needs no filled version.
+
 Start on 32 × 32 with a two-unit round stroke. For the teaching set, multiply the coordinates and stroke by eight. At 16 CSS px, that paints one CSS pixel. Keep the fork open after the caps are painted. Compare beside the real toolbar label before choosing the sidebearings. Keep the drawing static. The owning control needs the accessible name “Reroute”. Confirm the actual target dimensions and direction policy in the host.
 
 Reject the trial if the fork closes at 1× or the action reads as Undo. Proof the two neighbours and candidate on both backgrounds, then inspect the junction enlarged. Leave the decision pending until the host checks pass.

@@ -272,7 +272,28 @@
     "interruption": "",
     "reusePx": [],
     "opticalOverrides": [],
-    "adoption": []
+    "adoption": [],
+    "filledVersion": {
+      "suitable": null,
+      "reason": ""
+    },
+    "reviews": [
+      {
+        "sizePx": null,
+        "state": "",
+        "change": "",
+        "reason": "",
+        "correction": "",
+        "keptFixed": "",
+        "measured": [],
+        "seen": {
+          "drawing": "",
+          "type": ""
+        },
+        "recognition": "open"
+      }
+    ],
+    "openChecks": []
   },
   "taxonomy": {
     "detail": [
