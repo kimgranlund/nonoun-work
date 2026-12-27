@@ -10,7 +10,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
 | T-1344 | [1344-iconographer-type-row](https://github.com/kimgranlund/nonoun-work/issues/723) | design: ui-iconographer proofs icons beside real type and on a selected surface | feature | L2 | P2 | T-1343 | 🟡 claimed |
 | T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🔵 ready |
-| T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🟡 claimed |
+| T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🟡 claimed (branch lane/T-1347-t1347) |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
 | T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🔵 ready |
 | T-1350 | [1350-checks-close-gaps](https://github.com/kimgranlund/nonoun-work/issues/729) | checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers | feature | L2 | P2 | none | 🔵 ready |
@@ -43,7 +43,7 @@ Closed: 1302 done, 31 dropped (git log or .NNNN-* folders)
   - T-1357 design: ui-geometry compares layouts of control panels as measured drawings (1357-instrument-panel-layouts)
 - claimed: 3
   - T-1344 design: ui-iconographer proofs icons beside real type and on a selected surface (1344-iconographer-type-row), claimed by nonoun-author 2026-12-27
-  - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27
+  - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1355 dev-tools: claude-code-projects gains six lessons from real cloud sessions (1355-cloud-lessons-upsert), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
