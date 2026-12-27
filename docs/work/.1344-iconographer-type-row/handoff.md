@@ -3,7 +3,7 @@ id: T-1344
 issue: 723
 title: "design: ui-iconographer proofs icons beside real type and on a selected surface"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1343]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,27 @@ Plan: `docs/planning/design/ui-iconographer.md`, accepted on 2026-12-26: one off
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-iconographer/scripts/**`, `plugins/design/skills/ui-iconographer/evals/**`, `plugins/design/skills/ui-iconographer/references/proof.md`, `plugins/design/skills/ui-iconographer/references/workflow.md`, `plugins/design/skills/ui-iconographer/references/drawing.md`, `plugins/design/skills/ui-iconographer/references/examples/**`, `plugins/design/skills/ui-iconographer/SKILL.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/skill-independence.json`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: 1de1a71341fd
+- Changed: see commits
+- Commits: 676a9c8 T-1344: ui-iconographer shows icons beside real type in the proof; 632882a T-1344: record lane T-1344-t1344
+- Check: 1 A catalogue without the setting gives the same HTML as before, byte for byte, with and without `-...: pass
+- Check: 2 With the setting the proof starts with a row at real CSS size, three drawings each beside the sam...: pass
+- Check: 3 The page waits for the font, says where the reader looks when it did not load and names it, teste...: pass
+- Check: 4 Baseline, x-height, cap height, slot and target switch on and off by keyboard and pointer; the li...: pass
+- Check: 5 Two drawings in the same slot and one drawing in two slots, the SVG the same, and a test compares it: pass
+- Check: 6 The same drawing on a plain selected surface, reversed, labelled as a sample and not a control, l...: pass
+- Check: 7 The worked examples, with the seven things the criterion lists: pass
+- Check: 8 `proof.md` says how to use the setting, that the font is written into the page and its licence de...: pass
+- Check: 9 The headless tests are in the skill's row of `scripts/check-design.sh`, the browser test is in `s...: pass
+- Deviation: loosened check approved: kim: "Approve it (Recommended)" to "May T-1344 land? Its new browser check goes on the list of checks that the fast check does not run ... This covers both stops of the landing.": scripts/check-design.sh: the `SKIPS` table gains `ui-iconographer/scripts/check-type-specimen.mjs` (line 108), so the audit at line 134 accepts this new browser check without the headless gate running it; `scripts/check-design-browser.sh` runs it, which release CI does not run. No check that ran before stops running.
+- Deviation: loosened check approved: kim: "Approve it (Recommended)" to "May T-1344 land? Its new browser check goes on the list of checks that the fast check does not run ... This covers both stops of the landing.": gate files: plugins/design/skills/ui-iconographer/evals/proof.test.mjs, scripts/check-design-browser.sh, scripts/check-design.sh, scripts/test-design-browser.sh: main's own checks refused the change
+- Follow-up: decide: plugins/design/skills/ui-iconographer/references/examples/catalogue... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:114... -> notes.md
+- Follow-up: decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.m... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.m... -> notes.md
+- Follow-up: note: rule proofs -> notes.md
+- Follow-up: note: python3 .../scripts/redck.py deviations <artifacts dir> printed no... -> notes.md
+- Follow-up: note: /tmp/icon-examples a copy of a system font, the catalogue and a... -> notes.md

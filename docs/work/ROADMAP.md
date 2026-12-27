@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1344 | [1344-iconographer-type-row](https://github.com/kimgranlund/nonoun-work/issues/723) | design: ui-iconographer proofs icons beside real type and on a selected surface | feature | L2 | P2 | T-1343 | 🟡 claimed |
 | T-1345 | [1345-iconographer-drawing-by-size](https://github.com/kimgranlund/nonoun-work/issues/724) | design: ui-iconographer picks a drawing by size and tests both sides of each limit | feature | L1 | P2 | T-1344 | 🔵 ready |
 | T-1347 | [1347-model-gateway-core](https://github.com/kimgranlund/nonoun-work/issues/726) | dev-tools: model-gateway, a core without packages to copy into a project | feature | L3 | P2 | T-1346 | 🟡 claimed (branch lane/T-1347-t1347) |
 | T-1348 | [1348-model-gateway-adapters-kit](https://github.com/kimgranlund/nonoun-work/issues/727) | dev-tools: model-gateway, three example adapters and a test kit with planted faults | feature | L3 | P2 | T-1347 | 🔵 ready |
@@ -34,7 +33,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1304 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -65,13 +64,12 @@ Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
-- claimed: 3
-  - T-1344 design: ui-iconographer proofs icons beside real type and on a selected surface (1344-iconographer-type-row), claimed by nonoun-author 2026-12-27
+- claimed: 2
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1357 design: ui-geometry compares layouts of control panels as measured drawings (1357-instrument-panel-layouts), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1303
+- done: 1304
 - dropped: 31
 
 ## Open follow-ups
@@ -219,3 +217,6 @@ Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 - decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over. (from T-1339: sdlc: onboard moves a project out of the .sdlc folder (2026-12-26))
 - decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it. (from T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27))
 - decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is. (from T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27))
+- decide: plugins/design/skills/ui-iconographer/references/examples/catalogue.json:24 and :25 `page-18` and `page-32` carry the note "An accepted drawing of the same set", while the credit at :35 says every drawing but the letter trials was made for this skill and the proof of #721 holds no neighbour; a reader can take the neighbour for an accepted Ultimate Tokens drawing. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
+- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:114 the font message stands once above the first row; on the seven-row examples page it is out of view from the second row on, where only the disabled type guides show the state. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
+- decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:111 and :122 the broken copies for "above the row" only hide the message; a copy that moves it below the rows goes red too (my control p1), but the check holds none, so the `r.bottom <= row.top` and `r.bottom <= innerHeight` parts of that rule have no copy of their own. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
