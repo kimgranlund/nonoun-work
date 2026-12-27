@@ -1,6 +1,6 @@
-// What a spec may say about the places of a value, checked without a browser (T-1378). reconcile.test.mjs imports it,
-// so the gate runs both. What the page does with a place is checked in a browser, by check.mjs.
-//   node --test scripts/places.test.mjs
+// What a spec may say about the places of a value, checked without a browser (T-1378). reconcile.test.mjs, which the
+// gate runs, imports it. What the page does with a place is checked in a browser, by check.mjs.
+//   node --test scripts/reconcile.test.mjs
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -39,9 +39,11 @@ test('a place has a label, a width and a number of lines, and names a template t
 })
 
 test('one element of a template carries data-value', () => {
-  for (const html of ['<p data-value></p>', '<p class="a" data-value="">x</p>', '<P DATA-VALUE></P>', '<br/><b data-value/>', '<p data-value></p><b>a data-value here</b>', '<!-- <p data-value></p> --><p data-value></p>']) assert.deepEqual(template(html), [], html)
-  for (const [html, n] of [['<p></p>', 0], ['data-value', 0], ['<p data-values></p>', 0], ['<!-- <p data-value></p> -->', 0], ['<p data-value></p><p data-value></p>', 2]]) {
-    assert.deepEqual(template(html), [`template t: one element carries data-value, where the text goes; ${n} do`], html)
+  for (const html of ['<p data-value></p>', '<p class="a" data-value="">x</p>', '<P DATA-VALUE></P>', '<br/><b data-value/>', '<p data-value></p><b>a data-value here</b>', '<!-- <p data-value></p> --><p data-value></p>',
+    '<textarea>x</textarea ><p data-value></p>', '<!-- <title> --><p data-value></p>', '<title-bar></title-bar><p data-value></p>', '<svg><style /></svg><p data-value></p>', '<TITLE><b data-value></TITLE><p data-value></p>', '<style>p { color: red }</style><p data-value></p><title>x</title>']) assert.deepEqual(template(html), [], html)
+  for (const [html, n] of [['<p></p>', 0], ['data-value', 0], ['<p data-values></p>', 0], ['<!-- <p data-value></p> -->', 0], ['<p data-value></p><p data-value></p>', 2],
+    ['<textarea data-value></textarea>', 0], ['<textarea><b></b><p data-value></p></textarea>', 0], ['<title>a</title><textarea><p data-value></p></textarea>', 0], ['<textarea class="a"><p data-value></p>', 0], ['<TextArea><p data-value></p></textarea>', 0], ...['template', 'textarea', 'title', 'style', 'noscript', 'noframes', 'noembed', 'xmp', 'plaintext'].map((x) => [`<${x}><p data-value></p></${x}>`, 0])]) {
+    assert.deepEqual(template(html), [`template t: one element carries data-value, where the text goes; ${n} do (none counts in a comment or in an element such as template or textarea)`], html)
   }
 })
 

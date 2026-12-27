@@ -48,10 +48,12 @@
     let value = null, t = null, frame = null, fonts = null;
     const say = (state, text) => { said.dataset.state = state; if (said.textContent !== text) said.textContent = text; };
 
-    function draw() {
+    function measure() {
       if (!t) return;
       t.text.data = value;
       if (!view.offsetWidth) return; // hidden: drawn again when it shows
+      // no element for the text in the frame, or one the browser took away again
+      if (!t.text.isConnected) return say('', 'This template has no element for the text, so nothing is shown or measured here.');
       if (frame) frame.style.height = Math.min(TALL, boxOf(t.top.parentNode).height) + 'px';
       if (!value) return say('', 'No value to show yet.');
       const { cut, lines } = look(t);
@@ -60,6 +62,9 @@
       else say('pass', `Fits. Lines: ${lines} of ${place.lines}.`);
       if (fonts && fonts.status === 'loading') fonts.ready.then(draw); // measured again in the template's own type
     }
+
+    // An error stays in this place, so it never stops the worksheet from saving the answer.
+    const draw = () => { try { measure(); } catch (e) { say('', `This place could not be measured (${e.message}). The answer is kept.`); } };
 
     // draws once now, or when a hidden place shows
     const watch = () => new ResizeObserver(() => requestAnimationFrame(draw)).observe(view);
@@ -76,7 +81,7 @@
         const [, own, plain] = doc.querySelectorAll('style');
         fonts = doc.fonts; own.textContent = template.css;
         t = measured(doc, frame.contentWindow, body, text, [{ left: 0, right: place.width, top: 0, bottom: TALL }], plain);
-        inside.querySelector('[data-value]').replaceChildren(text);
+        inside.querySelector('[data-value]')?.replaceChildren(text);
         body.append(inside);
         watch();
       });

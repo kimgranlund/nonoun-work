@@ -22,6 +22,9 @@ export const assets = () => ({
 })
 
 const compiles = (pattern, flags = '') => { try { new RegExp(pattern, flags); return true } catch (e) { return false } }
+// Where a data-value is no element the page can put the text in: a comment, and the elements whose content a browser
+// keeps as plain text or sets apart. What this misses, such as a td outside a table, the page says in the place itself.
+const NO_TEXT = /<!--[\s\S]*?-->|<(template|textarea|title|style|noscript|noframes|noembed|xmp|plaintext)(?=[\s>])(?![^>]*\/>)[\s\S]*?(?:<\/\1\s*>|$)/gi
 // What a place's template may not hold. The page's frame blocks each of these too; here the author is told.
 const REFUSED = [
   [/<(script|link|meta|base|iframe|frame|object|embed)[\s/>]/i, 'holds the element'],
@@ -46,8 +49,8 @@ export function problems(spec) {
   for (const [name, d] of Object.entries(dicts)) for (const id of repeats(d.entries.map((e) => e.id))) out.push(`dictionary ${name}: the id ${id} repeats`)
   const templates = spec.templates || {}
   for (const [name, t] of Object.entries(templates)) {
-    const slots = (t.html.replace(/<!--[\s\S]*?-->/g, '').match(/<[^>]*\sdata-value(?=[\s=/>])/gi) || []).length
-    if (slots !== 1) out.push(`template ${name}: one element carries data-value, where the text goes; ${slots} do`)
+    const slots = (t.html.replace(NO_TEXT, '').match(/<[^>]*\sdata-value(?=[\s=/>])/gi) || []).length
+    if (slots !== 1) out.push(`template ${name}: one element carries data-value, where the text goes; ${slots} do (none counts in a comment or in an element such as template or textarea)`)
     for (const [re, what] of REFUSED) { const m = re.exec(t.html) || re.exec(t.css); if (m) out.push(`template ${name}: ${what} ${m[1]}; a template is plain HTML and CSS that loads nothing (put an image or font in as a data: URL)`) }
   }
   for (const id of repeats(spec.records.map((r) => r.id))) out.push(`records: the id ${id} repeats`)

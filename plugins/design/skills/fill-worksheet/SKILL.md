@@ -28,7 +28,7 @@ Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schema
 `assets/demo.worksheet.json` (a made-up example),
 `scripts/reconcile.mjs` (a paste compared with the current spec, before any write; `--table` for the reader),
 `scripts/marks.mjs` (the revision and fingerprint, shared by the page and that script), and `scripts/check.mjs` with
-`scripts/reconcile.test.mjs` and `scripts/places.test.mjs` (the skill's own checks; run them before and after any
+`scripts/reconcile.test.mjs`, which imports `scripts/places-cases.mjs` (the skill's own checks; run them before and after any
 change to the scripts or assets).
 
 ## The spec

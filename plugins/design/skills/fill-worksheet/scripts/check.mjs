@@ -248,6 +248,9 @@ const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(
 const inPlace = (places, templates, more = {}) => () => ({ schema: 1, worksheet: 'places-probe', round: 1, title: 'Places', templates, records: [{ id: 'r', label: 'Card', fields: [{ id: 'q', label: 'Heading', kind: 'copy', noSeeds: 'Write it.', places, ...more }] }] })
 const allowing = (list, label = 'State') => interview((s) => { s.records = [{ ...s.records[0], fields: [{ ...s.records[0].fields[0], label, constraints: { enum: list } }] }] })
 const shownIn = (p) => p.evaluate(() => [...document.querySelectorAll('.fw-place-view')].map((v) => { const f = v.querySelector('iframe'); return (f ? [...f.contentDocument.getElementsByTagName('p')].find((e) => e.hasAttribute('data-value')) : v.firstChild).textContent }))
+// templates whose data-value is no element in the frame: set apart, plain text, dropped by the parser, inside an attribute
+const NO_SLOT = ['<template><p data-value></p></template>', '<textarea><p data-value></p></textarea>', '<title><p data-value></p></title>', '<div><td data-value></td></div>', '<p title="<b data-value>">x</p>']
+const BROKEN = (t) => edit(t, 'function look(t) {', "function look(t) { throw new Error('planted');")
 const toldIn = (p) => p.locator('.fw-place-said').allTextContents()
 const framed = async (p) => { await p.waitForFunction(() => [...document.querySelectorAll('.fw-place-frame')].every((f) => f.contentDocument && f.contentDocument.getElementsByTagName('p').length), null, { timeout: 4000 }); await frames(p) }
 const write = async (p, text) => { await choose(p, 'r', 'q', 'own'); await editor(p, 'r', 'q').fill(text); await frames(p) }
@@ -1054,7 +1057,6 @@ const CHECKS = [
     controls: [
       { expect: 'the places stand still', js: (t) => edit(t, 'if (x.places) x.places.show(', 'if (false) x.places.show(') },
       { expect: 'wrong before any answer', places: (t) => edit(t, '        body.append(inside);\n        watch();', '        body.append(inside);') },
-      { expect: 'the page broke', places: (t) => edit(t, 'if (!t) return;', '') },
       { expect: 'wrong before any answer', places: (t) => edit(t, "if (!value) return say('', 'No value to show yet.');", '') },
       { expect: 'a place is not named', places: (t) => edit(t, '`${place.label} (${place.width} px wide)`', 'place.label') },
       { expect: 'does not say what it did not look at', places: (t) => edit(t, 'Not looked at: the project’s real page. ', '') },
@@ -1198,16 +1200,40 @@ const CHECKS = [
         html: '<style>body { background: red }</style><img name="querySelector"><img name="body"><img name="createRange"><img name="fonts"><form><input name="parentNode"><input name="getBoundingClientRect"><input name="style" autofocus><p data-value></p></form><div style="position: fixed; inset: 0; z-index: 99999; background: red"></div>',
         css: 'body { height: 100000px } :root { --bg: red; --ink: red } * { color: red !important } .fw-field, .fw-page { display: none !important }' } }))
       const after = await around()
-      if (cx.errors.splice(0).length) return 'the template broke the page'
+      if (cx.errors.splice(0).length || /could not be measured/.test((await toldIn(p))[0])) return 'the template broke the page'
       if (after !== before) return 'the worksheet changed'
       return (await both(p, 'r', 'q')).value === 'Lights' && eq(await shownIn(p), ['Lights']) || 'the answer is lost' } },
+  { name: 'a template with no element for the text says so, breaks nothing, and the answer is kept on reload',
+    strict: true, spec: inPlace(NO_SLOT.map((html, i) => ({ label: 'a' + i, width: 300, lines: 1, template: 't' + i })), Object.fromEntries(NO_SLOT.map((html, i) => ['t' + i, { html }]))),
+    controls: [
+      { expect: 'the page broke', places: (t) => edit(t, "querySelector('[data-value]')?.replaceChildren", "querySelector('[data-value]').replaceChildren") },
+      { expect: 'wrong words', places: (t) => edit(t, "if (!t.text.isConnected) return say('', 'This template has no element for the text, so nothing is shown or measured here.');", '') },
+    ],
+    fn: async (p, cx) => { const wrong = async () => (await toldIn(p)).some((x) => x !== 'This template has no element for the text, so nothing is shown or measured here.')
+      await frames(p); if (cx.errors.length) { cx.errors = []; return 'the page broke' }
+      if (await wrong()) return 'wrong words'
+      await write(p, 'Signs'); if (await wrong()) return 'wrong words'
+      await p.reload(); await frames(p); if (await wrong()) return 'wrong words'
+      return await editor(p, 'r', 'q').inputValue() === 'Signs' || 'the answer is lost' } },
+  { name: 'an error in a place is said there, and the answer is copied and kept on reload',
+    strict: true, places: BROKEN, spec: inPlace([{ label: 'a', width: 300, lines: 1 }, { label: 'b', width: 300, lines: 1, template: 't' }], { t: { html: '<p data-value></p>' } }),
+    controls: [{ expect: 'the answer is lost', places: (t) => edit(BROKEN(t), /try { measure\(\); } catch \(e\) {.*} };/.exec(t)[0], 'measure(); };') },
+      { expect: 'the error is not said', places: (t) => edit(BROKEN(t), /catch \(e\) {.*} };/.exec(t)[0], 'catch (e) {} };') }],
+    fn: async (p, cx) => {
+      await write(p, 'Signs'); const told = await toldIn(p), copy = entry(await copied(p), 'r', 'q'); await p.reload(); await frames(p)
+      cx.errors = cx.errors.filter((e) => !/planted/.test(e))
+      if (await editor(p, 'r', 'q').inputValue() !== 'Signs' || copy.value !== 'Signs') return 'the answer is lost'
+      return told.every((x) => x === 'This place could not be measured (planted). The answer is kept.') || 'the error is not said' } },
   { name: 'where the host lets the page see no frame of its own, a template place says so',
     strict: true, spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: { html: '<p data-value></p>' } }),
-    controls: [{ expect: 'nothing is said', places: (t) => edit(t, 'if (!doc) return say(', 'if (!doc) return void (') }],
+    controls: [{ expect: 'nothing is said', places: (t) => edit(t, 'if (!doc) return say(', 'if (!doc) return void (') }, { expect: 'other words after an answer', places: (t) => edit(t, 'if (!t) return;', '') }],
     fn: async (p, cx) => { const html = readFileSync(fileURLToPath(p.url()), 'utf8')
       await p.evaluate((h) => { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.id = 'host'; f.srcdoc = h; document.body.replaceChildren(f) }, html)
       await p.waitForTimeout(500); cx.errors = cx.errors.filter((e) => !/Sandbox access violation/.test(e)) // WebKit reports the look itself
-      return await p.frameLocator('#host').locator('.fw-place-said').textContent() === 'This template cannot be shown here: open the worksheet in a browser window of its own.' || 'nothing is said' } },
+      const host = p.frameLocator('#host'), said = async () => await host.locator('.fw-place-said').textContent() === 'This template cannot be shown here: open the worksheet in a browser window of its own.'
+      if (!await said()) return 'nothing is said'
+      await host.locator('input[value="own"]').check(); await host.locator('.fw-input').fill('Signs')
+      return await said() || 'other words after an answer' } },
   { name: 'by item: a place in a record that is not shown is not called cut off, and is measured when the record shows',
     strict: true, spec: items((s) => { fieldOf(s, 'p1', 'q2').places = [{ label: 'a', width: 300, lines: 1 }] }),
     controls: [

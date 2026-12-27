@@ -14,6 +14,8 @@ that is cut off.
 
 - `templates` stands at the root of the spec, `places` in the field. A template is a piece of the project's own markup
   and styles, with `data-value` on the one element that takes the text. Copy it from the project; do not redraw it.
+  Inside an element such as `template` or `textarea` it is no element: the build refuses that, and where it cannot see
+  it the place says that the template has no element for the text.
 - Without a template the text stands in a plain frame in the worksheet's own type, so its `Fits` is a rough answer.
 - A template is plain HTML and CSS. The build refuses scripts and anything it would load, and the page shows it in a
   closed frame that runs no script, loads nothing and cannot change the worksheet. Put the project's font in as a
