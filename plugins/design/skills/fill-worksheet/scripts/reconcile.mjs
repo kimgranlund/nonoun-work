@@ -1,73 +1,146 @@
 #!/usr/bin/env node
 // Compare pasted feedback with the worksheet as it is now, before the project writes anything.
 //
-//   node scripts/reconcile.mjs <worksheet.json> <feedback.json>
+//   node scripts/reconcile.mjs <worksheet.json> <feedback.json>            the result as JSON
+//   node scripts/reconcile.mjs --table <worksheet.json> <feedback.json>    the same as a table for the reader
 //
-// An approval belongs to the text the reader saw, not to an option id: the spec can change after the copy, and the
-// paste still validates. reconcile() is pure and writes nothing; write-back stays with the project. It returns
+// An answer belongs to the field and the text the reader saw, not to an id: the spec can change after the copy, and
+// the paste still validates. reconcile() is pure and writes nothing; write-back stays with the project. It returns
+//   paste      { state, say } from pasteState(): is this what the page copied? A `changed` or `shortened` paste sends
+//              nothing: its approvals are disputes and its other entries are held, both for `paste`
 //   apply      the entries the project may write now: `ready` when the reader chose Apply, else []
-//   ready      approvals whose worksheet, round, record, field, option id and exact value all still match
+//   ready      approvals whose worksheet, round, record, field, option id, exact value and revision all still match
 //   confirm    approvals that match but need a look first: { entry, why: 'breaks' | 'note' | 'record' }, `record` for
 //              a flag or note on the whole record
-//   disputes   approvals that no longer match: { entry, reason, earlier, current, say }; `current` is what the option
-//              says now, or null when there is none
-//   authored   everything else, as the reader left it: { entry, held, origin? }. `held` is null, or why the entry has
-//              no place in this worksheet; `origin` (an edit) is { id, current }, null when that option is gone
+//   disputes   approvals that no longer match, and every entry whose field has another revision now:
+//              { entry, reason, earlier, current, say }; `earlier` is the reader's text, `current` what the option (for
+//              a written answer, the field) says now, or null when there is none
+//   authored   everything else, as the reader left it: { entry, held, why, origin? }. `held` is null, or why the entry
+//              has no place in this worksheet; `why` is null, or why it needs a look first: as in `confirm`, or `empty`
+//              when it holds nothing to write; `origin` (an edit) is { id, current }, null when that option is gone
 //   next, note the overall block
-// The paste holds no label or revision, so a field that asks something new under the same ids and texts still matches:
-// give a changed worksheet a new round.
+// Pastes from before revisions and fingerprints have neither: they are read without those two checks, and `paste` says so.
 import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fingerprintOf, optionsOf, revisionOf } from './marks.mjs'
 import { validate } from './schema.mjs'
 
 const REASONS = {
+  paste: 'the paste is not what the page copied',
   worksheet: 'the paste is from another worksheet', round: 'the paste is from another round',
   record: 'the record is gone', field: 'the field is gone', repeated: 'the paste answers this field more than once',
   option: 'that option is gone', value: 'that option now says something else',
+  revision: 'the field or its options changed since you looked',
+}
+const FRESH = 'Nothing from it is applied: copy the answers from the page again and save that paste unchanged.'
+
+// Is the paste what the page copied? Also takes a paste the schema refuses, so that one is named too.
+export function pasteState(feedback) {
+  const entries = Array.isArray(feedback.entries) ? feedback.entries : [], print = feedback.fingerprint
+  if (print === undefined && !entries.some((e) => e && e.revision !== undefined)) {
+    return { state: 'unmarked', say: 'This paste is from an older page, with no fingerprint and no field revisions: whether it was changed after the copy, or a field asks something else now, was not checked.' }
+  }
+  if (print === fingerprintOf({ ...feedback, entries })) return { state: 'whole', say: 'The paste is what the page copied.' }
+  const copied = parseInt(print, 10)
+  if (copied > entries.length) return { state: 'shortened', say: `This paste was shortened after the copy: the page copied ${copied} entries, and ${entries.length} are here. ${FRESH}` }
+  return { state: 'changed', say: `This paste was changed after the copy: its text does not match its fingerprint. ${FRESH}` }
 }
 
 export function reconcile(spec, feedback) {
-  const foreign = feedback.worksheet !== spec.worksheet ? 'worksheet' : feedback.round !== spec.round ? 'round' : null
+  const paste = pasteState(feedback)
+  const broken = paste.state === 'changed' || paste.state === 'shortened'
+  const foreign = broken ? 'paste' : feedback.worksheet !== spec.worksheet ? 'worksheet' : feedback.round !== spec.round ? 'round' : null
   const recordOf = (e) => spec.records.find((r) => r.id === e.record)
   const fieldOf = (e) => (recordOf(e) || { fields: [] }).fields.find((f) => f.id === e.field)
-  // the options the page offers: a fact field never has seeds
-  const optionOf = (e) => { const f = fieldOf(e); return f && [...(f.candidates || []), ...(f.kind === 'copy' ? f.seeds || [] : [])].find((o) => o.id === e.from) }
+  const optionOf = (e) => { const f = fieldOf(e); return f && optionsOf(f).find((o) => o.id === e.from) }
   const repeated = (e) => feedback.entries.filter((x) => x.record === e.record && x.field === e.field).length > 1
   const misplaced = (e) => foreign || (!recordOf(e) ? 'record' : e.field !== '*' && !fieldOf(e) ? 'field' : repeated(e) ? 'repeated' : null)
+  const moved = (e) => { const f = fieldOf(e); return !!f && e.revision !== undefined && e.revision !== revisionOf(f) }
   const flagged = new Set(feedback.entries.filter((e) => e.field === '*').map((e) => e.record))
+  const lookOf = (e) => (e.breaks.length ? 'breaks' : e.note ? 'note' : flagged.has(e.record) ? 'record' : null)
 
-  const out = { next: feedback.overall.next, note: feedback.overall.note, apply: [], ready: [], confirm: [], disputes: [], authored: [] }
+  const out = { paste, next: feedback.overall.next, note: feedback.overall.note, apply: [], ready: [], confirm: [], disputes: [], authored: [] }
   for (const entry of feedback.entries) {
-    const o = optionOf(entry), current = o ? o.value : null
-    if (entry.decision !== 'approve') {
-      out.authored.push({ entry, held: misplaced(entry), ...(entry.decision === 'edit' ? { origin: { id: entry.from, current } } : {}) })
+    const o = optionOf(entry), f = fieldOf(entry), approved = entry.decision === 'approve'
+    const changed = moved(entry)
+    if (!approved && !changed) {
+      const why = entry.field === '*' ? null : lookOf(entry) || (entry.value === null && entry.decision !== 'drop' ? 'empty' : null)
+      out.authored.push({ entry, held: misplaced(entry), why, ...(entry.decision === 'edit' ? { origin: { id: entry.from, current: o ? o.value : null } } : {}) })
       continue
     }
-    const reason = misplaced(entry) || (!o ? 'option' : o.value !== entry.value ? 'value' : null)
+    // a changed option also changes a derived revision, so the closer reason comes first
+    const reason = misplaced(entry) || (approved && !o ? 'option' : approved && o.value !== entry.value ? 'value' : null) || (changed ? 'revision' : null)
     if (reason) {
-      const rec = recordOf(entry), f = fieldOf(entry)
+      const rec = recordOf(entry), current = approved || entry.from ? (o ? o.value : null) : f.value ?? null
+      const did = { approve: `approved “${entry.value}” (${entry.from})`, edit: `wrote “${entry.value}”`, own: `wrote “${entry.value}”`, unknown: 'did not know yet', drop: 'dropped this field' }[entry.decision] || `left the note “${entry.note}”`
       out.disputes.push({ entry, reason, earlier: entry.value, current,
-        say: `${rec ? rec.label : entry.record}, ${f ? f.label : entry.field}: you approved “${entry.value}” (${entry.from}); ${REASONS[reason]}. Now: ${current === null ? 'nothing under that id' : `“${current}”`}.` })
+        say: `${rec ? rec.label : entry.record}, ${f ? f.label : entry.field}: you ${did}; ${REASONS[reason]}. Now: ${current !== null ? `“${current}”` : approved || entry.from ? 'nothing under that id' : 'no value'}.` })
       continue
     }
-    const why = entry.breaks.length ? 'breaks' : entry.note ? 'note' : flagged.has(entry.record) ? 'record' : null
+    const why = lookOf(entry)
     if (why) out.confirm.push({ entry, why }); else out.ready.push(entry)
   }
   if (out.next === 'apply') out.apply = out.ready
   return out
 }
 
+const NEXT = { apply: 'apply what was approved', draft: 'draft more for the flagged fields', ask: 'ask the rest in chat', review: 'review the approved copy' }
+const WHY = { note: 'it has a note', record: 'its record has a flag or a note', empty: 'no value to write' }
+// Markdown marks in a text are escaped and its line breaks shown as ↵, so a cell holds the text and nothing else.
+const plain = (t) => t.replace(/[\\|<*_`[~]|&(?=#?\w+;)/g, '\\$&').replace(/\r\n?|\n/g, ' ↵ ')
+
+// The same result as Markdown for the reader: is the paste whole, notes and flags, then one row per answered field.
+export function table(spec, feedback) {
+  const out = reconcile(spec, feedback), head = [], notes = [], rows = [], same = [], count = { will: 0, changed: 0, look: 0 }
+  if (out.paste.state !== 'whole') head.push(out.paste.say, '')
+  if (out.note) notes.push(`- Overall: “${plain(out.note)}”`)
+  for (const entry of feedback.entries) {
+    const of = (list) => list.find((x) => x.entry === entry), d = of(out.disputes), a = of(out.authored), c = of(out.confirm)
+    const rec = spec.records.find((r) => r.id === entry.record), f = rec && rec.fields.find((x) => x.id === entry.field)
+    const name = plain(`${rec ? rec.label : entry.record}, ${entry.field === '*' ? 'whole record' : f ? f.label : entry.field}`)
+    const reason = d ? d.reason : a ? a.held : null, why = c ? c.why : a ? a.why : null
+    if (entry.field === '*' || entry.note) {
+      notes.push(`- ${name}: ` + [entry.field === '*' && entry.decision, entry.note && `“${plain(entry.note)}”`, entry.field === '*' && reason && REASONS[reason]].filter(Boolean).join(', '))
+    }
+    if (entry.field === '*') continue
+    const today = !f ? '(gone)' : f.status === 'dropped' ? '(dropped)' : f.value ? plain(f.value) : '(not set)'
+    const answer = entry.value !== null ? plain(entry.value) : { unknown: '(don’t know yet)', drop: '(drop this field)' }[entry.decision] || '(note only)'
+    if (!reason && !why && (entry.decision === 'drop' ? f.status === 'dropped' : f.status === 'decided' && f.value === entry.value)) { same.push(name); continue }
+    let state = 'will', told = 'will change'
+    if (reason) {
+      state = ['paste', 'worksheet', 'repeated'].includes(reason) ? 'look' : 'changed'
+      told = `${state === 'look' ? 'needs a look first' : 'changed since you looked'}: ${REASONS[reason]}` + (d && d.current !== null && d.current !== d.earlier ? `, now “${plain(d.current)}”` : '')
+    } else if (why) { state = 'look'; told = `needs a look first: ${why === 'breaks' ? `it breaks ${plain(entry.breaks.join(', '))}` : WHY[why]}` }
+    count[state]++
+    rows.push(`| ${name} | ${today} | ${answer} | ${told} |`)
+  }
+  const answered = new Set(feedback.entries.map((e) => JSON.stringify([e.record, e.field])))
+  const open = spec.records.flatMap((r) => r.fields.filter((f) => (f.status || 'open') === 'open' && !answered.has(JSON.stringify([r.id, f.id])))).length
+  return [
+    ...head, ...(notes.length ? ['Notes and flags:', '', ...notes] : ['Notes and flags: none.']), '',
+    `Nothing is written yet: ${count.will} will change, ${count.changed} changed since you looked, ${count.look} ${count.look === 1 ? 'needs' : 'need'} a look first. Your next step: ${NEXT[out.next] || 'none chosen'}.`, '',
+    ...(rows.length ? ['| Field | Value today | Your answer | What happens |', '|---|---|---|---|', ...rows, ''] : []),
+    ...(same.length ? [`Same as today, nothing to write: ${same.join('; ')}.`] : []),
+    ...(open ? [`Open fields with no answer: ${open}.`] : []),
+    'Not looked at: the project’s own files. “Value today” is what the worksheet file says.',
+  ].join('\n')
+}
+
 // run as a command, also through a symlinked path (Node reports this module by its real path)
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const files = process.argv.slice(2)
-  if (files.length !== 2) { console.error('usage: node scripts/reconcile.mjs <worksheet.json> <feedback.json>'); process.exit(2) }
+  const args = process.argv.slice(2), files = args.filter((x) => x !== '--table')
+  if (files.length !== 2) { console.error('usage: node scripts/reconcile.mjs [--table] <worksheet.json> <feedback.json>'); process.exit(2) }
   const schemas = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'schemas')
   const [spec, feedback] = files.map((file, i) => {
     let value, errors
-    try { value = JSON.parse(readFileSync(file, 'utf8')); errors = validate(JSON.parse(readFileSync(path.join(schemas, ['worksheet', 'feedback'][i] + '.schema.json'), 'utf8')), value) } catch (e) { errors = [e.message] }
+    try { value = JSON.parse(readFileSync(file, 'utf8')); errors = validate(JSON.parse(readFileSync(path.join(schemas, ['worksheet', 'feedback'][i] + '.schema.json'), 'utf8')), value) } catch (e) {
+      errors = [e.message]
+      if (i === 1 && e instanceof SyntaxError) errors.unshift(`This paste breaks off or was changed after the copy: it is not whole JSON. ${FRESH}`)
+    }
+    if (errors.length && value) { const p = pasteState(value); if (p.state === 'changed' || p.state === 'shortened') errors.unshift(p.say) }
     if (errors.length) { console.error(errors.map((e) => `${file}: ${e}`).join('\n')); process.exit(1) }
     return value
   })
-  console.log(JSON.stringify(reconcile(spec, feedback), null, 2))
+  console.log(args.includes('--table') ? table(spec, feedback) : JSON.stringify(reconcile(spec, feedback), null, 2))
 }

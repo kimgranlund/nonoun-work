@@ -48,7 +48,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
-| T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | ⏳ proposed |
+| T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | 🟡 claimed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
 | T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
 | T-1395 | [1395-brand-system-applications](https://github.com/kimgranlund/nonoun-work/issues/776) | design: brand-system P4 — touchpoint adapters and product-native generative artwork | feature | L3 | P2 | T-1394 | ⏳ proposed |
@@ -59,7 +59,7 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 17
+- proposed: 16
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -71,7 +71,6 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
   - T-1364 sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations (1364-handoff-session-migration)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
   - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
-  - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract)
   - T-1393 design: brand-system P2 — identity construction, expressive grammar and actual-size proofs (1393-brand-system-expression)
   - T-1394 design: brand-system P3 — Brand Atlas, asset registry and agent lookup (1394-brand-system-atlas)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
@@ -106,11 +105,12 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-- claimed: 4
+- claimed: 5
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write), claimed by nonoun-author 2026-12-27
   - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks), claimed by nonoun-author 2026-12-27
   - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer), claimed by nonoun-author 2026-12-27
+  - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
 - paused: 0
 - blocked: 0
 - done: 1306

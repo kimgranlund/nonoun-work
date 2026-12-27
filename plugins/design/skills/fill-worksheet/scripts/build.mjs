@@ -5,7 +5,7 @@
 //
 // Checks the spec against ../schemas/worksheet.schema.json and the rules a schema cannot say (below), and writes the
 // page only when there is no problem; otherwise lists every problem and exits 1. The page is ../assets/template.html
-// with the spec, ../assets/worksheet.{css,js} and ../assets/feedback.{css,js} inlined: it loads nothing else.
+// with the spec, ../assets/worksheet.{css,js}, ../assets/feedback.{css,js} and marks.mjs inlined: it loads nothing else.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,7 @@ export const assets = () => ({
   template: read('assets', 'template.html'),
   css: read('assets', 'worksheet.css'), js: read('assets', 'worksheet.js'),
   fbcss: read('assets', 'feedback.css'), fbjs: read('assets', 'feedback.js'),
+  marks: read('scripts', 'marks.mjs'),
 })
 
 const compiles = (pattern, flags = '') => { try { new RegExp(pattern, flags); return true } catch (e) { return false } }
@@ -68,11 +69,13 @@ export function page(spec, a = assets()) {
     // Every "<" in the spec is escaped, so no text in it can close the script element that carries it.
     '/*@spec*/': JSON.stringify(spec).replace(/</g, '\\u003c'),
     '/*@worksheet.css*/': a.css.trim(), '/*@feedback.css*/': a.fbcss.trim(),
+    // the module's functions as window.fwMarks, for the page's plain scripts
+    '/*@marks.mjs*/': `window.fwMarks = (() => {\n${a.marks.trim().replace(/^export /gm, '')}\nreturn { optionsOf, revisionOf, fingerprintOf };\n})();`,
     '/*@feedback.js*/': a.fbjs.trim(), '/*@worksheet.js*/': a.js.trim(),
   }
   for (const m of Object.keys(fill)) if (a.template.split(m).length !== 2) throw new Error(`template.html must hold the marker ${m} once`)
   // one pass, so a marker's text inside the spec or an asset is never filled in turn
-  return a.template.replace(/<!--@title-->|\/\*@(?:spec|worksheet\.css|feedback\.css|feedback\.js|worksheet\.js)\*\//g, (m) => fill[m])
+  return a.template.replace(/<!--@title-->|\/\*@(?:spec|worksheet\.css|feedback\.css|marks\.mjs|feedback\.js|worksheet\.js)\*\//g, (m) => fill[m])
 }
 
 // run as a command, also through a symlinked path (Node reports this module by its real path)
