@@ -95,7 +95,7 @@ async function send<Result>(
   const signals = signal ? [signal, silence.signal] : [silence.signal];
   const lost = (error: any) => {
     const ending = signals.find((each) => each.aborted);
-    return ending ? ending.reason : new GatewayError('network', `cannot reach ${new URL(address).host}: ${error.cause?.code ?? error.message}`);
+    return ending ? ending.reason : new GatewayError('network', `cannot reach ${new URL(address).host}: ${error?.cause?.code ?? error?.message ?? error}`);
   };
   heard();
   try {

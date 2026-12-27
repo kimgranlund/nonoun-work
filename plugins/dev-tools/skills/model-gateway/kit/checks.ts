@@ -210,7 +210,7 @@ export async function runKit(subject: Subject, { limitMs = 20_000 } = {}): Promi
         await Promise.race([run({ subject, format, serve, runs, talk: subject.start(setup(runs)) }), tooLong]);
         results.push({ check, format });
       } catch (error: any) {
-        results.push({ check, format, problem: error.message });
+        results.push({ check, format, problem: wordsOf(error) });
       } finally {
         limit.abort();
         tooLong.catch(() => {});
@@ -221,9 +221,12 @@ export async function runKit(subject: Subject, { limitMs = 20_000 } = {}): Promi
   return results;
 }
 
+/** A gateway can throw anything, also a text or nothing. Whatever it is, it is a problem and never `undefined`. */
+const wordsOf = (error: any) => String(error?.message ?? error);
+
 /** The message of a turn that has to fail. */
 async function failure(turn: Promise<Reply>): Promise<string> {
-  const reply = await turn.catch((error) => ({ finished: false, text: String(error?.message ?? error) }));
+  const reply = await turn.catch((error) => ({ finished: false, text: wordsOf(error) }));
   expect(!reply.finished, `it reports a finished answer: ${JSON.stringify(reply.text)}`);
   return reply.text;
 }

@@ -316,6 +316,25 @@ test('a gateway may reject with a text, and one that rejects with nothing has lo
   assert.deepEqual([...new Set(red.map(({ check, problem }) => `${check}: ${problem}`))], ['the status is checked: the words of the provider are lost: undefined']);
 });
 
+test('planted fault: a gateway that always rejects, with whatever it likes', async () => {
+  for (const [reason, words] of [['always broken', 'always broken'], [undefined, 'undefined'], [null, 'null'], [{ code: 7 }, '[object Object]'], [new Error('broken'), 'broken']]) {
+    const subject = { name: 'broken', formats: FORMATS, start: () => ({ say: () => Promise.reject(reason) }) };
+    // The five others are about a turn that has to fail, or may, and this one does.
+    assert.deepEqual(await redOf(subject), [
+      'the signature comes back',
+      'each result belongs to its call',
+      'the cache is counted once',
+      'the status is checked',
+      'broken arguments do not run',
+      'a key goes only to its own provider',
+      'a tool runs once, also after a retry',
+      'the path of a proxy stays',
+      'a talk goes on at every other provider',
+    ]);
+    assert.equal((await runKit(subject))[0].problem, words);
+  }
+});
+
 test('a gateway that cannot start is red everywhere and does not end the kit', async () => {
   const results = await runKit({ name: 'broken', formats: ['openai-responses'], start: () => { throw new Error('no start'); } });
   assert.equal(results.filter(({ problem }) => problem === 'no start').length, 13);
