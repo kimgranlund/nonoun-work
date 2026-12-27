@@ -1,0 +1,6 @@
+interface:
+  display_name: "Repository Organization"
+  short_description: "Map dependencies and plan safe, incremental repository changes"
+  default_prompt: "Use $repo-organization to review this repository, map hidden dependencies and propose a migration plan. Keep the audit read-only."
+policy:
+  allow_implicit_invocation: false
