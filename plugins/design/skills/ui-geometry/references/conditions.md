@@ -34,7 +34,7 @@ Every line prints the width, the height and the text size that were read back fr
 | control out of reach | The normal page could bring the middle of the control into the window, and now no scrolling does |
 | touch areas that meet | A target under 24px has another within the 24px circle around its middle, or two enlarged areas cross ([WCAG 2.2, 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). Links in a sentence are exempt, and larger parts may be joined |
 
-A fault that shows at a tried value is followed back towards the last value without it, one pixel or one percent at a time in the end. The line gives both sides: `fails from 599px, fine at 600px`. That is the mildest failing size next to the values tried; a page can also fail in a band between two values that both pass, so add a value at each breakpoint. A fault of the normal page is listed once, under `normal`.
+A fault that shows at a tried value is followed back towards the last value without it, one pixel or one percent at a time in the end. Every condition first reads its own start, so both sides of the line were read with the same rule: `fails from 599px, fine at 600px`. A container that is overrun at its own width is listed as `fails at the normal size`. The size named is the mildest failing size next to the values tried; a page can also fail in a band between two values that both pass, so add a value at each breakpoint. A fault of the normal page is listed once, under `normal`.
 
 ```text
 FAULTS file:///.../sideways.html
@@ -44,7 +44,7 @@ FAULTS file:///.../sideways.html
 
 ## A page that is not the one you asked for
 
-These are printed as `NOT CHECKED`, never as fine: a page that does not open or answers 400 or more, an empty page, and a login. A login is a visible password field, a move to an address with a word such as `login`, `sign-in` or `sso`, an answer 401 or 403, or a title or main heading that starts with "Log in" or "Sign in". A login in another language without a password field is not recognised. The command does not log in.
+These are printed as `NOT CHECKED`, never as fine: a page that does not open or answers 400 or more, an empty page, and a login. A login is a visible password field, a move to an address with a word such as `login`, `sign-in` or `sso`, an answer 401 or 403, or a title or main heading that starts with "Log in" or "Sign in". A login that has neither a password field nor one of these words is not recognised, in English or in any other language: a page with "Welcome back", an email field and a button counts as the page you asked for. Look at a page behind a login yourself before you trust `FINE`. The command does not log in.
 
 ## The project's own list
 
@@ -71,8 +71,8 @@ Before the first run, look for what the project already has: a list of routes, b
 
 ## What it does not look at
 
-The end of the output lists it: colours, closed menus and dialogs, what an inner scroll area or a fixed bar covers, two conditions at once, other browsers than Chromium, frames and shadow roots, conditions that are off or had nothing to change, and pages of the project file that were not tried. Repeat that list in your report. Open a dialog by its own address, or say that it was not tried.
+The end of the output lists it: colours, closed menus and dialogs, what an inner scroll area or a fixed bar covers, two conditions at once, other browsers than Chromium, a login without a password field and a login word, frames and shadow roots, conditions that are off or had nothing to change, and pages of the project file that were not tried. Repeat that list in your report. Open a dialog by its own address, or say that it was not tried.
 
 ## Checks
 
-`node --test scripts/conditions.test.mjs` checks the rules, the narrowing and the command without a browser. With `NODE_PATH=<project>/node_modules` in front it also opens the pages in `scripts/fixtures/conditions/`, each with one planted fault and one with none, in about a minute.
+`node --test scripts/conditions.test.mjs` checks the rules, the narrowing and the command without a browser. `node scripts/conditions-browser.mjs --playwright <project>` opens the pages in `scripts/fixtures/conditions/`, each with one planted fault and one with none, and checks what is read in a page, in about a minute.

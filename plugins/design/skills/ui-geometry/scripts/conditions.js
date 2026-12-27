@@ -13,7 +13,7 @@
   const css = (el, part) => getComputedStyle(el, part), size = (el) => parseFloat(css(el).fontSize)
   const shown = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !el.closest('[inert]')
   const texts = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())
-  const lines = (el) => texts(el).flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()] }).filter((r) => r.width && r.height)
+  const lines = (el) => texts(el).flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()] }).filter((r) => r.width)
   const round = (x) => Math.round(x * 100) / 100
   const paths = new Map() // an element keeps its first name, so a fault can be followed from size to size
   let was = null
@@ -43,7 +43,7 @@
    * Null when a box of 1px or less holds it: hidden on purpose. `from` is the first box that can cut it: el itself for
    * the text in it, and what holds el for its own box.
    */
-  const trace = (from, box, stop = null) => {
+  const trace = (from, box, stop) => {
     const axis = (lo, hi) => ({ paint: [lo, hi], first: lo, last: hi, mid: [(lo + hi) / 2, (lo + hi) / 2], lost: 0 })
     const X = axis(box.left, box.right), Y = axis(box.top, box.bottom)
     let by = null, reached = true
@@ -58,7 +58,7 @@
     }
     const within = (who, s, left, top) => {
       const rtl = css(who).direction === 'rtl', isWindow = who === scroller()
-      for (const [a, over, lo, room, whole, at, mirrored] of [[X, s.overflowX, left, who.clientWidth, who.scrollWidth, who.scrollLeft, rtl], [Y, s.overflowY, top, who.clientHeight, who.scrollHeight, who.scrollTop, false]]) {
+      for (const [a, over, lo, room, whole, at, mirrored] of [[X, s.overflowX, left, who.clientWidth, who.scrollWidth, who.scrollLeft, rtl], [Y, s.overflowY, top, who.clientHeight, who.scrollHeight, who.scrollTop]]) {
         if (over === 'visible' && !isWindow) continue
         if (room <= 1) return false
         const scrolls = !still(over), more = scrolls ? whole - room : 0, back = scrolls ? (mirrored ? more + at : at) : 0
@@ -70,7 +70,7 @@
     const root = windowOverflow(), html = document.documentElement
     let up = from
     for (; up && up !== stop && up !== html; up = holder(up)) {
-      if ((up === document.body && root.of === up) || css(up).display === 'inline') continue
+      if (root.of === up || css(up).display === 'inline') continue
       const r = up.getBoundingClientRect()
       if (!within(up, css(up), r.left + up.clientLeft, r.top + up.clientTop)) return null
     }
@@ -166,11 +166,11 @@
       for (const l of was.labels) l.node[l.key] = longer(l, value)
       return was.labels.length ? { labels: was.labels.reduce((a, l) => a + longer(l, value).length, 0) } : null
     },
-    read(selectors = [], inBox = false) {
+    read(selectors, inBox) {
       const scales = was.sizes.filter(([el]) => el.isConnected && texts(el).length).map(([el, s]) => (size(el) / s) * 100)
       const live = was.labels.filter((l) => l.node.isConnected)
       return {
-        had: { width: innerWidth, height: innerHeight, text: mostRead(), scale: scales.length ? [round(Math.min(...scales)), round(Math.max(...scales))] : null, container: was.box.offsetWidth, labels: live.reduce((a, l) => a + l.node[l.key].length, 0) },
+        had: { width: innerWidth, height: innerHeight, text: mostRead(), scale: scales.length ? [round(Math.min(...scales)), round(Math.max(...scales))] : null, container: was.box?.offsetWidth, labels: live.reduce((a, l) => a + l.node[l.key].length, 0) },
         facts: { sideways: sideways(inBox ? was.box : null), texts: textFacts(), controls: controlFacts() },
         named: selectors.map((s) => { const m = document.querySelectorAll(s); return { count: m.length, element: m.length === 1 ? path(m[0]) : null } }),
         frames: document.querySelectorAll('iframe, frame').length, shadows: all().filter((el) => el.shadowRoot).length,

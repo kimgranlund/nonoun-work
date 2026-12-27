@@ -1,22 +1,16 @@
 // node --test conditions.test.mjs
 // The rules, the narrowing, the project file, the report and the command run without a browser: on written facts, a page
-// that is an object, and a stand-in for Playwright. The last part opens fixtures/conditions/ and small pages in Chromium
-// and needs Playwright: NODE_PATH=<project>/node_modules node --test conditions.test.mjs. Without it, it is skipped with
-// the reason.
+// that is an object, and a stand-in for Playwright. conditions-browser.mjs checks the same command on real pages.
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { RULES, judge, refused, differs, readProject, valuesOf, tryPage, report, sizes, findPlaywright, openWith } from './conditions.mjs'
+import { fileURLToPath } from 'node:url'
+import { RULES, judge, refused, differs, readProject, valuesOf, tryPage, report, sizes } from './conditions.mjs'
 
 const here = (name) => fileURLToPath(new URL(name, import.meta.url))
-// Before the first test: a wait between two tests would end the run and its clean-up too early.
-let browser = null, why = 'Playwright does not resolve; set NODE_PATH to the node_modules of a project that has it'
-try { const pw = findPlaywright([process.cwd(), here('.')]); if (pw) browser = await pw.chromium.launch() } catch (e) { why = `the browser did not start: ${String(e.message).split('\n')[0]}` }
-after(() => browser?.close())
 const scratch = mkdtempSync(join(tmpdir(), 'geometry-conditions-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
 
@@ -61,6 +55,26 @@ test('overlapping controls: over 1px both ways, in one layer, not nested, not a 
   assert.deepEqual(o({ field: true }), ['overlapping controls a b'], 'half in the field')
   assert.deepEqual(o({ inText: true }, { inText: true }), []); assert.deepEqual(o({ inText: true }), ['overlapping controls a b'])
   assert.deepEqual(o({}, { rects: [[300, 0, 9, 9], [50, 0, 60, 9]], touch: [300, 0, 40, 40] }), ['overlapping controls a b'], 'any of its boxes')
+})
+
+test('pairs: every side counts, whichever control comes first', () => {
+  const both = (a, b, more = {}, other = {}) => { const [x, y] = [control('a', a, more), control('b', b, other)]; const one = found({ controls: [x, y] }), two = found({ controls: [y, x] }); assert.equal(one.length, two.length, `${a} ${b}`); return one.map((f) => f.replace(/ a b$/, '')).join() }
+  const large = [100, 300, 60, 80], over = (box) => both(large, box)
+  for (const [box, side] of [[[42, 310, 60, 50], 'left'], [[158, 310, 70, 50], 'right'], [[110, 242, 30, 60], 'above'], [[110, 378, 30, 70], 'below']]) assert.equal(over(box), 'overlapping controls', side)
+  for (const box of [[40, 310, 60, 50], [160, 310, 70, 50], [110, 240, 30, 60], [110, 380, 30, 70]]) assert.equal(over(box), '', `beside it: ${box}`)
+  const field = (box) => both(large, box, { field: true }); assert.equal(field(large), '', 'as large as the field')
+  for (const box of [[99, 310, 40, 40], [121, 310, 40, 40], [110, 299, 40, 40], [110, 341, 40, 40]]) assert.equal(field(box), 'overlapping controls', `sticks out of the field: ${box}`)
+  // A target of 20 by 20 has its middle 10px inside; under 12px from the large one is too near.
+  for (const [box, side] of [[[79, 330, 20, 20], 'left'], [[161, 330, 20, 20], 'right'], [[120, 279, 20, 20], 'above'], [[120, 381, 20, 20], 'below']]) assert.equal(both(large, box), 'touch areas that meet', side)
+  assert.equal(both(large, [80, 280, 20, 20]), '', 'at the corner, 14px from it'); assert.equal(both(large, [78, 320, 10, 50]), '', 'a narrow one, its middle 17px from it')
+  for (const box of [[78, 330, 20, 20], [162, 330, 20, 20], [120, 278, 20, 20], [120, 382, 20, 20], [78.01, 330, 20, 20]]) assert.equal(both(large, box), '', `12px from it: ${box}`)
+  assert.equal(both([10, 300, 20, 20], [10, 323.9, 20, 20]), 'touch areas that meet'); assert.equal(both([10, 300, 20, 20], [10, 324, 20, 20]), ''); assert.equal(both([10, 300, 20, 20], [10, 323.99, 20, 20]), '', 'a rounded 24px')
+  assert.equal(both(large, [110, 310, 30, 30], {}, { inText: true }), 'overlapping controls', 'one of them in a sentence')
+})
+
+test('one element can have two faults, and one control can meet two others', () => {
+  assert.deepEqual(found({ sideways: { can: true, room: 320, width: 400, root: 'html', out: [{ element: 'p', by: 80 }] }, texts: [line({ x: 9 })] }), ['sideways scrolling p', 'clipped text p'])
+  assert.deepEqual(found({ controls: [control('a', [0, 0, 90, 40]), control('b', [0, 0, 30, 40]), control('c', [50, 0, 30, 40])] }), ['overlapping controls a b', 'overlapping controls a c'])
 })
 
 test('control out of reach: only a control the normal page could reach', () => {
@@ -112,6 +126,7 @@ test('a size the page did not take is named: width, height, container, text and 
   assert.deepEqual(differs({ scale: 200 }, { ...had, scale: [100, 200] }), ['text asked 200 %, the page has text at 100 %'])
   assert.deepEqual(differs({ scale: 200 }, { ...had, scale: [200, 250] }), ['text asked 200 %, the page has text at 250 %'])
   assert.deepEqual(differs({ scale: 200 }, { ...had, scale: null }), ['text asked 200 %, the page has text at 0 %'])
+  assert.deepEqual(differs({ width: 320.5, scale: 201 }, had), [], 'a rounded size'); assert.equal(differs({ width: 320.6 }, had).length, 1); assert.equal(differs({ scale: 201.1 }, had).length, 1)
   assert.deepEqual(differs({ labels: 84 }, { ...had, labels: 80 }), ['labels asked 84 characters, the page has 80'])
 })
 
@@ -129,6 +144,11 @@ test('the project file turns conditions off, adds values, and refuses what it ca
   const e = (x) => JSON.stringify({ exceptions: [{ element: '#a', condition: 'low-window', reason: 'printed page', ...x }] })
   assert.equal(readProject(e({})).exceptions.length, 1); assert.equal(readProject(e({ condition: 'normal' })).exceptions.length, 1)
   no(e({ reason: undefined }), /has no reason/); no(e({ reason: ' ' }), /has no reason/); no(e({ element: '' }), /has no element/); no(e({ condition: undefined }), /has no condition/); no(e({ condition: 'any' }), /an exception names the condition "any"/)
+  const all = 'narrow-window, narrow-container, large-text, long-labels, low-window', says = (text, message) => assert.throws(() => readProject(text), { message })
+  says('{"off":["wide"]}', `off names the condition "wide"; the conditions are ${all}`); says(e({ condition: 'any' }), `an exception names the condition "any"; the conditions are ${all}, normal`)
+  says('{"add":{"narrow-window":[1280]}}', 'add narrow-window: 1280 must be a whole number under 1280'); says('{"add":{"narrow-container":[0]}}', 'add narrow-container: 0 must be a whole number over 0')
+  says('{"exceptions":[{}]}', 'an exception needs an element, a condition and a reason; {} has no element'); assert.deepEqual(readProject('{"add":{"low-window":[1]}}').add, { 'low-window': [1] })
+  assert.deepEqual(readProject('{}'), { pages: [], container: null, off: [], add: {}, exceptions: [] })
 })
 
 test('references/conditions.md gives the values that are tried, and its project file is one', () => {
@@ -166,40 +186,60 @@ test('the smallest failing size is found by narrowing down, from the last value 
   assert.deepEqual(brief(p), ['narrow-window clipped text #a 611 612', 'large-text clipped text #b 163 162', 'low-window clipped text #c 480 481'])
   assert.equal(p.findings[0].page, 'http://x.test/'); assert.equal(p.findings[0].had.width, 611); assert.equal(p.fine, false)
   const widths = f.log.filter(([n]) => n === 'narrow-window').map(([, v]) => v)
-  assert.equal(new Set(widths).size, widths.length, 'no size is read twice'); assert.ok(Math.max(...widths) === 768, 'nothing above the last pass')
+  assert.equal(new Set(widths).size, widths.length, 'no size is read twice'); assert.deepEqual(widths.slice(0, 4), [1280, 768, 480, 624], 'the start, then the values, then between the last pass and the first fault')
   assert.equal(f.log.filter((x) => x === 'closed').length, 6)
 })
 
 test('a fault of the normal page is listed there once, and one that is allowed there still counts under a condition', async () => {
   const page = { facts: () => text('#a', 9) }, p = await run(page)
   assert.deepEqual(brief(p), ['normal clipped text #a null null'])
-  assert.deepEqual(p.tried.map((t) => [t.faults, t.known]), [[1, 0], ...Array(10).fill([0, 1])])
+  assert.deepEqual(p.tried.map((t) => [t.faults, t.known]), [[1, 0], ...Array(11).fill([0, 1])])
   assert.match(report([p], readProject('{}')), /tried      low-window 320px \| 1280 × 320, text 16px \| no fault, and 1 the normal page has too\n  fault      normal \| 1280 × 800, text 16px \| clipped text: #a .* \| fails at the normal size\n/)
   const gone = () => ({ texts: [line({ element: '#a', x: 9, seen: false })] })
-  assert.equal((await run({ facts: gone })).fine, true, 'text that is hidden in the normal page too'); assert.deepEqual(brief(await run({ facts: (n) => (n === 'low-window' ? gone() : text('#a', 0)) })), ['low-window clipped text #a 799 800'])
+  assert.equal((await run({ facts: gone })).fine, true, 'text that is hidden in the normal page too'); assert.deepEqual(brief(await run({ facts: (n, v) => (n === 'low-window' && v < 800 ? gone() : text('#a', 0)) })), ['low-window clipped text #a 799 800'])
   const q = await run(page, { off: ['narrow-container', 'large-text', 'long-labels', 'low-window'], exceptions: [{ element: '#a', condition: 'normal', reason: 'a sample' }] })
   assert.deepEqual(brief(q), ['normal clipped text #a null null', 'narrow-window clipped text #a 1280 null'])
   assert.deepEqual(q.findings.map((f) => f.reason), ['a sample', undefined]); assert.equal(q.findings[1].had.width, 1280); assert.equal(q.fine, false)
 })
 
+test('every condition reads its own start first, and a fault that is there already is one of the normal size', async () => {
+  const at = async (condition, normal) => { const p = await run({ wide: 400, facts: (n, v, inBox) => (n === condition ? text('#a', 9) : {}) }); assert.deepEqual(brief(p), [`${condition} clipped text #a ${normal} null`]); return p }
+  const p = await at('narrow-container', 400)
+  assert.deepEqual(p.tried.filter((t) => t.condition === 'narrow-container').map((t) => [t.value, t.faults, t.had.container]), [[400, 1, 400], [320, 1, 320]])
+  assert.match(report([p], readProject('{}')), /  tried      narrow-container 400px \| 1280 × 800, text 16px, container 400px \| 1 fault\n[\s\S]*  fault      narrow-container \| 1280 × 800, text 16px, container 400px \| .* \| fails at the normal size\n/)
+  await at('narrow-window', 1280); await at('low-window', 800); await at('large-text', 100); await at('long-labels', 100)
+  const healed = await run({ wide: 400, facts: (n, v) => (n === 'narrow-container' && v === 400 ? text('#a', 9) : {}) }); assert.deepEqual(brief(healed), ['narrow-container clipped text #a 400 null'], 'also when it is gone in a narrower one')
+  const alone = await run({ wide: 300, facts: (n) => (n === 'narrow-container' ? text('#a', 9) : {}) }); assert.deepEqual(brief(alone), ['narrow-container clipped text #a 300 null'], 'also when no value is narrower')
+  const allowed = await run({ facts: (n, v) => (n === 'normal' || v === 1280 ? text('#a', 9) : {}) }, { exceptions: [{ element: '#a', condition: 'normal', reason: 'a sample' }] })
+  assert.deepEqual(brief(allowed), ['normal clipped text #a null null'], 'allowed in the normal page, and no value of the condition has it')
+})
+
+test('no line calls a size fine that was not read with the rule that found the fault', async () => {
+  for (const fails of [1, 319, 320, 321, 479, 480, 640, 767, 999, 1000]) {
+    const read = new Map(), p = await run({ facts: (n, v) => { const f = n !== 'normal' && !n.startsWith('l') && v <= fails; read.set(`${n} ${v}`, f); return f ? text('#a', 9) : {} } })
+    for (const f of p.findings) { assert.equal(read.get(`${f.condition} ${f.fails}`), true); if (f.fine !== null) assert.equal(read.get(`${f.condition} ${f.fine}`), false, `${f.condition} ${f.fine}`) }
+    assert.equal(p.findings.length, fails < 320 ? 0 : 2)
+  }
+})
+
 test('an exception covers one element under one condition, stays in the output, and is not used when it names several', async () => {
-  const page = { facts: (n) => (n === 'normal' ? {} : { texts: [line({ element: '#a', x: 9 }), line({ element: '#b', x: 9 })] }) }, only = ['narrow-container', 'large-text', 'long-labels']
+  const page = { facts: (n, v) => (n === 'normal' || v === 1280 || v === 800 ? {} : { texts: [line({ element: '#a', x: 9 }), line({ element: '#b', x: 9 })] }) }, only = ['narrow-container', 'large-text', 'long-labels']
   const ex = (element, condition = 'low-window') => ({ off: only, exceptions: [{ element, condition, reason: 'a sample' }] })
   const p = await run(page, ex('#a'))
   assert.deepEqual(p.findings.filter((f) => f.reason).map((f) => `${f.condition} ${f.element} ${f.reason}`), ['low-window #a a sample'])
   assert.equal(p.findings.length, 4); assert.equal(p.fine, false)
-  const all = await run({ facts: (n) => (n === 'low-window' ? text('#a', 9) : {}) }, ex('#a'))
+  const all = await run({ facts: (n, v) => (n === 'low-window' && v < 800 ? text('#a', 9) : {}) }, ex('#a'))
   assert.equal(all.fine, true); assert.doesNotMatch(report([all], readProject(JSON.stringify(ex('#a')))), /not needed/); assert.match(report([all], readProject(JSON.stringify(ex('#a')))), /exception  low-window \| 1280 × 799, text 16px \| clipped text: #a .* \| allowed: a sample/)
   const many = await run({ ...page, named: () => ({ count: 2, element: null }) }, ex('button'))
-  assert.equal(many.findings.filter((f) => f.reason).length, 0); assert.match(many.problems[0].why, /"button" names 2 elements and is not used/)
-  const pair = await run({ facts: (n) => (n === 'low-window' ? { controls: [control('#a', [0, 0, 40, 40]), control('#b', [9, 0, 40, 40])] } : {}) }, ex('#b'))
+  assert.equal(many.findings.filter((f) => f.reason).length, 0); assert.equal(many.problems[0].condition, 'normal'); assert.match(many.problems[0].why, /"button" names 2 elements and is not used/)
+  const pair = await run({ facts: (n, v) => (n === 'low-window' && v < 800 ? { controls: [control('#a', [0, 0, 40, 40]), control('#b', [9, 0, 40, 40])] } : {}) }, ex('#b'))
   assert.deepEqual(pair.findings.map((f) => f.reason), ['a sample'], 'either control of a pair')
   assert.match(report([await run({}, ex('#a'))], readProject(JSON.stringify(ex('#a')))), /exception not needed: #a under low-window \(a sample\)/)
 })
 
 test('a size the page did not take fails the page, and nothing under that condition is judged', async () => {
   const p = await run({ off: 5, facts: (n) => (n === 'narrow-window' ? text('#a', 9) : {}) })
-  assert.deepEqual(p.problems, [{ condition: 'narrow-window', why: 'the page did not take the size: width asked 768px, the page has 773px' }])
+  assert.deepEqual(p.problems, [{ condition: 'narrow-window', why: 'the page did not take the size: width asked 1280px, the page has 1285px' }])
   assert.equal(p.fine, false); assert.deepEqual(p.findings, []); assert.ok(p.tried.some((t) => t.condition === 'low-window'), 'the other conditions are still tried')
 })
 
@@ -218,8 +258,10 @@ test('what was not looked at is said', async () => {
   assert.deepEqual(p.notLooked, ['controls that are out of reach in the normal page too, such as a skip link or a closed panel: 1', 'what is inside frames: 2', 'what is inside shadow roots: 3', 'narrow-container at 640px: the container is 500px wide in the normal page', 'long-labels: the page has nothing to change', 'low-window: the project turned it off'])
   assert.deepEqual((await run({})).notLooked, []); assert.equal(p.fine, true)
   const text = report([p], readProject('{}'), ['a note'])
-  assert.match(text, /not looked at on any page: colours; .*browsers other than Chromium; a note/); for (const n of p.notLooked) assert.ok(text.includes(`  not looked ${n}`), n)
-  const two = await run({ boxes: 2 }, { container: 'section' })
+  assert.match(text, /not looked at on any page: colours; .*browsers other than Chromium; a login with no password field and no login word, which is not recognised; a note/); for (const n of p.notLooked) assert.ok(text.includes(`  not looked ${n}`), n)
+  const reached = await run({ facts: () => ({ controls: [control('#a', [0, 0, 40, 40])] }) }); assert.deepEqual(reached.notLooked, [], 'a control in reach is not one of them')
+  const lost = await run({ facts: (n, v) => ({ controls: [control('#a', [0, 0, 40, 40], { reached: n !== 'low-window' || v > 379, by: 'the window' })] }) }); assert.deepEqual(brief(lost), ['low-window control out of reach #a 379 380'])
+  const two = await run({ boxes: 2 }, { container: 'section' }); assert.equal(two.tried.some((t) => t.condition === 'narrow-container'), false)
   assert.deepEqual(two.problems, [{ condition: 'narrow-container', why: 'the container "section" names 2 elements; name one' }])
 })
 
@@ -234,21 +276,66 @@ test('the container condition reads the container, and only that one', async () 
 
 test('every line prints the width, the height and the text size the page had', async () => {
   const p = await run({ facts: (n, v) => (n === 'narrow-window' && v < 400 ? text('#a', 9) : {}) }), out = report([p], readProject('{}')).split('\n').filter((l) => /^  (tried|fault|exception)/.test(l))
-  assert.equal(out.length, 12); for (const l of out) assert.match(l, / \| \d+ × \d+, text 16px/)
+  assert.equal(out.length, 13); for (const l of out) assert.match(l, / \| \d+ × \d+, text 16px/)
   assert.ok(out.some((l) => /^  fault      narrow-window \| 399 × 800, text 16px \| clipped text: #a .* \| fails from 399px, fine at 400px$/.test(l)))
   const had = { width: 9, height: 8, text: 32, scale: [200, 200], container: 640, labels: 84 }
   assert.deepEqual(['normal', 'large-text', 'narrow-container', 'long-labels'].map((n) => sizes(n, had)), ['9 × 8, text 32px', '9 × 8, text 32px (200 %)', '9 × 8, text 32px, container 640px', '9 × 8, text 32px, labels 84 characters'])
-  assert.equal(sizes('large-text', { ...had, text: null, scale: null }), '9 × 8, text none')
+  assert.equal(sizes('large-text', { ...had, text: null, scale: null }), '9 × 8, text none'); assert.match(sizes('large-text', { ...had, scale: [199, 201] }), /\(199 %\)$/, 'the smallest text')
+  const { had: read, ...normal } = p.tried[0]; assert.deepEqual([normal, read.width], [{ condition: 'normal', value: null, faults: 0, known: 0 }, 1280])
+})
+
+test('the whole report, word for word', () => {
+  const had = (width, height, more = {}) => ({ width, height, text: 16, scale: [100, 100], container: 1000, labels: 9, ...more }), none = { tried: [], findings: [], problems: [], notLooked: [] }
+  const project = readProject(JSON.stringify({ exceptions: [{ element: '#b', condition: 'low-window', reason: 'a plan' }, { element: '#z', condition: 'normal', reason: 'old' }] }))
+  const pages = [
+    { ...none, page: 'http://x.test/0', fine: true },
+    { ...none, page: 'http://x.test/a', fine: true, tried: [{ condition: 'normal', value: null, had: had(1280, 800), faults: 0, known: 0 }] },
+    { ...none, page: 'http://x.test/b', fine: false, notLooked: ['a', 'b'],
+      tried: [{ condition: 'narrow-window', value: 320, had: had(320, 800), faults: 1, known: 0 }, { condition: 'large-text', value: 200, had: had(1280, 800, { text: 32, scale: [200, 200] }), faults: 2, known: 3 }, { condition: 'long-labels', value: 200, had: had(1280, 800, { labels: 18 }), faults: 0, known: 0 }],
+      findings: [{ condition: 'normal', finding: 'clipped text', detail: '#a loses 9px', fails: null, fine: null, had: had(1280, 800) }, { condition: 'large-text', finding: 'clipped text', detail: '#c', fails: 163, fine: 162, had: had(1280, 800, { text: 26, scale: [163, 163] }) }, { condition: 'low-window', finding: 'clipped text', detail: '#b', fails: 379, fine: 380, had: had(1280, 379), exception: 0, reason: 'a plan' }] },
+    { ...none, page: 'http://x.test/c', fine: false, problems: [{ condition: 'normal', why: 'did not open' }] },
+  ]
+  assert.deepEqual(report(pages, project, ['one', 'two']).split('\n'), [
+    'FINE http://x.test/0',
+    'FINE http://x.test/a',
+    '  tried      normal | 1280 × 800, text 16px | no fault',
+    'FAULTS http://x.test/b',
+    '  tried      narrow-window 320px | 320 × 800, text 16px | 1 fault',
+    '  tried      large-text 200 % | 1280 × 800, text 32px (200 %) | 2 faults, and 3 the normal page has too',
+    '  tried      long-labels 200 % | 1280 × 800, text 16px, labels 18 characters | no fault',
+    '  fault      normal | 1280 × 800, text 16px | clipped text: #a loses 9px | fails at the normal size',
+    '  fault      large-text | 1280 × 800, text 26px (163 %) | clipped text: #c | fails from 163 %, fine at 162 %',
+    '  exception  low-window | 1280 × 379, text 16px | clipped text: #b | fails from 379px, fine at 380px | allowed: a plan',
+    '  not looked a',
+    '  not looked b',
+    'NOT CHECKED http://x.test/c',
+    '  problem    normal: did not open',
+    'exception not needed: #z under normal (old)',
+    'not looked at on any page: colours; menus, dialogs and panels that are closed when the page opens; what an inner scroll area or a fixed bar covers; two conditions at once; sizes between two tried values that both pass; browsers other than Chromium; a login with no password field and no login word, which is not recognised; one; two',
+    '4 pages: 2 fine, 1 with faults, 1 not checked; 2 faults, 1 exception',
+  ])
+})
+
+test('each finding says what it saw', () => {
+  const says = (f, before) => [...judge(facts(f), before).values()].map((x) => x.detail)
+  assert.deepEqual(says({ sideways: { can: true, room: 320, width: 400, root: 'html', out: [{ element: 'table', by: 80 }, { element: 'pre', by: 9 }] } }), ['table sticks out 80px', 'pre sticks out 9px'])
+  assert.deepEqual(says({ sideways: { can: true, room: 320, width: 400, root: 'html', out: [] } }), ['html sticks out 80px'])
+  assert.deepEqual(says({ texts: [line({ x: 9, y: 9 }), line({ element: 'h1', y: 9, ellipsis: true })] }), ['p loses 9px of a line, cut by main', 'h1 loses 9px of its height, cut by main, with an ellipsis'])
+  assert.deepEqual(says({ texts: [line({ x: 1, y: 9 }), line({ x: 1.5 })] }), ['p loses 1.5px of a line, cut by main']); assert.deepEqual(says({ texts: [line({ x: 1, y: 9 })] }), ['p loses 9px of its height, cut by main'])
+  const gone = { texts: [line({ x: 90, seen: false })] }; assert.deepEqual(says(gone, { texts: new Set(['p']), controls: new Set() }), ['p is gone, cut by main'])
+  const pair = [control('#a', [0, 0, 40, 40], { name: 'Save' }), control('#b', [9, 0, 40, 40])]; assert.deepEqual(says({ controls: pair }), ['#a "Save" and #b'])
+  assert.deepEqual(says({ controls: [control('#a', [0, 0, 20, 20], { name: 'Up' }), control('#b', [21, 0, 20, 20])] }), ['#a "Up" and #b'])
+  assert.deepEqual(says({ controls: [control('#a', [0, 0, 40, 40], { name: 'Send', reached: false, by: 'the window' })] }, { texts: new Set(), controls: new Set(['#a']) }), ['#a "Send" is outside the window, and no scrolling brings it back'])
 })
 
 // ---- The command, with a stand-in for Playwright: pages are named by their address.
 mkdirSync(join(scratch, 'pw/node_modules/playwright'), { recursive: true }); mkdirSync(join(scratch, 'with')); mkdirSync(join(scratch, 'none')); mkdirSync(join(scratch, 'broken/node_modules/playwright'), { recursive: true })
 writeFileSync(join(scratch, 'broken/node_modules/playwright/index.js'), 'throw new Error("half installed")')
 writeFileSync(join(scratch, 'pw/node_modules/playwright/index.js'), `
-exports.chromium = { launch: async () => { if (process.env.NO_BROWSER) throw new Error('no executable\\nmore'); return { close: async () => {}, newContext: async ({ viewport }) => ({ close: async () => {}, newPage: async () => {
+exports.chromium = { launch: async () => { if (process.env.NO_BROWSER) throw new Error('no executable\\nmore'); let open = 1; process.on('exit', () => { if (open) console.error('left open: ' + open) }); return { close: async () => { open-- }, newContext: async ({ viewport }) => ({ close: async () => { open-- }, newPage: async () => { open++;
   let size = viewport, next = viewport, url, box = 1000, scale = 100, waited = 0
   return {
-    goto: async (u) => { url = u; if (u.includes('down')) throw new Error('net::ERR_REFUSED\\nmore'); return { status: () => (u.includes('gone') ? 410 : 200) } },
+    goto: async (u, how) => { url = u; if (how.waitUntil !== 'load' || how.timeout !== 45000) throw new Error('waits ' + JSON.stringify(how)); if (u.includes('blank')) return null; if (u.includes('down')) throw new Error('net::ERR_REFUSED\\nmore'); return { status: () => (u.includes('gone') ? 410 : 200) } },
     waitForTimeout: async (ms) => { waited += ms; if (ms >= 100) size = next }, url: () => (url.includes('moved') ? 'http://x.test/login' : url), setViewportSize: async (s) => { if (!url.includes('stuck')) next = s },
     evaluate: async (f, a) => {
       globalThis.uiGeometryConditions = {
@@ -271,6 +358,7 @@ test('the command: 0 for a fine page, 1 for a fault, a page that did not open, a
   const wide = at('wide'); assert.equal(wide.code, 1); assert.match(wide.out, /fault      narrow-window \| 599 × 800, text 16px \| sideways scrolling: html sticks out 1px \| fails from 599px, fine at 600px/)
   const box = at('box'); assert.equal(box.code, 1); assert.match(box.out, /fault      narrow-container /); assert.doesNotMatch(box.out, /fault      (normal|low-window) /)
   assert.match(at('plain').out, /not looked large-text: the page has nothing to change/)
+  const blank = at('blank'); assert.equal(blank.code, 0, 'a page that gives no answer, such as about:blank'); for (const r of [fine, wide, blank, at('down')]) assert.equal(r.err, '', 'every page and the browser are closed')
   assert.match(at('late').out, /is empty: no text and no control/); assert.equal(command(['http://x.test/late', '--wait', '700', ...PW]).code, 0, 'a longer wait')
   for (const [name, why] of [['moved', /shows a login: it moved to http:\/\/x\.test\/login/], ['down', /did not open: net::ERR_REFUSED\n/], ['gone', /did not open: it answered 410/], ['door', /shows a login: it has a password field/], ['stuck', /did not take the size: width asked 768px, the page has 1280px/], ['own', /did not take the size: container asked 640px, the page has 1000px/]]) { const r = at(name); assert.equal(r.code, 1, name); assert.match(r.out, /^NOT CHECKED /); assert.match(r.out, why) }
 })
@@ -285,6 +373,8 @@ test('the command reads the project file of its folder or a named one, and says 
   const more = command(['http://x.test/wide', '--project', join(scratch, 'more.json'), ...PW, '--wait', '0']); assert.match(more.out, /the container "\.two" names 2 elements/); assert.match(more.out, /exception  narrow-window .* allowed: a plan/)
   const json = JSON.parse(command(['http://x.test/wide', ...PW, '--wait', '0', '--json']).out)
   assert.deepEqual([json.pages[0].findings[0].page, json.pages[0].findings[0].fails, json.pages[0].fine], ['http://x.test/wide', 599, false]); assert.ok(json.notLooked.includes('colours'))
+  assert.deepEqual(Object.keys(json), ['pages', 'exceptions', 'notLooked']); assert.deepEqual(json.exceptions, []); assert.deepEqual(json.notLooked.slice(-2), ['project file: ui-geometry.conditions.json', 'the 2 pages of the project file, because pages were given'])
+  writeFileSync(join(scratch, 'pw/ui-geometry.conditions.json'), '{}'); assert.equal(command(['http://x.test/one', '--wait', '0'], { cwd: 'pw' }).code, 0, 'Playwright of the folder it runs in')
   writeFileSync(join(scratch, 'none/a page.html'), ''); assert.match(command(['a page.html', ...PW, '--wait', '0'], { cwd: 'none' }).out, /file:\/\/\/.*\/a%20page\.html/)
 })
 
@@ -293,154 +383,14 @@ test('the command says why it cannot run, with exit 2', () => {
   no(/give a URL or an HTML file/, PW); no(/nowhere\.html is neither a URL nor a file/, ['nowhere.html', ...PW]); no(/unknown option --widths/, ['http://x.test/', '--widths', ...PW])
   no(/--wait takes milliseconds/, ['http://x.test/', '--wait', 'soon', ...PW]); no(/--project needs a value/, ['http://x.test/', '--project']); no(/--project needs a value/, ['http://x.test/', '--project', '--json'])
   no(/bad\.json: unknown key "pagse"/, ['http://x.test/', '--project', join(scratch, 'bad.json')]); no(/absent\.json: ENOENT/, ['http://x.test/', '--project', 'absent.json'])
-  no(/playwright does not resolve from /, ['http://x.test/']); no(/playwright failed to load: half installed/, ['http://x.test/', '--playwright', join(scratch, 'broken')])
+  no(/playwright does not resolve from .*none; run this from a project that has it installed, or name one with --playwright\n/, ['http://x.test/']); no(/playwright does not resolve from absent; run/, ['http://x.test/', '--playwright', 'absent']); no(/playwright failed to load: half installed/, ['http://x.test/', '--playwright', join(scratch, 'broken')])
   no(/the browser did not start: no executable\n/, ['http://x.test/', ...PW], { env: { NO_BROWSER: '1' } })
 })
 
-// ---- Real pages in Chromium
-const inBrowser = (name, fn) => test(name, { skip: browser ? false : why }, fn)
-const fixture = (name) => pathToFileURL(here(`./fixtures/conditions/${name}.html`)).href
-
-inBrowser('fixtures: each planted fault is found alone, at its size, and not without its rule', async () => {
-  const open = openWith(browser, 50), without = (gone) => Object.fromEntries(Object.entries(RULES).filter(([k]) => k !== gone))
-  for (const [name, finding, want] of [
-    ['sideways', 'sideways scrolling', 'narrow-window sideways scrolling #banner 599 600'],
-    ['container', 'sideways scrolling', 'narrow-container sideways scrolling #columns > p:nth-of-type(2) 499 500'],
-    ['clipped', 'clipped text', 'large-text clipped text #price 163 162'],
-    ['overlap', 'overlapping controls', 'long-labels overlapping controls #save 185 184'],
-    ['unreachable', 'control out of reach', 'low-window control out of reach #send 379 380'],
-    ['touch', 'touch areas that meet', 'narrow-window touch areas that meet #up 398 399'],
-  ]) {
-    const p = await tryPage(open, fixture(name))
-    assert.deepEqual([brief(p), p.problems], [[want], []], name)
-    assert.deepEqual(brief(await tryPage(open, fixture(name), readProject('{}'), without(finding))), [], `${name} without its rule`)
-  }
-  const fine = await tryPage(open, fixture('fine'))
-  assert.deepEqual([fine.fine, brief(fine), fine.problems, fine.tried.length], [true, [], [], 11])
-})
-
-inBrowser('fixtures: a login and a page that keeps its own sizes are not checked', async () => {
-  const open = openWith(browser, 50), login = await tryPage(open, fixture('login')), own = await tryPage(open, fixture('ignores'))
-  assert.deepEqual([login.fine, login.problems[0].why], [false, 'shows a login: it has a password field'])
-  assert.deepEqual([own.fine, own.problems.map((p) => p.why)], [false, ['the page did not take the size: container asked 640px, the page has 1280px', 'the page did not take the size: text asked 150 %, the page has text at 100 %']])
-  assert.equal((await tryPage(open, fixture('absent'))).problems[0].why.startsWith('did not open: '), true)
-})
-
-/** What conditions.js reads on a small page, 1280 × 800, after one change. */
-const read = async (body, { set, container = null, selectors = [], html = '' } = {}) => {
-  const file = join(scratch, 'small.html'); writeFileSync(file, `<!doctype html><html ${html}><meta charset="utf-8"><style>* { box-sizing: border-box } body { margin: 0; font: 16px/20px Arial } button { padding: 0; border: 0; font: inherit; width: 40px; height: 40px }</style><body>${body}</body></html>`)
-  const s = await openWith(browser, 0)(pathToFileURL(file).href, container)
-  try { const asked = set ? await s.set(...set) : null; const r = await s.read(selectors, !!container); return { ...r, ...r.facts, asked, box: s.box, arrival: s.arrival, control: (id) => r.facts.controls.find((c) => c.element === `#${id}`), line: (id) => r.facts.texts.find((t) => t.element === `#${id}`) } } finally { await s.close() }
-}
-const ids = (list) => list.map((x) => x.element)
-
-inBrowser('in the page: what counts as shown, and the name of an element', async () => {
-  const p = await read('<button id="a">A</button><button id="b" style="opacity:0">B</button><button id="c" style="visibility:hidden">C</button><div inert><button id="d">D</button></div><button id="e" style="width:0;height:9px"></button><button id="f" style="width:9px;height:0"></button><p class="x">One</p><p>Two</p><i id="twin">x</i><i id="twin">y</i><b id="1 b">z</b>')
-  assert.deepEqual(ids(p.controls), ['#a']); assert.deepEqual(ids(p.texts), ['#a', 'body > p:nth-of-type(1)', 'body > p:nth-of-type(2)', 'body > i:nth-of-type(1)', 'body > i:nth-of-type(2)', '#\\31 \\ b'])
-  const n = await read('<button id="a" aria-label="Close">x</button><button id="b"> Save  it </button><input id="c" value="Lamp"><a id="d" href="#">' + 'x'.repeat(40), { selectors: ['button', '#a', 'nav'] })
-  assert.deepEqual(['a', 'b', 'c'].map((i) => n.control(i).name), ['Close', 'Save it', 'Lamp']); assert.equal(n.control('d').name, 'x'.repeat(30)); assert.deepEqual(n.named, [{ count: 2, element: null }, { count: 1, element: '#a' }, { count: 0, element: null }])
-})
-
-inBrowser('in the page: what scrolling can and cannot bring back', async () => {
-  const deep = '<div style="height:2000px"></div><button id="a">A</button>', at = async (body, more) => (await read(body, more)).control('a')?.reached
-  assert.equal(await at(deep), true, 'the window scrolls')
-  assert.equal(await at(`<style>body { overflow: hidden; height: 100vh }</style>${deep}`), false, 'body says no for the window')
-  assert.equal(await at(`<style>html { overflow: hidden }</style>${deep}`), false, 'html says no')
-  assert.equal(await at(`<style>html { overflow: clip }</style>${deep}`), false, 'clip is a no as well')
-  assert.equal(await at(`<style>html { overflow: hidden } body { height: 100vh; overflow: auto }</style>${deep}`), true, 'body scrolls by itself')
-  assert.equal(await at(`<style>html { overflow: hidden } body { height: 100vh; overflow: hidden }</style>${deep}`), false)
-  assert.equal(await at('<button id="a" style="position:absolute;left:-999px">A</button>'), false, 'before the start')
-  assert.equal(await at('<button id="a" style="position:fixed;top:2000px">A</button><div style="height:3000px"></div>'), false, 'fixed')
-  assert.equal(await at('<style>body { overflow: hidden; height: 50px }</style><div style="height:200px"></div><button id="a">A</button>'), true, 'the window takes the overflow of body, so body cuts nothing')
-  assert.deepEqual((await read('<style>html { overflow: hidden }</style><button id="a" style="margin-left:1260px">A</button>')).control('a').rects[0], [1260, 0, 20, 40], 'what shows of it in a window that does not scroll')
-  assert.equal(await at('<div style="transform:translateX(0)"><button id="a" style="position:fixed;top:2000px">A</button></div>'), true, 'fixed in a moved box scrolls with it')
-  assert.equal(await at(`<div style="height:100px;overflow:auto">${deep}</div>`), true, 'an inner area scrolls')
-  assert.equal(await at(`<div style="height:100px;overflow:hidden">${deep}</div>`), false, 'a cut box does not')
-  assert.equal(await at(`<div style="height:100px;overflow:hidden"><div style="position:absolute;top:150px"><button id="a">A</button></div></div>`), true, 'it does not hold the cut box as its own')
-  assert.equal(await at(`<div style="position:fixed;inset:0;overflow:auto;display:flex;align-items:center"><div style="height:3000px"><button id="a">A</button></div></div>`), false, 'centred past the start of its scroll area')
-  assert.equal(await at(`<div style="position:fixed;top:0;height:2000px;overflow:auto"><div style="height:2500px"></div><button id="a">A</button></div>`), false, 'the end of a scroll area that is itself outside')
-  assert.equal(await at(`<div id="s" style="height:100px;overflow:auto"><button id="a">A</button><div style="height:900px"></div></div><script>s.scrollTop = 500</script>`), true, 'already scrolled past')
-  assert.equal(await at('<div dir="rtl" style="width:100px;overflow:auto"><div style="width:900px;text-align:left"><button id="a">A</button></div></div>'), true, 'right to left')
-  assert.equal(await at('<div dir="rtl" style="width:100px;overflow:auto"><div style="width:900px"><button id="a" style="position:relative;left:300px">A</button></div></div>'), false, 'right to left, before the start')
-  assert.equal(await at('<div style="width:1px;height:1px;overflow:hidden;position:absolute"><button id="a">A</button></div>'), undefined, 'hidden on purpose')
-  assert.equal(await at('<div><span style="overflow:hidden"><button id="a">A</button></span></div>'), true, 'overflow does nothing inline')
-})
-
-inBrowser('in the page: cut text', async () => {
-  const t = async (style, inner = 'Twenty four euros', more) => (await read(`<p id="a" style="margin:0;${style}">${inner}</p>`, more)).line('a')
-  const whole = await t(''); assert.deepEqual([whole.x, whole.y, whole.seen, whole.by, whole.ellipsis, whole.size], [0, 0, true, null, false, 16])
-  const across = await t('width:60px;overflow:hidden;white-space:nowrap'); assert.ok(across.x > 50 && across.y === 0 && across.seen); assert.equal(across.by, '#a')
-  assert.equal((await t('width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis')).ellipsis, true)
-  assert.ok((await t('width:60px;overflow:auto;white-space:nowrap')).x < 1)
-  const down = await t('width:60px;height:20px;overflow:hidden'); assert.ok(down.y > 16 && down.seen, 'a line that is gone whole, beside one that shows')
-  assert.equal((await t('height:20px;overflow:hidden;padding-top:60px')).seen, false); assert.equal((await t('width:60px;overflow:hidden;padding-left:90px')).seen, false)
-  const start = await t('overflow:hidden;white-space:nowrap;text-indent:-30px'); assert.ok(start.x > 29 && start.x < 31, 'cut at its start')
-  assert.equal((await read('<div id="s" style="height:100px;overflow:auto"><p id="a">A</p><div style="height:900px"></div></div><script>s.scrollTop = 500</script>')).line('a').y, 0, 'already scrolled past')
-  assert.equal(await t('width:1px;height:1px;overflow:hidden'), undefined)
-})
-
-inBrowser('in the page: what sticks out sideways', async () => {
-  const s = async (body, more) => { const r = (await read(body, more)).sideways; return [r.can, r.width > r.room, ...ids(r.out)] }
-  assert.deepEqual(await s('<div id="a" style="width:1500px"><p style="width:1500px">A</p></div>'), [true, true, '#a'], 'the outermost')
-  assert.deepEqual(await s('<div><p id="a" style="width:1500px">A</p></div>'), [true, true, '#a'])
-  assert.deepEqual(await s(`<p id="a">${'x'.repeat(300)}</p>`), [true, true, '#a'], 'a long word')
-  assert.deepEqual(await s('<div style="overflow:auto"><p style="width:1500px">A</p></div>'), [true, false])
-  assert.deepEqual(await s('<p style="position:fixed;width:1500px">A</p>'), [true, false]); assert.deepEqual(await s('<div id="b" style="width:1500px">B</div><p style="position:fixed;width:1600px">A</p>'), [true, true, '#b'], 'not a fixed box')
-  assert.equal((await s('<style>body { overflow-x: hidden }</style><div id="a" style="width:1500px">A</div>'))[0], false); assert.equal((await s('<style>html { overflow-x: clip }</style><div id="a" style="width:1500px">A</div>'))[0], false)
-  assert.deepEqual(await s('<div id="a" style="width:1500px">A</div>', { html: 'dir="rtl"' }), [true, true, '#a'], 'right to left')
-  const by = async (body, more) => (await read(body, more)).sideways.out.map((o) => o.by)
-  assert.deepEqual(await by('<script>addEventListener("load", () => scrollTo(100, 0))</script><div id="a" style="width:1500px">A</div>'), [220], 'already scrolled')
-  const inside = '<main id="m" style="width:200px;border-left:9px solid"><p id="a" style="width:1000px">A</p></main><p style="width:1500px">B</p>'
-  assert.deepEqual(await s(inside, { container: '#m' }), [true, true, '#a']); assert.equal((await s(inside.replace('width:200px', 'width:200px;overflow:hidden'), { container: '#m' }))[0], false)
-  assert.deepEqual(await by(inside, { container: '#m' }), [809], 'from the inner edge of its border'); assert.deepEqual(await by(`<style>html { overflow: hidden }</style>${inside.replace('1000px', '1500px')}`, { container: '#m' }), [1309], 'the window does not cut it')
-  assert.deepEqual(await s(inside.replace('width:200px', 'width:200px;overflow:auto'), { container: '#m' }), [true, true, '#a'], 'its own edge does not cut it'); assert.deepEqual(await s(inside.replace('</main>', '<b style="position:fixed;left:0;width:1200px">C</b></main>'), { container: '#m' }), [true, true, '#a'], 'not a fixed box')
-  assert.equal((await read(inside, { container: '#m' })).sideways.root, '#m'); assert.equal((await read(inside)).sideways.root, 'html')
-})
-
-inBrowser('in the page: controls and their touch areas', async () => {
-  const more = '#a::after { content: ""; position: absolute; inset: -5px }', t = async (css, body = '<button id="a">A</button>') => (await read(`<style>#a { ${css} } ${more}</style>${body}`)).control('a').touch
-  assert.deepEqual(await t('position: relative; left: 9px; top: 9px'), [4, 4, 50, 50]); assert.deepEqual(await t('position: relative; border: 2px solid; left: 9px; top: 9px'), [6, 6, 46, 46])
-  assert.deepEqual(await t('margin: 9px'), [9, 9, 40, 40], 'the box of another element')
-  assert.deepEqual(await t('position: relative; left: 9px; top: 9px; } #a::after { pointer-events: none'), [9, 9, 40, 40]); assert.deepEqual(await t('position: relative; left: 9px; top: 9px; } #a#a::after { position: static'), [9, 9, 40, 40]); assert.deepEqual(await t('position: relative; left: 9px; top: 9px; } #a#a::after { content: none'), [9, 9, 40, 40])
-  assert.deepEqual((await read('<style>#a { position: relative; left: 9px; top: 9px } #a::before { content: ""; position: absolute; inset: -5px }</style><button id="a">A</button>')).control('a').touch, [4, 4, 50, 50])
-  const label = (type) => `<style>input { display: block; margin: 0; width: 13px; height: 13px } label { position: absolute; left: 0; top: 0; width: 90px; height: 30px }</style><input id="a" type="${type}"><label for="a">All</label>`
-  assert.deepEqual((await read(label('checkbox'))).control('a').touch, [0, 0, 90, 30]); assert.deepEqual((await read(label('radio'))).control('a').touch, [0, 0, 90, 30]); assert.deepEqual((await read(label('text'))).control('a').touch, [0, 0, 13, 13])
-  assert.equal((await read('<div style="height:20px;overflow:auto"><button id="a">A</button></div>')).control('a').touch, null); assert.equal((await read('<div style="width:20px;overflow:auto"><button id="a">A</button></div>')).control('a').touch, null)
-  const c = await read('<div id="bar" style="position:sticky;top:0"><button id="a">A</button></div><div id="low" style="position:fixed;bottom:0"><button id="b">B</button></div><a id="c" href="#"><button id="d">D</button></a><p>See <a id="e" href="#">it</a> now</p><p> <a id="f" href="#">all</a> </p><p>Or <button id="g">G</button></p><input id="h"><textarea id="i"></textarea><select id="j"></select><button id="k" style="white-space:nowrap"><span>a label that is long</span></button>')
-  assert.deepEqual(['a', 'b', 'c'].map((i) => c.control(i).layer), ['#bar', '#low', '']); assert.deepEqual(c.control('d').inside, ['#c'])
-  assert.deepEqual(['e', 'f', 'g'].map((i) => c.control(i).inText), [true, false, false]); assert.deepEqual(['h', 'i', 'j', 'k'].map((i) => c.control(i).field), [true, true, true, false])
-  assert.ok(c.control('k').rects.some((r) => r[2] > 100), 'its label counts as part of it'); assert.equal(c.control('k').box[2], 40)
-  assert.equal((await read('<button id="a" style="white-space:nowrap;overflow:hidden">a label that is long</button>')).control('a').rects.every((r) => r[2] <= 40), true, 'only what shows of it')
-})
-
-inBrowser('in the page: every kind of control is one', async () => {
-  const roles = ['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'menuitem', 'option', 'slider', 'combobox']
-  const p = await read(`<a href="#">A</a><a>no</a><button>B</button><input><input type="hidden"><select></select><textarea></textarea><details><summary>S</summary></details>${roles.map((r) => `<b role="${r}">${r}</b>`).join('')}<b role="note">no</b>`)
-  assert.deepEqual(p.controls.map((c) => c.element.replace(/^body > |:nth-of-type\(\d+\)/g, '')), ['a', 'button', 'input', 'select', 'textarea', 'details > summary', ...roles.map(() => 'b')])
-})
-
-inBrowser('in the page: text size, labels and container change, and are read back from the page', async () => {
-  const body = '<style>h1 { font-size: 2rem } small { font-size: 10px !important } i { font-size: 0 }</style><h1>Big</h1><p>Most of the text is here</p><small>s</small><i>none</i><p hidden style="font-size:30px">' + 'Text that nobody sees. '.repeat(20)
-  const plain = await read(body), big = await read(body, { set: ['large-text', 200] })
-  assert.deepEqual([plain.had.text, plain.had.scale, big.had.text, big.had.scale, big.asked.scale], [16, [100, 100], 32, [200, 200], 200]); assert.deepEqual(big.texts.map((t) => t.size), [64, 32, 20])
-  assert.deepEqual((await read('<style>* { transition: all 5s }</style><p>A</p>', { set: ['large-text', 200] })).had.scale, [200, 200], 'a slow transition is not waited for')
-  assert.deepEqual((await read('<p>A</p><p id="b">B</p><script>new MutationObserver(() => b.remove()).observe(b, { attributes: true })</script>', { set: ['large-text', 200] })).had.scale, [200, 200], 'text the page took away')
-  assert.equal((await read('<img alt="">', { set: ['large-text', 200] })).asked, null); assert.equal((await read('<p>no label</p>', { set: ['long-labels', 200] })).asked, null)
-  assert.deepEqual((await read('<img alt="">')).had.scale, null); assert.equal((await read('<img alt="">')).had.text, null)
-  const labels = '<button>Save <b>it</b></button><label>Name</label><fieldset><legend>Who</legend></fieldset><table><tr><th>Day</th><td>Cell</td></tr></table><input type="submit" value="Send"><input type="button" value="Go"><input type="reset" value="Undo"><input type="submit" value="Off" hidden><label><a href="#">Help</a></label><button><i aria-hidden="true">menu</i></button><button hidden>Off</button><p>Text</p>'
-  const l = await read(labels, { set: ['long-labels', 200] }), before = await read(labels)
-  assert.equal(before.had.labels, 5 + 2 + 4 + 3 + 3 + 4 + 2 + 4 + 4); assert.equal(l.had.labels, 9 + 4 + 8 + 6 + 6 + 8 + 4 + 8 + 8); assert.equal(l.asked.labels, l.had.labels); assert.equal(l.controls[0].name, 'Save Sav it i')
-  const gone = await read('<button id="a">Save</button><script>new MutationObserver(() => { a.textContent = "Save" }).observe(a, { characterData: true, subtree: true })</script>', { set: ['long-labels', 200] })
-  assert.notEqual(gone.had.labels, gone.asked.labels, 'a label the page wrote anew')
-  const box = async (b, more) => { const r = await read(b, { set: ['narrow-container', 300], ...more }); return [r.box.box, r.box.boxes, r.had.container] }
-  assert.deepEqual(await box('<style>main { min-width: 900px !important }</style><main style="padding:20px;box-sizing:content-box">A</main>'), ['body > main', 1, 300]); assert.deepEqual(await box('<div role="main">A</div>'), ['body > div', 1, 300]); assert.deepEqual(await box('<div>A</div>'), ['body', 1, 300])
-  assert.deepEqual(await box('<div style="display:flex"><main style="flex:1">A</main></div>'), ['body > div > main', 1, 300]); assert.deepEqual(await box('<main>A</main><div id="b">B</div>', { container: '#b' }), ['#b', 1, 300])
-  assert.equal((await read('<p>A</p><p>B</p>', { container: 'p' })).box.boxes, 2)
-})
-
-inBrowser('in the page: what it shows on arrival, and what is not read', async () => {
-  const a = (await read('<title>Orders</title><h1> Hello </h1><input type="password" hidden>')).arrival
-  assert.deepEqual([a.title, a.h1, a.password, a.content > 0, a.status, a.url === a.asked], ['Orders', 'Hello', false, true, 200, true])
-  assert.equal((await read('<input type="password">')).arrival.password, true); assert.equal((await read('<div></div><p hidden>A</p>')).arrival.content, 0); assert.equal((await read('<input>')).arrival.content, 1); assert.equal((await read('<p>A</p>')).arrival.content, 1)
-  const n = await read('<iframe></iframe><div><template shadowrootmode="open">x</template></div>'); assert.deepEqual([n.frames, n.shadows], [1, 1])
+test('the page script says why it cannot run with exit 2, and a failing case ends it with exit 1', () => {
+  const go = (args, env = {}, cwd = 'none') => { const r = spawnSync(process.execPath, [here('./conditions-browser.mjs'), ...args], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '', ...env } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+  const no = (why, args, env) => { const r = go(args, env); assert.equal(r.code, 2, r.out); assert.match(r.err, why); assert.equal(r.out, '') }
+  no(/^cannot check: playwright does not resolve from .*none; pass --playwright/, []); no(/the only option is --playwright/, ['--playwright']); no(/the only option is --playwright/, ['fixtures']); no(/the only option is --playwright/, [...PW, 'fixtures']); no(/the only option is --playwright/, ['--project', join(scratch, 'pw')])
+  no(/playwright failed to load: half installed/, ['--playwright', join(scratch, 'broken')]); no(/the browser did not start: no executable\n$/, PW, { NO_BROWSER: '1' })
+  mkdirSync(join(scratch, 'tmp')); const r = go(PW, { TMPDIR: join(scratch, 'tmp'), TEMP: join(scratch, 'tmp') }); assert.deepEqual(readdirSync(join(scratch, 'tmp')), [], 'its small pages are removed'); assert.equal(r.code, 1, r.err); assert.match(r.out, /^FAIL fixtures: each planted fault[\s\S]*\n14 cases ran, 14 failed\n$/); assert.equal(r.err, '', 'the browser is closed'); assert.equal(go([], {}, 'pw').code, 1, 'Playwright of the folder it runs in')
 })

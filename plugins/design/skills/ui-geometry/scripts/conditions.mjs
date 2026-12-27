@@ -1,8 +1,8 @@
 // Tries pages under difficult conditions and names the smallest case that fails. references/conditions.md explains it.
 //   node conditions.mjs <url or file.html>... [--project <file.json>] [--playwright <folder>] [--wait 500] [--json]
 // Without --project it reads ui-geometry.conditions.json in the folder the command runs in, when there is one.
-// Needs Playwright, which the skill does not ship: it is loaded from --playwright, the folder the command runs in, this
-// folder, then NODE_PATH. Exit 0 every page was tried and has no fault, 1 a fault, a page that was not checked or a size
+// Needs Playwright, which the skill does not ship: it is loaded from --playwright, the folder the command runs in, then
+// NODE_PATH. Exit 0 every page was tried and has no fault, 1 a fault, a page that was not checked or a size
 // the page did not take, 2 could not run (prints "cannot try: <reason>").
 // conditions.js reads the lengths in the page. Every limit and every decision is here, so it can be tested without one.
 import { readFileSync, existsSync } from 'node:fs'
@@ -54,9 +54,9 @@ export const RULES = {
 }
 
 /** Every fault in one reading, by a key that stays the same while the size changes. */
-export function judge(facts, before = null, rules = RULES) {
+export function judge(facts, before, rules = RULES) {
   const out = new Map()
-  for (const [finding, rule] of Object.entries(rules)) for (const f of rule(facts, before)) out.set([finding, f.element, f.other ?? ''].join('|'), { finding, ...f })
+  for (const [finding, rule] of Object.entries(rules)) for (const f of rule(facts, before)) out.set([finding, f.element, f.other].join('|'), { finding, ...f })
   return out
 }
 
@@ -78,7 +78,7 @@ export function refused(a) {
 export function differs(asked, had) {
   const out = []
   for (const k of ['width', 'height', 'container']) if (Math.abs(asked[k] - had[k]) > 0.5) out.push(`${k} asked ${asked[k]}px, the page has ${had[k]}px`)
-  if (asked.scale !== undefined) for (const s of new Set(had.scale ?? [0])) if (Math.abs(asked.scale - s) > 1) out.push(`text asked ${asked.scale} %, the page has text at ${s} %`)
+  for (const s of new Set(had.scale ?? [0])) if (Math.abs(asked.scale - s) > 1) out.push(`text asked ${asked.scale} %, the page has text at ${s} %`)
   if (asked.labels !== undefined && asked.labels !== had.labels) out.push(`labels asked ${asked.labels} characters, the page has ${had.labels}`)
   return out
 }
@@ -111,17 +111,17 @@ export const valuesOf = (name, project) => [...new Set([...(project.off.includes
  * Tries one page. `open(url, container)` gives { arrival, box, set(name, value), read(selectors, inBox), close() }: set
  * changes the page and returns the sizes to expect, or null when there is nothing to change; read gives what conditions.js reads.
  */
-export async function tryPage(open, url, project = readProject('{}'), rules = RULES) {
+export async function tryPage(open, url, project = readProject('{}'), rules) {
   const page = { page: url, tried: [], findings: [], problems: [], notLooked: [] }, selectors = project.exceptions.map((e) => e.element)
-  let before = null
+  let before = null // what the normal page has: its faults, the text it shows and the controls it can reach
   const settled = new Set() // faults of the normal page that are listed there and not again under each condition
   const under = async (name, values) => {
     let s
     try {
       s = await open(url, project.container)
       const why = refused(s.arrival)
-      if (why) { page.problems.push({ condition: name, why }); return false }
-      if (name === 'narrow-container' && s.box.boxes !== 1) { page.problems.push({ condition: name, why: `the container "${project.container}" names ${s.box.boxes} elements; name one` }); return false }
+      if (why) { page.problems.push({ condition: name, why }); return }
+      if (name === 'narrow-container' && s.box.boxes !== 1) { page.problems.push({ condition: name, why: `the container "${project.container}" names ${s.box.boxes} elements; name one` }); return }
       const inBox = name === 'narrow-container', start = CONDITIONS[name]?.start ?? s.box.width, cache = new Map()
       const probe = async (value) => {
         if (cache.has(value)) return cache.get(value)
@@ -142,25 +142,29 @@ export async function tryPage(open, url, project = readProject('{}'), rules = RU
         for (const [key, f] of r.faults) if (add(f, r, null, null)) settled.add(key)
         page.tried.push({ condition: name, value: null, had: r.had, faults: r.faults.size, known: 0 })
         r.named.forEach((n, i) => { if (n.count > 1) page.problems.push({ condition: name, why: `the exception "${selectors[i]}" names ${n.count} elements and is not used; name one` }) })
-        before = { faults: r.faults, had: r.had, texts: new Set(r.facts.texts.filter((t) => t.seen).map((t) => t.element)), controls: new Set(r.facts.controls.filter((c) => c.reached).map((c) => c.element)) }
+        before = { faults: r.faults, texts: new Set(r.facts.texts.filter((t) => t.seen).map((t) => t.element)), controls: new Set(r.facts.controls.filter((c) => c.reached).map((c) => c.element)) }
         const away = r.facts.controls.length - before.controls.size
         if (away) page.notLooked.push(`controls that are out of reach in the normal page too, such as a skip link or a closed panel: ${away}`)
         if (r.frames) page.notLooked.push(`what is inside frames: ${r.frames}`)
         if (r.shadows) page.notLooked.push(`what is inside shadow roots: ${r.shadows}`)
         return true
       }
-      const found = new Set()
+      // The start is read with this condition's own rule before anything is called fine there: the container is judged
+      // by its own edge, which the normal page was not.
+      const first = await probe(start), found = new Set()
+      if (!first) { page.notLooked.push(`${name}: the page has nothing to change`); return }
+      const tried = (value, r) => { const known = [...r.faults.keys()].filter((k) => settled.has(k)).length; page.tried.push({ condition: name, value, had: r.had, faults: r.faults.size - known, known }) }
+      if (inBox) tried(start, first)
+      for (const [key, f] of first.faults) if (!before.faults.has(key)) { found.add(key); add(f, first, start, null) }
       let fine = start
       for (const value of values) {
         if (!harder(name, value, start)) { page.notLooked.push(`${name} at ${value}px: the container is ${start}px wide in the normal page`); continue }
         const r = await probe(value)
-        if (!r) { page.notLooked.push(`${name}: the page has nothing to change`); break }
-        const known = [...r.faults.keys()].filter((k) => settled.has(k)).length
-        page.tried.push({ condition: name, value, had: r.had, faults: r.faults.size - known, known })
+        tried(value, r)
         for (const key of r.faults.keys()) {
           if (found.has(key) || settled.has(key)) continue
           found.add(key)
-          if (before.faults.has(key)) { add(before.faults.get(key), { ...r, had: before.had }, start, null); continue }
+          if (first.faults.has(key)) { add(first.faults.get(key), first, start, null); continue }
           let bad = value, good = fine
           while (Math.abs(bad - good) > 1) {
             const mid = Math.trunc((bad + good) / 2)
@@ -171,8 +175,7 @@ export async function tryPage(open, url, project = readProject('{}'), rules = RU
         }
         fine = value
       }
-      return true
-    } catch (e) { page.problems.push({ condition: name, why: String(e.message).split('\n')[0] }); return false } finally { await s?.close?.() }
+    } catch (e) { page.problems.push({ condition: name, why: String(e.message).split('\n')[0] }) } finally { await s?.close?.() }
   }
   if (await under('normal')) for (const name of Object.keys(CONDITIONS)) {
     const values = valuesOf(name, project)
@@ -184,10 +187,10 @@ export async function tryPage(open, url, project = readProject('{}'), rules = RU
 
 // ---- The report
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-const NEVER = ['colours', 'menus, dialogs and panels that are closed when the page opens', 'what an inner scroll area or a fixed bar covers', 'two conditions at once', 'sizes between two tried values that both pass', 'browsers other than Chromium']
+const NEVER = ['colours', 'menus, dialogs and panels that are closed when the page opens', 'what an inner scroll area or a fixed bar covers', 'two conditions at once', 'sizes between two tried values that both pass', 'browsers other than Chromium', 'a login with no password field and no login word, which is not recognised']
 export const sizes = (name, had) => `${had.width} × ${had.height}, text ${had.text === null ? 'none' : `${had.text}px`}${name === 'large-text' && had.scale ? ` (${had.scale[0]} %)` : ''}${name === 'narrow-container' ? `, container ${had.container}px` : ''}${name === 'long-labels' ? `, labels ${had.labels} characters` : ''}`
 export function report(pages, project, notes = []) {
-  const out = [], unit = (name) => CONDITIONS[name]?.unit
+  const out = [], unit = (name) => CONDITIONS[name].unit
   for (const p of pages) {
     out.push(`${p.fine ? 'FINE' : p.problems.length ? 'NOT CHECKED' : 'FAULTS'} ${p.page}`)
     for (const x of p.problems) out.push(`  problem    ${x.condition}: ${x.why}`)
@@ -209,15 +212,14 @@ export function report(pages, project, notes = []) {
 // ---- The browser
 export function findPlaywright(folders) {
   for (const folder of folders) { try { return createRequire(resolve(folder) + sep)('playwright') } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e } }
-  return null
 }
 /** The `open` of tryPage on a Playwright browser. Each condition gets the page freshly loaded. */
-export const openWith = (browser, wait = 500) => async (url, container = null) => {
+export const openWith = (browser, wait) => async (url, container) => {
   const context = await browser.newContext({ viewport: NORMAL }), page = await context.newPage(), close = () => context.close()
   try {
     const answer = await page.goto(url, { waitUntil: 'load', timeout: 45000 }); await page.waitForTimeout(wait)
     await page.evaluate(readFileSync(join(HERE, 'conditions.js'), 'utf8'))
-    const arrival = { asked: url, url: page.url(), status: answer?.status() ?? 0, ...(await page.evaluate(() => uiGeometryConditions.arrive())) }
+    const arrival = { asked: url, url: page.url(), status: answer?.status(), ...(await page.evaluate(() => uiGeometryConditions.arrive())) }
     const box = await page.evaluate((c) => uiGeometryConditions.prepare(c), container)
     return {
       arrival, box, close,
@@ -244,7 +246,7 @@ async function main(argv) {
   try { project = readProject(file ? readFileSync(file, 'utf8') : '{}') } catch (e) { cannot(`${file}: ${e.message}`) }
   const targets = (given.length ? given : project.pages).map((t) => (/^[a-z]+:\/\//i.test(t) ? t : existsSync(t) ? pathToFileURL(resolve(t)).href : cannot(`${t} is neither a URL nor a file`)))
   if (!targets.length) cannot('give a URL or an HTML file, or list pages in the project file')
-  try { playwright = findPlaywright([folder, process.cwd(), HERE].filter(Boolean)) } catch (e) { cannot(`playwright failed to load: ${e.message}`) }
+  try { playwright = findPlaywright([folder, process.cwd()].filter(Boolean)) } catch (e) { cannot(`playwright failed to load: ${e.message}`) }
   if (!playwright) cannot(`playwright does not resolve from ${folder ?? process.cwd()}; run this from a project that has it installed, or name one with --playwright`)
   try { browser = await playwright.chromium.launch() } catch (e) { cannot(`the browser did not start: ${String(e.message).split('\n')[0]}`) }
   const pages = [], open = openWith(browser, wait)
