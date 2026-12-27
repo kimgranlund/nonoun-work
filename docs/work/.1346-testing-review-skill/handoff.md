@@ -3,7 +3,7 @@ id: T-1346
 issue: 725
 title: "dev-tools: testing-review, what a project's checks cost and which are worth it"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,24 @@ Plan: `docs/planning/dev-tools/testing-review.md`, accepted on 2026-12-26 from f
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/testing-review/**`, `README.md`, `scripts/context_review_probes.json`, `plugins/dev-tools/skills/*/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`, `plugins/dev-tools/skills/flaky-gates/SKILL.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 725f131257fa
+- Changed: see commits
+- Commits: 0da5cb2 T-1346: testing-review asks before a run whose effect is unknown; 16e8306 T-1346: testing-review, a skill that says what a project's checks cost and which are worth it; f1775d5 T-1346: record lane T-1346-t1346
+- Check: 1 Model may start it, description, probes, size limit: pass
+- Check: 2 Six steps in order, reads only: pass
+- Check: 3 Report form row: pass
+- Check: 4 Setup against checks, sameness proof: pass
+- Check: 5 "Run only when its inputs change": pass
+- Check: 6 Recommendation contents and proof: pass
+- Check: 7 Clean first result: pass
+- Check: 8 Types, options, lint and the database gap: pass
+- Check: 9 Trial: pass
+- Deviation: loosened check approved: Kim Granlund, 2026-12-27: "Approve it (Recommended)": dev-tools description limit 2,200 to 2,450, and three routing prompts for the new skill in scripts/context_review_probes.json; the log of main's own checks shows 2 of 76 jobs failed, context_review and packaging, as shown to the user before the answer: `plugins/dev-tools/AGENTS.md`: the dev-tools description total no longer stops at 2,200 characters; the limit is now "at or under 2,450" (criterion 1 orders this, as the maintainer decided).
+- Deviation: loosened check approved: Kim Granlund, 2026-12-27: "Approve it (Recommended)": dev-tools description limit 2,200 to 2,450, and three routing prompts for the new skill in scripts/context_review_probes.json; the log of main's own checks shows 2 of 76 jobs failed, context_review and packaging, as shown to the user before the answer: gate files: scripts/context_review_probes.json: main's own checks refused the change
+- Follow-up: note: plugins/dev-tools/skills/testing-review/SKILL.md:15 the exception... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1346-testing-review-skill/trial-report.md:9... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/chrome-extension/SKILL.md:3 "Chrome Web... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/testing-review/references/gaps.md:13 "A... -> notes.md

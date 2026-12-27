@@ -2377,3 +2377,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it.
 - decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is.
 - note: `T-1343-t1343:docs/planning/design/ui-iconographer.md:67` "Not known" still holds: no person or agent has tried the new guidance with only the skill in hand. The builder's report says the same. The criteria ask for the text, which is there.
+
+## T-1346: dev-tools: testing-review, what a project's checks cost and which are worth it (2026-12-27)
+
+- note: plugins/dev-tools/skills/testing-review/SKILL.md:15 the exception for a copy does not repeat that the run must also need no service, network write or paid call; the sentence before it in the same bullet says to ask for those.
+- note: .sdlc/runtime/tasks/1346-testing-review-skill/trial-report.md:9 says "101 of 187 merges since 2026-12-19" (also line 48); 101 of 187 is the first-parent count from 2026-12-20 00:00, and from 2026-12-19 00:00 it is 125 of 230.
+- note: plugins/dev-tools/skills/chrome-extension/SKILL.md:3 "Chrome Web Store review" became "Web Store review"; "Chrome" still opens the description.
+- note: plugins/dev-tools/skills/testing-review/references/gaps.md:13 "A small script finds both" is not in the answers table of the scope note.
