@@ -3,7 +3,7 @@ id: T-1347
 issue: 726
 title: "dev-tools: model-gateway, a core without packages to copy into a project"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1346]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -45,3 +45,20 @@ Plan: `docs/planning/dev-tools/model-gateway.md`, accepted on 2026-12-26 from re
 - Build in two stages, because other tickets change the shared check files at the same time. Stage 1: everything inside the skill folder and its changelog entry. Packaging is red until stage 2, because the routing prompts are missing; name that in the report and end with status done for stage 1. Stage 2, when the parent sends it: take in main, then the shortened descriptions, the prompts, the one job (T-1350 adds one list for tests of all plugins; use it when it is there), and the documents. The files of stage 2 are `scripts/context_review_probes.json`, `plugins/dev-tools/skills/*/SKILL.md`, `README.md`, `plugins/dev-tools/AGENTS.md`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `scripts/skill-independence.json` and `docs/references/sdlc-internals.md`; the parent claims them.
 - Files: `plugins/dev-tools/skills/model-gateway/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-27 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 2290654fef57
+- Changed: see commits
+- Commits: fbfbf2f T-1347: tests for two untested rules; 0692d6e T-1347: model-gateway core
+- Check: 1 TypeScript modules, no package, erasable syntax, no Node module in the core, tests on Node's runn...: pass
+- Check: 2 event parser follows the standard, sample streams cut at every byte: pass
+- Check: 3 schema reducer and checker: pass
+- Check: 4 transcript: pass
+- Check: 5 error kinds and next step: pass
+- Check: 6 catalog: pass
+- Check: 7 retry: pass
+- Check: 8 each rule of 2 to 7 has a test that is red without it, one job runs all tests, `--changed` picks ...: pass
+- Deviation: loosened check approved: kim: "Advisor decides" (27 Dec, landing stops). advisor review: approved. Both failing jobs (context_review, packaging) have one cause: the gate puts back the routing prompts of main, which cannot list a skill that this lane adds. With the old check.sh, check_select.py and skill-independence.json and only the three new prompts added, both jobs pass. The prompts changed by addition only (303 to 306), and the other three files add one job, one wider selection and one entry and remove nothing.: gate files: plugins/sdlc/scripts/check.sh, plugins/sdlc/scripts/check_select.py, scripts/context_review_probes.json, scripts/skill-independence.json: main's own checks refused the change
+- Follow-up: note: plugins/dev-tools/skills/model-gateway/core/schema.ts:100 replacing... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/model-gateway/core/events.ts:48 without if... -> notes.md

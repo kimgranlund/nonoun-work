@@ -2437,3 +2437,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report.
 - decide: plugins/design/skills/explore-variants/references/handover.md:48 a slider's "each step" is read as lowest, starting, highest and form changes, not every value (the worked example has 8); confirm that reading.
 - note: plugins/design/skills/explore-variants/references/handover.md:103 the example spec's "Not chosen" line lists the unjudged tip beside its button, though the record below it keeps it as not judged.
+
+## T-1347: dev-tools: model-gateway, a core without packages to copy into a project (2026-12-27)
+
+- note: plugins/dev-tools/skills/model-gateway/core/schema.ts:100 replacing `Object.hasOwn(LIMITS, types[0])` with `types[0] in LIMITS` leaves 121 tests green; a type such as `toString` would then still fail, but with "is not iterable" and no path.
+- note: plugins/dev-tools/skills/model-gateway/core/events.ts:48 without `if (done) return;` the reader test loops instead of going red (seen in the first verdict and reported by the builder), and the `model_gateway` job in plugins/sdlc/scripts/check.sh sets no timeout of its own.
