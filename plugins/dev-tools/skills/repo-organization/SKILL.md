@@ -12,11 +12,11 @@ Start with the change a maintainer wants to make. If the question is broad, trac
 ## Choose the scope
 
 - **Review or plan** (default). Read files and metadata. Return the map and plan in the response. Do not write reports, install dependencies, build, run tests or change refs.
-- **Execute** only the phases the user authorized. “Proceed with phases 0 and 1” permits mapping and baseline work. Stop before moving files. For a continuation, verify the last checkpoint against the current tree before resuming.
+- **Execute** only the phases the user authorized. “Proceed with phases 0 and 1” permits mapping and baseline work. Stop before moving files. When a later phase is authorized and phase 1 left no baseline, say so and ask to establish it first. Never move files without one. For a continuation, verify the last checkpoint against the current tree before resuming.
 
 Read the root instructions and applicable nested guidance. Identify the default branch, revision under review, local differences, worktrees, open changes and concurrent owners where available. Distinguish live remote evidence from cached refs. Record unknowns. Never infer ownership from a branch name or clean status. Before writes confirm an assigned checkout and branch, recheck tips and inspect scripts for side effects. Stop conflicting work without disturbing it. Leave private artifacts, releases, deployments, external services and automation untouched. This skill grants no push, publication or merge permission.
 
-## Phase 0 — Trace what depends on what
+## Phase 0: Trace what depends on what
 
 Sketch the current tree at the level of ownership boundaries. Identify editable sources, derived copies, shared assets, applications, libraries, docs, tests, packaging and delivery surfaces. For each consequential edge show:
 
@@ -28,7 +28,7 @@ Replace the example with observed paths and symbols or lines. Trace both directi
 
 Assess navigation and onboarding, ownership and coupling, duplication, shared versus product-specific code, build isolation and verification. Rate relevant areas healthy, friction, high risk or unknown. Tie each rating to evidence and a consequence. Check whether types, lint, unit tests and browser suites catch different failures. Look for repeated builds and suites that can silently collect zero tests.
 
-## Phase 1 — Prove a move can be checked
+## Phase 1: Prove a move can be checked
 
 In review mode **propose** the following checks. In execution mode establish them before any moves.
 

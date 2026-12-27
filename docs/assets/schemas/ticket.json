@@ -78,7 +78,7 @@
     },
     "area": {
       "type": "string",
-      "description": "One of the areas: names in .sdlc/config."
+      "description": "One of the area: names in the project settings (the settings block of the root AGENTS.md, or .sdlc/config)."
     },
     "claimed_by": {
       "type": "string",

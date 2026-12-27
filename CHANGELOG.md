@@ -4,6 +4,10 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- dev-tools: new skill `repo-organization` reviews how a repository is laid out, traces what depends on what, and plans moves in safe phases, or advises to keep the tree. It starts only when you name it, and a review changes nothing (#716)
+
 ## [1.0.89] - 2026-12-25
 
 Report: [docs/reports/2026-12-25-release-1-0-89.md](docs/reports/2026-12-25-release-1-0-89.md)
