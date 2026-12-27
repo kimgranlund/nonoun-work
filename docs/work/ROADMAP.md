@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1349 | [1349-model-gateway-guide](https://github.com/kimgranlund/nonoun-work/issues/728) | dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways | feature | L2 | P2 | T-1348 | 🟡 claimed |
 | T-1351 | [1351-landing-runs-affected-checks](https://github.com/kimgranlund/nonoun-work/issues/730) | checks: a landing runs only the jobs its change can affect | feature | L2 | P2 | T-1350 | 🟡 claimed |
 | T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
@@ -50,7 +49,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
 | T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🔵 ready |
 
-Closed: 1313 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1314 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -94,8 +93,7 @@ Closed: 1313 done, 34 dropped (git log or .NNNN-* folders)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
-- claimed: 6
-  - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide), claimed by nonoun-author 2026-12-27
+- claimed: 5
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks), claimed by nonoun-author 2026-12-27
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
   - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place), claimed by nonoun-author 2026-12-27
@@ -103,7 +101,7 @@ Closed: 1313 done, 34 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1313
+- done: 1314
 - dropped: 34
 
 ## Open follow-ups
@@ -264,3 +262,4 @@ Closed: 1313 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/explore-variants/references/handover.md:48 a slider's "each step" is read as lowest, starting, highest and form changes, not every value (the worked example has 8); confirm that reading. (from T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27))
 - decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it. (from T-1385: context: context-system repeats trials with a fresh agent and scores the conclusion (2026-12-27))
 - decide: .github/workflows/release-check.yml:33 the fast tier now includes three jobs that import PyYAML (`classify-and-resolve`, `decision-questions`, `evaluation-system`) and the workflow installs none; whether the ubuntu-24.04 runner's python3 has it, and how the 48 added jobs fit the 20 minute limit there, is unverified; check before the next release tag. (from T-1350: checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (2026-12-27))
+- decide: `plugins/dev-tools/skills/model-gateway/kit/ours.ts:23-33` and `plugins/dev-tools/skills/model-gateway/kit/checks.ts:29-35`: stopping a talk through a new optional `signal` is new behaviour with five new tests, and the handoff's Non-goals name "new code beyond repairs". Keep it here, or move it to a ticket of its own. (from T-1349: dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (2026-12-27))
