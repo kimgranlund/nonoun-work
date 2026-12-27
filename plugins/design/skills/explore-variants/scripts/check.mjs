@@ -622,6 +622,11 @@ const CHECKS = [
       const r = await p.evaluate(() => { const w = (s) => document.querySelector(s).getBoundingClientRect().width, page = w('.page')
         return { page, stage: w('.stage'), lede: w('.lede'), fact: w('.facts span'), fb: parseFloat(getComputedStyle(document.querySelector('.facts span')).fontSize) } })
       return r.page >= 1200 && r.page <= 1280 && Math.abs(r.stage - (r.page)) < 1 && r.lede < r.page * 0.8 && r.fact <= 66 * r.fb } },
+  { name: 'template: the recommendation is closed until the reader opens it',
+    src: TEMPLATE, control: { page: (s) => edit(s, '<details class="reading">', '<details class="reading" open>') },
+    fn: async (p) => { const pick = p.getByText('YOUR RECOMMENDATION AS A SENTENCE'), before = await pick.isVisible()
+      await p.locator('.reading summary').click()
+      return !before && await pick.isVisible() } },
 ]
 
 if (pageFile) {

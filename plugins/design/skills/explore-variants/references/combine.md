@@ -52,5 +52,7 @@ with `data-pick="one"` on their moment, and the reader chooses. Never blur a con
 
 ## Stop on build
 
-When a later feedback's `overall.next` is `build`, stop exploring: no new navigation variants. Hand over the spec
-(the chosen navigation, the shared state, the conflicting pair's outcome, and the fixture steps above as test cases).
+When a later feedback's `overall.next` is `build`, stop exploring: no new navigation variants. Hand over
+as [handover.md](handover.md) says: the spec holds the chosen navigation, the shared state and the conflicting pair's
+outcome, and the fixture steps above become cases, with what is there after the export as the ending. The two variants
+that were not judged in round one are listed as not judged, never as rejected.

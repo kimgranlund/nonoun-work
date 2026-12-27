@@ -19,7 +19,7 @@ whether it bets on one thing or several. "Do nothing" and "decide later" are var
 - Where a variant rests on figures, the figures are a small model on the page with inputs the reader can change,
   the same inputs for every variant.
 - Each variant carries Depends on, and every claim is marked measured, sourced, estimated or assumed. A page of
-  assumptions says so in its reading.
+  assumptions says so at its top, because the reading is closed.
 - Each variant says what would be seen, and by when, if it is going wrong.
 - Aspects are the things a decider weighs: "We can afford it", "We can undo it", "It gets us there in time",
   "I believe the assumption".
