@@ -366,6 +366,13 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout):
 PROOFS = ('recording_proof', 'stale_target_proof')
 
 
+def ignore_bytecode(top):
+    """A throwaway repository ignores __pycache__ as this one does: a copied script that imports another writes it there
+    (1.0.90 failed release CI on it; Apple's python3 keeps its bytecode elsewhere, so a Mac does not show it)."""
+    with open(os.path.join(top, '.gitignore'), 'w') as fh:
+        fh.write('__pycache__/\n')
+
+
 def proof_cases(env):
     """[(case name, passed, output)] for check.sh --changed on throwaway repositories with and without dev-tools."""
     cases = []
@@ -395,6 +402,7 @@ def proof_cases(env):
         os.makedirs(os.path.join(top, 'plugins', 'design'))
         with open(os.path.join(top, 'plugins', 'design', 'x.md'), 'w') as fh:
             fh.write('x\n')
+        ignore_bytecode(top)
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'base', '--no-gpg-sign']):
             subprocess.run(['git', '-C', top] + args, check=True, env=env, stdout=subprocess.DEVNULL)
         return top
@@ -599,6 +607,7 @@ def selftest():
             shutil.copy(os.path.join(HERE, f), os.path.join(plug, 'scripts', f))
         env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t',
                    GIT_COMMITTER_EMAIL='t@t')
+        ignore_bytecode(tmp)
         for args in (['init', '-q'], ['config', '--local', 'diff.renames', 'true'], ['add', '-A'],
                      ['commit', '-qm', 'base', '--no-gpg-sign']):
             subprocess.run(['git', '-C', tmp] + args, check=True, env=env, stdout=subprocess.DEVNULL)
