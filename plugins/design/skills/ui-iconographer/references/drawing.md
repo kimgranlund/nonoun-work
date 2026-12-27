@@ -2,7 +2,7 @@
 
 ## Establish a line of type
 
-Set the most common icons in a row beside a real label, a capital H, a round O, lowercase x and the digits used in readouts. Use the actual font file, weight, tracking and line height. Wait for the font to load. Mark the baseline, x-height, cap height, ascenders and the visual middle of the label. A centred line box can leave a drawing high relative to the lowercase letters.
+Set the most common icons in a row beside a real label, a capital H, a round O, lowercase x and the digits used in readouts. Use the actual font file, weight, tracking and line height. Wait for the font to load. Mark the baseline, x-height, cap height, ascenders and the visual middle of the label. The [type specimen of the proof](proof.md#put-icons-beside-real-type) prints this row and its first three lines. A centred line box can leave a drawing high relative to the lowercase letters.
 
 Set a square, circle, vertical, chevron and a dense control in equal cells. Mark the live area, straight keylines, optical centre and permitted overshoots. Use the stable neighbours as the reference for blackness and size. Try a slight overshoot on circles and sharp tips that look small next to a flat top. Inspect the result at reading size. Record the correction in source units.
 
@@ -25,6 +25,8 @@ A letter in an icon has to work as a letter and has to sit well in the space tha
 - For a cramped inner space try the height of the crossbar before the line weight. A lower bar opens the triangle of an A and shortens the legs below it, so check both.
 - Judge the small and the large drawing each at its own size. Say whether the change belongs to the small one, the large one or both. A shift that helps the small drawing can put the large one off centre.
 - Change one thing and write down what stayed fixed.
+
+The [worked examples](proof.md#worked-examples) hold two trials. In the small Lexicon book, drawn for 18 px, the centre is at 9 px. A line of 1 px there covers two half pixels at 1x and looks soft. At 9.5 px it covers one whole pixel, so the spine may move. The wider left page then has room for a taller A with a lower bar. In the large book, drawn for 32 px, a line of 2 px at 16 px already covers two whole pixels, so the spine stays in the centre and only the A changes. In the Typography trials the ends and directions of the returning curve stay fixed, and only its two handles get longer.
 
 ## Stroke junctions
 

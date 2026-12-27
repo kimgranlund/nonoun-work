@@ -21,6 +21,7 @@ Choose the narrowest match. Follow another link only for a missing decision. Sto
 | Choose detail, grid, keylines or size boundaries | [Grid and optical size](references/grid-and-size.md) | [Eight radio drawings](references/radio.svg) · run `node scripts/grid-study.mjs > /tmp/radio.html` |
 | Draw an Apple app icon | [Platform canvas, masks, layers and delivery](references/apple-app-icons.md) | [Native Icon Composer exports](references/apple-app-icons.md#native-exports-from-icon-composer) |
 | Compare variants, overlays or reused sizes | [Proof commands and input format](references/proof.md) | [Teaching drawings](references/noise-icons/catalogue.json) |
+| Judge icons beside real type, in a slot or selected | [Type specimen](references/proof.md#put-icons-beside-real-type) | [Worked examples](references/proof.md#worked-examples) |
 | Trace sources, check accessibility or ship | [Registry and release](references/registry.md) | Confirm adoption in each consumer |
 | Study NOISE Markings | [Size decisions](references/noise-icons/study.md) · [History tangent](references/noise-icons/study.md#history-at-every-size) | Rotor belongs to the identity system. Look up its application manifest separately. |
 
