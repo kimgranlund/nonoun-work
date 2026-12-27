@@ -32,7 +32,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1374 | [1374-geometry-hard-conditions](https://github.com/kimgranlund/nonoun-work/issues/754) | design: ui-geometry tries a page under difficult conditions | feature | L3 | P1 | none | 🟡 claimed |
 | T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | T-1374 | 🔵 ready |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🔵 ready |
-| T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L3 | P1 | T-1377 | 🔵 ready |
+| T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L3 | P1 | T-1377 | 🟡 claimed |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
@@ -72,7 +72,7 @@ Closed: 1311 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 24
+- ready: 23
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
@@ -86,7 +86,6 @@ Closed: 1311 done, 34 dropped (git log or .NNNN-* folders)
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
   - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours)
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule)
-  - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place)
   - T-1379 design: fill-worksheet asks 'is this right?' and has a short way in the chat (1379-worksheet-is-this-right)
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file)
   - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way)
@@ -97,10 +96,11 @@ Closed: 1311 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-- claimed: 5
+- claimed: 6
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit), claimed by nonoun-author 2026-12-27
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps), claimed by nonoun-author 2026-12-27
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
+  - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
