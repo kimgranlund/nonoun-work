@@ -37,7 +37,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1378 | [1378-worksheet-in-its-place](https://github.com/kimgranlund/nonoun-work/issues/758) | design: fill-worksheet shows a value where it will appear | feature | L3 | P1 | T-1377 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
-| T-1381 | [1381-explore-variants-with-checks](https://github.com/kimgranlund/nonoun-work/issues/761) | design: explore-variants hands over a choice with checks and a record | feature | L2 | P1 | none | 🔵 ready |
+| T-1381 | [1381-explore-variants-with-checks](https://github.com/kimgranlund/nonoun-work/issues/761) | design: explore-variants hands over a choice with checks and a record | feature | L2 | P1 | none | 🟡 claimed |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
 | T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | T-1350 | 🔵 ready |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
@@ -77,7 +77,7 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 29
+- ready: 28
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
@@ -97,7 +97,6 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
   - T-1378 design: fill-worksheet shows a value where it will appear (1378-worksheet-in-its-place)
   - T-1379 design: fill-worksheet asks 'is this right?' and has a short way in the chat (1379-worksheet-is-this-right)
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file)
-  - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks)
   - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way)
   - T-1383 dev-tools: repo-organization lists every mention of a path and who is in the way (1383-repo-map-of-mentions)
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after)
@@ -107,9 +106,10 @@ Closed: 1306 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
-- claimed: 3
+- claimed: 4
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1377 design: fill-worksheet shows what a paste will change and refuses what moved on (1377-worksheet-look-before-write), claimed by nonoun-author 2026-12-27
+  - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks), claimed by nonoun-author 2026-12-27
   - T-1388 sdlc: a session can book a quiet time on the computer (1388-book-the-computer), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
