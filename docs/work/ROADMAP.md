@@ -18,7 +18,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
-| T-1357 | [1357-instrument-panel-layouts](https://github.com/kimgranlund/nonoun-work/issues/736) | design: ui-geometry compares layouts of control panels as measured drawings | feature | L2 | P3 | none | 🟡 claimed |
 | T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | ⏳ proposed |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1360 | [1360-chrome-extension-receipts](https://github.com/kimgranlund/nonoun-work/issues/739) | dev-tools: chrome-extension — Reconcile Chrome submissions with the exact package and public version | feature | L2 | P2 | none | ⏳ proposed |
@@ -33,7 +32,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
-Closed: 1304 done, 31 dropped (git log or .NNNN-* folders)
+Closed: 1305 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -64,12 +63,11 @@ Closed: 1304 done, 31 dropped (git log or .NNNN-* folders)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks)
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
-- claimed: 2
+- claimed: 1
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
-  - T-1357 design: ui-geometry compares layouts of control panels as measured drawings (1357-instrument-panel-layouts), claimed by nonoun-author 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1304
+- done: 1305
 - dropped: 31
 
 ## Open follow-ups

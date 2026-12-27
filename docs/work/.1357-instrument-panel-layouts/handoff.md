@@ -3,7 +3,7 @@ id: T-1357
 issue: 736
 title: "design: ui-geometry compares layouts of control panels as measured drawings"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,19 @@ The method in short: write the main action as verb, object and feedback. List ev
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-geometry/SKILL.md`, `plugins/design/skills/ui-geometry/references/instrument-panels.md`, `plugins/design/skills/ui-geometry/references/examples/**`, `plugins/design/skills/ui-geometry/scripts/*panel-layout*`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: bab86f9239b5
+- Changed: see commits
+- Commits: d176c25 T-1357: ui-geometry compares panel layouts as measured drawings; fb3b159 T-1357: record lane T-1357-t1357
+- Check: 1 The reference holds the method in order, and each length says source, computed or proposed: pass
+- Check: 2 Uses `ui-geometry` names, sizes and formulas, repeats none with another value, links existing rules: pass
+- Check: 3 Two layouts of one panel in a page that loads nothing, with a check that is red on one wrong widt...: pass
+- Check: 4 Says what drawings cannot show and that a recommendation is no approval, with weights marked or l...: pass
+- Check: 5 One route line, `SKILL.md` below its limit, both peer skills named as optional with no path: pass
+- Check: 6 The three commands pass: pass
+- Follow-up: fix-now: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:60 the... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/SKILL.md:107 the Files list names... -> notes.md
+- Follow-up: fix-now: plugins/design/skills/ui-geometry/references/examples/panel-layouts... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:70 a... -> notes.md

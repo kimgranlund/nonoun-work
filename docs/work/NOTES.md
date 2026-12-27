@@ -2400,3 +2400,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: rule proofs. Removed alone in scratch copies, each red in the case the builder names: font signature check (u4, "a type specimen with a bad font or setting stops with a message and no page"), escaping of the label (u3, "text from the catalogue stays text ..."), one SVG in both slots (u5), script waits for the font (p2, `no failure message`), x-height measured (p3, `x-height at`), CSS rule of the slot guide (p6, `slot by pointer shows ""`). Pristine copies u0 and p0 were green first. Reading the diff found no load-bearing rule outside the list.
 - note: `python3 .../scripts/redck.py deviations <artifacts dir>` printed no `process deviation:` line, and the handoff has no `(red)` criterion.
 - note: `/tmp/icon-examples` (a copy of a system font, the catalogue and a proof from the builder's run of the documented commands) is still on the machine, outside the repository.
+
+## T-1357: design: ui-geometry compares layouts of control panels as measured drawings (2026-12-27)
+
+- fix-now: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:60 the chain sum adds measure labels and never checks that the measures join end to end, so a gap measure moved 50px, or the name column and its measure shifted 5px (gaps then drawn 5 and 15, labelled 10 and 10), stays green (both observed).
+- note: plugins/design/skills/ui-geometry/SKILL.md:107 the Files list names none of the new reference, example or script.
+- fix-now: plugins/design/skills/ui-geometry/references/examples/panel-layouts.html:86 the 16px zero mark on each gain slider (also :104, :149, :175) has no row in the table of lengths, against the reference's own rule at instrument-panels.md:53.
+- note: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:70 a touch area may pass the outer edge unflagged, for example 142px against an edge ending at 140px in ledger row B (observed).
