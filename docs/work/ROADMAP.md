@@ -20,17 +20,21 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
 | T-1357 | [1357-instrument-panel-layouts](https://github.com/kimgranlund/nonoun-work/issues/736) | design: ui-geometry compares layouts of control panels as measured drawings | feature | L2 | P3 | none | 🟡 claimed |
+| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | ⏳ proposed |
+| T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 5
+- proposed: 7
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
   - T-1353 design: fill-worksheet, settling many small values at once (open for comments) (1353-fill-worksheet-input)
   - T-1354 design: explore-variants, choosing between different answers to one question (open for comments) (1354-explore-variants-input)
+  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
+  - T-1359 design: ui-design-system, a design system that matches the product (open for comments) (1359-ui-design-system-input)
 - ready: 7
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
