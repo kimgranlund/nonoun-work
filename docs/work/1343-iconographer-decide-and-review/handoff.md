@@ -10,6 +10,8 @@ depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: [718, 719, 720, 721]    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-26
 claimed_by: nonoun-author 2026-12-26
+branch: lane/T-1343-t1343
+worktree: ../nonoun-work.wt/T-1343-t1343
 ---
 
 ## Goal
