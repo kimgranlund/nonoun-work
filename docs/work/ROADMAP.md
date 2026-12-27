@@ -32,12 +32,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1367 | [1367-repo-organization-baselines](https://github.com/kimgranlund/nonoun-work/issues/746) | dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves | feature | L2 | P2 | none | ⏳ proposed |
 | T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | ⏳ proposed |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
+| T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 
 Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 17
+- proposed: 18
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -55,6 +56,7 @@ Closed: 1303 done, 31 dropped (git log or .NNNN-* folders)
   - T-1367 dev-tools: repo-organization — Verify runtime assets and reproducible baselines during repository moves (1367-repo-organization-baselines)
   - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
   - T-1369 dev-tools: repo-organization, a repository in good order and safe moves (open for comments) (1369-repo-organization-input)
+  - T-1370 context: context-system, knowledge that agents find and can trust (open for comments) (1370-context-system-input)
 - ready: 7
   - T-1345 design: ui-iconographer picks a drawing by size and tests both sides of each limit (1345-iconographer-drawing-by-size)
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
