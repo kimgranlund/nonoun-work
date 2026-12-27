@@ -1,0 +1,13 @@
+{
+  "note": "Written for this skill from the provider's documentation on 2026-12-27. Not recorded live, and all content is made up.",
+  "status": 400,
+  "headers": {
+    "x-request-id": "req_made_up_1"
+  },
+  "body": {
+    "error": {
+      "code": "invalid_request",
+      "message": "Made up: the request is not valid."
+    }
+  }
+}

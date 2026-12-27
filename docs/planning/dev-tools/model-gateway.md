@@ -12,7 +12,7 @@ Contents: [Evidence](#evidence) · [Where the providers differ](#where-the-provi
 
 ## Evidence
 
-- **Read**: a provider's own page says it. Read on 2026-12-26 by reading agents, long pages partly as a summary. The OpenAI event names were looked up in the reference file itself.
+- **Read**: a provider's own page says it. Read on 2026-12-26 by reading agents, long pages partly as a summary. The OpenAI event names were looked up in the reference file itself. The facts for the three adapters were read again on 2026-12-27 in the pages themselves (T-1348), and corrected here where the page said something else.
 - **Derived**: our conclusion from several pages.
 - **Advice**: practice we recommend. No source proves it.
 
@@ -30,8 +30,8 @@ All facts in this table are read.
 | Tool call and result | `function_call`, `function_call_output`, joined by `call_id` (at most 64 characters) | `tool_use`, `tool_result`; all results in the next user message, before any text | `function_call`, `function_result`, joined by `call_id` | `functionCall`, `functionResponse`; all calls first, then all results |
 | Tool arguments arrive as | a JSON string | an object; string pieces in a stream | an object; string pieces in a stream | an object |
 | Hidden state to send back | reasoning items with `encrypted_content` | `thinking` blocks with `signature` | `thought` steps with a signature, when not stored | `thoughtSignature` on the part it came with |
-| When it is missing or changed | an altered item is an error | an altered block is a 400 | replay breaks | 400 when the first call of the current turn has none (Gemini 3 and 4) |
-| Another model gets it | left out, usable only within a model family | dropped, no error, not billed | not found | dropped (said for Vertex AI) |
+| When it is missing or changed | an altered item is an error; when the history ahead of it changed, models from GPT-6.2 on drop it without an error | an altered block is a 400 | the page says to resend every thought unchanged; what happens otherwise is not read | 400 when the first call of the current turn has none (Gemini 3 and 4) |
+| Another model gets it | left out, usable only within a model family | dropped, no error, not billed | send it anyway, "the backend manages compatibility" | dropped (said for Vertex AI) |
 | Stored at the provider | yes, unless `store: false` | no setting read | yes, unless `store: false` | no setting read |
 | Refusal | a content part `refusal`; the status can still be `completed` | `stop_reason: refusal` | status and error codes | a finish reason, or no candidate at all |
 | Prompt cache | on by default, from 1,024 tokens | marked by the caller, from 512 to 4,096 tokens by model | on by default, from 4,096 tokens (Gemini 3 and 4) | the same, and explicit caches for older models |
@@ -88,7 +88,9 @@ type Event =
 type Stop = 'end' | 'tool_calls' | 'length' | 'refusal' | 'paused' | 'interrupted';
 ```
 
-`paused` is needed: Anthropic's `pause_turn` and Google's `requires_continuation` ask the client to send the answer back so that the model can go on.
+`paused` is needed only with tools that run at the provider: Anthropic's `pause_turn` and Google's `requires_continuation` ask the client to go on. The three adapters offer no such tools and treat both as an answer that is not complete.
+
+Built smaller than this sketch (T-1348): an adapter throws its error instead of sending an event, the parts come whole with `finish`, and usage is an event of its own, so that a failed answer still says what it cost. `adapters/shared.ts` in the skill has the types.
 
 ## Setup
 
@@ -186,7 +188,7 @@ The adapter turns each error into one of these. The rest of the gateway sees onl
 
 ## Cost and caching
 
-- **Usage is counted differently.** Anthropic's `input_tokens` leaves out what came from the cache, OpenAI's number contains it, reads and writes both. Store five numbers: input without cache, cache read, cache write, output, and reasoning as a part of output. Keep the provider's own object beside them.
+- **Usage is counted differently.** Anthropic's `input_tokens` leaves out what came from the cache, OpenAI's number contains it, reads and writes both. Google's `total_input_tokens` contains the reads, its `total_output_tokens` leaves out the thinking (`total_thought_tokens`), and no field says what was written to the cache. Store five numbers, the cache write as unknown where nobody says it: input without cache, cache read, cache write, output, and reasoning as a part of output. Keep the provider's own object beside them.
 - Cost is computed from the catalog price of that day and marked as an estimate, unless the provider reports a sum.
 - Failed and refused tries cost too. Count them.
 - A budget is checked before the call with the largest possible output, and corrected after it. Checked only afterwards, parallel calls pass the limit together. LiteLLM states this for its fallbacks.
@@ -295,7 +297,8 @@ Tickets, one after another: T-1347, the core with its tests; T-1348, three examp
 ## Not known
 
 - Whether all three accept the common schema, and whether a changed-over transcript really works. Both need a few live calls, which cost little money and the maintainer's yes.
-- How Gemini Interactions treats a history that another provider wrote. No page we read says it.
+- How Gemini Interactions treats a history that another provider wrote. The page covers only a change between Google's own models.
+- Whether leaving out the thoughts of another Gemini model does harm. Google asks to resend them. The transcript of the core sends exact answers only to the model that wrote them, so it leaves them out.
 - Limits for tool names and tool counts per provider.
 - How well a prompt survives the change of model. That is a question for evaluation, not for the gateway.
 - Whether the pages on Bedrock and Vertex AI hold more surprises. They were read only in part.
