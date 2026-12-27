@@ -53,13 +53,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1395 | [1395-brand-system-applications](https://github.com/kimgranlund/nonoun-work/issues/776) | design: brand-system P4 — touchpoint adapters and product-native generative artwork | feature | L3 | P2 | T-1394 | ⏳ proposed |
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
-| T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L1 | P2 | none | ⏳ proposed |
+| T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🔵 ready |
 
 Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 17
+- proposed: 16
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -76,8 +76,7 @@ Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-  - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access)
-- ready: 28
+- ready: 29
   - T-1348 dev-tools: model-gateway, three example adapters and a test kit with planted faults (1348-model-gateway-adapters-kit)
   - T-1349 dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (1349-model-gateway-guide)
   - T-1350 checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (1350-checks-close-gaps)
@@ -106,6 +105,7 @@ Closed: 1307 done, 34 dropped (git log or .NNNN-* folders)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
+  - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access)
 - claimed: 4
   - T-1347 dev-tools: model-gateway, a core without packages to copy into a project (1347-model-gateway-core), claimed by nonoun-author 2026-12-27, branch lane/T-1347-t1347
   - T-1381 design: explore-variants hands over a choice with checks and a record (1381-explore-variants-with-checks), claimed by nonoun-author 2026-12-27

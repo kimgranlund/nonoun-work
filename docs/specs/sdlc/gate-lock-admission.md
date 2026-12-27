@@ -267,3 +267,18 @@ GitHub issue #634: one test that fails on a busy machine cost a rerun of the who
 - History. `flakes.jsonl` in the state root keeps 14 days, apart from the receipts, which go after 7. The second flake of a test in a repository prints both failure texts and asks for a ticket.
 - Limits. A package script, shell script or make target that stops at its first failing suite, and a stop-at-first-failure set in a config file, are not seen.
 - Proof. The `gate_receipt.py selftest` rows marked T-1270, `t1269` in `fanout.py selftest` and `finish receipt` in `lanes.py selftest`.
+
+## 20. A quiet time on the computer (T-1388, 2026-12-27)
+
+GitHub issue #708: 4 of 9 projects asked for a time in which nothing heavy starts; in one, no test could run for two hours. A session books it in the one queue every project already shares.
+
+- Book. `gate_lock.py quiet book --name "Ann" --reason "timing the parser" --until +90m` books from now; `--from 14:30 --until 15:30` books later. A time is `HH:MM` (the next one), `+DUR` (for `--until` counted from the start), `YYYY-MM-DDTHH:MM` or `now`. Name, reason and end are required. The end is at most 4 hours after the start and the start at most 7 days ahead. A time that overlaps another booking is refused with exit 3 and `gate_lock: booked: ...`, because two active bookings would hold each other's jobs; one may start in the second another ends.
+- Hold. While a booking is active, `schedule` offers only the booker's entries to `admit`; the others keep their place. The booker's jobs are those of the same session (`CLAUDE_CODE_SESSION_ID`, else `CODEX_THREAD_ID`) and those run with `--booking <id>`, the way for a shell with no session id. The waiting line and the timeout line add `quiet time <id> booked by <name> until <end>: <reason>`. A job's `--timeout` keeps counting, so a wait longer than it (1800 s by default) ends in `timeout`, command not run.
+- Running jobs. Nothing is stopped. The booker's own jobs wait until no job of somebody else runs, because a measurement beside one is not quiet; `quiet book`, `quiet list` and the waiting line name those jobs.
+- End. A booking counts for nothing once its end has passed. The end is wall clock time, so sleep does not extend it. Bookings live in `ledger.json`, which counts as empty after a restart, so a restart drops every booking, later ones too.
+- See. `quiet list [--json]` prints the bookings, and `status` shows the same rows (`quiet` in `--json`, only when there is one). It needs Python 3 and the file `gate_lock.py` alone: `python3 /full/path/to/gate_lock.py quiet list` works for a person or a tool without this plugin, a project or a session. `quiet book` prints that line with its own full path.
+- Release. `quiet release <id>` ends or cancels one. Anyone may, because the session that booked may be gone.
+- Damage. A booking entry that cannot be read counts for nothing, and `quiet list` counts it; a ledger that does not parse stops every run as `ledger_corrupt`, as before.
+- Limits. A quiet time binds only jobs started through `gate_lock.py run`. It does not see or hold other programs, `--slots 0` or `SDLC_GATE_SLOTS=0`, or work inside a grant that already runs. All sub-agents of one session count as that session. A job that starts just before a booking may run into it. An older plugin's waiter schedules from the same ledger without bookings, so while one waits it can start any queued job.
+- Boot id. `boot_id` calls `/usr/sbin/sysctl` by its full path: with a `PATH` without `/usr/sbin` (cron, launchd) it read no boot id and took the ledger for one from before a restart.
+- Proof. `case_quiet` and `case_quiet_run` in the selftest, and one copy with a rule removed per row of `QUIET_RULES` and `QUIET_RUN_RULES`.
