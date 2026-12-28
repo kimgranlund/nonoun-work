@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Touch areas that meet</title>
+<!-- One fault: buttons of 20px whose gap is 1% of the window, so from 398px down the command finds their middles less than 24px apart. -->
+<style>
+  body { margin: 0; font: 16px/1.5 Arial, sans-serif } #tools { display: flex; gap: min(8px, 1vw) }
+  button { width: 20px; height: 20px; padding: 0; border: 0 } svg { display: block; width: 20px; height: 20px }
+</style>
+<body><main><p>Orders</p><div id="tools"><button id="up" aria-label="Up"><svg></svg></button><button id="down" aria-label="Down"><svg></svg></button></div></main></body></html>

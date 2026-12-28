@@ -11,7 +11,7 @@ Start with the change a maintainer wants to make. If the question is broad, trac
 
 ## Choose the scope
 
-- **Review or plan** (default). Read files and metadata. Return the map and plan in the response. Do not write reports, install dependencies, build, run tests or change refs.
+- **Review or plan** (default). Read files and metadata. Return the map and plan in the response. Do not write reports, install dependencies, build, run tests or change refs. The one file you may write is the saved list of phase 0, outside the repository.
 - **Execute** only the phases the user authorized. “Proceed with phases 0 and 1” permits mapping and baseline work. Stop before moving files. When a later phase is authorized and phase 1 left no baseline, say so and ask to establish it first. Never move files without one. For a continuation, verify the last checkpoint against the current tree before resuming.
 
 Read the root instructions and applicable nested guidance. Identify the default branch, revision under review, local differences, worktrees, open changes and concurrent owners where available. Distinguish live remote evidence from cached refs. Record unknowns. Never infer ownership from a branch name or clean status. Before writes confirm an assigned checkout and branch, recheck tips and inspect scripts for side effects. Stop conflicting work without disturbing it. Leave private artifacts, releases, deployments, external services and automation untouched. This skill grants no push, publication or merge permission.
@@ -25,6 +25,38 @@ Sketch the current tree at the level of ownership boundaries. Identify editable 
 | Test fixture → public download | Build copies a literal path relative to the working directory | Cite both the copy site and the link or route | A fixture move breaks delivery. Compare the published path and bytes against the source. |
 
 Replace the example with observed paths and symbols or lines. Trace both directions. Start at an entry point and follow it to an output, then work back from a public contract to its producer. Search beyond imports for globs, aliases, test discovery, working directories, case-sensitive paths, URLs, generated indexes and scripts that read files as data. Check indirect consumers before calling a file dead. Mark suspected edges separately.
+
+### List the mentions of what will move
+
+**A small repository** needs no script. When one screen shows every hit and nobody else works there, run `git grep -n -F <name>`, read the ignore files and the settings of the agent tool for patterns that match without the name, and go on.
+
+**Otherwise** start with what the project has: a move map, a file index, a link check. Read its result and note what it covers. Then run the script from this skill's folder. It needs Git and Python 3.9, only reads, and takes about half a minute for 6,000 files, or up to two for a very large folder.
+
+```sh
+python3 scripts/path_mentions.py --repo <repository> src/legacy > <folder outside the repository>/first.txt
+```
+
+It finds each line it read that holds the path from the top as plain text, whatever stands around it. It adds the imports, relative or shortened paths and patterns it can resolve, so a pattern counts when it matches a moved file, even without its name. Places where files of one moved folder name each other without the path from the top are only counted. A row is one file, with its first line numbers and a count of the rest. What it cannot see stands under `NOT READ`. The list has eight kinds, each with what would notice a break. Name the project's folders of old records with `--records 'docs/work/**'`, and files outside Git that may use the path with `--also <file or folder>`. A kind shows 40 rows, `--limit 0` shows all.
+
+| Kind | What to do with it |
+| --- | --- |
+| Rule that forbids or ignores, search pattern | Nothing notices a break. Write down which files each one matches now, and compare after the move. |
+| File outside Git | Repair it by hand in every checkout. No commit does it. |
+| Public address | Keep it or redirect it. List which address leads to which folder before the move. |
+| Text for agents and people | Repair it in the same change. Run the project's link check, if it has one. |
+| Path in settings or scripts | Run the command, or open the page, once after the move. |
+| Import | The build or a test notices. |
+| Old record | Leave it as it is. |
+
+By hand, because the script cannot do it:
+
+1. Open each row marked `?` and keep or drop it. The reason stands behind it, for example a common word. A top-level name such as `docs` brings many: the same name in another folder, or in a longer word.
+2. Go through `NOT READ` at the end of the output: binary files, paths that code puts together, relative paths that lead out of the moved files. Name what stays unknown in your answer.
+3. Read `WHO ELSE IS THERE` and ask the owners. A folder that nobody has changed can still be in use, so never report it as unused.
+
+Before each phase that moves files, run the same command with `--since <the first file>`. It marks each branch and worktree that moved on. For one that did, repeat this part and ask its owner before you go on.
+
+### Judge what you found
 
 Assess navigation and onboarding, ownership and coupling, duplication, shared versus product-specific code, build isolation and verification. Rate relevant areas healthy, friction, high risk or unknown. Tie each rating to evidence and a consequence. Check whether types, lint, unit tests and browser suites catch different failures. Look for repeated builds and suites that can silently collect zero tests.
 

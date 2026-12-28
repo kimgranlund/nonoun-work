@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Ignores the size</title>
+<!-- Takes back every style that is set on it, so the text and the container keep their size. That must fail the run. -->
+<style>body { margin: 0; font: 16px/1.5 Arial, sans-serif }</style>
+<body><main><p>Orders</p></main>
+<script>new MutationObserver((all) => { for (const m of all) if (m.target.hasAttribute('style')) m.target.removeAttribute('style') }).observe(document, { attributes: true, subtree: true, attributeFilter: ['style'] })</script>
+</body></html>

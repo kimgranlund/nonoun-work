@@ -8,8 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1351 | [1351-landing-runs-affected-checks](https://github.com/kimgranlund/nonoun-work/issues/730) | checks: a landing runs only the jobs its change can affect | feature | L2 | P2 | T-1350 | 🟡 claimed |
-| T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
@@ -18,27 +16,23 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
 | T-1364 | [1364-handoff-session-migration](https://github.com/kimgranlund/nonoun-work/issues/743) | sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations | feature | L2 | P2 | none | ⏳ proposed |
-| T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | 🔵 ready |
+| T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | 🟡 claimed |
 | T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🔵 ready |
-| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | 🔵 ready |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🔵 ready |
+| T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🟡 claimed |
 | T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🔵 ready |
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
-| T-1374 | [1374-geometry-hard-conditions](https://github.com/kimgranlund/nonoun-work/issues/754) | design: ui-geometry tries a page under difficult conditions | feature | L3 | P1 | none | 🟡 claimed |
 | T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | T-1374 | 🔵 ready |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
-| T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | T-1350 | 🟡 claimed |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
-| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🔵 ready |
+| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
-| T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
 | T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | 🟡 claimed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
 | T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
@@ -50,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 
-Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -71,14 +65,10 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 23
-  - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
+- ready: 17
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
-  - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
-  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection)
-  - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift)
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press)
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
   - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours)
@@ -88,22 +78,20 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
   - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way)
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after)
   - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences)
-  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
-  - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
 - claimed: 5
-  - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks), claimed by nonoun-author 2026-12-27
-  - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
-  - T-1383 dev-tools: repo-organization lists every mention of a path and who is in the way (1383-repo-map-of-mentions), claimed by nonoun-author 2026-12-27
+  - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification), claimed by nonoun-author 2026-12-28
+  - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
+  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1315
+- done: 1321
 - dropped: 34
 
 ## Open follow-ups
@@ -268,3 +256,7 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/fill-worksheet/references/places.md:20 says the build refuses anything a template would load. `problems()` returned [] for image-set with a string, a `background` attribute, an svg `image href`, `use href` and `ping`. The frame stopped all of them (0 of 10 reached the server), so either the sentence or the patterns in build.mjs:29 change. (from T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27))
 - decide: plugins/design/skills/fill-worksheet/assets/worksheet.css:81 from the first verdict, file unchanged since: on a worksheet without the new entries the scroll position after a focus move differs by 24 to 64 px (`scroll-margin-bottom`). Passed under criterion 6 as part of the button. (from T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27))
 - decide: docs/work/1378-worksheet-in-its-place/handoff.md criteria 4 and 6: a worksheet that already had `constraints.enum` gets a changed page (353 against 361 elements on the demo). Passed on the Context's approval of offering the allowed values. (from T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27))
+- decide: `plugins/design/skills/ui-geometry/references/conditions.md:37` a fault that lies wholly between two sizes that were read prints no line. Seen: `#nav { min-width: 700px }` that a media query drops under 600px prints nothing under `narrow-window` with the default values (reads 1280 768 480 320 400 360 340 350 345 347 348 349, none from 699 to 600), and `#nav sticks out 1px | fails from 699px, fine at 700px` once the project adds 650. The closing line and this paragraph name the miss and say to add a value at each breakpoint, which is the bar try 3 held; whether the default values should come closer, or be read from the page's own media queries, is open. (from T-1374: design: ui-geometry tries a page under difficult conditions (2026-12-27))
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing. (from T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28))
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close. (from T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28))
+- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run. (from T-1352: checks: one script runs the local release check the way CI does (2026-12-28))

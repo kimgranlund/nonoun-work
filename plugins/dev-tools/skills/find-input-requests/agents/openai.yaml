@@ -1,0 +1,6 @@
+interface:
+  display_name: "Find Input Requests"
+  short_description: "Find open issues that ask your project for input, and sort them by fit"
+  default_prompt: "Use $find-input-requests to list the open issues that ask other projects for input, and say which ones this project can answer."
+policy:
+  allow_implicit_invocation: false

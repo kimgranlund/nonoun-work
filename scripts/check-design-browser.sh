@@ -25,7 +25,7 @@
 # wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
 # ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
-# ui-interaction-dev/check-inputs, ui-iconographer/check-type-specimen, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser,
+# ui-interaction-dev/check-inputs, ui-iconographer/check-type-specimen, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser, ui-geometry/check-conditions-browser,
 # ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-frameworks/probe-hosts, ui-frameworks/check-structure, ui-materials/check-paint,
 # component-variants/check-build, ui-design-system/drift-probe:<engine>,
 # ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
@@ -152,6 +152,7 @@ inventory() {
   echo "ui-anatomy/check-records|ui-anatomy|node scripts/check-records.mjs <scratch>"
   echo "ui-content/check-examples-browser|ui-content|node scripts/check-examples-browser.mjs <scratch>"
   echo "ui-geometry/check-fit-browser|ui-geometry|node scripts/check-fit-browser.mjs --playwright <scratch>"
+  echo "ui-geometry/check-conditions-browser|ui-geometry|node scripts/check-conditions-browser.mjs --playwright <scratch>"
   # verify-kit.py and check-jig.mjs --fixtures take one case a run; verify-kit.py icons needs no browser (check-design.sh).
   for e in geometry shadow sheet; do echo "ui-frameworks/verify-kit:$e|ui-frameworks|PW=<scratch> python3 scripts/verify-kit.py $e"; done
   echo "ui-frameworks/probe-hosts|ui-frameworks|node scripts/probe-hosts.mjs <scratch>"
@@ -487,8 +488,8 @@ launch() {
       # Each makes a temp folder, and some keep it; here it goes with this call's.
       mkdir -p "$tmp/tmp-$skill"
       cd "$skills/$skill" || exit 127; TMPDIR="$tmp/tmp-$skill" exec node "scripts/${1#*/}.mjs" "$scratch" ;;
-    ui-geometry/check-fit-browser)
-      cd "$skills/ui-geometry" || exit 127; exec node scripts/check-fit-browser.mjs --playwright "$scratch" ;;
+    ui-geometry/check-fit-browser | ui-geometry/check-conditions-browser)
+      cd "$skills/ui-geometry" || exit 127; exec node "scripts/${1#*/}.mjs" --playwright "$scratch" ;;
     ui-frameworks/verify-kit:*)
       cd "$skills/ui-frameworks" || exit 127
       PW="$scratch" PYTHONDONTWRITEBYTECODE=1 exec python3 scripts/verify-kit.py "${1#*:}" ;;

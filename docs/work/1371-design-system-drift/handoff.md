@@ -10,6 +10,8 @@ depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
 claimed_by: nonoun-author 2026-12-27
+branch: lane/T-1371-t1371
+worktree: .worktrees/T-1371-t1371
 ---
 
 ## Goal
@@ -37,4 +39,4 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - No new dependency: Playwright comes from the project, as in `probe.mjs`.
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/**`
-- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh` (added by the maintainer session: the browser suite runs `drift-probe.mjs` in three engines)

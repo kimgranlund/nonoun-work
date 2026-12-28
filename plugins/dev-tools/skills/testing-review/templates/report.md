@@ -32,6 +32,14 @@ One row per check. "Unknown" is a valid value. A guess is not. Say for each time
 |---|---|---|---|
 | | | | |
 
+Selection by change, if the project has one (sets of suites, "Unknown" where a step did not run):
+
+| Input and case | Expected, and who reads it | Selected | Executed | Missed | Extra |
+|---|---|---|---|---|---|
+| | | | | | |
+
+Test files in no suite, in too many or in the wrong one: <list, or "none">. Smoke tests against the project's rule: <result, or "no written rule">.
+
 ## 4. What no check looks at
 
 | Mistake that got through, with source | Why no check saw it | Cheapest place that would |

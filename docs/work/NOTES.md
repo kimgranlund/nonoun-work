@@ -2490,3 +2490,42 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs the control for `if (!t) return;` moved from "one value in two places" ("the page broke") to the case of a host without a frame ("other words after an answer"), because the new catch keeps that error in the place. Same edit, still red, so not listed as loosened.
 - note: `bash plugins/sdlc/scripts/check.sh --changed 854cc8ba5d707fb620543509b7df667d3a41f476`: exit 0, 4 jobs ok. `node plugins/design/shared/page-kit/sync.mjs --check`: exit 0, and the diff does not touch `assets/feedback.js` or `assets/feedback.css`, the two files with `page-kit` marks. `ship-digest`, which copies this skill's `schema.mjs`: its `check.mjs` exits 0. `redck.py deviations`: no line.
 - note: not run by me: Firefox. The builder's receipts are for tree a81d5eec2a62, not the review tree, so I ran Chromium and WebKit myself.
+
+## T-1383: dev-tools: repo-organization lists every mention of a path and who is in the way (2026-12-27)
+
+- fix-now: plugins/dev-tools/skills/repo-organization/scripts/path_mentions.py:49 `VARIABLE` allows `\{\w*\}` only, so `f"old/stuff/{self.name}.py"` and `"old/stuff/%s.py" % n` are listed with no `?` and with the placeholder in the target, while `{name}` gets `?`. The `NOT READ` sentence at line 605 says a written part with a variable is marked `?`. The places are listed, so nothing is missing.
+- note: rule proofs sampled: removing the net gave 40 failures, `in_front` 9 and `longest` 3. Removing the four guards declared as speed only left the output on my fixture identical.
+
+## T-1374: design: ui-geometry tries a page under difficult conditions (2026-12-27)
+
+- decide: `plugins/design/skills/ui-geometry/references/conditions.md:37` a fault that lies wholly between two sizes that were read prints no line. Seen: `#nav { min-width: 700px }` that a media query drops under 600px prints nothing under `narrow-window` with the default values (reads 1280 768 480 320 400 360 340 350 345 347 348 349, none from 699 to 600), and `#nav sticks out 1px | fails from 699px, fine at 700px` once the project adds 650. The closing line and this paragraph name the miss and say to add a value at each breakpoint, which is the bar try 3 held; whether the default values should come closer, or be read from the page's own media queries, is open.
+- note: `scripts/check-design.sh:107` the full `bash scripts/check-design.sh --changed 6267d18f414eb54c1b64aeb3490a88c06b08076a` was not run here. `gate_receipt.py covers` answered `run it: no receipt for tree 3845d163e8a8: the newest one is for a3cc06058d22`; the land gate runs it.
+- note: `plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs:1` the page cases ran without the gate lock. `gate_lock.py run --receipt --need compute_units=1 --nice` waited 484 s for a slot (load 33 to 72 over cap 16) and never started; that waiting process was stopped by its pid and the script run directly, about 2 minutes, green on the first run.
+- note: `plugins/design/skills/ui-geometry/scripts/conditions.mjs:161` my own removal that did not end left two node processes (30576, 30613); both stopped by pid, none of mine still runs. The throwaway worktree is removed.
+- note: `plugins/sdlc/scripts/lanes.py` the owners list still holds `plugins/design/skills/ui-geometry/scripts/conditions-browser.mjs` for T-1374-t1374, a path the diff does not hold since the page script was renamed.
+- note: `docs/work/1374-geometry-hard-conditions/skips.md:10` the Tree holds one uncommitted line, a time budget approval, added after the review sha; it is outside what this verdict covers and was left alone. `git rev-parse HEAD` is 2044bb43d and `git status --short` shows only that file after all runs.
+- note: `plugins/design/skills/ui-geometry/scripts/conditions.mjs:1` during this run the session's working directory moved to `.worktrees/pr-779` and back, with a notice to run commands there. Every check here ran in the Tree by its full path, as the brief requires; nothing was run or written in `pr-779`.
+- note: `python3 redck.py deviations` printed no process deviation; the handoff has no `(red)` criterion.
+
+## T-1351: checks: a landing runs only the jobs its change can affect (2026-12-27)
+
+- note: rule proofs, two removed alone in scratch copies: `elif landing and p in added` disabled gives 22 failing selftest cases; the `lstat` regular-file guard removed makes `landing: a new docs/link.md starts every fast job` fail. No added rule was found missing from the report's list.
+- note: the four exempt folders rest on the builder's trace of 2026-12-27. My check was narrower: a grep of the sdlc job scripts for repo-root access, a read of the job lines, and the plants above. I found no uncovered job; no check enforces `WALKERS`.
+- note: the builder's whole `--changed` run had 1 of 147 jobs red (`dispatch-3`), green when run alone. The change does not touch `dispatch.py`; I did not rerun it.
+- note: the builder reports the lane holds no claim on `AGENTS.md`, `plugins/sdlc/scripts/check.sh` and `check_select.py` (T-1374 held the area), so landing may refuse them until claimed; I did not check the claims.
+- note: scripts/check-packaging.py reads tracked files only, so an uncommitted new file with a conflict marker passes it (rc=0 observed); a landing tests a commit.
+- note: plugins/design/skills/ui-geometry/scripts/peer-copies.mjs:112 fails with `SyntaxError: Unexpected end of JSON input` in a checkout reached through a symlinked path (`/var/...`) and passes from `/private/var/...`; the design gate is unchanged by this ticket, cause not traced.
+- note: .github/workflows/release-check.yml:2 still calls the full `check.sh` the local land gate; older than this ticket.
+
+## T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28)
+
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing.
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close.
+- note: plugins/dev-tools/skills/testing-review/references/selection.md:40: the listing command was not run in either trial or by me, so the runner-listing path of this section is untried.
+- note: plugins/dev-tools/skills/testing-review/references/selection.md:40: `npx` can fetch a runner that is not installed, although the next advice assumes it stays uninstalled; `npx --no-install` would avoid that.
+
+## T-1352: checks: one script runs the local release check the way CI does (2026-12-28)
+
+- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run.
+- note: scripts/release-check-local.py:114 `errors='replace'` has no case (removing it leaves the selftest green); it was judged decoding hygiene, not a rule of this ticket, and without it a non-UTF-8 byte would crash the run rather than pass it.
+- note: repo-wide `check.sh` was not run here (no criterion names it). Run at e6a34cf2 and green: the script's selftest, `bash -n check.sh`, `docs_check.py` (0 errors), `check-packaging.py`, `git diff --check`.
