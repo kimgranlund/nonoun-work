@@ -84,6 +84,7 @@ class Case(unittest.TestCase):
         for gone in ('Project label: (a made-up word)\n', 'Q1 last fault:\n'):
             self.assertIn(gone, BODY)
             self.assertIn('0 ask for input', self.find(issue(body=BODY.replace(gone, ''))))
+        self.assertIn('0 ask for input', self.find(issue(body=BODY.replace('fault:', 'fault').replace('Q2 need:', 'Q2 need'))))
 
     def test_a_form_after_another_code_block_is_found(self):
         self.assertIn('1 ask for input', self.find(issue(body='```sh\ngh issue comment\n```\n' + BODY)))
@@ -122,8 +123,8 @@ class Case(unittest.TestCase):
 
     def test_a_quoted_or_mentioned_label_is_not_your_answer(self):
         quoted = '> Project label: Teapot\n> Q1 last fault: x\n\nI agree.'
-        out = self.find(issue(comments=[quoted, 'Teapot is right about Q1: yes']), label='Teapot')
-        self.assertIn('answers: 0 with the form, 2 comments in all\n  your answer: none yet', out)
+        out = self.find(issue(comments=[quoted, 'Teapot is right about Q1: yes', 'Q1: yes']), label='Teapot')
+        self.assertIn('answers: 0 with the form, 3 comments in all\n  your answer: none yet', out)
 
     def test_without_a_label_it_does_not_guess(self):
         self.assertIn('your answer: unknown', self.find(issue(comments=[answer('Teapot')])))
@@ -133,12 +134,67 @@ class Case(unittest.TestCase):
         for text in ('Kettle', 'SECRET', 'LOOSE'):
             self.assertNotIn(text, out)
 
+    def test_a_label_in_an_example_or_a_quotation_is_not_your_answer(self):
+        for text in ('`Project label: Teapot`\n\nThat is how they signed.', 'To sign, write this:\n\n```\nProject label: Teapot\n```',
+                     'They wrote:\n\n    Project label: Teapot\n    Q1: x', '\tProject label: Teapot', '  > Project label: Teapot'):
+            self.assertIn('your answer: none yet', self.find(issue(comments=[text]), label='Teapot'), text)
+
+    def test_a_copy_of_your_answer_beside_another_signature_is_named_apart(self):
+        out = self.find(issue(comments=[answer('Teapot') + '\n\nMy own:\n\n' + answer('Kettle')]), label='Teapot')
+        self.assertIn('answers: 1 with the form, 1 comments in all\n  your answer: none yet\n'
+                      '  signed with your label and another one, look yourself: comment-1\n', out)
+        self.assertNotIn('look yourself', self.find(issue(comments=[answer('Teapot') + answer('Teapot')]), label='Teapot'))
+
+    def test_the_ways_to_write_a_label(self):
+        for text in ('Project label: "Tea pot"', 'Project label: Tea   pot (same as before)', 'Project: Tea pot',
+                     'Project label: Tea pot <!-- v2 -->', '**Project label:** Tea pot', '**Project label** Tea pot',
+                     '- Project label: `Tea pot`.'):
+            self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text]), label='Tea pot'), text)
+            self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text + '\n\n```\ncode\n```']), label='Tea pot'), text)
+        for text in ('Project label (Tea pot)', 'Project label stands for: Tea pot'):
+            self.assertIn('none yet', self.find(issue(comments=[text]), label='Tea pot'), text)
+
+    # the shapes of a form
+
+    def test_other_code_fences_are_read(self):
+        for body in (f'~~~\n{FORM}\n~~~', f'~~~\n```\n{FORM}\n~~~', f'```\n```more\n{FORM}\n```', f'```\n{FORM}', f'  ```\n{FORM}\n  ```'):
+            self.assertIn('1 ask for input', self.find(issue(body=body)), body)
+
+    def test_a_form_outside_a_code_block_makes_no_request(self):
+        self.assertIn('0 ask for input', self.find(issue(body=FORM)))
+
+    def test_a_question_that_comes_twice_counts_once(self):
+        self.assertIn('questions: 2;', self.find(issue(body=BODY.replace('Not checked:', 'Q1 again:'))))
+
+    def test_a_section_goes_on_below_a_smaller_heading_and_has_no_empty_lines(self):
+        out = self.find(issue(body=BODY.replace('Fewer lost hats.', 'Fewer lost hats.\n\n### Why\n\nHeads.')))
+        self.assertIn('  goal:\n    | Fewer lost hats.\n    | ### Why\n    | Heads.\n  asks for:', out)
+
     # text from outside
 
+    def test_it_says_that_others_wrote_the_text(self):
+        self.assertTrue(self.find(issue()).startswith('Lines behind "| " were written by others.'))
+
     def test_control_characters_are_taken_out(self):
-        out = self.find(issue(title='Hats\x1b[2J', body=BODY.replace('Fewer', '\x1b]0;x\x07Fewer')))
-        self.assertNotIn('\x1b', out)
-        self.assertNotIn('\x07', out)
+        hats = issue(title='Hats\x1b[2J\x9b2J', body=BODY.replace('Fewer', '\x1b]0;x\x07Fewer'), comments=[answer('Teapot')])
+        hats['comments'][0]['url'] = 'link\x1b[2J'
+        out = self.find(hats, label='Teapot')
+        self.assertIn('your answer: link[2J', out)
+        for sign in '\x1b\x07\x9b':
+            self.assertNotIn(sign, out)
+
+    def test_missing_links_are_named(self):
+        hats = issue(url=None, comments=[answer('Teapot')])
+        hats['comments'][0]['url'] = None
+        self.assertEqual(self.find(hats, label='Teapot').count('no link'), 2)
+
+    def test_letters_outside_ascii_are_printed_in_any_locale(self):
+        path = os.path.join(self.folder, 'saved.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump([issue(title='Hüte')], fh)
+        code, out, _ = self.run_script('--from', path, env={**os.environ, 'PYTHONIOENCODING': 'ascii'})
+        self.assertEqual(code, 0)
+        self.assertIn('7 | Hüte\n', out)
 
     def test_windows_line_ends_are_read(self):
         self.assertIn('    | Until 3 March 2031.\n', self.find(issue(body=BODY.replace('\n', '\r\n'))))
@@ -156,6 +212,7 @@ class Case(unittest.TestCase):
             fh.write(f'#!{sys.executable}\nimport json, sys\n'
                      f'open({log!r}, "a").write(" ".join(sys.argv[1:]) + "\\n")\n'
                      f'if "bad/repo" in sys.argv or {status}: sys.exit("no such repository")\n'
+                     f'if "odd/repo" in sys.argv: print(json.dumps({listed!r} if "list" in sys.argv else {{}})); sys.exit()\n'
                      f'print(json.dumps({listed!r} if "list" in sys.argv else {{"comments": {issue(comments=[answer("Teapot")])["comments"]!r}}}))\n')
         os.chmod(path, 0o755)
         return log, {**os.environ, 'PATH': self.folder}
@@ -167,14 +224,24 @@ class Case(unittest.TestCase):
         self.assertIn('your answer: comment-1', out)
         with open(log, encoding='utf-8') as fh:
             calls = fh.read().splitlines()
-        self.assertEqual([c.split(' --')[0] for c in calls], ['issue list', 'issue view 1'])
+        self.assertEqual(calls, ['issue list --repo a/b --state open --limit 1000 --json number,title,url,state,labels,body',
+                                 'issue view 1 --repo a/b --json comments'])
 
     def test_one_repository_that_fails_does_not_hide_the_others(self):
         _, env = self.gh([issue(1)])
         code, out, err = self.run_script('--repo', 'bad/repo', '--repo', 'a/b', env=env)
         self.assertEqual(code, 2)
-        self.assertIn('bad/repo: gh failed: no such repository', err)
+        self.assertIn('bad/repo: ValueError: gh failed: no such repository', err)
         self.assertIn('a/b: 1 open issues, 1 ask', out)
+        code, out, err = self.run_script('--repo', 'odd/repo', '--repo', 'a/b', env=env)
+        self.assertEqual((code, err), (2, "find_requests.py: odd/repo: KeyError: 'comments'\n"))
+        self.assertIn('a/b: 1 open issues, 1 ask', out)
+
+    def test_one_source_is_needed(self):
+        for args in ([], ['--repo', 'a/b', '--from', 'x']):
+            code, _, err = self.run_script(*args, env=self.gh([])[1])
+            self.assertEqual(code, 2)
+            self.assertIn('give --repo, or --from with a saved file', err)
 
     def test_a_full_page_of_issues_is_said(self):
         _, env = self.gh([issue(i, body='x') for i in range(1000)])
@@ -187,7 +254,7 @@ class Case(unittest.TestCase):
 
     def test_a_file_that_is_no_list_of_issues_is_refused(self):
         path = os.path.join(self.folder, 'x.json')
-        for text in ('{}', '[1]', 'no json'):
+        for text in ('{}', '[1]', 'no json', '[{"body": ["x"]}]', json.dumps([{**issue(), 'comments': ['x']}])):
             with open(path, 'w', encoding='utf-8') as fh:
                 fh.write(text)
             self.assertEqual(self.run_script('--from', path)[0], 2)
