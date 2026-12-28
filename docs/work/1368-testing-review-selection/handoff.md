@@ -1,0 +1,38 @@
+---
+id: T-1368
+slug: testing-review-selection
+title: "dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage"
+type: feature        # feature | bug | chore | spike | idea
+status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
+created: 2026-12-27
+---
+
+## Goal
+
+Detect incomplete test selection even when a recognized file selects a plausible suite.
+
+## Intent
+
+- Do: Extend the existing input-change guidance with exact suite expectations. Compare tracked specs with test discovery, check declared ownership and smoke policy, and separate static listing from runtime skips. Share one listing when possible.
+- Non-goals: No production changes, deployments, release actions or automation changes.
+
+### Done when both projects pass in order
+
+- [ ] **First acceptance test: Element Capture.** Use the six historical missed inputs from PR #14 and safeguards from #16. Expect extension plus design for shared inputs and extension alone for geometry. On isolated copies catch orphaned or duplicate specs and missing, skipped or duplicate smoke tests. A matching output inventory cannot prove coverage.
+- [ ] **Second project required.** Validate independently on a repository with different suite boundaries. Verify a shared input, a single-consumer neighbor, a moved file and an unknown path. Demonstrate detection of both missed suites and unnecessary full runs.
+- [ ] Attach sanitized evidence from both projects with revision or observation date, exact checks, expected and observed results, failures and limitations. Document any project-specific assumptions. Run every check that needs no login on both projects. A fact behind a login counts only from a dated note that the maintainer supplies. Without one it is listed as "unverified", with the exact step that would check it. The ticket closes when the maintainer has accepted that list. A fixture may prove a fault case, but never replaces the second project.
+
+## Context
+
+Part of the Element Capture skill series alongside #737. Build on #714. Derive smoke counts and allowed overlaps from project policy. Leave selection implementation to the project.
+
+## Constraints
+
+- Files: `plugins/dev-tools/skills/testing-review/**`
+- Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+- Keep real project checks read-only. Use disposable copies for fault tests. Keep credentials, private paths and raw receipts out of GitHub.
+- Verification: run `bash plugins/sdlc/scripts/check.sh --fast` and the skill-specific checks documented for both trials.

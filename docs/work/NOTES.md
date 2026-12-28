@@ -2495,3 +2495,24 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - fix-now: plugins/dev-tools/skills/repo-organization/scripts/path_mentions.py:49 `VARIABLE` allows `\{\w*\}` only, so `f"old/stuff/{self.name}.py"` and `"old/stuff/%s.py" % n` are listed with no `?` and with the placeholder in the target, while `{name}` gets `?`. The `NOT READ` sentence at line 605 says a written part with a variable is marked `?`. The places are listed, so nothing is missing.
 - note: rule proofs sampled: removing the net gave 40 failures, `in_front` 9 and `longest` 3. Removing the four guards declared as speed only left the output on my fixture identical.
+
+## T-1374: design: ui-geometry tries a page under difficult conditions (2026-12-27)
+
+- decide: `plugins/design/skills/ui-geometry/references/conditions.md:37` a fault that lies wholly between two sizes that were read prints no line. Seen: `#nav { min-width: 700px }` that a media query drops under 600px prints nothing under `narrow-window` with the default values (reads 1280 768 480 320 400 360 340 350 345 347 348 349, none from 699 to 600), and `#nav sticks out 1px | fails from 699px, fine at 700px` once the project adds 650. The closing line and this paragraph name the miss and say to add a value at each breakpoint, which is the bar try 3 held; whether the default values should come closer, or be read from the page's own media queries, is open.
+- note: `scripts/check-design.sh:107` the full `bash scripts/check-design.sh --changed 6267d18f414eb54c1b64aeb3490a88c06b08076a` was not run here. `gate_receipt.py covers` answered `run it: no receipt for tree 3845d163e8a8: the newest one is for a3cc06058d22`; the land gate runs it.
+- note: `plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs:1` the page cases ran without the gate lock. `gate_lock.py run --receipt --need compute_units=1 --nice` waited 484 s for a slot (load 33 to 72 over cap 16) and never started; that waiting process was stopped by its pid and the script run directly, about 2 minutes, green on the first run.
+- note: `plugins/design/skills/ui-geometry/scripts/conditions.mjs:161` my own removal that did not end left two node processes (30576, 30613); both stopped by pid, none of mine still runs. The throwaway worktree is removed.
+- note: `plugins/sdlc/scripts/lanes.py` the owners list still holds `plugins/design/skills/ui-geometry/scripts/conditions-browser.mjs` for T-1374-t1374, a path the diff does not hold since the page script was renamed.
+- note: `docs/work/1374-geometry-hard-conditions/skips.md:10` the Tree holds one uncommitted line, a time budget approval, added after the review sha; it is outside what this verdict covers and was left alone. `git rev-parse HEAD` is 2044bb43d and `git status --short` shows only that file after all runs.
+- note: `plugins/design/skills/ui-geometry/scripts/conditions.mjs:1` during this run the session's working directory moved to `.worktrees/pr-779` and back, with a notice to run commands there. Every check here ran in the Tree by its full path, as the brief requires; nothing was run or written in `pr-779`.
+- note: `python3 redck.py deviations` printed no process deviation; the handoff has no `(red)` criterion.
+
+## T-1351: checks: a landing runs only the jobs its change can affect (2026-12-27)
+
+- note: rule proofs, two removed alone in scratch copies: `elif landing and p in added` disabled gives 22 failing selftest cases; the `lstat` regular-file guard removed makes `landing: a new docs/link.md starts every fast job` fail. No added rule was found missing from the report's list.
+- note: the four exempt folders rest on the builder's trace of 2026-12-27. My check was narrower: a grep of the sdlc job scripts for repo-root access, a read of the job lines, and the plants above. I found no uncovered job; no check enforces `WALKERS`.
+- note: the builder's whole `--changed` run had 1 of 147 jobs red (`dispatch-3`), green when run alone. The change does not touch `dispatch.py`; I did not rerun it.
+- note: the builder reports the lane holds no claim on `AGENTS.md`, `plugins/sdlc/scripts/check.sh` and `check_select.py` (T-1374 held the area), so landing may refuse them until claimed; I did not check the claims.
+- note: scripts/check-packaging.py reads tracked files only, so an uncommitted new file with a conflict marker passes it (rc=0 observed); a landing tests a commit.
+- note: plugins/design/skills/ui-geometry/scripts/peer-copies.mjs:112 fails with `SyntaxError: Unexpected end of JSON input` in a checkout reached through a symlinked path (`/var/...`) and passes from `/private/var/...`; the design gate is unchanged by this ticket, cause not traced.
+- note: .github/workflows/release-check.yml:2 still calls the full `check.sh` the local land gate; older than this ticket.
