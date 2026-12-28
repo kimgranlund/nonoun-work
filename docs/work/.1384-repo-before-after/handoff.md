@@ -3,7 +3,7 @@ id: T-1384
 issue: 764
 title: "dev-tools: repo-organization compares the product before and after a move"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1383]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -44,3 +44,22 @@ The maintainer was shown the trial of criterion 8 and chose "Accept the gap". Ac
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/repo-organization/**`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-28 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 429a984b35ea
+- Changed: see commits
+- Commits: bad7bb5 T-1384: dev-tools: repo-organization compares the product before and after a move
+- Check: 1 Two commands, store outside cleaned folders and compare, unstable builds named first: pass
+- Check: 2 Missing, added, changed, accepted with a reason, same number with other members, missing fails at...: pass
+- Check: 3 Uses listed by hand or from mentions, three states, not tried named: pass
+- Check: 4 Steps say how to open moved files, with page, document and extension: pass
+- Check: 5 One folder with old list, accepted differences and new list, naming both commits: pass
+- Check: 6 Without a build, files, links and collected tests: pass
+- Check: 7 Tests for the three faults, each red alone: pass
+- Check: 8 Trials on Element Capture and a second project, unverified list accepted by the maintainer: pass
+- Deviation: loosened check approved: kim: "Yes, and for the others too" (27 Dec): the build is finished and only its independent check is left; kim: "Advisor decides"; advisor review: SKILL.md "Carry out approved moves" names the concrete compare the ticket adds, behavior checks stay in steps 3 and 4 and in the phase report, no test, guard or limit removed: `docs/work/1384-repo-before-after/skips.md`: the time budget no longer stops the ticket at 120m (128m approved in the review commit); an uncommitted line also lifts 248m to 279m.
+- Deviation: loosened check approved: kim: "Yes, and for the others too" (27 Dec): the build is finished and only its independent check is left; kim: "Advisor decides"; advisor review: SKILL.md "Carry out approved moves" names the concrete compare the ticket adds, behavior checks stay in steps 3 and 4 and in the phase report, no test, guard or limit removed: `plugins/dev-tools/skills/repo-organization/SKILL.md`: "Carry out approved moves" no longer says to "check behavior" against the baseline after a move; it says to store a fresh build and compare it.
+- Follow-up: decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.... -> notes.md
+- Follow-up: decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec... -> notes.md

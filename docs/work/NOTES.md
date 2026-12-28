@@ -2578,3 +2578,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/explore-variants/references/form.md:14 "Each variant also carries" now follows the Colours section, so "also" points at nothing.
 - note: plugins/design/skills/explore-variants/scripts/check.mjs:2 says it checks what SKILL.md says; part of that text now stands in references/form.md.
 - note: the reader runs sit in the main checkout's runtime folder, not the lane's artifacts dir, and the prompt's "when the user answers A" hints at a letter answer for question 2 (the Base reader still took the page).
+
+## T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28)
+
+- decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same.
+- note: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `compare()`: the AFTER header counts the last build only ("4 in site") while COUNT counts all after builds ("5 after").
+- decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it.
