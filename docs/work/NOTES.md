@@ -2534,3 +2534,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/design/skills/ui-design-system/references/drift.md:95 `--pair` cannot say how a theme is switched, so default themes report dark differences on an attribute-switched product; documented there.
 - note: docs/work/1371-design-system-drift/skips.md:10 records an approved time budget; it is a ticket record and changes no check in the code.
+
+## T-1387: sdlc: /ask shows one list of everything that waits for the person (2026-12-28)
+
+- fix-now: plugins/sdlc/scripts/task_paths.py:198, a code fence that opens on a list line (dash, space, three backticks) is not seen as a fence, so its indented closing mark opens a block that runs to the next fence. Observed with a later fence in the file: the real question in between left the list, with nothing about it under `## Not read`. Observed with no later fence: the question after it was still listed.
+- decide: plugins/sdlc/skills/ask/SKILL.md:98, the Intent says the list is also in what the factory reports, but only this skill states it; `agents/factory.md` is outside Files and no criterion names it.
+- note: plugins/sdlc/skills/ask/SKILL.md:5, whether `Bash(git hash-object -- :*)`, with a space before `:*`, matches the command in a permission check was not verified; `selftest ask` only compares the text.
+- note: plugins/sdlc/scripts/task_paths.py:337, a ticket with no branch is versioned as `HEAD`, so any later commit in the checkout drops its yes; the live run showed `May T-1352 be closed?` bound to this lane's HEAD.
+- note: plugins/sdlc/scripts/task_paths.py:361, a `##  Deferred` heading with two spaces is still not read, as the builder states.
