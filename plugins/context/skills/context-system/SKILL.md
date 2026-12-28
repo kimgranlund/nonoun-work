@@ -27,6 +27,8 @@ Read the row whose question is open, do the work, then stop. A link inside a gui
 | Why does a task miss its governing context; how should discovery or delivery change? | [Routing guide](references/routing/guide.md), then the one reference it names | A route fails or a context system is being designed |
 | Can a fresh agent, author or consumer, find what it needs from the entry? | [Review guide](references/review/guide.md) | After a reorganization or a demonstrated discovery gap |
 | Does a fresh agent draw the right conclusion on tasks people really ask, and still after a change? | [Repeat trials](references/review/repeat-trials.md) | Agents went astray before, or entry files changed since the last trial |
+| Which sentences, numbers and lists still say the old thing? | [Old sentences](references/review/after-a-decision.md#who-still-says-the-old-thing) | A decision changed |
+| What notices when a rule is broken? | [What holds each rule](references/review/after-a-decision.md#what-holds-each-rule), with its [table](templates/rule-table.md) | Rules pile up, or one was broken and nobody noticed |
 | How should this requirement, step, policy or prompt be phrased so it has one reading? | [Statements guide](references/statements/guide.md), then [patterns](references/statements/patterns.md) | A governed statement is vague, untestable or ambiguous |
 
 ## Layers
@@ -76,7 +78,7 @@ With nobody to ask (a scheduled or unattended run), state the reading taken and 
 
 ## Tools
 
-Python 3.9+; run by path from the skill root. Standard library only. Vocabulary and rules files are JSON, read by `scripts/datafile.py`; a `.yaml` file from before the switch is still read on a machine that has PyYAML. None executes corpus code or uses the network. Each prints one finding per line with a fix and exits 1 on errors (warnings fail only with `--strict`).
+Python 3.9+; run by path from the skill root. Standard library only. Vocabulary and rules files are JSON, read by `scripts/datafile.py`; a `.yaml` file from before the switch is still read on a machine that has PyYAML. None executes corpus code or uses the network, except that `old_sentences.py --run` runs the commands you name for counting. Each prints one finding per line with a fix and exits 1 on errors (warnings fail only with `--strict`).
 
 | Command | Checks |
 |---|---|
@@ -89,6 +91,7 @@ Python 3.9+; run by path from the skill root. Standard library only. Vocabulary 
 | `python3 scripts/validate.py --root CORPUS --profile PROFILE` | Optional JSON descriptors and routing profile ([contracts](references/routing/contracts.md)) |
 | `python3 scripts/replay.py --root CORPUS --profile P --suite S --out NEW.json` | Authored route replay; `replay.py compare` diffs two runs ([evaluation](references/routing/evaluation.md)) |
 | `python3 scripts/trials.py check\|start\|score\|compare\|changed` | Real tasks repeated with fresh agents: refuses a task that gives its answer away, names runs and cost and waits for a yes, scores found, right and evidence apart, compares kept results, and says when entry files changed since the last one; it starts no agent ([steps](references/review/repeat-trials.md)) |
+| `python3 scripts/old_sentences.py DECISION --root REPO [--run]` | Hints after a changed decision: sentences that may still say the old thing with file, line and why, numbers and lists compared with a folder or a command, texts to look at by hand, and known old sentences it missed ([steps](references/review/after-a-decision.md)) |
 | `python3 scripts/refresh_profile.py --root CORPUS --profile P [--check]` | Records each source's present hash in the profile after a deliberate edit |
 | `python3 scripts/refresh_inventory.py INDEX [--check]` | Rewrites only the generated block of a declared generated index from its source glob, leaving authored text byte for byte; `--check` writes nothing and exits 1 on a stale block, naming the repair command; an authored, undeclared or malformed index is refused ([index roles](references/routing/entry-files.md#index-roles)) |
 
