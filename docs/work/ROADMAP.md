@@ -24,7 +24,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🟡 claimed |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
-| T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🟡 claimed |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🟡 claimed (branch lane/T-1384-t1384) |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
@@ -58,7 +57,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1421 | [1421-geometry-symlinked-command](https://github.com/kimgranlund/nonoun-work/issues/812) | design: two ui-geometry commands do nothing and report success through a symlinked folder | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1328 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -111,15 +110,14 @@ Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
   - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
-- claimed: 5
+- claimed: 4
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1379 design: fill-worksheet asks 'is this right?' and has a short way in the chat (1379-worksheet-is-this-right), claimed by nonoun-author 2026-12-28
-  - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way), claimed by nonoun-author 2026-12-28
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after), claimed by nonoun-author 2026-12-28, branch lane/T-1384-t1384
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1327
+- done: 1328
 - dropped: 34
 
 ## Open follow-ups
@@ -292,3 +290,7 @@ Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/AGENTS.md:18 names the first project (again at :19), whose source repository is private, in a public repository; older than this lane (see #5). (from T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28))
 - decide: docs/work/1365-offline-media-verification/handoff.md, "Done when" bullet 3: the maintainer still has to accept the six unverified items (1365-solo-L2.md:62-69) before the ticket closes. (from T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28))
 - decide: plugins/context/skills/context-system/SKILL.md:3 the skill description and the trigger suite do not name the two new routes. (from T-1386: context: context-system finds the old sentence after a decision and shows what holds each rule (2026-12-28))
+- decide: plugins/design/skills/explore-variants/references/review.md:14 work already done is now shown before and after even when one side is believed wrong; this narrows the "leave out what you believe is wrong" rule to proposed answers (builder's own choice). (from T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28))
+- decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in wording or styling" stands beside the one-sentence exception that is only in references/short.md:11, read after the way is chosen; both fresh runs of the new text raised it. (from T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28))
+- decide: plugins/design/skills/explore-variants/references/short.md:42 `handover.round-1.md` "beside the picture" has no folder when the picture is a published page. (from T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28))
+- decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break. (from T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28))

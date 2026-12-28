@@ -3,7 +3,7 @@ id: T-1382
 issue: 762
 title: "design: explore-variants has a short way and stays within what the product can do"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1381]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,24 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/explore-variants/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-28 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 5685e56b7b1b
+- Changed: see commits
+- Commits: 429a984 T-1382: record lane T-1382-t1382
+- Check: 1 The skill first decides between the short way and the page and says which way it took: pass
+- Check: 2 The short way: pass
+- Check: 3 Reads the rules and parts before drawing, marks what is forbidden or missing, says when no rules ...: pass
+- Check: 4 The page lists every place the choice reaches and those it does not show: pass
+- Check: 5 The shared example holds ordinary content as well as the hard case: pass
+- Check: 6 A fresh reader took the right way for three small and two large questions, run in the report: pass
+- Follow-up: decide: plugins/design/skills/explore-variants/references/review.md:14 work... -> notes.md
+- Follow-up: decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in... -> notes.md
+- Follow-up: decide: plugins/design/skills/explore-variants/references/short.md:42... -> notes.md
+- Follow-up: decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/SKILL.md:130 the triggers... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/assets/template.html:94 the... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/references/form.md:14 "Each... -> notes.md
+- Follow-up: note: plugins/design/skills/explore-variants/scripts/check.mjs:2 says it... -> notes.md
+- Follow-up: note: the reader runs sit in the main checkout's runtime folder, not the... -> notes.md

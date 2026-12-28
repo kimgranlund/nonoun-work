@@ -2566,3 +2566,15 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-geometry/scripts/neighbours.mjs:84 the same two parts cannot be named for `left-edge` with both `"read": "text"` and `"read": "box"`; the second is refused as "named twice".
 - note: plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs the case "without its rule a relation finds nothing" drops the rule from the `relations` argument, which gates only the collecting of faults, not `judgePair`.
 - note: plugins/design/skills/ui-geometry/references/neighbours.md the constraint to take pairs and tolerances from a project's own list or check is carried by instructions only; the command reads just its pairs file and the conditions project file.
+
+## T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28)
+
+- decide: plugins/design/skills/explore-variants/references/review.md:14 work already done is now shown before and after even when one side is believed wrong; this narrows the "leave out what you believe is wrong" rule to proposed answers (builder's own choice).
+- decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in wording or styling" stands beside the one-sentence exception that is only in references/short.md:11, read after the way is chosen; both fresh runs of the new text raised it.
+- decide: plugins/design/skills/explore-variants/references/short.md:42 `handover.round-1.md` "beside the picture" has no folder when the picture is a published page.
+- decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break.
+- note: plugins/design/skills/explore-variants/SKILL.md:130 the triggers for reading form.md leave out "a control that redraws", which references/form.md:3 names.
+- note: plugins/design/skills/explore-variants/assets/template.html:94 the Needs placeholder leaves out "Not checked".
+- note: plugins/design/skills/explore-variants/references/form.md:14 "Each variant also carries" now follows the Colours section, so "also" points at nothing.
+- note: plugins/design/skills/explore-variants/scripts/check.mjs:2 says it checks what SKILL.md says; part of that text now stands in references/form.md.
+- note: the reader runs sit in the main checkout's runtime folder, not the lane's artifacts dir, and the prompt's "when the user answers A" hints at a letter answer for question 2 (the Base reader still took the page).
