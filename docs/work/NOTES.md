@@ -2542,3 +2542,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/skills/ask/SKILL.md:5, whether `Bash(git hash-object -- :*)`, with a space before `:*`, matches the command in a permission check was not verified; `selftest ask` only compares the text.
 - note: plugins/sdlc/scripts/task_paths.py:337, a ticket with no branch is versioned as `HEAD`, so any later commit in the checkout drops its yes; the live run showed `May T-1352 be closed?` bound to this lane's HEAD.
 - note: plugins/sdlc/scripts/task_paths.py:361, a `##  Deferred` heading with two spaces is still not read, as the builder states.
+
+## T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28)
+
+- decide: plugins/dev-tools/AGENTS.md:18 names the first project (again at :19), whose source repository is private, in a public repository; older than this lane (see #5).
+- decide: docs/work/1365-offline-media-verification/handoff.md, "Done when" bullet 3: the maintainer still has to accept the six unverified items (1365-solo-L2.md:62-69) before the ticket closes.
+- note: .sdlc/runtime/tasks/1365-offline-media-verification/1365-solo-L2.md:75-93 names runner scripts (`run.mjs`, `mut*.mjs`) that I did not find in the trial folders; the printed block was enough to rerun the trials.
+- note: plugins/dev-tools/skills/closed-loop-run/updates-log/20261228-media-deliverable/changelog.md:12 still says `verification: pending`, as does the new row in updates-log/CHANGELOG.md.
+- note: plugins/dev-tools/skills/closed-loop-run/references/media-deliverable.md:38 recommends Playwright; its WebKit with an offline context (`newContext({ offline: true })`) failed every `file:` navigation with an internal error here, which the page does not mention.
+- note: not rerun by me: the 136 full-size images, the deck slide counts, the five storyboards' shot counts and play control, the film cut to 40 percent, the fragmented-clip row of the fault table, and the 0 cues Chromium loads from a linked caption file.

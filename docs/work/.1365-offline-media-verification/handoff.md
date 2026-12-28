@@ -4,7 +4,7 @@ issue: 744
 slug: offline-media-verification
 title: "dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -49,3 +49,21 @@ Part of the Element Capture skill series alongside #737. Feeds repo-organization
 - [ ] 4. The report file holds the evidence with revision, exact checks, expected and observed results and limitations, a list of what stays unverified with the step that would check it, and one paragraph that says whether a skill of its own for media libraries would remove repeated work.
 - [ ] 5. No name, path or finding of a private project is in the changed files of the lane.
 - [ ] 6. `bash plugins/sdlc/scripts/check.sh --fast` exits 0.
+
+## Outcome
+
+2026-12-28 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 6067c3248856
+- Changed: see commits
+- Commits: 911e67f T-1365: closed-loop-run checks a deliverable with images, films and slides; 2cbcb61 T-1365: record lane T-1365-t1365
+- Check: 1 worked example with a source-to-preview inventory for seven kinds, three classes apart: pass
+- Check: 2 how to test each kind offline and with sibling requests refused; a corrupt image fails: pass
+- Check: 3 both trials really made: pass
+- Check: 4 the report file holds evidence, unverified list and the skill paragraph: pass
+- Check: 5 no name, path or finding of a private project in the changed files: pass
+- Check: 6 `bash plugins/sdlc/scripts/check.sh --fast` exits 0: pass
+- Follow-up: decide: plugins/dev-tools/AGENTS.md:18 names the first project again at... -> notes.md
+- Follow-up: decide: docs/work/1365-offline-media-verification/handoff.md, "Done when"... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1365-offline-media-verification/1365-solo-L2.md... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/closed-loop-run/updates-log/20261228-media... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/closed-loop-run/references/media-deliverab... -> notes.md
+- Follow-up: note: not rerun by me: the 136 full-size images, the deck slide counts... -> notes.md
