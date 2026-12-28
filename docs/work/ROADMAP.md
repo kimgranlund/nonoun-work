@@ -35,7 +35,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
-| T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
 | T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | 🟡 claimed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
 | T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
@@ -47,7 +46,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 
-Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1319 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -68,7 +67,7 @@ Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 19
+- ready: 18
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
@@ -84,7 +83,6 @@ Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
   - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
-  - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
@@ -97,7 +95,7 @@ Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1318
+- done: 1319
 - dropped: 34
 
 ## Open follow-ups
