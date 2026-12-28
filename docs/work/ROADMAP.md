@@ -25,7 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
-| T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🟡 claimed |
+| T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🟡 claimed (branch lane/T-1384-t1384) |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
@@ -43,6 +43,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1405 | [1405-ask-fence-on-list-line](https://github.com/kimgranlund/nonoun-work/issues/796) | sdlc: /sdlc:ask misses a question after a code fence that starts on a list line | bug | L1 | P2 | none | 🔵 ready |
 | T-1406 | [1406-release-check-python-wrapper](https://github.com/kimgranlund/nonoun-work/issues/797) | repository: release-check-local gives tests a Python that cannot start a stand-in | bug | L1 | P2 | none | 🔵 ready |
 | T-1407 | [1407-solo-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/798) | sdlc: four guides still say that a solo starts as a headless session | chore | L2 | P2 | none | 🔵 ready |
+| T-1408 | [1408-landing-waits-for-release](https://github.com/kimgranlund/nonoun-work/issues/799) | sdlc: a finished ticket does not give up behind a release check | feature | L2 | P2 | none | 🔵 ready |
+| T-1409 | [1409-unproven-rules-before-check](https://github.com/kimgranlund/nonoun-work/issues/800) | sdlc: list the rules without a failing test before the independent check | feature | L2 | P2 | none | 🔵 ready |
+| T-1410 | [1410-criteria-name-their-limit](https://github.com/kimgranlund/nonoun-work/issues/801) | sdlc: a criterion names its limit | feature | L1 | P3 | none | 🔵 ready |
+| T-1411 | [1411-shortened-guide-keeps-rules](https://github.com/kimgranlund/nonoun-work/issues/802) | context: compare a shortened guide with its source, rule by rule | feature | L2 | P3 | none | 🔵 ready |
+| T-1412 | [1412-split-ticket-issues-tests](https://github.com/kimgranlund/nonoun-work/issues/803) | sdlc: the ticket_issues tests run in parts, side by side | chore | L2 | P2 | none | 🔵 ready |
+| T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
+| T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
+| T-1415 | [1415-corrected-result-stays-failed](https://github.com/kimgranlund/nonoun-work/issues/806) | sdlc: a corrected result no longer stays recorded as failed | bug | L1 | P3 | none | 🔵 ready |
+| T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
+| T-1417 | [1417-spend-limit-in-prompt](https://github.com/kimgranlund/nonoun-work/issues/808) | sdlc: a role knows its spending limit before it starts | feature | L1 | P3 | none | 🔵 ready |
+| T-1418 | [1418-backup-push-missing-objects](https://github.com/kimgranlund/nonoun-work/issues/809) | sdlc: explain the backup push that missed objects | spike | L1 | P3 | none | 🔵 ready |
+| T-1419 | [1419-heavy-load-browser-test](https://github.com/kimgranlund/nonoun-work/issues/810) | design: try the browser test of T-1162 under real load | spike | L1 | P3 | none | 🔵 ready |
+| T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
+| T-1421 | [1421-geometry-symlinked-command](https://github.com/kimgranlund/nonoun-work/issues/812) | design: two ui-geometry commands do nothing and report success through a symlinked folder | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
 
@@ -67,7 +81,7 @@ Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 17
+- ready: 31
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
@@ -85,9 +99,23 @@ Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
   - T-1405 sdlc: /sdlc:ask misses a question after a code fence that starts on a list line (1405-ask-fence-on-list-line)
   - T-1406 repository: release-check-local gives tests a Python that cannot start a stand-in (1406-release-check-python-wrapper)
   - T-1407 sdlc: four guides still say that a solo starts as a headless session (1407-solo-old-sentences)
+  - T-1408 sdlc: a finished ticket does not give up behind a release check (1408-landing-waits-for-release)
+  - T-1409 sdlc: list the rules without a failing test before the independent check (1409-unproven-rules-before-check)
+  - T-1410 sdlc: a criterion names its limit (1410-criteria-name-their-limit)
+  - T-1411 context: compare a shortened guide with its source, rule by rule (1411-shortened-guide-keeps-rules)
+  - T-1412 sdlc: the ticket_issues tests run in parts, side by side (1412-split-ticket-issues-tests)
+  - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
+  - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
+  - T-1415 sdlc: a corrected result no longer stays recorded as failed (1415-corrected-result-stays-failed)
+  - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap)
+  - T-1417 sdlc: a role knows its spending limit before it starts (1417-spend-limit-in-prompt)
+  - T-1418 sdlc: explain the backup push that missed objects (1418-backup-push-missing-objects)
+  - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
+  - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
+  - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
 - claimed: 3
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
-  - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after), claimed by nonoun-author 2026-12-28
+  - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after), claimed by nonoun-author 2026-12-28, branch lane/T-1384-t1384
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
