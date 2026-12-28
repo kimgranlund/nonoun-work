@@ -2490,3 +2490,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs the control for `if (!t) return;` moved from "one value in two places" ("the page broke") to the case of a host without a frame ("other words after an answer"), because the new catch keeps that error in the place. Same edit, still red, so not listed as loosened.
 - note: `bash plugins/sdlc/scripts/check.sh --changed 854cc8ba5d707fb620543509b7df667d3a41f476`: exit 0, 4 jobs ok. `node plugins/design/shared/page-kit/sync.mjs --check`: exit 0, and the diff does not touch `assets/feedback.js` or `assets/feedback.css`, the two files with `page-kit` marks. `ship-digest`, which copies this skill's `schema.mjs`: its `check.mjs` exits 0. `redck.py deviations`: no line.
 - note: not run by me: Firefox. The builder's receipts are for tree a81d5eec2a62, not the review tree, so I ran Chromium and WebKit myself.
+
+## T-1383: dev-tools: repo-organization lists every mention of a path and who is in the way (2026-12-27)
+
+- fix-now: plugins/dev-tools/skills/repo-organization/scripts/path_mentions.py:49 `VARIABLE` allows `\{\w*\}` only, so `f"old/stuff/{self.name}.py"` and `"old/stuff/%s.py" % n` are listed with no `?` and with the placeholder in the target, while `{name}` gets `?`. The `NOT READ` sentence at line 605 says a written part with a variable is marked `?`. The places are listed, so nothing is missing.
+- note: rule proofs sampled: removing the net gave 40 failures, `in_front` 9 and `longest` 3. Removing the four guards declared as speed only left the output on my fixture identical.

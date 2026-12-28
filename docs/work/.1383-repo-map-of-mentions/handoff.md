@@ -3,7 +3,7 @@ id: T-1383
 issue: 763
 title: "dev-tools: repo-organization lists every mention of a path and who is in the way"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: [T-1350]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -41,3 +41,18 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #74
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/repo-organization/**`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-27 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 9473ca6ad18d
+- Changed: see commits
+- Commits: c84b5ad T-1383: no written-out path goes missing from the list, and places put together at run time are marked unsure; b6e6887 T-1383: repo-organization lists every mention of a path that will move, and who else works there; 02bdb76 T-1383: record lane T-1383-t1383
+- Check: 1 Kinds, each saying what would notice a break: pass
+- Check: 2 Patterns are resolved: pass
+- Check: 3 The output ends with what it did not read and marks common words as uncertain: pass
+- Check: 4 Branches, worktrees, changed files, what moved on, never "unused": pass
+- Check: 5 It writes nothing in the repository: pass
+- Check: 6 Fixture repository and tests, each kind red alone: pass
+- Check: 7 Phase 0 uses the script, says what to do by hand, and a plain search for a small repository: pass
+- Follow-up: fix-now: plugins/dev-tools/skills/repo-organization/scripts/path_mentions.py... -> notes.md
+- Follow-up: note: rule proofs sampled: removing the net gave 40 failures, in_front 9... -> notes.md
