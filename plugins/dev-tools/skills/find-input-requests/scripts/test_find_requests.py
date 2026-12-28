@@ -267,8 +267,10 @@ maybe, by title or label only:
         """A stand-in for gh that writes its calls to a file and answers with made-up issues."""
         log = os.path.join(self.folder, 'calls')
         path = os.path.join(self.folder, 'gh')
-        with open(path, 'w', encoding='utf-8') as fh:
-            fh.write(f'#!{sys.executable}\nimport json, sys\n'
+        with open(path, 'w', encoding='utf-8') as fh:  # sh starts it: macOS runs no script whose `#!` names another script
+            fh.write(f'#!/bin/sh\nexec "{sys.executable}" "{path}.py" "$@"\n')
+        with open(path + '.py', 'w', encoding='utf-8') as fh:
+            fh.write('import json, sys\n'
                      f'open({log!r}, "a").write(" ".join(sys.argv[1:]) + "\\n")\n'
                      f'if "bad/repo" in sys.argv or {status}: sys.exit("no such repository")\n'
                      f'if "odd/repo" in sys.argv: print(json.dumps({listed!r} if "list" in sys.argv else {{}})); sys.exit()\n'
