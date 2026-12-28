@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List every place that names a path, sorted by kind, and who else works there. For a move, before it is made.
+"""List the places that name a path, sorted by kind, and who else works there. For a move, before it is made.
 
 Usage: path_mentions.py [--repo DIR] [--also PATH]... [--records GLOB]... [--since FILE] [--limit N] PATH...
 
@@ -9,6 +9,8 @@ with --since: the second part then says which branch or worktree moved on.
 
 A line reads `place:lines  the text found there  -> the moved path`. A `?` in front marks a place the script is not sure
 of, with the reason behind it. A pattern counts when it matches a moved path, whether or not it contains the name.
+The plain text of a path to move counts whatever stands around it, with `?` where the script cannot take it apart. Only names
+that the files of one moved folder use for each other are counted and not listed.
 Exit 0 when the list is complete, however long it is; 2 when an input cannot be used.
 Standard library only; runs on Python 3.9.
 """
@@ -56,6 +58,11 @@ MAX_STARS = 6
 AT_RUN_TIME = 'put together at run time'
 NO_FOLDER = 'names no folder, so it can match after the move too'
 THE_END = 'fits the end of the path'
+IN_FRONT = 'something may stand in front of it'
+PLAIN = 'only a plain search finds it here'
+LONGER = 'only a plain search finds it here, in a longer name or path'
+QUIET = 'still exists, without a change to the paths now'
+APART = 'still exists, but shares no commit with this one now'
 SEEN = re.compile(r'  (branch|worktree) +([0-9a-f]{40,64})  (\S+)  (.*?)(?:  \| .*)?')
 
 
@@ -136,6 +143,7 @@ class Move:
         self.all = moving | {f for f in self.folders if self.moves(f)} | set(roots)
         self.above = {folder for root in roots for folder in parents(root)} - {''}
         self.others = {posixpath.basename(p) for p in (self.files | self.folders) - self.all}
+        self.width, self.plain = max(map(len, self.all)), re.compile('|'.join(map(re.escape, roots)))
         self.stems, self.ends, self.stem_ends, self.odd = {}, {}, {}, {}
         for path in sorted(self.files - moving) + sorted(moving):  # a moved file wins over a neighbour with the same stem
             stem = posixpath.splitext(path)[0]
@@ -246,16 +254,28 @@ class Move:
             elif MAGIC.search(text):
                 hit = self.glob(text.lstrip('!'), [folder, *parents(folder)]) if literal(text) else None
             else:
-                hit = self.path(text.lstrip('!'), folder) if '/' in text or text.lstrip('!@') in self.ends else None  # for speed
-            self.cache[key] = text, hit
+                # A bare name counts for a file and for a path that moves, not for a folder inside: such names are too common.
+                hit = self.path(text.lstrip('!'), folder) if '/' in text or text.lstrip('!@') in self.ends else None
+            self.cache[key] = text, self.in_front(text, hit)
         return self.cache[key]
 
     @functools.lru_cache(None)
     def wide(self, word, folder):
         """What a word says inside a rule, where a folder above the moved paths counts too."""
         if word.strip('./') in self.above or (MAGIC.search(word) and literal(word)):
-            return self.glob(word.lstrip('!'), [folder, *parents(folder)], above=True)
+            return self.in_front(word, self.glob(word.lstrip('!'), [folder, *parents(folder)], above=True))
         return None
+
+    def in_front(self, text, hit):
+        """The same hit, with a doubt when the text starts with /: code may put a part in front, as in `$(pwd)/src` or ROOT + "/src"."""
+        if hit and text.lstrip('!').startswith('/') and not text.startswith(self.top + '/'):
+            return hit[0], hit[1] or IN_FRONT, hit[2]
+        return hit
+
+    def longest(self, line, start, end):
+        """The longest moved path whose text starts at this place, where a path to move stands from start to end."""
+        ends = [i for i in range(end, start + self.width + 1) if line[start:i] in self.all and not re.match(r'\w', line[i:i + 1])]
+        return line[start:max(ends, default=end)]
 
     def address(self, url):
         parts = [part for part in unquote(urlsplit(url).path).split('/') if part]
@@ -294,7 +314,7 @@ def forbids(lines, n, start):
 
 
 def imports(text):
-    """(line number, path text, is it surely a path) of each import: a quoted path, or a dotted module as a path."""
+    """(line number, path, its text, is it surely a path) of each import: a quoted path, or a dotted module as a path."""
     def module(name):
         dots = len(name) - len(name.lstrip('.'))
         return '../' * (dots - 1) + name.lstrip('.').replace('.', '/')
@@ -302,15 +322,15 @@ def imports(text):
     def line(match):
         return text.count('\n', 0, match.start(1))
     for match in QUOTED_IMPORT.finditer(text):
-        yield line(match), match[1], True
+        yield line(match), match[1], match[1], True
     for match in FROM_IMPORT.finditer(text):
-        yield line(match), module(match[1]), True
+        yield line(match), module(match[1]), match[1], True
         for name in re.findall(r'(\w+)(?:[ \t]+as[ \t]+\w+)?', re.sub(r'#.*', '', match[2])):
-            yield line(match), posixpath.join(module(match[1]), name), False  # a module or a name in one
+            yield line(match), posixpath.join(module(match[1]), name), name, False  # a module or a name in one
     for match in PLAIN_IMPORT.finditer(text):
         for name in match[1].split(','):
             if name.strip():
-                yield line(match), module(name.split()[0]), True
+                yield line(match), module(name.split()[0]), name.split()[0], True
 
 
 def mentions(move, place, inside, text, in_git, records):
@@ -320,12 +340,14 @@ def mentions(move, place, inside, text, in_git, records):
     doc = base.endswith(DOC)
     parts = (inside or '').split('/')
     record = any(re.fullmatch(translate(r), inside or '') for r in records) or (doc and any(RECORD.fullmatch(p) for p in parts))
-    lines, seen = text.split('\n'), {}
+    ignores = IGNORE_FILE.fullmatch(base) or place.endswith('.git/info/exclude')
+    lines, seen, listed = text.split('\n'), {}, {}  # listed: {line: [(start, end) of each place that is listed]}
 
-    def found(n, word, hit, start=None, **flags):
+    def found(n, word, hit, spans, start=None, **flags):
         if hit is None:
             return None
-        key = n, hit[0], together(hit)
+        listed.setdefault(n, []).extend(spans)
+        key = n, hit[0], together(word, hit)
         if key in seen and (hit[1] or not seen[key]):
             return None  # once per line, but a certain place still shows after a doubtful one
         seen[key] = hit[1]
@@ -335,50 +357,79 @@ def mentions(move, place, inside, text, in_git, records):
             flags['rule'] = forbids(lines, n, start)
         return Mention(place, n + 1, word, hit[0], hit[1], in_git, record, *(flags.get(f, False) for f in ('url', 'rule', 'glob', 'module')), doc)
 
-    def together(hit):
-        """A file and its neighbour in one moved folder keep their relative path."""
+    def together(word, hit):
+        """A file and its neighbour in one moved folder keep their relative path. The path from the top changes."""
         root = move.root(inside or '')
-        return root and root == move.root(hit[0]) and (hit[2] is None or move.moves(hit[2]) or inside == root)
+        if not root or root != move.root(hit[0]):
+            return False
+        if hit[2] is not None and move.moves(hit[2]):
+            return True
+        return (hit[2] is None or inside == root) and not re.search(r'(?<![\w.-])' + re.escape(root) + r'(?![\w-])', word)
 
-    if IGNORE_FILE.fullmatch(base) or place.endswith('.git/info/exclude'):
-        folder = '' if base == 'CODEOWNERS' else folder
+    def everywhere(n, word):
+        return [match.span() for match in re.finditer(re.escape(word), lines[n])]
+
+    def rules():
+        top = '' if base == 'CODEOWNERS' else folder
         for n, line in enumerate(lines):
             if line.strip():
                 rule = (line.split()[0] if base in ('CODEOWNERS', '.gitattributes') else line.strip()).lstrip('!')
-                hit = move.glob(rule if '/' in rule.rstrip('/') else '**/' + rule, [folder], above=True)
-                yield found(n, rule, hit, rule=True)
-        return
-    for n, word, sure in imports(text):
-        hit = move.path(word.split('?')[0], folder, module=True, gone=sure)
-        if hit:
-            for start, end in ('""', "''", '<>'):  # read once
-                lines[n] = lines[n].replace(start + word + end, ' ' * (len(word) + 2))
-            yield found(n, word, hit, module=True)
-    for n, line in enumerate(lines):
-        for match in URL.finditer(line):
-            try:
-                url = urlsplit(match[0].rstrip('.,'))
-            except ValueError:  # no address: its host has characters that no host can have
-                continue
-            yield found(n, f'{url.scheme}://{url.hostname}{url.path}', move.address(match[0].rstrip('.,')), url=True)
-        for name, path in move.odd.items():
-            if name in line:
-                yield found(n, name, (path, '', ''), line.index(name))
-                line = line.replace(name, ' ' * len(name))
-        for match in REGEX.finditer(line):
-            rule = from_regex(match[1])
-            hit = move.glob(rule, ['']) if rule and re.search(r'\w', rule) else None
-            yield found(n, match[0], hit, match.start(), glob=True)
-        line = REGEX.sub(lambda m: ' ' * len(m[0]), line)
-        for match in TOKEN.finditer(line):
-            word, hit = move.word(match[0], folder, doc)
-            if MAGIC.search(word) and line[match.start() - 1:match.start()] == '\\':
-                continue  # `\s*`, a bit of a regular expression
-            if hit is None:
-                hit = None if doc else move.wide(word, folder)
-                if hit is None or not forbids(lines, n, match.start()):
+                hit = move.glob(rule if '/' in rule.rstrip('/') else '**/' + rule, [top], above=True)
+                yield found(n, rule, hit, everywhere(n, rule), rule=True)
+
+    def words():
+        for n, word, written, sure in imports(text):
+            hit = move.path(word.split('?')[0], folder, module=True, gone=sure)
+            if hit:
+                for start, end in ('""', "''", '<>'):  # read once
+                    lines[n] = lines[n].replace(start + word + end, ' ' * (len(word) + 2))
+                yield found(n, word, hit, everywhere(n, written), module=True)
+        for n, line in enumerate(lines):
+            for match in URL.finditer(line):
+                try:
+                    url = urlsplit(match[0].rstrip('.,'))
+                except ValueError:  # no address: its host has characters that no host can have
                     continue
-            yield found(n, word, hit, match.start(), glob=bool(MAGIC.search(word)))
+                hit = move.address(match[0].rstrip('.,'))
+                yield found(n, f'{url.scheme}://{url.hostname}{url.path}', hit, [match.span()], url=True)
+            for name, path in move.odd.items():
+                if name in line:
+                    start = line.index(name)
+                    doubt = IN_FRONT if re.match(r'[\w/]', line[start - 1:start]) else ''
+                    yield found(n, name, (path, doubt, ''), everywhere(n, name), start)
+                    line = line.replace(name, ' ' * len(name))
+            for match in REGEX.finditer(line):
+                rule = from_regex(match[1])
+                hit = move.glob(rule, ['']) if rule and re.search(r'\w', rule) else None
+                yield found(n, match[0], hit, [match.span()], match.start(), glob=True)
+            line = REGEX.sub(lambda m: ' ' * len(m[0]), line)
+            for match in TOKEN.finditer(line):
+                word, hit = move.word(match[0], folder, doc)
+                if MAGIC.search(word) and line[match.start() - 1:match.start()] == '\\':
+                    continue  # `\s*`, a bit of a regular expression
+                if hit is None:
+                    hit = None if doc else move.wide(word, folder)
+                    if hit is None or not forbids(lines, n, match.start()):
+                        continue
+                yield found(n, word, hit, [match.span()], match.start(), glob=bool(MAGIC.search(word)))
+
+    def marks(line, spans):
+        marked = bytearray(len(line))
+        for start, end in spans:
+            marked[start:end] = b'x' * (end - start)
+        return marked
+
+    yield from rules() if ignores else words()
+    # The net: the plain text of a moved path in a place that nothing above has listed, whatever stands around it.
+    for n, line in enumerate(lines) if move.plain.search(text) else ():
+        places = [match.span() for match in move.plain.finditer(line)]
+        done = marks(line, listed.get(n, ())) if places else b''
+        for start, end in places:
+            if not done[start]:
+                path = move.longest(line, start, end)
+                url, glob = (bool(marks(line, (m.span() for m in form.finditer(line)))[start]) for form in (URL, REGEX))
+                longer = re.match(r'[\w/.-]', line[start - 1:start]) or re.match(r'[\w-]', line[start + len(path):][:1])
+                yield found(n, path, (path, LONGER if longer else PLAIN, ''), [], None if ignores else start, url=url, glob=glob, rule=ignores)
 
 
 def walk(path, unread):
@@ -483,18 +534,19 @@ def edits(folder, roots):
 
 def show_others(top, head, roots, first, unread):
     """Branches and worktrees that touch the paths, each with its commit; with first, what changed since that run."""
-    touched = {}
+    touched, apart = {}, set()
 
     def commits(tip, name):
         if tip not in touched:
             try:  # against the commit both sides share; a renamed file shows both names
                 touched[tip] = names(top, 'diff', '--name-only', '-z', '--no-renames', f'{head}...{tip}', '--', *roots)
             except Stop:
+                apart.add(tip)
                 unread.setdefault('branches and worktrees that share no commit with this one', []).append(name)
                 touched[tip] = []
         return touched[tip]
 
-    rows, quiet = [], {'worktree': 0, 'branch': 0}
+    rows, still = [], {}  # still: {(branch or worktree, name): why it has no row}
     for block in git(top, 'worktree', 'list', '--porcelain').split('\n\n'):
         fields = dict(line.partition(' ')[::2] for line in block.split('\n') if line)
         folder, tip = fields.get('worktree'), fields.get('HEAD')
@@ -505,13 +557,14 @@ def show_others(top, head, roots, first, unread):
             changed, state = edits(folder, roots)
         except Stop:
             unread.setdefault('worktrees that are missing or cannot be read', []).append(folder)
+            still['worktree', folder] = 'is still registered, but its folder is missing or cannot be read'
             continue
         done = commits(tip, folder)
         if here or changed or done:
             rows.append(('worktree', tip, state, folder, ('this checkout, ' if here else '') + fields.get('branch', 'no branch')
                          .replace('refs/heads/', 'on branch ', 1), changed, done))
         else:
-            quiet['worktree'] += 1
+            still['worktree', folder] = APART if tip in apart else QUIET
     for line in git(top, 'for-each-ref', '--format=%(objectname) %(refname) %(symref)', 'refs/heads', 'refs/remotes').splitlines():
         tip, ref, alias = line.split(' ', 2)
         name = ref.split('/', 2)[2]
@@ -521,7 +574,7 @@ def show_others(top, head, roots, first, unread):
         if done:
             rows.append(('branch', tip, 'edits:none', name, 'from a remote, as of the last fetch' if ref.startswith('refs/remotes/') else '', [], done))
         else:
-            quiet['branch'] += 1
+            still['branch', name] = APART if tip in apart else QUIET
     print(f'\nWHO ELSE IS THERE, compared with {head[:12]}')
     left = dict(first or {})
     for what, tip, state, name, note, changed, done in rows:
@@ -535,8 +588,9 @@ def show_others(top, head, roots, first, unread):
             if label and (files or files is None):
                 print(f'      {label}' + (f': {few(files)}' if files else ''))
     for (what, name), old in left.items():
-        print(f'  {what} {name}: was here in the first run, on {old[0][:12]}, and is not any more')
-    print(f'  Without a change there: {quiet["worktree"]} worktrees, {quiet["branch"]} branches. That does not say that the\n'
+        print(f'  {what} {name}: was here in the first run, on {old[0][:12]}, and {still.get((what, name), "does not exist any more")}')
+    quiet = [what for (what, _), why in still.items() if why == QUIET]
+    print(f'  Without a change there: {quiet.count("worktree")} worktrees, {quiet.count("branch")} branches. That does not say that the\n'
           '  paths are unused or that nobody works there. Ask before you move them.')
 
 
@@ -547,10 +601,14 @@ def show_unread(top, unread, together, move):
     if move.unresolved:
         print(f'  patterns with more than {MAX_STARS} wildcards: {len(move.unresolved)} ({few(sorted(move.unresolved))})')
     if together:
-        print(f'  not listed: {together} places where files of one moved folder name each other. They move together.')
-    print('''  Paths that code puts together at run time: only a part that is written out is seen, and marked `?`.
-  Regular expressions, except simple ones that start with ^. Imports, except quoted paths and dotted modules.
+        print(f'  not listed: {together} places where files of one moved folder name each other without the path from the top. They move together.')
+    print('''  Paths that code puts together at run time: only the written part is seen. It is marked `?` when it starts with / or has
+  a variable in it. The whole path from the top, as in join(ROOT, "src/old"), looks like any other path and is not marked.
+  Of smaller parts, as in join("src", "old"), only the end of a moved path is seen, such as the name of a file. Others are missing.
+  Regular expressions, except simple ones that start with ^ and the plain text of a moved path. Imports, except quoted
+  paths and dotted modules.
   Places that name only a folder above the moved paths, except rules: a script that walks it reads the moved files too.
+  A folder inside the moved paths that is named without the folder above it.
   Relative paths in the moved files that lead out of their folder: they break when the depth changes.
   Files in other branches, stashes, open pull requests that were not fetched, other computers, running sessions, and
   everything outside this repository that --also does not name.''')

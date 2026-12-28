@@ -108,6 +108,26 @@ def snapshot(root):
     return state
 
 
+# Forms that the script cannot take apart, one file each: {file: (text, the moved path in it)}. A plain search finds all.
+FORMS = {
+    'dotted.py': ('p = f"{self.root}/src/legacy/table.ts"', 'src/legacy/table.ts'),
+    'percent.py': ('p = "%s/src/legacy/table.ts" % root', 'src/legacy/table.ts'),
+    'flag.mk': ('cc -Isrc/legacy main.c', 'src/legacy'),
+    'curly.md': ('See \u201csrc/legacy/notes.md\u201d.', 'src/legacy/notes.md'),
+    'dots.md': ('See \u2026src/legacy/notes.md\u2026', 'src/legacy/notes.md'),
+    'named.py': ('p = "%(root)s/src/legacy/table.ts" % names', 'src/legacy/table.ts'),
+    'struck.md': ('~~src/legacy/notes.md~~', 'src/legacy/notes.md'),
+    'angle.md': ('\u00absrc/legacy/notes.md\u00bb', 'src/legacy/notes.md'),
+    'sed.sh': ('sed s+src/legacy+src/new+ x', 'src/legacy'),
+    'remote.sh': ('scp host:/srv/app/src/legacy/table.ts .', 'src/legacy/table.ts'),
+    'file.txt': ('file:///home/me/src/legacy/table.ts', 'src/legacy/table.ts'),
+    'query.txt': ('https://example.com/edit?path=app/src/legacy/table.ts', 'src/legacy/table.ts'),
+    'longer.txt': ('src/legacyx/a', 'src/legacy'),
+    'digits.yml': (r'files: ^src/legacy/\d+$', 'src/legacy'),
+    'sub/.gitignore': ('# src/legacy/table.ts', 'src/legacy/table.ts'),
+}
+
+
 class Repo(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(prefix='path-mentions-')
@@ -173,12 +193,30 @@ class Kinds(Repo):
         for line in ('  binary files: 1 (logo.png)\n', '  files over 1 MB: 1 (big.json)\n',
                      '  files that are missing or cannot be read: 1 (docs/words.md)\n',
                      '  patterns with more than 6 wildcards: 1 (a*b*c*d*e*f*g*h)\n',
-                     '  not listed: 1 places where files of one moved folder name each other.',
-                     'Paths that code puts together at run time', 'Regular expressions, except', 'only a folder above',
+                     '  not listed: 1 places where files of one moved folder name each other without the path from the top.',
+                     'Paths that code puts together at run time', 'It is marked `?` when it starts with / or has', 'join(ROOT, "src/old")',
+                     'as in join("src", "old"), only the end of a moved path is seen', 'Regular expressions, except', 'only a folder above', 'A folder inside the moved paths',
                      'lead out of their folder', 'Files in other branches, stashes', 'running sessions', '--also does not name.\n'):
             with self.subTest(line):
                 self.assertIn(line, end)
         self.assertTrue(end.endswith('everything outside this repository that --also does not name.\n'))
+
+    def test_nothing_that_a_plain_search_finds_is_missing(self):
+        for name, (text, _) in FORMS.items():
+            put(self.repo, name, text + '\n')
+        put(self.repo, 'src/legacy/table.ts', '// src/legacy/table.ts\n')
+        put(self.repo, 'words.txt', 'a docstring\nx/docs/words.md\ndocs\n')
+        commit(self.repo)
+        for root in ('src/legacy', 'src/legacy/table.ts', 'src', 'docs'):
+            rows = [line for line in self.show('--limit', '0', root).split('\n') if '  -> ' in line]
+            places = {(row[4:].split(':')[0], n) for row in rows for n in row[4:].split(':')[1].split('  ')[0].split(',')}
+            grep = {tuple(line.split(':')[:2]) for line in git(self.repo, 'grep', '-I', '-n', '-F', root).split('\n')}
+            with self.subTest(root):
+                self.assertEqual(grep - places, set())
+        out = self.show('--limit', '0', 'src/legacy')
+        for name, (_, path) in FORMS.items():
+            with self.subTest(name):
+                self.assertRegex(out, rf'(?m)^  \? {name}:1  {path}  -> {path}  \(only a plain search finds it here(, in a longer name or path)?\)$')
 
     def test_an_empty_note_is_left_out(self):
         git(self.repo, 'rm', '-q', 'logo.png')
@@ -233,6 +271,7 @@ class Sources(Repo):
         self.assertEqual(sorted(rows), sorted([
             KINDS[self.OUTSIDE], f'    build/deep/out.map:1  {name}  -> {name}', f'    loose.txt:1  {name}  -> {name}',
             f'    {self.repo}/.git/hooks/pre-commit:1  {name}  -> {name}',
+            f'  ? {self.repo}/.git/info/exclude:1  src/legacy  -> src/legacy  (only a plain search finds it here)',
             f'    {self.repo}/.git/info/exclude:2  src/leg*/  -> src/legacy']))
         self.assertIn('  folders left out: 6 (build/.venv, build/__pycache__, build/copy, build/node_modules, build/venv and 1 more)\n', out)
 
@@ -392,7 +431,7 @@ class Others(Repo):
                      f'  worktree {tip}  edits:none  {self.tmp}/loose\n      no branch\n      commits touch: src/legacy/table.ts\n',
                      f'  branch   {tip}  edits:none  lane\n      commits touch: src/legacy/table.ts\n',
                      f'  branch   {tip}  edits:none  origin/lane\n      from a remote, as of the last fetch\n      commits touch: src/legacy/table.ts\n',
-                     '  Without a change there: 0 worktrees, 3 branches.'):
+                     '  Without a change there: 0 worktrees, 2 branches.'):  # not the branch that cannot be compared
             with self.subTest(rows):
                 self.assertIn(rows, text)
         self.assertNotIn('elsewhere', text)
@@ -460,7 +499,7 @@ class Others(Repo):
                     f'  branch   {new}  edits:none  lane  | moved on since the first run, from {old[:12]}\n',
                     f'  branch   {new}  edits:none  fresh  | new since the first run\n',
                     f'  branch   {old}  edits:none  still  | as in the first run\n',
-                    f'  branch left: was here in the first run, on {old[:12]}, and is not any more\n'):
+                    f'  branch left: was here in the first run, on {old[:12]}, and does not exist any more\n'):
             with self.subTest(row):
                 self.assertIn(row, text)
         put(self.tmp, 'first.txt', out)  # the output of a second run serves as the first of the next
@@ -468,6 +507,35 @@ class Others(Repo):
         text = self.others(self.show('--since', self.first, 'src/legacy'))
         self.assertIn(f'  {self.repo}  | its edits changed since the first run\n', text)
         self.assertEqual(text.count('as in the first run'), 4)
+
+    def test_what_the_first_run_showed_and_the_second_does_not(self):
+        put(self.lane, 'src/legacy/notes.md', 'Lane.\n')
+        old = commit(self.lane)
+        gone, loose = os.path.join(self.tmp, 'gone'), os.path.join(self.tmp, 'loose')
+        for folder in (gone, loose):
+            git(self.repo, 'worktree', 'add', '-q', '--detach', folder, old)
+        for name in ('stays', 'orphan', 'removed'):
+            git(self.repo, 'branch', name, old)
+        self.save()
+        git(self.lane, 'reset', '-q', '--hard', self.head)
+        git(self.repo, 'branch', '-q', '-f', 'stays', self.head)
+        git(self.repo, 'branch', '-q', '-f', 'orphan', git(self.repo, 'commit-tree', '-m', 'apart', self.head + '^{tree}'))
+        git(self.repo, 'branch', '-q', '-D', 'removed')
+        git(self.repo, 'worktree', 'remove', loose)
+        shutil.rmtree(gone)
+        text = self.others(self.show('--since', self.first, 'src/legacy'))
+        was = f'was here in the first run, on {old[:12]}, and '
+        quiet = 'still exists, without a change to the paths now\n'
+        for row in (f'  worktree {self.lane}: {was}{quiet}', f'  branch lane: {was}{quiet}', f'  branch stays: {was}{quiet}',
+                    f'  branch orphan: {was}still exists, but shares no commit with this one now\n',
+                    f'  worktree {gone}: {was}is still registered, but its folder is missing or cannot be read\n',
+                    f'  branch removed: {was}does not exist any more\n', f'  worktree {loose}: {was}does not exist any more\n',
+                    '  Without a change there: 1 worktrees, 3 branches.'):
+            with self.subTest(row):
+                self.assertIn(row, text)
+        git(self.lane, 'reset', '-q', '--hard', 'orphan')
+        text = self.others(self.show('--since', self.first, 'src/legacy'))
+        self.assertIn(f'  worktree {self.lane}: {was}still exists, but shares no commit with this one now\n', text)
 
     def test_a_first_run_that_does_not_fit(self):
         self.save('src/app.ts')
@@ -480,7 +548,8 @@ class Others(Repo):
 
 KNOWN = ['src/legacy/report.ts', 'src/legacy/table.py', 'src/legacy/index.js', 'src/legacy/style.css', 'src/legacy/deep/notes.md',
          'src/legacy/a b.txt', 'src/app.ts', 'src/style.css', 'docs/guide.md', 'web/public/files/price-list.pdf', 'web/app.js', 'pkg/__init__.py',
-         'pkg/part.py', 'pkg/part.snap', 'pkg/old/__init__.py', 'pkg/old/thing.py', 'README.md', 'web/README.md', 'web/src/legacy/other.ts']
+         'pkg/part.py', 'pkg/part.snap', 'pkg/old/__init__.py', 'pkg/old/thing.py', 'README.md', 'web/README.md', 'web/src/legacy/other.ts',
+         'web/deep/webhook.js', 'web/deep/my-web.js']
 
 
 class Texts(unittest.TestCase):
@@ -547,7 +616,7 @@ class Texts(unittest.TestCase):
                 ('src/run.sh', 'cat ./legacy/deep/notes.md', notes, ''),
                 ('docs/run.sh', 'cat ../src/legacy/deep/notes.md', notes, ''),
                 ('src/x/run.sh', 'cat legacy/deep/notes.md', notes, ''),
-                ('docs/run.sh', 'cat /src/legacy/deep/notes.md', notes, ''),
+                ('docs/run.sh', 'cat /src/legacy/deep/notes.md', notes, 'something may stand in front of it'),
                 ('docs/run.sh', 'cat /no/repo/src/legacy/deep/notes.md', notes, ''),
                 ('docs/run.sh', 'cat src/legacy/gone.txt', 'src/legacy/gone.txt', ''),
                 ('src/run.sh', 'cat legacy/gone.txt', 'src/legacy/gone.txt', ''),
@@ -578,10 +647,66 @@ class Texts(unittest.TestCase):
                 ('docs/run.py', 'f"src/legacy/{name}.ts"', 'src/legacy/report.ts', 'put together at run time')):
             with self.subTest(text):
                 self.one(place, text, kind, target, doubt)
-        for place, text in (('src/run.sh', 'cat style.css'), ('docs/run.sh', 'cat src/app.ts src/legacyx/a deep'), ('docs/run.py', 'f"{name}.ts"'), ('docs/run.py', 'f"x/{root}/{name}"'), ('docs/run.py', 'f"/{name}"'),
+        for place, text in (('src/run.sh', 'cat style.css'), ('docs/run.sh', 'cat src/app.ts deep'), ('docs/run.py', 'f"{name}.ts"'), ('docs/run.py', 'f"x/{root}/{name}"'), ('docs/run.py', 'f"/{name}"'),
                             ('docs/run.sh', 'cd src'), ('docs/run.sh', '/ ./ .. . //')):
             with self.subTest(text):
                 self.assertEqual(self.say(place, text), [])
+
+    def test_something_may_stand_in_front(self):
+        report, doubt = 'src/legacy/report.ts', 'something may stand in front of it'
+        for text in ('cat $(pwd)/src/legacy/report.ts', 'cat $(ROOT)/src/legacy/report.ts', 'run: ${{ github.workspace }}/src/legacy/report.ts',
+                     'f"{cfg[0]}/src/legacy/report.ts"', 'ROOT + "/src/legacy/report.ts"', '- "!/src/legacy/report.ts"', '/src/legacy/report.ts'):
+            with self.subTest(text):
+                self.one('docs/run.sh', text, 'path in settings or scripts', report, doubt)
+        self.one('AGENTS.md', '`$(pwd)/src/legacy/report.ts`', 'text for agents (and people)', report, doubt)
+        self.one('docs/a.sh', 'ls $(pwd)/src/leg*/report.ts', 'search pattern', report, doubt)
+        self.one('docs/a.json', '"exclude": ["/pkg/ol*"]', 'rule that forbids or ignores', 'pkg/old', doubt, roots=['pkg/old/thing.py'])
+        self.one('docs/run.sh', '/legacy', 'path in settings or scripts', 'src/legacy', 'fits the end of the path')
+        spaced = 'src/legacy/a b.txt'
+        for text, target, why in (('"$(pwd)/src/legacy/a b.txt"', spaced, doubt), ('"data b.txt"', spaced, doubt), ('"a b.txt"', spaced, '')):
+            with self.subTest(text):
+                self.one('docs/run.sh', text, 'path in settings or scripts', target, why)
+
+    def test_paths_that_code_joins(self):
+        kind, report = 'path in settings or scripts', 'src/legacy/report.ts'
+        self.one('docs/a.py', 'join(ROOT, "src/legacy")', kind, 'src/legacy')
+        self.one('docs/a.py', 'join("src", "legacy")', kind, 'src/legacy', 'a common word')
+        self.one('docs/a.py', 'join(SRC, "legacy/report.ts")', kind, report, 'fits the end of the path')
+        self.one('docs/a.py', 'join(LEGACY, "report.ts")', kind, report)
+        self.assertEqual(self.say('docs/a.py', 'join(LEGACY, "deep")'), [])
+
+    def test_the_net(self):
+        plain, longer = 'only a plain search finds it here', 'only a plain search finds it here, in a longer name or path'
+        kind, rule, report = 'path in settings or scripts', 'rule that forbids or ignores', 'src/legacy/report.ts'
+        for place, text, what, target, doubt in (
+                ('a.sh', '\u201csrc/legacy/report.ts\u201d', kind, report, plain),
+                ('a.sh', '\u201csrc/legacy/deep/notes.md\u201d', kind, 'src/legacy/deep/notes.md', plain),
+                ('a.sh', '\u201csrc/legacy/report.tsx\u201d', kind, 'src/legacy', plain),
+                ('a.sh', '+src/legacy/gone.ts+', kind, 'src/legacy', plain),
+                ('a.sh', '+src/legacyx+', kind, 'src/legacy', longer),
+                ('a.sh', '+src/legacy-x+', kind, 'src/legacy', longer),
+                ('a.sh', '-Isrc/legacy', kind, 'src/legacy', longer),
+                ('a.sh', '+a-src/legacy+', kind, 'src/legacy', longer),
+                ('a.sh', '+a.src/legacy+', kind, 'src/legacy', longer),
+                ('a.sh', '+x/src/legacy+', kind, 'src/legacy', longer),
+                ('a.json', '"deny": ["+src/legacy+"]', rule, 'src/legacy', plain),
+                ('AGENTS.md', 'exclude: +src/legacy+', 'text for agents (and people)', 'src/legacy', plain),
+                ('CHANGELOG.md', '+src/legacy+', 'old record', 'src/legacy', plain),
+                ('.gitignore', '# src/legacy', rule, 'src/legacy', plain),
+                ('.gitignore', 'x/src/legacy', rule, 'src/legacy', longer),
+                ('CODEOWNERS', '/docs +src/legacy+', rule, 'src/legacy', plain),
+                ('a.yml', 'https://example.com/?a=+src/legacy+', 'public address', 'src/legacy', plain),
+                ('a.yml', r'files: ^src/legacy/\d+$', 'search pattern', 'src/legacy', plain)):
+            with self.subTest(place + ' ' + text):
+                self.one(place, text, what, target, doubt)
+        rows = self.say('a.sh', 'cat src/legacy/report.ts +src/legacy/style.css+ +src/legacy/style.css+ +src/legacy/report.ts+')
+        self.assertEqual([(r[3], r[4]) for r in rows], [(report, ''), ('src/legacy/style.css', plain)])
+        self.assertEqual([(r[0], r[3]) for r in self.say('a.sh', 'https://example.com/src/x +src/legacy+')], [(kind, 'src/legacy')])
+        self.assertEqual([(r[0], r[3]) for r in self.say('a.sh', '^lib/x$ +src/legacy+')], [(kind, 'src/legacy')])
+        self.assertEqual([r[3] for r in self.say('a.sh', 'cat "src/legacy/a b.txt2"')], ['src/legacy/a b.txt'])
+        for text in ('import pkg.old.thing', 'from pkg.old.thing import x'):  # an import that is listed is not listed again for its first word
+            self.one('a.py', text, 'import', 'pkg/old/thing.py', roots=['pkg'])
+        self.assertEqual([r[3] for r in self.say('a.sh', '+pkg/old+pkg/part.py+', 'pkg/old', 'pkg/part.py')], ['pkg/old', 'pkg/part.py'])
 
     def test_backslashes(self):
         kind = 'path in settings or scripts'
@@ -633,7 +758,8 @@ class Texts(unittest.TestCase):
                      'https://ex\u2100mple.com/files/price-list.pdf'):
             with self.subTest(text):
                 self.assertEqual(self.say('config.yml', text, 'web/public', 'web/README.md'), [])
-        self.assertEqual(self.say('config.yml', 'https://github.com/o/r/blob/main/web/README.md', 'README.md'), [])
+        self.one('config.yml', 'https://github.com/o/r/blob/main/web/README.md', 'public address', 'README.md',
+                 'only a plain search finds it here, in a longer name or path', roots=['README.md'])
         self.one('config.yml', 'https://example.com/README.md', 'public address', 'README.md', maybe, roots=['README.md'])
 
     def test_patterns(self):
@@ -669,7 +795,7 @@ class Texts(unittest.TestCase):
             with self.subTest(text):
                 self.one(place, text, 'search pattern', target, doubt)
         for text in ('"src/*.ts"', 'a = b * c ** d', '/** x */', 'f(**deep)', '[a-z]*', r'/^\/\//', r'\style*', 'skip = a * b', '"src/*/[z-a]eport.ts"', '"lib/**"',
-                     'files: ^src/[a-z]+/report', r'files: ^src/legacy/\d+$', '"src/*/repor?"'):
+                     'files: ^src/[a-z]+/report', '"src/*/repor?"'):
             with self.subTest(text):
                 self.assertEqual(self.say('a.json', text), [])
         self.assertEqual(self.say('src/a.json', '"legacy/*/no.md"'), [('search pattern', 1, 'legacy/*/no.md', 'src/legacy', '')])
@@ -718,7 +844,7 @@ class Texts(unittest.TestCase):
                 ('.gitignore', 'src/legacy/a b.txt', 'src/legacy/a b.txt', ''), ('src/.gitignore', '/legacy', 'src/legacy', '')):
             with self.subTest(text):
                 self.one(place, text, rule, target, doubt)
-        for place, text in (('.gitignore', ''), ('src/.gitignore', '/src/legacy'), ('.gitignore', '/legacy'),
+        for place, text in (('.gitignore', ''), ('.gitignore', '/legacy'),
                             ('.gitignore', 'legacy/deep')):
             with self.subTest(place + ' ' + text):
                 self.assertEqual(self.say(place, text), [])
@@ -728,11 +854,19 @@ class Texts(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(self.say('src/legacy/run.sh', text), ['together'])
         self.assertEqual(self.say('src/legacy/run.sh', 'cat no/such.txt no/*.txt'), [])
+        self.one('src/legacy/run.sh', 'cat legacy/report.ts', 'path in settings or scripts', 'src/legacy/report.ts')
         self.assertEqual(self.say('src/legacy/run.sh', 'cat src/legacy/report.ts'),
                          [('path in settings or scripts', 1, 'src/legacy/report.ts', 'src/legacy/report.ts', '')])
         self.assertEqual(self.say('src/legacy/run.sh', 'cat report.ts src/legacy/report.ts')[1:],
                          [('path in settings or scripts', 1, 'src/legacy/report.ts', 'src/legacy/report.ts', '')])
         self.assertEqual(self.say('src/app.ts', 'app.ts', 'src/app.ts'), ['together'])
+        self.assertEqual(self.say('web/public/run.sh', 'cat webhook.js my-web.js', 'web'), ['together', 'together'])
+        # The path from the top changes, also in the file that moves.
+        self.one('src/app.ts', 'src/app.ts', 'path in settings or scripts', 'src/app.ts', roots=['src/app.ts'])
+        self.one('README.md', 'README.md', 'text for agents (and people)', 'README.md', roots=['README.md'])
+        self.one('src/app.ts', 'https://github.com/o/r/blob/main/src/app.ts', 'public address', 'src/app.ts',
+                 roots=['src/app.ts'])
+        self.one('src/legacy/run.sh', 'cat ~/src/legacy/report.ts', 'path in settings or scripts', 'src/legacy/report.ts', 'fits the end of the path')
         self.one('pkg/part.py', 'cat old/thing.py', 'path in settings or scripts', 'pkg/old/thing.py', roots=['pkg/part.py', 'pkg/old'])
         self.assertEqual(self.say('src/legacy/run.sh', 'https://github.com/o/r/blob/main/src/legacy/report.ts')[0][0], 'public address')
 
