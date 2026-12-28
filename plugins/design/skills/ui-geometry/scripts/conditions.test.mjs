@@ -1,6 +1,6 @@
 // node --test conditions.test.mjs
 // The rules, the narrowing, the project file, the report and the command run without a browser: on written facts, a page
-// that is an object, and a stand-in for Playwright. conditions-browser.mjs checks the same command on real pages.
+// that is an object, and a stand-in for Playwright. check-conditions-browser.mjs checks the same command on real pages.
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -388,7 +388,7 @@ test('the command says why it cannot run, with exit 2', () => {
 })
 
 test('the page script says why it cannot run with exit 2, and a failing case ends it with exit 1', () => {
-  const go = (args, env = {}, cwd = 'none') => { const r = spawnSync(process.execPath, [here('./conditions-browser.mjs'), ...args], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '', ...env } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+  const go = (args, env = {}, cwd = 'none') => { const r = spawnSync(process.execPath, [here('./check-conditions-browser.mjs'), ...args], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '', ...env } }); return { code: r.status, out: r.stdout, err: r.stderr } }
   const no = (why, args, env) => { const r = go(args, env); assert.equal(r.code, 2, r.out); assert.match(r.err, why); assert.equal(r.out, '') }
   no(/^cannot check: playwright does not resolve from .*none; pass --playwright/, []); no(/the only option is --playwright/, ['--playwright']); no(/the only option is --playwright/, ['fixtures']); no(/the only option is --playwright/, [...PW, 'fixtures']); no(/the only option is --playwright/, ['--project', join(scratch, 'pw')])
   no(/playwright failed to load: half installed/, ['--playwright', join(scratch, 'broken')]); no(/the browser did not start: no executable\n$/, PW, { NO_BROWSER: '1' })

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks conditions.mjs and what conditions.js reads, on real pages in Chromium: fixtures/conditions/ and small pages.
-//   node conditions-browser.mjs [--playwright <project>]
+//   node check-conditions-browser.mjs [--playwright <project>]
 // Needs Playwright, which the skill does not ship: it is loaded from --playwright, the folder the command runs in, then
 // NODE_PATH. Prints a line per case and how many ran. Exit 0 all pass, 1 a case failed, 2 could not run
 // ("cannot check: <reason>"): a missing browser is never a pass. conditions.test.mjs holds the cases without a browser.

@@ -75,4 +75,4 @@ The end of the output lists it: colours, closed menus and dialogs, what an inner
 
 ## Checks
 
-`node --test scripts/conditions.test.mjs` checks the rules, the narrowing and the command without a browser. `node scripts/conditions-browser.mjs --playwright <project>` opens the pages in `scripts/fixtures/conditions/`, each with one planted fault and one with none, and checks what is read in a page, in about a minute.
+`node --test scripts/conditions.test.mjs` checks the rules, the narrowing and the command without a browser. `node scripts/check-conditions-browser.mjs --playwright <project>` opens the pages in `scripts/fixtures/conditions/`, each with one planted fault and one with none, and checks what is read in a page, in about a minute.
