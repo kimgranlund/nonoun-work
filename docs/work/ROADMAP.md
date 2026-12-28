@@ -43,12 +43,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🔵 ready |
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
+| T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
+| T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
+| T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 
 Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 16
+- proposed: 18
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -65,7 +68,9 @@ Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 17
+  - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
+  - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
+- ready: 18
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
@@ -83,6 +88,7 @@ Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
+  - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
 - claimed: 5
   - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification), claimed by nonoun-author 2026-12-28
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27

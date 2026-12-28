@@ -61,12 +61,25 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | TS or JSON, ownership, naming, lookup and publication | [Agent-readable contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
+| Finding where the guide and the running product show different things, and copies in the guide | [Guide and product](references/drift.md) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 | Checking the guide as packaged, below its real path | [Packaged guide](references/verification.md#check-the-packaged-guide) |
 | Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
 | Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
+
+## Compare the guide with the running product
+
+Use `scripts/drift.mjs` when a guide and a product both run, and somebody asks whether they still match: after a change to tokens, themes or a component, before a release, or when a control looks wrong although every name is right. It opens named controls on both sides, at rest, hovered, focused and pressed, in each theme and width, and prints each value that differs. It needs no preparation for up to five pairs. Run it in the project, which supplies Playwright; `<skill>` is this folder:
+
+```sh
+node <skill>/scripts/drift.mjs --pair 'guide.html .save => http://localhost:5173/settings .app-save'
+```
+
+For more controls it reads [a list, or the project's own list](references/drift.md#use-the-list-you-have). If the project already has a check that compares the two, run that one first and use this for what it leaves out.
+
+It cannot see whether a control does anything, what no one listed, the elements inside a control, or a mistake that both sides share. It says which controls, states, themes and widths it looked at; repeat that in your report. Without a running product or without Playwright, report the comparison as not checked.
 
 ## Build one traceable example
 
