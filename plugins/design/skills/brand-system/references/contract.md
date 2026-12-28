@@ -67,6 +67,8 @@ even when the project has no index.
 
 `validate` checks structure, graph, conflicting authorities, proof revisions,
 and local PNG receipts. It reports error codes, not record contents or paths.
+Two codes name rules that the schema cannot show: a proof has exactly the scope of
+its subject (`proof-scope`), and linked records have the same role (`relation-role`).
 `discover` returns the **public** records only (including historical states).
 `lookup` accepts a JSON object containing any of id, kind, role, alias, scope.
 At least one is mandatory, scope keys are the same as the schema, and aliases
@@ -75,14 +77,14 @@ are exact normalized strings. It returns:
 | status | meaning |
 | --- | --- |
 | valid / found | structurally valid inventory / one applicable record, with public related authority/master and its evidence |
-| missing | no readable candidate or matching permitted record |
+| missing | no readable candidate, no public record in it, or no matching permitted record |
 | ambiguous | several independently applicable manifests or records; ask for a missing qualifier |
 | unresolved | a single matching record but the decision/evidence/rights state prevents a safe recommendation |
 | invalid | malformed schema, unsupported version, contradictory graph, stale verified claim or local artifact mismatch |
 
 Exit 0 for valid/found; 2 invalid input/manifest; 3 missing; 4 ambiguous; 5 unresolved.
-Discovery returns found even if public inventory is empty: the existence of a
-restricted record is not disclosed.
+An index without a public record gives discovery and lookup the same missing answer
+as no index: the existence of a restricted record is not disclosed.
 
 ## Visibility boundary
 

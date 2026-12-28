@@ -81,6 +81,28 @@ test('planted dimension assertion fails even if digest still matches',t=>{
 test('file escape is refused',t=>{
   invalid(t,m=>{record(m,'identity.toolbar.export').artifact.path='../unrelated.png';},'artifact-path');
 });
+test('a PNG link to the same bytes outside the folder is refused',t=>{
+  const outside=path.join(scratch(t),'assets/toolbar-32.png');
+  invalid(t,(_m,dir)=>{const file=path.join(dir,'assets/toolbar-32.png');fs.unlinkSync(file);fs.symlinkSync(outside,file);},'artifact-path');
+});
+test('a bitmap that is not logical size times density is refused, so 32 px never passes as 16',t=>{
+  invalid(t,m=>{for(const id of ['identity.toolbar.export','application.toolbar','proof.toolbar'])record(m,id).scope.density=1;},'bitmap-scale');
+});
+test('a raster export needs its file receipt',t=>{
+  invalid(t,m=>{delete record(m,'identity.toolbar.export').artifact;delete record(m,'proof.toolbar').proof.subjectArtifactSha256;},'bitmap-receipt-required');
+});
+test('a record outside the scope of what it links to is refused',t=>{
+  invalid(t,m=>{record(m,'application.listing').links[0].target='identity.toolbar.export';},'relation-scope');
+  invalid(t,m=>{record(m,'identity.rule').scope={surface:'toolbar'};},'relation-scope');
+});
+test('a master without its authority and an export without its master are refused',t=>{
+  invalid(t,m=>{record(m,'identity.toolbar.master').links=[];record(m,'identity.rule').states.decision='inferred';},'relation-cardinality');
+  invalid(t,m=>{record(m,'identity.toolbar.export').links=[];},'relation-cardinality');
+});
+test('approval is not borrowed from an authority of another role',t=>{
+  invalid(t,m=>{const other=structuredClone(record(m,'identity.rule'));other.id='wordmark.rule';other.role='identity.wordmark';other.aliases=['wordmark rule'];m.records.push(other);
+    record(m,'identity.rule').states.decision='inferred';record(m,'identity.toolbar.master').links[0].target='wordmark.rule';},'relation-role');
+});
 test('schema version, malformed record and unknown property are refused',t=>{
   invalid(t,m=>{m.schemaVersion='9.0';},'unsupported-version');
   invalid(t,m=>{m.records[0].id='INVALID ID';},'schema');
@@ -104,6 +126,8 @@ test('stale evidence cannot make a verified claim, stale history is allowed but 
   const drift=m=>{record(m,'proof.toolbar').proof.subjectRevision='sha256:'+'0'.repeat(64);};
   invalid(t,drift,'stale-or-missing-proof');
   invalid(t,m=>{record(m,'proof.toolbar').states.verification='failed';},'stale-or-missing-proof');
+  invalid(t,m=>{record(m,'proof.toolbar').states.decision='superseded';},'stale-or-missing-proof');
+  invalid(t,m=>{record(m,'proof.toolbar').proof.verdict='fail';},'stale-or-missing-proof');
   const dir=scratch(t,m=>{drift(m);record(m,'identity.toolbar.export').states.verification='stale';});
   assert.equal(invoke('validate',dir).code,0);
   const r=invoke('lookup',dir,request(scope('toolbar',16,2)));
@@ -134,9 +158,23 @@ test('no restricted fields, identifiers, counts, or privileged switch from publi
   assert.equal(invoke('lookup',base,{role:'identity.private',includePrivate:true}).code,2);
   invalid(t,m=>{record(m,'identity.toolbar.master').links[0].target='private.sentinel';},'public-reference-restricted');
   const dir=scratch(t,m=>{m.records=m.records.filter(r=>r.visibility==='restricted');});
-  assert.deepEqual(invoke('discover',dir).body.records,[]);
+  const noIndex=path.join(dir,'absent');
+  for(const [command,query] of [['discover'],['lookup',{id:'private.sentinel'}],['lookup',{id:'unknown.id'}]]) {
+    const hidden=invoke(command,dir,query),none=invoke(command,noIndex,query);
+    assert.equal(hidden.code,3); assert.deepEqual([hidden.code,hidden.text],[none.code,none.text]);
+  }
   const noPrivate=scratch(t,m=>{m.records=m.records.filter(r=>r.visibility==='public');});
   assert.equal(invoke('discover',noPrivate).text,publicResult.text);
+});
+test('a broken restricted record leaves every public answer unchanged',t=>{
+  const query=request(scope('toolbar',16,2));
+  const hidden=(m,change)=>{const r=structuredClone(record(m,'identity.rule'));r.id='hidden.rule';r.visibility='restricted';change(r);m.records.push(r);};
+  for(const update of [m=>hidden(m,()=>{}),m=>hidden(m,r=>{r.role='identity.hidden';r.links=[{relation:'supersedes',target:'missing.id'}];})]) {
+    const dir=scratch(t,update);
+    assert.equal(invoke('validate',dir).code,2);
+    assert.equal(invoke('discover',dir).text,invoke('discover').text);
+    assert.equal(invoke('lookup',dir,query).text,invoke('lookup',base,query).text);
+  }
 });
 test('unknown query, missing manifest, ambiguous manifest discovery, missing match',t=>{
   assert.equal(invoke('lookup',base,{}).code,2);

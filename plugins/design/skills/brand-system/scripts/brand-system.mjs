@@ -189,7 +189,8 @@ function readManifest(input, publicOnly) {
       // Reject an unknown format, then project before any graph traversal or asset read.
       if (!shape(schema,manifest)) return {status:'invalid',errors:['schema']};
       manifest={...manifest,records:manifest.records.filter(allowed)};
-      if (manifest.records.length===0) return {manifest};
+      // Same answer as no index at all, so restricted records do not show by their absence.
+      if (manifest.records.length===0) return {status:'missing'};
     }
     const errors=validate(manifest,path.dirname(found.file));
     return errors.length ? {status:'invalid',errors} : {manifest};
