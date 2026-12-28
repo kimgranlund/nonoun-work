@@ -1,5 +1,6 @@
 ---
 id: T-1368
+issue: 747
 slug: testing-review-selection
 title: "dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage"
 type: feature        # feature | bug | chore | spike | idea
