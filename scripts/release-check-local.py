@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Run the release check here the way release CI does (T-1352): its Node version and a Python that writes __pycache__.
+
+Usage: python3 scripts/release-check-local.py [--node <folder>]
+       python3 scripts/release-check-local.py selftest
+
+It runs the full check (check.sh, every job) and then the design gate (check-design.sh, whole), and stops at the first
+red one with its exit code. Before that:
+  - Node: the first `node` on PATH must have the version that `node-version:` in .github/workflows/release-check.yml
+    names, else it stops with exit 2. --node puts a folder first on PATH. Nothing is installed or downloaded.
+  - Python: both checks get a `python3` that writes __pycache__ beside the scripts, as on Linux. Apple's python3 keeps
+    that folder elsewhere. The `python3` found on PATH does the work, behind a wrapper in a temporary folder, also for a
+    script that starts another one with sys.executable. A module is imported both ways first; no __pycache__ beside it: exit 2.
+Each check ends with one line: result, number of jobs, seconds and commit (`-dirty` when tracked files are changed).
+Each step of the workflow that has no counterpart here is printed as `only in CI: <step>`. A step counts as run here when
+its `run:` is one line that COVERED names.
+The machine-wide queue is not used here: docs/references/release.md starts this script through it.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORKFLOW = '.github/workflows/release-check.yml'
+# name, command, and the number of jobs in the check's own last line (check_pool.py and check-design.sh print it)
+CHECKS = (
+    ('full check', ['bash', 'plugins/sdlc/scripts/check.sh'], re.compile(r'^check: (?:\d+ of )?(\d+) jobs ')),
+    ('design gate', ['bash', 'scripts/check-design.sh'], re.compile(r'^design gate: (\d+) checks, ')),
+)
+# The steps of the workflow that CHECKS runs. The full check holds the fast tier and the packaging job.
+COVERED = ('run: python3 scripts/check-packaging.py', 'run: bash plugins/sdlc/scripts/check.sh --fast',
+           'run: bash scripts/check-design.sh')
+
+
+class Refused(Exception):
+    pass
+
+
+def ci_node(text):
+    found = re.findall(r'''^\s*node-version:\s*['"]?(\d+(?:\.\d+)*)['"]?\s*(?:#.*)?$''', text, re.M)
+    if len(found) != 1:
+        raise Refused(f'{WORKFLOW} needs exactly one line `node-version: <number>`, found {len(found)}')
+    return found[0]
+
+
+def ci_steps(text):
+    """The steps of the workflow, each as the list of its lines without comments."""
+    steps, dash = [], None  # dash: how far the steps are indented
+    for line in text.partition('\n    steps:\n')[2].splitlines():
+        s = line.strip()
+        if not s or s.startswith('#'):
+            continue
+        depth = len(line) - len(line.lstrip())
+        dash = depth if dash is None else dash
+        if depth == dash:
+            steps.append([s[2:].strip()])
+        else:
+            steps[-1].append(s)
+    return steps
+
+
+def check_node(want, env):
+    node = shutil.which('node', path=env['PATH'])
+    got = subprocess.run([node, '--version'], stdout=subprocess.PIPE, env=env).stdout.decode().strip() if node else ''
+    parts = want.split('.')
+    if got.lstrip('v').split('.')[:len(parts)] != parts:
+        raise Refused(f'release CI runs Node {want} ({WORKFLOW}); the first node on PATH is '
+                      f'{f"{got} ({node})" if node else "missing"}. Name the folder that holds the `node` of Node {want}: '
+                      'python3 scripts/release-check-local.py --node <folder>')
+    print(f'node: {got}, as release CI (Node {want}): {node}', flush=True)
+
+
+def use_python(tmp, env):
+    """Put a python3 first on PATH that writes __pycache__ beside the scripts, and prove it."""
+    real = shutil.which('python3', path=env['PATH'])
+    folder = os.path.join(tmp, 'bin')
+    os.mkdir(folder)
+    wrapper = os.path.join(folder, 'python3')
+    with open(wrapper, 'w', encoding='utf-8') as fh:
+        # PYTHONEXECUTABLE (macOS only) makes sys.executable this wrapper.
+        fh.write(f'#!/bin/sh\nPYTHONEXECUTABLE="{wrapper}" exec "{real}" -X pycache_prefix "$@"\n')
+    os.chmod(wrapper, 0o755)
+    env['PATH'] = folder + os.pathsep + env['PATH']
+    for name in ('PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX'):
+        env.pop(name, None)
+    probe = os.path.join(tmp, 'probe')
+    os.mkdir(probe)
+    for name, body in (('direct', ''), ('child', ''),
+                       ('start', 'import subprocess, sys, direct\nsubprocess.run([sys.executable, "-c", "import child"])\n')):
+        with open(os.path.join(probe, name + '.py'), 'w', encoding='utf-8') as fh:
+            fh.write(body)
+    subprocess.run(['python3', 'start.py'], cwd=probe, env=env)
+    cache = os.path.join(probe, '__pycache__')
+    wrote = {f.split('.')[0] for f in os.listdir(cache)} if os.path.isdir(cache) else set()
+    if wrote != {'direct', 'child'}:
+        raise Refused(f'{real} does not write __pycache__ beside the scripts as Python in release CI does '
+                      f'(a test import wrote {sorted(wrote) or "nothing"} there, not child and direct)')
+    print(f'python: writes __pycache__ beside the scripts, as release CI (tested): {real}', flush=True)
+
+
+def run_check(name, cmd, count, env):
+    commit = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*'], cwd=ROOT,
+                            stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+    jobs, start = '?', time.monotonic()
+    with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
+        for raw in p.stdout:
+            line = raw.decode(errors='replace')
+            print(line, end='', flush=True)
+            m = count.match(line)
+            jobs = m.group(1) if m else jobs
+    result = 'ok' if p.returncode == 0 else f'FAILED (exit {p.returncode})'
+    print(f'release check: {name} {result}, {jobs} jobs, {time.monotonic() - start:.0f}s, commit {commit}', flush=True)
+    return p.returncode
+
+
+def run(node):
+    env = dict(os.environ)
+    if node:
+        env['PATH'] = os.path.abspath(node) + os.pathsep + env['PATH']
+    with open(os.path.join(ROOT, WORKFLOW), encoding='utf-8') as fh:
+        text = fh.read()
+    check_node(ci_node(text), env)
+    with tempfile.TemporaryDirectory(prefix='release-check-') as tmp:
+        use_python(tmp, env)
+        for step in ci_steps(text):
+            if not any(line in COVERED for line in step):
+                print('only in CI: ' + ' '.join(step), flush=True)
+        for name, cmd, count in CHECKS:
+            rc = run_check(name, cmd, count, env)
+            if rc:
+                return rc
+    return 0
+
+
+# --- selftest: a small repository with stand-ins for node and both checks; neither real check runs ---
+
+STAND_IN_WORKFLOW = '''on:
+  push:
+    tags:
+      - 'v*'
+jobs:
+  check:
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          # node-version: 18
+          node-version: 22  # the line under test
+
+      # A comment between two steps.
+      - run: npm install -g some-tool
+      - name: Several lines
+        run: |
+          first
+          - second
+      - run: python3 scripts/check-packaging.py
+      - run: bash plugins/sdlc/scripts/check.sh --fast
+      - name: Design
+        run: bash scripts/check-design.sh
+'''
+# It imports one module itself and one in a script it starts with sys.executable, as the real jobs do.
+STAND_IN_CHECK = '''echo "full stand-in args [$*]"
+echo "python variables [${PYTHONDONTWRITEBYTECODE-}${PYTHONPYCACHEPREFIX-}]"
+python3 jobs/start.py
+echo "check: 7 jobs ok in 0s"
+echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
+exit ${STAND_IN_FULL:-0}
+'''
+STAND_IN_DESIGN = '''echo "design stand-in args [$*] node $(node --version)"
+[ -n "${STAND_IN_QUIET:-}" ] || echo "design gate: 5 checks, 0 failed, 0s"
+exit ${STAND_IN_DESIGN:-0}
+'''
+
+
+def selftest():
+    misses = []
+
+    def check(name, cond, out):
+        print(('ok: ' if cond else 'FAIL: ') + name)
+        if not cond:
+            misses.append(name)
+            print(out)
+
+    def put(path, text, mode=0o644):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(text)
+        os.chmod(path, mode)
+
+    with tempfile.TemporaryDirectory(prefix='release-check-selftest-') as tmp:
+        tmp = os.path.realpath(tmp)
+        repo = os.path.join(tmp, 'repo')
+        script = os.path.join(repo, 'scripts', 'release-check-local.py')
+        workflow = os.path.join(repo, WORKFLOW)
+        put(workflow, STAND_IN_WORKFLOW)
+        put(os.path.join(repo, 'plugins/sdlc/scripts/check.sh'), STAND_IN_CHECK)
+        put(os.path.join(repo, 'scripts/check-design.sh'), STAND_IN_DESIGN)
+        put(os.path.join(repo, 'jobs/start.py'),
+            'import subprocess, sys, direct\nsubprocess.run([sys.executable, "jobs/second.py"])\n')
+        put(os.path.join(repo, 'jobs/second.py'), 'import child\n')
+        put(os.path.join(repo, 'jobs/direct.py'), '')
+        put(os.path.join(repo, 'jobs/child.py'), '')
+        put(os.path.join(repo, '.gitignore'), '__pycache__/\n')
+        shutil.copy(os.path.abspath(__file__), script)
+
+        def git(*args):
+            return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false',
+                                   *args], cwd=repo, stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+
+        git('init', '-q')
+        git('add', '-A')
+        git('commit', '-qm', 'stand-in')
+        git('-c', 'tag.gpgsign=false', 'tag', '-am', 'a release', 'v1.0.1')
+        sha = git('rev-parse', 'HEAD')
+
+        def node(version):
+            put(os.path.join(tmp, 'node-' + version, 'node'), f'#!/bin/sh\necho v{version}\n', 0o755)
+            return os.path.join(tmp, 'node-' + version)
+
+        def go(*args, first=None, path=None, cwd=repo, **extra):
+            # Both variables would move or stop __pycache__ if the script passed them on.
+            env = dict(os.environ, PYTHONPYCACHEPREFIX=os.path.join(tmp, 'elsewhere'), PYTHONDONTWRITEBYTECODE='1', **extra)
+            env['PATH'] = path or os.pathsep.join([*([first] if first else []), os.environ['PATH']])
+            p = subprocess.run([sys.executable, script, *args], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return p.returncode, p.stdout.decode()
+
+        def refused(rc, out, *words):
+            return rc == 2 and all(w in out for w in words) and 'stand-in args' not in out and 'Traceback' not in out
+
+        n22, n24 = node('22.9.1'), node('24.1.0')
+        rc, out = go(first=n24)
+        check('another Node first on PATH is refused, with the version and how to name its folder',
+              refused(rc, out, 'release CI runs Node 22', f'v24.1.0 ({n24}/node)', '--node <folder>'), out)
+        rc, out = go(first=node('220.0.0'))
+        check('Node 220 is not Node 22', refused(rc, out, 'release CI runs Node 22'), out)
+        rc, out = go(path=os.path.join(tmp, 'empty'))
+        check('no node on PATH is refused', refused(rc, out, 'the first node on PATH is missing', '--node <folder>'), out)
+
+        rc, out = go('--node', 'node-22.9.1', first=n24, cwd=tmp)
+        lines = out.splitlines()
+        check('the right Node, named by a relative folder, is accepted and both checks get it',
+              rc == 0 and f'node: v22.9.1, as release CI (Node 22): {n22}/node' in lines
+              and 'design stand-in args [] node v22.9.1' in lines, out)
+        check('the full check runs whole, then the design gate whole',
+              [ln for ln in lines if 'stand-in args' in ln]
+              == ['full stand-in args []', 'design stand-in args [] node v22.9.1'], out)
+        ends = [re.sub(r' \d+s,', ' Ns,', ln) for ln in lines if ln.startswith('release check: ')]
+        check('one line for each check: jobs from its last summary line, time, commit',
+              ends == [f'release check: full check ok, 9 jobs, Ns, commit {sha}',
+                       f'release check: design gate ok, 5 jobs, Ns, commit {sha}'], out)
+        check('the steps that run only in CI are named, no other',
+              [ln for ln in lines if ln.startswith('only in CI')]
+              == ['only in CI: uses: actions/setup-node@v7 with: node-version: 22  # the line under test',
+                  'only in CI: run: npm install -g some-tool',
+                  'only in CI: name: Several lines run: | first - second'], out)
+        cache = os.path.join(repo, 'jobs', '__pycache__')
+        wrote = sorted(f.split('.')[0] for f in os.listdir(cache)) if os.path.isdir(cache) else []
+        check('the jobs write __pycache__ beside the scripts, also in a script started with sys.executable',
+              wrote == ['child', 'direct'] and 'python variables []' in lines, f'{wrote}\n{out}')
+        proof = [i for i, ln in enumerate(lines) if ln.startswith('python: writes __pycache__ beside the scripts')]
+        check('the Python setting is shown before the first check', bool(proof) and proof[0] < lines.index('full stand-in args []'), out)
+
+        # Stand-ins that start no Python: in the release this selftest itself runs under the wrapper.
+        put(os.path.join(tmp, 'py-none', 'python3'), '#!/bin/sh\n', 0o755)
+        rc, out = go('--node', n22, first=os.path.join(tmp, 'py-none'))
+        check('a Python that writes no __pycache__ is refused', refused(rc, out, 'does not write __pycache__', 'wrote nothing'), out)
+        put(os.path.join(tmp, 'py-child', 'python3'), '#!/bin/sh\nmkdir __pycache__ && : >__pycache__/direct.pyc\n', 0o755)
+        rc, out = go('--node', n22, first=os.path.join(tmp, 'py-child'))
+        check('a Python whose sys.executable writes it elsewhere is refused', refused(rc, out, "wrote ['direct']"), out)
+
+        rc, out = go('--node', n22, STAND_IN_FULL='3')
+        check('a red full check is passed on and the design gate does not start',
+              rc == 3 and 'release check: full check FAILED (exit 3), 9 jobs, ' in out and 'design stand-in' not in out, out)
+        rc, out = go('--node', n22, STAND_IN_DESIGN='4', STAND_IN_QUIET='1')
+        check('a red design gate is passed on, also without a summary line',
+              rc == 4 and 'release check: full check ok, ' in out and 'release check: design gate FAILED (exit 4), ? jobs, ' in out, out)
+        put(os.path.join(repo, 'jobs/child.py'), '# changed\n')
+        rc, out = go('--node', n22)
+        check('a changed tracked file marks the commit', rc == 0 and out.count(f'commit {sha}-dirty') == 2, out)
+
+        def with_version(line):
+            put(workflow, STAND_IN_WORKFLOW.replace('node-version: 22  # the line under test', line))
+            return go('--node', n22)
+
+        rc, out = with_version('cache: npm')
+        check('a workflow without a version line is refused', refused(rc, out, 'needs exactly one line', 'found 0'), out)
+        rc, out = with_version('node-version: lts/*')
+        check('a version that is no number is refused', refused(rc, out, 'needs exactly one line', 'found 0'), out)
+        rc, out = with_version('node-version: 22\n          node-version: 24')
+        check('two version lines are refused', refused(rc, out, 'needs exactly one line', 'found 2'), out)
+        rc, out = with_version("node-version: '22.9'")
+        check('a quoted version with a minor number is read', rc == 0 and 'as release CI (Node 22.9)' in out, out)
+        rc, out = with_version('node-version: "22.8"')
+        check('another minor version is refused', refused(rc, out, 'release CI runs Node 22.8'), out)
+
+        # The lines of the real check.sh that queue this selftest, run with a stand-in for its job function.
+        with open(os.path.join(ROOT, 'plugins/sdlc/scripts/check.sh'), encoding='utf-8') as fh:
+            wiring = ''.join(ln for ln in fh if 'release-check-local.py' in ln and not ln.startswith('#'))
+
+        def queued(top):
+            code = f'root="{top}/plugins/sdlc"\njob() {{ echo "$1 $2 ${{@: -1}}"; }}\n{wiring}'
+            os.makedirs(os.path.join(top, 'plugins/sdlc'), exist_ok=True)
+            return subprocess.run(['bash', '-c', code], stdout=subprocess.PIPE).stdout.decode().strip()
+
+        got = queued(repo)
+        check('check.sh queues this selftest as a fast job', got == 'fast release-check-local selftest', got)
+        put(os.path.join(tmp, 'no-script', '.git'), '')
+        got = queued(os.path.join(tmp, 'no-script'))
+        check('check.sh queues nothing where the script is missing', got == '', got)
+        put(os.path.join(tmp, 'no-git', 'scripts/release-check-local.py'), '')
+        got = queued(os.path.join(tmp, 'no-git'))
+        check('check.sh queues nothing outside a repository', got == '', got)
+
+    # The real workflow, read only: this script still knows its version line and its three steps.
+    with open(os.path.join(ROOT, WORKFLOW), encoding='utf-8') as fh:
+        text = fh.read()
+    lines = [line for step in ci_steps(text) for line in step]
+    check('the real workflow has a Node version and the steps this script covers',
+          ci_node(text) and 'run: python3 scripts/check-packaging.py' in lines
+          and 'run: bash plugins/sdlc/scripts/check.sh --fast' in lines and 'run: bash scripts/check-design.sh' in lines, lines)
+    print(f'release-check-local selftest: {len(misses)} failed')
+    return 1 if misses else 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(prog='release-check-local.py', description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('command', nargs='?', choices=['selftest'], help='run the cases with stand-ins instead of the checks')
+    ap.add_argument('--node', metavar='FOLDER', help='the folder that holds the node to use')
+    a = ap.parse_args(argv)
+    if a.command:
+        return selftest()
+    try:
+        return run(a.node)
+    except Refused as e:
+        print(f'release-check-local: {e}', file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
