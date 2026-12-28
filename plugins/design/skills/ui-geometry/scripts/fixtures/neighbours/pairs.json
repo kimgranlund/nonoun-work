@@ -1,0 +1,13 @@
+{
+  "pairs": [
+    { "relation": "corner", "parts": ["#field", "#list"] },
+    { "relation": "corner", "parts": ["#card", "#well"] },
+    { "relation": "left-edge", "parts": ["#title", "#intro"], "read": "text" },
+    { "relation": "right-edge", "parts": ["#total", "#sum"], "read": "box" },
+    { "relation": "baseline", "parts": ["#name", "#price"] },
+    { "relation": "same-height", "parts": ["#save", "#cancel"] },
+    { "relation": "min-distance", "parts": ["#save", "#cancel"], "min": 8 },
+    { "relation": "min-size", "parts": ["#up", "#down"], "min": 24 },
+    { "relation": "same-height", "parts": ["#plan", "#side"] }
+  ]
+}

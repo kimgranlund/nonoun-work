@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Checks conditions.mjs and what conditions.js reads, on real pages in Chromium: fixtures/conditions/ and small pages.
+// Checks conditions.mjs and neighbours.mjs, and what conditions.js and neighbours.js read, on real pages in Chromium:
+// fixtures/conditions/, fixtures/neighbours/ and small pages.
 //   node check-conditions-browser.mjs [--playwright <project>]
 // Needs Playwright, which the skill does not ship: it is loaded from --playwright, the folder the command runs in, then
 // NODE_PATH. Prints a line per case and how many ran. Exit 0 all pass, 1 a case failed, 2 could not run
-// ("cannot check: <reason>"): a missing browser is never a pass. conditions.test.mjs holds the cases without a browser.
+// ("cannot check: <reason>"): a missing browser is never a pass. conditions.test.mjs and neighbours.test.mjs hold the cases without a browser.
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { RULES, readProject, tryPage, findPlaywright, openWith } from './conditions.mjs'
+import { RELATIONS, proposeFor, readPairs, tryPairs } from './neighbours.mjs'
 
 const cannot = (why) => { console.error(`cannot check: ${why}`); process.exit(2) }
 const [option, project, ...rest] = process.argv.slice(2)
@@ -234,6 +236,64 @@ cases.push(['in the page: what it shows on arrival, and what is not read', async
   assert.deepEqual([a.title, a.h1, a.password, a.content > 0, a.status, a.url === a.asked], ['Orders', 'Hello', false, true, 200, true])
   assert.equal((await read('<input type="password">')).arrival.password, true); assert.equal((await read('<div></div><p hidden>A</p>')).arrival.content, 0); assert.equal((await read('<input>')).arrival.content, 1); assert.equal((await read('<p>A</p>')).arrival.content, 1)
   const n = await read('<iframe></iframe><div><template shadowrootmode="open">x</template></div>'); assert.deepEqual([n.frames, n.shadows], [1, 1])
+}])
+
+// ---- neighbours.mjs
+const neighbours = (name) => pathToFileURL(here(`./fixtures/neighbours/${name}.html`)).href
+cases.push(['neighbours: each planted fault is found, at its size, and a pair that is gone is not there', async () => {
+  const open = openWith(browser, 0), pairs = readPairs(readFileSync(here('./fixtures/neighbours/pairs.json'), 'utf8')), at = (name) => tryPairs(open, neighbours(name), pairs, readProject('{}'))
+  const faults = await at('faults'), fine = await at('fine'), gone = (p) => p.tried.filter((t) => t.had.states[8].state === 'not there').map((t) => `${t.condition} ${t.value}`)
+  assert.deepEqual(faults.findings.map((f) => `${f.condition} ${f.finding} ${f.element} ${f.other} ${f.fails} ${f.fine} ${f.before}`), [
+    'normal corner #field #list null null null', 'normal corner #card #well null null null', 'normal left-edge #title #intro null null null', 'normal right-edge #total #sum null null null', 'normal baseline #name #price null null null',
+    'normal same-height #save #cancel null null null', 'normal min-distance #save #cancel null null null', 'normal min-size #up #down null null null', 'narrow-window same-height #plan #side 900 901 holds',
+  ])
+  assert.deepEqual(faults.findings.slice(0, 5).map((f) => f.detail), ['#list is 12px round, rounder than the 8px of #field', 'the top left corner of #well is 10.4px round and 10px fits: 16px less a distance of 6px', 'the left edge of the text is at 16px and 18px', 'the right edge of the box is at 216px and 217px', faults.findings[4].detail])
+  assert.deepEqual([fine.findings, fine.problems, fine.fine, fine.tried.length, gone(fine), gone(faults)], [[], [], true, 12, ['narrow-window 480', 'narrow-window 320'], ['narrow-window 480', 'narrow-window 320']])
+}])
+
+cases.push(['neighbours: without its rule a relation finds nothing, and the others still do', async () => {
+  const pairs = readPairs(readFileSync(here('./fixtures/neighbours/pairs.json'), 'utf8')), normal = readProject('{"off":["narrow-window","narrow-container","large-text","long-labels","low-window"]}')
+  const all = ['corner #list', 'corner #well', 'left-edge #intro', 'right-edge #sum', 'baseline #price', 'same-height #cancel', 'min-distance #cancel', 'min-size #down']
+  const found = async (relations) => (await tryPairs(openWith(browser, 0), neighbours('faults'), pairs, normal, relations)).findings.map((f) => `${f.finding} ${f.other}`)
+  assert.deepEqual(await found(), all)
+  for (const gone of ['corner', 'left-edge', 'right-edge', 'baseline', 'same-height', 'min-distance', 'min-size']) {
+    const { [gone]: rule, ...rest } = RELATIONS
+    assert.ok(rule, gone); assert.deepEqual(await found(rest), all.filter((x) => !x.startsWith(`${gone} `)), `without ${gone}`)
+  }
+}])
+
+cases.push(['neighbours: what is read of a part', async () => {
+  const write = (html) => { const file = join(scratch, 'neighbours.html'); writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>body { margin: 0; font: 16px Arial } div { width: 200px; height: 40px }</style>${html}`); return pathToFileURL(file).href }
+  const read = async (html, a = '#a', b = '#b') => {
+    const s = await openWith(browser, 0)(write(html), null)
+    try { assert.equal(s.arrival.error, undefined); await s.run(readFileSync(here('./neighbours.js'), 'utf8')); const [got] = await s.run((p) => uiGeometryNeighbours.read(p), [{ parts: [a, b] }]); assert.equal(await s.run(() => document.documentElement.children.length), 2, 'the page is left as it was'); return got } finally { await s.close() }
+  }
+  const round = async (style) => (await read(`<div id="a" style="border-radius:${style}">A</div>`))[0].corners
+  assert.deepEqual(await round('1px 2px 3px 4px'), [[1, 1], [2, 2], [3, 3], [4, 4]]); assert.deepEqual(await round('6px / 3px'), Array(4).fill([6, 3])); assert.deepEqual(await round('10%'), Array(4).fill([20, 4]))
+  assert.deepEqual(await round('999px'), Array(4).fill([20, 20]), 'as drawn'); assert.deepEqual(await round('150px 150px 0 0'), [[20, 20], [20, 20], [0, 0], [0, 0]].map((c) => c.map((v) => v * 2))); assert.deepEqual(await round('110px 110px 0 0 / 10px 10px 0 0'), [[100, 9.09], [100, 9.09], [0, 0], [0, 0]]); assert.deepEqual(await round('0 0 110px 110px / 0 0 10px 10px'), [[0, 0], [0, 0], [100, 9.09], [100, 9.09]])
+  assert.deepEqual(await round('30px 0 0 30px'), [[20, 20], [0, 0], [0, 0], [20, 20]]); assert.deepEqual(await round('0 30px 30px 0'), [[0, 0], [20, 20], [20, 20], [0, 0]])
+  await assert.rejects(round('calc(10% + 1px)'), /cannot read the corners of #a: calc/)
+  const [box] = await read('<div id="a" style="margin:3px 0 0 5.5px"></div>'); assert.deepEqual([box.box, box.text], [[5.5, 3, 200, 40], null])
+  assert.deepEqual((await read('<div id="a" style="opacity:0">A</div><div id="b" hidden>B</div>')).map((p) => p.why), ['#a is not shown', '#b is not shown'])
+  assert.deepEqual((await read('<div id="a" style="visibility:hidden">A</div><div id="b" style="width:0">B</div>')).map((p) => p.why), ['#a is not shown', '#b is not shown'])
+  assert.deepEqual((await read('<div id="a" style="height:0">A</div>')).map((p) => p.why), ['#a is not shown', 'no element matches #b']); await assert.rejects(read('<p>A</p><p>B</p>', 'p'), /"p" names 2 elements; name one/)
+  const [lines] = await read('<div id="a"><b style="visibility:hidden">mmmmmmmmm</b><br><span style="margin-left:9px">m</span><br> <span style="margin-left:40px">mmm</span><br><span style="margin-left:20px">m</span></div>')
+  assert.equal(lines.text.left, 9); assert.ok(Math.abs(lines.text.right - 79.98) < 0.1, `the ends of all lines, not of the first or the last: ${lines.text.right}`); assert.ok(lines.text.baseline > 18, 'the first line that is shown')
+  assert.ok((await read('<div id="a" style="white-space:pre">   <b>A</b></div>'))[0].text.left > 10, 'spaces are not the start of a text')
+  // The baseline against a mark that the page itself sets on the line.
+  const mark = '<i id="b" style="display:inline-block;width:1px;height:1px"></i>', face = (more) => `<style>@font-face { font-family: Odd; src: local("Arial"); ascent-override: 60% } @font-face { font-family: Odd; ${more}; src: local("Arial"); ascent-override: 150% }</style>`
+  for (const [name, html] of Object.entries({
+    size: `<div><span id="a" style="font-size:31px">A</span>${mark}</div>`, family: `${face('font-weight:900')}<div><span id="a" style="font-family:Odd">A</span>${mark}</div>`, weight: `${face('font-weight:700')}<div><span id="a" style="font-family:Odd;font-weight:700">A</span>${mark}</div>`,
+    italic: `${face('font-style:italic')}<div><span id="a" style="font-family:Odd;font-style:italic">A</span>${mark}</div>`, stretch: `${face('font-stretch:50%')}<div><span id="a" style="font-family:Odd;font-stretch:50%">A</span>${mark}</div>`, 'line height': `<div><span id="a" style="line-height:50px">A</span>${mark}</div>`,
+    'first line of two': `<div>${mark}<span id="a">A<br><b style="font-size:40px">B</b></span></div>`, 'a rule that hides': `<style>html > span { display: none !important }</style><div><span id="a">A</span>${mark}</div>`, 'a part inside': `<div><span id="a"><b style="font-size:30px">B</b> A</span>${mark}</div>`, 'rules for every element': `<style>* { font: 9px Times !important; vertical-align: top !important; display: block !important; padding: 5px !important } #a, #b { font: 24px Arial !important; vertical-align: baseline !important; display: inline-block !important; padding: 0 !important } style { display: none !important }</style><div><span id="a">A</span>${mark}</div>`,
+  })) { const [a, b] = await read(html); assert.ok(Math.abs(a.text.baseline - b.box[1] - 1) < 0.05, `${name}: ${a.text.baseline} against ${b.box[1] + 1}`) }
+}])
+
+cases.push(['neighbours: the proposals name the planted faults first, in selectors that find them', async () => {
+  const open = openWith(browser, 0), p = await proposeFor(open, neighbours('faults')), said = p.proposals.map((x) => `${x.state} ${x.pair.relation} ${x.pair.parts.join(' ')}`)
+  assert.deepEqual([p.why, said], [null, ['fault left-edge #title #intro', 'fault corner #field #list', 'fault corner #card #well', 'fault baseline #name #price', 'fault same-height #save #cancel', 'holds baseline #save #cancel', 'holds same-height #up #down', 'holds left-edge #total #sum', 'holds baseline #plan #side']])
+  const file = join(scratch, 'proposals.html'); writeFileSync(file, '<!doctype html><button popovertarget="m" style="border-radius:4px">Open</button><div id="m" style="border-radius:9px">A</div><p><input><input style="opacity:0"></p><section>\n<b>A</b></section><section>\n<b>B</b></section>')
+  const own = await proposeFor(open, pathToFileURL(file).href); assert.deepEqual(own.proposals.map((x) => [x.state, x.pair.relation, ...x.pair.parts]), [['fault', 'corner', 'body > button', '#m']], 'a section without words of its own is no text')
 }])
 
 let playwright, failed = 0
