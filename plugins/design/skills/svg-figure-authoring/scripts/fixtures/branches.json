@@ -1,0 +1,27 @@
+{
+  "kind": "flowchart",
+  "title": "Sorting the post",
+  "desc": "Post is sorted three ways: letters to a tray, parcels to the shelf, and the rest is asked about, which leads back to the sorting. Trays and shelves are then checked, and a wrong one goes back as well.",
+  "nodes": [
+    { "id": "in", "label": "Post arrives", "shape": "io" },
+    { "id": "sort", "label": "What is it?", "shape": "decision" },
+    { "id": "ask", "label": "Ask about it" },
+    { "id": "tray", "label": "Into a tray" },
+    { "id": "shelf", "label": "Onto the shelf" },
+    { "id": "right", "label": "Right place?", "shape": "decision" },
+    { "id": "log", "label": "Note it" },
+    { "id": "done", "label": "Done", "shape": "terminal" }
+  ],
+  "edges": [
+    { "from": "in", "to": "sort" },
+    { "from": "sort", "to": "ask", "label": "unclear" },
+    { "from": "sort", "to": "tray", "label": "letter" },
+    { "from": "sort", "to": "shelf", "label": "parcel" },
+    { "from": "ask", "to": "in" },
+    { "from": "tray", "to": "right" },
+    { "from": "shelf", "to": "right" },
+    { "from": "right", "to": "log", "label": "yes" },
+    { "from": "right", "to": "sort", "label": "no" },
+    { "from": "log.right", "to": "done.right" }
+  ]
+}

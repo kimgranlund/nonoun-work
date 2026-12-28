@@ -1,0 +1,28 @@
+{
+  "kind": "flowchart",
+  "title": "Baking bread",
+  "subtitle": "A chart from left to right, with odd gaps and widths",
+  "desc": "The dough is mixed and left to rise until it is twice as big; until then the cook waits. It is baked for forty minutes and eaten.",
+  "direction": "LR",
+  "gap": [45, 95],
+  "minWidth": 110,
+  "minLane": 190,
+  "lanes": [{ "id": "cook", "label": "Cook" }, { "id": "oven", "label": "Oven" }],
+  "nodes": [
+    { "id": "mix", "label": "Mix", "shape": "terminal", "lane": "cook" },
+    { "id": "rise", "label": "Let it rise", "lane": "cook" },
+    { "id": "big", "label": "Twice as big?", "shape": "decision", "lane": "cook" },
+    { "id": "bake", "label": "Bake", "sub": ["40 minutes", "in a hot oven"], "shape": "io", "lane": "oven" },
+    { "id": "wait", "label": "Wait", "lane": "cook" },
+    { "id": "eat", "label": "Eat", "shape": "terminal", "lane": "cook", "rank": 5 }
+  ],
+  "edges": [
+    { "from": "mix", "to": "rise" },
+    { "from": "rise", "to": "big" },
+    { "from": "big", "to": "bake", "label": "yes" },
+    { "from": "big", "to": "wait", "label": "no" },
+    { "from": "wait", "to": "rise", "hi": true },
+    { "from": "bake", "to": "eat" }
+  ],
+  "notes": ["The first note.", "The second note."]
+}

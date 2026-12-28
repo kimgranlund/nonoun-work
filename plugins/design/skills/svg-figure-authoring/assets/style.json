@@ -1,0 +1,49 @@
+{
+  "font": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  "tokens": {
+    "dark": {
+      "bg": "#0f1115",
+      "panel": "#161a21",
+      "fg": "#e6e8ee",
+      "muted": "#8a93a6",
+      "tint": "#36383c",
+      "accent": "#7aa2ff",
+      "accent-2": "#f5a524"
+    },
+    "light": {
+      "bg": "#ffffff",
+      "panel": "#f4f5f8",
+      "fg": "#16181d",
+      "muted": "#5d6577",
+      "tint": "#d5d5d6",
+      "accent": "#2f5bd3",
+      "accent-2": "#b86e00"
+    }
+  },
+  "classes": {
+    "fig-bg": { "fill": "bg" },
+    "fig-panel": { "fill": "panel" },
+    "fig-ink": { "fill": "tint" },
+    "fig-outline": { "fill": "none", "stroke": "fg", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" },
+    "fig-ghost": { "fill": "none", "stroke": "muted", "stroke-width": "1.25", "stroke-dasharray": "4 4" },
+    "fig-guide": { "fill": "none", "stroke": "accent-2", "stroke-width": "1.25", "stroke-dasharray": "5 4" },
+    "fig-handle": { "fill": "none", "stroke": "muted", "stroke-width": "1.25" },
+    "fig-comb": { "fill": "none", "stroke": "accent", "stroke-width": "1" },
+    "fig-anchor": { "fill": "bg", "stroke": "fg", "stroke-width": "1.75" },
+    "fig-control": { "fill": "muted" },
+    "fig-mark": { "fill": "accent-2" },
+    "fig-box": { "fill": "panel", "stroke": "muted", "stroke-width": "1.25" },
+    "fig-box-hi": { "fill": "panel", "stroke": "accent", "stroke-width": "2" },
+    "fig-region": { "fill": "none", "stroke": "muted", "stroke-width": "1", "stroke-dasharray": "6 4" },
+    "fig-lane": { "fill": "none", "stroke": "muted", "stroke-width": "1", "stroke-dasharray": "2 4" },
+    "fig-lane-head": { "fill": "panel" },
+    "fig-arrow": { "fill": "none", "stroke": "muted", "stroke-width": "1.5" },
+    "fig-arrow-head": { "fill": "muted" },
+    "fig-arrow-hi": { "fill": "none", "stroke": "accent", "stroke-width": "2" },
+    "fig-arrow-hi-head": { "fill": "accent" },
+    "fig-label": { "fill": "fg", "font-size": "14px" },
+    "fig-label-sm": { "fill": "muted", "font-size": "12px" },
+    "fig-title": { "fill": "fg", "font-size": "17px", "font-weight": "600" },
+    "fig-label-bg": { "fill": "bg" }
+  }
+}

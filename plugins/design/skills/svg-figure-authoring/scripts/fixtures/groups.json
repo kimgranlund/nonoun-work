@@ -1,0 +1,24 @@
+{
+  "kind": "diagram",
+  "title": "Groups, spans and named sides",
+  "desc": "Two boxes in a group exchange messages and both feed a wide box, which feeds a last one; a third box reaches the last one around the outside.",
+  "gap": [75, 65],
+  "minWidth": 130,
+  "groups": [{ "label": "Pair", "nodes": ["a", "b"] }],
+  "nodes": [
+    { "id": "a", "label": "Alpha", "at": [0, 0] },
+    { "id": "b", "label": "Beta", "sub": ["one", "two", "three"], "at": [1, 0] },
+    { "id": "c", "label": "Gamma", "at": [0, 1], "span": [2, 2] },
+    { "id": "d", "label": "Delta", "at": [2, 2] },
+    { "id": "e", "label": "Epsilon with a long name", "at": [2, 0] }
+  ],
+  "edges": [
+    { "from": "a", "to": "b", "label": "asks", "hi": true },
+    { "from": "b", "to": "a" },
+    { "from": "a", "to": "c" },
+    { "from": "b", "to": "c" },
+    { "from": "c", "to": "d" },
+    { "from": "e.right", "to": "d.right" },
+    { "from": "e.left", "to": "c", "label": "tells" }
+  ]
+}

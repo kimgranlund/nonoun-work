@@ -1,0 +1,27 @@
+{
+  "kind": "diagram",
+  "title": "A small weather station",
+  "subtitle": "Two sensors, one box in the shed, two ways to read the weather",
+  "desc": "Two sensors in the garden, for rain and temperature, send their readings to a logger in the shed. The logger stores every reading in an archive, and the display in the hall and the monthly report both read the archive. No screen talks to a sensor.",
+  "layers": [
+    { "label": "Garden", "rows": [0] },
+    { "label": "Shed", "rows": [1] },
+    { "label": "House", "rows": [2] }
+  ],
+  "nodes": [
+    { "id": "rain", "label": "Rain gauge", "sub": "tips every 0.2 mm", "at": [0, 0] },
+    { "id": "temp", "label": "Thermometer", "sub": "every minute", "at": [1, 0] },
+    { "id": "logger", "label": "Logger", "sub": "checks and averages", "at": [0, 1], "span": [2, 1], "hi": true },
+    { "id": "archive", "label": "Archive", "sub": ["one file a day", "kept for ten years"], "at": [2, 1] },
+    { "id": "display", "label": "Hall display", "sub": "the last hour", "at": [1, 2] },
+    { "id": "report", "label": "Monthly report", "at": [2, 2] }
+  ],
+  "edges": [
+    { "from": "rain", "to": "logger" },
+    { "from": "temp", "to": "logger" },
+    { "from": "logger", "to": "archive", "label": "stores", "hi": true },
+    { "from": "archive", "to": "display" },
+    { "from": "archive", "to": "report" }
+  ],
+  "notes": ["The archive is the only thing a screen reads."]
+}

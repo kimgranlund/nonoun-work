@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1370 570" role="img">
+<title>Baking bread</title>
+<desc>The dough is mixed and left to rise until it is twice as big; until then the cook waits. It is baked for forty minutes and eaten.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="1370" height="570"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">Baking bread</text>
+<text class="fig-label-sm" x="30" y="62" text-anchor="start">A chart from left to right, with odd gaps and widths</text>
+<rect class="fig-lane" x="30" y="90" width="1310" height="200" rx="0"/>
+<rect class="fig-lane-head" x="30" y="90" width="46.4" height="26" rx="4"/>
+<text class="fig-label-sm" x="40" y="108" text-anchor="start">Cook</text>
+<rect class="fig-lane" x="30" y="290" width="1310" height="200" rx="0"/>
+<rect class="fig-lane-head" x="30" y="290" width="46.4" height="26" rx="4"/>
+<text class="fig-label-sm" x="40" y="308" text-anchor="start">Oven</text>
+<rect class="fig-box" x="90" y="160" width="120" height="60" rx="30"/>
+<text class="fig-label" x="150" y="195" text-anchor="middle">Mix</text>
+<rect class="fig-box" x="300" y="160" width="140" height="60" rx="6"/>
+<text class="fig-label" x="370" y="195" text-anchor="middle">Let it rise</text>
+<path class="fig-box" d="M630 140 L720 190 L630 240 L540 190 Z"/>
+<text class="fig-label" x="630" y="195" text-anchor="middle">Twice as big?</text>
+<path class="fig-box" d="M830 350 L980 350 L970 430 L820 430 Z"/>
+<text class="fig-label" x="900" y="377" text-anchor="middle">Bake</text>
+<text class="fig-label-sm" x="900" y="395" text-anchor="middle">40 minutes</text>
+<text class="fig-label-sm" x="900" y="413" text-anchor="middle">in a hot oven</text>
+<rect class="fig-box" x="840" y="160" width="120" height="60" rx="6"/>
+<text class="fig-label" x="900" y="195" text-anchor="middle">Wait</text>
+<rect class="fig-box" x="1180" y="160" width="120" height="60" rx="30"/>
+<text class="fig-label" x="1240" y="195" text-anchor="middle">Eat</text>
+<path class="fig-arrow" d="M210 190 L289 190"/>
+<path class="fig-arrow-head" d="M298 190 L289 194.5 L289 185.5 Z"/>
+<path class="fig-arrow" d="M440 190 L529 190"/>
+<path class="fig-arrow-head" d="M538 190 L529 194.5 L529 185.5 Z"/>
+<path class="fig-arrow" d="M630 240 L630 390 L814 390"/>
+<path class="fig-arrow-head" d="M823 390 L814 394.5 L814 385.5 Z"/>
+<path class="fig-arrow" d="M720 190 L829 190"/>
+<path class="fig-arrow-head" d="M838 190 L829 194.5 L829 185.5 Z"/>
+<path class="fig-arrow" d="M975 390 L1160 390 L1160 190 L1169 190"/>
+<path class="fig-arrow-head" d="M1178 190 L1169 194.5 L1169 185.5 Z"/>
+<path class="fig-arrow-hi" d="M900 160 L900 120 L370 120 L370 149"/>
+<path class="fig-arrow-hi-head" d="M370 158 L365.5 149 L374.5 149 Z"/>
+<rect class="fig-label-bg" x="635" y="252" width="25.8" height="16" rx="3"/>
+<text class="fig-label-sm" x="638" y="264" text-anchor="start">yes</text>
+<rect class="fig-label-bg" x="731" y="170" width="19.2" height="16" rx="3"/>
+<text class="fig-label-sm" x="740.6" y="182" text-anchor="middle">no</text>
+<text class="fig-label-sm" x="30" y="528" text-anchor="start">The first note.</text>
+<text class="fig-label-sm" x="30" y="548" text-anchor="start">The second note.</text>
+</svg>

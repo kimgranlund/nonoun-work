@@ -89,6 +89,7 @@ wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs
 fill-worksheet|.|node --test scripts/reconcile.test.mjs
 ship-digest|.|node scripts/check.mjs
+svg-figure-authoring|.|node --test
 make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
