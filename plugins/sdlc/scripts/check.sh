@@ -10,7 +10,7 @@
 # (checks-that-bite rollback_proof.py and cache_probe.py gate, architect resource_budget_example.py --self-test, and in this repository the
 # dev-tools app-as-cli recording_proof.py, stale_target_proof.py, halfway_save_proof.py and test_check_app.py, the input-request test_input_request.py and all tests of model-gateway), the fleet_doctor.py selftest, the release fixture archive selftest
 # (release-fixture-selftest.py), and in this repository the test commands of scripts/plugin-tests.json and of each skill's own plugin-tests.json (T-1350), scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
-# selftest of check_skill_independence.py (T-1289), a shellcheck pass,
+# selftest of check_skill_independence.py (T-1289), the selftest of scripts/release-check-local.py (T-1352), a shellcheck pass,
 # plugin manifest validation.
 # Usage: check.sh [--fast] [--changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
