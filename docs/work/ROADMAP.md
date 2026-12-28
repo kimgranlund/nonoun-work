@@ -21,7 +21,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🟡 claimed |
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
-| T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | T-1374 | 🟡 claimed |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🔵 ready |
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
@@ -45,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1406 | [1406-release-check-python-wrapper](https://github.com/kimgranlund/nonoun-work/issues/797) | repository: release-check-local gives tests a Python that cannot start a stand-in | bug | L1 | P2 | none | 🔵 ready |
 | T-1407 | [1407-solo-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/798) | sdlc: four guides still say that a solo starts as a headless session | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1326 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1327 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -86,14 +85,13 @@ Closed: 1326 done, 34 dropped (git log or .NNNN-* folders)
   - T-1405 sdlc: /sdlc:ask misses a question after a code fence that starts on a list line (1405-ask-fence-on-list-line)
   - T-1406 repository: release-check-local gives tests a Python that cannot start a stand-in (1406-release-check-python-wrapper)
   - T-1407 sdlc: four guides still say that a solo starts as a headless session (1407-solo-old-sentences)
-- claimed: 4
+- claimed: 3
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
-  - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours), claimed by nonoun-author 2026-12-28
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after), claimed by nonoun-author 2026-12-28
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1326
+- done: 1327
 - dropped: 34
 
 ## Open follow-ups

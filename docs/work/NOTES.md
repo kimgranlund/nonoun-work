@@ -2559,3 +2559,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: .sdlc/runtime/tasks/1386-context-old-sentences/removals.txt the list the solo report cites is in the main checkout, not in the lane's artifacts dir.
 - note: the builder's "868 removals, 0 survive" was not repeated in full; six rules were removed here.
 - note: ../../../.local/state/sdlc/gate-lock/receipts/4bef69a77e22018359a194807c68ac52.json `check.sh --changed 5c02e980e` has rc 0 on tree 5e2878e6, the review commit's tree. `check.py --strict` on the skill: 0 layers failed, 13 of 13 routes. `redck.py deviations` printed nothing.
+
+## T-1375: design: ui-geometry checks a length against its neighbour (2026-12-28)
+
+- fix-now: plugins/design/skills/ui-geometry/scripts/neighbours.mjs:198 run through a symlinked path, `main` never runs: the command prints nothing and exits 0, which reads as "every pair holds" (observed). The guard is the same as conditions.mjs:260, which predates this change; derive.mjs and fit.mjs compare with `realpathSync`.
+- note: plugins/design/skills/ui-geometry/scripts/neighbours.mjs:84 the same two parts cannot be named for `left-edge` with both `"read": "text"` and `"read": "box"`; the second is refused as "named twice".
+- note: plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs the case "without its rule a relation finds nothing" drops the rule from the `relations` argument, which gates only the collecting of faults, not `judgePair`.
+- note: plugins/design/skills/ui-geometry/references/neighbours.md the constraint to take pairs and tolerances from a project's own list or check is carried by instructions only; the command reads just its pairs file and the conditions project file.
