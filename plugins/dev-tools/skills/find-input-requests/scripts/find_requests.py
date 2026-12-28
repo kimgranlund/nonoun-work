@@ -23,10 +23,10 @@ LIMIT = 1000
 FENCE = re.compile(r'\s*(`{3,}(?!.*`)|~{3,})(.*)')  # also inside a list; ```code``` in a sentence is none
 QUESTION = re.compile(r'\W*(Q\d+)\b')
 # The start of an answer, but not one in `code`. `**Project label** Name` has no colon.
-PROJECT = re.compile(r'[^\w`]*project(?:(?: label)?\b[^:\w`]*:| label\*\*)[\s*_]*(.*)', re.I)
+PROJECT = re.compile(r'[^\w`]*project(?:(?: label)?\W*:| label\*\*)(.*)', re.I)
 CODE_LINE = re.compile(r' {4}|\t')
 QUOTED = re.compile(r'[\s*+-]*>')
-KIND = re.compile(r'\s*[-*]\s*\**K\d+\b')
+KIND = re.compile(r'[-*]\s*\**K\d+\b')
 SOUNDS_LIKE = re.compile(r'\b(?:open for comments?|request for (?:comments?|input|feedback)|rfc|(?:input|feedback|opinions?) '
                          r'(?:wanted|needed|welcome))\b', re.I)
 
@@ -37,46 +37,44 @@ def lines_of(text):
 
 
 def blocks(text):
-    """The text in parts: (True, the lines of a code block) or (False, the lines between two code blocks)."""
+    """The text in parts: (its fence, the lines of a code block) or (None, the lines between two code blocks)."""
     fence, part = None, []
     for line in lines_of(text):
         m = FENCE.match(line)
         if fence is None and m:
-            yield False, part
+            yield None, part
             fence, part = m.group(1), []
-        elif fence and m and m.group(1).startswith(fence) and not m.group(2).strip():
-            yield True, part
+        elif m and m.group(1).startswith(fence) and not m.group(2).strip():
+            yield fence, part
             fence, part = None, []
         else:
             part.append(line)
-    yield bool(fence), part
+    yield fence, part
 
 
 def form_questions(text):
-    """The question numbers of the first answer form in the text, or [] when it has none."""
+    """The question numbers of the first answer form in the text, none when it has no form."""
     for code, lines in blocks(text):
         asked = [q.group(1) for q in map(QUESTION.match, lines) if q]
         if code and 'Q1' in asked and any(map(PROJECT.match, lines)):
-            return list(dict.fromkeys(asked))
-    return []
+            return set(asked)
+    return set()
 
 
 def section(text, name):
     """The lines that are not empty under a heading, up to the next heading of the same size or larger."""
     out, inside = [], False
     for line in lines_of(text):
-        m = re.match(r'##?\s+(.*?)[\s#]*$', line)
-        if m:
-            inside = m.group(1).lower() == name
+        if re.match(r'##?\s', line):
+            inside = line.strip('# ').lower() == name
         elif inside and line.strip():
             out.append(line.strip())
     return out
 
 
 def clean(text):
-    """A label for comparing: without marks around it, an HTML comment or a remark in brackets behind it."""
-    text = re.sub(r'<!--.*?-->', '', text)
-    return re.sub(r'\s+', ' ', re.sub(r'(\S)\s+\(.*\)\W*$', r'\1', text)).strip(' *_`:.,"\'').lower()
+    """A label for comparing: only its words, up to an HTML comment or a remark in brackets."""
+    return ' '.join(re.findall(r'[^\W_]+', text.split('<!--')[0].split(' (')[0])).lower()
 
 
 def signatures(text):
@@ -119,7 +117,7 @@ def report(name, issues, label, comments_of):
         if questions:
             found.append((issue, title, questions))
             continue
-        hit = next((m.group(0) for text in [title] + [x.get('name') or '' for x in issue.get('labels') or []]
+        hit = next((m.group(0) for text in [title] + [x['name'] for x in issue.get('labels') or []]
                     for m in [SOUNDS_LIKE.search(text)] if m), None)
         if hit:
             maybe.append(f"  {issue.get('number')} [{hit}] | {title}")
@@ -142,11 +140,11 @@ def report(name, issues, label, comments_of):
 
 def gh(*args):
     try:
-        run = subprocess.run(['gh', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding='utf-8')
+        run = subprocess.run(['gh', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
         raise ValueError(f'cannot start gh ({error}); save the issues elsewhere and use --from')
     if run.returncode:
-        raise ValueError(f'gh failed: {run.stderr.strip()}')
+        raise ValueError('gh failed: ' + run.stderr.decode('utf-8', 'replace').strip())
     return json.loads(run.stdout)
 
 

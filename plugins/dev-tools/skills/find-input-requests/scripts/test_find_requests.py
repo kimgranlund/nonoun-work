@@ -91,6 +91,7 @@ class Case(unittest.TestCase):
     def test_a_closed_issue_is_left_out(self):
         self.assertIn('0 open issues, 0 ask', self.find(issue(state='CLOSED')))
         self.assertIn('1 open issues, 1 ask', self.find(issue(state='open')))
+        self.assertIn('1 open issues, 1 ask', self.find(issue(state=None)))
 
     def test_an_issue_without_text_is_no_error(self):
         self.assertIn('1 open issues, 0 ask', self.find(issue(body=None, labels=None)))
@@ -105,8 +106,8 @@ class Case(unittest.TestCase):
         self.assertIn('0 ask for input', out)
         maybe = out.split('maybe, by title or label only:\n')[1]
         self.assertEqual(maybe, '  1 [RFC] | RFC: new hats\n  2 [feedback wanted] | Old hats\n')
-        for words in ('open for comment', 'open for comments', 'request for comment', 'request for comments', 'request for input', 'request for feedback',
-                      'rfc', 'input wanted', 'feedback needed', 'opinion welcome', 'opinions wanted'):
+        for words in ('open for comment', 'open for comments', 'request for comment', 'request for comments',
+                      'request for input', 'request for feedback', 'rfc', 'input wanted', 'feedback needed', 'opinion welcome', 'opinions wanted'):
             self.assertIn(f'  7 [{words}] | Hats, {words}\n', self.find(issue(title=f'Hats, {words}', body='text')))
         for title in ('Hats by Nrfc', 'Rfcity'):
             self.assertIn('  none\n', self.find(issue(title=title, body='text')), title)
@@ -155,7 +156,8 @@ class Case(unittest.TestCase):
 
     def test_an_answer_inside_a_list_or_below_code_in_a_sentence_is_yours(self):
         inside = '- Here:\n\n' + '\n'.join('    ' + x for x in answer('Teapot').split('\n'))
-        for text in (inside, '```x``` is what broke.\n\nProject label: Teapot'):
+        for text in (inside, '```hats``` is what broke.\n\nProject label: Teapot', '~5 hats.\n\nProject label: Teapot',
+                     '```\ncode\n``` \nProject label: Teapot'):
             self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text]), label='Teapot'), text)
 
     def test_questions_as_headings_count_as_the_form(self):
@@ -168,10 +170,12 @@ class Case(unittest.TestCase):
     def test_the_ways_to_write_a_label(self):
         for text in ('Project label: "Tea pot"', 'Project label: Tea   pot (same as before)', 'Project: Tea pot',
                      'Project label: Tea pot <!-- v2 -->', '**Project label:** Tea pot', '**Project label** Tea pot',
-                     '- Project label: `Tea pot`.'):
+                     '- Project label: `Tea pot`.', '  Project label : Tea pot,', 'Project label: _Tea pot_',
+                     '**Project label: Tea pot (made up)**', 'Project label: Tea pot <!-- a -> b -->', "Project label: 'Tea-pot'"):
             self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text]), label='Tea pot'), text)
             self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text + '\n\n```\ncode\n```']), label='Tea pot'), text)
-        for text in ('Project label (Tea pot)', 'Project label stands for: Tea pot'):
+        for text in ('Project label (Tea pot)', 'Project label stands for: Tea pot', 'Project Tea pot', 'Project label* Tea pot',
+                     'Project label: Tea pot(2)', 'Project label: Teapot', '`Project`: Tea pot'):
             self.assertIn('none yet', self.find(issue(comments=[text]), label='Tea pot'), text)
 
     # the shapes of a form
@@ -185,12 +189,18 @@ class Case(unittest.TestCase):
 
     def test_a_question_that_comes_twice_counts_once(self):
         self.assertIn('questions: 2;', self.find(issue(body=BODY.replace('Not checked:', 'Q1 again:'))))
+        self.assertIn('questions: 3;', self.find(issue(body=BODY.replace('Not checked:', 'Q10 last:'))))
 
     def test_a_section_goes_on_below_a_smaller_heading_and_has_no_empty_lines(self):
         out = self.find(issue(body=BODY.replace('Fewer lost hats.', 'Fewer lost hats.\n\n### Why\n\nHeads.')))
         self.assertIn('  goal:\n    | Fewer lost hats.\n    | ### Why\n    | Heads.\n  asks for:', out)
         out = self.find(issue(body=BODY.replace('Fewer lost hats.', 'Fewer lost hats.\n\n# Other\n\nCats.').replace('- K1', '* K1')))
         self.assertIn('  goal:\n    | Fewer lost hats.\n  asks for:\n    | * K1: a shop\n', out)
+
+    def test_headings_and_lines_with_more_or_less_space_are_read(self):
+        out = self.find(issue(body=BODY.replace('## Goal', '##  Goal ## ').replace('Fewer lost hats.', 'Fewer.\n  \n  Lost hats.')
+                              .replace('- K1: a shop', '-K1: a shop\n-  K10: a school\n- K1st floor')))
+        self.assertIn('  goal:\n    | Fewer.\n    | Lost hats.\n  asks for:\n    | -K1: a shop\n    | -  K10: a school\n    | - **K2**', out)
 
     # text from outside
 
@@ -213,10 +223,11 @@ class Case(unittest.TestCase):
     def test_letters_outside_ascii_are_printed_in_any_locale(self):
         path = os.path.join(self.folder, 'saved.json')
         with open(path, 'w', encoding='utf-8') as fh:
-            json.dump([issue(title='Hüte')], fh)
-        code, out, _ = self.run_script('--from', path, env={**os.environ, 'PYTHONIOENCODING': 'ascii'})
-        self.assertEqual(code, 0)
-        self.assertIn('7 | Hüte\n', out)
+            json.dump([issue(title='Hüte')], fh, ensure_ascii=False)
+        for more in ({'PYTHONIOENCODING': 'ascii'}, {'LC_ALL': 'C', 'PYTHONCOERCECLOCALE': '0', 'PYTHONUTF8': '0'}):
+            code, out, err = self.run_script('--from', path, env={**os.environ, **more})
+            self.assertEqual((code, err), (0, ''))
+            self.assertIn('7 | Hüte\n', out)
 
     def test_windows_line_ends_are_read(self):
         self.assertIn('    | Until 3 March 2031.\n', self.find(issue(body=BODY.replace('\n', '\r\n'))))
@@ -244,6 +255,7 @@ class Case(unittest.TestCase):
         code, out, err = self.run_script('--repo', 'a/b', '--label', 'teapot', env=env)
         self.assertEqual((code, err), (0, ''))
         self.assertIn('your answer: comment-1', out)
+        self.assertNotIn('there may be more', out)
         with open(log, encoding='utf-8') as fh:
             calls = fh.read().splitlines()
         self.assertEqual(calls, ['issue list --repo a/b --state open --limit 1000 --json number,title,url,state,labels,body',
@@ -253,7 +265,7 @@ class Case(unittest.TestCase):
         _, env = self.gh([issue(1)])
         code, out, err = self.run_script('--repo', 'bad/repo', '--repo', 'a/b', env=env)
         self.assertEqual(code, 2)
-        self.assertIn('bad/repo: ValueError: gh failed: no such repository', err)
+        self.assertEqual(err, 'find_requests.py: bad/repo: ValueError: gh failed: no such repository\n')
         self.assertIn('a/b: 1 open issues, 1 ask', out)
         code, out, err = self.run_script('--repo', 'odd/repo', '--repo', 'a/b', env=env)
         self.assertEqual((code, err), (2, "find_requests.py: odd/repo: KeyError: 'comments'\n"))
@@ -280,6 +292,7 @@ class Case(unittest.TestCase):
             with open(path, 'w', encoding='utf-8') as fh:
                 fh.write(text)
             self.assertEqual(self.run_script('--from', path)[0], 2)
+        self.assertEqual(self.run_script('--from', path + 'x')[0], 2)
 
     def test_the_templates_given_are_requests(self):
         for path in TEMPLATES:
