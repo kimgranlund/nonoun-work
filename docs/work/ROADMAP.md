@@ -32,10 +32,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1379 | [1379-worksheet-is-this-right](https://github.com/kimgranlund/nonoun-work/issues/759) | design: fill-worksheet asks 'is this right?' and has a short way in the chat | feature | L2 | P2 | T-1378 | 🔵 ready |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🔵 ready |
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
-| T-1383 | [1383-repo-map-of-mentions](https://github.com/kimgranlund/nonoun-work/issues/763) | dev-tools: repo-organization lists every mention of a path and who is in the way | feature | L3 | P1 | T-1350 | 🟡 claimed |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
-| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🔵 ready |
+| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1391 | [1391-find-input-requests](https://github.com/kimgranlund/nonoun-work/issues/771) | dev-tools: find-input-requests, find the open issues that ask your project for input | feature | L2 | P2 | none | 🔵 ready |
@@ -50,7 +49,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 
-Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1316 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -71,7 +70,7 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 22
+- ready: 21
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
@@ -87,7 +86,6 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
   - T-1382 design: explore-variants has a short way and stays within what the product can do (1382-explore-variants-short-way)
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after)
   - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences)
-  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person)
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request)
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files)
   - T-1391 dev-tools: find-input-requests, find the open issues that ask your project for input (1391-find-input-requests)
@@ -98,12 +96,12 @@ Closed: 1315 done, 34 dropped (git log or .NNNN-* folders)
   - T-1351 checks: a landing runs only the jobs its change can affect (1351-landing-runs-affected-checks), claimed by nonoun-author 2026-12-27
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
   - T-1374 design: ui-geometry tries a page under difficult conditions (1374-geometry-hard-conditions), claimed by nonoun-author 2026-12-27
-  - T-1383 dev-tools: repo-organization lists every mention of a path and who is in the way (1383-repo-map-of-mentions), claimed by nonoun-author 2026-12-27
+  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1315
+- done: 1316
 - dropped: 34
 
 ## Open follow-ups

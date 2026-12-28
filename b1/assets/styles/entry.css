@@ -1,0 +1,3 @@
+@layer base, controls, documentation;
+@import "theme.css" layer(base);
+@import url("./slider.css") layer(controls);

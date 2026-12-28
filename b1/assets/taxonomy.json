@@ -1,0 +1,554 @@
+{
+  "schemaVersion": 1,
+  "families": {
+    "actions": {
+      "intent": "Act on an object",
+      "template": "control",
+      "types": {
+        "button": {
+          "intent": "Run one command",
+          "apg": "button"
+        },
+        "toggle-button": {
+          "intent": "Keep an action pressed until released",
+          "apg": "button"
+        },
+        "icon-button": {
+          "intent": "Run a named command in a constrained slot",
+          "apg": "button"
+        },
+        "split-button": {
+          "intent": "Offer a default command alongside alternatives"
+        },
+        "menu-button": {
+          "intent": "Open a menu of commands",
+          "apg": "menu-button"
+        },
+        "link": {
+          "intent": "Navigate to a destination",
+          "apg": "link"
+        },
+        "chip": {
+          "intent": "Apply or remove a criterion in a set"
+        }
+      }
+    },
+    "input": {
+      "intent": "Enter or edit data",
+      "template": "control",
+      "types": {
+        "text-field": {
+          "intent": "Edit one line of text"
+        },
+        "textarea": {
+          "intent": "Compose multiple lines of plain text"
+        },
+        "search": {
+          "intent": "Enter a query and clear or submit it"
+        },
+        "password": {
+          "intent": "Enter a secret with explicit reveal controls"
+        },
+        "number-field": {
+          "intent": "Edit a numeric quantity"
+        },
+        "spinbutton": {
+          "intent": "Step through an ordered value",
+          "apg": "spinbutton"
+        },
+        "date-picker": {
+          "intent": "Choose a calendar date"
+        },
+        "time-picker": {
+          "intent": "Choose a time of day"
+        },
+        "color-picker": {
+          "intent": "Edit a colour with an equivalent numeric route"
+        },
+        "file-input": {
+          "intent": "Select a file for processing"
+        },
+        "drop-zone": {
+          "intent": "Receive a drop or open a picker"
+        },
+        "code-input": {
+          "intent": "Enter a fixed sequence of characters"
+        },
+        "rich-editor": {
+          "intent": "Edit structured content and formatting",
+          "apg": "toolbar",
+          "template": "composite"
+        }
+      }
+    },
+    "choices": {
+      "intent": "Choose among values",
+      "template": "control",
+      "types": {
+        "checkbox": {
+          "intent": "Include an option independently or represent a mixed group",
+          "apg": "checkbox"
+        },
+        "radio": {
+          "intent": "Choose one member of a visible group",
+          "apg": "radio"
+        },
+        "switch": {
+          "intent": "Change a binary setting immediately",
+          "apg": "switch"
+        },
+        "select": {
+          "intent": "Choose from a native list of options"
+        },
+        "combobox": {
+          "intent": "Choose a value from a popup, optionally by typing",
+          "apg": "combobox",
+          "template": "composite"
+        },
+        "listbox": {
+          "intent": "Select one or more visible options",
+          "apg": "listbox",
+          "template": "composite"
+        },
+        "segmented-control": {
+          "intent": "Choose among adjacent alternatives"
+        },
+        "multi-select": {
+          "intent": "Collect several choices and remove them individually",
+          "template": "composite"
+        },
+        "rating": {
+          "intent": "Choose an ordinal score"
+        }
+      }
+    },
+    "adjustment": {
+      "intent": "Adjust continuous or bounded values",
+      "template": "control",
+      "types": {
+        "slider": {
+          "intent": "Move a value along one axis",
+          "apg": "slider"
+        },
+        "range": {
+          "intent": "Adjust a bounded value on a native range input",
+          "apg": "slider"
+        },
+        "range-slider": {
+          "intent": "Adjust two or more bounds on one track",
+          "apg": "slider-multithumb"
+        },
+        "dial": {
+          "intent": "Turn a rotary control to set a value",
+          "apg": "slider"
+        },
+        "scrubber": {
+          "intent": "Drag or type to change a quantity"
+        },
+        "xy-pad": {
+          "intent": "Adjust two independent dimensions together"
+        },
+        "stepper": {
+          "intent": "Increment or decrement in discrete steps"
+        }
+      }
+    },
+    "navigation": {
+      "intent": "Locate a destination or switch views",
+      "template": "composite",
+      "types": {
+        "navigation": {
+          "intent": "Group related destinations"
+        },
+        "breadcrumb": {
+          "intent": "Trace ancestors of the current location",
+          "apg": "breadcrumb"
+        },
+        "pagination": {
+          "intent": "Move between result pages"
+        },
+        "tabs": {
+          "intent": "Show one associated panel at a time",
+          "apg": "tabs"
+        },
+        "rail": {
+          "intent": "Move between primary tools or sections"
+        },
+        "sidebar": {
+          "intent": "Present persistent secondary navigation"
+        },
+        "skip-link": {
+          "intent": "Bypass repeated content",
+          "apg": "link",
+          "template": "control"
+        },
+        "step-indicator": {
+          "intent": "Show location in a linear process"
+        },
+        "tree": {
+          "intent": "Explore nested expandable nodes",
+          "apg": "treeview"
+        },
+        "landmark": {
+          "intent": "Name a major page region for quick navigation",
+          "apg": "landmarks",
+          "template": "reference"
+        }
+      }
+    },
+    "commands": {
+      "intent": "Find and operate commands",
+      "template": "composite",
+      "types": {
+        "toolbar": {
+          "intent": "Group related controls for a task",
+          "apg": "toolbar"
+        },
+        "menu": {
+          "intent": "Present commands in a temporary list",
+          "apg": "menubar"
+        },
+        "menubar": {
+          "intent": "Expose peer menus in a persistent row",
+          "apg": "menubar"
+        },
+        "context-menu": {
+          "intent": "Offer commands for the current target",
+          "apg": "menubar"
+        },
+        "command-palette": {
+          "intent": "Find a command by name and run it"
+        },
+        "shortcut": {
+          "intent": "Show a keyboard equivalent",
+          "template": "reference"
+        }
+      }
+    },
+    "containment": {
+      "intent": "Arrange or reveal related content",
+      "template": "composite",
+      "types": {
+        "accordion": {
+          "intent": "Reveal sections under a set of headings",
+          "apg": "accordion"
+        },
+        "disclosure": {
+          "intent": "Show or hide one region",
+          "apg": "disclosure",
+          "template": "control"
+        },
+        "card": {
+          "intent": "Group information and actions around one subject"
+        },
+        "panel": {
+          "intent": "Contain controls scoped to one task"
+        },
+        "drawer": {
+          "intent": "Present a side region with explicit dismissal rules"
+        },
+        "splitter": {
+          "intent": "Resize neighbouring panes",
+          "apg": "windowsplitter",
+          "template": "control"
+        },
+        "scroll-area": {
+          "intent": "Navigate overflowing content"
+        },
+        "carousel": {
+          "intent": "Browse a sequence of panels",
+          "apg": "carousel"
+        },
+        "layout": {
+          "intent": "Place regions using a responsive layout contract",
+          "template": "reference"
+        }
+      }
+    },
+    "overlays": {
+      "intent": "Present contextual or blocking UI",
+      "template": "composite",
+      "types": {
+        "dialog": {
+          "intent": "Complete a contained modal task",
+          "apg": "dialog-modal"
+        },
+        "alert-dialog": {
+          "intent": "Require a response before continuing",
+          "apg": "alertdialog"
+        },
+        "popover": {
+          "intent": "Open anchored supplementary content"
+        },
+        "tooltip": {
+          "intent": "Describe a trigger without interactive content",
+          "apg": "tooltip",
+          "template": "reference"
+        },
+        "sheet": {
+          "intent": "Expose dismissible actions along a viewport edge"
+        }
+      }
+    },
+    "feedback": {
+      "intent": "Report state and outcomes",
+      "template": "reference",
+      "types": {
+        "badge": {
+          "intent": "Report state or count beside another item"
+        },
+        "tag": {
+          "intent": "Identify a scope or attribute with optional removal"
+        },
+        "status": {
+          "intent": "Announce a non-urgent change"
+        },
+        "alert": {
+          "intent": "Announce urgent information without blocking",
+          "apg": "alert"
+        },
+        "toast": {
+          "intent": "Give transient feedback with a durable recovery route"
+        },
+        "banner": {
+          "intent": "Show a persistent message at region level"
+        },
+        "progress": {
+          "intent": "Report completion of an ongoing operation"
+        },
+        "spinner": {
+          "intent": "Indicate activity of unknown duration"
+        },
+        "skeleton": {
+          "intent": "Reserve space for content still loading"
+        },
+        "empty-state": {
+          "intent": "Explain an absence and the next action"
+        },
+        "error-message": {
+          "intent": "Explain a failure and how to recover"
+        },
+        "meter": {
+          "intent": "Read a measurement within a known range",
+          "apg": "meter"
+        },
+        "readout": {
+          "intent": "Display a formatted quantity and its unit"
+        },
+        "presence": {
+          "intent": "Identify an active participant or editor"
+        }
+      }
+    },
+    "content": {
+      "intent": "Read structured information",
+      "template": "reference",
+      "types": {
+        "heading": {
+          "intent": "Name a section in a hierarchy"
+        },
+        "text": {
+          "intent": "Convey prose or an inline value"
+        },
+        "rich-text": {
+          "intent": "Present formatted content with a reading order"
+        },
+        "list": {
+          "intent": "Read ordered or unordered items"
+        },
+        "description-list": {
+          "intent": "Pair terms with definitions or values"
+        },
+        "quote": {
+          "intent": "Identify quoted content and attribution"
+        },
+        "code": {
+          "intent": "Show literal text with whitespace preserved"
+        },
+        "figure": {
+          "intent": "Associate a visual with a caption and alternative"
+        },
+        "divider": {
+          "intent": "Mark a thematic break"
+        },
+        "label": {
+          "intent": "Identify a control"
+        },
+        "hint": {
+          "intent": "Describe a constraint before entry"
+        },
+        "avatar": {
+          "intent": "Identify a person or entity"
+        },
+        "icon": {
+          "intent": "Convey a concept or decorate a label"
+        },
+        "logo": {
+          "intent": "Identify the brand in a surface"
+        }
+      }
+    },
+    "collections": {
+      "intent": "Browse, compare or manipulate records",
+      "template": "composite",
+      "types": {
+        "table": {
+          "intent": "Read values across rows and columns",
+          "apg": "table",
+          "template": "reference"
+        },
+        "grid": {
+          "intent": "Navigate interactive cells in two dimensions",
+          "apg": "grid"
+        },
+        "treegrid": {
+          "intent": "Explore hierarchical rows and interactive cells",
+          "apg": "treegrid"
+        },
+        "feed": {
+          "intent": "Read a dynamically extending stream of articles",
+          "apg": "feed"
+        },
+        "data-list": {
+          "intent": "Browse repeatable records with independent actions"
+        },
+        "inspector": {
+          "intent": "Examine properties of the current selection"
+        },
+        "filter-bar": {
+          "intent": "Constrain the current collection"
+        },
+        "sort-control": {
+          "intent": "Change record order",
+          "template": "control"
+        }
+      }
+    },
+    "media": {
+      "intent": "Understand or manipulate visual and time-based data",
+      "template": "composite",
+      "types": {
+        "chart": {
+          "intent": "Compare data through a visual encoding",
+          "template": "reference"
+        },
+        "legend": {
+          "intent": "Decode the visual encoding of a chart",
+          "template": "reference"
+        },
+        "waveform": {
+          "intent": "Read signal amplitude over time",
+          "template": "reference"
+        },
+        "timeline": {
+          "intent": "Locate items in a temporal sequence"
+        },
+        "transport": {
+          "intent": "Seek and control playback",
+          "apg": "toolbar"
+        },
+        "player": {
+          "intent": "Consume media with accessible controls"
+        },
+        "canvas": {
+          "intent": "Manipulate objects in a spatial viewport"
+        },
+        "zoom": {
+          "intent": "Change the scale of a view",
+          "template": "control"
+        }
+      }
+    },
+    "instruments": {
+      "intent": "Operate specialised equipment",
+      "template": "composite",
+      "types": {
+        "jack": {
+          "intent": "Choose an endpoint for a connection",
+          "template": "control"
+        },
+        "connector": {
+          "intent": "Represent the physical parts of a connection",
+          "template": "reference"
+        },
+        "cable": {
+          "intent": "Inspect or edit a connection between endpoints"
+        },
+        "matrix": {
+          "intent": "Route signals across sources and destinations"
+        },
+        "sequencer": {
+          "intent": "Edit events in a repeating pattern"
+        },
+        "keyboard": {
+          "intent": "Trigger pitches on discrete keys"
+        },
+        "preset-grid": {
+          "intent": "Recall named settings from previews"
+        },
+        "visualizer": {
+          "intent": "Inspect a changing signal",
+          "template": "reference"
+        }
+      }
+    },
+    "workflows": {
+      "intent": "Complete a multi-step task",
+      "template": "workflow",
+      "types": {
+        "form": {
+          "intent": "Collect and validate related inputs"
+        },
+        "settings": {
+          "intent": "Review and persist preferences"
+        },
+        "wizard": {
+          "intent": "Complete a sequence with intermediate decisions"
+        },
+        "upload": {
+          "intent": "Validate, transfer and recover a file submission"
+        },
+        "history": {
+          "intent": "Inspect edits and return to a previous state"
+        },
+        "approval": {
+          "intent": "Review consequences and accept or reject a change"
+        },
+        "search-results": {
+          "intent": "Refine and inspect matches"
+        },
+        "workspace": {
+          "intent": "Coordinate several panes around shared state"
+        }
+      }
+    },
+    "agents": {
+      "intent": "Collaborate with an assistant",
+      "template": "workflow",
+      "types": {
+        "composer": {
+          "intent": "Send a request with scope and attachments"
+        },
+        "conversation": {
+          "intent": "Read messages with authors and turn boundaries"
+        },
+        "suggestions": {
+          "intent": "Choose a suggested next action"
+        },
+        "tool-call": {
+          "intent": "Inspect tool arguments, permission and result"
+        },
+        "change-review": {
+          "intent": "Inspect and selectively apply or revert generated edits"
+        },
+        "stream": {
+          "intent": "Read partial results and interrupt generation"
+        },
+        "citation": {
+          "intent": "Trace an answer to its source",
+          "template": "reference"
+        }
+      }
+    }
+  }
+}

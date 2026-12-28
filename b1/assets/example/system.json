@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "product": "Example editor",
+  "revision": "fixture-1",
+  "tokens": "base.tokens.json",
+  "styles": "controls.css",
+  "contexts": [
+    "no-selection",
+    "editable-selection"
+  ],
+  "contrast": [
+    {
+      "fg": "semantic.color.text.primary",
+      "bg": "semantic.color.surface.canvas",
+      "minimum": 4.5
+    },
+    {
+      "fg": "component.button.ink",
+      "bg": "component.button.face",
+      "minimum": 4.5
+    }
+  ],
+  "records": [
+    {
+      "id": "family.actions",
+      "kind": "family",
+      "name": "Actions",
+      "owner": "example-design",
+      "source": "system.json",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": []
+    },
+    {
+      "id": "component.repair",
+      "kind": "component",
+      "name": "Repair button",
+      "owner": "example-design",
+      "source": "controls.css",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": [
+        {
+          "rel": "belongs-to",
+          "to": "family.actions"
+        },
+        {
+          "rel": "uses",
+          "to": "component.button.face"
+        },
+        {
+          "rel": "uses",
+          "to": "component.button.ink"
+        },
+        {
+          "rel": "invokes",
+          "to": "action.repair"
+        }
+      ],
+      "example": "index.html",
+      "states": [
+        "rest",
+        "hover",
+        "focus-visible",
+        "disabled"
+      ]
+    },
+    {
+      "id": "action.repair",
+      "kind": "action",
+      "name": "Repair selection",
+      "owner": "example-design",
+      "source": "index.html",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": [],
+      "requires": [
+        "editable-selection"
+      ],
+      "outcome": "Repair the selected item and confirm completion.",
+      "recovery": "Select an editable item first."
+    },
+    {
+      "id": "term.repair",
+      "kind": "term",
+      "name": "Repair",
+      "owner": "example-design",
+      "source": "index.html",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": [
+        {
+          "rel": "names",
+          "to": "action.repair"
+        }
+      ],
+      "aliases": [
+        "Fix selection"
+      ]
+    },
+    {
+      "id": "component.button.face",
+      "kind": "token",
+      "name": "Button background",
+      "owner": "example-design",
+      "source": "base.tokens.json",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": []
+    },
+    {
+      "id": "component.button.ink",
+      "kind": "token",
+      "name": "Button label",
+      "owner": "example-design",
+      "source": "base.tokens.json",
+      "design": "proposed",
+      "surface": "fixture",
+      "delivery": "simulation",
+      "links": [],
+      "aliases": [
+        "button ink"
+      ]
+    }
+  ]
+}

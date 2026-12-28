@@ -1,0 +1,7 @@
+{
+  "preconditions": "Which permissions, selections or data make the action available?",
+  "composition": "Map each step to real children, decision points and persistent data.",
+  "keyboard": "Trace keyboard-only completion, cancellation, focus restoration and status announcements.",
+  "interaction": "Show progress, confirmation, repeated input, cancellation, success and failure.",
+  "recovery": "Which changes persist? Explain retry, undo, approval boundaries and safe exit."
+}

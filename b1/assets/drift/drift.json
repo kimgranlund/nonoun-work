@@ -1,0 +1,39 @@
+{
+  "guide": "guide.html",
+  "product": {
+    "at": "product.html",
+    "themes": { "dark": { "set": { "data-theme": "dark" } } }
+  },
+  "viewports": [1280, 600],
+  "controls": [
+    {
+      "name": "Save button",
+      "guide": { "selector": ".save" },
+      "product": { "selector": ".app-save" }
+    }
+  ],
+  "from": {
+    "file": "parts.json",
+    "items": "parts",
+    "control": {
+      "name": "{title}",
+      "states": "{modes}",
+      "guide": {
+        "selector": "#{id}",
+        "states": { "default": "rest", "chosen": { "selector": "#{id}-chosen" } }
+      },
+      "product": {
+        "selector": ".app-{id}",
+        "states": {
+          "default": "rest",
+          "chosen": { "do": [{ "click": ".app-{id}" }], "shows": ".app-{id}.is-chosen" }
+        }
+      }
+    }
+  },
+  "copies": {
+    "guide": ["guide.html"],
+    "product": ["product.html", "product.css"],
+    "records": [{ "text": "The first release had no draft at all.", "reason": "tells how release 1 was" }]
+  }
+}
