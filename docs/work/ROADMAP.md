@@ -8,7 +8,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🔵 ready |
+| T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🟡 claimed |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
@@ -68,8 +68,7 @@ Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 21
-  - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci)
+- ready: 20
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification)
@@ -90,7 +89,8 @@ Closed: 1318 done, 34 dropped (git log or .NNNN-* folders)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
-- claimed: 4
+- claimed: 5
+  - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci), claimed by nonoun-author 2026-12-27
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
   - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
