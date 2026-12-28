@@ -7,3 +7,4 @@
 - skip: planner; step: all; reason: solo lane: runs end to end in one session; decided: lane
 - skip: plan-reviewer; step: all; reason: solo lane: runs end to end in one session; decided: lane
 - skip: filer; step: all; reason: solo lane: runs end to end in one session; decided: lane
+time budget approved: 439m of 420m: kim: "Yes, and for the others too" (27 Dec): the build is finished and only its independent check is left
