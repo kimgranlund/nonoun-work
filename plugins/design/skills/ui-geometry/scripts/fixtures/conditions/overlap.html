@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Overlapping controls</title>
+<!-- One fault: both buttons stand at places set for these labels, so a longer label runs under the next button. -->
+<style>
+  body { margin: 0; font: 16px/1.5 Courier, monospace } main { position: relative; height: 80px }
+  button { position: absolute; top: 0; height: 32px; padding: 0; border: 0; font: inherit; white-space: nowrap }
+  #save { left: 0 } #cancel { left: 11.25em }
+</style>
+<body><main><button id="save">Save order</button><button id="cancel">Cancel</button></main></body></html>

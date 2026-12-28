@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Narrow container</title>
+<!-- One fault: the two columns of 250px follow the window, not their container, so they stick out of a container under 500px. -->
+<style>
+  body { margin: 0; font: 16px/1.5 Arial, sans-serif }
+  #columns { display: grid; grid-template-columns: 250px 250px }
+  @media (max-width: 700px) { #columns { grid-template-columns: 1fr } }
+</style>
+<body><main><div id="columns"><p>Orders</p><p>Bills</p></div></main></body></html>

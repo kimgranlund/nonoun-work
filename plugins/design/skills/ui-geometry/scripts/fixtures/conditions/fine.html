@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>No fault</title>
+<!-- No fault under any condition. It holds what a rule could take for one: a skip link, text for screen readers, an inner
+     scroll area, a clear button in its field, links in a sentence, a fixed bar over the page, and slow transitions. -->
+<style>
+  * { transition: all 5s }
+  body { margin: 16px; font: 16px/1.5 Arial, sans-serif; overflow-wrap: anywhere }
+  .skip { position: absolute; left: -999px }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden }
+  .wide { overflow-x: auto } table { width: 900px }
+  .field { position: relative; display: inline-flex; max-width: 100% } .field input { max-width: 100%; font: inherit }
+  .field button { position: absolute; right: 2px; top: 2px; bottom: 2px; font: inherit }
+  .row { display: flex; flex-wrap: wrap; gap: 24px } .row button { min-height: 32px }
+  .bar { position: fixed; inset: auto 0 0; background: #fff }
+</style>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<main id="main">
+  <h1>Orders</h1>
+  <p>Read <a href="#a">the terms</a> and <a href="#b">the prices</a> before you order.</p>
+  <div class="wide"><table><tr><th>Order</th><th>State</th></tr><tr><td>1001</td><td>Sent</td></tr></table></div>
+  <p class="field"><input value="Lamp" aria-label="Search"><button aria-label="Clear">x</button></p>
+  <div class="row"><button>Save<span class="sr">the order</span></button><button>Cancel</button></div>
+</main>
+<div class="bar"><button>Help</button></div>
+</body></html>
