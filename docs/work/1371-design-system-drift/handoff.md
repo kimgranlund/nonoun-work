@@ -39,4 +39,4 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - No new dependency: Playwright comes from the project, as in `probe.mjs`.
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/**`
-- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh` (added by the maintainer session: the browser suite runs `drift-probe.mjs` in three engines)
