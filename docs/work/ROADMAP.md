@@ -8,7 +8,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1335 | [1335-sdlc-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/708) | sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) | idea | L4 | P2 | none | ⏳ proposed |
 | T-1341 | [1341-testing-review](https://github.com/kimgranlund/nonoun-work/issues/714) | dev-tools: a skill that reviews a project's testing ceremony (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
-| T-1352 | [1352-release-check-as-ci](https://github.com/kimgranlund/nonoun-work/issues/731) | checks: one script runs the local release check the way CI does | feature | L1 | P2 | T-1351 | 🟡 claimed |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🔵 ready |
@@ -45,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 
-Closed: 1320 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -85,15 +84,14 @@ Closed: 1320 done, 34 dropped (git log or .NNNN-* folders)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
-- claimed: 5
-  - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci), claimed by nonoun-author 2026-12-27
+- claimed: 4
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
   - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1320
+- done: 1321
 - dropped: 34
 
 ## Open follow-ups
@@ -261,3 +259,4 @@ Closed: 1320 done, 34 dropped (git log or .NNNN-* folders)
 - decide: `plugins/design/skills/ui-geometry/references/conditions.md:37` a fault that lies wholly between two sizes that were read prints no line. Seen: `#nav { min-width: 700px }` that a media query drops under 600px prints nothing under `narrow-window` with the default values (reads 1280 768 480 320 400 360 340 350 345 347 348 349, none from 699 to 600), and `#nav sticks out 1px | fails from 699px, fine at 700px` once the project adds 650. The closing line and this paragraph name the miss and say to add a value at each breakpoint, which is the bar try 3 held; whether the default values should come closer, or be read from the page's own media queries, is open. (from T-1374: design: ui-geometry tries a page under difficult conditions (2026-12-27))
 - decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing. (from T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28))
 - decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close. (from T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28))
+- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run. (from T-1352: checks: one script runs the local release check the way CI does (2026-12-28))
