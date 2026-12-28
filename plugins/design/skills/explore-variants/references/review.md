@@ -6,11 +6,14 @@ at a time.
 | | |
 |---|---|
 | Specimen | Before and after as two variants of one moment, each shown as it is or was, not as a summary of the change. |
-| Fixture | The same case in both, chosen to show the difference the change makes. |
+| Fixture | The same content in both: an ordinary case, and the one that shows the difference the change makes. |
 | Stress | The control the original decision turned on (the scheme, the size, the state), when there was one. |
 
 ## Setting up the page
 
+- Show both, before and after, also when you believe one of them is wrong. The rule to leave out such a variant is for
+  answers you propose; here both exist, and the person judges what exists. What you believe goes into the closed reading.
+- One decision whose two pictures can be judged as they stand may go the short way. Several decisions are a page.
 - One moment per decision: both variants carry the same `data-moment`.
 - `data-verdicts="keep:Keep,revert:Go back"` on the container, the positive one first, so the reader answers the
   question the page asks.

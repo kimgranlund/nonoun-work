@@ -1,18 +1,44 @@
 ---
 name: explore-variants
-description: Explore one open question as answers that differ in kind ("what are our options for..."); NOT code variants of a settled design (component-variants). Shows each small and live with trade-offs and a feedback form; pasted feedback JSON runs the next round. NOT for unmade designs (grill) or wireframes (wireframe-review).
+description: Explore one open question as answers that differ in kind ("what are our options for..."); NOT code variants of a settled design (component-variants). A small question gets one picture, a large one a live page with trade-offs and a feedback form; pasted feedback JSON runs the next round. NOT for unmade designs (grill) or wireframes (wireframe-review).
 ---
 
 # Explore variants
 
-One open question, several answers that differ in kind, on one page the user can operate, judge and answer.
-The page is a thinking tool: it is finished when the user can say which way to go, not when it is pretty.
+One open question, several answers that differ in kind, shown so the user can judge and answer: a small question in one
+picture, a large one on a page they can operate. Either is a thinking tool: it is finished when the user can say which
+way to go, not when it is pretty.
+
+## Short way or page
+
+Decide before drawing anything. Write each answer you would defend as one sentence: the ones the user named, and another
+only when it is as good and differs in kind. Then ask three things:
+
+| | Short way | Page |
+|---|---|---|
+| How many answers differ in kind? | Two or three | Four or more |
+| Must they be operated to be judged? | No: a still picture shows them, two sizes or states side by side included | Yes: something moves, runs out, is dragged or typed, or is tried at many sizes |
+| What does a wrong choice cost? | One small change puts it back, and nothing outside follows it | Saved data, a public name or address, other people's work, or many places to change back |
+
+- Take the short way only when all three point to it. One in the page column is enough for the page, also with two
+  answers.
+- A cost you do not know: look where the choice reaches (`references/limits.md`). Still unknown, it counts as high.
+- The user's own wish wins: "show me five", "let me try them" or "a page" is the page; "just a quick look" is
+  the short way, and if a wrong choice is costly there, the first line says that too.
+- Several questions to answer in one sitting are a page, however small each one is.
+- Say which way you took and why, in the first line of the reply: "Short way: two answers, nothing to operate, one
+  label to change back." or "A page: only two answers, but you have to drag them to judge."
+
+The short way: read `references/short.md` and follow it instead of the rest of this file, whose procedure and rules are for
+the page. When its answer opens more answers, or the user wants to operate one, say so and make the page.
 
 ## Route
 
 | You have | Do |
 |---|---|
-| An open question, no page yet | The recipe for its subject (next table), then the procedure from step 1 |
+| An open question, nothing shown yet | [Short way or page](#short-way-or-page) |
+| The page chosen | The recipe for its subject (next table), then the procedure from step 1 |
+| A letter as the answer to the short way | `references/short.md`, The record |
 | A page and pasted feedback JSON | The recipe for its subject, then [Reading the feedback](#reading-the-feedback) and the next round |
 | The answer `build`, or a finished build of the choice | `references/handover.md` |
 | A request for a different number of variants, or a named axis | The recipe, then step 3 with that number or axis fixed |
@@ -26,7 +52,8 @@ The page is a thinking tool: it is finished when the user can say which way to g
 | Work already done (keep or go back) | `references/review.md` |
 
 Read the recipe before choosing variants and again before each later round: it holds rules for later rounds
-too. A question that fits none takes the three every recipe answers: what is the specimen, what is the fixture, what is the stress.
+too. A question that fits none takes the three questions every recipe answers: what is the specimen, what is the
+fixture, what is the stress.
 
 Files, relative to this folder: `assets/template.html` (page skeleton), `assets/feedback.css` and
 `assets/feedback.js` (the feedback module), `scripts/inline.mjs` (puts the module into a page),
@@ -39,15 +66,18 @@ after any change to the module).
    title", "Four places the session state could live". Say what is wrong today in one or two sentences, from what
    they sent. If the request holds two questions, explore the first and name the second.
 2. **Look for existing work first.** Other branches, prototypes, a related skill, a decision record. If someone has
-   already explored this, say so on the page or in the reply, and build on it.
+   already explored this, say so on the page or in the reply, and build on it. Then read the project's rules and
+   parts, by `references/limits.md`, so that no variant looks possible that is not.
 3. **Choose variants that differ in kind.** List the structural axes of the problem (the recipe names the usual
    ones for its subject). Each variant moves a different axis. Tests: each is described in one sentence without
    naming another; none is a restatement or a restyling of another. Include the user's own idea as one variant
-   when they offered one. Default five. Every variant is one you would defend: leave out one you believe is wrong,
-   the user's own included, and say so with the reason in the reply.
-4. **One fixture for all.** One real case, the same in every variant, including the parts that make the problem
-   hard. Never a placeholder, never a variant flattered by an easier case. The recipe says what a fixture is for
-   its subject.
+   when they offered one. Default five; fewer when the question has fewer good answers, never padded. Every variant is
+   one you would defend: leave out one you believe is wrong, the user's own included, and say so with the reason in the reply.
+   Only work already done is shown whatever you believe: before and after, both (`references/review.md`).
+4. **One fixture for all.** Real content, the same in every variant: the ordinary content people see most days, and
+   the hard case. Both are in view when the page opens; with only the hard case the reader picks for the exception,
+   with only the ordinary one nothing shows where a variant gives out. Never a placeholder, never a variant
+   flattered by an easier case. The recipe says what a fixture is for its subject.
 5. **One shared stress control.** A control (a slider, a toggle, a set of named scenarios) that changes what makes
    the problem hard, applied to every variant at once, so the reader sees where each gives out. Add a second
    control only when round 2 needs it. Mark each with `data-fb-control="<name>"`, or a group of buttons with
@@ -59,13 +89,16 @@ after any change to the module).
    values and lists each variant of the current round that looks the same throughout and does not say so.
 6. **Show the thing, not a description of it.** Each variant is the answer itself at small scale, made from the
    fixture. A description of an answer hides its cost.
-7. **Three facts per variant:** Keeps, Gives up, Breaks when. One sentence each. The cost is stated as plainly
-   as the benefit. A variant that cannot be operated carries a fourth, Depends on (see Rules).
-8. **Compare and take a position.** One table with the same criteria for every variant, then your reading as a
+7. **Four facts per variant:** Keeps, Gives up, Breaks when, Needs. One sentence each. The cost is stated as plainly
+   as the benefit. Needs marks what the project forbids or does not have, or says "Nothing new". A variant that
+   cannot be operated carries a fifth, Depends on (see Rules).
+8. **Say what the choice reaches.** The page lists every place the choice will change, each marked shown or not shown
+   here, and says which rules you found, or that you found none (`references/limits.md`).
+9. **Compare and take a position.** One table with the same criteria for every variant, then your reading as a
    sentence: which you would pick, and when. Keep it closed in the template's `<details>` until the reader, who marks
    first, opens it; nothing else on the page gives it away. A ladder (this one at this size, that one at that) is a
    valid answer. Mark every figure that is an estimate, not a measurement.
-9. **Add feedback capture** (next section), publish as an Artifact, and say in the reply: what each variant is in
+10. **Add feedback capture** (next section), publish as an Artifact, and say in the reply: what each variant is in
    one line, that your recommendation is on the page, closed (not what it is), the choices you made that the user may
    want different, and what you could not verify (for example that you could not render-check the page).
 
@@ -87,49 +120,21 @@ From round 2 the page opens on the current round; "All rounds" shows the earlier
 table or reading with its `data-round`, so it hides with its variants.
 Then run `node <skill>/scripts/inline.mjs <page.html>` and publish.
 
-The module reads `--fb-ink`, `--fb-panel`, `--fb-fill`, `--fb-muted`, `--fb-quiet`, `--fb-focus` and `--fb-bg`,
-falling back to the same names without the prefix. A page that inlines a design system's tokens sets the `--fb-*`
-names, so the system's own `--ink` or `--panel` never reach the form.
+Put on the page: `data-exploration="<slug>"` on the container, unique to the exploration and kept across rounds and
+republishes, because the reader's draft is kept under it; and `data-moment="<slug>"` on each variant, the one decision
+it answers, kept across rounds. A variant kept from an earlier round also carries its own `data-round`.
+**Compare** shows every variant of one moment side by side: it moves each live `.stage` into a dialog and back. So a
+control's handler that redraws later (in a frame or a timeout) finds its stage by id, and a layer inside a variant that
+takes Escape first cancels the keydown.
 
-Each variant also carries `data-moment="<slug>"`, the one decision it answers (a page about one question
-has one moment; a page about several has one per question), and keeps it across rounds. A variant kept from an
-earlier round also carries its own `data-round`. A page that sets no moment has one. The module then adds
-**Compare**: a button fixed to the page's corner, the shortcut `C` (the reader can turn it off), and a "Compare all"
-button in each variant's header.
-
-Compare opens a modal dialog over the page. It holds every section with the chosen moment, from every round, as
-cards in one track that scrolls without paging. Each card shows the variant's name, its round and its verdict, and
-the variant stays live: the module moves the variant's `.stage` into the card and puts it back on close, leaving a
-placeholder of the same height, so the page under the dialog does not move. The dialog's header has a moment
-picker, filters for round and verdict, a fit/natural size toggle (natural by default, so nothing is judged scaled; a
-fitted card says how far it is scaled), and a copy of each `data-fb-control` and `data-fb-control-group`, bound to
-the page's controls, so the stress applies in the dialog too. A control or group button the page hides (`hidden`,
-`display: none` or `visibility: hidden`, on it or around it) is hidden there with its label until the page shows it. While a copy drives the page's control, every stage goes back into its section, the page's handler runs, and the stages return to their cards, so a handler that redraws
-through the section (`sec.querySelector(...)`) works. A handler that redraws later (in a frame or a timeout) must
-find its stage by id. An `iframe` in a stage reloads each time it is moved: when Compare opens and closes, and at
-every change of a copied control, every step of a dragged range included (scroll, animation and focus inside it reset
-the same way). Close is an X icon at the trailing end of the header's first row. The verdict and the Notes field on a
-card write the same draft as the page. Escape closes only the dialog and focus returns to the control that opened it;
-a layer inside a variant that takes Escape first must cancel the keydown. Beyond 24 cards only those near the view
-hold their stage. Compare is a view: the JSON gains nothing.
+Read `references/form.md` when the page inlines a design system (its colours can reach the form), a stage holds an
+`iframe` or is drawn differently on every load, or a variant changes after someone may have answered.
 
 The module adds to each variant: a verdict (Pursue, Keep parts, Drop), "Works" and "Does not" choices from the
 aspects, and a Notes field directly under its `.stage` (inside the form when the variant has no stage), stored as the
 variant's `note`. At the end of the container it adds "Send feedback": what to do next (Refine the picks, Combine
 the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, and a preview. Answers are kept
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
-
-The draft is kept per exploration and round, so two pages with the same title on one origin never share one, and
-Clear empties only this page's draft for this round. Give the container `data-exploration="<slug>"`, unique to the
-exploration and kept across its rounds and republishes; without it the identity is the page's path, title and
-question together, so a page moved to another address, retitled or given a reworded question starts a new draft and
-the old one is not offered. Each variant has a revision: its
-`data-revision` when it sets one, otherwise a hash of its name and markup as the page loads (set `data-revision` on a
-variant whose stage is drawn differently on every load, such as from the clock). A saved answer whose revision no
-longer matches, because the variant was rebuilt under the same id, is held and never applied: the variant shows what
-it said with **Apply it here** and **Discard it**, and the JSON carries the empty answer until the reader picks one.
-A draft saved before this rule (kept under the title and round only, and possibly another page's) is held the same
-way and left in place. The JSON carries `explorationId` and each variant's `revision`.
 
 A page that asks another kind of question names its own verdicts: `data-verdicts` on the container, as labels or
 `key:Label` pairs with the positive one first (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
@@ -192,12 +197,12 @@ from a page built before the rename; read it the same way. Save it beside the pa
 ## Rules
 
 - Variants differ in kind, never only in wording or styling.
-- One fixture, one stress control, the same facts and criteria for every variant.
+- One fixture with ordinary content and the hard case, one stress control, the same facts and criteria for every variant.
 - Plain language on the page; internal names only under Technical details.
 - Every variant names its moment, so Compare can gather it.
 - State the cost of each variant, and your own recommendation, closed, even when the user has a favourite.
 - An estimate is labelled an estimate. An unverified page is reported as unverified.
-- Where a variant cannot be operated, it carries a fourth fact, Depends on: the assumption that sinks it if false.
+- Where a variant cannot be operated, it carries a fifth fact, Depends on: the assumption that sinks it if false.
 - Every claim on such a page is marked measured, sourced, estimated or assumed.
 - Republish to the same artifact across rounds; label each publish with what the round added. Keep the previous
   round's file beside the page, so a later round can be diffed against what the user judged.
