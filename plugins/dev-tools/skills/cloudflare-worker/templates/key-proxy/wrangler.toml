@@ -1,0 +1,21 @@
+# The key-holding server, deployed by a workflow run by hand. No secret belongs here.
+name = "PROJECT-chat-proxy"
+main = "entry.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Origins with no path, split by commas. On github.io every page of the account passes, not this project's alone.
+ALLOWED_ORIGINS = "https://ACCOUNT.github.io"
+# Model calls a day (UTC). One message with a tool takes two calls or more.
+CALLS_PER_VISITOR = "40"
+CALLS_PER_DAY = "200"
+
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "Usage"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Usage"]
