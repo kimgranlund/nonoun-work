@@ -1601,7 +1601,9 @@ def run_cases(here, emit, only=None):
                 hooks = tmp / (name + '-hooks')
                 hooks.mkdir()
                 f = hooks / 'reference-transaction'
-                f.write_text(f'#!{sys.executable}\n' + hook.replace('@DATA@', str(pdir)).replace('@PEER@', str(peer)))
+                # sh starts it: macOS runs no script whose `#!` names another script, as in release-check-local.py
+                f.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{f}.py" "$@"\n')
+                (hooks / (f.name + '.py')).write_text(hook.replace('@DATA@', str(pdir)).replace('@PEER@', str(peer)))
                 f.chmod(0o755)
                 g('config', 'core.hooksPath', str(hooks))
             rc, out, err = tp(P, 'close', h.parent.name, '--dry-run', '--reason', 'selftest work finished here')
