@@ -1,0 +1,366 @@
+{
+  "schemaVersion": "1.0",
+  "systemId": "kestrel-fixture",
+  "records": [
+    {
+      "id": "identity.rule",
+      "kind": "authority",
+      "role": "identity.icon",
+      "scope": {},
+      "aliases": [
+        "icon rule"
+      ],
+      "source": {
+        "owner": "fixture-brand",
+        "locator": "sources/identity.md",
+        "revision": "sha256:1349c812a935c4ac4a859b3ae850ba7d893e2ffe5e93c6221d29781b3759b3b3"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": []
+    },
+    {
+      "id": "identity.toolbar.master",
+      "kind": "variant",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "toolbar",
+        "logicalPx": 16
+      },
+      "aliases": [
+        "icon"
+      ],
+      "source": {
+        "owner": "fixture-brand",
+        "locator": "sources/identity.md",
+        "revision": "sha256:1349c812a935c4ac4a859b3ae850ba7d893e2ffe5e93c6221d29781b3759b3b3"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "variant-of",
+          "target": "identity.rule"
+        }
+      ]
+    },
+    {
+      "id": "identity.toolbar.export",
+      "kind": "export",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "toolbar",
+        "logicalPx": 16,
+        "density": 2,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "icon"
+      ],
+      "source": {
+        "owner": "fixture-delivery",
+        "locator": "assets/toolbar-32.png",
+        "revision": "sha256:a3f194e2d22ddabeca22b8a4ff7253ab8a897cc8b5f61dfeb1a1abd9322ee42d"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "not-adopted",
+        "verification": "verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "export-of",
+          "target": "identity.toolbar.master"
+        }
+      ],
+      "artifact": {
+        "path": "assets/toolbar-32.png",
+        "sha256": "a3f194e2d22ddabeca22b8a4ff7253ab8a897cc8b5f61dfeb1a1abd9322ee42d",
+        "mediaType": "image/png"
+      }
+    },
+    {
+      "id": "application.toolbar",
+      "kind": "consumer",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "toolbar",
+        "logicalPx": 16,
+        "density": 2,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "application"
+      ],
+      "source": {
+        "owner": "fixture-consumer",
+        "locator": "sources/consumers.md",
+        "revision": "sha256:d48033320cc937864501799a2f3ff93c5dcd0007c1e6dc00c7e09f73302f4018"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "uses",
+          "target": "identity.toolbar.export"
+        }
+      ]
+    },
+    {
+      "id": "proof.toolbar",
+      "kind": "proof",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "toolbar",
+        "logicalPx": 16,
+        "density": 2,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "proof"
+      ],
+      "source": {
+        "owner": "fixture-verifier",
+        "locator": "sources/checks.md",
+        "revision": "sha256:a18c8d10ac3e1a431fde1f437957593be3ca90d4dc33a493407e6b30c5c100dc"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "observed",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "verifies",
+          "target": "identity.toolbar.export"
+        }
+      ],
+      "proof": {
+        "subjectRevision": "sha256:a3f194e2d22ddabeca22b8a4ff7253ab8a897cc8b5f61dfeb1a1abd9322ee42d",
+        "method": "Synthetic assertion: scoped master, PNG digest and dimensions.",
+        "verdict": "pass",
+        "subjectArtifactSha256": "a3f194e2d22ddabeca22b8a4ff7253ab8a897cc8b5f61dfeb1a1abd9322ee42d"
+      }
+    },
+    {
+      "id": "identity.listing.master",
+      "kind": "variant",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "listing",
+        "logicalPx": 32
+      },
+      "aliases": [
+        "icon"
+      ],
+      "source": {
+        "owner": "fixture-brand",
+        "locator": "sources/identity.md",
+        "revision": "sha256:1349c812a935c4ac4a859b3ae850ba7d893e2ffe5e93c6221d29781b3759b3b3"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "variant-of",
+          "target": "identity.rule"
+        }
+      ]
+    },
+    {
+      "id": "identity.listing.export",
+      "kind": "export",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "listing",
+        "logicalPx": 32,
+        "density": 1,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "icon"
+      ],
+      "source": {
+        "owner": "fixture-delivery",
+        "locator": "assets/listing-32.png",
+        "revision": "sha256:a5102631e483b21eb764e01b62dc311b5eaa34bc362ccd661bb6e6ed5671e80a"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "not-adopted",
+        "verification": "verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "export-of",
+          "target": "identity.listing.master"
+        }
+      ],
+      "artifact": {
+        "path": "assets/listing-32.png",
+        "sha256": "a5102631e483b21eb764e01b62dc311b5eaa34bc362ccd661bb6e6ed5671e80a",
+        "mediaType": "image/png"
+      }
+    },
+    {
+      "id": "application.listing",
+      "kind": "consumer",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "listing",
+        "logicalPx": 32,
+        "density": 1,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "application"
+      ],
+      "source": {
+        "owner": "fixture-consumer",
+        "locator": "sources/consumers.md",
+        "revision": "sha256:d48033320cc937864501799a2f3ff93c5dcd0007c1e6dc00c7e09f73302f4018"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "approved",
+        "adoption": "adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "uses",
+          "target": "identity.listing.export"
+        }
+      ]
+    },
+    {
+      "id": "proof.listing",
+      "kind": "proof",
+      "role": "identity.icon",
+      "scope": {
+        "surface": "listing",
+        "logicalPx": 32,
+        "density": 1,
+        "bitmapPx": 32
+      },
+      "aliases": [
+        "proof"
+      ],
+      "source": {
+        "owner": "fixture-verifier",
+        "locator": "sources/checks.md",
+        "revision": "sha256:a18c8d10ac3e1a431fde1f437957593be3ca90d4dc33a493407e6b30c5c100dc"
+      },
+      "rights": {
+        "status": "cleared",
+        "basis": "Invented fixture geometry, not third-party artwork."
+      },
+      "visibility": "public",
+      "states": {
+        "decision": "observed",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": [
+        {
+          "relation": "verifies",
+          "target": "identity.listing.export"
+        }
+      ],
+      "proof": {
+        "subjectRevision": "sha256:a5102631e483b21eb764e01b62dc311b5eaa34bc362ccd661bb6e6ed5671e80a",
+        "method": "Synthetic assertion: scoped master, PNG digest and dimensions.",
+        "verdict": "pass",
+        "subjectArtifactSha256": "a5102631e483b21eb764e01b62dc311b5eaa34bc362ccd661bb6e6ed5671e80a"
+      }
+    },
+    {
+      "id": "private.sentinel",
+      "kind": "authority",
+      "role": "identity.private",
+      "scope": {
+        "surface": "private"
+      },
+      "aliases": [
+        "do-not-return-marker"
+      ],
+      "source": {
+        "owner": "private-owner-marker",
+        "locator": "PRIVATE-LOCATOR-MARKER",
+        "revision": "sha256:1349c812a935c4ac4a859b3ae850ba7d893e2ffe5e93c6221d29781b3759b3b3"
+      },
+      "rights": {
+        "status": "restricted",
+        "basis": "PRIVATE-RIGHTS-MARKER"
+      },
+      "visibility": "restricted",
+      "states": {
+        "decision": "inferred",
+        "adoption": "not-adopted",
+        "verification": "not-verified",
+        "publication": "unpublished"
+      },
+      "links": []
+    }
+  ]
+}
