@@ -47,6 +47,8 @@ One row per check in the form. A check is a command that somebody or something s
 
 Read [repeated work](references/repeated-work.md). Look for four things: setup that many tests repeat, a suite that could run only when its inputs change, a snapshot that records the wrong thing, and a failure that forces a larger rerun than needed.
 
+If the project already picks suites by change, read [the selection](references/selection.md) and compare the exact set of suites it should pick with the one it picks. One right suite in the answer does not show that none is missing.
+
 Repeated setup is not the same as repeated checks. Sharing setup keeps every check. Calling two tests the same needs evidence for their entry point, input and failure.
 
 ### 4. Find what no check looks at
