@@ -113,6 +113,8 @@ Default ladder, each level defined in [references/verification-ladder.md](refere
 
 H1 repair windows normally operate at V0–V2 and may use V3 when inexpensive. H3 owns V4–V5.
 
+For a deliverable with images, slides or films, read [references/media-deliverable.md](references/media-deliverable.md): a path that exists does not prove a preview works.
+
 Cache and reuse unchanged evidence where validity can be proven. Invalidate cached evidence when its assumptions or dependencies change.
 
 ## 9. Inside-out and outside-in evaluation

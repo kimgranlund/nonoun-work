@@ -31,7 +31,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🟡 claimed |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
-| T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | 🟡 claimed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
 | T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
 | T-1395 | [1395-brand-system-applications](https://github.com/kimgranlund/nonoun-work/issues/776) | design: brand-system P4 — touchpoint adapters and product-native generative artwork | feature | L3 | P2 | T-1394 | ⏳ proposed |
@@ -45,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 
-Closed: 1323 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1324 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -84,16 +83,15 @@ Closed: 1323 done, 34 dropped (git log or .NNNN-* folders)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
-- claimed: 6
+- claimed: 5
   - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification), claimed by nonoun-author 2026-12-28
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1384 dev-tools: repo-organization compares the product before and after a move (1384-repo-before-after), claimed by nonoun-author 2026-12-28
   - T-1386 context: context-system finds the old sentence after a decision and shows what holds each rule (1386-context-old-sentences), claimed by nonoun-author 2026-12-28
-  - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1323
+- done: 1324
 - dropped: 34
 
 ## Open follow-ups

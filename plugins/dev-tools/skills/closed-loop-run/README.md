@@ -23,6 +23,7 @@ Start with `SKILL.md`. Templates are optional machine-readable scaffolds. Refere
 - `references/control-model.md`: horizons, control flow, run protocol, checkpoints, concurrency, cost strategy, domain adaptation.
 - `references/diagnosis.md`: diagnosis sequence, lost context and uniform errors, taxonomy, cause classes, clustering.
 - `references/verification-ladder.md`: the ladder and the inside-out and outside-in checklists.
+- `references/media-deliverable.md`: a worked example for a deliverable with images, slides, captions and films.
 - `references/records.md`: episode, attempt, learning record and cycle report shapes.
 - `references/experiment-series.md` and `references/live-evaluation.md`: running a series of live, paid cycles.
 
