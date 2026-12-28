@@ -20,11 +20,12 @@ import subprocess
 import sys
 
 LIMIT = 1000
-FENCE = re.compile(r'\s{0,3}(`{3,}|~{3,})(.*)')
-QUESTION = re.compile(r'\W*(Q\d+)\b[^:]*:')
+FENCE = re.compile(r'\s*(`{3,}(?!.*`)|~{3,})(.*)')  # also inside a list; ```code``` in a sentence is none
+QUESTION = re.compile(r'\W*(Q\d+)\b')
 # The start of an answer, but not one in `code`. `**Project label** Name` has no colon.
 PROJECT = re.compile(r'[^\w`]*project(?:(?: label)?\b[^:\w`]*:| label\*\*)[\s*_]*(.*)', re.I)
 CODE_LINE = re.compile(r' {4}|\t')
+QUOTED = re.compile(r'[\s*+-]*>')
 KIND = re.compile(r'\s*[-*]\s*\**K\d+\b')
 SOUNDS_LIKE = re.compile(r'\b(?:open for comments?|request for (?:comments?|input|feedback)|rfc|(?:input|feedback|opinions?) '
                          r'(?:wanted|needed|welcome))\b', re.I)
@@ -80,10 +81,11 @@ def clean(text):
 
 def signatures(text):
     """(the labels that sign the comment, whether it follows a form). An example or a copy in a code block signs only
-    when it is a form with questions; text without a code block signs too, except for quoted and indented lines."""
+    when it is a form with questions; text without a code block signs too, except for indented lines. Quoted lines never
+    sign."""
     names, form = [], False
     for code, lines in blocks(text):
-        lines = lines if code else [x for x in lines if not CODE_LINE.match(x) and not x.lstrip().startswith('>')]
+        lines = [x for x in lines if not QUOTED.match(x) and (code or not CODE_LINE.match(x))]
         signed = [clean(m.group(1)) for m in map(PROJECT.match, lines) if m]
         asked = any(map(QUESTION.match, lines))
         form = form or bool(signed and asked)

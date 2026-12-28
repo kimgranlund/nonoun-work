@@ -84,16 +84,17 @@ class Case(unittest.TestCase):
         for gone in ('Project label: (a made-up word)\n', 'Q1 last fault:\n'):
             self.assertIn(gone, BODY)
             self.assertIn('0 ask for input', self.find(issue(body=BODY.replace(gone, ''))))
-        self.assertIn('0 ask for input', self.find(issue(body=BODY.replace('fault:', 'fault').replace('Q2 need:', 'Q2 need'))))
 
     def test_a_form_after_another_code_block_is_found(self):
         self.assertIn('1 ask for input', self.find(issue(body='```sh\ngh issue comment\n```\n' + BODY)))
 
     def test_a_closed_issue_is_left_out(self):
         self.assertIn('0 open issues, 0 ask', self.find(issue(state='CLOSED')))
+        self.assertIn('1 open issues, 1 ask', self.find(issue(state='open')))
 
     def test_an_issue_without_text_is_no_error(self):
-        self.assertIn('1 open issues, 0 ask', self.find(issue(body=None)))
+        self.assertIn('1 open issues, 0 ask', self.find(issue(body=None, labels=None)))
+        self.assertIn('0 comments in all', self.find({**issue(), 'comments': None}))
 
     def test_missing_sections_are_named(self):
         self.assertEqual(self.find(issue(body=f'```\n{FORM}\n```')).count('(the issue does not say)'), 3)
@@ -104,6 +105,11 @@ class Case(unittest.TestCase):
         self.assertIn('0 ask for input', out)
         maybe = out.split('maybe, by title or label only:\n')[1]
         self.assertEqual(maybe, '  1 [RFC] | RFC: new hats\n  2 [feedback wanted] | Old hats\n')
+        for words in ('open for comment', 'open for comments', 'request for comments', 'request for input', 'request for feedback',
+                      'rfc', 'input wanted', 'feedback needed', 'opinion welcome', 'opinions wanted'):
+            self.assertIn(f'  7 [{words}] | Hats, {words}\n', self.find(issue(title=f'Hats, {words}', body='text')))
+        for title in ('Hats by Nrfc', 'Rfcity'):
+            self.assertIn('  none\n', self.find(issue(title=title, body='text')), title)
 
     def test_a_request_is_not_maybe_too(self):
         self.assertTrue(self.find(issue(title='Hats (open for comments)')).endswith('label only:\n  none\n'))
@@ -136,7 +142,8 @@ class Case(unittest.TestCase):
 
     def test_a_label_in_an_example_or_a_quotation_is_not_your_answer(self):
         for text in ('`Project label: Teapot`\n\nThat is how they signed.', 'To sign, write this:\n\n```\nProject label: Teapot\n```',
-                     'They wrote:\n\n    Project label: Teapot\n    Q1: x', '\tProject label: Teapot', '  > Project label: Teapot'):
+                     'They wrote:\n\n    Project label: Teapot\n    Q1: x', '\tProject label: Teapot', '  > Project label: Teapot',
+                     '- > Project label: Teapot', '```\n> Project label: Teapot\n> Q1 a: b\n```\nI disagree.'):
             self.assertIn('your answer: none yet', self.find(issue(comments=[text]), label='Teapot'), text)
 
     def test_a_copy_of_your_answer_beside_another_signature_is_named_apart(self):
@@ -144,6 +151,18 @@ class Case(unittest.TestCase):
         self.assertIn('answers: 1 with the form, 1 comments in all\n  your answer: none yet\n'
                       '  signed with your label and another one, look yourself: comment-1\n', out)
         self.assertNotIn('look yourself', self.find(issue(comments=[answer('Teapot') + answer('Teapot')]), label='Teapot'))
+
+    def test_an_answer_inside_a_list_or_below_code_in_a_sentence_is_yours(self):
+        inside = '- Here:\n\n' + '\n'.join('    ' + x for x in answer('Teapot').split('\n'))
+        for text in (inside, '```x``` is what broke.\n\nProject label: Teapot'):
+            self.assertIn('your answer: comment-1\n', self.find(issue(comments=[text]), label='Teapot'), text)
+
+    def test_questions_as_headings_count_as_the_form(self):
+        out = self.find(issue(comments=['Project label: Kettle\n\n**Q1**\n\nNever.', 'Project label: Kettle\n\nMore.']))
+        self.assertIn('answers: 1 with the form, 2 comments in all', out)
+
+    def test_the_label_you_give_may_have_marks_too(self):
+        self.assertIn('your answer: comment-1', self.find(issue(comments=[answer('Teapot')]), label='**Teapot**'))
 
     def test_the_ways_to_write_a_label(self):
         for text in ('Project label: "Tea pot"', 'Project label: Tea   pot (same as before)', 'Project: Tea pot',
@@ -169,6 +188,8 @@ class Case(unittest.TestCase):
     def test_a_section_goes_on_below_a_smaller_heading_and_has_no_empty_lines(self):
         out = self.find(issue(body=BODY.replace('Fewer lost hats.', 'Fewer lost hats.\n\n### Why\n\nHeads.')))
         self.assertIn('  goal:\n    | Fewer lost hats.\n    | ### Why\n    | Heads.\n  asks for:', out)
+        out = self.find(issue(body=BODY.replace('Fewer lost hats.', 'Fewer lost hats.\n\n# Other\n\nCats.').replace('- K1', '* K1')))
+        self.assertIn('  goal:\n    | Fewer lost hats.\n  asks for:\n    | * K1: a shop\n', out)
 
     # text from outside
 
