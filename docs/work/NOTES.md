@@ -2516,3 +2516,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: scripts/check-packaging.py reads tracked files only, so an uncommitted new file with a conflict marker passes it (rc=0 observed); a landing tests a commit.
 - note: plugins/design/skills/ui-geometry/scripts/peer-copies.mjs:112 fails with `SyntaxError: Unexpected end of JSON input` in a checkout reached through a symlinked path (`/var/...`) and passes from `/private/var/...`; the design gate is unchanged by this ticket, cause not traced.
 - note: .github/workflows/release-check.yml:2 still calls the full `check.sh` the local land gate; older than this ticket.
+
+## T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28)
+
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing.
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close.
+- note: plugins/dev-tools/skills/testing-review/references/selection.md:40: the listing command was not run in either trial or by me, so the runner-listing path of this section is untried.
+- note: plugins/dev-tools/skills/testing-review/references/selection.md:40: `npx` can fetch a runner that is not installed, although the next advice assumes it stays uninstalled; `npx --no-install` would avoid that.

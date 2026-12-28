@@ -4,7 +4,7 @@ issue: 747
 slug: testing-review-selection
 title: "dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -48,3 +48,18 @@ Part of the Element Capture skill series alongside #737. Build on #714. Derive s
 - [ ] 3. Both trials under "Done when both projects pass in order" were really made and passed. First project: the six historical missed inputs give the expected suites, and orphaned or duplicate specs and missing, skipped or duplicate smoke tests are caught on isolated copies. Second project: a shared input, a single-consumer neighbor, a moved file and an unknown path, with a missed suite and an unnecessary full run both detected. The report file holds the evidence with revision, checks, expected and observed results and limitations, and a list of what stays unverified with the exact step that would check it.
 - [ ] 4. No name, path or finding of the first trial project is in the changed files of the lane.
 - [ ] 5. `bash plugins/sdlc/scripts/check.sh --fast` exits 0.
+
+## Outcome
+
+2026-12-28 · lane: full L2 · verdict: pass · verifier: verifier-L2 (sonnet) · base: d5caf064917b
+- Changed: see commits
+- Commits: c026d88 T-1368: record of the published ticket text; a3b9017 T-1368: testing-review checks whether the selection picks the right suites; ef5ad0b T-1368: acceptance criteria from the issue's done list; 050efe6 T-1368: record lane T-1368-t1368
+- Check: 1 selection reference asks for expected suites first, compares missed and extra, has four cases: pass
+- Check: 2 tracked tests against one saved listing, smoke counts from project policy, static listing apart f...: pass
+- Check: 3 the two trials and their report: pass
+- Check: 4 no name, path or finding of the first trial project in the changed files: pass
+- Check: 5 `bash plugins/sdlc/scripts/check.sh --fast` exits 0: pass
+- Follow-up: decide: docs/work/1368-testing-review-selection/handoff.md: the Done when... -> notes.md
+- Follow-up: decide: docs/work/1368-testing-review-selection/handoff.md: the Done when... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/testing-review/references/selection.md:40... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/testing-review/references/selection.md:40... -> notes.md
