@@ -19,7 +19,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1364 | [1364-handoff-session-migration](https://github.com/kimgranlund/nonoun-work/issues/743) | sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations | feature | L2 | P2 | none | ⏳ proposed |
 | T-1365 | [1365-offline-media-verification](https://github.com/kimgranlund/nonoun-work/issues/744) | dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access | feature | L2 | P2 | none | 🔵 ready |
 | T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🔵 ready |
-| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | 🟡 claimed |
+| T-1368 | [1368-testing-review-selection](https://github.com/kimgranlund/nonoun-work/issues/747) | dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage | feature | L2 | P2 | none | 🟡 claimed (branch lane/T-1368-t1368) |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🟡 claimed |
@@ -88,7 +88,7 @@ Closed: 1319 done, 34 dropped (git log or .NNNN-* folders)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
 - claimed: 6
   - T-1352 checks: one script runs the local release check the way CI does (1352-release-check-as-ci), claimed by nonoun-author 2026-12-27
-  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection), claimed by nonoun-author 2026-12-27
+  - T-1368 dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (1368-testing-review-selection), claimed by nonoun-author 2026-12-27, branch lane/T-1368-t1368
   - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
   - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
