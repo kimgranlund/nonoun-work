@@ -39,3 +39,11 @@ Part of the Element Capture skill series alongside #737. Build on #714. Derive s
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
 - Keep real project checks read-only. Use disposable copies for fault tests. Keep credentials, private paths and raw receipts out of GitHub.
 - Verification: run `bash plugins/sdlc/scripts/check.sh --fast` and the skill-specific checks documented for both trials.
+
+## Acceptance criteria
+
+- [ ] 1. `references/selection.md` of `testing-review` asks for the exact expected suites before the selector is asked, compares missed and extra suites, and has cases for a shared input, a single-consumer neighbor, a moved file and an unknown path.
+- [ ] 2. It compares tracked test files with one saved listing (orphaned, duplicate, wrong owner), takes smoke counts and allowed overlaps from the project's own policy, and keeps a static listing apart from runtime skips.
+- [ ] 3. Both trials under "Done when both projects pass in order" were really made and passed. First project: the six historical missed inputs give the expected suites, and orphaned or duplicate specs and missing, skipped or duplicate smoke tests are caught on isolated copies. Second project: a shared input, a single-consumer neighbor, a moved file and an unknown path, with a missed suite and an unnecessary full run both detected. The report file holds the evidence with revision, checks, expected and observed results and limitations, and a list of what stays unverified with the exact step that would check it.
+- [ ] 4. No name, path or finding of the first trial project is in the changed files of the lane.
+- [ ] 5. `bash plugins/sdlc/scripts/check.sh --fast` exits 0.
