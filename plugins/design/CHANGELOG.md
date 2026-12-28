@@ -4,6 +4,20 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-28
+
+Released in marketplace 1.0.93.
+
+### Added
+
+- `ui-geometry`: try a page when it is hard. `node scripts/conditions.mjs <address>` opens it narrow, in a narrow container, with text at 200 %, with labels twice as long and in a low window, and names each element that scrolls sideways, is cut, overlaps, cannot be reached or stands too close for a finger, with the smallest size that fails. Every line shows the size the page really had; a page that did not open or shows a login is never counted as fine. A project file turns conditions off, adds values and lists allowed exceptions. It needs Playwright from your project (T-1374)
+- `fill-worksheet`: see what a paste will change before anything is written. `reconcile.mjs --table` lists notes and flags, then each field with its value today, your answer, and whether it will change, changed since you looked or needs a look first. The copied answers now hold each field's revision and a fingerprint, so a field that changed after the copy is held back, and a paste that was retyped or shortened is named and not applied. Answers copied from an older page still work (T-1377)
+- `fill-worksheet`: see a value where it will appear. A field can name places with a width and a number of lines, shown in a plain frame or in a piece of your own markup, and the page says in words which part is cut off. Allowed values are choices now, also in worksheets that already had them. "Next unanswered" takes you to the next open field and says how many are left. After a changed or shortened paste the table asks for a fresh copy instead of saying "apply what was approved" (T-1378)
+
+### Changed
+
+- `explore-variants`: a choice now leaves with a record and a list of cases, and after the build the finished work is compared with that list. Your words stay unchanged, and "not judged" is kept apart from "rejected". The recommendation stays closed on the page until you open it, and every variant is one the agent would defend (T-1381)
+
 ## [0.26.0] - 2026-12-27
 
 Released in marketplace 1.0.92.
