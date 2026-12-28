@@ -1,0 +1,5 @@
+{
+  "parts": [
+    { "id": "chip", "title": "Chip", "modes": ["default", "chosen"] }
+  ]
+}

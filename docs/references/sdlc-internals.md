@@ -118,6 +118,8 @@ Packaging (T-1350) searches every tracked text file for a conflict marker at the
 
 The land gate of this repository (T-1351) is `check.sh --fast --changed main`: `check_select.py prune --landing` keeps the fast jobs known to read what the merge changes. `check.py` and `packaging` read every tracked text file, so every path starts them, also without `--fast`. `READERS` and `outside` map the paths outside `plugins/sdlc/`; the docstring, under Landing, lists what starts every fast job, and the run prints `every fast job: <reason>`. When selecting fails, `check.sh` prints why and starts itself again with `--fast`. When `plugin-tests.py queue` fails, the run is red. [What a landing leaves to the release](maintainer-guide.md#what-a-landing-leaves-to-the-release) is the maintainer's view.
 
+The local release check of this repository (T-1352) is `scripts/release-check-local.py`: it reads the Node version from `.github/workflows/release-check.yml`, puts a wrapper for `python3` first on `PATH`, and runs `check.sh` and then `scripts/check-design.sh`. The fast job `release-check-local` runs its selftest with stand-ins for both. [The release](release.md) starts it. A workflow step that one of the two checks covers belongs in its `COVERED` list; any other step is printed as `only in CI`.
+
 ## `scripts/order.py`
 
 the shared ordering rule for which result is newest (builder, verifier, planner): latest `runs.jsonl` record (run.sh records `file` on each line), else level then rerun index then name; never mtime. `check.sh` runs its selftest.
@@ -129,6 +131,8 @@ It also owns the records dir rule (T-0540): `records_dir(task_dir)` returns `<ne
 ## `scripts/task_paths.py` (T-1190)
 
 The read-only path resolver of the `/ask` and `/dig` skills, on top of `roots.resolve`, `tickets.parse` and `order.py`. `sweep [--scope PATH]` lists the handoff of each open ticket and plain task, the newest result per role in that task's records dir and live step dirs, and the notes file; `tickets.py blockers` still answers only for blocked and deferred tickets. `dig [PATH] [--question TEXT]` reuses a task handoff or proposes a free task folder for a source path or a text question, and exits 1 when no question is resolved. The module docstring owns the output format and the lookup errors. `check.sh` runs `selftest ask` and `selftest dig`.
+
+`waits` (T-1387) prints the rows of `/ask` in two parts, for the person and for others, then what it could not read and what it did not look at. It is read-only and keeps no list of its own: each run reads the tickets, their newest results (those in the ticket's lane first), the notes and lists, and the open issues through `ticket_issues.gh_api`. A landing is a ticket whose newest verifier passed, or for which `finish-checks/<lane>/refused` exists, with a branch that is not in its target. `loosened_stop` leaves no file when it stops, so the row calls `loosened.signs` again. An approval in a `skips.md` names no version and is never read. An answer line settles a row only when it quotes the row's question exactly, once in that file, and names the commit or git blob of now. In an issue only a comment by an owner, a member or a collaborator can answer.
 
 ## `scripts/footprint.py`
 

@@ -2523,3 +2523,22 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close.
 - note: plugins/dev-tools/skills/testing-review/references/selection.md:40: the listing command was not run in either trial or by me, so the runner-listing path of this section is untried.
 - note: plugins/dev-tools/skills/testing-review/references/selection.md:40: `npx` can fetch a runner that is not installed, although the next advice assumes it stays uninstalled; `npx --no-install` would avoid that.
+
+## T-1352: checks: one script runs the local release check the way CI does (2026-12-28)
+
+- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run.
+- note: scripts/release-check-local.py:114 `errors='replace'` has no case (removing it leaves the selftest green); it was judged decoding hygiene, not a rule of this ticket, and without it a non-UTF-8 byte would crash the run rather than pass it.
+- note: repo-wide `check.sh` was not run here (no criterion names it). Run at e6a34cf2 and green: the script's selftest, `bash -n check.sh`, `docs_check.py` (0 errors), `check-packaging.py`, `git diff --check`.
+
+## T-1371: design: ui-design-system compares what the guide and the product show (2026-12-28)
+
+- note: plugins/design/skills/ui-design-system/references/drift.md:95 `--pair` cannot say how a theme is switched, so default themes report dark differences on an attribute-switched product; documented there.
+- note: docs/work/1371-design-system-drift/skips.md:10 records an approved time budget; it is a ticket record and changes no check in the code.
+
+## T-1387: sdlc: /ask shows one list of everything that waits for the person (2026-12-28)
+
+- fix-now: plugins/sdlc/scripts/task_paths.py:198, a code fence that opens on a list line (dash, space, three backticks) is not seen as a fence, so its indented closing mark opens a block that runs to the next fence. Observed with a later fence in the file: the real question in between left the list, with nothing about it under `## Not read`. Observed with no later fence: the question after it was still listed.
+- decide: plugins/sdlc/skills/ask/SKILL.md:98, the Intent says the list is also in what the factory reports, but only this skill states it; `agents/factory.md` is outside Files and no criterion names it.
+- note: plugins/sdlc/skills/ask/SKILL.md:5, whether `Bash(git hash-object -- :*)`, with a space before `:*`, matches the command in a permission check was not verified; `selftest ask` only compares the text.
+- note: plugins/sdlc/scripts/task_paths.py:337, a ticket with no branch is versioned as `HEAD`, so any later commit in the checkout drops its yes; the live run showed `May T-1352 be closed?` bound to this lane's HEAD.
+- note: plugins/sdlc/scripts/task_paths.py:361, a `##  Deferred` heading with two spaces is still not read, as the builder states.

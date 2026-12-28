@@ -4,6 +4,34 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.93] - 2026-12-28
+
+Report: [docs/reports/2026-12-28-release-1-0-93.md](docs/reports/2026-12-28-release-1-0-93.md)
+
+Marketplace release: `sdlc` 1.23.0, `dev-tools` 0.12.0, `design` 0.27.0 and `context` 0.16.0; `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. A skill helps you build your own gateway to several model providers, a landing in this repository runs only the checks a change can affect, `ui-geometry` tries a page when it is hard to use, `fill-worksheet` shows where a value will appear and what pasted answers will change, `explore-variants` compares the finished work with the choice, `repo-organization` lists every mention of a path before you move it, `find-input-requests` finds the issues that ask your project for input, `context-system` tests with fresh agents whether your files lead to the right answer, and a session can book the computer for a measurement or a release.
+
+### Added
+
+- dev-tools: `model-gateway` is a small TypeScript core to copy into a project that talks to several model providers: event reader, tool schemas with their own check, transcript, error kinds, retry and model catalog, with their tests. No package, no adapters yet, and nothing was tried with a live provider. The descriptions of six other skills are shorter, with the same trigger phrases (T-1347)
+- dev-tools: `model-gateway` now has three example adapters (OpenAI Responses, Anthropic Messages, Google Interactions), one place for the network call, a test kit with planted faults that also runs against another gateway, and a doctor that checks keys, addresses and models and says the cost before it calls. Written from the official pages of 2026-12-27; nothing was tried with a live provider (T-1348)
+- dev-tools: `model-gateway` now has its guide. It asks first whether a gateway is needed, and gives the build order with the test that ends each step, a page per topic and per provider, an audit list for an existing gateway, and the alternatives. Provider facts were read on 2026-12-27, and one list says what was never tried live (T-1349)
+- Checks: `check.sh` runs the 48 test commands of the context, dev-tools, brand-design, rsi and code-projects plugins that it did not start before, and fails on a new test script that nothing starts. A skill can name its own test commands in a `plugin-tests.json` in its folder. A changed catalog, manifest or routing prompt starts the packaging check in `check.sh --changed`, and packaging fails on a conflict marker in any tracked text file (T-1350)
+- Checks: `scripts/release-check-local.py` runs the full check and then the design gate as release CI does. It refuses a Node version other than the one in `release-check.yml`, gives both a Python that writes `__pycache__` beside the scripts, and names each workflow step that runs only in CI (T-1352)
+- dev-tools: `testing-review` checks whether running only the affected suites picks the right ones: it compares the exact set of suites with the selected, listed and executed ones, and finds missed consumers, needless full runs, test files in no suite or the wrong one, and missing, skipped or doubled smoke tests (T-1368)
+- dev-tools: `repo-organization` lists the mentions of a path before you move it, and what it could not read: imports, scripts, texts for agents, ignore rules and patterns that match without the name, old records, public addresses and files outside Git, each with what would notice a break. It also lists the branches and worktrees that touch the path and says on a second run which of them moved on (T-1383)
+- context: `context-system` can repeat real tasks with a fresh agent. `scripts/trials.py` refuses a task that gives its answer away, names the runs and the cost and waits for a yes, scores found text, right conclusion and evidence apart, compares kept results, and says when the entry files changed since the last trial. It starts no agent itself (T-1385)
+- sdlc: a session can book a quiet time on the computer with `gate_lock.py quiet book`. No job of another session starts from the queue until it ends, and a waiting job says who booked and until when. It stops nothing and binds only jobs started through `gate_lock.py run` of this version or a later one (T-1388)
+- dev-tools: `find-input-requests` finds the open issues that ask your project for input. It lists goal, closing date and number of answers, links the answer you already gave, and helps you decide which ones to answer. It posts only what you choose (T-1391)
+
+### Changed
+
+- Checks: the land gate of this repository runs only the fast jobs known to read what the landing changes, with `check.sh --fast --changed main`. A file the selection does not know, a change of the sdlc plugin, a deleted file or an error while selecting starts every fast job. So does a new file, except most files in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`, which start their own jobs and those that list the whole repository. Every other job is left to the release. `check.sh --changed` now also runs `check.py` and packaging for every changed file, and a list of plugin tests that cannot be queued makes the run red. (T-1351)
+
+### Fixed
+
+- dev-tools: the test kit of `model-gateway` reports red checks for a gateway that throws an object without a prototype, and no longer stops (T-1349)
+- dev-tools: in `model-gateway`, the example loop `kit/ours.ts` keeps the results of the tools that ran when another tool throws or the talk is stopped, and a connection that fails with an object without a prototype is a network error (T-1349)
+
 ## [1.0.92] - 2026-12-27
 
 Report: [docs/reports/2026-12-27-release-1-0-92.md](docs/reports/2026-12-27-release-1-0-92.md)
