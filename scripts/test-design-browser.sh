@@ -61,6 +61,7 @@ for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wir
   ui-frameworks/scripts/probe-hosts.mjs ui-frameworks/scripts/check-structure.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs ui-iconographer/scripts/check-type-specimen.mjs; do
   cp "$T/stub.mjs" "$S/$f"
 done
+mkdir -p "$S/ui-design-system/scripts"; cp "$T/stub.mjs" "$S/ui-design-system/scripts/drift-probe.mjs"
 # verify-kit.py is python: its stub becomes the node stub.
 cp "$T/stub.mjs" "$S/ui-frameworks/scripts/stub.mjs"
 echo 'import os, sys; os.execvp("node", ["node", "scripts/stub.mjs"] + sys.argv[1:])' >"$S/ui-frameworks/scripts/verify-kit.py"
@@ -171,6 +172,7 @@ check "--list gives the same ids for the stub tree" 'cmp -s "$T/ids" "$T/ids.rea
 check "--list holds the ui-anatomy proof of the records beside that of the rules (T-1327)" '[ "$(grep -cxE "ui-anatomy/check-(rules|records)" "$T/ids")" = 2 ]'
 check "--list holds the kit's components against their parts records (T-1328)" 'grep -qx "ui-frameworks/check-structure" "$T/ids"'
 check "--list holds the type specimen of the icon proof (T-1344)" 'grep -qx "ui-iconographer/check-type-specimen" "$T/ids"'
+check "--list holds the comparison of a guide with a product, once per engine (T-1371)" '[ "$(grep -cxE "ui-design-system/drift-probe:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"
@@ -239,7 +241,7 @@ check "each id ran once across the calls, plus once per recorded interruption" '
 reset_ctl
 r="$T/r2"
 gate --results "$r" --only explore-variants,fill-worksheet >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
-  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer >"$T/g4.out" 2>&1; rc=$?
+  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system >"$T/g4.out" 2>&1; rc=$?
 check "four group calls exit 0" '[ $rc = 0 ]' "$T/g4.out"
 gate --results "$r" --summary >"$T/s.out" 2>&1; rc=$?
 grep '^ok ' "$T/s.out" | awk '{print $2}' >"$T/ids.parts"
