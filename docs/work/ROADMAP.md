@@ -42,6 +42,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
+| T-1405 | [1405-ask-fence-on-list-line](https://github.com/kimgranlund/nonoun-work/issues/796) | sdlc: /sdlc:ask misses a question after a code fence that starts on a list line | bug | L1 | P2 | none | 🔵 ready |
+| T-1406 | [1406-release-check-python-wrapper](https://github.com/kimgranlund/nonoun-work/issues/797) | repository: release-check-local gives tests a Python that cannot start a stand-in | bug | L1 | P2 | none | 🔵 ready |
+| T-1407 | [1407-solo-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/798) | sdlc: four guides still say that a solo starts as a headless session | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1325 done, 34 dropped (git log or .NNNN-* folders)
 
@@ -66,7 +69,7 @@ Closed: 1325 done, 34 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 14
+- ready: 17
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
@@ -81,6 +84,9 @@ Closed: 1325 done, 34 dropped (git log or .NNNN-* folders)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
+  - T-1405 sdlc: /sdlc:ask misses a question after a code fence that starts on a list line (1405-ask-fence-on-list-line)
+  - T-1406 repository: release-check-local gives tests a Python that cannot start a stand-in (1406-release-check-python-wrapper)
+  - T-1407 sdlc: four guides still say that a solo starts as a headless session (1407-solo-old-sentences)
 - claimed: 5
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1375 design: ui-geometry checks a length against its neighbour (1375-geometry-neighbours), claimed by nonoun-author 2026-12-28
