@@ -5,7 +5,7 @@ Read before step 3 of the procedure when the question is how something on screen
 | | |
 |---|---|
 | Specimen | A live mock, rendered from the fixture by script and operable where the idea depends on operation (choose a day, open a column). A static picture of an interactive idea hides its cost. |
-| Fixture | Real content, the same in every variant, including the cases that make the problem hard (the long title, the overlap, the very short item, the empty day). Never lorem ipsum. |
+| Fixture | Real content, the same in every variant: the ordinary items most screens hold, and the cases that make the problem hard (the long title, the overlap, the very short item, the empty day). Never lorem ipsum. |
 | Stress | A slider or toggle on what makes the problem hard (width, count, length, time), applied to every variant at once. A second control only when a later round needs it (a "now" scrubber for time-dependent states). |
 
 ## Choosing variants
@@ -21,8 +21,9 @@ navigation or headline about it. A landing page is a fixture only when the subje
 
 ## Rules for the mocks
 
-- Use the product's own tokens in the mocks, and follow its standing rules there (for example no borders, neutral
-  selected states), or the reader judges the wrong thing.
+- Use the product's own tokens and components in the mocks, and follow its standing rules there (for example no
+  borders, neutral selected states), or the reader judges the wrong thing. What a mock needs beyond them is marked, by
+  `limits.md`.
 - State by shape as well as colour (hollow and filled, size, weight), so a variant is judged without colour.
 - A specimen that stands for a system takes that system's own values (its label on a solid, its ramp steps, its
   lengths), in both schemes. Where a value is the page's own stand-in, the page says so.

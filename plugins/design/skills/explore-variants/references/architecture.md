@@ -5,8 +5,8 @@ lives, what talks to what, what is built or bought.
 
 | | |
 |---|---|
-| Specimen | A diagram of the structure with the fixture traced through it step by step: each hop numbered, with what it reads, writes and waits for. The trace is the specimen; a diagram alone is a description. |
-| Fixture | One real request, change or failure, the same for every variant, chosen because it is the hard one (the write that must not be lost, the change that touches every part, the slowest path). |
+| Specimen | A diagram of the structure with both parts of the fixture traced through it step by step: each hop numbered, with what it reads, writes and waits for. The trace is the specimen; a diagram alone is a description. |
+| Fixture | Two real requests, changes or failures, the same for every variant: an ordinary one, as most are, and the hard one (the write that must not be lost, the change that touches every part, the slowest path). |
 | Stress | A set of named scenarios as a button group marked `data-fb-control-group`: ten times the load, one part down, a new requirement, half the team. Each variant is redrawn or restated for each scenario, and the page says which hop gives out. |
 
 ## Choosing variants

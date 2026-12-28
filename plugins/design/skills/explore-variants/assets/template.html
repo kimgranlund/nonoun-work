@@ -91,6 +91,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
       <div><b>Keeps</b><span>What survives from today.</span></div>
       <div><b>Gives up</b><span>The cost, stated plainly.</span></div>
       <div><b>Breaks when</b><span>The condition where it fails.</span></div>
+      <div><b>Needs</b><span>Nothing new. Or: Not there yet, and what is missing. Or: Against a rule, and which.</span></div>
       <!-- Where the variant cannot be operated: <div><b>Depends on</b><span>The assumption that sinks it if false.</span></div> -->
     </div>
   </section>
@@ -100,6 +101,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
     <div class="tablewrap"><table>
       <thead><tr><th>Option</th><th>CRITERION</th><th>CRITERION</th><th>CRITERION</th></tr></thead>
       <tbody><tr><td>A NAME</td><td>…</td><td>…</td><td>…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="opt">
+    <!-- One row for every place that changes with the choice. references/limits.md says how to find them. -->
+    <div class="opt-head"><span class="kicker">What it reaches</span><h2>Where this choice will show up</h2>
+      <p class="lede">WHICH RULES AND PARTS YOU CHECKED AGAINST, OR THAT YOU FOUND NONE AND WHERE YOU LOOKED. WHAT YOU DID NOT LOOK AT.</p></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Place</th><th>Changed by</th><th>Shown here</th></tr></thead>
+      <tbody><tr><td>A PLACE</td><td>All</td><td>Yes</td></tr><tr><td>ANOTHER PLACE</td><td>All</td><td>No</td></tr></tbody>
     </table></div>
   </section>
 
@@ -115,7 +126,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 </div>
 
 <script>
-// One fixture for every variant: real content, including the cases that make the problem hard.
+// One fixture for every variant: real content, ordinary items as well as the cases that make the problem hard.
 const FIXTURE = [];
 function renderA() { document.getElementById('mA').innerHTML = ''; }
 const stress = document.getElementById('stress'), stressOut = document.getElementById('stressout');
