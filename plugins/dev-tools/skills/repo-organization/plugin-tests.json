@@ -1,5 +1,6 @@
 {
  "tests": [
-  {"name": "dev-tools-repo-organization", "run": ["python3", "-B", "scripts/test_path_mentions.py"], "files": ["scripts"]}
+  {"name": "dev-tools-repo-organization", "run": ["python3", "-B", "scripts/test_path_mentions.py"], "files": ["scripts"]},
+  {"name": "dev-tools-repo-organization-compare", "run": ["python3", "-B", "scripts/test_compare_outputs.py"], "files": ["scripts"]}
  ]
 }
