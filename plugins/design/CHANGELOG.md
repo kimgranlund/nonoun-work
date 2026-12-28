@@ -4,6 +4,15 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-28
+
+Released in marketplace 1.0.94.
+
+### Added
+
+- `ui-design-system`: compare what the guide and the running product show. One command opens the same controls on both sides, at rest, hovered, focused and pressed, in each theme and width, and prints every value that differs. It starts with up to five pairs on the command line, or reads the list your project already has. A difference you mean is accepted once with a reason, stays visible, and is reported when it no longer applies. The command also lists texts, values and formulas in the guide that could be loaded from the product (T-1371)
+- `brand-system`: portable read-only authority and scoped identity manifest, discovery, logical-master lookup and provenance checks, with invented equal-bitmap-size examples and a public evidence projection (T-1392)
+
 ## [0.27.0] - 2026-12-28
 
 Released in marketplace 1.0.93.
