@@ -12,11 +12,14 @@
 # (release-fixture-selftest.py), and in this repository the test commands of scripts/plugin-tests.json and of each skill's own plugin-tests.json (T-1350), scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
 # selftest of check_skill_independence.py (T-1289), a shellcheck pass,
 # plugin manifest validation.
-# Usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
+# Usage: check.sh [--fast] [--changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
-# untracked files, and the packaging job when any plugin's skill or agent file, a catalog, a manifest, the routing prompts or an agent access file changed: the incremental tier during a ticket. The full run, every job, stays the land gate.
+# untracked files: the incremental tier during a ticket.
+# --fast --changed <base> is the land gate of this repository (T-1351): the fast jobs known to read what the landing changes, and every fast job for a
+# new path, or one it does not know or cannot prove (the docstring of check_select.py, Landing). When selecting fails, either form runs every fast job.
+# What it leaves out, the full jobs included, runs at a release: the full run, every job.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
@@ -34,7 +37,7 @@ while [ $# -gt 0 ]; do
     --jobs) jobs=${2:-}; shift ;;
     --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
     --rerun) rerun=1 ;;
-    *) echo "usage: check.sh [--fast | --changed [<base>] | --rerun] [--jobs N]" >&2; exit 2 ;;
+    *) echo "usage: check.sh [--fast] [--changed [<base>] | --rerun] [--jobs N]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -42,7 +45,7 @@ if [ -n "$rerun" ] && { [ "$tier" = fast ] || [ -n "$changed" ]; }; then
   echo "usage: check.sh --rerun takes no --fast or --changed; it reruns the record's own tier" >&2
   exit 2
 fi
-packaging=""
+broken=0  # 1 when a job is missing from the list, which turns a green run red
 list="$(mktemp -d "${TMPDIR:-/tmp}/sdlc-check.XXXXXX")" || exit 2
 results="$(mktemp "${TMPDIR:-/tmp}/sdlc-check-results.XXXXXX")" || exit 2
 trap 'rm -rf "$list" "$results"' EXIT
@@ -80,7 +83,10 @@ job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
 if { [ -f "$root/../../scripts/plugin-tests.py" ] || [ -f "$root/../../scripts/plugin-tests.json" ]; } && [ -e "$root/../../.git" ]; then
   job fast plugin-tests python3 "$root/../../scripts/plugin-tests.py" check
   job fast plugin-tests-selftest python3 "$root/../../scripts/plugin-tests.py" selftest
-  queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued))
+  queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued)) || {
+    echo "check.sh: plugin-tests.py queue failed, so the test commands of the other plugins do not run: this run is red" >&2
+    broken=1
+  }
 fi
 job fast steps python3 "$root/scripts/steps.py" selftest
 job fast codex-selftest python3 "$root/scripts/codex-selftest.py"
@@ -169,7 +175,6 @@ if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; 
 # an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
 if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
   job fast packaging python3 "$root/../../scripts/check-packaging.py"
-  packaging="$list/$(printf '%03d' "$n")"
   job fast packaging-selftest python3 "$root/../../scripts/check-packaging.py" --selftest
 else
   echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
@@ -185,27 +190,21 @@ else
 fi
 job fast plugin-validate claude plugin validate "$root"
 if [ -n "$changed" ]; then
-  python3 "$root/scripts/check_select.py" prune "$list" "$changed"
+  landing=""
+  [ "$tier" = fast ] && landing=--landing
+  python3 "$root/scripts/check_select.py" prune "$list" "$changed" ${landing:+"$landing"}
   rc=$?
-  # check_select.py maps a path outside this plugin to the jobs that name it, and no job names a skill folder, an agent
-  # folder or the files below. So a changed skill (T-1289) or agent file (T-1315) of any plugin, or the script or list of
-  # skill independence or agent access, keeps the packaging job here. So does a catalog, a manifest or the routing
-  # prompts (T-1350).
-  if { [ "$rc" = 0 ] || [ "$rc" = 3 ]; } && [ -n "$packaging" ] && [ ! -e "$packaging" ]; then
-    paths="$(git -C "$root/../.." -c core.quotepath=off diff --name-only --no-renames "$changed" -- && git -C "$root/../.." -c core.quotepath=off ls-files --others --exclude-standard)" || exit 2
-    if grep -qE '^(plugins/[^/]+/(skills|agents)/|scripts/(check_skill_independence\.py|skill-independence\.json|check_agent_access\.py|agent-access\.json|context_review_probes\.json)$|(\.claude-plugin|\.agents/plugins)/marketplace\.json$|plugins/[^/]+/\.(claude|codex)-plugin/plugin\.json$)' <<<"$paths"; then
-      printf '%s\0' packaging python3 "$root/../../scripts/check-packaging.py" >"$packaging"
-      echo "changed: packaging (a skill or agent file, a catalog, a manifest, the routing prompts, or the skill independence or agent access check)"
-      rc=0
-    fi
+  [ "$rc" = 3 ] && exit "$broken"
+  if [ "$rc" != 0 ]; then
+    echo "changed: selecting the jobs failed (exit $rc), so every fast job runs"
+    rm -rf "$list" "$results"
+    exec bash "$root/scripts/check.sh" --fast ${jobs:+--jobs "$jobs"}
   fi
-  [ "$rc" = 3 ] && exit 0
-  [ "$rc" = 0 ] || exit "$rc"
 fi
 if [ -n "$rerun" ]; then
   python3 "$root/scripts/check_select.py" rerun "$list"
   rc=$?
-  [ "$rc" = 3 ] && exit 0
+  [ "$rc" = 3 ] && exit "$broken"
   [ "$rc" = 0 ] || exit "$rc"
 fi
 state=""
@@ -219,4 +218,5 @@ if [ -n "$state" ] && [ -s "$results" ]; then
 elif [ -z "$changed" ] && [ -z "$state" ]; then
   echo "check: no run record (not a git checkout)"
 fi
+[ "$rc" = 0 ] && rc=$broken
 exit "$rc"

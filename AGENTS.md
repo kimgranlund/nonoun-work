@@ -89,6 +89,6 @@ area: plugins plugins/**
 max_writers: 4
 shared_paths: changelog.d/** plugins/*/changelog.d/** plugins/*/AGENTS.md docs/references/sdlc-internals.md plugins/sdlc/references/worktrees.md
 lane_generated: docs/work/ROADMAP.md
-land_gate: bash plugins/sdlc/scripts/check.sh --fast && bash scripts/check-design.sh --changed main
+land_gate: bash plugins/sdlc/scripts/check.sh --fast --changed main && bash scripts/check-design.sh --changed main
 gate_files: scripts/* */sdlc/scripts/ch* */sdlc/scripts/[ers]*s.py **/onboard.py **/*-selftest.* **/*_check.py **/*_roles.py **/*_lint.py **/*test.mjs **/check*.mjs **/*c[kt].cjs **/schema*.mjs **/style-*.mjs **/t[eo]*s.mjs **/docs.mjs **/kit-map.mjs **/*-[cr]*s.mjs **/manifests.mjs **/verify-kit.py **/*-[gv]*.mjs **/chrome.mjs **/sync.mjs
 <!-- sdlc:settings:end -->
