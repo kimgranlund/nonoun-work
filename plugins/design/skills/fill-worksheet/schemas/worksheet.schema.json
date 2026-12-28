@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fill-worksheet/worksheet.schema.json",
   "title": "fill-worksheet spec",
-  "description": "What a project exports for scripts/build.mjs. The build also refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor noSeeds, two seeds with one angle, repeated ids, a rule or dictionary a field names that the spec lacks, a pattern that does not compile, a place whose template the spec lacks, and a template that holds a script, loads something or has not one element with data-value.",
+  "description": "What a project exports for scripts/build.mjs. The build also refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor noSeeds, a key that belongs to another kind of field, an assumption that lacks one of its own, two seeds with one angle, repeated ids, a rule or dictionary a field names that the spec lacks, a pattern that does not compile, a place whose template the spec lacks, and a template that holds a script, loads something or has not one element with data-value.",
   "type": "object",
   "required": ["schema", "worksheet", "title", "round", "records"],
   "additionalProperties": false,
@@ -123,8 +123,8 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "label": { "$ref": "#/$defs/text" },
-        "kind": { "enum": ["fact", "copy"] },
-        "revision": { "$ref": "#/$defs/text", "description": "The field's revision; a saved answer for another revision is held, not restored. Without it the page derives one from the kind, label and option ids and values. Bump it when the field asks something else, even with the label unchanged." },
+        "kind": { "enum": ["fact", "copy", "assumption"], "description": "assumption: what an agent assumed about the product, for the reader to keep, change or call a wrong question." },
+        "revision": { "$ref": "#/$defs/text", "description": "The field's revision; a saved answer for another revision is held, not restored. Without it the page derives one from the kind, label and option ids and values (an assumption's options are its sentence and its alternatives). Bump it when the field asks something else, even with the label unchanged." },
         "help": { "type": "string" },
         "input": { "enum": ["short", "long"], "description": "The size of the reader's editor, apart from the kind: short is one line, long is a textarea that grows with its text. Without it a fact gets one line and copy two rows." },
         "placeholder": { "type": "string", "description": "A hint shown in the empty editor, such as YYYY." },
@@ -145,8 +145,18 @@
         "places": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/place" }, "description": "Where the value will appear; each shows it while the reader types or chooses." },
         "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
         "seeds": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/seed" }, "description": "Copy fields only." },
-        "noSeeds": { "$ref": "#/$defs/text", "description": "Copy fields only: why there are no seeds." }
+        "noSeeds": { "$ref": "#/$defs/text", "description": "Copy fields only: why there are no seeds." },
+        "says": { "$ref": "#/$defs/text", "description": "Assumption fields only, as the three below, and each is needed there: one plain sentence about the product as it is." },
+        "sure": { "enum": ["low", "medium", "high"], "description": "How sure the agent is that the person wants it so." },
+        "source": { "$ref": "#/$defs/text", "description": "Where the product shows it, such as a screen or a file and line." },
+        "alternatives": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/alternative" }, "description": "What the person may want instead." }
       }
+    },
+    "alternative": {
+      "type": "object",
+      "required": ["id", "value"],
+      "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/text" } }
     },
     "candidate": {
       "type": "object",

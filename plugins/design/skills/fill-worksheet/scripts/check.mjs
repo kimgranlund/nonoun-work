@@ -251,6 +251,10 @@ const shownIn = (p) => p.evaluate(() => [...document.querySelectorAll('.fw-place
 // templates whose data-value is no element in the frame: set apart, plain text, dropped by the parser, inside an attribute
 const NO_SLOT = ['<template><p data-value></p></template>', '<textarea><p data-value></p></textarea>', '<title><p data-value></p></title>', '<div><td data-value></td></div>', '<p title="<b data-value>">x</p>']
 const BROKEN = (t) => edit(t, 'function look(t) {', "function look(t) { throw new Error('planted');")
+// T-1379: three assumptions and a fact; more(spec) edits them
+const assumed = (more = () => {}) => () => { const s = { schema: 1, worksheet: 'assumed-probe', round: 1, title: 'Is this right?', showKind: true, records: [{ id: 'r', label: 'Shop', fields: [
+  ...['Guests', 'Returns', 'News'].map((label, i) => ({ id: 'a' + i, label, kind: 'assumption', says: `${label} are as they are.`, sure: ['low', 'medium', 'high'][i], source: `Screen ${i}`, alternatives: [{ id: 'less', value: `Fewer ${label}.` }, { id: 'more', value: `More ${label}.` }] })),
+  { id: 'year', label: 'Year', kind: 'fact' }] }] }; more(s); return s }
 const toldIn = (p) => p.locator('.fw-place-said').allTextContents()
 const framed = async (p) => { await p.waitForFunction(() => [...document.querySelectorAll('.fw-place-frame')].every((f) => f.contentDocument && f.contentDocument.getElementsByTagName('p').length), null, { timeout: 4000 }); await frames(p) }
 const write = async (p, text) => { await choose(p, 'r', 'q', 'own'); await editor(p, 'r', 'q').fill(text); await frames(p) }
@@ -1395,6 +1399,150 @@ const CHECKS = [
     strict: true, spec: interview(),
     controls: [{ expect: 'something else is new', js: (t) => edit(t, '...(allowed.length ? [also] : []), ', 'also, ') }, { expect: 'something else is new', js: (t) => edit(t, 'if (f.places) {', 'if (f.places || (f.places = [])) {') }],
     fn: async (p) => await p.locator('.fw-next').count() === 1 && await p.locator('.fw-allowed, .fw-places, iframe').count() === 0 || 'something else is new' },
+  { name: 'an assumption shows its sentence, how sure the agent is and where it shows; nothing is chosen, Keep is one click, and the count of kept ones shows while the alternatives are closed',
+    strict: true, spec: assumed(),
+    controls: [
+      { expect: 'wrong words', js: (t) => edit(t, "el('p', 'fw-says', f.says)", "el('p', 'fw-says')") },
+      { expect: 'wrong words', js: (t) => edit(t, "el('span', 'fw-sure', 'How sure the agent is: ' + f.sure), ", '') },
+      { expect: 'wrong words', js: (t) => edit(t, ", el('span', 'fw-src', 'Seen in: ' + f.source)", '') },
+      { expect: 'wrong kind', js: (t) => edit(t, "{ fact: 'Fact', copy: 'Copy', assumption: 'Assumption' }[f.kind]", "f.kind === 'fact' ? 'Fact' : 'Copy'") },
+      { expect: 'wrong choices', js: (t) => edit(t, 'if (isGuess(f)) assumption(); else fs.append(', 'fs.append(') },
+      { expect: 'wrong choices', js: (t) => edit(t, 'list.slice(1).map(', 'list.map(') },
+      { expect: 'wrong choices', js: (t) => edit(t, 'for (const o of isGuess(f) ? [] : list) {', 'for (const o of list) {') },
+      { expect: 'chosen in advance', js: (t) => edit(t, 'i.checked = i.value === s.choice;', "i.checked = i.value === (s.choice || 'opt:says');") },
+      { expect: 'the alternatives are open', js: (t) => edit(t, 'if (x.open) x.open(s);', '') },
+      { expect: 'the alternatives are open', css: (t) => edit(t, '.fw-alts[hidden], .fw-reason[hidden] { display: none; }', '') },
+      { expect: 'the alternatives are open', css: (t) => edit(t, '.fw-alts[hidden], ', '') },
+      { expect: 'the alternatives are open', js: (t) => edit(t, "(c.startsWith('opt:') && c !== 'opt:says')", "c.startsWith('opt:')") },
+      { expect: 'the reason is open', css: (t) => edit(t, ', .fw-reason[hidden]', '') },
+      { expect: 'the reason is open', js: (t) => edit(t, "reasonL.hidden = c !== 'wrong';", '') },
+      { expect: 'wrong count', js: (t) => edit(t, 'if (GUESSES) left.textContent += `, ${count(KEPT)} of ${GUESSES} kept`;', '') },
+      { expect: 'wrong count', js: (t) => edit(t, 'filter((f) => isOpen(f) && isGuess(f))', 'filter((f) => isOpen(f))') },
+      { expect: 'not kept', js: (t) => edit(t, 'const guess = isGuess(f) && guessOf(f, s);', 'const guess = false;') },
+      { expect: 'wrong summary', js: (t) => edit(t, "[KEPT, 'kept']", "[KEPT, 'approved']") },
+    ],
+    fn: async (p) => { const fs = p.locator(field('r', 'a0')), radios = fs.locator('input[type=radio]')
+      if (await fs.locator('.fw-opts').innerText().then((x) => x.replace(/\s+/g, ' ').trim()) !== 'Guests are as they are. How sure the agent is: low Seen in: Screen 0') {
+        if (await fs.locator('.fw-says').count() !== 1) return 'wrong choices'
+        if (await fs.locator('.fw-opt').count()) return 'wrong choices'
+        return 'wrong words' }
+      if (await fs.locator('.fw-kind').textContent() !== 'Assumption') return 'wrong kind'
+      if (!eq(await radios.evaluateAll((xs) => xs.map((x) => x.value)), ['opt:says', 'opt:less', 'opt:more', 'own', 'wrong', 'unknown'])) return 'wrong choices'
+      if (await p.locator('input[type=radio]:checked:not([name="fw-r--*"])').count() || (await copied(p)).entries.length) return 'chosen in advance'
+      const shut = async () => !await fs.locator('.fw-alts').isVisible() && await p.locator('.fw-alts:visible').count() === 0
+      if (!await shut()) return 'the alternatives are open'
+      if (await p.locator('.fw-reason:visible').count()) return 'the reason is open'
+      const left = () => p.locator('.fw-next-left').textContent()
+      if (await left() !== '4 left, 0 of 3 kept') return 'wrong count'
+      await fs.getByText('Keep', { exact: true }).click()
+      const e = await both(p, 'r', 'a0'); if (!e || e.decision !== 'confirmed from a guess' || e.value !== 'Guests are as they are.' || e.from !== 'says' || 'reason' in e) return 'not kept'
+      await p.locator(field('r', 'a2')).getByText('Keep', { exact: true }).click()
+      if (!await shut()) return 'the alternatives are open'
+      if (await left() !== '2 left, 2 of 3 kept') return 'wrong count'
+      return await sumOf(p) === '2 of 4 open fields answered: 2 kept.' || 'wrong summary' } },
+  { name: 'Change opens the alternatives and a free text, Wrong question asks why, and each is copied as its own answer and comes back on reload',
+    strict: true, spec: assumed(),
+    controls: [
+      { expect: 'Change does not open', js: (t) => edit(t, 'opened = alts.hidden; x.sync();', 'opened = alts.hidden;') },
+      { expect: 'Change does not open', js: (t) => edit(t, '!(opened || ', '!(') },
+      { expect: 'Change does not close', js: (t) => edit(t, 'opened = alts.hidden;', 'opened = true;') },
+      { expect: 'not said to be open', js: (t) => edit(t, "change.setAttribute('aria-expanded', !alts.hidden);", '') },
+      { expect: 'not tied to its list', js: (t) => edit(t, "change.setAttribute('aria-controls', alts.id);", '') },
+      { expect: 'not tied to its list', js: (t) => edit(t, "alts.id = name + '-alternatives'; ", '') },
+      { expect: 'the answer is hidden', js: (t) => edit(t, " || (c.startsWith('opt:') && c !== 'opt:says')", '') },
+      { expect: 'the own text is hidden', js: (t) => edit(t, "c === 'own' || ", '') },
+      { expect: 'one line for the text', js: (t) => edit(t, "(f.kind === 'fact' ? 'short' : 'copy')", "(f.kind === 'copy' ? 'copy' : 'short')") },
+      { expect: 'no spelling check', js: (t) => edit(t, "input.spellcheck = f.kind !== 'fact';", "input.spellcheck = f.kind === 'copy';") },
+      { expect: 'an answer without a reason', marks: (t) => edit(t, " && (s.reason || '').trim()", '') },
+      { expect: 'the reason is not copied', js: (t) => edit(t, ', ...(guess && guess.reason ? { reason: guess.reason } : {})', '') },
+      { expect: 'the reason is not copied', js: (t) => edit(t, 'stateOf(key).reason = reason.value; changed(x);', '') },
+      { expect: 'the reason is gone', js: (t) => edit(t, 'stateOf(key).reason = reason.value; changed(x);', 'stateOf(key).reason = reason.value;') },
+      { expect: 'wrong summary', js: (t) => edit(t, "[CHANGED, 'changed'], ", "[CHANGED, 'written'], ") },
+      { expect: 'wrong summary', js: (t) => edit(t, "'with a wrong question'", "'changed'") },
+      { expect: 'the reason is gone', js: (t) => edit(t, "reason.value = stateOf(key).reason || '';", '') },
+      { expect: 'the reason is not empty', js: (t) => edit(t, "reason.value = stateOf(key).reason || '';", 'reason.value = stateOf(key).reason;') },
+      { expect: 'open for a wrong question', js: (t) => edit(t, "c.startsWith('opt:') && c", 'c && c') },
+      { expect: 'open after Keep', js: (t) => edit(t, '(!c && s.text)', 's.text') },
+      { expect: 'the reason has no name', js: (t) => edit(t, "el('span', 'fw-note-l', 'Reason'), reason)", 'reason)') },
+      { expect: 'no hint', js: (t) => edit(t, "reason.placeholder = 'Why, or what to ask instead'; ", '') },
+      { expect: 'no note', js: (t) => edit(t, '    fs.append(noteL);\n', '') },
+    ],
+    fn: async (p) => { const at = (i) => p.locator(field('r', 'a' + i)), change = (i) => at(i).getByRole('button', { name: 'Change' }), alts = (i) => at(i).locator('.fw-alts')
+      await change(0).click(); if (!await alts(0).isVisible()) return 'Change does not open'
+      if (await change(0).getAttribute('aria-expanded') !== 'true') return 'not said to be open'
+      if (await change(0).getAttribute('aria-controls') !== await alts(0).getAttribute('id')) return 'not tied to its list'
+      await change(0).click(); if (await alts(0).isVisible()) return 'Change does not close'
+      await change(0).click(); await at(0).getByText('More Guests.', { exact: true }).click(); await change(0).click(); if (!await alts(0).isVisible()) return 'the answer is hidden'
+      const picked = await both(p, 'r', 'a0'); if (!picked || !eq([picked.decision, picked.value, picked.from], ['changed', 'More Guests.', 'more'])) return 'not changed'
+      await change(1).click(); await at(1).getByText('Write my own', { exact: true }).click(); await change(1).click(); if (!await alts(1).isVisible()) return 'the own text is hidden'
+      const text = at(1).locator('.fw-input'), kind = await text.evaluate((e) => [e.tagName, e.spellcheck]); if (kind[0] !== 'TEXTAREA') return 'one line for the text'
+      if (!kind[1]) return 'no spelling check'
+      if (await both(p, 'r', 'a1') !== null) return 'an answer without a text'
+      await text.fill('None at all.'); const wrote = await both(p, 'r', 'a1'); if (!wrote || !eq([wrote.decision, wrote.value, wrote.from], ['changed', 'None at all.', null])) return 'not changed'
+      await at(2).getByText('Wrong question', { exact: true }).click(); if (await both(p, 'r', 'a2') !== null) return 'an answer without a reason'
+      if (await alts(2).isVisible()) return 'open for a wrong question'
+      const why = at(2).locator('.fw-reason input'); if (await at(2).getByRole('textbox', { name: 'Reason' }).count() !== 1) return 'the reason has no name'
+      if (!await why.getAttribute('placeholder')) return 'no hint'
+      if (await why.inputValue()) return 'the reason is not empty'
+      await why.fill('We send none.'); const wrong = await both(p, 'r', 'a2'); if (!wrong || !eq([wrong.decision, wrong.value, wrong.from, wrong.reason], ['wrong question', null, null, 'We send none.'])) return 'the reason is not copied'
+      if (await sumOf(p) !== '3 of 4 open fields answered: 2 changed, 1 with a wrong question.') return 'wrong summary'
+      if (!await at(2).locator('.fw-note:not(.fw-reason) input').count()) return 'no note'
+      await p.reload(); const [a, b, c] = [await seen(p, 'r', 'a0'), await seen(p, 'r', 'a1'), await seen(p, 'r', 'a2')]
+      if (!eq([a.choice, b.choice, b.text, c.choice], ['opt:more', 'own', 'None at all.', 'wrong']) || !await alts(0).isVisible()) return 'lost on reload'
+      if (await why.inputValue() !== 'We send none.' || !await why.isVisible()) return 'the reason is gone'
+      const j = await copied(p), out = reconcile(assumed()(), j); if (out.paste.state !== 'whole' || !eq(out.authored.map((x) => x.why), ['work', 'work', 'question'])) return 'reconcile reads it otherwise'
+      await at(1).getByText('Keep', { exact: true }).click(); return !await alts(1).isVisible() || 'open after Keep' } },
+  { name: 'a held assumption with a note, a missing reason or no knowledge says so and is recovered as it was; a fact keeps its drop, and the old text of an option that is called says',
+    strict: true, spec: assumed((s) => { s.records[0].fields[3].candidates = [{ id: 'says', value: '2020', source: 'Footer' }] }),
+    controls: [
+      { expect: 'wrong words for a note', js: (t) => edit(t, "else if (h.choice === 'wrong') out.push", 'else out.push') },
+      { expect: 'wrong words for no reason', js: (t) => edit(t, "“${h.reason || ''}”", '“${h.reason}”') },
+      { expect: 'a note is an answer', js: (t) => edit(t, 'else if (h.choice) told =', 'else told =') },
+      { expect: 'not known is lost', js: (t) => edit(t, "h.choice === 'unknown' || h.choice === (isGuess", 'h.choice === (isGuess') },
+      { expect: 'the old text of the fact is lost', js: (t) => edit(t, "isGuess(x.f) && h.choice === 'opt:says'", "h.choice === 'opt:says'") },
+      { expect: 'the drop is lost', js: (t) => edit(t, "(isGuess(x.f) ? 'wrong' : 'drop')", "'wrong'") },
+    ],
+    fn: async (p, cx) => { const said = async (f) => (await seen(p, 'r', f)).told, get = (f) => p.locator(`${field('r', f)} .fw-held-recover`).click()
+      const next = (n) => assumed((s) => { s.records[0].fields.forEach((f) => { f.label += ' ' + n }); s.records[0].fields[3].candidates = [{ id: 'says', value: '2021', source: 'Footer' }] })
+      await p.locator(`${field('r', 'a0')} .fw-note:not(.fw-reason) input`).fill('ask Ines'); await choose(p, 'r', 'a1', 'unknown'); await choose(p, 'r', 'a2', 'wrong'); await choose(p, 'r', 'year', 'opt:says'); await cx.rebuild(next(1))
+      if (!(await said('a0')).includes('not applied: note “ask Ines”.')) return 'wrong words for a note'
+      if (!(await said('a2')).includes('Wrong question: “”.')) return 'wrong words for no reason'
+      await get('a0'); if (await p.locator(`${field('r', 'a0')} .fw-held-done`).textContent() !== 'Recovered.') return 'a note is an answer'
+      await get('a1'); if ((await seen(p, 'r', 'a1')).choice !== 'unknown') return 'not known is lost'
+      await get('year'); if ((await seen(p, 'r', 'year')).text !== '2020') return 'the old text of the fact is lost'
+      await choose(p, 'r', 'year', 'drop'); await cx.rebuild(next(2)); await get('year')
+      return ((await both(p, 'r', 'year')) || {}).decision === 'drop' || 'the drop is lost' } },
+  { name: 'a kept, changed or wrongly asked assumption that was reworded is held, says what the answer was, and Recover asks again or brings the reason back; an answer of another kind does not come back',
+    strict: true, spec: assumed(),
+    controls: [
+      { expect: 'does not say why', js: (t) => edit(t, "else if (h.choice === 'wrong') out.push(`Wrong question: “${h.reason || ''}”`);", '') },
+      { expect: 'the old sentence became a change', js: (t) => edit(t, "isGuess(x.f) && h.choice === 'opt:says' ? '' : ", '') },
+      { expect: 'the old alternative is lost', js: (t) => edit(t, "isGuess(x.f) && h.choice === 'opt:says' ? ''", "isGuess(x.f) ? ''") },
+      { expect: 'the old text is hidden', js: (t) => edit(t, ' || (!c && s.text)', '') },
+      { expect: 'the reason does not come back', js: (t) => edit(t, ' s.reason = h.reason;', '') },
+      { expect: 'the reason does not come back', js: (t) => edit(t, "(isGuess(x.f) ? 'wrong' : 'drop')", "'drop'") },
+      { expect: 'a drop came back', js: (t) => edit(t, "h.choice === (isGuess(x.f) ? 'wrong' : 'drop')", "['wrong', 'drop'].includes(h.choice)") },
+      { expect: 'says it is recovered', js: (t) => edit(t, "else if (h.choice) told = 'This field no longer takes that answer: choose again.';", '') },
+    ],
+    fn: async (p, cx) => { const at = (i) => p.locator(field('r', 'a' + i)), get = (f) => p.locator(`${field('r', f)} .fw-held-recover`).click()
+      await choose(p, 'r', 'a0', 'opt:says'); await at(1).getByRole('button', { name: 'Change' }).click(); await choose(p, 'r', 'a1', 'opt:more')
+      await choose(p, 'r', 'a2', 'wrong'); await at(2).locator('.fw-reason input').fill('We send none.'); await choose(p, 'r', 'year', 'drop')
+      await cx.rebuild(assumed((s) => { const [a, b, c, y] = s.records[0].fields; a.says = 'Guests are new.'; b.alternatives[1].value = 'Many more Returns.'; c.label = 'Newsletter'
+        Object.assign(y, { kind: 'assumption', says: 'The year shows.', sure: 'low', source: 'Footer', alternatives: [{ id: 'no', value: 'No year.' }] }) }))
+      if (await p.locator('.fw-held').count() !== 4 || (await copied(p)).entries.length) return 'not held'
+      if (!(await seen(p, 'r', 'a2')).told.includes('Wrong question: “We send none.”')) return 'does not say why'
+      await get('a0'); const a = await seen(p, 'r', 'a0'); if (a.choice || a.text) return 'the old sentence became a change'
+      await get('a1'); const b = await seen(p, 'r', 'a1'); if (b.choice || b.text !== 'More Returns.') return 'the old alternative is lost'
+      if (!await at(1).locator('.fw-alts').isVisible()) return 'the old text is hidden'
+      await get('a2'); if ((await both(p, 'r', 'a2') || {}).reason !== 'We send none.') return 'the reason does not come back'
+      await get('year'); if (await both(p, 'r', 'year') !== null) return 'a drop came back'
+      return await p.locator(`${field('r', 'year')} .fw-held-done`).textContent() === 'This field no longer takes that answer: choose again.' || 'says it is recovered' } },
+  { name: 'a settled assumption is not counted as kept, and a new answer to it is named by its word',
+    strict: true, spec: assumed((s) => Object.assign(s.records[0].fields[0], { status: 'decided', value: 'Guests are as they are.' })),
+    controls: [{ expect: 'wrong count', js: (t) => edit(t, 'filter((f) => isOpen(f) && isGuess(f))', 'filter((f) => isGuess(f))') }],
+    fn: async (p) => { await p.getByLabel(/Show decided/).check(); await choose(p, 'r', 'a0', 'opt:says')
+      if (await p.locator('.fw-next-left').textContent() !== '3 left, 0 of 2 kept') return 'wrong count'
+      return await sumOf(p) === '0 of 3 open fields answered. Settled fields with a new answer: Shop, Guests (kept).' || 'wrong words' } },
 ]
 const WRAP_SPACED = 'Harbor Waterfront Restoration And Redevelopment'
 
