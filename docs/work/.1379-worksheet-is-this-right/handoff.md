@@ -3,7 +3,7 @@ id: T-1379
 issue: 759
 title: "design: fill-worksheet asks 'is this right?' and has a short way in the chat"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1378]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -39,3 +39,22 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/fill-worksheet/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-28 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 1ecdacc72e00
+- Changed: see commits
+- Commits: 0f11f53 T-1379: record lane T-1379-t1379
+- Check: 1 A third kind of field with a sentence, sureness and alternatives; Keep, Change, Wrong question: pass
+- Check: 2 The copied answers say confirmed, changed or wrong question; a kept guess is "confirmed from a gu...: pass
+- Check: 3 The steps say how to collect, which come first, and that a change is work: pass
+- Check: 4 The count of kept shows with alternatives closed; nothing chosen in advance: pass
+- Check: 5 The short way, with one record that `reconcile.mjs` accepts: pass
+- Check: 6 Tests for schema, page data and `reconcile.mjs`, each red alone when its rule is removed: pass
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: both schema lines admit the assumption kind and its three answers that criteria 1 and 2 ask for; build.mjs refuses a field with keys of another kind, reconcile.mjs holds an answer that does not fit its field and never writes it, each red when removed; no test, limit or refusal removed: `plugins/design/skills/fill-worksheet/schemas/worksheet.schema.json`: field `kind` no longer refuses `assumption` (the intended new kind; `build.mjs` refuses one that lacks its four keys or carries another kind's keys).
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: both schema lines admit the assumption kind and its three answers that criteria 1 and 2 ask for; build.mjs refuses a field with keys of another kind, reconcile.mjs holds an answer that does not fit its field and never writes it, each red when removed; no test, limit or refusal removed: `plugins/design/skills/fill-worksheet/schemas/feedback.schema.json`: the schema alone no longer refuses the three new decisions or a `reason` key, on an entry of any field; `misfit` in `reconcile.mjs` holds an answer that does not fit its field.
+- Follow-up: note: plugins/design/AGENTS.md:25 two existing lines of a shared path... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/SKILL.md the handoff's 15,337... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/assets/worksheet.js a Wrong... -> notes.md
+- Follow-up: note: plugins/design/skills/fill-worksheet/scripts/check.mjs Firefox was... -> notes.md
+- Follow-up: note: scripts/check-design.sh --changed 1ecdacc72 gave 8 checks, 0... -> notes.md

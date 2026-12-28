@@ -2584,3 +2584,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same.
 - note: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `compare()`: the AFTER header counts the last build only ("4 in site") while COUNT counts all after builds ("5 after").
 - decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it.
+
+## T-1379: design: fill-worksheet asks 'is this right?' and has a short way in the chat (2026-12-28)
+
+- note: plugins/design/AGENTS.md:25 two existing lines of a shared path were extended, not only added to, as the builder reported.
+- note: plugins/design/skills/fill-worksheet/SKILL.md the handoff's 15,337 characters is out of date; `wc -m` gives 17,412 of 18,000 now.
+- note: plugins/design/skills/fill-worksheet/assets/worksheet.js a Wrong question with no reason is not copied; only the "left" count and the reason hint show it.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs Firefox was not run, and whether agents follow the written steps was not tried.
+- note: `scripts/check-design.sh --changed 1ecdacc72` gave 8 checks, 0 failed; `check-packaging.py` passed; `git diff --check` exit 0. `check.sh` was not run, as no criterion names it.
