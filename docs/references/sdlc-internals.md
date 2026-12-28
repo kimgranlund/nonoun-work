@@ -118,6 +118,8 @@ Packaging (T-1350) searches every tracked text file for a conflict marker at the
 
 The land gate of this repository (T-1351) is `check.sh --fast --changed main`: `check_select.py prune --landing` keeps the fast jobs known to read what the merge changes. `check.py` and `packaging` read every tracked text file, so every path starts them, also without `--fast`. `READERS` and `outside` map the paths outside `plugins/sdlc/`; the docstring, under Landing, lists what starts every fast job, and the run prints `every fast job: <reason>`. When selecting fails, `check.sh` prints why and starts itself again with `--fast`. When `plugin-tests.py queue` fails, the run is red. [What a landing leaves to the release](maintainer-guide.md#what-a-landing-leaves-to-the-release) is the maintainer's view.
 
+The local release check of this repository (T-1352) is `scripts/release-check-local.py`: it reads the Node version from `.github/workflows/release-check.yml`, puts a wrapper for `python3` first on `PATH`, and runs `check.sh` and then `scripts/check-design.sh`. The fast job `release-check-local` runs its selftest with stand-ins for both. [The release](release.md) starts it. A workflow step that one of the two checks covers belongs in its `COVERED` list; any other step is printed as `only in CI`.
+
 ## `scripts/order.py`
 
 the shared ordering rule for which result is newest (builder, verifier, planner): latest `runs.jsonl` record (run.sh records `file` on each line), else level then rerun index then name; never mtime. `check.sh` runs its selftest.
