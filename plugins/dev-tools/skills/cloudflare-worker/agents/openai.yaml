@@ -1,0 +1,6 @@
+interface:
+  display_name: "Cloudflare Worker"
+  short_description: "Set up, deploy, check and stop a project's Cloudflare Worker"
+  default_prompt: "Use $cloudflare-worker to set up, deploy, check or stop this project's Cloudflare Worker, such as a server that holds a model key for a public page."
+policy:
+  allow_implicit_invocation: false

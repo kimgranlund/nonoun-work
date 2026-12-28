@@ -1,0 +1,5 @@
+{
+ "tests": [
+  {"name": "dev-tools-cloudflare-worker", "run": ["node", "--test", "templates/key-proxy/worker.test.mjs"], "files": ["templates/key-proxy"]}
+ ]
+}
