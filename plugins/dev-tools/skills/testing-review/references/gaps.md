@@ -14,7 +14,7 @@ A mistake that was found before it left the release candidate did not get throug
 
 ## Tests that nothing starts
 
-Compare the test files in git with what the commands from step 2 start. A test that runs only when somebody remembers it protects little, and nobody sees when it turns red. Tests in another folder, language or package are often left out. Read what each one does and run it once under the rules of the skill: ask first when you cannot tell what it changes. Report how many there are, how long they take and whether they are green. If they are quick, adding them is often the best entry of the review.
+Compare the test files in git with what the commands from step 2 start; [the selection](selection.md#tracked-tests-and-the-listing) says how to use the listing of the test runner for it. A test that runs only when somebody remembers it protects little, and nobody sees when it turns red. Tests in another folder, language or package are often left out. Read what each one does and run it once under the rules of the skill: ask first when you cannot tell what it changes. Report how many there are, how long they take and whether they are green. If they are quick, adding them is often the best entry of the review.
 
 ## Types, compiler options and lint
 

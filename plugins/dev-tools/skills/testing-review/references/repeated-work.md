@@ -43,7 +43,7 @@ This is an option beside remove, merge, move and add, and often the cheapest: th
 3. **Run when it cannot tell**: no base, a shallow clone, a changed file that no suite claims, an error in the condition.
 4. **Both sides of a move count.** A file that leaves the inputs changes them as much as one that arrives. A condition that reads a list of changed names needs `git diff --name-only --no-renames`; without the last flag git may show only the new name.
 5. **Prove the condition twice**: a change that must start the suite, and one that must not. Do it once per input path, because a misspelt path never starts anything.
-6. **Ask a selector that already exists.** Give it one path of every kind the project has, also settings, lists and catalogs at the top. "Nothing to run" is right only when no check reads that path.
+6. **Ask a selector that already exists.** Give it one path of every kind the project has, also settings, lists and catalogs at the top. "Nothing to run" is right only when no check reads that path, and one right suite does not show that none is missing: compare with the [exact set](selection.md#expected-suites-first).
 7. **Keep a full run**, for example before a release, that ignores the condition.
 
 A condition in shell for one suite. It compares commits, runs on an error and sees both sides of a move. It does not notice a misspelt path or a file that no suite claims:
