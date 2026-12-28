@@ -1,0 +1,49 @@
+{
+  "build": [
+    "node",
+    "scripts/package-example.mjs"
+  ],
+  "prefix": "/library/ui-guide/",
+  "entry": "guide/index.html",
+  "source": "https://code.example/library/blob/{revision}/{path}",
+  "files": [
+    "example/index.html",
+    "example/undo.html",
+    "example/generated.css",
+    "example/controls.css",
+    "guide/index.html",
+    "guide/sheet.css",
+    "guide/search.js",
+    "guide/manifest.json",
+    "guide/coverage.json",
+    "guide/sources.json",
+    "guide/agent-contracts.json",
+    "guide/component-editor-toolbar.html",
+    "guide/component-editor-toolbar.json",
+    "guide/component-repair.html",
+    "guide/component-repair.json",
+    "guide/component-repair-selection.html",
+    "guide/component-repair-selection.json",
+    "guide/component-result.html",
+    "guide/component-result.json",
+    "guide/component-result-card.html",
+    "guide/component-result-card.json",
+    "guide/component-selection.html",
+    "guide/component-selection.json",
+    "guide/component-undo-edit.html",
+    "guide/component-undo-edit.json",
+    "guide/component-undo-repair.html",
+    "guide/component-undo-repair.json"
+  ],
+  "states": {
+    "example/index.html#compact.dark.failed": {
+      "html[data-variant=compact][data-theme=dark]": true,
+      "#result": "The repair failed. The item is unchanged.",
+      "#recover": "Try again"
+    },
+    "example/index.html#regular.light.empty": {
+      "html[data-variant=regular][data-theme=light]": true,
+      "#result": "Select an editable item first."
+    }
+  }
+}

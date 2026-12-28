@@ -1,0 +1,12 @@
+{
+  "order": ["base", "controls", "documentation"],
+  "layered": true,
+  "noImportant": true,
+  "contexts": ["data-material"],
+  "owners": {
+    "theme.css": { "owner": "palette", "layers": ["base"] },
+    "slider.css": { "owner": "slider", "layers": ["controls"] }
+  },
+  "noIds": true,
+  "max": { "a": 0, "b": 3, "c": 0 }
+}
