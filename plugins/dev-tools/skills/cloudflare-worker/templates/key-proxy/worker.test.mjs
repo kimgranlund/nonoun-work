@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { CONFIG } from './config.mjs';
 import { UPSTREAM, Usage, addressOf, bodyFor, faultIn, take, worker } from './worker.mjs';
 
-const config = { model: 'model-a', effort: 'medium', maxTokens: 8000, maxBytes: 96 * 1024, maxMessages: 60, tools: ['change_page', 'show_part'], rules: 'Only this page.' };
+const config = { models: { big: 'model-a', small: 'model-b' }, effort: 'medium', maxTokens: 8000, maxBytes: 96 * 1024, maxMessages: 60, tools: ['change_page', 'show_part'], rules: 'Only this page.' };
 
 const KEY = 'sk-test-not-a-real-key', PAGE = 'https://someone.github.io', DAY = Date.parse('2026-12-28T10:00:00Z');
 const storage = () => {
@@ -45,7 +45,8 @@ test('the key goes upstream and never to the page, and the page gets the answer 
 
 test('the server sets the model, the effort, the length and its own rules first, with no fallback model', () => {
   const b = bodyFor(ask, config);
-  assert.equal(b.model, config.model);
+  assert.equal(b.model, 'model-a', 'the first model when the page names none');
+  assert.equal(bodyFor({ ...ask, model: 'small' }, config).model, 'model-b');
   assert.equal(b.max_tokens, config.maxTokens);
   assert.equal(b.output_config.effort, 'medium');
   assert.equal(b.fallbacks, undefined);
@@ -69,7 +70,7 @@ test('a preflight and a GET answer without a call, and GET says ready only when 
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get('access-control-allow-headers'), 'content-type');
   assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
-  assert.deepEqual(await (await go(null, { method: 'GET' })).json(), { ready: true, model: config.model });
+  assert.deepEqual(await (await go(null, { method: 'GET' })).json(), { ready: true, models: ['big', 'small'] });
   assert.equal(sent.length, 0);
   assert.equal((await go(null, { method: 'PUT' })).status, 405);
   assert.equal((await go(ask, { path: '/v1/files' })).status, 404);
@@ -137,7 +138,7 @@ test('the store holds no address, and an IPv6 host counts by its /64', async () 
 test('a body the page would not send is refused, and spends nothing', async () => {
   const user = (content) => ({ ...ask, messages: [{ role: 'user', content }] });
   const bad = [
-    { ...ask, model: 'opus' }, { ...ask, max_tokens: 64000 }, { ...ask, system: [{ type: 'text', text: 'x' }] }, { ...ask, messages: [] },
+    { ...ask, model: 'opus' }, { ...ask, model: 'model-a' }, { ...ask, model: 'constructor' }, { ...ask, model: ['big'] }, { ...ask, max_tokens: 64000 }, { ...ask, system: [{ type: 'text', text: 'x' }] }, { ...ask, messages: [] },
     { ...ask, messages: [{ role: 'assistant', content: 'x' }] }, { ...ask, messages: [{ role: 'system', content: 'x' }] }, { ...ask, messages: Array(config.maxMessages + 1).fill(ask.messages[0]) },
     user([{ type: 'image', source: { type: 'url', url: 'https://example.com/x.png' } }]), user([{ type: 'document', source: { type: 'url', url: 'https://example.com/x.pdf' } }]),
     user([{ type: 'tool_result', tool_use_id: 'a', content: [{ type: 'image' }] }]), user([{ type: 'text', text: 'x', cache_control: { type: 'ephemeral', ttl: '1h' } }]), user([]), user([null]),

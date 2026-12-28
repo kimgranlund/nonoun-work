@@ -1,6 +1,7 @@
 // What this server allows. Each number is an input to the worst day's cost, so change the cost figures with it.
 export const CONFIG = {
-  model: 'claude-sonnet-5-6', // read the model page before you change it: not every model takes adaptive thinking
+  /** The models a page may ask for, by the short name it sends. The first is used when it names none. Read the model page before you add one: not every model takes adaptive thinking. */
+  models: { sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' },
   effort: 'medium',
   maxTokens: 8000,
   maxBytes: 96 * 1024,

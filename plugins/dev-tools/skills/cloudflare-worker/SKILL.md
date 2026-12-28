@@ -39,14 +39,14 @@ A Worker is a small server on Cloudflare. A project needs one when a public page
 For a page that asks Claude. Skip this for another kind of Worker.
 
 1. Copy `templates/key-proxy/` into the project, for example as `server/key-proxy/`, and `templates/deploy.yml` to `.github/workflows/`.
-2. Fill in `config.mjs` (the model, the page's own tools, the first instructions) and `wrangler.toml` (the name, the origins, the two limits). Wrangler refuses the name until `PROJECT` is replaced. An origin has no path: `https://ACCOUNT.github.io` lets in every page of that account.
+2. Fill in `config.mjs` (the models a page may choose from, the page's own tools, the first instructions) and `wrangler.toml` (the name, the origins, the two limits). Wrangler refuses the name until `PROJECT` is replaced. An origin has no path: `https://ACCOUNT.github.io` lets in every page of that account.
 3. Run `node --test worker.test.mjs` in the folder. It needs no network and no key.
-4. Tell the page the address, from a setting that the site's build fills in. With no address the page says that no model answers. The page asks `GET /v1/messages` first, and shows the chat when `ready` is true.
-5. Work out the worst day for the user before anything is live: calls a day × (the largest request × the input price + the longest answer × the output price). Read the prices on the provider's page. The largest request is `maxBytes`: count four bytes to a token, and one byte to a token as the upper bound.
+4. Tell the page the address, from a setting that the site's build fills in. With no address the page says that no model answers. The page asks `GET /v1/messages` first: it shows the chat when `ready` is true, and offers the names in `models`. It sends one of those names as `model`; the first is used without one.
+5. Work out the worst day for the user before anything is live: calls a day × (the largest request × the input price of the dearest model + the longest answer × the output price). Read the prices on the provider's page. The largest request is `maxBytes`: count four bytes to a token, and one byte to a token as the upper bound.
 
 What the template holds, and why:
 
-- **The server picks the model, the effort, the length and the first instructions,** and refuses any other field, tool or kind of content. Otherwise a stranger can use your key for anything.
+- **The server holds the list of models, the effort, the length and the first instructions,** and refuses any other field, tool or kind of content. Otherwise a stranger can use your key for anything.
 - **It counts before it calls**, in one Durable Object, so calls sent together do not pass a limit. The origin check stops other sites, not scripts: a script can send any origin. The limits and the provider's own spend limit hold the cost.
 - **A missing setting refuses every call.** So does a counter that does not answer.
 - **It stores no address,** only a keyed hash that is cleared within two days, and it logs a failure's status alone.

@@ -1,6 +1,6 @@
 // A key-holding server for one page: a Cloudflare Worker that adds the key to a Messages API request from a public page, which can hold no key.
-//   GET  /v1/messages: { ready, model }    whether everything is set, never any of the key; it calls no model
-//   POST /v1/messages { system, messages, tools }: { content, stop_reason }    one model call; the page runs the tool loop
+//   GET  /v1/messages: { ready, models }    whether everything is set, never any of the key; it calls no model
+//   POST /v1/messages { model, system, messages, tools }: { content, stop_reason }    one model call; the page runs the tool loop
 // The origin check stops other sites in a browser and no script: a script sends any Origin. So the caps bound the spend. They are counted before
 // the call, in one place, and a cap, a key or a store that is missing or wrong refuses the request.
 // What a project changes is in config.mjs and wrangler.toml; this file holds the rules.
@@ -34,7 +34,8 @@ const cut = (content) => content.flatMap((b) => {
 export function faultIn(input, config = CONFIG) {
   const BLOCK = blocksFor(config.tools);
   if (!plain(input)) return 'the body is a JSON object';
-  if (!only(input, ['system', 'messages', 'tools'])) return 'the body holds only system, messages and tools';
+  if (!only(input, ['model', 'system', 'messages', 'tools'])) return 'the body holds only model, system, messages and tools';
+  if (input.model !== undefined && (typeof input.model !== 'string' || !Object.hasOwn(config.models, input.model))) return `the model is one of ${Object.keys(config.models).join(', ')}`;
   if (typeof input.system !== 'string') return 'system is a string';
   const { messages, tools = [] } = input;
   if (!Array.isArray(messages) || !messages.length || messages.length > config.maxMessages) return `messages is a list of 1 to ${config.maxMessages}`;
@@ -49,10 +50,10 @@ export function faultIn(input, config = CONFIG) {
   return null;
 }
 
-/** The request sent upstream: the model, the effort, the length and the first instructions are the server's. No fallback model: it would be asked again at its own price. */
-export function bodyFor({ system, messages, tools }, config = CONFIG) {
+/** The request sent upstream: the list of models, the effort, the length and the first instructions are the server's. No fallback model: it would be asked again at its own price. */
+export function bodyFor({ model, system, messages, tools }, config = CONFIG) {
   return {
-    model: config.model, max_tokens: config.maxTokens, thinking: { type: 'adaptive' }, output_config: { effort: config.effort },
+    model: config.models[model ?? Object.keys(config.models)[0]], max_tokens: config.maxTokens, thinking: { type: 'adaptive' }, output_config: { effort: config.effort },
     system: [{ type: 'text', text: config.rules }, { type: 'text', text: system || '(none)', cache_control: { type: 'ephemeral' } }],
     messages, ...(tools?.length ? { tools, tool_choice: { type: 'auto' } } : {}), cache_control: { type: 'ephemeral' },
   };
@@ -133,7 +134,7 @@ export const worker = ({ fetch: up = (...a) => fetch(...a), now = Date.now, conf
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, vary: 'origin', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
     const key = env.ANTHROPIC_API_KEY, perVisitor = cap(env.CALLS_PER_VISITOR), perDay = cap(env.CALLS_PER_DAY);
     const ready = Boolean(key && env.USAGE && perVisitor !== null && perDay !== null);
-    if (request.method === 'GET') return say(200, { ready, model: config.model }, cors);
+    if (request.method === 'GET') return say(200, { ready, models: Object.keys(config.models) }, cors);
     if (request.method !== 'POST') return no(405, 'method', 'GET or POST only');
     if (!ready) return no(503, 'setup', 'the proxy is not set up');
 
