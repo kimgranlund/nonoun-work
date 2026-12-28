@@ -20,5 +20,5 @@ Use a disposable project. Invoke the skill explicitly in each host. Record the r
 
 | Project | What came out | Not checked |
 | --- | --- | --- |
-| A private project with 79 delivered files | For a change with two known differences in the offline guide it named exactly those two. With both accepted it passed, and it stopped on a third that was planted. | The files of one build whose packages were not on the computer. The rest was built with other versions of some tools than the project pins. |
+| A private project with 79 delivered files | For a change with two known differences in the offline guide it named exactly those two. With both accepted it passed, and it stopped on a third that was planted. The replay of the real move did not pass: it stopped on two other differences that nobody has explained. | The files of one build whose packages were not on the computer. The rest was built with other versions of some tools than the project pins. |
 | A public project with a bundler of its own | A move that changes no output passed. A renamed file that a guide names at run time was found, although the build was green and the number of files was the same. | Its second build, and its whole test run. |

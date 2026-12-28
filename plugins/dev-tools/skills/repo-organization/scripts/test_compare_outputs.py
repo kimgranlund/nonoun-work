@@ -86,7 +86,7 @@ class Case(unittest.TestCase):
         """Store builds before, then a commit, then the builds after."""
         for changes in before:
             self.store('before', 'site=' + self.build(changes))
-        put(self.repo, 'src/new.txt', 'x')
+        put(self.repo, 'src/new.txt', self.record)
         self.second = commit(self.repo)
         for changes in after:
             self.store('after', 'site=' + self.build(changes))
@@ -159,7 +159,19 @@ class Builds(Case):
     def test_builds_after_the_move_that_differ(self):
         self.sides({}, after=[{}, {'logo.svg': 'other'}, {'pages/about.html': None}])
         code, rows, _ = self.compare()
-        self.assertEqual((code, rows[0][1:3], rows[1:]), (1, ['  varies - site/logo.svg', '  varies - site/pages/about.html'], [['0']] * 5))
+        self.assertEqual((code, rows[0][1:2], rows[1:]), (1, ['  varies - site/logo.svg'], [
+            ['1, 0 of them accepted', f'  missing {mark("About")} site/pages/about.html'], *[['0']] * 4]))
+
+    def test_a_file_missing_from_one_build_after_the_move_is_missing(self):
+        for lost in ([{}, {'logo.svg': None}], [{'logo.svg': None}, {}]):
+            with self.subTest(lost):
+                self.record += '+'
+                self.sides({}, {}, after=lost)
+                self.accept('varies - site/logo.svg -- changes with each build')
+                code, rows, out = self.compare()
+                self.assertEqual((code, rows), (1, [['0'], ['1, 0 of them accepted', f'  missing {mark("<svg/>")} site/logo.svg'], ['0'], ['0'], ['0'],
+                                                    ['1', '  varies - site/logo.svg -- changes with each build']]))
+                self.assertIn('\nCOUNT  3 before, 2 after\n', out)
 
     def test_a_file_that_varies_and_is_gone_is_missing(self):
         self.sides({'stamp.txt': '1'}, {'stamp.txt': '2'}, {}, after=[{}])
@@ -260,10 +272,11 @@ class Store(Case):
         out = self.build()
         os.symlink(self.repo, os.path.join(self.tmp, 'link'))
         put(self.tmp, 'far/x.txt', 'x')
+        os.symlink(f'{self.tmp}/far', f'{self.tmp}/way')
         for to, folder in ((self.repo, self.repo), (f'{self.repo}/docs/record', self.repo), (f'{self.tmp}/link/record', self.repo),
                            (f'{self.tmp}/far/record', f'{self.tmp}/far')):
             with self.subTest(to):
-                self.store_stops(f'--to {to}: lies in {folder}, where', 'before', f'site={out}', f'far={self.tmp}/far', to=to)
+                self.store_stops(f'--to {to}: lies in {folder}, where', 'before', f'site={out}', f'far={self.tmp}/way', to=to)
         self.store('before', f'far={self.tmp}/far')
         self.record = self.repo + '-record'
         self.store('before', f'far={self.tmp}/far')
@@ -346,13 +359,13 @@ class Store(Case):
         self.store_stops('Permission denied', 'before', 'site=' + out)
 
     def test_strange_names(self):
-        for name in ('two\nlines', 'a -- b', 'caf\u00e9'):
+        for name in ('two\nlines', 'a -- b', 'caf\u00e9', 'Icon\r'):
             put(self.repo, f'odd/{name}', '1')
         self.store('before', 'odd=odd')
-        for name in ('two\nlines', 'a -- b', 'caf\u00e9'):
+        for name in ('two\nlines', 'a -- b', 'caf\u00e9', 'Icon\r'):
             put(self.repo, f'odd/{name}', '2')
         self.store('after', 'odd=odd')
-        rows = [f'changed {mark("2")} odd/{name}' for name in ('a \\-- b', 'caf\u00e9', 'two\\nlines')]
+        rows = [f'changed {mark("2")} odd/{name}' for name in ('Icon\r', 'a \\-- b', 'caf\u00e9', 'two\\nlines')]
         self.assertEqual(self.compare()[1][3][1::2], ['  ' + row for row in rows])
         self.accept(*(row + ' -- why' for row in rows))
         self.assertEqual(self.compare()[0], 0)
@@ -361,6 +374,13 @@ class Store(Case):
 class Command(Case):
     # Not UTF-8. A computer without this locale takes C, which is not UTF-8 either.
     OLD = {**os.environ, 'LC_ALL': 'en_US.ISO8859-1', 'PYTHONCOERCECLOCALE': '0', 'PYTHONUTF8': '0'}
+
+    def test_help_opens_with_what_the_command_does(self):
+        done = subprocess.run([sys.executable, '-B', SCRIPT, '--help'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        text = ' '.join(done.stdout.decode().split())
+        self.assertEqual((done.returncode, done.stderr), (0, b''))
+        self.assertIn('Compare what a repository delivers before and after a move: which files are there, with which bytes.', text)
+        self.assertNotIn('RECORD is a folder outside', text)
 
     def test_any_text_in_any_locale(self):
         def call(*args):
@@ -433,11 +453,14 @@ class WithoutABuild(Case):
         self.assertIn('\n  Links other than [text](path), [name]: path, href and src in Markdown and HTML', out)
 
     def test_a_document_that_moves(self):
+        put(self.repo, 'docs/c++.md', 'x')
+        commit(self.repo)
         self.store('before')
+        git(self.repo, 'mv', 'docs/c++.md', 'docs/cpp.md')
         git(self.repo, 'mv', 'docs/guide.md', 'docs/start.md')
         commit(self.repo)
         self.store('after')
-        self.accept('moved docs/guide.md -> docs/start.md -- approved')
+        self.accept('moved docs/guide.md -> docs/start.md -- approved', 'moved docs/c++.md -> docs/cpp.md -- approved')
         code, rows, _ = self.compare()
         self.assertEqual((code, rows[0]), (0, ['0']))  # no word about a second build
 
@@ -489,11 +512,19 @@ class WithoutABuild(Case):
         self.assertEqual((code, rows[1][1:], rows[3][2]), (1, [f'  missing {sha("1 times")[:12]} tests/a.test.js > one'], '      was 2 times, is 1 times'))
         self.assertEqual([row.split(' ', 4)[-1] for row in rows[2][1:]], ['files/src/new.txt', 'tests/b.test.js > one'])
 
+    def test_a_list_from_windows(self):
+        for role, text in (('before', b'one\r\ntwo\r\n'), ('after', b'one\ntwo\n')):
+            with open(self.tests, 'wb') as fh:
+                fh.write(text)
+            self.store(role, '--list', f'tests={self.tests}')
+        self.assertEqual(self.compare()[0], 0)
+
     def test_a_list_of_names_and_values(self):
         self.store('before', *self.collect('{"index.html": "aa", "n": 3}'))
-        self.store('after', *self.collect('{"index.html": "ab",', '"n": 3}'))
+        self.store('after', *self.collect('{"index.html": "ab",', '"n": 4}'))
         code, rows, _ = self.compare()
-        self.assertEqual((code, rows[3][1:]), (1, [f'  changed {sha("ab")[:12]} tests/index.html', '      was aa, is ab']))
+        self.assertEqual((code, rows[3][1:]), (1, [f'  changed {sha("ab")[:12]} tests/index.html', '      was aa, is ab',
+                                                f'  changed {sha("4")[:12]} tests/n', '      was 3, is 4']))
         self.assertIn(', 1 in tests\n', self.store('after', *self.collect('["a"]')))
 
     def test_the_links_it_reads(self):
@@ -517,7 +548,8 @@ class WithoutABuild(Case):
         self.assertEqual(found['files/docs/dead.md'], 'link to no.md')
 
     def test_files_as_they_are_on_disk(self):
-        self.store('before')
+        code, out, err = run(co, 'store', '--repo', os.path.join(self.repo, 'docs'), '--to', self.record, '--as', 'before')  # from a folder inside
+        self.assertEqual((code, err), (0, ''))
         os.rename(os.path.join(self.repo, 'src/legacy'), os.path.join(self.repo, 'src/old'))
         put(self.repo, 'dist/x.txt', 'ignored')
         self.store('after')

@@ -48,7 +48,7 @@ def one_line(text):
 
 
 def text_of(path):
-    with open(path, encoding='utf-8', errors='surrogateescape') as fh:
+    with open(path, encoding='utf-8', errors='surrogateescape', newline='') as fh:  # a name can hold a carriage return
         return fh.read()
 
 
@@ -86,7 +86,7 @@ def printed(name, path):
         data = None
     if isinstance(data, dict):
         return {f'{name}/{key}': str(item) for key, item in data.items()}
-    return {f'{name}/{line}': f'{n} times' for line, n in Counter(line for line in text.split('\n') if line.strip()).items()}
+    return {f'{name}/{line}': f'{n} times' for line, n in Counter(line for line in re.split('\r?\n', text) if line.strip()).items()}
 
 
 def source(top):
@@ -127,7 +127,7 @@ def pair(text):
 
 
 def store(args):
-    top = os.path.realpath(git(args.repo, 'rev-parse', '--show-toplevel').rstrip('\n'))
+    top = git(args.repo, 'rev-parse', '--show-toplevel').rstrip('\n')
     commit = git(top, 'rev-parse', '--verify', 'HEAD^{commit}').strip()
     record = os.path.realpath(args.to)
     outputs = [(name, os.path.join(top, path)) for name, path in map(pair, args.paths)]
@@ -215,15 +215,17 @@ def follow(entries, moves, used):
 
 
 def differences(before, after):
-    """{kind: {name: (value before, value after)}} of the lists of both sides. A name that varies is in no other kind."""
+    """{kind: {name: (value before, value after)}} of the lists of both sides. A name is in one kind only.
+
+    A file that one build after the move lacks is missing, whatever the other builds hold."""
     def side(builds):
         whole = {key: item for build in reversed(builds) for key, item in build.items()}
         return whole, {key for key in whole if any(build.get(key) != whole[key] for build in builds)}
     (old, loose), (new, loose_too) = side(before), side(after)
-    both, varies = old.keys() & new.keys(), loose | loose_too
-    kinds = {'varies': both & varies, 'missing': old.keys() - new.keys(), 'added': new.keys() - old.keys(),
+    both, varies = old.keys() & set.intersection(*map(set, after)), loose | loose_too
+    kinds = {'varies': both & varies, 'missing': old.keys() - both, 'added': new.keys() - old,
              'changed': {key for key in both - varies if old[key] != new[key]}}
-    return {kind: {key: (old.get(key), new.get(key)) for key in sorted(keys)} for kind, keys in kinds.items()}, len(old), len(new)
+    return {kind: {key: (old.get(key), new.get(key)) for key in sorted(keys)} for kind, keys in kinds.items()}, len(old), len(new.keys() - kinds['missing'])
 
 
 def uses(args):
@@ -281,14 +283,14 @@ def compare(args):
         print(f'  not compared: {len(after) - len(same)} earlier lists of another state after the move')
     if state(before[0]) == state(after[-1]):
         print('  Both are the same state. This shows whether a build repeats, and nothing about a move.')
-    left, open_rows, taken = dict(rows), 0, []
+    open_rows, taken = 0, []
     whole = any(key.startswith('files/') for key in before[0]['entries'])  # the repository itself, not a build
     for kind, title in (('varies', 'DIFFERS BETWEEN BUILDS OF THE SAME STATE, so nothing is proved about the content of these files'),
                         ('missing', 'MISSING'), ('added', 'ADDED'), ('changed', 'CHANGED')):
         shown = []
         for key, (old, new) in kinds[kind].items():
             row = kind, '-' if kind == 'varies' else mark(old if kind == 'missing' else new), key
-            reason = left.pop(row, None)
+            reason = rows.pop(row, None)
             if reason:
                 taken.append(' '.join(row) + ' -- ' + reason)
             else:
@@ -299,7 +301,7 @@ def compare(args):
         if kind == 'varies' and not before[1:] and not whole:
             print('  Only one build from before the move is stored. Nobody knows which files change with each build: store a second one.')
     taken += [f'moved {old} -> {new} -- {reason}' for old, (new, reason) in moves.items() if old in used]
-    stale = [' '.join(row) + ' -- ' + reason for row, reason in left.items()]
+    stale = [' '.join(row) + ' -- ' + reason for row, reason in rows.items()]
     stale += [f'moved {old} -> {new} -- {reason}' for old, (new, reason) in moves.items() if old not in used]
     for title, items in (('ACCEPTED', taken), ('ACCEPTED, BUT NO LONGER TRUE: take the line out or find out why', stale)):
         print(f'\n{title}: {len(items)}')

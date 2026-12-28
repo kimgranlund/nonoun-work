@@ -7,15 +7,15 @@ Contents: [With a build](#with-a-build) Â· [Without a build](#without-a-build) Â
 ## With a build
 
 1. Choose a folder outside the repository for this comparison, here `~/moves/1`, and not in a folder that the computer empties, such as `/tmp`. It keeps the old list, the accepted differences, the new list and both commits together. Keep the folder until the move is merged.
-2. Clone the state before the move twice, with the same tools, and build in each clone. A new clone has no files left over from an earlier build. Such a file can hide that a build no longer makes it.
-3. Store both builds. Name each place that is delivered, under a name that stays when the place moves:
+2. Clone the state before the move three times where feasible, two at the least, with the same tools, and build in each clone. A new clone has no files left over from an earlier build. Such a file can hide that a build no longer makes it.
+3. Store each build. Name each place that is delivered, under a name that stays when the place moves:
 
    ```sh
    python3 scripts/compare_outputs.py store --to ~/moves/1 --as before --repo /tmp/clone-1 site=dist/site app=dist/app
    python3 scripts/compare_outputs.py store --to ~/moves/1 --as before --repo /tmp/clone-2 site=dist/site app=dist/app
    ```
 
-4. Move, commit, build in a third new clone, store it and compare:
+4. Move, commit, build in another new clone, store it and compare:
 
    ```sh
    python3 scripts/compare_outputs.py store --to ~/moves/1 --as after --repo /tmp/clone-3 site=build/site app=dist/app
@@ -63,7 +63,7 @@ python3 scripts/compare_outputs.py uses --to ~/moves/1 --mentions /tmp/first.txt
 Take out what the build does cover. Add by hand what no file names: an address in a newsletter, a job on another computer, a bookmark. Then try them after the move and write down what came out:
 
 ```text
-tried: the start page -- opened it from the third clone, all pictures there
+tried: the start page -- opened it from the new build, all pictures there
 cannot try: the page in the store -- needs a login; the owner opens it after the release
 not tried: the weekly report
 ```
@@ -84,7 +84,17 @@ Do it once with the state from before the move too. A fault that was there befor
 
 ## Prove that it notices
 
-Before you trust the comparison, take one file of each kind out of a copy: a page, a picture, a script. Store the copy into a second folder and see that `compare` ends with exit code 1.
+Before you trust the comparison, see it fail. Copy an intact build and take one file of each kind out of the copy: a page, a picture, a script. In a new folder store the intact build as before and the damaged copy as after:
+
+```sh
+cp -R /tmp/clone-1 /tmp/damaged
+rm /tmp/damaged/dist/site/guide.html
+python3 scripts/compare_outputs.py store --to ~/moves/fault --as before --repo /tmp/clone-1 site=dist/site app=dist/app
+python3 scripts/compare_outputs.py store --to ~/moves/fault --as after --repo /tmp/damaged site=dist/site app=dist/app
+python3 scripts/compare_outputs.py compare ~/moves/fault
+```
+
+`compare` has to name each file you took out as missing and end with exit code 1. It also says that both are the same state, which is right here.
 
 ## Read the result
 
