@@ -20,7 +20,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🔵 ready |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🟡 claimed |
+| T-1371 | [1371-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/751) | design: ui-design-system compares what the guide and the product show | feature | L3 | P2 | none | 🟡 claimed (branch lane/T-1371-t1371) |
 | T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🔵 ready |
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
 | T-1375 | [1375-geometry-neighbours](https://github.com/kimgranlund/nonoun-work/issues/755) | design: ui-geometry checks a length against its neighbour | feature | L2 | P2 | T-1374 | 🔵 ready |
@@ -30,7 +30,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1382 | [1382-explore-variants-short-way](https://github.com/kimgranlund/nonoun-work/issues/762) | design: explore-variants has a short way and stays within what the product can do | feature | L2 | P2 | T-1381 | 🔵 ready |
 | T-1384 | [1384-repo-before-after](https://github.com/kimgranlund/nonoun-work/issues/764) | dev-tools: repo-organization compares the product before and after a move | feature | L2 | P1 | T-1383 | 🔵 ready |
 | T-1386 | [1386-context-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/766) | context: context-system finds the old sentence after a decision and shows what holds each rule | feature | L2 | P2 | T-1385 | 🔵 ready |
-| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🟡 claimed |
+| T-1387 | [1387-one-list-for-the-person](https://github.com/kimgranlund/nonoun-work/issues/767) | sdlc: /ask shows one list of everything that waits for the person | feature | L2 | P1 | none | 🟡 claimed (branch lane/T-1387-t1387) |
 | T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🔵 ready |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1392 | [1392-brand-system-contract](https://github.com/kimgranlund/nonoun-work/issues/773) | design: brand-system P1 — contract, authority map and brand archaeology | feature | L3 | P2 | none | 🟡 claimed |
@@ -43,12 +43,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🔵 ready |
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
+| T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
+| T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
+| T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 
 Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 16
+- proposed: 18
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -65,7 +68,9 @@ Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 17
+  - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
+  - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
+- ready: 18
   - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring)
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
@@ -83,10 +88,11 @@ Closed: 1321 done, 34 dropped (git log or .NNNN-* folders)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
+  - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
 - claimed: 5
   - T-1365 dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (1365-offline-media-verification), claimed by nonoun-author 2026-12-28
-  - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27
-  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27
+  - T-1371 design: ui-design-system compares what the guide and the product show (1371-design-system-drift), claimed by nonoun-author 2026-12-27, branch lane/T-1371-t1371
+  - T-1387 sdlc: /ask shows one list of everything that waits for the person (1387-one-list-for-the-person), claimed by nonoun-author 2026-12-27, branch lane/T-1387-t1387
   - T-1392 design: brand-system P1 — contract, authority map and brand archaeology (1392-brand-system-contract), claimed by codex:dot-brand-system 2026-12-27
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
