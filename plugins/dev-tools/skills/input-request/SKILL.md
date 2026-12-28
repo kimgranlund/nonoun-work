@@ -14,6 +14,8 @@ Choose the route:
 - **Ask**: there is a plan, and no issue about it yet.
 - **Review**: the issue exists and has answers.
 
+To find the requests of others that your project could answer, use `dev-tools:find-input-requests` if it is installed.
+
 Do not use it for a bug report, for a ticket whose scope is settled, or for one open question that only the maintainer can answer (`design:explore-variants` compares options for that, if it is installed).
 
 Paths below start at this skill's folder. `gh` must be signed in to file, read or comment. `check` and `collect --from` work without it.

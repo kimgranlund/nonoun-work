@@ -1,0 +1,5 @@
+{
+ "tests": [
+  {"name": "dev-tools-find-input-requests", "run": ["python3", "-B", "scripts/test_find_requests.py", "scripts/find_requests.py", "../input-request/templates/issue.md"], "files": ["scripts", "../input-request/templates/issue.md"]}
+ ]
+}
