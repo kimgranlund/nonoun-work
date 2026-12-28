@@ -2551,3 +2551,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/dev-tools/skills/closed-loop-run/updates-log/20261228-media-deliverable/changelog.md:12 still says `verification: pending`, as does the new row in updates-log/CHANGELOG.md.
 - note: plugins/dev-tools/skills/closed-loop-run/references/media-deliverable.md:38 recommends Playwright; its WebKit with an offline context (`newContext({ offline: true })`) failed every `file:` navigation with an internal error here, which the page does not mention.
 - note: not rerun by me: the 136 full-size images, the deck slide counts, the five storyboards' shot counts and play control, the film cut to 40 percent, the fragmented-clip row of the fault table, and the 0 cues Chromium loads from a linked caption file.
+
+## T-1386: context: context-system finds the old sentence after a decision and shows what holds each rule (2026-12-28)
+
+- decide: plugins/context/skills/context-system/SKILL.md:3 the skill description and the trigger suite do not name the two new routes.
+- note: plugins/context/skills/context-system/scripts/old_sentences.py:285 a sentence in quite different words is listed by name only when the person gives it under `known`; otherwise only the generic line stands there.
+- note: .sdlc/runtime/tasks/1386-context-old-sentences/removals.txt the list the solo report cites is in the main checkout, not in the lane's artifacts dir.
+- note: the builder's "868 removals, 0 survive" was not repeated in full; six rules were removed here.
+- note: ../../../.local/state/sdlc/gate-lock/receipts/4bef69a77e22018359a194807c68ac52.json `check.sh --changed 5c02e980e` has rc 0 on tree 5e2878e6, the review commit's tree. `check.py --strict` on the skill: 0 layers failed, 13 of 13 routes. `redck.py deviations` printed nothing.
