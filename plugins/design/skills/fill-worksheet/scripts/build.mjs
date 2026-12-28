@@ -9,6 +9,7 @@
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { optionsOf } from './marks.mjs'
 import { validate } from './schema.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -32,6 +33,9 @@ const REFUSED = [
   [/<[^>]*[\s"'/]((?:src|srcset|poster)\s*=(?!\s*["']?\s*data:)\s*["']?[^\s"'>]+)/i, 'loads'],
   [/(@import|url\((?!\s*["']?\s*(?:data:|#))[^)]*\))/i, 'loads'],
 ]
+
+// The keys an assumption field has, each of them, and the ones only the other kinds have.
+const GUESS_KEYS = ['says', 'sure', 'source', 'alternatives'], VALUE_KEYS = ['candidates', 'seeds', 'noSeeds', 'dictionaries', 'rules', 'constraints', 'places']
 
 const repeats = (ids) => ids.filter((x, i) => ids.indexOf(x) !== i)
 
@@ -63,8 +67,11 @@ export function problems(spec) {
       if (f.kind === 'fact' && f.noSeeds) out.push(`${at}: noSeeds belongs to copy fields`)
       if (f.kind === 'copy' && !seeds.length && !f.noSeeds) out.push(`${at}: a copy field with no seeds says why in noSeeds`)
       if (f.kind === 'copy' && seeds.length && f.noSeeds) out.push(`${at}: seeds and noSeeds together`)
+      const guess = f.kind === 'assumption'
+      for (const k of guess ? VALUE_KEYS : GUESS_KEYS) if (k in f) out.push(`${at}: ${k} does not belong to a field of kind ${f.kind}`)
+      for (const k of guess ? GUESS_KEYS : []) if (!(k in f)) out.push(`${at}: an assumption needs ${k}`)
       for (const a of repeats(seeds.map((s) => s.angle.toLowerCase()))) out.push(`${at}: seeds differ in kind; two share the angle "${a}"`)
-      for (const id of repeats([...(f.candidates || []), ...seeds].map((o) => o.id))) out.push(`${at}: the option id ${id} repeats`)
+      for (const id of repeats([...(f.candidates || []), ...seeds, ...(guess ? optionsOf(f) : [])].map((o) => o.id))) out.push(`${at}: the option id ${id} repeats`)
       for (const id of f.rules || []) if (!rules.has(id)) out.push(`${at}: names the rule ${id}, which the spec does not list`)
       for (const name of f.dictionaries || []) if (!dicts[name]) out.push(`${at}: names the dictionary ${name}, which the spec does not list`)
       for (const o of [...(f.candidates || []), ...seeds]) for (const r of o.refs || []) {
@@ -88,7 +95,7 @@ export function page(spec, a = assets()) {
     '/*@spec*/': JSON.stringify(spec).replace(/</g, '\\u003c'),
     '/*@worksheet.css*/': a.css.trim(), '/*@feedback.css*/': a.fbcss.trim(),
     // the module's functions as window.fwMarks, for the page's plain scripts
-    '/*@marks.mjs*/': `window.fwMarks = (() => {\n${a.marks.trim().replace(/^export /gm, '')}\nreturn { optionsOf, revisionOf, fingerprintOf };\n})();`,
+    '/*@marks.mjs*/': `window.fwMarks = (() => {\n${a.marks.trim().replace(/^export /gm, '')}\nreturn { optionsOf, revisionOf, fingerprintOf, guessOf, KEPT, CHANGED, WRONG };\n})();`,
     '/*@feedback.js*/': a.fbjs.trim(), '/*@places.js*/': a.places.trim(), '/*@worksheet.js*/': a.js.trim(),
   }
   for (const m of Object.keys(fill)) if (a.template.split(m).length !== 2) throw new Error(`template.html must hold the marker ${m} once`)

@@ -6,6 +6,9 @@
 // dictionaries completes what is typed from them and keeps each picked entity by id. The spec's rules and the field's
 // constraints are checked live on the reader's text and on every candidate and seed. Answers go into the draft that
 // feedback.js keeps; entries() turns them into the JSON's entries. Spec text is only ever set as textContent.
+// An assumption field shows one sentence with how sure the agent is: Keep, Change (which opens the alternatives and the
+// reader's own text) or Wrong question with a reason. window.fwMarks.guessOf says what each choice is as an answer. The
+// summary and the bar say how many were kept.
 // A field's `input` (short or long) sets the size of its editor, apart from its kind; a long answer grows with its text.
 // The legend shows the smallest length limit that applies, and the kind only when the spec sets `showKind`.
 // A record with `flags: false` has no whole-record controls, and feedback saved on it earlier stays in the draft, is
@@ -85,7 +88,7 @@
     node.textContent = empty ? '' : list.length ? 'Breaks: ' + list.map((b) => b.message).join('; ') : 'Passes the checks';
   };
 
-  const { optionsOf: optsOf, revisionOf } = window.fwMarks; // shared with scripts/reconcile.mjs
+  const { optionsOf: optsOf, revisionOf, guessOf, KEPT, CHANGED, WRONG } = window.fwMarks; // shared with scripts/reconcile.mjs
   // the allowed values no option offers, each once; a blank one is no choice
   const allowedOf = (f) => [...new Set((f.constraints || {}).enum)].filter((v) => v.trim() && !optsOf(f).some((o) => o.value === v));
   const ALLOWED = 'value:'; // the choice of an allowed value, as a radio and in the draft
@@ -94,6 +97,8 @@
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
   const OPEN = new Set(spec.records.flatMap((rec) => rec.fields.filter(isOpen).map((f) => keyOf(rec, f)))); // open fields' keys
+  const isGuess = (f) => f.kind === 'assumption';
+  const GUESSES = spec.records.flatMap((rec) => rec.fields).filter((f) => isOpen(f) && isGuess(f)).length;
   const takesFlags = (rec) => rec.flags !== false; // the whole-record choice and note
   const byItem = spec.view === 'by-item';
   const REV = new Map(); // field key -> its revision
@@ -131,6 +136,7 @@
     else if (h.choice === 'own') out.push(`wrote “${h.text || ''}”`);
     else if (h.choice === 'unknown') out.push('Don’t know yet');
     else if (h.choice === 'drop') out.push('Drop this field');
+    else if (h.choice === 'wrong') out.push(`Wrong question: “${h.reason || ''}”`);
     if (h.note) out.push(`note “${h.note}”`);
     return out.join('; ') || 'nothing chosen';
   }
@@ -144,7 +150,7 @@
     if (h.choice && h.choice.startsWith('opt:')) {
       const o = find(h.choice.slice(4));
       if (o && h.optValue != null && o.value === h.optValue) { s.choice = h.choice; s.optValue = o.value; }
-      else { s.text = h.optValue || ''; told = 'The option it chose changed or is gone: choose again' + (s.text ? ', or pick Write my own, which holds the old text.' : '.'); }
+      else { s.text = isGuess(x.f) && h.choice === 'opt:says' ? '' : h.optValue || ''; told = 'The option it chose changed or is gone: choose again' + (s.text ? ', or pick Write my own, which holds the old text.' : '.'); }
     } else if (picked(h) !== null) {
       if (allowedOf(x.f).includes(picked(h))) s.choice = h.choice;
       else { s.text = picked(h); told = 'The value it chose is no longer offered: choose again, or pick Write my own, which holds the old text.'; }
@@ -153,7 +159,8 @@
       const o = h.from && find(h.from);
       if (o && o.value === h.fromValue) { s.from = o.id; s.fromValue = o.value; }
       s.refs = (h.refs || []).filter((r) => ENTITY.has(r.dictionary + '/' + r.id)).map((r) => ({ dictionary: r.dictionary, id: r.id, text: ENTITY.get(r.dictionary + '/' + r.id).text }));
-    } else if (h.choice === 'unknown' || h.choice === 'drop') s.choice = h.choice;
+    } else if (h.choice === 'unknown' || h.choice === (isGuess(x.f) ? 'wrong' : 'drop')) { s.choice = h.choice; s.reason = h.reason; }
+    else if (h.choice) told = 'This field no longer takes that answer: choose again.';
     fb.draft.fields[x.key] = s; delete fb.draft.held[x.key];
     fb.save(); render(x.key, told);
   }
@@ -176,7 +183,9 @@
     if (!s) return null;
     const note = s.note || '';
     let decision = null, value = null, from = null, refs = [];
-    if (s.choice && s.choice.startsWith('opt:')) {
+    const guess = isGuess(f) && guessOf(f, s);
+    if (guess) ({ decision, value, from } = guess);
+    else if (s.choice && s.choice.startsWith('opt:')) {
       const o = optsOf(f).find((x) => x.id === s.choice.slice(4));
       if (o) { decision = 'approve'; value = o.value; from = o.id; refs = refsOf(o); }
     } else if (picked(s) !== null) { value = picked(s); decision = 'own'; } else if (s.choice === 'own' && !blank(s)) {
@@ -184,7 +193,7 @@
       refs = (s.refs || []).filter((r) => r.text && holds(value, r.text)); // a ref whose text was deleted goes with it
     } else if (s.choice === 'unknown' || s.choice === 'drop') decision = s.choice;
     if (!decision && !note) return null;
-    return { record: rec.id, field: f.id, revision: REV.get(keyOf(rec, f)), decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
+    return { record: rec.id, field: f.id, revision: REV.get(keyOf(rec, f)), decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note, ...(guess && guess.reason ? { reason: guess.reason } : {}) };
   }
   function entries() {
     const out = [];
@@ -200,10 +209,11 @@
     const answered = p.entries.filter((e) => e.field !== '*' && e.decision);
     const fe = answered.filter((e) => OPEN.has(e.record + '/' + e.field));
     showProgress(fe);
-    left.textContent = `${OPEN.size - fe.length} left`;
-    if (!p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
     const count = (d) => fe.filter((e) => e.decision === d).length;
-    const SAID = [['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']];
+    left.textContent = `${OPEN.size - fe.length} left`;
+    if (GUESSES) left.textContent += `, ${count(KEPT)} of ${GUESSES} kept`;
+    if (!p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
+    const SAID = [[KEPT, 'kept'], [CHANGED, 'changed'], [WRONG, 'with a wrong question'], ['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']];
     const parts = SAID.filter(([d]) => count(d)).map(([d, l]) => `${count(d)} ${l}`);
     const settled = [];
     for (const rec of spec.records) for (const f of rec.fields) {
@@ -318,7 +328,7 @@
     if (!isOpen(f)) fs.dataset.fwDecided = f.status;
     const lg = el('legend', 'fw-legend');
     lg.append(el('span', 'fw-label', f.label));
-    if (spec.showKind) lg.append(el('span', 'fw-kind', f.kind === 'fact' ? 'Fact' : 'Copy'));
+    if (spec.showKind) lg.append(el('span', 'fw-kind', { fact: 'Fact', copy: 'Copy', assumption: 'Assumption' }[f.kind]));
     const limit = limitOf(f);
     if (limit != null) { const m = el('span', 'fw-limit', '≤ ' + limit); m.title = `At most ${limit} characters`; lg.append(m); }
     fs.append(lg);
@@ -327,7 +337,7 @@
     if (fb.draft.held[key]) fs.append(heldNotice(x));
 
     const opts = el('div', 'fw-opts'), list = optsOf(f);
-    for (const o of list) {
+    for (const o of isGuess(f) ? [] : list) {
       const row = el('div', 'fw-opt ' + (o.type === 'seed' ? 'fw-seed' : 'fw-cand')); row.dataset.opt = o.id;
       const pickL = radio(name, 'opt:' + o.id, o.value, 'fw-choice fw-pick');
       pickL.querySelector('span').className = 'fw-text';
@@ -351,14 +361,14 @@
     const editor = el('div', 'fw-editor');
     const origin = el('p', 'fw-origin');
     const box = el('div', 'fw-combo');
-    // The editor's size: the spec's `input`, else a one-line input for a fact and a two-row textarea for copy.
-    const size = f.input || (f.kind === 'copy' ? 'copy' : 'short');
+    // The editor's size: the spec's `input`, else a one-line input for a fact and a two-row textarea for the other kinds.
+    const size = f.input || (f.kind === 'fact' ? 'short' : 'copy');
     fs.dataset.size = size; // the by-item grid sets short fields side by side
     function mount(area) {
       const input = el(area ? 'textarea' : 'input');
       if (area) input.rows = { long: 4, copy: 2, short: 1 }[size]; else input.type = 'text';
       input.id = name + '-text'; input.className = 'fw-input' + (area && size !== 'copy' ? ' fw-grow' : '');
-      input.setAttribute('aria-label', f.label + ': your text'); input.spellcheck = f.kind === 'copy';
+      input.setAttribute('aria-label', f.label + ': your text'); input.spellcheck = f.kind !== 'fact';
       if (f.placeholder) input.placeholder = f.placeholder;
       x.input = input;
       const lb = combobox(input, f, x);
@@ -391,13 +401,37 @@
     const unknown = radio(name, 'unknown', 'Don’t know yet'), drop = radio(name, 'drop', 'Drop this field');
     const noteL = el('label', 'fw-note'), note = el('input'); note.type = 'text'; note.placeholder = 'A note on this field';
     noteL.append(el('span', 'fw-note-l', 'Note'), note);
-    fs.append(opts, ...(allowed.length ? [also] : []), own, editor, unknown, drop, noteL);
+    if (isGuess(f)) assumption(); else fs.append(opts, ...(allowed.length ? [also] : []), own, editor, unknown, drop);
+    fs.append(noteL);
     if (f.places) { x.places = window.fwPlaces(f.places, spec.templates); fs.append(x.places.node); }
+
+    // An assumption's own controls. The alternatives stay closed until Change opens them, or while they hold the answer.
+    function assumption() {
+      const alts = el('div', 'fw-alts'), change = el('button', 'fw-change', 'Change'), reasonL = el('label', 'fw-note fw-reason'), reason = el('input');
+      const about = el('p', 'fw-meta fw-guess-about');
+      about.append(el('span', 'fw-sure', 'How sure the agent is: ' + f.sure), el('span', 'fw-src', 'Seen in: ' + f.source));
+      opts.append(el('p', 'fw-says', f.says), about);
+      alts.id = name + '-alternatives'; alts.append(...list.slice(1).map((o) => radio(name, 'opt:' + o.id, o.value)), own, editor);
+      change.setAttribute('aria-controls', alts.id);
+      reason.placeholder = 'Why, or what to ask instead'; reason.value = stateOf(key).reason || '';
+      reasonL.append(el('span', 'fw-note-l', 'Reason'), reason);
+      let opened = false;
+      change.addEventListener('click', () => { opened = alts.hidden; x.sync(); });
+      reason.addEventListener('input', () => { stateOf(key).reason = reason.value; changed(x); });
+      x.open = (s) => {
+        const c = s.choice || '';
+        alts.hidden = !(opened || c === 'own' || (c.startsWith('opt:') && c !== 'opt:says') || (!c && s.text));
+        change.setAttribute('aria-expanded', !alts.hidden);
+        reasonL.hidden = c !== 'wrong';
+      };
+      fs.append(opts, radio(name, 'opt:says', 'Keep'), change, alts, radio(name, 'wrong', 'Wrong question'), reasonL, unknown);
+    }
 
     x.first = first;
     x.sync = () => {
       const s = stateOf(key);
       editor.hidden = s.choice !== 'own';
+      if (x.open) x.open(s);
       const o = s.from && list.find((y) => y.id === s.from);
       origin.hidden = !o;
       origin.textContent = o ? `Edited from the ${o.type === 'seed' ? 'draft' : 'candidate'} “${o.value}”` : '';

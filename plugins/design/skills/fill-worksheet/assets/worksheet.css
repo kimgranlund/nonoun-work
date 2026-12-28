@@ -37,7 +37,7 @@
 .fw-check[data-state="pass"] { color: var(--pass); }
 .fw-check[data-state="fail"] { color: var(--fail); font-weight: 500; }
 .fw-live { padding-left: 0; }
-.fw-edit, .fw-first-add { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
+.fw-edit, .fw-first-add, .fw-change { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .fw-editor { display: grid; gap: 6px; padding-left: 22px; }
 .fw-editor[hidden], .fw-first[hidden], .fw-origin[hidden], .fw-list[hidden] { display: none; }
 .fw-combo { position: relative; }
@@ -57,6 +57,11 @@ textarea.fw-grow { resize: none; } /* worksheet.js keeps it as tall as its text 
 .fw-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fw-held button { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .fw-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.fw-says { margin: 0; font-weight: 500; }
+.fw-guess-about { margin: 0; padding-left: 0; }
+.fw-change { background: var(--fill); }
+.fw-alts { display: grid; gap: 6px; padding-left: 22px; }
+.fw-alts[hidden], .fw-reason[hidden] { display: none; }
 .fw-allowed { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .fw-allowed-l { flex: 0 0 100%; margin: 0; font-size: 13px; color: var(--muted); }
 /* a value in its places (assets/places.js) */

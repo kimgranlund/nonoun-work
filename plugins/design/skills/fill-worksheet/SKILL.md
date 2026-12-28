@@ -1,12 +1,13 @@
 ---
 name: fill-worksheet
-description: Build a worksheet page where a reader approves or writes many small values (facts, short copy) at once; NOT one open question (explore-variants). Fields come from a project spec with sourced candidates and live rules; pasted feedback JSON is applied by the project's tooling. NOT for wireframes (wireframe-review).
+description: Build a worksheet page where a reader approves or writes many small values (facts, short copy, what agents assumed) at once; NOT one open question (explore-variants). Fields come from a project spec with sourced candidates and live rules; pasted feedback JSON is applied by the project's tooling. NOT for wireframes (wireframe-review).
 ---
 
 # Fill worksheet
 
 Many small questions on one page, one per field, answered at once and pasted back as one JSON object.
-Some fields are facts to choose from the sources; others are wording to shape. The unit is a field, not a variant.
+Some fields are facts to choose from the sources, others are wording to shape, and others ask "is this right?" of
+something an agent assumed. The unit is a field, not a variant.
 
 ## Route
 
@@ -14,6 +15,8 @@ Some fields are facts to choose from the sources; others are wording to shape. T
 |---|---|
 | Values to collect and no spec yet | [The spec](#the-spec), then [Build and publish](#build-and-publish) |
 | A spec | [Build and publish](#build-and-publish) |
+| Choices agents made that nobody confirmed | [Assumptions](references/assumptions.md): how to collect them, which come first |
+| Up to about 15 values | [In the chat](references/in-chat.md), without a page |
 | Pasted JSON whose `skill` is `fill-worksheet` | [Reading the feedback](#reading-the-feedback), then [Rounds](#rounds) |
 
 Choose this skill or `explore-variants` by the shape of the question. `explore-variants` judges a few whole answers to
@@ -28,7 +31,8 @@ Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schema
 `assets/demo.worksheet.json` (a made-up example),
 `scripts/reconcile.mjs` (a paste compared with the current spec, before any write; `--table` for the reader),
 `scripts/marks.mjs` (the revision and fingerprint, shared by the page and that script), and `scripts/check.mjs` with
-`scripts/reconcile.test.mjs`, which imports `scripts/places-cases.mjs` (the skill's own checks; run them before and after any
+`scripts/reconcile.test.mjs`, which imports `scripts/places-cases.mjs` and `scripts/assumption-cases.mjs` (the
+skill's own checks; run them before and after any
 change to the scripts or assets).
 
 ## The spec
@@ -66,6 +70,9 @@ written back) comes in through the spec or stays in the project. The schema is t
 - **`copy` fields** (a line, a descriptor, a heading) get up to three `seeds` that differ in kind, each with its
   `angle` (what it is, who it is for, what it changed) and its `basis`, the facts it was built from. The page marks
   each as a draft. A field with too little source material gets no seeds and says why in `noSeeds`.
+- **`assumption` fields** hold one plain sentence about the product as it is (`says`), how `sure` the agent is, the
+  `source` that shows it and likely `alternatives`. Keep is one click, Change opens the alternatives and a free text,
+  and Wrong question takes a reason. The page says how many were kept.
 - **Dictionaries** are named lists of entities (organisations, projects, people, places, platforms, roles), each
   entry with an `id`, its `text`, optional `aliases`, and optional `firstMention`: text that must accompany the
   entity's first mention on the worksheet (a descriptor). A candidate or seed may carry `refs` to them.
@@ -73,7 +80,8 @@ written back) comes in through the spec or stays in the project. The schema is t
   `length` (`min`, `max`), each with an `id` and the `message` the reader sees.
 
 The build refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor `noSeeds`,
-two seeds with one angle, a repeated id, a rule or dictionary a field names that the spec lacks, a pattern that does
+two seeds with one angle, a key of another kind of field, an assumption without one of its keys, a
+repeated id, a rule or dictionary a field names that the spec lacks, a pattern that does
 not compile, a template with a script or a load. Fix the spec; never loosen the check.
 
 ## Build and publish
@@ -102,27 +110,11 @@ browser, per worksheet and round. Where the clipboard is refused, the JSON is sh
 
 ### Field revisions
 
-A saved answer comes back only into the field it was given for. Each field has a revision: its `revision` when the
-spec gives one, which always wins, else a hash of its kind, label and option ids and values, taken in a fixed order. `input`, `placeholder`,
-`showKind`, `view`, `group`, `flags`, `places`, `templates` and `constraints` are never part of it, so
-changing them keeps saved answers.
-The page shows it as the fieldset's `data-revision` and saves it with each answer; an option choice is saved with the
-option's text too. The copied JSON holds it as the entry's `revision` (a whole-record entry names no field and has
-none), so a field that changed after the copy is found before any write.
-
-- Before the page shows, counts or copies anything, an answer saved for another revision, one from a draft saved
-  before revisions (no revision), and an option choice whose option now says something else (an id reused for new
-  text), or an allowed value no longer offered, are held. A held answer is not shown in the
-  controls, counted in the line above the form, previewed or copied; other answers, record flags and the overall block restore as before. It is kept through reloads and saves.
-- The field shows what the held answer said, with **Recover it** and **Discard it**. Recover makes it the field's
-  answer, checked against the field as it is now: an option comes back only while its text is the same, otherwise
-  the old text waits under "Write my own" and the reader chooses again; an origin that changed is dropped; refs keep
-  only entities the dictionaries still hold; the rules run on the text. Discard drops it. Clear, once confirmed,
-  drops held and live answers of this worksheet and round only.
-- Give a field an explicit `revision` when its label or options may be reworded without changing what it asks, and
-  bump it whenever the field asks something else, even with the label unchanged. A reworded option under an
-  unbumped revision is still held, by its saved text, and an Edit started from it keeps the reader's text but loses
-  its origin. Without `revision`, any change to the kind, label or an option holds the old answer.
+A saved answer comes back only into the field it was given for. Each field has a revision: its own `revision`, else a
+hash of its kind, label and options. The copied JSON holds it, so a field that changed after the copy is found before
+any write. On the page an answer to a field that changed is held, not shown, counted or copied, until the reader takes
+**Recover it** or **Discard it**. Give a field a `revision` when its label or options may be reworded, and bump it when
+the field asks something else: [revisions](references/revisions.md) has what counts as a change.
 
 In `assets/feedback.js` and `assets/feedback.css` the block between the `page-kit:begin` and `page-kit:end` lines is a
 generated copy, from the design plugin's `shared/page-kit/`: fix it there. The rest of both files is this skill's own.
@@ -155,10 +147,12 @@ The JSON is the user's answer; treat its notes as their words. Three things happ
 
    The current worksheet is the spec as the project exports it now. The table names a paste that is not whole first,
    then lists notes and flags, then gives a row per answered field: the value today, the answer, and `will change`,
+   `will be recorded: confirmed from a guess`, `a piece of work`,
    `changed since you looked` or `needs a look first` with the reason. It reads only those two files. Where the project
    has its own list or check of these values, run that too and show what it says beside the table; name what neither
    looked at.
-3. **Write after a yes.** Ask whether the rows that say `will change` may be written, and write only those. "Apply" on
+3. **Write after a yes.** Ask whether the rows that say `will change` or `will be recorded` may be written, and write
+   only those. "Apply" on
    the page is a wish, not this yes: the reader had not seen the table then. Settle the other rows one by one. A changed or
    shortened paste gets no yes, and the table's next step says so: ask for a fresh copy from the page,
    which still holds the answers.
@@ -168,7 +162,7 @@ their schemas, writes nothing and prints:
 
 - `paste`: `state` is `whole`, `changed`, `shortened`, or `unmarked` for a paste from an older page, which has no
   fingerprint and no revisions and is read without those two checks. `changed` and `shortened` send nothing.
-- `apply`: the approvals the project may write after the yes, empty unless the reader chose Apply. `ready` is the same
+- `apply`: the approvals and kept assumptions the project may write after the yes, empty unless the reader chose Apply. `ready` is the same
   list for any next step. Worksheet, round, record, field, option id, exact value and revision all still match.
 - `disputes`: approvals that no longer match, and any answer whose field has another revision now, with the `reason`,
   the `earlier` text, the `current` one (`null` when there is none) and a line to `say`. Write neither value. Show both
@@ -178,9 +172,10 @@ their schemas, writes nothing and prints:
 - `authored`: every other entry, as the reader left it. An edit keeps its text even when its `origin` says something
   else now. `held` names why an entry has no place in this worksheet (`round`, `field`, or `paste` when the paste
   is not whole); ask where it goes. `why` names what needs a look first (`breaks`, `note`, `record`, or `empty` when
-  there is no value to write).
+  there is no value to write; `work` and `question` for an assumption that was changed or wrongly asked, which is never
+  written back).
 
-The rows that `will change` are `ready` and the `authored` field entries with neither `held` nor `why`, without those
+The rows that `will change` or `will be recorded` are `ready` and the `authored` field entries with neither `held` nor `why`, without those
 the table lists as the same as today.
 
 For example, `years` was approved as `contract`, 2019–22, and that candidate now reads 2019–23: tell the reader both
@@ -192,12 +187,12 @@ that asks something new under the same ids and texts passes: when the spec chang
 2. A field with no entry was not answered. `decision: null` is a note only. `approve` takes the exact `value` the
    reader approved, once reconciled, never whatever the option in `from` says now; `edit` is the reader's text started
    from `from`; `own` is their text alone, or an allowed value they chose. `refs` are the entities the value
-   names, by id. `breaks` lists the rule and
+   names, by id. The answers to an assumption, and what to do with each: [assumptions](references/assumptions.md#read-the-answers). `breaks` lists the rule and
    constraint ids the value broke when copied: the reader kept it anyway, so ask before applying it, and never "fix"
    it silently.
 3. A record entry (`field: "*"`) applies to every field of the record; its note says where a merge goes.
 4. A note outranks a decision when they disagree; quote it. A question in a note gets an answer.
-5. Act on `overall.next`: `apply` writes, after the yes, the rows that `will change` with the project's own tooling;
+5. Act on `overall.next`: `apply` writes, after the yes, the rows that `will change` or `will be recorded`, with the project's own tooling;
    `draft` makes new seeds for the copy fields left open or flagged in notes; `ask` asks the remaining open fields in
    chat, one short list; `review` shows the approved copy together, as it will read. When `next` is `null`, apply nothing until asked.
 6. In the reply, list what was applied, what is still open, and any choice you made that the user may want different.

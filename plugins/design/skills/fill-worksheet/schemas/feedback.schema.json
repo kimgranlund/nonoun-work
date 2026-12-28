@@ -34,9 +34,9 @@
         "record": { "$ref": "#/$defs/id" },
         "field": { "$ref": "#/$defs/id" },
         "revision": { "type": "string", "description": "The field's revision when the reader answered: the spec's own, else the one the page derived from the kind, label and options. An entry whose field has another revision now is a dispute. Absent only in a paste from an older page. A record entry names no field and has none." },
-        "decision": { "enum": ["approve", "edit", "own", "unknown", "drop", null], "description": "null: a note only." },
-        "value": { "type": ["string", "null"], "description": "The text for approve, edit and own; null otherwise." },
-        "from": { "type": ["string", "null"], "description": "The candidate or seed id an approve or edit started from." },
+        "decision": { "enum": ["approve", "edit", "own", "unknown", "drop", "confirmed from a guess", "changed", "wrong question", null], "description": "null: a note only. The three before it answer an assumption, and nothing else does: it was kept (until then it was only a guess), it is to change, or the question was wrong. scripts/reconcile.mjs holds an answer that does not fit its field." },
+        "value": { "type": ["string", "null"], "description": "The text for approve, edit and own, the sentence that was kept, or what the reader wants instead; null otherwise." },
+        "from": { "type": ["string", "null"], "description": "The candidate or seed id an approve or edit started from; says for a kept sentence, and the id of a chosen alternative." },
         "refs": {
           "type": "array",
           "items": {
@@ -47,7 +47,8 @@
           }
         },
         "breaks": { "type": "array", "items": { "type": "string" }, "description": "Rule and constraint ids the value broke when copied." },
-        "note": { "type": "string" }
+        "note": { "type": "string" },
+        "reason": { "type": "string", "pattern": "\\S", "description": "Why the question was wrong: with that decision, and only there." }
       }
     },
     "recordEntry": {
