@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "fill-worksheet/worksheet.schema.json",
   "title": "fill-worksheet spec",
-  "description": "What a project exports for scripts/build.mjs. The build also refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor noSeeds, two seeds with one angle, repeated ids, a rule or dictionary a field names that the spec lacks, and a pattern that does not compile.",
+  "description": "What a project exports for scripts/build.mjs. The build also refuses what a schema cannot say: a seed on a fact field, a copy field with neither seeds nor noSeeds, two seeds with one angle, repeated ids, a rule or dictionary a field names that the spec lacks, a pattern that does not compile, a place whose template the spec lacks, and a template that holds a script, loads something or has not one element with data-value.",
   "type": "object",
   "required": ["schema", "worksheet", "title", "round", "records"],
   "additionalProperties": false,
@@ -15,6 +15,7 @@
     "showKind": { "type": "boolean", "description": "Show Fact or Copy beside each field label. Default false: the kind is the builder's term, not the reader's." },
     "view": { "enum": ["by-item"], "description": "by-item shows one record at a time beside an index with progress per record and per group. Without it every record is on one flat page." },
     "dictionaries": { "type": "object", "additionalProperties": { "$ref": "#/$defs/dictionary" } },
+    "templates": { "type": "object", "additionalProperties": { "$ref": "#/$defs/template" }, "description": "Pieces of the project's own markup that a field's places show the value in, by name." },
     "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
     "records": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/record" } }
   },
@@ -82,6 +83,26 @@
         }
       ]
     },
+    "template": {
+      "type": "object",
+      "required": ["html"],
+      "additionalProperties": false,
+      "properties": {
+        "html": { "$ref": "#/$defs/text", "description": "Plain HTML with one element that carries data-value: the text goes there. No scripts, and nothing it loads but data: images." },
+        "css": { "type": "string", "description": "Its styles, and any font as a data: URL. They reach nothing outside the template." }
+      }
+    },
+    "place": {
+      "type": "object",
+      "required": ["label", "width", "lines"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "$ref": "#/$defs/text", "description": "Where it is, such as Card in the project list." },
+        "width": { "type": "integer", "minimum": 1, "description": "The place's width in px." },
+        "lines": { "type": "integer", "minimum": 1, "description": "The lines the text has there." },
+        "template": { "$ref": "#/$defs/text", "description": "A name in templates. Without it the text stands in a plain frame." }
+      }
+    },
     "record": {
       "type": "object",
       "required": ["id", "label", "fields"],
@@ -117,10 +138,11 @@
           "properties": {
             "minLength": { "type": "integer", "minimum": 0 },
             "maxLength": { "type": "integer", "minimum": 1 },
-            "enum": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "enum": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "The allowed values, from the project's own list. The page offers each one as a choice." },
             "pattern": { "$ref": "#/$defs/text", "description": "A JavaScript regular expression the whole value must match." }
           }
         },
+        "places": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/place" }, "description": "Where the value will appear; each shows it while the reader types or chooses." },
         "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } },
         "seeds": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/seed" }, "description": "Copy fields only." },
         "noSeeds": { "$ref": "#/$defs/text", "description": "Copy fields only: why there are no seeds." }

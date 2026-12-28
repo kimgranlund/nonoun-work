@@ -57,6 +57,28 @@ textarea.fw-grow { resize: none; } /* worksheet.js keeps it as tall as its text 
 .fw-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fw-held button { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .fw-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.fw-allowed { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.fw-allowed-l { flex: 0 0 100%; margin: 0; font-size: 13px; color: var(--muted); }
+/* a value in its places (assets/places.js) */
+.fw-places { display: grid; gap: 14px; padding-top: 6px; }
+.fw-places-l { margin: 0; font-weight: 600; font-size: 14px; }
+.fw-places-note { margin: 0; font-size: 13px; color: var(--muted); }
+.fw-place { margin: 0; display: grid; gap: 6px; }
+.fw-place figcaption { font-size: 13px; color: var(--muted); }
+.fw-place-view { overflow-x: auto; padding: 1px; }
+.fw-place-frame, .fw-place-plain { display: block; border: 0; box-shadow: 0 0 0 1px var(--quiet); }
+.fw-place-frame { background: #fff; height: 0; } /* the project's page, not this one: white in both themes */
+.fw-place-plain { font-size: 15px; line-height: 22px; height: calc(var(--lines) * 22px); overflow: hidden; background: var(--fill); }
+.fw-place-said { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.fw-place-said[data-state="pass"] { color: var(--pass); }
+.fw-place-said[data-state="fail"] { color: var(--fail); font-weight: 500; }
+.fw-next { position: fixed; z-index: 4; bottom: 16px; right: max(16px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.16); }
+.fw-next-left { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fw-next-b { font: inherit; font-size: 14px; font-weight: 500; line-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--ink); color: var(--panel); }
+.fw-index:has(.fw-index-tip:not([hidden])) { z-index: 5; } /* an open title stands above the bar */
+.fw-field { scroll-margin-top: 16px; }
+.fw-field[data-fw-here]:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fw-records :is(input, button, textarea) { scroll-margin-bottom: 64px; } /* what the focus moves to never stops under the bar */
 .fw-page :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* view "by-item": an index beside the one record shown. The layout is wider only here. */
 .fw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
