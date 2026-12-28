@@ -1,5 +1,5 @@
 // drift.mjs without a browser: the list, the comparison, accepted differences, the report, copies and refusals.
-// What a page does is checked by scripts/drift-probe.mjs, by hand, with Playwright.
+// What a page does is checked by scripts/drift-probe.mjs, with Playwright, in the browser suite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
