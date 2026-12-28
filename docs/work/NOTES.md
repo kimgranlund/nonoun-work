@@ -2506,3 +2506,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `docs/work/1374-geometry-hard-conditions/skips.md:10` the Tree holds one uncommitted line, a time budget approval, added after the review sha; it is outside what this verdict covers and was left alone. `git rev-parse HEAD` is 2044bb43d and `git status --short` shows only that file after all runs.
 - note: `plugins/design/skills/ui-geometry/scripts/conditions.mjs:1` during this run the session's working directory moved to `.worktrees/pr-779` and back, with a notice to run commands there. Every check here ran in the Tree by its full path, as the brief requires; nothing was run or written in `pr-779`.
 - note: `python3 redck.py deviations` printed no process deviation; the handoff has no `(red)` criterion.
+
+## T-1351: checks: a landing runs only the jobs its change can affect (2026-12-27)
+
+- note: rule proofs, two removed alone in scratch copies: `elif landing and p in added` disabled gives 22 failing selftest cases; the `lstat` regular-file guard removed makes `landing: a new docs/link.md starts every fast job` fail. No added rule was found missing from the report's list.
+- note: the four exempt folders rest on the builder's trace of 2026-12-27. My check was narrower: a grep of the sdlc job scripts for repo-root access, a read of the job lines, and the plants above. I found no uncovered job; no check enforces `WALKERS`.
+- note: the builder's whole `--changed` run had 1 of 147 jobs red (`dispatch-3`), green when run alone. The change does not touch `dispatch.py`; I did not rerun it.
+- note: the builder reports the lane holds no claim on `AGENTS.md`, `plugins/sdlc/scripts/check.sh` and `check_select.py` (T-1374 held the area), so landing may refuse them until claimed; I did not check the claims.
+- note: scripts/check-packaging.py reads tracked files only, so an uncommitted new file with a conflict marker passes it (rc=0 observed); a landing tests a commit.
+- note: plugins/design/skills/ui-geometry/scripts/peer-copies.mjs:112 fails with `SyntaxError: Unexpected end of JSON input` in a checkout reached through a symlinked path (`/var/...`) and passes from `/private/var/...`; the design gate is unchanged by this ticket, cause not traced.
+- note: .github/workflows/release-check.yml:2 still calls the full `check.sh` the local land gate; older than this ticket.
