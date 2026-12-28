@@ -17,8 +17,8 @@
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
 # untracked files: the incremental tier during a ticket.
-# --fast --changed <base> is the land gate of this repository (T-1351): the fast jobs that the landing can turn red, and every fast job for a
-# path it does not know or cannot prove (the docstring of check_select.py, Landing). When selecting fails, either form runs every fast job.
+# --fast --changed <base> is the land gate of this repository (T-1351): the fast jobs known to read what the landing changes, and every fast job for a
+# new path, or one it does not know or cannot prove (the docstring of check_select.py, Landing). When selecting fails, either form runs every fast job.
 # What it leaves out, the full jobs included, runs at a release: the full run, every job.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py

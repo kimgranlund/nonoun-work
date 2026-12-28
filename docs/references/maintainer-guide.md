@@ -108,11 +108,11 @@ Run commands from the repository root. Select checks for the affected behavior; 
 
 ### What a landing leaves to the release
 
-The land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts only the fast jobs that the lane's own change can turn red. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted file and an error while selecting each start every fast job.
+The land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts the fast jobs known to read what the lane changed. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted or renamed file and an error while selecting each start every fast job. So does a new file, except in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`. There it starts its own jobs and those that list the whole repository, unless it is a symbolic link, a skill's `plugin-tests.json` or a file whose name starts with `.git`.
 
 - A green landing does not say that the whole tree is green. Every job the selection did not start is left to [the release](release.md), and so are the `full` jobs of `check.sh`, which no landing runs.
 - The output names the jobs that ran (`changed: ...`), counts the rest (`skipped: N jobs`) and gives the reason when every fast job ran (`every fast job: <path>`).
-- When a new job reads a file outside `plugins/sdlc/`, add that file to the rules in `plugins/sdlc/scripts/check_select.py`. Its docstring holds them.
+- The rules come from a trace of what each fast job reads and lists, made on 2026-12-27. When a new or changed job reads a file or lists a folder outside `plugins/sdlc/`, add it to the rules in `plugins/sdlc/scripts/check_select.py`, whose docstring holds them. No check reminds you, and until then only a release runs that job for it.
 
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
 If a required check cannot run, report it as unverified and explain the limitation. Do not silently substitute offline fixtures for live host validation.

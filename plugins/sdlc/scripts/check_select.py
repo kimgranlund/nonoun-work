@@ -54,6 +54,11 @@ fast job: a path in plugins/sdlc/ (the import rule sees direct importers only, a
 of the whole plugin), a script in scripts/ that READERS does not name, a deleted or renamed path (a job can test that it
 exists without reading it), and no changed path at all. A new job that reads a file outside plugins/sdlc/ needs that file in
 READERS or in a rule of `outside`; until then only a release runs the job for it.
+A path that main does not have (added, the new name of a renamed file, or untracked) starts every fast job too, because a job
+that lists its folder can turn red on it while no rule names it. Only the folders of NEW_IN are left out: a trace of the folders
+each fast job lists showed that below them only the jobs of EVERY and WALKERS list anything, and a new file there starts all of
+these. A new job that lists a folder of NEW_IN belongs in WALKERS. Not left out, because more jobs see it: a name that starts
+with .git (git's own rules), a skill's plugin-tests.json (each test command looks for these lists), and what is no regular file.
 """
 import fnmatch
 import importlib.util
@@ -63,6 +68,7 @@ import os
 import posixpath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -86,6 +92,9 @@ READERS = {
     # The design gate, scripts/check-design.sh --changed, tests these three.
     'scripts/check-design.sh': set(), 'scripts/check-design-browser.sh': set(), 'scripts/test-design-browser.sh': set(),
 }
+# T-1351: where a new file starts its own jobs and WALKERS, the jobs that list the whole repository, not every fast job.
+NEW_IN = ('docs/', 'changelog.d/', 'plugins/design/changelog.d/', 'plugins/design/skills/')
+WALKERS = {'changelog-repo', 'context_review', 'docs-repo', 'plugin-tests'}
 NOTHING_EXIT = 3
 
 REFUSE_EXIT = 2
@@ -245,8 +254,14 @@ class Selector:
             return {'check.py', 'prompt_lint', 'packaging'} | set(own)
         return ALL
 
-    def select(self, paths, landing=False):
-        """Selected job names in check.sh order."""
+    def new_known(self, path):
+        """True for a new file whose every reader is known: its own jobs, EVERY and WALKERS."""
+        base = posixpath.basename(path)
+        return (path.startswith(NEW_IN) and not base.startswith('.git') and base != 'plugin-tests.json'
+                and stat.S_ISREG(os.lstat(os.path.join(self.top, path)).st_mode))
+
+    def select(self, paths, landing=False, added=()):
+        """Selected job names in check.sh order. added: the paths that the base does not have."""
         want = self.others.pick(self.top, paths) if self.others else set()
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
@@ -256,6 +271,11 @@ class Selector:
                 return list(self.names)
             if landing and not os.path.lexists(os.path.join(self.top, p)):
                 got, p = FAST, p + ' is gone'
+            elif landing and p in added:
+                if self.new_known(p):
+                    want |= WALKERS
+                else:
+                    got, p = FAST, p + ' is new'
             if got is FAST:
                 self.wide = p
             else:
@@ -270,11 +290,11 @@ def git(top, *args):
                           text=True, check=True).stdout
 
 
-def changed_paths(start, base='HEAD'):
-    """Repository-relative paths changed since base, plus untracked files. --no-renames keeps both sides of a
-    rename whatever diff.renames says: the old path's job must still run (and fail on the missing file)."""
+def changed_paths(start, base='HEAD', only=()):
+    """Repository-relative paths changed since base (only: more options for the diff), plus untracked files. --no-renames keeps
+    both sides of a rename whatever diff.renames says: the old path's job must still run (and fail on the missing file)."""
     top = git(start, 'rev-parse', '--show-toplevel').strip()
-    out = git(top, 'diff', '--name-only', '--no-renames', base, '--').splitlines()
+    out = git(top, 'diff', '--name-only', '--no-renames', *only, base, '--').splitlines()
     out += git(top, 'ls-files', '--others', '--exclude-standard', '--full-name').splitlines()
     return sorted(set(p for p in out if p)), top
 
@@ -291,7 +311,8 @@ def selected_for(base, plugin=PLUGIN, landing=False):
     if pre != PREFIX:
         paths = [PREFIX + p[len(pre):] if p.startswith(pre) else p for p in paths]
     selector = Selector(plugin)
-    return selector.select(paths, landing), paths, selector.wide
+    added = set(changed_paths(plugin, base, ['--diff-filter=A'])[0])
+    return selector.select(paths, landing, added), paths, selector.wide
 
 
 def prune(list_dir, base, plugin=PLUGIN, out=sys.stdout, landing=False):
@@ -725,9 +746,12 @@ def landing_cases(env, source):
             put('scripts/plugin-tests.py', fh.read())
         put('scripts/plugin-tests.json', json.dumps({'tests': [
             {'name': 'one', 'dir': 'plugins/rsi', 'files': ['one.py'], 'run': ['python3', 'one.py', 'selftest']},
+            {'name': 'sound', 'dir': 'plugins/dev-tools', 'files': ['test_sound.py', 'sound/store.py'], 'run': ['python3', 'test_sound.py']},
             {'name': 'pair', 'dir': 'plugins/context', 'files': ['test_pair.py', 'b.txt'], 'run': ['python3', 'test_pair.py']}]}))
         put('plugins/rsi/one.py', 'import sys\nprint("one ran", sys.argv[1:] == ["selftest"])\n')
         put('plugins/context/test_pair.py', 'got = [open(f).read() for f in ("a.txt", "b.txt")]\nassert got != ["new", "new"], "both changed"\n')
+        put('plugins/dev-tools/test_sound.py', 'import glob\nbad = [f for f in glob.glob("sound/*.py") if "write_text" in open(f).read()]\nassert not bad, bad\n')
+        put('plugins/dev-tools/sound/store.py', 'x = 1\n')
         put('plugins/context/a.txt', 'old')
         put('plugins/context/b.txt', 'old')
         put('docs/layout.md', 'x\n')
@@ -741,12 +765,49 @@ def landing_cases(env, source):
         steps, lanes = 'stub steps.py ran', 'stub lanes.py ran'
 
         put('docs/new.md', 'x\n')
-        case('a document starts its jobs only', 0, ['\nchanged: check.py docs-repo packaging\n', 'stub docs_check.py ran'],
+        walk = '\nchanged: plugin-tests check.py docs-repo context_review packaging\n'
+        case('a new document starts its jobs and those that list the whole repository', 0, [walk, 'stub docs_check.py ran'],
              [steps, 'every fast job', 'nothing to check'])
         put('tools/new.bin', 'x\n')
-        every = '\nchanged: plugin-tests plugin-tests-selftest one pair steps check.py docs-repo context_review packaging packaging-selftest\n'
+        every = '\nchanged: plugin-tests plugin-tests-selftest one sound pair steps check.py docs-repo context_review packaging packaging-selftest\n'
         case('a file the selection does not know starts every fast job and no full one', 0,
-             ['\nevery fast job: tools/new.bin\n', every, steps, 'one ran True'], [lanes])
+             ['\nevery fast job: tools/new.bin is new\n', every, steps, 'one ran True'], [lanes])
+        reset()
+        put('docs/old.md', 'y\n')
+        case('a changed document starts its own jobs only', 0, ['\nchanged: check.py docs-repo packaging\n'], [steps])
+        reset()
+
+        # A new file: a job that lists its folder by a pattern can turn red on it while no rule names it.
+        extra = 'plugins/dev-tools/sound/extra.py'
+        put(extra, 'open("x").write_text("y")\n')
+        case('a new file in a folder that a job lists starts every fast job, and the mistake in it is red', 1,
+             ['\nevery fast job: %s is new\n' % extra, every, "AssertionError: ['sound/extra.py']"], [lanes])
+        case('without --fast a new file starts what names it', 0, ['\nchanged: plugin-tests check.py context_review packaging\n'],
+             ['is new'], ('--changed', 'main'))
+        git_('checkout', '-q', '-b', 'adds')
+        commit('adds')
+        case('the same file in a commit', 1, ['\nevery fast job: %s is new\n' % extra, "AssertionError: ['sound/extra.py']"])
+        reset()
+        for path in ('changelog.d/T-1.md', 'plugins/design/skills/a/new.mjs'):
+            put(path, 'x\n')
+            case('a new %s starts the jobs that list the whole repository' % path, 0, [walk], [steps, 'every fast job'])
+            reset()
+        fresh = Selector(os.path.join(top, PREFIX))
+        os.makedirs(os.path.join(top, 'docs', 'sub'))
+        os.symlink('old.md', os.path.join(top, 'docs', 'link.md'))
+        for path, known in (('docs/new.json', True), ('docs/sub/new.md', True), ('changelog.d/T-1.md', True),
+                            ('plugins/design/skills/a/SKILL.md', True), ('plugins/design/changelog.d/T-1.md', True),
+                            ('plugins/code-projects/changelog.d/T-1.md', False), ('docs/link.md', False), ('docs/sub/.gitignore', False),
+                            ('plugins/design/skills/a/.gitattributes', False), ('plugins/design/skills/a/plugin-tests.json', False),
+                            ('README.md', False), ('plugins/design/new.md', False), ('plugins/design/agents/new.md', False),
+                            ('plugins/design/shared/new.css', False), ('plugins/new/changelog.d/T-1.md', False),
+                            ('plugins/context/skills/a/new.md', False), ('plugins/rsi/scripts/data/new.json', False),
+                            ('scripts/agent-access.json', False), ('tools/new.md', False)):
+            if not os.path.lexists(os.path.join(top, path)):
+                put(path, 'x\n')
+            got = fresh.select([path], True, {path})
+            cases.append(('landing: a new %s starts %s' % (path, 'the known jobs' if known else 'every fast job'),
+                          ('steps' in got) != known and bool(fresh.wide) != known, (got, fresh.wide)))
         reset()
         put(PREFIX + 'skills/x/SKILL.md', 'y\n')
         case('a file of the sdlc plugin starts every fast job', 0, ['\nevery fast job: plugins/sdlc/skills/x/SKILL.md\n', every], [lanes])
@@ -927,6 +988,15 @@ def selftest():
         gate = [x for x in (roots.read_config(os.path.join(s.top, '.sdlc')) or '').splitlines() if x.startswith('land_gate:')]
         check('the land gate of this repository is this selection', gate == [
             'land_gate: bash plugins/sdlc/scripts/check.sh --fast --changed main && bash scripts/check-design.sh --changed main'], gate)
+        # A new file at a landing, with files of this repository in its place.
+        for path in ('docs/CONTEXT.md', 'plugins/design/skills/ui-content/SKILL.md'):
+            got = s.select([path], True, {path})
+            check('landing: %s as a new file starts the jobs that list the whole repository' % path, got == sel(
+                'plugin-tests', 'docs-repo', 'changelog-repo', 'context_review') and s.wide == '', (got, s.wide))
+        path = 'plugins/dev-tools/skills/app-as-cli/examples/sound/store.py'
+        got = s.select([path], True, {path})
+        check('landing: a new script beside the examples of app-as-cli starts app_as_cli_checker and every fast job',
+              {'app_as_cli_checker', 'steps', 'code-projects'} <= set(got) and s.wide == path + ' is new', (got, s.wide))
         check('each path of READERS is in the repository', [p for p in READERS if not os.path.isfile(os.path.join(s.top, p))] == [])
         check('plugin tests: a change of check.sh selects them too', 'rsi-spawn_log' in s.select([PREFIX + 'scripts/check.sh']))
     else:

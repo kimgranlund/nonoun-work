@@ -116,7 +116,7 @@ Test commands of the other plugins (T-1350): `scripts/plugin-tests.py queue` add
 
 Packaging (T-1350) searches every tracked text file for a conflict marker at the start of a line and names the file and line.
 
-The land gate of this repository (T-1351) is `check.sh --fast --changed main`: `check_select.py prune --landing` keeps the fast jobs that the merge can turn red. `check.py` and `packaging` read every tracked text file, so every path starts them, also without `--fast`. `READERS` and `outside` map the paths outside `plugins/sdlc/`; the docstring, under Landing, lists what starts every fast job, and the run prints `every fast job: <reason>`. When selecting fails, `check.sh` prints why and starts itself again with `--fast`. When `plugin-tests.py queue` fails, the run is red. [What a landing leaves to the release](maintainer-guide.md#what-a-landing-leaves-to-the-release) is the maintainer's view.
+The land gate of this repository (T-1351) is `check.sh --fast --changed main`: `check_select.py prune --landing` keeps the fast jobs known to read what the merge changes. `check.py` and `packaging` read every tracked text file, so every path starts them, also without `--fast`. `READERS` and `outside` map the paths outside `plugins/sdlc/`; the docstring, under Landing, lists what starts every fast job, and the run prints `every fast job: <reason>`. When selecting fails, `check.sh` prints why and starts itself again with `--fast`. When `plugin-tests.py queue` fails, the run is red. [What a landing leaves to the release](maintainer-guide.md#what-a-landing-leaves-to-the-release) is the maintainer's view.
 
 ## `scripts/order.py`
 
