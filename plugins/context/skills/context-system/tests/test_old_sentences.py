@@ -175,6 +175,7 @@ class OldSentences(unittest.TestCase):
         self.assertEqual(self.hits('Publish without asking.\n', 'a.py'), [])
         self.data['read'] = ['*.py']
         self.assertEqual(self.hits('Publish without asking.\n', 'a.py'), ['1: Publish without asking.'])
+        self.assertEqual(self.hits('Publish without asking.\n', 'a.js'), [])
 
     def test_history_is_left_out(self):
         for name in ('docs/archive/a.md', 'History/a.md', 'CHANGELOG.md', 'changelog.d/a.md', 'docs/history.md'):
@@ -248,6 +249,13 @@ class OldSentences(unittest.TestCase):
         self.assertEqual(len(self.hits('Publish when asked.\n')), 1)
         self.data.update(old='Publish it when asked', new='Publish it only when asked')
         self.assertEqual(self.hits('Publish it only when asked.\n'), [])
+        self.data = {**self.data, 'old': 'A release may go out', 'new': 'It waits'}
+        self.write('notes.md', 'Publish only when asked.\n')
+        self.expect(0, MAY + '0', BOTH + '0')
+        self.data['oldWords'] = ['without asking', 'when asked']
+        self.write('notes.md', 'Publish only when asked.\n\nA release goes out without asking.\n')
+        self.expect(1, MAY + '1', BOTH + '0', '- notes.md:3: A release goes out without asking.\n  why: says '
+                    '"without asking"; "release" is in the sentence; line 1 of this file has the new words\n')
 
     def test_old_and_new_words_together_are_read_last(self):
         self.write('a.md', 'Publish only when asked, no longer without asking.\n')
@@ -315,6 +323,8 @@ class OldSentences(unittest.TestCase):
         self.count(1, 'one number, not 0', sentence='We ship', folder='icons')
         self.count(1, 'does not hold "9 icons"', sentence='9 icons', folder='icons')
         self.count(1, 'nothing in icon/ matches', sentence='three icons', folder='icon')
+        self.count(1, 'nothing in icons/ matches', sentence='three icons', folder='icons', match=5)
+        self.count(0, 'counted 3', sentence='three icons', list=' ', folder='icons')
         self.data['counts'] = [{'file': 'docs/gone.md', 'sentence': '3 icons', 'folder': 'icons'}]
         self.expect(1, 'NOT COUNTED: docs/gone.md: no file of this repository')
 
@@ -338,6 +348,8 @@ class OldSentences(unittest.TestCase):
         self.assertTrue(flag.exists())
         self.count(1, 'the text says 3, counted 43', args=['--run'], sentence='3 icons', command=python('print("  43 ")'))
         self.count(0, 'counted 3', args=['--run'], sentence='3 icons', command=python('print("a\\n  \\nb\\nc")'))
+        self.count(0, 'the text says 3, counted 3', args=['--run'], sentence='3 icons', command=python('print(3)'))
+        self.count(0, 'counted 3', args=['--run'], sentence='3 icons', folder=' ', command=python('print(3)'))
         self.count(1, 'counted 2', args=['--run'], sentence='3 icons', command=python('print("43\\n44")'))
         self.count(1, 'counted 1', args=['--run'], sentence='3 icons', command=python('print("a")'))
         self.count(1, 'the command failed with exit 4', args=['--run'], sentence='3 icons', command=python('print(3); exit(4)'))
@@ -421,6 +433,7 @@ class OldSentences(unittest.TestCase):
         for text, change in (
                 ('"kind" is not', {'kind': 'x'}),
                 ('old: write', {'old': ''}),
+                ('old: write', {'old': 5}),
                 ('new: write', {'new': None}),
                 ('about: needs', {'about': []}),
                 ('oldWords: needs', {'oldWords': 'without asking'}),
@@ -432,6 +445,7 @@ class OldSentences(unittest.TestCase):
                 ('known: needs', {'known': ['a']}),
                 ('known: needs', {'known': [{'file': 'a.md'}]}),
                 ('known: needs', {'known': [{'text': 'x'}]}),
+                ('known: needs', {'known': [{'file': 'a.md', 'text': ' '}]}),
                 ('counts: needs a list of rows with file', {'counts': [{'sentence': '3 icons'}]}),
                 ('README.md: give either "sentence" or "list"', {'counts': [{**row, 'list': 'x'}]}),
                 ('README.md: give either "sentence" or "list"', {'counts': [{**row, 'sentence': ''}]}),

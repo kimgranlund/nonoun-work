@@ -59,7 +59,7 @@ def sentences(text):
             joined += line.strip() + ' '
         at = 0
         for end in [m.end() for m in re.finditer(r'[.!?][\'")*_`]*\s+', joined)] + [len(joined)]:
-            if words(joined[at:end]):
+            if joined[at:end]:
                 line = max(number for begin, number in begins if begin <= at)
                 out.append((line, ' '.join(above.values()), joined[at:end].strip()))
             at = end
@@ -72,7 +72,7 @@ def sentences(text):
             fenced = not fenced
         elif words(line):
             block.append((number, line))
-        level = 0 if fenced else len(re.match(r'#{0,6}(?=\s)|', line).group())
+        level = '' if fenced else re.match(r'#{0,6}(?=\s)|', line).group()
         if level:
             above = {k: v for k, v in above.items() if k < level}
             flush()
@@ -245,7 +245,7 @@ def main(argv=None):
             texts[file] = sentences((args.root / file).read_text(encoding='utf-8', errors='replace'))
         except OSError as exc:
             unread.append(f'{file}: {exc.strerror}')
-    others = [f for f in files if f not in past and f not in set(wanted)]
+    others = [f for f in files if f not in past and f not in wanted]
     hits, both = search(data, texts)
 
     print('Hints, not a proof: open each place, read the text around it, and judge it yourself.')
