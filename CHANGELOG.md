@@ -4,6 +4,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.94] - 2026-12-28
+
+Report: [docs/reports/2026-12-28-release-1-0-94.md](docs/reports/2026-12-28-release-1-0-94.md)
+
+Marketplace release: `sdlc` 1.24.0, `dev-tools` 0.13.0 and `design` 0.28.0; `context` 0.16.0, `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. `/sdlc:ask` shows one list of everything that waits for you, `ui-design-system` compares what your guide and your product show, a new skill `brand-system` answers which brand mark is approved for a place and a size, and `closed-loop-run` checks that images, films and captions really work when a page is opened offline.
+
+### Added
+
+- dev-tools: `closed-loop-run` has a worked example for a deliverable with images, slides, captions or films. It lists each source with its preview and opens every one offline, with neighbouring files refused, because a file that exists can still be broken (T-1365)
+- sdlc: `/sdlc:ask` shows one list of what waits for you and what waits for others: questions, approvals, stopped landings and failed checks, each with its evidence, a recommendation and what a yes does not cover. A yes counts only for the exact question and the version it names, and the list says when that version changed. `task_paths.py waits` prints the part that comes from tickets, notes and GitHub issues, also in a project without tickets, and names each source it could not read (T-1387)
+
 ## [1.0.93] - 2026-12-28
 
 Report: [docs/reports/2026-12-28-release-1-0-93.md](docs/reports/2026-12-28-release-1-0-93.md)

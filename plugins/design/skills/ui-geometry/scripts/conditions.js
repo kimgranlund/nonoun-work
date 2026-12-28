@@ -138,6 +138,7 @@
   }
 
   globalThis.uiGeometryConditions = {
+    path, // for neighbours.js, so that both name an element in the same way
     arrive: () => ({
       title: document.title, h1: document.querySelector('h1')?.textContent.trim() ?? '',
       password: [...document.querySelectorAll('input[type=password]')].some(shown),

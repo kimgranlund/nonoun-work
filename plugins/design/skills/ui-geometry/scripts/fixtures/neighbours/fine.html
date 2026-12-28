@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Neighbours</title>
+<!-- Every pair of pairs.json holds. Under 600px #side is gone, so its pair is not there. -->
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 16px; font: 16px/1.5 Arial, sans-serif }
+  h1, p { margin: 0 }
+  .row { display: flex; align-items: center; margin-top: 16px }
+  #title { font-size: 24px }
+  #intro { padding-left: 0px }
+  #field { display: block; width: 200px; height: 32px; border: 1px solid; border-radius: 8px; margin-top: 16px }
+  #list { width: 200px; height: 64px; margin: 4px 0 0; border: 1px solid; border-radius: 8px }
+  /* The distance is 14px * 0.4 = 5.6px, which the page rounds to 6px. */
+  #card { width: 200px; margin-top: 16px; padding: round(calc(14px * 0.4), 1px); border-radius: 16px; background: #ddd }
+  #well { height: 48px; border-radius: calc(16px - round(calc(14px * 0.4), 1px)); background: #fff }
+  #name { font-size: 24px } #price { margin-left: 8px } .line { align-items: baseline }
+  #save, #cancel { height: 32px; border: 1px solid; font: inherit } #cancel { margin-left: 8px }
+  #up, #down { width: 24px; height: 24px; padding: 0; border: 0 } #down { margin-left: 24px }
+  #total, #sum { width: 200px; margin-top: 16px; background: #ddd }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px } .cols > * { height: 40px }
+  @media (max-width: 600px) { .cols { display: block } #side { display: none } }
+</style>
+<body><main>
+  <h1 id="title">Order</h1>
+  <p id="intro">Two lamps</p>
+  <input id="field" role="combobox" aria-label="Shop" aria-controls="list" aria-expanded="true">
+  <div id="list" role="listbox"></div>
+  <div id="card"><div id="well"></div></div>
+  <div class="row line"><span id="name">Lamp</span><span id="price">40 euros</span></div>
+  <div class="row"><button id="save">Save</button><button id="cancel">Stop</button></div>
+  <div class="row"><button id="up" aria-label="Up"></button><button id="down" aria-label="Down"></button></div>
+  <div id="total">Total</div>
+  <div id="sum">80 euros</div>
+  <div class="cols"><div id="plan">Plan</div><div id="side">Help</div></div>
+</main></body></html>

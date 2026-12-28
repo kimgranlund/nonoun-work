@@ -3,12 +3,15 @@ id: T-1372
 issue: 752
 title: "design: ui-design-system presses every control in the guide"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1371]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
+claimed_by: nonoun-author 2026-12-28
+branch: lane/T-1372-t1372
+worktree: .worktrees/T-1372-t1372
 ---
 
 ## Goal
