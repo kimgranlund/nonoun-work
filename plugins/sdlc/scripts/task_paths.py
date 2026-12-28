@@ -176,10 +176,10 @@ def sweep(root, scope=None):
 
 # ---------- waits ----------
 
-FORM = re.compile(r'waits for (you|others): (.*)', re.I)
-FIELD = re.compile(r'(evidence|recommendation|a yes does not cover|version of|look again): (.*)', re.I)
-ANSWER = re.compile(r'answer: (\d{4}-\d\d-\d\d), asked "(.+)", said "(.+)"(?:, for ([0-9a-f]{7,40}))?')
-GAP = re.compile(r'\(gap: (.+?)(?:; default: (.+))?\)$')
+FORM = re.compile(r'waits for (you|others): ?(.*)', re.I)
+FIELD = re.compile(r'(evidence|recommendation|a yes does not cover|version of|look again): ?(.*)', re.I)
+ANSWER = re.compile(r'answer: ?(\d{4}-\d\d-\d\d), asked "(.+)", said "(.+)"(?:, for ([0-9a-f]{7,40}))?')
+GAP = re.compile(r'\(gap: ?(.+?)(?:; ?default: ?(.+))?\)$')
 STOPPED = re.compile(r'blocked:(.+)')
 LISTS = ('notes.md', 'questions.md', 'open-questions.md', 'todo.md')
 ISSUE_LABELS = ('question', 'needs-decision', 'blocked', 'status:blocked')
@@ -195,10 +195,10 @@ def read(path):
 def bullets(text):
     """(line number, section, [bullet, sub-bullet, ...]) per top bullet, each part on one line; code blocks and comments left out."""
     blank = lambda m: '\n' * m.group(0).count('\n')
-    text = re.sub(r'(?ms)^ *```.*?^ *``` *$', blank, re.sub(r'(?s)<!--.*?-->', blank, text))
+    text = re.sub(r'(?ms)^[ \t]*(([`~])\2\2+)(?!\2).*?^[ \t]*\1\2*[ \t]*$', blank, re.sub(r'(?s)<!--.*?-->', blank, text))
     out, section, now, gap = [], '', None, False
     for n, line in enumerate(map(str.rstrip, text.splitlines()), 1):
-        head, bullet = re.match(r'#+ (.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)]) (.*)', line)
+        head, bullet = re.match(r'#+\s+(.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)])\s(.*)', line)
         if head:
             section, now = head.group(1), None
         elif bullet and not bullet.group(1):
@@ -229,7 +229,7 @@ def text_rows(text, where, decide=False):
         side, question, evidence, advice, cover = 'you', '', '', '', ''
         if form:
             side, question = form.group(1).lower(), form.group(2)
-        elif section.lower().rstrip(':') == 'open questions' and not first.startswith('answer: '):
+        elif section.lower().rstrip(':') == 'open questions' and not first.startswith('answer:'):
             question = first
         elif gap:
             question, advice = gap.group(1), gap.group(2)
@@ -253,7 +253,7 @@ def answers_of(text, where, unread):
             m = ANSWER.fullmatch(p)
             if m:
                 out.append(m.groups())
-            elif re.match(r'answer: \d{4}-', p):
+            elif re.match(r'answer: ?\d{4}-', p):
                 unread.append(f'{where(n)}: an answer that is not in the form, so it settles nothing')
     return out
 
@@ -702,6 +702,27 @@ def waits_cases(c, tmp):
     (base / 'empty').mkdir()
     c.expect('waits: a project with no list says so', any('no notes file and no list' in x for x in ask(base / 'empty')[1]['Not looked at']))
 
+    # blocks and spaces
+    entry = lambda q: f'- waits for you: {q}\n- answer: 2026-12-26, asked "Real?", said "Yes"\n'
+    block = lambda q, start, end, inside='': f'{start}\n{inside}{entry(q)}{end}\n- waits for you: After {q}\n\n'
+    c.put(base, 'blocks/TODO.md', '- waits for you: Real?\n\n' + block('backticks?', '```', '```') + block('tildes?', '~~~', '~~~') + block('a language?', '~~~text', '~~~')
+          + block('spaces?', '    ```', '    ```') + block('tabs?', '\t~~~', '\t~~~') + block('spaces behind?', '```', '```  ') + block('a tab behind?', '~~~', '~~~\t')
+          + block('a longer end?', '```', '`````') + block('tildes in backticks?', '```', '```', '~~~\n') + block('backticks in tildes?', '~~~', '~~~', '```\n')
+          + block('four?', '````', '````') + block('three in four?', '````', '````', '```\n') + block('three in five?', '~~~~~', '~~~~~', '~~~\n') + block('a mark with a word?', '```', '```', '```sh\n')
+          + block('a mark in a line?', '~~~', '~~~', 'x ~~~\n') + '``\n- waits for you: After two marks?\n\n``\n\nx ~~~\n- waits for you: After a mark behind words?\n\n~~~\n\n````\n- waits for you: In a block that is not closed?\n\n```\n')
+    rc, got, text = ask(base / 'blocks')
+    c.expect('waits: a block hides its example question and answer, whatever its mark, and nothing after it', rc == 0 and list(got['Waits for you']) == ['Real?', 'After backticks?',
+             'After tildes?', 'After a language?', 'After spaces?', 'After tabs?', 'After spaces behind?', 'After a tab behind?', 'After a longer end?', 'After tildes in backticks?',
+             'After backticks in tildes?', 'After four?', 'After three in four?', 'After three in five?', 'After a mark with a word?', 'After a mark in a line?', 'After two marks?', 'After a mark behind words?', 'In a block that is not closed?'], text)
+    c.put(base, 'spaces/.sdlc/notes.md', '##  Open questions\n\n- Two spaces?\n\n#\tElse\n\n- waits for you:No space?\n  - evidence:seen\n-\tA tab, no question\n-\twaits for you: A tab?\n'
+          '\n#\tOpen questions\n\n- A tab in the heading?\n- Answered?\n- answer:2026-12-26, asked "Answered?", said "Yes"\n- answer:2026-12-26 asked\n'
+          '\n##  Intent\n\n- ambiguity: x -> gap (gap:which day;default:today)\n')
+    rc, got, text = ask(base / 'spaces')
+    you = got['Waits for you']
+    c.expect('waits: two spaces, a tab or no space in the forms are read', list(you) == ['Two spaces?', 'No space?', 'A tab?', 'A tab in the heading?', 'which day']
+             and you['No space?']['evidence'] == 'seen' and you['which day']['recommendation'] == 'today', text)
+    c.expect('waits: an answer without a space that is not in the form is named', got['Not read'] == ['.sdlc/notes.md:17: an answer that is not in the form, so it settles nothing'], text)
+
     # a project with tickets, a lane and issues
     top = c.project(tmp, 'waits', 'work_root: docs/tickets\nworktree_root: lanes\n')
     (top / '.sdlc/.gitignore').write_text('runtime/\n')
@@ -1024,7 +1045,7 @@ def selftest_ask():
     with tempfile.TemporaryDirectory() as tmp:
         waits_cases(c, tmp)
     cmd = 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep'
-    c.skill('ask', ('Bash(git rev-parse:*)', 'Bash(git hash-object:*)', 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc waits', '- answer: YYYY-MM-DD, asked "', 'Never offer one yes for the whole list'))
+    c.skill('ask', ('Bash(git rev-parse --verify:*)', 'Bash(git hash-object -- :*)', '`git rev-parse --verify <branch>`', '`git hash-object -- <file>`', 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc waits', '- answer: YYYY-MM-DD, asked "', 'Never offer one yes for the whole list'))
     text = c.skill('ask', ('Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*)', cmd, 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc blockers'))
     c.expect('skill ask sweeps before it may say Nothing open.', 0 < text.find(cmd) < text.find('say `Nothing open.`'))
     # /open-questions read role results "in the task dir" and missed the records dir (#569)

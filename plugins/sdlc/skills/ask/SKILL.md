@@ -2,7 +2,7 @@
 name: ask
 description: "Ask every open question and blocker found in the thread, tickets, runs and notes, in AskUserQuestion rounds. NOT for questions nobody raised. Use before a long unattended run."
 argument-hint: "[<topic|task-dir>]"
-allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), Bash(git log:*), Bash(git status:*), Bash(git rev-parse:*), Bash(git hash-object:*), Bash(ls:*), AskUserQuestion
+allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), Bash(git log:*), Bash(git status:*), Bash(git rev-parse --verify:*), Bash(git hash-object -- :*), Bash(ls:*), AskUserQuestion
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. AskUserQuestion becomes the host's question mechanism. Claude Code follows the workflow below directly.
@@ -46,7 +46,7 @@ Never invent an item. Drop one already answered or made stale since it was raise
 
 For each item write 2 to 4 distinct options. Each option's description carries its consequence in one line: cost, risk, and what it unblocks. Put an option first marked `(Recommended)` only when evidence in the thread or repo supports it, and name that evidence in the description; otherwise leave the options unranked. Use the `preview` field when options are code, config, or layout to compare.
 
-An approval names the exact version it is for: the `version:` line of the row, or for one you found yourself the commit (`git rev-parse <branch>`) or the file (`git hash-object <file>`). `old answer, not used` means that the version changed since the person said yes: say so in the question and ask again. Never act on the old yes.
+An approval names the exact version it is for: the `version:` line of the row, or for one you found yourself the commit (`git rev-parse --verify <branch>`) or the file (`git hash-object -- <file>`). `old answer, not used` means that the version changed since the person said yes: say so in the question and ask again. Never act on the old yes.
 
 ## 3. Ask in rounds
 
