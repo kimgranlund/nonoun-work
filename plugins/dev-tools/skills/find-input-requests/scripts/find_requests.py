@@ -22,8 +22,8 @@ import sys
 LIMIT = 1000
 FENCE = re.compile(r'\s*(`{3,}(?!.*`)|~{3,})(.*)')  # also inside a list; ```code``` in a sentence is none
 QUESTION = re.compile(r'\W*(Q\d+)\b')
-# The start of an answer, but not one in `code`. `**Project label** Name` has no colon.
-PROJECT = re.compile(r'[^\w`]*project(?:(?: label)?\W*:| label\*\*)(.*)', re.I)
+# The start of an answer, but not one in `code`, an HTML comment or a table. `**Project label** Name` has no colon.
+PROJECT = re.compile(r'[^\w`<|]*project(?:(?: label)?\W*:| label\*\*)(.*)', re.I)
 CODE_LINE = re.compile(r' {4}|\t')
 QUOTED = re.compile(r'[\s*+-]*>')
 KIND = re.compile(r'[-*]\s*\**K\d+\b')
@@ -66,7 +66,7 @@ def section(text, name):
     out, inside = [], False
     for line in lines_of(text):
         if re.match(r'##?\s', line):
-            inside = line.strip('# ').lower() == name
+            inside = line.strip('# \t').lower() == name
         elif inside and line.strip():
             out.append(line.strip())
     return out
