@@ -2,7 +2,7 @@
 name: ask
 description: "Ask every open question and blocker found in the thread, tickets, runs and notes, in AskUserQuestion rounds. NOT for questions nobody raised. Use before a long unattended run."
 argument-hint: "[<topic|task-dir>]"
-allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), Bash(git log:*), Bash(git status:*), Bash(ls:*), AskUserQuestion
+allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), Bash(git log:*), Bash(git status:*), Bash(git rev-parse:*), Bash(git hash-object:*), Bash(ls:*), AskUserQuestion
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. AskUserQuestion becomes the host's question mechanism. Claude Code follows the workflow below directly.

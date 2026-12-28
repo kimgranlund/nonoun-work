@@ -176,11 +176,11 @@ def sweep(root, scope=None):
 
 # ---------- waits ----------
 
-FORM = re.compile(r'waits for (you|others):\s*(.*)', re.I)
-FIELD = re.compile(r'(evidence|recommendation|a yes does not cover|version of|look again):\s*(.*)', re.I)
+FORM = re.compile(r'waits for (you|others): (.*)', re.I)
+FIELD = re.compile(r'(evidence|recommendation|a yes does not cover|version of|look again): (.*)', re.I)
 ANSWER = re.compile(r'answer: (\d{4}-\d\d-\d\d), asked "(.+)", said "(.+)"(?:, for ([0-9a-f]{7,40}))?')
-GAP = re.compile(r'\(gap:\s*(.+?)(?:;\s*default:\s*(.+))?\)$')
-STOPPED = re.compile(r'\W*blocked:\s*(\S.*)')
+GAP = re.compile(r'\(gap: (.+?)(?:; default: (.+))?\)$')
+STOPPED = re.compile(r'blocked:(.+)')
 LISTS = ('notes.md', 'questions.md', 'open-questions.md', 'todo.md')
 ISSUE_LABELS = ('question', 'needs-decision', 'blocked', 'status:blocked')
 TRUSTED = ('OWNER', 'MEMBER', 'COLLABORATOR')  # who may answer in a comment: anybody can write one on a public issue
@@ -188,30 +188,34 @@ DECIDES = 10
 ISSUES = 100
 
 
+def read(path):
+    return pathlib.Path(path).read_text(encoding='utf-8')
+
+
 def bullets(text):
     """(line number, section, [bullet, sub-bullet, ...]) per top bullet, each part on one line; code blocks and comments left out."""
     blank = lambda m: '\n' * m.group(0).count('\n')
-    text = re.sub(r'(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', blank, re.sub(r'(?s)<!--.*?-->', blank, text))
+    text = re.sub(r'(?ms)^ *```.*?^ *``` *$', blank, re.sub(r'(?s)<!--.*?-->', blank, text))
     out, section, now, gap = [], '', None, False
-    for n, line in enumerate(text.splitlines(), 1):
-        head, bullet = re.match(r'#+\s+(.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)])\s+(.*)', line)
+    for n, line in enumerate(map(str.rstrip, text.splitlines()), 1):
+        head, bullet = re.match(r'#+ (.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)]) (.*)', line)
         if head:
-            section, now = head.group(1).strip(), None
+            section, now = head.group(1), None
         elif bullet and not bullet.group(1):
             now = [bullet.group(2)]
             out.append((n, section, now))
         elif now and bullet:
             now.append(bullet.group(2))
-        elif now and line.strip():
+        elif now and line:
             if gap and not line[0].isspace():  # a paragraph after the list
                 now = None
             else:
                 now[-1] += ' ' + line
-        gap = not line.strip()
+        gap = not line
     return [(n, section, [one_line(p) for p in parts]) for n, section, parts in out]
 
 
-def row(question, source, evidence='', advice='', cover='', version='', side='you', again=''):
+def row(question, source, evidence, advice='', cover='', version='', side='you', again=''):
     return dict(question=question, source=source, evidence=evidence, advice=advice, cover=cover, version=version, side=side, again=again, old='')
 
 
@@ -219,8 +223,8 @@ def text_rows(text, where, decide=False):
     """The rows written in a text in one of the forms of the module docstring. where(line) names the place."""
     out = []
     for n, section, parts in bullets(text):
-        ticked, first = re.fullmatch(r'(?:\[([ xX])\]\s+)?(.*)', parts[0]).groups()
-        fields = {m.group(1).lower(): m.group(2) for m in map(FIELD.match, parts[1:]) if m}
+        ticked, first = re.fullmatch(r'(?:\[([ xX])\] )?(.*)', parts[0]).groups()
+        fields = {m.group(1).lower(): m.group(2) for m in map(FIELD.match, parts) if m}
         form, gap = FORM.match(first), GAP.search(first) if section.lower() == 'intent' else None
         side, question, evidence, advice, cover = 'you', '', '', '', ''
         if form:
@@ -228,7 +232,7 @@ def text_rows(text, where, decide=False):
         elif section.lower().rstrip(':') == 'open questions' and not first.startswith('answer: '):
             question = first
         elif gap:
-            question, advice = gap.group(1), gap.group(2) or ''
+            question, advice = gap.group(1), gap.group(2)
             evidence, cover = first[:gap.start()].removesuffix('-> gap ').strip(), 'any other question of this ticket, and its landing'
         elif decide and first.startswith('decide:'):
             question, evidence = first[7:].strip(), f'under "{section}"'
@@ -237,7 +241,7 @@ def text_rows(text, where, decide=False):
         if ticked in ('x', 'X') and 'version of' not in fields:
             continue
         out.append(row(question, where(n), fields.get('evidence', evidence), fields.get('recommendation', advice),
-                       fields.get('a yes does not cover', cover), fields.get('version of', '').strip('`'), side, fields.get('look again', '')))
+                       fields.get('a yes does not cover', cover), fields.get('version of', '').strip('`'), side, fields.get('look again')))
     return out
 
 
@@ -256,9 +260,8 @@ def answers_of(text, where, unread):
 
 def git(top, *args):
     """What git prints, or None when it fails or is not there."""
-    env = {k: v for k, v in os.environ.items() if k not in tickets.GIT_ENV_DROP}
     try:
-        p = subprocess.run(['git', '-C', str(top), *args], env=env, capture_output=True, text=True)
+        p = subprocess.run(['git', '-C', top, *args], capture_output=True, text=True)
     except OSError:
         return None
     return p.stdout.strip() if p.returncode == 0 else None
@@ -279,7 +282,7 @@ def unsettled(rows, answers, top):
     out, times = [], collections.Counter(r['question'] for r in rows)
     for r in rows:
         name = r['version']
-        now = version_now(top, name) if name else None
+        now = version_now(top, name) if name else None  # without a name git would say so too, at the cost of a run
         r['version'] = f'{name} at {now}' if now else f'{name} is no branch, commit or file here' if name else ''
         same = sorted((a for a in answers if a[1] == r['question']), key=lambda a: a[0])
         if same:
@@ -306,23 +309,25 @@ def landing(r, tid, meta, tree, passed, handoff, main_tree, lanes):
     branch, refused = meta.get('branch'), lanes / 'finish-checks' / tree.name / 'refused'
     if not (passed or refused.is_file()):
         return None
-    tip = git(r.top, 'rev-parse', '--verify', '--quiet', f'refs/heads/{branch}') if branch else None
+    tip = git(r.top, 'rev-parse', '--verify', '--quiet', f'refs/heads/{branch}')
     into = wtroot.lane_record(tree, r.top, [lanes / 'host']).get('into') or tickets.default_branch(r.top) or git(main_tree, 'rev-parse', 'HEAD')
+    if tip and not git(r.top, 'rev-parse', '--verify', '--quiet', f'{into}^{{commit}}'):
+        raise ValueError(f'the branch it goes to, {into}, is not here')
     if tip and git(r.top, 'merge-base', '--is-ancestor', tip, into) is not None:
         return None
     evidence, stops = [], []
     if passed:
         try:
-            judged = json.loads(pathlib.Path(passed[:-3] + '.dispatch.json').read_text(encoding='utf-8')).get('review_sha')
+            judged = json.loads(read(passed[:-3] + '.dispatch.json')).get('review_sha')
         except (OSError, ValueError):
             judged = None
         evidence.append(f'{show(passed)} says pass' + (f' for {judged}' if judged else ', for a version it does not name'))
         stops += results.loosened_checks(passed) or []
     if tip:
         stops += [line for _, line in loosened.signs(r.top, git(r.top, 'merge-base', tip, into), tip)]
-    stops = [f'loosens a check: {re.sub(r"^[-*] +", "", s)}' for s in stops]
+    stops = [f'loosens a check: {s.removeprefix("- ")}' for s in stops]
     if refused.is_file():
-        same = refused.read_text(encoding='utf-8') == git(r.top, 'rev-parse', f'{tip}^{{tree}}')
+        same = read(refused) == git(r.top, 'rev-parse', f'{tip}^{{tree}}')
         stops.append(f'{into}\'s own checks refused {"this" if same else "an earlier"} version, see {show(refused.parent / "gate.log")}')
     if stops:
         advice = 'read what stopped it, named in the evidence, before you say yes'
@@ -335,7 +340,7 @@ def landing(r, tid, meta, tree, passed, handoff, main_tree, lanes):
 def ticket_rows(r, d, unread, main_tree, lanes):
     """The rows of one open ticket or plain task. main_tree is the main checkout, lanes the folder of the lanes."""
     handoff = d / 'handoff.md'
-    text = handoff.read_text(encoding='utf-8')
+    text = read(handoff)
     meta, where = tickets.parse(text) or {}, lambda n: f'{show(handoff)}:{n}'
     tid, status = meta.get('id') or d.name, meta.get('status')
     rows, cover = text_rows(text, where), f'the landing of {tid}'
@@ -343,19 +348,19 @@ def ticket_rows(r, d, unread, main_tree, lanes):
     passed = None
     for path, value in current_results(tree / os.path.relpath(d, r.top)) or current_results(d):
         name = os.path.basename(path)
-        lines = [x for x in pathlib.Path(path).read_text(encoding='utf-8').splitlines() if x.strip() and not x.startswith(('<!--', '## '))]
+        lines = [x for x in read(path).splitlines() if x and not x.startswith(('<!--', '## '))]
         stopped = STOPPED.match(lines[0]) if lines else None
         if stopped:
             rows.append(row(one_line(stopped.group(1)), show(path), f'{tid} stopped on it', '', cover))
         elif value in ('fail', 'blocked', 'inherited'):
-            rows.append(row(f'{tid}: {name} says {value}. What now?', show(path), one_line(' '.join(lines))[:200], '', cover))
+            rows.append(row(f'{tid}: {name} says {value}. What now?', show(path), ' '.join(lines)[:200], '', cover))
         elif value == 'pass' and 'verifier' in name and not LIVE_STEP.fullmatch(os.path.basename(os.path.dirname(path))):
             passed = path
     if status == 'blocked' and not rows:
-        rows.append(row(f'What unblocks {tid}?', show(handoff), meta.get('title') or '', '', cover))
-    deferred = re.search(r'(?m)^## Deferred\b.*\n+(.*)', text)
+        rows.append(row(f'What unblocks {tid}?', show(handoff), meta.get('title'), '', cover))
+    deferred = re.search(r'(?m)^## Deferred.*\n+(.*)', text)
     if deferred:
-        rows.append(row(f'Take up now what {tid} deferred?', show(handoff), one_line(deferred.group(1)), '', cover))
+        rows.append(row(f'Take up now what {tid} deferred?', show(handoff), deferred.group(1), '', cover))
     try:
         rows += filter(None, [landing(r, tid, meta, tree, passed, handoff, main_tree, lanes)])
     except ValueError as e:
@@ -365,23 +370,24 @@ def ticket_rows(r, d, unread, main_tree, lanes):
 
 def list_rows(r, extra, unread, skipped):
     """The rows of the notes and of the project's own lists."""
-    files = [pathlib.Path(f) for f in extra]
+    files = []
     for folder in (r.top, r.top / 'docs'):
         if folder.is_dir():
             files += sorted(f for f in folder.iterdir() if f.name.lower() in LISTS and f.is_file())
     if r.notes.is_file():
         files.append(r.notes)
+    files = extra + files
     if not files:
         skipped.append('notes: this project has no notes file and no list; name one with --list FILE')
     rows = []
-    for f in {os.path.realpath(f): f for f in files}.values():
+    for f in dict.fromkeys(map(os.path.realpath, files)):
         where = lambda n, f=f: f'{show(f)}:{n}'
         try:
-            text = f.read_text(encoding='utf-8')
+            text = read(f)
         except (OSError, UnicodeDecodeError) as e:
             unread.append(f'{show(f)}: {e}')
             continue
-        mine = unsettled(text_rows(text, where, os.path.realpath(f) == os.path.realpath(r.notes)), answers_of(text, where, unread), r.top)
+        mine = unsettled(text_rows(text, where, f == os.path.realpath(r.notes)), answers_of(text, where, unread), r.top)
         decides = [x for x in mine if x['evidence'].startswith('under "')]
         if len(decides) > DECIDES:
             skipped.append(f'{len(decides) - DECIDES} older `- decide:` lines of {show(f)}')
@@ -397,7 +403,7 @@ def issue_rows(r, root, local, unread, skipped):
         skipped.append('issues: this project has no remote')
         return []
     base, rows, plain = ticket_issues.repo_path(repo), [], 0
-    get = lambda path: ticket_issues.gh_api('GET', base + path, None, str(r.top))
+    get = lambda path: ticket_issues.gh_api('GET', base + path, None, r.top)
     found = get(f'/issues?state=open&sort=updated&per_page={ISSUES}')
     if len(found) == ISSUES:
         skipped.append(f'issues: all but the {ISSUES} open issues and pull requests that changed last')
@@ -429,8 +435,8 @@ def look_again(day, today):
         return f'"{day}" is no day of the form YYYY-MM-DD; set one'
 
 
-def waits(root, scope=None, lists=(), today=None, issues=True):
-    """(output lines, whether something was not read)."""
+def waits(root, scope, lists, today, issues):
+    """(output lines, what was not read)."""
     r, rows, unread = layout(root), [], []
     skipped = ['the conversation, and what only it names: a limit, a missing login, a failing check',
                'questions in plain words in a handoff, a result or a note: read the files `sweep` lists',
@@ -443,7 +449,7 @@ def waits(root, scope=None, lists=(), today=None, issues=True):
         keep = scope_filter(r, scope) if scope is not None else lambda d: True
         main_tree, lanes = (pathlib.Path(p or r.top) for p in (wtroot.main_top(r.top), wtroot.lanes_root(r.top)))
         for d in open_tasks(r, unread):
-            local.add(str((tickets.parse((d / 'handoff.md').read_text(encoding='utf-8')) or {}).get('issue')))
+            local.add((tickets.parse(read(d / 'handoff.md')) or {}).get('issue'))
             if keep(d):
                 try:
                     rows += ticket_rows(r, d, unread, main_tree, lanes)
@@ -474,7 +480,7 @@ def waits(root, scope=None, lists=(), today=None, issues=True):
             out.append('')
     for title, lines in (('Not read', unread), ('Not looked at', skipped)):
         out += [f'## {title}', '', *(f'- {x}' for x in lines or ['nothing']), '']
-    return out[:-1], bool(unread)
+    return out[:-1], unread
 
 
 # ---------- dig ----------
@@ -593,7 +599,7 @@ FAKE_GH = """import json, pathlib, sys
 f = pathlib.Path(__file__).with_name('answers.json')
 said = json.loads(f.read_text()).get(sys.argv[-1])
 if sys.argv[1:4] != ['api', '-X', 'GET'] or said is None:
-    sys.exit('gh: no such thing: ' + ' '.join(sys.argv[1:]))
+    sys.exit('gh: no such thing:\\n' + ' '.join(sys.argv[1:]))
 print(json.dumps(said))
 """
 
@@ -610,17 +616,18 @@ def waits_cases(c, tmp):
         return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', *args], cwd=cwd, env=clean,
                               capture_output=True, text=True, check=True).stdout.strip()
 
-    def ask(top, *args):
+    def ask(top, *args, **env):
         """(exit code, {section: {question: {field: value}}} with the plain lines of the last two sections as lists, all the text)."""
-        out, err, here, path = io.StringIO(), io.StringIO(), os.getcwd(), os.environ['PATH']
+        out, err, here, kept = io.StringIO(), io.StringIO(), os.getcwd(), dict(os.environ)
         try:  # in this process: a process per call would take most of the time of the selftest
             os.chdir(top)
-            os.environ['PATH'] = f'{base}/bin{os.pathsep}{path}'
+            os.environ.update({'PATH': f'{base}/bin{os.pathsep}{kept["PATH"]}'} | env)
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = main(['--root', '.sdlc', 'waits', '--today', '2031-01-05', *args])
         finally:
             os.chdir(here)
-            os.environ['PATH'] = path
+            os.environ.clear()
+            os.environ.update(kept)
         out, err = out.getvalue().splitlines(), err.getvalue()
         got, part, now = {}, None, None
         for line in out:
@@ -636,8 +643,8 @@ def waits_cases(c, tmp):
 
     # no tickets: the notes and the lists alone
     top = base / 'plain'
-    c.put(top, 'docs/Notes.md', '# Notes\n\n## Open questions\n\n- Which colour\n\n  do we\ntake?\n- [ ] Which font?\n- [x] Which size?\n- [X] Which weight?\n- None\n- answer: 42\n'
-          '1. Who writes it?\n2) Who reads it?\n* A star?\n+ A plus?\n\nA paragraph, no question.\n\n- answer: 2026-12-26, asked "Which font?", said "Inter"\n\n## Else\n\n- decide: not in this file\n- no question\n\n## Open questions:\n- Last?\n## End\nText under a heading.\n')
+    c.put(top, 'docs/Notes.md', '# Notes\n\n## Open questions \n\n- Which colour\n\n  do we\ntake?\n- [ ] Which font?\n- [x] Which size?\n- [X] Which weight?\n- None\n- answer: 42\n- answer: 2000 euros\n'
+          '1. Who writes it?\n2) Who reads it?\n* A star?\n+ A plus?\n   \nA paragraph, no question.\n\n*no* bullet\n#1 is no heading\n10. After a hash?\n\n- answer: 2026-12-26, asked "Which font?", said "Inter"\n\n## Else\n\n  - indented, with no bullet before it\n\n- decide: not in this file\n- no question\n\n## Open questions:\n- Last?\n## End\nText under a heading.\n')
     (top / 'docs/todo.md').mkdir()
     c.put(top, 'NOTES.md', '- waits for you: From notes?\n')
     c.put(top, 'QUESTIONS.md', '- waits for you: From questions?\n')
@@ -647,16 +654,51 @@ def waits_cases(c, tmp):
     rc, got, text = ask(top)
     c.expect('waits: a project without tickets gives the questions of its notes and lists',
              rc == 0 and list(got['Waits for you']) == ['From notes?', 'From open questions?', 'From questions?', 'From todo?', 'Which colour do we take?',
-                                                       'Who writes it?', 'Who reads it?', 'A star?', 'A plus?', 'Last?'], (rc, text))
+                                                       'Who writes it?', 'Who reads it?', 'A star?', 'A plus?', 'After a hash?', 'Last?'], (rc, text))
     c.expect('waits: a question of the notes names its line and says what is not stated', got['Waits for you'].get('Which colour do we take?') ==
              {'from': 'docs/Notes.md:5', 'evidence': 'none is stated', 'recommendation': 'none is stated', 'a yes does not cover': 'not stated'}, text)
     c.expect('waits: it says there are no tickets, no remote, and that the conversation and plain words were not looked at', got['Not read'] == ['nothing'] and
              [x.split(',')[0].split(':')[0] for x in got['Not looked at']] == ['the conversation', 'questions in plain words in a handoff', 'a stop of a landing that left no file', 'tickets', 'issues'], text)
+    c.expect('waits: without git the lists are still read', ask(top, PATH=f'{base}/bin') == (rc, got, text))
     rc, got, text = ask(top, '--list', 'other.md', '--list', 'gone.md', '--list', 'NOTES.md')
     c.expect('waits: a named list is read once, and one that is missing is printed as not read', rc == 1 and list(got['Waits for you'])[:2] == ['From a named list?', 'From notes?']
              and text.count('From notes?') == 1 and len(got['Not read']) == 1 and got['Not read'][0].startswith('gone.md: '), text)
     c.expect('waits: without --today the day is the one of now', '   - look again: 2001-01-01 (now)' in c.run(top, 'waits')[1])
     c.expect('waits: --scope without tickets is an error', ask(top, '--scope', 'docs')[0] == 1 and 'no ticket for --scope' in ask(top, '--scope', 'docs')[2])
+    c.put(base, 'small/TODO.md', '- waits for you: Café?\n  - version of: v1\n  - answer: 2026-12-26, asked "Café?", said "Oui"\n- waits for others: Ada: a key?\n  - look again: 2001-01-01\n')
+    ascii_only = dict(clean, LC_ALL='C', PYTHONCOERCECLOCALE='0', PYTHONUTF8='0', PYTHONIOENCODING='utf-8')
+    p = subprocess.run([sys.executable, __file__, 'waits', '--no-issues'], cwd=base / 'small', env=ascii_only, capture_output=True)
+    c.expect('waits: the whole text of a list, also where the locale is no UTF-8', p.stdout.decode('utf-8') == """## Waits for you: 1
+
+1. Café?
+   - from: TODO.md:1
+   - evidence: none is stated
+   - recommendation: none is stated
+   - a yes does not cover: not stated
+   - version: v1 is no branch, commit or file here
+   - old answer, not used: 2026-12-26 "Oui": the version of now is not known
+
+## Waits for others: 1
+
+1. Ada: a key?
+   - from: TODO.md:4
+   - evidence: none is stated
+   - recommendation: none is stated
+   - a yes does not cover: not stated
+   - look again: 2001-01-01 (now)
+
+## Not read
+
+- nothing
+
+## Not looked at
+
+- the conversation, and what only it names: a limit, a missing login, a failing check
+- questions in plain words in a handoff, a result or a note: read the files `sweep` lists
+- a stop of a landing that left no file: `lanes.py finish` only prints it
+- tickets: this project has none
+- issues: --no-issues
+""", p)
     (base / 'empty').mkdir()
     c.expect('waits: a project with no list says so', any('no notes file and no list' in x for x in ask(base / 'empty')[1]['Not looked at']))
 
@@ -667,9 +709,9 @@ def waits_cases(c, tmp):
     work, runs = 'docs/tickets', '.sdlc/runtime/tasks'
     c.put(top, 'plan.md', 'one\n')
     c.put(top, 'tests/a-selftest.py', 'def test_a():\n    assert one\n\n\ndef test_b():\n    assert two\n')
-    c.put(top, f'{work}/one/handoff.md', head(1, 'blocked', 'issue: 11\n'))
+    c.put(top, f'{work}/one/handoff.md', head(1, 'blocked', 'issue: 11\n') + 'A line with ## Deferred in it\n\nx\n')
     c.put(top, f'{work}/two/handoff.md', head(2, 'ready') + '## Intent\nDeltas:\n- ambiguity: timing -> gap (gap: release date (day); default: hold)\n'
-          '- ambiguity: place -> gap (gap: which shop)\n\n## Deferred\n\nthe export\n\n## Context\n- a line about a (gap: not here; default: x)\n')
+          '- ambiguity: place -> gap (gap: which shop)\n\n## Deferred (2026-12-26)\n\nthe export\n\n## Context\n- a line about a (gap: not here; default: x)\n')
     c.put(top, f'{work}/done/handoff.md', head(9, 'done') + '- waits for you: Closed?\n')
     lane = lambda n: f'branch: lane/t{n}\nworktree: lanes/t{n}\n'
     for n, name in ((3, 'three'), (4, 'four'), (5, 'five')):
@@ -706,7 +748,8 @@ def waits_cases(c, tmp):
     c.expect('waits: a gap, with its default as the recommendation', you.get('release date (day)') == {'from': f'{work}/two/handoff.md:11', 'evidence': 'ambiguity: timing',
              'recommendation': 'hold', 'a yes does not cover': 'any other question of this ticket, and its landing'}, text)
     c.expect('waits: a gap with no default states no recommendation', you.get('which shop', {}).get('recommendation') == 'none is stated', text)
-    c.expect('waits: a deferred part', you.get('Take up now what T-0002 deferred?', {}).get('evidence') == 'the export', text)
+    c.expect('waits: a deferred part', you.get('Take up now what T-0002 deferred?') == {'from': f'{work}/two/handoff.md', 'evidence': 'the export',
+             'recommendation': 'none is stated', 'a yes does not cover': 'the landing of T-0002'}, text)
     says = lambda n, name: f'lanes/t{n}/{runs}/{name}/verifier-L1.md says pass for '
     c.expect('waits: a landing names the version, the check and what a yes leaves out', you.get('May T-0003 land?') == {'from': f'{work}/three/handoff.md',
              'evidence': says(3, 'three') + tips[3], 'recommendation': 'yes', 'a yes does not cover': 'a later commit, a push or a release',
@@ -718,6 +761,10 @@ def waits_cases(c, tmp):
     c.expect('waits: a passed check with no branch and no version', you.get('May T-0006 be closed?', {}).get('version') == f'HEAD at {first}'
              and you['May T-0006 be closed?']['evidence'].endswith('for a version it does not name') and you['May T-0006 be closed?']['recommendation'].startswith('compare'), text)
     c.expect('waits: --no-issues is named', 'issues: --no-issues' in got['Not looked at'], text)
+
+    sh(base / 'empty', 'init', '-q', '-b', 'main')
+    sh(base / 'empty', 'commit', '-q', '--allow-empty', '-m', 'x')
+    c.expect('waits: the variables a git hook sets do not send it to another repository', ask(top, '--no-issues', GIT_DIR=str(base / 'empty/.git'))[2] == text)
 
     # main's own checks refused a version of the lane
     c.put(top, 'lanes/finish-checks/t3/refused', sh(top, 'rev-parse', 'lane/t3^{tree}'))
@@ -752,8 +799,8 @@ def waits_cases(c, tmp):
     c.expect('waits: a yes for an earlier version is not used, and the row says so', three.get('version') == f'lane/t3 at {now}' and three.get('old answer, not used')
              == f'2026-12-26 "Yes, "now"": it was for {tips[3]}, and lane/t3 changed since', three)
     c.expect("waits: main's own checks refused an earlier version", 'refused an earlier version' in three.get('evidence', ''), three)
-    handoff.write_text(yes(f', for {now}') + f'- answer: 2026-12-25, asked "May T-0003 land?", said "No", for {tips[3]}\n')
-    c.expect('waits: the newest answer counts, not the last line', lands()[1]['Waits for you'] == {}, lands()[2])
+    handoff.write_text(yes(f', for {tips[3]}') + f'- answer: 2026-12-26, asked "May T-0003 land?", said "Now", for {now}\n' f'- answer: 2026-12-25, asked "May T-0003 land?", said "No", for {tips[3]}\n')
+    c.expect('waits: the newest answer counts, not the last line, and of one day the last', lands()[1]['Waits for you'] == {}, lands()[2])
     handoff.write_text(plain)
     c.expect('waits: --scope leaves the lists and issues out and says so', 'notes, lists and issues: --scope leaves them out' in lands()[1]['Not looked at']
              and list(lands()[1]['Waits for you']) == ['May T-0003 land?'], lands()[2])
@@ -761,9 +808,9 @@ def waits_cases(c, tmp):
     c.expect('waits: a lane that has landed is no question', lands()[1]['Waits for you'] == {}, lands()[2])
 
     # what the newest results say
-    c.put(top, f'{runs}/one/0001-solo-L2.md', '<!-- role=solo -->\n## Output\nblocked: which date?\n')
+    c.put(top, f'{runs}/one/0001-solo-L2.md', '<!-- role=solo -->\n## Output\n\nblocked: which  date? \n')
     c.put(top, f'{runs}/one/runs.jsonl', '{"role": "solo", "level": "L2", "file": "0001-solo-L2.md"}\n')
-    c.put(top, f'{runs}/six/verifier-L1.md', '## Verdict\nfail\n\n## Criteria\n- one: fail.\n')
+    c.put(top, f'{runs}/six/verifier-L1.md', '## Verdict\nfail\n\n## Criteria\n- one: fail.\n' + 'x' * 300 + '\n')
     c.put(top, f'{runs}/six/step-1/builder-L1.md', '## Status\nblocked\n')
     c.put(top, f'{runs}/six/step-2/verifier-L1.md', '## Verdict\ninherited red: test_a\n')
     c.put(top, f'{runs}/six/step-3/verifier-L1.md', '## Verdict\npass\n')
@@ -771,7 +818,8 @@ def waits_cases(c, tmp):
     you = got['Waits for you']
     c.expect('waits: what a role stopped on is the question, in place of the blocked ticket', you.get('which date?') == {'from': f'{runs}/one/0001-solo-L2.md',
              'evidence': 'T-0001 stopped on it', 'recommendation': 'none is stated', 'a yes does not cover': 'the landing of T-0001'} and 'What unblocks T-0001?' not in you, text)
-    c.expect('waits: a failed check', you.get('T-0006: verifier-L1.md says fail. What now?', {}).get('evidence') == 'fail - one: fail.', text)
+    c.expect('waits: a failed check', you.get('T-0006: verifier-L1.md says fail. What now?') == {'from': f'{runs}/six/verifier-L1.md',
+             'evidence': 'fail - one: fail. ' + 'x' * 182, 'recommendation': 'none is stated', 'a yes does not cover': 'the landing of T-0006'}, text)
     c.expect('waits: a blocked builder', 'T-0006: builder-L1.md says blocked. What now?' in you, text)
     c.expect('waits: a check that was red before', 'T-0006: verifier-L1.md says inherited. What now?' in you, text)
     c.expect('waits: the pass of one step is no landing', 'May T-0006 be closed?' not in you, text)
@@ -781,12 +829,16 @@ def waits_cases(c, tmp):
     entry = lambda text, *fields: f'- {text}\n' + ''.join(f'  - {f}\n' for f in fields)
     c.put(top, f'{work}/NOTES.md', '# Notes\n\n' + entry('waits for you: Is the plan right?', 'Evidence: read twice', 'recommendation: yes', 'a yes does not cover: the release',
           'version of: `plan.md`', f'answer: 2026-12-26, asked "Is the plan right?", said "Yes", for {blob()}')
-          + entry('[x] waits for you: May it go out?', 'version of: v9') + entry('Waits for others: Ada: is the key there?', 'look again: 2031-01-05')
+          + entry('[x] waits for you: May it go out?', 'version of: v9') + entry('Waits for Others: Ada: is the key there?', 'look again: 2031-01-05')
           + entry('waits for others: Bo: a price?', 'look again: 2031-01-06') + entry('waits for others: Cy: a name?') + entry('waits for others: Di: a place?', 'look again: soon')
           + entry('waits for you: Merge?') + entry('waits for you: Merge?', 'answer: 2026-12-26, asked "Merge?", said "Yes"')
           + entry('waits for you: Gone?', 'version of: none.md', f'answer: 2026-12-26, asked "Gone?", said "Yes", for {first}')
-          + entry('waits for you: A folder?', f'version of: {work}') + entry('waits for you: <question>') + '\n```\n- waits for you: In code?\n```\n\n<!--\n- waits for you: In a comment?\n-->\n\n## T-0007: x\n\n'
+          + entry('waits for you: A twin?', 'version of: twin') + entry('waits for you: A folder?', f'version of: {work}') + entry('waits for you: <question>') + '\n``two`` marks\n- waits for you: After two marks?\n\nthree ``` in a line\n- waits for you: After three marks?\n\n'
+          '  ```sh\n```sh\necho ```\n- waits for you: In code?\n  ``` \n\nno!-- comment <!-here\n- waits for you: After no comment?\n\n'
+          '<!-- a -> b -- c\n- waits for you: In a comment?\n-->\n\n## T-0007: x\n\n'
           + ''.join(f'- decide: item {n}\n' for n in range(1, 13)) + '- note: no question\n')
+    c.put(top, 'twin', 'a file\n')
+    sh(top, 'branch', 'twin', first)
     rc, got, text = ask(top, '--no-issues', '--scope', work)
     c.expect('waits: a scope of the ticket folder still leaves the notes out', 'Merge?' not in got['Waits for you'], text)
     rc, got, text = ask(top, '--no-issues')
@@ -795,10 +847,12 @@ def waits_cases(c, tmp):
     c.expect('waits: the others, each with the day to look again', {q: x['look again'] for q, x in others.items()} == {'Ada: is the key there?': '2031-01-05 (now)',
              'Bo: a price?': '2031-01-06', 'Cy: a name?': 'no day is set; set one', 'Di: a place?': '"soon" is no day of the form YYYY-MM-DD; set one'}, text)
     c.expect('waits: a tick is no answer to a question about a version', you.get('May it go out?', {}).get('version') == 'v9 is no branch, commit or file here', text)
+    c.expect('waits: a branch counts before a file of the same name', you.get('A twin?', {}).get('version') == f'twin at {first}', text)
     c.expect('waits: a folder has no version', you.get('A folder?', {}).get('version') == f'{work} is no branch, commit or file here', text)
     c.expect('waits: one yes does not settle a question that stands twice', 'the question stands here 2 times' in you.get('Merge?', {}).get('old answer, not used', ''), text)
     c.expect('waits: a yes for a version that is gone is not used', you.get('Gone?', {}).get('old answer, not used', '').endswith('the version of now is not known'), text)
     c.expect('waits: no row from a code block, a comment or an empty form', 'In code?' not in text and 'In a comment?' not in text and '<question>' not in text, text)
+    c.expect('waits: marks that start no block and no comment hide nothing', {'After two marks?', 'After three marks?', 'After no comment?'} <= set(you), text)
     c.expect('waits: the newest ten decide lines, and the number of the rest', [q for q in you if q.startswith('item')] == ['item 3', 'item 4', 'item 5', 'item 6', 'item 7',
              'item 8', 'item 9', 'item 10', 'item 11', 'item 12'] and you['item 3']['evidence'] == 'under "T-0007: x"'
              and f'2 older `- decide:` lines of {work}/NOTES.md' in got['Not looked at'], text)
@@ -817,10 +871,10 @@ def waits_cases(c, tmp):
                                                                          html_url=f'https://example.invalid/{n}', **more)
     comment = lambda who, q: {'author_association': who, 'body': f'- answer: 2026-12-26, asked "{q}", said "Yes"'}
     form = lambda q: f'- waits for you: {q}'
-    listed = [issue(11, 'The ticket T-0001', form('A ticket?')), issue(12, 'Labelled question', None, ['question']), issue(13, 'Labelled decision', '', ['needs-decision']),
+    listed = [issue(11, 'The ticket T-0001', form('A ticket?')), issue(12, 'Labelled  question', None, ['question']), issue(13, 'Labelled decision', '', ['needs-decision']),
               issue(14, 'Labelled blocked', '', ['blocked']), issue(15, 'Labelled status', '', ['bug', 'status:blocked']), issue(16, 'Plain', 'text', ['bug'], 3),
               issue(17, 'A pull request', form('A pull?'), pull_request={}), issue(18, 'x', form('Open?'), ['question']), issue(19, 'x', form('By an owner?'), (), 101),
-              issue(20, 'x', form('By a member?'), (), 1), issue(21, 'x', form('By a collaborator?'), (), 1), issue(22, 'x', form('By a stranger?'), (), 1),
+              issue(20, 'x', form('By a member?'), (), 100), issue(21, 'x', form('By a collaborator?'), (), 1), issue(22, 'x', form('By a stranger?'), (), 1),
               issue(23, 'x', form('By itself?') + '\n' + comment('OWNER', 'By itself?')['body'])]
     path = 'repos/{owner}/{repo}/issues'
     said = {f'{path}?state=open&sort=updated&per_page=100': listed, f'{path}/19/comments?per_page=100&page=2': [comment('OWNER', 'By an owner?')],
@@ -848,6 +902,8 @@ def waits_cases(c, tmp):
     c.put(top, 'lanes/host/t5.lane.json', '{"into": "next"}')
     sh(top, 'branch', 'next', 'lane/t5')
     c.expect('waits: a lane is compared with the branch it goes to', 'May T-0005 land?' not in ask(top, '--no-issues')[1]['Waits for you'])
+    c.put(top, 'lanes/host/t5.lane.json', '{"into": "gone"}')
+    c.expect('waits: a branch to go to that is gone is named', ask(top, '--no-issues')[1]['Not read'] == ['the landing of T-0005: the branch it goes to, gone, is not here'])
     (top / 'lanes/host/t5.lane.json').unlink()
     c.put(top, f'lanes/t5/{runs}/five/verifier-L1.dispatch.json', '{')
     sh(top, 'branch', '-m', 'main', 'trunk')
@@ -858,13 +914,19 @@ def waits_cases(c, tmp):
     c.expect("waits: run in one lane, it finds the results of the ticket's own lane", 'says pass' in five.get('evidence', ''), five)
     bare = c.project(tmp, 'no-git', '')
     c.put(bare, '.sdlc/one/handoff.md', head(1, 'blocked'))
-    c.expect('waits: a project with tickets and no git', list(ask(bare)[1]['Waits for you']) == ['What unblocks T-0001?'])
+    c.put(bare, '.sdlc/export/handoff.md', '## Goal\nx\n\n## Deferred\n\nlater\n')
+    c.put(bare, f'{runs}/one/verifier-L1.md', '## Verdict\npass\n')
+    c.put(bare, '.sdlc/notes.md', ''.join(f'- decide: item {n}\n' for n in range(10)))
+    rc, got, text = ask(bare)
+    c.expect('waits: a project with tickets and no git, and a task without front matter under its folder name',
+             rc == 0 and list(got['Waits for you'])[:3] == ['Take up now what export deferred?', 'What unblocks T-0001?', 'May T-0001 be closed?'], text)
+    c.expect('waits: ten decide lines leave none out', 'item 0' in got['Waits for you'] and 'older' not in text, text)
 
     # what cannot be read
     c.put(base, 'bin/answers.json', '{}')
     before = tree(top)
     rc, got, text = ask(top)
-    c.expect('waits: issues that cannot be read are printed as such, and the rest is still listed', rc == 1 and got['Not read'][0].startswith('issues: gh: no such thing')
+    c.expect('waits: issues that cannot be read are printed as such, and the rest is still listed', rc == 1 and got['Not read'] == ['issues: gh: no such thing: api -X GET repos/a/b/issues?state=open&sort=updated&per_page=100']
              and 'Merge?' in got['Waits for you'], text)
     c.expect('waits: it writes nothing', tree(top) == before)
     (top / work / 'bad').mkdir()
@@ -962,7 +1024,7 @@ def selftest_ask():
     with tempfile.TemporaryDirectory() as tmp:
         waits_cases(c, tmp)
     cmd = 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep'
-    c.skill('ask', ('python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc waits', '- answer: YYYY-MM-DD, asked "', 'Never offer one yes for the whole list'))
+    c.skill('ask', ('Bash(git rev-parse:*)', 'Bash(git hash-object:*)', 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc waits', '- answer: YYYY-MM-DD, asked "', 'Never offer one yes for the whole list'))
     text = c.skill('ask', ('Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*)', cmd, 'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc blockers'))
     c.expect('skill ask sweeps before it may say Nothing open.', 0 < text.find(cmd) < text.find('say `Nothing open.`'))
     # /open-questions read role results "in the task dir" and missed the records dir (#569)
@@ -1049,7 +1111,7 @@ def main(argv):
     p.add_argument('--scope')
     p = sub.add_parser('waits')
     p.add_argument('--scope')
-    p.add_argument('--list', action='append', default=[], metavar='FILE')
+    p.add_argument('--list', action='append', default=[])
     p.add_argument('--today', type=datetime.date.fromisoformat)
     p.add_argument('--no-issues', action='store_true')
     p = sub.add_parser('dig')
@@ -1058,6 +1120,8 @@ def main(argv):
     a = ap.parse_args(argv)
     try:
         if a.cmd == 'waits':
+            for name in tickets.GIT_ENV_DROP:  # set by a git hook: every git below, also the one in loosened.py, would read that repository
+                os.environ.pop(name, None)
             lines, bad = waits(a.root, a.scope, a.list, a.today, not a.no_issues)
             print('\n'.join(lines))
             return 1 if bad else 0
