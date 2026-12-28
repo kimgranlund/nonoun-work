@@ -4,6 +4,20 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-27
+
+Released in marketplace 1.0.92.
+
+### Added
+
+- `ui-iconographer`: a proof can start with icons at real size beside your label in your own font. Add `typeSpecimen` to the catalogue. The page says when the font did not load, has switchable guides, compares two drawings in one slot and one drawing in two slots, and shows the drawings on a selected surface as a sample. Seven worked examples show when to keep, fill or redraw an icon. A catalogue without the setting gives the same proof as before (T-1344)
+- `ui-iconographer`: one icon in a catalogue can have several drawings, each for exact sizes or a range, with an optional fallback. The proof takes the drawing for the asked size and names it with its limits. A gap, an overlap or a missing drawing stops it with a message. A small camera example shows two drawings (T-1345)
+- `ui-geometry`: compare whole layouts of a control panel as measured drawings before one is built. The new reference goes from what is operated to one recommendation, with a worked example of two layouts and a script that checks sums and touch areas (T-1357)
+
+### Changed
+
+- `ui-iconographer`: decide what should change before drawing (the drawing, a filled version, the state of the control, the slot, the spacing or the type), with "keep the original" as a full answer. The review looks at the drawing and the type apart and asks what a symbol means before its name is shown. New guidance for letters inside icons and for a weak curve. The brief and the family record have fields for the decision, the correction and the checks still open (T-1343)
+
 ## [0.25.0] - 2026-12-25
 
 ### Added

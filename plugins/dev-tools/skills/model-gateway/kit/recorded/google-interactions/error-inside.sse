@@ -1,0 +1,17 @@
+: Written for this skill from the provider's documentation on 2026-12-27. Not recorded live, and all content is made up.
+
+event: interaction.created
+data: {"event_type":"interaction.created","interaction":{"id":"v1_made_up_1","status":"in_progress","object":"interaction","model":"gemini-made-up-1"}}
+
+event: interaction.status_update
+data: {"event_type":"interaction.status_update","interaction_id":"v1_made_up_1","status":"in_progress"}
+
+event: step.start
+data: {"event_type":"step.start","index":0,"step":{"type":"model_output"}}
+
+event: step.delta
+data: {"event_type":"step.delta","index":0,"delta":{"type":"text","text":"Rain in Os"}}
+
+event: error
+data: {"event_type":"error","error":{"code":"service_unavailable","message":"Made up: the service is overloaded."}}
+

@@ -10,15 +10,18 @@
 // assets/demo.worksheet.json, with real clicks and keys, and read the JSON the page hands to the clipboard.
 // A strict check's control must show what the removed behaviour lets through (`expect`): a false result, a timeout, a
 // throw or a page error in a strict control is an invalid control, reported BAD. A defect only some engines have names
-// them in `controlIn`, and its control runs in those alone. The field revision cases also rebuild
+// them in `controlIn` (`only` in one of several `controls`), and its control runs in those alone. The field revision cases also rebuild
 // their page at the same file URL in the same browser context, so the draft is really there.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { assets, page } from './build.mjs'
+import { revisionOf } from './marks.mjs'
+import { reconcile } from './reconcile.mjs'
 import { validate } from './schema.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -224,7 +227,7 @@ async function blankAnswer(p, broken) {
   return [opened, cleared, spaces].every(pending) &&
     two.e.decision === 'own' && two.e.value === '2' && eq(two.e.breaks, [broken]) && two.live === 'fail' && two.breaks === broken && /^1 of 7 open fields answered: 1 written\. 1 break a check\.$/.test(two.sum) &&
     year.e.decision === 'own' && year.e.value === '2024' && eq(year.e.breaks, []) && year.live === 'pass' && year.answered === 'true' &&
-    eq(note.e, { record: at[0], field: at[1], decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
+    eq(note.e, { record: at[0], field: at[1], revision: note.e.revision, decision: null, value: null, from: null, refs: [], breaks: [], note: 'not in the contract' }) && note.live === '' && note.answered === 'false' && /^0 of 7 open fields answered\.$/.test(note.sum) &&
     unknown.e.decision === 'unknown' && unknown.e.value === null && drop.e.decision === 'drop' && drop.e.value === null
 }
 
@@ -241,6 +244,43 @@ const whole = async (p, rec, f, text, decision) => {
 }
 const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
 
+// T-1378: one field in its places; the text each place shows, what it says, and the frames of its templates
+const inPlace = (places, templates, more = {}) => () => ({ schema: 1, worksheet: 'places-probe', round: 1, title: 'Places', templates, records: [{ id: 'r', label: 'Card', fields: [{ id: 'q', label: 'Heading', kind: 'copy', noSeeds: 'Write it.', places, ...more }] }] })
+const allowing = (list, label = 'State') => interview((s) => { s.records = [{ ...s.records[0], fields: [{ ...s.records[0].fields[0], label, constraints: { enum: list } }] }] })
+const shownIn = (p) => p.evaluate(() => [...document.querySelectorAll('.fw-place-view')].map((v) => { const f = v.querySelector('iframe'); return (f ? [...f.contentDocument.getElementsByTagName('p')].find((e) => e.hasAttribute('data-value')) : v.firstChild).textContent }))
+// templates whose data-value is no element in the frame: set apart, plain text, dropped by the parser, inside an attribute
+const NO_SLOT = ['<template><p data-value></p></template>', '<textarea><p data-value></p></textarea>', '<title><p data-value></p></title>', '<div><td data-value></td></div>', '<p title="<b data-value>">x</p>']
+const BROKEN = (t) => edit(t, 'function look(t) {', "function look(t) { throw new Error('planted');")
+const toldIn = (p) => p.locator('.fw-place-said').allTextContents()
+const framed = async (p) => { await p.waitForFunction(() => [...document.querySelectorAll('.fw-place-frame')].every((f) => f.contentDocument && f.contentDocument.getElementsByTagName('p').length), null, { timeout: 4000 }); await frames(p) }
+const write = async (p, text) => { await choose(p, 'r', 'q', 'own'); await editor(p, 'r', 'q').fill(text); await frames(p) }
+const ranNothing = async (p) => { await write(p, 'Lights'); await p.waitForTimeout(400); return await p.evaluate(() => window.__ran === undefined) || 'a script ran' }
+// The outside: what a template asks for and gets. A browser also reports a request that a policy stopped, so only a hit counts.
+const HITS = [], outside = createServer((q, r) => { HITS.push(q.url); r.end() })
+await new Promise((r) => outside.listen(0, '127.0.0.1', r))
+const OUT = `http://127.0.0.1:${outside.address().port}`
+// A type of one glyph, a box two em wide, for each ASCII character: at 10 px every character is 20 px wide in every engine.
+const WIDE = "@font-face { font-family: W; src: url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMl4TYHUAAACsAAAAYGNtYXAAXwGeAAABDAAAAOpnbHlmA74PFAAAAfgAAAAiaGVhZGYeQ6EAAAIcAAAANmhoZWEKKgfTAAACVAAAACRobXR4D6AAAAAAAngAAAAIbG9jYQARAAAAAAKAAAAABm1heHAABAAFAAACiAAAACBuYW1lAEcQkwAAAqgAAAA4cG9zdAADAAAAAALgAAAAIAAEB9ABkAAFAAACigJYAAAASwKKAlgAAAFeADIA+gAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAABOT05FAEAAIAB+AyD/OAAAAyAAyAAAAAEAAAAAAfQCvAAAACAAAQAAAAEAAwABAAAADAAEAN4AAAAEAAQAAQAAAH7//wAAACD//wAAAAEABAAAAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAEAAAAABwgCvAADAAABAQEBAAAAAAcIAAAAAAK8AAD9RAAAAAEAAAABAADgqPtRXw889QADA+gAAAAAAAAAAAAAAAAAAAAAAAAAAAcIArwAAAAIAAIAAAAAAAAAAQAAAyD/OAAAB9AAAADIBwgAAQAAAAAAAAAAAAAAAAAAAAIH0AAAB9AAAAAAAAAAEQAAAAEAAAACAAQAAQAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAwABBAkAAQACAAAAAwABBAkAAgACAAAAAwABBAkABAACAAAAAwABBAkABgACAAAAVwADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA) } p { font: 10px/12px W; margin: 0 } "
+// label, the template's styles, what the place says of "Lights on it now", its width and its lines; at 160 px the text takes three lines
+const LOST = (text) => `Cut off: “${text}” does not show in full.`
+const FITS = [
+  ['dots', 'p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }', LOST('on it now'), 160, 1],
+  ['clamp', 'p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }', LOST('now'), 160, 2],
+  ['fixed', '.c { height: 24px; overflow: hidden }', LOST('now'), 160, 2],
+  ['edge', 'p { white-space: nowrap }', LOST('on it now'), 160, 1],
+  ['left', 'p { white-space: nowrap; direction: rtl }', LOST('Lights on'), 160, 1],
+  ['top', '.c { height: 24px; overflow: hidden; display: flex; align-items: flex-end } p { width: 160px }', LOST('Lights'), 160, 2],
+  ['above', 'p { margin-top: -12px }', LOST('Lights'), 160, 3],
+  ['below', 'p { margin-top: 588px }', LOST('on it now'), 160, 3],
+  ['none', 'p { display: none }', LOST('Lights on it now'), 160, 3],
+  ['open', '', 'Too long for this place. Lines: 3 of 2.', 160, 2],
+  ['half', '.c { width: 319.5px; overflow: hidden } p { white-space: nowrap }', 'Fits. Lines: 1 of 1.', 330, 1],
+  ['halfleft', '.c { width: 319.5px; overflow: hidden; direction: rtl } p { white-space: nowrap }', 'Fits. Lines: 1 of 1.', 330, 1],
+  ['tight', '.c { height: 24px; overflow: hidden } p { line-height: 8px }', 'Fits. Lines: 3 of 3.', 160, 3],
+  ['sideways', '.c { height: 10px; overflow-x: clip }', 'Fits. Lines: 3 of 3.', 160, 3],
+  ['down', '.c { width: 100px; overflow-y: clip } p { white-space: nowrap }', 'Fits. Lines: 1 of 1.', 330, 1],
+]
+
 // name, the spec or asset edits the check needs, what the control removes, and fn(page, ctx) -> true when it holds
 const CHECKS = [
   { name: 'the built page makes no request beyond itself',
@@ -248,7 +288,7 @@ const CHECKS = [
     fn: async (p, c) => (await p.locator('fieldset.fw-field').count()) === 8 && c.requests.length === 0 && c.errors.length === 0 },
   { name: 'a fact field shows its candidates, Write my own, Don’t know yet and Drop, and no seed (even one the spec carries)',
     spec: withSeedOnFact,
-    control: { js: (t) => edit(t, "(f.kind === 'copy' ? f.seeds || [] : [])", '(f.seeds || [])') },
+    control: { marks: (t) => edit(t, "(f.kind === 'copy' ? f.seeds || [] : [])", '(f.seeds || [])') },
     fn: async (p) => { const values = await p.locator(`${field('harbour-lights', 'years')} input[type=radio]`).evaluateAll((xs) => xs.map((x) => x.value))
       return eq(values, ['opt:contract', 'opt:old-site', 'own', 'unknown', 'drop']) && await p.locator(`${field('harbour-lights', 'years')} .fw-seed`).count() === 0 &&
         await p.locator(`${field('harbour-lights', 'descriptor')} .fw-seed .fw-draft`).count() === 3 } },
@@ -299,9 +339,20 @@ const CHECKS = [
       await p.locator('.fb-overall input[value="draft"]').check()
       const j = await copied(p), errs = validate(FEEDBACK, j)
       return errs.length === 0 && j.skill === 'fill-worksheet' && j.worksheet === 'demo-studio-projects' && j.round === 1 && j.overall.next === 'draft' &&
-        eq(entry(j, 'harbour-lights', 'years'), { record: 'harbour-lights', field: 'years', decision: 'approve', value: '2019–22', from: 'contract', refs: [], breaks: [], note: '' }) &&
+        eq(entry(j, 'harbour-lights', 'years'), { record: 'harbour-lights', field: 'years', revision: revisionOf(fieldOf(DEMO, 'harbour-lights', 'years')), decision: 'approve', value: '2019–22', from: 'contract', refs: [], breaks: [], note: '' }) &&
         entry(j, 'harbour-lights', 'client').decision === 'unknown' && entry(j, 'fjord-archive', 'years').note === 'no record of the dates' &&
         eq(entry(j, 'fjord-archive', '*'), { record: 'fjord-archive', field: '*', decision: 'merge', note: 'merge into harbour-lights' }) && j.entries.length === 4 } },
+  ...[['revision', { js: (t) => edit(t, 'revision: REV.get(keyOf(rec, f)), decision', 'decision') }], ['fingerprint', { fbjs: (t) => edit(t, 'p.fingerprint = window.fwMarks.fingerprintOf(p);', '') }]].map(([what, control]) => (
+  { name: `the copied JSON carries a ${what}: reconcile reads it as whole, with every field entry at the revision the page shows`, strict: true, expect: 'no ' + what, control,
+    fn: async (p) => {
+      await choose(p, 'harbour-lights', 'years', 'opt:contract'); await own(p, 'fjord-archive', 'role', 'Lead')
+      await noted(p, 'harbour-lights', 'client', 'ask Ines'); await p.locator('.fb-overall input[value="apply"]').check()
+      const j = await copied(p), out = reconcile(DEMO, j)
+      if (j.entries.some((e) => !e.revision)) return 'no revision'
+      if (!j.fingerprint) return 'no fingerprint'
+      const shown = await p.locator('fieldset').evaluateAll((xs) => Object.fromEntries(xs.map((x) => [x.dataset.record + '/' + x.dataset.field, x.dataset.revision])))
+      return out.paste.state === 'whole' && j.entries.length === 3 && j.entries.every((e) => e.revision === shown[e.record + '/' + e.field]) &&
+        eq(out.apply.map((e) => e.field), ['years']) && out.disputes.length === 0 && out.authored.every((a) => a.held === null) } })),
   { name: 'where the clipboard is refused, the JSON is shown and selected',
     refuse: true,
     control: { fbjs: (t) => edit(t, 'const fallback = () => { details.open = true; out.focus(); out.select();', 'const fallback = () => {') },
@@ -373,7 +424,7 @@ const CHECKS = [
         e.decision === 'own' && e.value === '2019–22' && eq(e.breaks, []) } },
   { name: 'an explicit revision wins over the label: kept through a relabel, held when bumped, and Discard drops it for good',
     strict: true, expect: 'held',
-    control: { js: (t) => edit(t, 'REV.set(keyOf(rec, f), f.revision || ', 'REV.set(keyOf(rec, f), ') },
+    control: { marks: (t) => edit(t, 'revisionOf = (f) => f.revision ||', 'revisionOf = (f) =>') },
     fn: async (p, cx) => {
       await choose(p, 'fjord-archive', 'role', 'opt:profile'); await p.reload()
       await cx.rebuild(relabel('fjord-archive', 'role', 'The studio’s role on it'))
@@ -651,7 +702,7 @@ const CHECKS = [
         e.value.length === 161 && eq(e.breaks, ['line', 'constraint:maxLength']) } },
   { name: 'showKind, input and placeholder change no revision, draft or copied answer',
     strict: true, expect: 'held', spec: interview(),
-    control: { js: (t) => edit(t, 'JSON.stringify([f.kind, f.label, ', 'JSON.stringify([f.kind, f.label, f.input, spec.showKind, ') },
+    control: { marks: (t) => edit(t, 'JSON.stringify([f.kind, f.label, ', 'JSON.stringify([f.kind, f.label, f.input, ') },
     fn: async (p, cx) => {
       await choose(p, 'p0', 'q0', 'own'); await editor(p, 'p0', 'q0').fill('2024'); await choose(p, 'p0', 'q1', 'unknown')
       await choose(p, 'p0', 'q4', 'own'); await editor(p, 'p0', 'q4').fill(SIX); await noted(p, 'p1', 'q2', 'ask')
@@ -1000,14 +1051,360 @@ const CHECKS = [
       await p.locator('.fw-index-item[data-record="p1"]').click()
       const spaced = await head()
       return spaced.over <= 0 && spaced.inside && spaced.text === WRAP_SPACED && long.over <= 0 } },
+  // ---- T-1378: a value in its places, allowed values as choices, and Next unanswered
+  { name: 'one value in two places: both change while the reader approves, types or edits, come back on reload, and are empty with no value; the cut one names the text it loses',
+    strict: true,
+    controls: [
+      { expect: 'the places stand still', js: (t) => edit(t, 'if (x.places) x.places.show(', 'if (false) x.places.show(') },
+      { expect: 'wrong before any answer', places: (t) => edit(t, '        body.append(inside);\n        watch();', '        body.append(inside);') },
+      { expect: 'wrong before any answer', places: (t) => edit(t, "if (!value) return say('', 'No value to show yet.');", '') },
+      { expect: 'a place is not named', places: (t) => edit(t, '`${place.label} (${place.width} px wide)`', 'place.label') },
+      { expect: 'does not say what it did not look at', places: (t) => edit(t, 'Not looked at: the project’s real page. ', '') },
+      { expect: 'not in its colour', places: (t) => edit(t, 'said.dataset.state = state; ', '') },
+      { expect: 'not in its colour', css: (t) => edit(t, '.fw-place-said[data-state="pass"] { color: var(--pass); }', '') },
+      { expect: 'not in its colour', css: (t) => edit(t, '.fw-place-said[data-state="fail"] { color: var(--fail); font-weight: 500; }', '') },
+    ],
+    fn: async (p, cx) => {
+      const at = ['harbour-lights', 'descriptor'], is = async (text) => eq(await shownIn(p), [text, text])
+      await framed(p); if (cx.errors.splice(0).length) return 'the page broke'
+      if (!await is('') || !eq(await toldIn(p), Array(2).fill('No value to show yet.'))) return 'wrong before any answer'
+      await choose(p, ...at, 'opt:what')
+      const seed = 'Signs, maps and lights for the working quays of Bergvik'
+      if (!await is(seed)) return 'the places stand still'
+      const [page, card] = await toldIn(p)
+      if (page !== 'Fits. Lines: 2 of 2.' || !/^Cut off: “.*Bergvik” does not show in full\.$/.test(card)) return `said ${page} ${card}`
+      if (!eq(await p.locator('.fw-place figcaption').allTextContents(), ['Project page on a phone, under the title (320 px wide)', 'Card in the project list (160 px wide)'])) return 'a place is not named'
+      if (!/^Not looked at: the project’s real page\./.test(await p.locator('.fw-places-note').textContent())) return 'does not say what it did not look at'
+      if (!eq(await p.locator('.fw-place-said').evaluateAll((xs) => xs.map((x) => getComputedStyle(x).color)), ['rgb(31, 122, 74)', 'rgb(180, 35, 27)'])) return 'not in its colour'
+      await p.reload(); await framed(p); if (!await is(seed)) return 'not shown after a reload'
+      await p.locator(`${field(...at)} [data-opt="who"] .fw-edit`).click(); if (!await is('Lets night-shift crews find their berth without asking')) return 'an edit is not shown'
+      await editor(p, ...at).fill(''); await editor(p, ...at).pressSequentially('Quay'); if (!await is('Quay')) return 'typing is not shown'
+      await choose(p, ...at, 'unknown'); return await is('') || 'a value after Don’t know yet' } },
+  { name: 'a decided field shows its value in its places, and an open one with an old value shows none',
+    strict: true, spec: () => { const s = inPlace([{ label: 'Card', width: 300, lines: 1 }], {}, { status: 'decided', value: 'Quay lights' })(); s.records[0].fields.push({ ...s.records[0].fields[0], id: 'o', status: 'open' }); return s },
+    controls: [
+      { expect: 'the decided value is missing', js: (t) => edit(t, "f.status === 'decided' ? f.value : null", 'null') },
+      { expect: 'a note takes the decided value away', js: (t) => edit(t, 'x.places.show(e && e.decision ? e.value', 'x.places.show(e ? e.value') },
+      { expect: 'an old value in an open field', js: (t) => edit(t, "f.status === 'decided' ? f.value : null", 'f.value') },
+    ],
+    fn: async (p) => { await p.getByLabel(/Show decided/).check(); const [d, o] = await shownIn(p)
+      if (d !== 'Quay lights') return 'the decided value is missing'; if (o !== '') return 'an old value in an open field'
+      await noted(p, 'r', 'q', 'sure?'); await p.reload(); await p.getByLabel(/Show decided/).check(); return (await shownIn(p))[0] === 'Quay lights' || 'a note takes the decided value away' } },
+  { name: 'a plain frame has the place’s width and lines, says whether the text fits, and names the lines and the long word it cuts off',
+    strict: true, spec: inPlace([{ label: 'a', width: 160, lines: 1 }, { label: 'b', width: 160, lines: 2 }, { label: 'c', width: 600, lines: 1 }]),
+    controls: [
+      { expect: 'the cut text is not named', places: (t) => edit(t, 'if (cut) say(', 'if (false) say(') },
+      { expect: 'the cut text is not named', css: (t) => edit(t, 'height: calc(var(--lines) * 22px); overflow: hidden;', 'height: calc(var(--lines) * 22px);') },
+      { expect: 'the cut text is not named', places: (t) => edit(t, ' && r.bottom <= c.bottom + r.height / 4', '') },
+      { expect: 'the long word is not named', places: (t) => edit(t, ' && r.right <= c.right + 1', '') },
+      { expect: 'wrong size', places: (t) => edit(t, "box.style.width = place.width + 'px'; ", '') },
+      { expect: 'wrong size', places: (t) => edit(t, "box.style.setProperty('--lines', place.lines);", '') },
+      { expect: 'said again', places: (t) => edit(t, 'if (said.textContent !== text) ', '') },
+    ],
+    fn: async (p) => {
+      const sizes = await p.locator('.fw-place-plain').evaluateAll((xs) => xs.map((x) => [x.offsetWidth, x.offsetHeight]))
+      if (!eq(sizes, [[160, 22], [160, 44], [600, 22]])) return 'wrong size'
+      await write(p, 'Lights'); if (!eq(await toldIn(p), ['Fits. Lines: 1 of 1.', 'Fits. Lines: 1 of 2.', 'Fits. Lines: 1 of 1.'])) return 'short text does not fit'
+      await p.evaluate(() => { window.__said = 0; const m = new MutationObserver((x) => { window.__said += x.length }); for (const s of document.querySelectorAll('.fw-place-said')) m.observe(s, { childList: true }) })
+      await write(p, 'Light'); if (await p.evaluate(() => window.__said)) return 'said again'
+      await write(p, 'Lights on the quay for the late night shift crews of the port')
+      const [a, b, c] = await toldIn(p), cut = /^Cut off: “(?!Lights).+ of the port” does not show in full\.$/
+      if (!cut.test(a) || !cut.test(b) || c !== 'Fits. Lines: 1 of 1.') return 'the cut text is not named'
+      await write(p, 'Hafenlichterfestbeleuchtungsanlage'); if ((await toldIn(p))[1] !== 'Cut off: “Hafenlichterfestbeleuchtungsanlage” does not show in full.') return 'the long word is not named'
+      await write(p, '  '); return (await toldIn(p))[0] === 'No value to show yet.' || 'blank text is no value' } },
+  { name: 'a template says what its own styles cut off: an ellipsis, a clamp, a fixed height, each edge, a hidden text; a tight line and one direction of overflow are not cut',
+    strict: true, spec: inPlace(FITS.map(([label, , , width, lines]) => ({ label, width, lines, template: label })), Object.fromEntries(FITS.map(([name, css]) => [name, { html: '<div class="c"><p data-value></p></div>', css: WIDE + css }]))),
+    controls: [
+      { expect: 'wrong in clamp', places: (t) => edit(t, "frame.style.width = place.width + 'px';", '') },
+      { expect: 'wrong in dots', places: (t) => edit(t, "style-src \\'unsafe-inline\\'; ", '') },
+      { expect: 'wrong in dots', places: (t) => edit(t, '; font-src data:', '') },
+      { expect: 'the frame is not as tall as its text', places: (t) => edit(t, "if (frame) frame.style.height = Math.min(TALL, boxOf(t.top.parentNode).height) + 'px';", '') },
+      { expect: 'the page has a margin', places: (t) => edit(t, 'body { margin: 0 }', '') },
+      { expect: 'the ellipsis is gone', places: (t) => edit(t, 'if (t.plain) t.plain.disabled = true;', '') },
+      ...[['dots', '* { text-overflow: clip !important }', '', ['webkit']], ['edge', 'right: place.width', 'right: Infinity'], ['left', 'r.left >= c.left - 1 && ', ''], ['top', ' && r.top >= c.top - r.height / 4', ''],
+        ['above', 'top: 0, bottom: TALL', 'top: -Infinity, bottom: TALL'], ['below', 'top: 0, bottom: TALL', 'top: 0, bottom: Infinity'], ['none', '!all.length || ', ''], ['open', 'lines > place.lines', 'false'],
+        ['half', 'r.right <= c.right + 1', 'r.right <= c.right'], ['tight', 'c.bottom + r.height / 4', 'c.bottom'], ['tight', 'c.top - r.height / 4', 'c.top'], ['tight', 'r.top + r.height / 2 > bottom', 'r.top > bottom'],
+        ['sideways', "y = s.overflowY !== 'visible'", 'y = x'], ['down', "x = s.overflowX !== 'visible'", "x = s.overflowY !== 'visible'"], ['halfleft', 'r.left >= c.left - 1', 'r.left >= c.left'],
+        ['clamp', "y = s.overflowY !== 'visible'", 'y = false']].map(([at, from, to, only]) => ({ expect: 'wrong in ' + at, only, places: (t) => edit(t, from, to) })),
+    ],
+    fn: async (p) => {
+      await framed(p); await write(p, 'Lights on it now'); await p.waitForTimeout(300)
+      const told = await toldIn(p), first = FITS.findIndex(([, , want], i) => told[i] !== want)
+      const drawn = await p.evaluate(() => [...document.querySelectorAll('.fw-place-frame')].map((f) => getComputedStyle(f.contentDocument.querySelector('[data-value]')).textOverflow))
+      if (first >= 0) return 'wrong in ' + FITS[first][0]
+      if (drawn[0] !== 'ellipsis') return 'the ellipsis is gone'
+      const [height, left] = await p.locator('.fw-place-frame').nth(FITS.findIndex(([x]) => x === 'open')).evaluate((f) => [f.offsetHeight, f.contentDocument.querySelector('p').getBoundingClientRect().left])
+      return left !== 0 ? 'the page has a margin' : height === 36 || 'the frame is not as tall as its text' } },
+  { name: 'a template’s own type that arrives after the text is measured too',
+    strict: true, spec: inPlace([{ label: 'a', width: 100, lines: 1, template: 't' }], { t: { html: '<p data-value></p>', css: WIDE + 'p { min-height: 12px }' } }), // the same height with and without the text, so nothing else measures again
+    controls: [{ expect: 'measured in another type', only: ['chromium'], places: (t) => edit(t, "if (fonts && fonts.status === 'loading') fonts.ready.then(draw);", '') }],
+    fn: async (p) => { await framed(p); await write(p, 'Lights'); await p.waitForTimeout(300); return (await toldIn(p))[0] === LOST('Lights') || 'measured in another type' } },
+  { name: 'a wide place scrolls inside its field at 390 px, a template stands on white in the dark theme, and both are named for a screen reader',
+    strict: true, spec: inPlace([{ label: 'Banner', width: 900, lines: 1 }, { label: 'Card', width: 160, lines: 1, template: 't' }], { t: { html: '<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><p data-value></p>' } }),
+    controls: [
+      { expect: 'its own image is missing', places: (t) => edit(t, 'img-src data:; ', '') },
+      { expect: 'the words run out of the field', css: (t) => edit(t, 'color: var(--muted); overflow-wrap: anywhere; }\n.fw-place-said[data-state="pass"]', 'color: var(--muted); }\n.fw-place-said[data-state="pass"]') },
+      { expect: 'the page scrolls sideways', css: (t) => edit(t, '.fw-place-view { overflow-x: auto;', '.fw-place-view {') },
+      { expect: 'not on white', css: (t) => edit(t, 'background: #fff; ', '') },
+      { expect: 'the group has no name', places: (t) => edit(t, "node.setAttribute('aria-label', 'Where it appears');", '') },
+      { expect: 'the group has no name', places: (t) => edit(t, "node.setAttribute('role', 'group');", '') },
+      { expect: 'the frame has no name', places: (t) => edit(t, 'frame.title = place.label; ', '') },
+      { expect: 'the words are not announced', places: (t) => edit(t, "said.setAttribute('aria-live', 'polite');", '') },
+      { expect: 'the text is read twice', places: (t) => edit(t, "box.setAttribute('aria-hidden', 'true'); ", '') },
+    ],
+    fn: async (p) => { await p.setViewportSize({ width: 390, height: 800 }); await p.emulateMedia({ colorScheme: 'dark' }); await framed(p)
+      if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) return 'the page scrolls sideways'
+      if (await p.locator('.fw-place-frame').evaluate((e) => getComputedStyle(e).backgroundColor) !== 'rgb(255, 255, 255)') return 'not on white'
+      if (await p.getByRole('group', { name: 'Where it appears' }).count() !== 1) return 'the group has no name'
+      if (await p.locator('.fw-place-frame').getAttribute('title') !== 'Card') return 'the frame has no name'
+      if (await p.locator('.fw-place-said[aria-live="polite"]').count() !== 2) return 'the words are not announced'
+      if (await p.locator('.fw-place-plain').getAttribute('aria-hidden') !== 'true') return 'the text is read twice'
+      if (await p.evaluate(() => document.querySelector('.fw-place-frame').contentDocument.images[0].getBoundingClientRect().width) !== 1) return 'its own image is missing'
+      await write(p, UNBROKEN); return await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) || 'the words run out of the field' } },
+  { name: 'a project template runs no script',
+    strict: true, spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: { html: '<script>parent.__ran = 1</script><img src="data:image/png,no" onerror="parent.__ran = 1"><svg onload="parent.__ran = 1"></svg><details open ontoggle="parent.__ran = 1">x</details><a href="javascript:parent.__ran = 1">x</a><p data-value></p>' } }),
+    // both the sandbox and the policy stop a script: the control takes both away, and the two cases below hold with one of them
+    controls: [{ expect: 'a script ran', places: (t) => edit(t, "const parts = el('template'); parts.innerHTML = template.html;", "const parts = { content: document.createRange().createContextualFragment(template.html) };") }, { expect: 'a script ran', places: (t) => edit(edit(t, "'allow-same-origin'", "'allow-same-origin allow-scripts'"), "default-src \\'none\\'; ", '') }],
+    fn: ranNothing },
+  ...[['the policy', "'allow-same-origin'", "'allow-same-origin allow-scripts'"], ['the sandbox', "default-src \\'none\\'; ", '']].map(([left, from, to]) => (
+    { name: `a project template runs no script with only ${left} in its way`, strict: true, places: (t) => edit(t, from, to),
+      spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: { html: '<img src="data:image/png,no" onerror="parent.__ran = 1"><svg onload="parent.__ran = 1"></svg><p data-value></p>' } }), fn: ranNothing })),
+  { name: 'a project template loads nothing, also after a click on its link and with a refresh',
+    strict: true, spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: {
+      html: `<a href="${OUT}/link" style="display:block;height:60px">x</a><meta http-equiv="refresh" content="0;url=${OUT}/refresh"><link rel="stylesheet" href="${OUT}/a.css"><img src="${OUT}/a.png" srcset="${OUT}/b.png 2x"><video src="${OUT}/a.mp4" poster="${OUT}/c.png" autoplay></video><iframe src="${OUT}/frame"></iframe><object data="${OUT}/o"></object><embed src="${OUT}/e"><svg><image href="${OUT}/d.png" width="9" height="9"/></svg><style>@import "${OUT}/b.css";</style><p data-value></p>`,
+      css: `@import url(${OUT}/c.css); @font-face { font-family: X; src: url(${OUT}/x.woff2) } p { font-family: X; background: url(${OUT}/bg.png) }` } }),
+    controls: [
+      { expect: 'it loaded something', places: (t) => edit(t, "default-src \\'none\\'; ", '') },
+      { expect: 'it loaded something', places: (t) => edit(t, "'allow-same-origin'", "'allow-same-origin allow-scripts'") },
+      { expect: 'the link was followed', places: (t) => edit(t, 'frame.inert = true; ', '') },
+    ],
+    fn: async (p, cx) => { await p.route(OUT + '/**', (r) => r.continue()); HITS.length = 0; await p.reload({ waitUntil: 'domcontentloaded' })
+      await write(p, 'Lights'); await p.waitForTimeout(400)
+      cx.errors.length = 0; if (HITS.length) return 'it loaded something'
+      const b = await p.locator('.fw-place-frame').boundingBox(); await p.mouse.click(b.x + 20, b.y + 20); await p.waitForTimeout(300); cx.errors.length = 0 // the control's page may no longer look into its frame
+      return HITS.length ? 'the link was followed' : true } },
+  { name: 'a project template changes nothing around it: its styles, its height, a field that wants the focus and names that hide a method leave the worksheet and its answers as they are',
+    strict: true, spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: { html: '<p data-value></p>', css: 'body { height: 700px }' } }),
+    controls: [
+      { expect: 'the worksheet changed', places: (t) => edit(t, "own.textContent = template.css;", "document.head.append(el('style', '', template.css));") },
+      { expect: 'the worksheet changed', places: (t) => edit(t, 'Math.min(TALL, boxOf(t.top.parentNode).height)', 'boxOf(t.top.parentNode).height') },
+      { expect: 'the template broke the page', places: (t) => edit(t, 'Element.prototype.getBoundingClientRect.call(e)', 'e.getBoundingClientRect()') },
+    ],
+    fn: async (p, cx) => {
+      const around = async () => { await framed(p); if (!await p.locator('.fw-page').isVisible()) return ''
+        await write(p, 'Lights'); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, 0))
+        return p.evaluate(() => JSON.stringify([document.activeElement.className, document.documentElement.scrollHeight, ...[...document.querySelectorAll('body, body *')].filter((e) => !e.closest('.fw-place, script, .fb-json')).map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e)
+          return [e.className, r.x, r.y, r.width, r.height, c.color, c.backgroundColor, c.display, c.position] })])) }
+      const before = await around()
+      await cx.rebuild(inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: {
+        html: '<style>body { background: red }</style><img name="querySelector"><img name="body"><img name="createRange"><img name="fonts"><form><input name="parentNode"><input name="getBoundingClientRect"><input name="style" autofocus><p data-value></p></form><div style="position: fixed; inset: 0; z-index: 99999; background: red"></div>',
+        css: 'body { height: 100000px } :root { --bg: red; --ink: red } * { color: red !important } .fw-field, .fw-page { display: none !important }' } }))
+      const after = await around()
+      if (cx.errors.splice(0).length || /could not be measured/.test((await toldIn(p))[0])) return 'the template broke the page'
+      if (after !== before) return 'the worksheet changed'
+      return (await both(p, 'r', 'q')).value === 'Lights' && eq(await shownIn(p), ['Lights']) || 'the answer is lost' } },
+  { name: 'a template with no element for the text says so, breaks nothing, and the answer is kept on reload',
+    strict: true, spec: inPlace(NO_SLOT.map((html, i) => ({ label: 'a' + i, width: 300, lines: 1, template: 't' + i })), Object.fromEntries(NO_SLOT.map((html, i) => ['t' + i, { html }]))),
+    controls: [
+      { expect: 'the page broke', places: (t) => edit(t, "querySelector('[data-value]')?.replaceChildren", "querySelector('[data-value]').replaceChildren") },
+      { expect: 'wrong words', places: (t) => edit(t, "if (!t.text.isConnected) return say('', 'This template has no element for the text, so nothing is shown or measured here.');", '') },
+    ],
+    fn: async (p, cx) => { const wrong = async () => (await toldIn(p)).some((x) => x !== 'This template has no element for the text, so nothing is shown or measured here.')
+      await frames(p); if (cx.errors.length) { cx.errors = []; return 'the page broke' }
+      if (await wrong()) return 'wrong words'
+      await write(p, 'Signs'); if (await wrong()) return 'wrong words'
+      await p.reload(); await frames(p); if (await wrong()) return 'wrong words'
+      return await editor(p, 'r', 'q').inputValue() === 'Signs' || 'the answer is lost' } },
+  { name: 'an error in a place is said there, and the answer is copied and kept on reload',
+    strict: true, places: BROKEN, spec: inPlace([{ label: 'a', width: 300, lines: 1 }, { label: 'b', width: 300, lines: 1, template: 't' }], { t: { html: '<p data-value></p>' } }),
+    controls: [{ expect: 'the answer is lost', places: (t) => edit(BROKEN(t), /try { measure\(\); } catch \(e\) {.*} };/.exec(t)[0], 'measure(); };') },
+      { expect: 'the error is not said', places: (t) => edit(BROKEN(t), /catch \(e\) {.*} };/.exec(t)[0], 'catch (e) {} };') }],
+    fn: async (p, cx) => {
+      await write(p, 'Signs'); const told = await toldIn(p), copy = entry(await copied(p), 'r', 'q'); await p.reload(); await frames(p)
+      cx.errors = cx.errors.filter((e) => !/planted/.test(e))
+      if (await editor(p, 'r', 'q').inputValue() !== 'Signs' || copy.value !== 'Signs') return 'the answer is lost'
+      return told.every((x) => x === 'This place could not be measured (planted). The answer is kept.') || 'the error is not said' } },
+  { name: 'where the host lets the page see no frame of its own, a template place says so',
+    strict: true, spec: inPlace([{ label: 'a', width: 300, lines: 1, template: 't' }], { t: { html: '<p data-value></p>' } }),
+    controls: [{ expect: 'nothing is said', places: (t) => edit(t, 'if (!doc) return say(', 'if (!doc) return void (') }, { expect: 'other words after an answer', places: (t) => edit(t, 'if (!t) return;', '') }],
+    fn: async (p, cx) => { const html = readFileSync(fileURLToPath(p.url()), 'utf8')
+      await p.evaluate((h) => { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.id = 'host'; f.srcdoc = h; document.body.replaceChildren(f) }, html)
+      await p.waitForTimeout(500); cx.errors = cx.errors.filter((e) => !/Sandbox access violation/.test(e)) // WebKit reports the look itself
+      const host = p.frameLocator('#host'), said = async () => await host.locator('.fw-place-said').textContent() === 'This template cannot be shown here: open the worksheet in a browser window of its own.'
+      if (!await said()) return 'nothing is said'
+      await host.locator('input[value="own"]').check(); await host.locator('.fw-input').fill('Signs')
+      return await said() || 'other words after an answer' } },
+  { name: 'by item: a place in a record that is not shown is not called cut off, and is measured when the record shows',
+    strict: true, spec: items((s) => { fieldOf(s, 'p1', 'q2').places = [{ label: 'a', width: 300, lines: 1 }] }),
+    controls: [
+      { expect: 'not measured when it shows', places: (t) => edit(t, 'text, []);\n      watch();', 'text, []);') },
+      { expect: 'called cut off while hidden', places: (t) => edit(t, 'if (!view.offsetWidth) return;', '') },
+    ],
+    fn: async (p) => { const go = (id) => p.locator(`.fw-index-item[data-record="${id}"]`).click()
+      await go('p1'); await own(p, 'p1', 'q2', 'Signs'); await p.reload(); await frames(p)
+      if (/^Cut off/.test((await toldIn(p))[0])) return 'called cut off while hidden'
+      await go('p1'); await frames(p); return (await toldIn(p))[0] === 'Fits. Lines: 1 of 1.' || 'not measured when it shows' } },
+  { name: 'allowed values are choices by pointer and keyboard beside the project’s suggestion, none is chosen in advance, and one that is chosen is copied, shown in its place and kept on reload',
+    strict: true, spec: (s) => { const f = fieldOf(s, 'harbour-lights', 'status'); f.status = 'open'; delete f.value; f.places = [{ label: 'a', width: 300, lines: 1 }]; delete fieldOf(s, 'harbour-lights', 'descriptor').places; return s },
+    controls: [
+      { expect: 'not offered', js: (t) => edit(t, '...(allowed.length ? [also] : []), ', '') },
+      { expect: 'not offered', js: (t) => edit(t, ' && !optsOf(f).some((o) => o.value === v)', '') },
+      { expect: 'chosen in advance', js: (t) => edit(t, 'i.checked = i.value === s.choice;', "i.checked = i.value === (s.choice || 'opt:tracker');") },
+      { expect: 'not copied', js: (t) => edit(t, "if (picked(s) !== null) { value = picked(s); decision = 'own'; } else ", '') },
+      { expect: 'wrong heading', js: (t) => edit(t, "list.length ? 'Other allowed values' : 'Allowed values'", "'Allowed values'") },
+    ],
+    fn: async (p) => { const at = ['harbour-lights', 'status'], fs = p.locator(field(...at)), radios = fs.locator('input[type=radio]')
+      if (!eq(await radios.evaluateAll((xs) => xs.map((x) => x.value)), ['opt:tracker', 'value:live', 'value:paused', 'own', 'unknown', 'drop'])) return 'not offered'
+      if (await radios.evaluateAll((xs) => xs.some((x) => x.checked)) || (await copied(p)).entries.length) return 'chosen in advance'
+      if (await fs.locator('.fw-allowed-l').textContent() !== 'Other allowed values') return 'wrong heading'
+      await fs.getByText('paused', { exact: true }).click()
+      const e = await both(p, ...at); if (!e || e.decision !== 'own' || e.value !== 'paused' || e.from !== null || e.breaks.length) return 'not copied'
+      if (!eq(await shownIn(p), ['paused']) || await fs.locator('.fw-editor').isVisible() || await p.locator('.fw-next-left').textContent() !== '7 left') return 'not shown as an answer'
+      await radios.nth(2).focus(); await p.keyboard.press('ArrowUp'); if ((await both(p, ...at)).value !== 'live') return 'not chosen by key'
+      await p.reload(); return (await seen(p, ...at)).choice === 'value:live' && (await both(p, ...at)).value === 'live' || 'lost on reload' } },
+  { name: 'allowed values without a suggestion: each once, no blank one',
+    strict: true, spec: single(),
+    controls: [
+      { expect: 'offered twice', js: (t) => edit(t, '[...new Set((f.constraints || {}).enum)]', '[...((f.constraints || {}).enum || [])]') },
+      { expect: 'a blank choice', js: (t) => edit(t, 'v.trim() && ', '') },
+      { expect: 'wrong heading', js: (t) => edit(t, "list.length ? 'Other allowed values' : 'Allowed values'", "'Other allowed values'") },
+    ],
+    fn: async (p, cx) => { await cx.rebuild(interview((s) => { s.records = [{ ...s.records[0], fields: [{ ...s.records[0].fields[0], constraints: { enum: ['live', '', 'live', ' ', 'paused'] } }] }] }))
+      const got = await p.locator('.fw-allowed .fw-choice').allTextContents()
+      if (got.filter((x) => x === 'live').length > 1) return 'offered twice'
+      if (got.some((x) => !x.trim())) return 'a blank choice'
+      return await p.locator('.fw-allowed-l').textContent() === 'Allowed values' && eq(got, ['live', 'paused']) || 'wrong heading' } },
+  { name: 'a chosen allowed value that is no longer offered, or whose field changed, is held, says what was chosen and comes back only while it is offered',
+    strict: true, spec: allowing(['live', 'paused']),
+    controls: [
+      { expect: 'kept a value that is gone', js: (t) => edit(t, 'picked(s) !== null ? allowedOf(f).includes(picked(s)) : ', '') },
+      { expect: 'does not say what was chosen', js: (t) => edit(t, 'else if (picked(h) !== null) out.push(`chose “${picked(h)}”`);', '') },
+      { expect: 'brought back a value that is gone', js: (t) => edit(t, 'if (allowedOf(x.f).includes(picked(h))) s.choice', 'if (true) s.choice') },
+      { expect: 'not recovered', js: (t) => edit(t, 'if (allowedOf(x.f).includes(picked(h))) s.choice = h.choice;\n      else {', '{') },
+    ],
+    fn: async (p, cx) => { const at = ['p0', 'q0']
+      await choose(p, ...at, 'value:paused'); await cx.rebuild(allowing(['live', 'archived']))
+      let x = await seen(p, ...at); if (x.held !== 1 || x.choice || (await copied(p)).entries.length) return 'kept a value that is gone'
+      if (!x.told.includes('chose “paused”')) return 'does not say what was chosen'
+      await p.locator('.fw-held-recover').click(); x = await seen(p, ...at)
+      if (x.choice || x.text !== 'paused' || !/no longer offered/.test(await p.locator('.fw-held-done').textContent())) return 'brought back a value that is gone'
+      await choose(p, ...at, 'value:live'); await cx.rebuild(allowing(['live', 'archived'], 'State now')); await p.locator('.fw-held-recover').click()
+      return ((await both(p, ...at)) || {}).value === 'live' && (await seen(p, ...at)).choice === 'value:live' || 'not recovered' } },
+  { name: 'Next unanswered goes to the next open field with no answer after the last one used, round to the first, marks it, and says how many are left',
+    strict: true,
+    controls: [
+      { expect: 'wrong count', js: (t) => edit(t, 'left.textContent = `${OPEN.size - fe.length} left`;', '') },
+      { expect: 'stopped at a decided field', js: (t) => edit(t, '.filter((x) => isOpen(x.f) && !(entryOf(', '.filter((x) => !(entryOf(') },
+      { expect: 'stopped at an answered field', js: (t) => edit(t, ' && !(entryOf(x.rec, x.f) || {}).decision)', ')') },
+      { expect: 'passed a field with only a note', js: (t) => edit(t, '(entryOf(x.rec, x.f) || {}).decision)', 'entryOf(x.rec, x.f))') },
+      { expect: 'did not go round', js: (t) => edit(t, '[...list.slice(from), ...list.slice(0, from)]', 'list.slice(from)') },
+      { expect: 'wrong second field', js: (t) => edit(t, "records.addEventListener('focusin', visit); ", '') },
+      { expect: 'not from the field last chosen in', js: (t) => edit(t, "records.addEventListener('change', visit);", '') },
+      { expect: 'the words for a screen reader show', js: (t) => edit(t, "went = el('span', 'fw-sr')", "went = el('span')") },
+      { expect: 'said nothing', js: (t) => edit(t, "went.setAttribute('role', 'status');", '') },
+      { expect: 'not in view', js: (t) => edit(t, " fs.scrollIntoView({ block: 'start' });", '') },
+      { expect: 'not in view', css: (t) => edit(t, '.fw-field { scroll-margin-top: 16px; }', '') },
+      { expect: 'not marked', js: (t) => edit(t, "fs.dataset.fwHere = '';", '') },
+      { expect: 'not marked', css: (t) => edit(t, '.fw-field[data-fw-here]:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }', '') },
+      { expect: 'two fields marked', js: (t) => edit(t, "x.removeAttribute('data-fw-here')", 'x') },
+      { expect: 'the focus is not on the choice', js: (t) => edit(t, "(fs.querySelector('input:checked') || fs.querySelector('input')).focus", "fs.querySelector('input').focus") },
+      { expect: 'wrong words for one', js: (t) => edit(t, "field${open.length > 1 ? 's' : ''} left", 'fields left') },
+      { expect: 'the page broke at the end', js: (t) => edit(t, 'if (fs) at = ', 'at = ') },
+      { expect: 'the page broke at the end', js: (t) => edit(t, "if (!to) { went.textContent = 'No open field is left.'; return; }", '') },
+    ],
+    fn: async (p, cx) => {
+      const next = () => p.getByRole('button', { name: 'Next unanswered' }).click(), left = () => p.locator('.fw-next-left').textContent()
+      const at = () => p.evaluate(() => { const f = document.activeElement.closest('.fw-field'); return f ? f.dataset.record[0] + '/' + f.dataset.field : null })
+      const H = 'harbour-lights', F = 'fjord-archive'
+      await p.setViewportSize({ width: 800, height: 700 }); await p.getByLabel(/Show decided/).check()
+      if (await left() !== '7 left') return 'wrong count'
+      await p.locator('.fw-flag input').first().focus() // a control in no field
+      await next(); if (await at() !== 'h/years') return 'wrong first field'
+      const said = await p.getByRole('status').filter({ hasText: '7 open fields left. Now at Harbour Lights, Years.' }).count()
+      const top = await p.locator(field(H, 'years')).evaluate((e) => e.getBoundingClientRect().top); if (Math.abs(top - 16) > 1) return 'not in view'
+      if (await p.locator('.fw-field:focus-within').evaluate((e) => getComputedStyle(e).outlineStyle) !== 'solid') return 'not marked'
+      await next(); if (await at() !== 'h/client') return 'wrong second field'
+      if (await p.locator('[data-fw-here]').count() !== 1) return 'two fields marked'
+      await next(); const third = await at(); if (third === 'h/status') return 'stopped at a decided field'; if (third !== 'h/descriptor') return 'wrong third field'
+      if (said !== 1) return 'said nothing'
+      if (await p.locator('.fw-next [role=status]').evaluate((e) => e.offsetWidth) !== 1) return 'the words for a screen reader show'
+      await choose(p, F, 'years', 'unknown'); if (await left() !== '6 left') return 'wrong count'
+      await p.locator(`${field(H, 'client')} .fw-note input`).focus(); await next(); if (await at() !== 'h/descriptor') return 'not from the field last used'
+      await noted(p, H, 'heading', 'ask Ines'); await p.locator(`${field(H, 'descriptor')} .fw-note input`).focus(); await next(); if (await at() !== 'h/heading') return 'passed a field with only a note'
+      await next(); const after = await at(); if (after === 'f/years') return 'stopped at an answered field'; if (after !== 'f/role') return 'wrong field after an answered one'
+      await next(); await next(); if (await at() !== 'h/years') return 'did not go round'
+      // Safari gives a clicked radio no focus: only the change says where the reader is
+      await p.locator(`${field(F, 'role')} input[value="opt:profile"]`).evaluate((i) => { i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })) })
+      await next(); if (await at() !== 'f/descriptor') return 'not from the field last chosen in'
+      await choose(p, H, 'client', 'own')
+      for (const [r, f] of [[H, 'years'], [H, 'descriptor'], [H, 'heading'], [F, 'descriptor']]) await choose(p, r, f, 'drop')
+      await next(); if (await at() !== 'h/client') return 'wrong last field'
+      if (await p.evaluate(() => document.activeElement.value) !== 'own') return 'the focus is not on the choice'
+      if (await p.getByRole('status').filter({ hasText: '1 open field left. Now at Harbour Lights, Client.' }).count() !== 1) return 'wrong words for one'
+      await choose(p, H, 'client', 'drop'); await next()
+      if (cx.errors.splice(0).length) return 'the page broke at the end'
+      return await left() === '0 left' && await p.getByRole('status').filter({ hasText: 'No open field is left.' }).count() === 1 || 'nothing said at the end' } },
+  { name: 'by item, Next unanswered follows the order of the index, shows the record it goes to and starts from the record that is shown',
+    strict: true, spec: () => ({ schema: 1, worksheet: 'next-probe', round: 1, title: 'Next', view: 'by-item', records: [['a', 'One'], ['b', 'Two'], ['c', 'One']].map(([id, group]) => ({ id, label: 'Item ' + id, group, fields: [1, 2].map((n) => ({ id: 'q' + n, label: 'Q' + n, kind: 'fact' })) })) }),
+    controls: [
+      { expect: 'not in the order of the index', js: (t) => edit(t, 'byItem ? indexOrder().flatMap(([, recs]) => recs) : spec.records;', 'spec.records;') },
+      { expect: 'the record is not shown', js: (t) => edit(t, 'show(to.rec.id);', '') },
+      { expect: 'not from the record shown', js: (t) => edit(t, 'const from = byItem && (here < 0 || list[here].rec.id !== shown) ?', 'const from = false ?') },
+      { expect: 'not from the record shown', js: (t) => edit(t, '(here < 0 || list[here].rec.id !== shown)', 'here < 0') },
+      { expect: 'not from the record shown', js: (t) => edit(t, '(here < 0 || list[here].rec.id !== shown)', '(here >= 0 && list[here].rec.id !== shown)') },
+      { expect: 'stays in the record', js: (t) => edit(t, '(here < 0 || list[here].rec.id !== shown)', 'true') },
+    ],
+    fn: async (p) => {
+      const next = () => p.locator('.fw-next-b').click(), at = () => p.evaluate(() => { const f = document.activeElement.closest('.fw-field'); return f ? f.dataset.record + f.dataset.field : null })
+      const go = (id) => p.locator(`.fw-index-item[data-record="${id}"]`).click()
+      await go('b'); await next(); if (await at() !== 'bq1') return 'not from the record shown'
+      await go('a'); await next(); if (await at() !== 'aq1') return 'not from the record shown'
+      await next(); if (await at() !== 'aq2') return 'stays in the record'
+      await next(); if (await p.locator('section.fw-record:visible').getAttribute('data-record') === 'a') return 'the record is not shown'
+      return await at() === 'cq1' || 'not in the order of the index' } },
+  { name: 'on one page, Next unanswered follows the page, also when its records have groups',
+    strict: true, spec: () => ({ schema: 1, worksheet: 'next-probe', round: 1, title: 'Next', records: [['a', 'One'], ['b', 'Two'], ['c', 'One']].map(([id, group]) => ({ id, label: 'Item ' + id, group, fields: [{ id: 'q', label: 'Q', kind: 'fact' }] })) }),
+    controls: [{ expect: 'not in the order of the page', js: (t) => edit(t, 'byItem ? indexOrder().flatMap(([, recs]) => recs) : spec.records;', 'indexOrder().flatMap(([, recs]) => recs);') }],
+    fn: async (p) => {
+      const went = []; for (let i = 0; i < 3; i++) { await p.locator('.fw-next-b').click(); went.push(await p.evaluate(() => document.activeElement.closest('.fw-field').dataset.record)) }
+      return went.join('') === 'abc' || 'not in the order of the page' } },
+  { name: 'the Next unanswered bar takes no room, keeps clear of the matches list and never hides what has the focus',
+    strict: true, spec: (s) => { delete fieldOf(s, 'harbour-lights', 'descriptor').places; return s },
+    controls: [
+      { expect: 'it hides the focus', only: ['chromium', 'firefox'], css: (t) => edit(t, 'scroll-margin-bottom: 64px;', '') },
+      { expect: 'the bar covers the matches', css: (t) => edit(t, '.fw-next { position: fixed; z-index: 4;', '.fw-next { position: fixed; z-index: 5;') },
+      { expect: 'the form covers the bar', css: (t) => edit(t, '.fw-next { position: fixed; z-index: 4;', '.fw-next { position: fixed;') },
+      { expect: 'not in the corner', css: (t) => edit(t, 'z-index: 4; bottom: 16px;', 'z-index: 4;') },
+      { expect: 'not in the corner', css: (t) => edit(t, ' right: max(16px, env(safe-area-inset-right, 0px));', '') },
+      { expect: 'it moves the page', css: (t) => edit(t, '.fw-next { position: fixed;', '.fw-next { position: static;') },
+    ],
+    fn: async (p) => { await p.setViewportSize({ width: 700, height: 500 })
+      const tall = () => p.evaluate(() => document.documentElement.scrollHeight), before = await tall()
+      await p.evaluate(() => { document.querySelector('.fw-next').style.display = 'none' })
+      if (await tall() !== before) return 'it moves the page'
+      await p.evaluate(() => { document.querySelector('.fw-next').style.display = '' })
+      if (!eq(await p.locator('.fw-next').evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(document.documentElement.clientWidth - r.right), Math.round(innerHeight - r.bottom)] }), [16, 16])) return 'not in the corner'
+      const [list, bar] = await p.evaluate(() => ['.fw-list', '.fw-next'].map((s) => Number(getComputedStyle(document.querySelector(s)).zIndex)))
+      if (!(bar > 0)) return 'the form covers the bar'
+      if (list <= bar) return 'the bar covers the matches'
+      return await p.evaluate(() => { window.scrollTo(0, 0); const bar = document.querySelector('.fw-next').getBoundingClientRect()
+        for (const e of document.querySelectorAll('.fw-records :is(input, button, textarea)')) { if (!e.offsetWidth) continue; e.focus(); const r = e.getBoundingClientRect()
+          if (r.left >= bar.left && r.right <= bar.right && r.top >= bar.top && r.bottom <= bar.bottom) return 'it hides the focus' }
+        return true }) } },
+  { name: 'a worksheet without places and allowed values has nothing new but the Next unanswered bar',
+    strict: true, spec: interview(),
+    controls: [{ expect: 'something else is new', js: (t) => edit(t, '...(allowed.length ? [also] : []), ', 'also, ') }, { expect: 'something else is new', js: (t) => edit(t, 'if (f.places) {', 'if (f.places || (f.places = [])) {') }],
+    fn: async (p) => await p.locator('.fw-next').count() === 1 && await p.locator('.fw-allowed, .fw-places, iframe').count() === 0 || 'something else is new' },
 ]
 const WRAP_SPACED = 'Harbor Waterfront Restoration And Redevelopment'
 
 for (const name of engines) {
   const browser = await pw[name].launch()
-  for (const c of CHECKS) for (const run of c.control && (!c.controlIn || c.controlIn.includes(name)) ? ['module', 'control'] : ['module']) {
+  for (const c of CHECKS) for (const removed of [null, ...(c.controls || [c.control && { expect: c.expect, only: c.controlIn, ...c.control }])]) {
+    if (removed === undefined || (removed && removed.only && !removed.only.includes(name))) continue
+    const run = removed ? 'control' : 'module', { expect, only, ...edits } = removed || {}
     let built
-    try { built = build({ ...(c.spec ? { spec: c.spec } : {}), ...(run === 'control' ? c.control : {}) }) } catch (e) { say(false, `${name.padEnd(8)} control       ${c.name} (${e.message.slice(0, 80)})`); continue }
+    try { built = build({ ...(c.spec ? { spec: c.spec } : {}), ...(c.places ? { places: c.places } : {}), ...edits }) } catch (e) { say(false, `${name.padEnd(8)} control       ${c.name} (${e.message.slice(0, 80)})`); continue }
     const url = built.url
     const ctx = await browser.newContext(), p = await ctx.newPage()
     const cx = { errors: [], requests: [], rebuild: async (spec) => { built.rebuild(spec); await p.reload() } }
@@ -1022,9 +1419,9 @@ for (const name of engines) {
     if (cx.errors.length && (run === 'module' || c.strict)) note += ' (page error: ' + cx.errors[0].slice(0, 80) + ')'
     await ctx.close()
     if (!c.strict && typeof got !== 'boolean') got = false
-    const want = run === 'module' ? true : c.strict ? c.expect : false
+    const want = run === 'module' ? true : c.strict ? expect : false
     const ok = got === want && !(c.strict && cx.errors.length)
-    say(ok, `${name.padEnd(8)} ${run === 'module' ? 'holds        ' : 'control fails'}  ${c.name}${ok ? (c.strict && run === 'control' ? ` (saw: ${got})` : '') : ` (saw: ${got})` + note}`)
+    say(ok, `${name.padEnd(8)} ${run === 'module' ? 'holds        ' : 'control fails'}  ${c.name}${ok ? (c.strict && run === 'control' ? ` (saw: ${got})` : '') : ` (${run === 'control' ? `wanted: ${want}, ` : ''}saw: ${got})` + note}`)
   }
   await browser.close()
 }

@@ -23,6 +23,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships context ski
 - Preserve evidence-bound assessments and qualification for a named reuse scope. Do not turn descriptive lifecycle views into mandatory stored states.
 - Use existing project records; avoid duplicate tickets, plans, registries, or assessments. Keep examples explicitly illustrative and project decisions in repository design docs.
 - Add a reference only when it has a distinct retrieval purpose. Link it from the skill with a clear loading condition.
+- Local change 2026-12-27 (T-1385), keep on the next sync: `scripts/trials.py` with `tests/test_trials.py`, `templates/trial-tasks.json`, `references/review/repeat-trials.md`, its line in `references/review/guide.md`, its two rows in `SKILL.md`, and its entries in `profile.json` and `suite.json`.
 
 ## All skills
 

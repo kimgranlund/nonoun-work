@@ -12,7 +12,7 @@ Contents: [Evidence](#evidence) · [Where the providers differ](#where-the-provi
 
 ## Evidence
 
-- **Read**: a provider's own page says it. Read on 2026-12-26 by reading agents, long pages partly as a summary. The OpenAI event names were looked up in the reference file itself.
+- **Read**: a provider's own page says it. Read on 2026-12-26 by reading agents, long pages partly as a summary. The OpenAI event names were looked up in the reference file itself. The facts for the three adapters were read again on 2026-12-27 in the pages themselves (T-1348), and corrected here where the page said something else.
 - **Derived**: our conclusion from several pages.
 - **Advice**: practice we recommend. No source proves it.
 
@@ -30,8 +30,8 @@ All facts in this table are read.
 | Tool call and result | `function_call`, `function_call_output`, joined by `call_id` (at most 64 characters) | `tool_use`, `tool_result`; all results in the next user message, before any text | `function_call`, `function_result`, joined by `call_id` | `functionCall`, `functionResponse`; all calls first, then all results |
 | Tool arguments arrive as | a JSON string | an object; string pieces in a stream | an object; string pieces in a stream | an object |
 | Hidden state to send back | reasoning items with `encrypted_content` | `thinking` blocks with `signature` | `thought` steps with a signature, when not stored | `thoughtSignature` on the part it came with |
-| When it is missing or changed | an altered item is an error | an altered block is a 400 | replay breaks | 400 when the first call of the current turn has none (Gemini 3 and 4) |
-| Another model gets it | left out, usable only within a model family | dropped, no error, not billed | not found | dropped (said for Vertex AI) |
+| When it is missing or changed | an altered item is an error; when the history ahead of it changed, models from GPT-6.2 on drop it without an error | an altered block is a 400 | the page says to resend every thought unchanged; what happens otherwise is not read | 400 when the first call of the current turn has none (Gemini 3 and 4) |
+| Another model gets it | left out, usable only within a model family | dropped, no error, not billed | send it anyway, "the backend manages compatibility" | dropped (said for Vertex AI) |
 | Stored at the provider | yes, unless `store: false` | no setting read | yes, unless `store: false` | no setting read |
 | Refusal | a content part `refusal`; the status can still be `completed` | `stop_reason: refusal` | status and error codes | a finish reason, or no candidate at all |
 | Prompt cache | on by default, from 1,024 tokens | marked by the caller, from 512 to 4,096 tokens by model | on by default, from 4,096 tokens (Gemini 3 and 4) | the same, and explicit caches for older models |
@@ -88,7 +88,9 @@ type Event =
 type Stop = 'end' | 'tool_calls' | 'length' | 'refusal' | 'paused' | 'interrupted';
 ```
 
-`paused` is needed: Anthropic's `pause_turn` and Google's `requires_continuation` ask the client to send the answer back so that the model can go on.
+`paused` is needed only with tools that run at the provider: Anthropic's `pause_turn` and Google's `requires_continuation` ask the client to go on. The three adapters offer no such tools and treat both as an answer that is not complete.
+
+Built smaller than this sketch (T-1348): an adapter throws its error instead of sending an event, the parts come whole with `finish`, and usage is an event of its own, so that a failed answer still says what it cost. `adapters/shared.ts` in the skill has the types.
 
 ## Setup
 
@@ -115,7 +117,7 @@ Write each tool once, with a schema that all three accept in strict mode. Derive
 | No limits on numbers, lengths or counts in the sent schema | Anthropic refuses `minimum`; Google strips `maxLength` |
 | No recursion, references written out | Anthropic refuses recursion |
 | No free keys: a list of `{key, value}` instead of a map | a map has no keys that strict mode can fill |
-| Tool names short, letters, digits and `_` | advice; the limits per provider were not read |
+| Tool names short, letters, digits and `_` | advice; it fits the limits found on 2026-12-27, which stand on the provider pages of the skill |
 
 - **The project keeps the full schema**, with limits. The gateway sends the reduced one, puts the lost limits into the description, and **checks every argument itself against the full one**. Strict mode does not replace that check: an answer can be cut off, refused or, at Anthropic, fail with `schema_enforcement_failed`.
 - A wrong argument goes back to the model as an error result, so that it can repair the call. A cut-off call is never run.
@@ -186,7 +188,7 @@ The adapter turns each error into one of these. The rest of the gateway sees onl
 
 ## Cost and caching
 
-- **Usage is counted differently.** Anthropic's `input_tokens` leaves out what came from the cache, OpenAI's number contains it, reads and writes both. Store five numbers: input without cache, cache read, cache write, output, and reasoning as a part of output. Keep the provider's own object beside them.
+- **Usage is counted differently.** Anthropic's `input_tokens` leaves out what came from the cache, OpenAI's number contains it, reads and writes both. Google's `total_input_tokens` contains the reads, its `total_output_tokens` leaves out the thinking (`total_thought_tokens`), and no field says what was written to the cache. Store five numbers, the cache write as unknown where nobody says it: input without cache, cache read, cache write, output, and reasoning as a part of output. Keep the provider's own object beside them.
 - Cost is computed from the catalog price of that day and marked as an estimate, unless the provider reports a sum.
 - Failed and refused tries cost too. Count them.
 - A budget is checked before the call with the largest possible output, and corrected after it. Checked only afterwards, parallel calls pass the limit together. LiteLLM states this for its fallbacks.
@@ -232,7 +234,7 @@ The line counts are estimates. The real price is upkeep: each provider changes s
 | [LiteLLM](https://docs.litellm.ai) | Python library and server with keys, budgets and fallbacks | many teams, many providers |
 | [Portkey gateway](https://github.com/Portkey-AI/gateway) | open source server, MIT according to its page | a server with rules and little own code |
 | [OpenRouter](https://openrouter.ai/docs) | a hosted service with one bill | trying many models quickly |
-| [pi-ai](https://github.com/badlogic/pi-mono/tree/main/packages/ai) | small library for agents, with changes of model in one talk | closest to our design; worth reading first |
+| [pi-ai](https://github.com/earendil-works/pi/tree/main/packages/ai) | small library for agents, with changes of model in one talk | closest to our design; worth reading first |
 | [Open Responses](https://www.openresponses.org) | an open specification based on OpenAI's Responses | a public interface for an own server |
 | Pydantic AI, LangChain, Google ADK, OpenAI Agents SDK | agent frameworks with model layers | the framework is wanted anyway |
 
@@ -290,13 +292,15 @@ Where they differ. The maintainer decided the language. The other two are workin
 - **Language.** A and C ask for TypeScript, B and D for plain JavaScript. Decided by the maintainer: TypeScript. It is written so that Node 22.18 and newer run it without a build step (only types that can be removed, no enums or namespaces), so a plain JavaScript project can use it there or strip the types once.
 - **Neutral form with one provider.** Three of four do not need it. The guide says so at the start and sends them to the transcript, catalog, errors and test kit.
 
-Tickets, one after another: T-1347, the core with its tests; T-1348, three example adapters with the fake server, the pairs and the planted faults; T-1349, the guide with provider pages and an audit.
+Tickets, one after another: T-1347, the core with its tests; T-1348, three example adapters with the fake server, the pairs and the planted faults; T-1349, the guide with provider pages and an audit. All three are built (2026-12-27). The skill has its own list of what was never tried live.
 
 ## Not known
 
 - Whether all three accept the common schema, and whether a changed-over transcript really works. Both need a few live calls, which cost little money and the maintainer's yes.
-- How Gemini Interactions treats a history that another provider wrote. No page we read says it.
-- Limits for tool names and tool counts per provider.
+- How Gemini Interactions treats a history that another provider wrote. The page covers only a change between Google's own models.
+- Whether leaving out the thoughts of another Gemini model does harm. Google asks to resend them. The transcript of the core sends exact answers only to the model that wrote them, so it leaves them out.
+- Limits for tool names and tool counts, in part. Found on 2026-12-27: Anthropic takes names up to 128 characters and 256 strict tools in a request. OpenAI names no hard number of tools and no limit where a tool is defined, and Google names neither.
+- What it costs that the transcript leaves out the reasoning of another model of the same provider. Anthropic asks to keep sending it, as Google does.
 - How well a prompt survives the change of model. That is a question for evaluation, not for the gateway.
 - Whether the pages on Bedrock and Vertex AI hold more surprises. They were read only in part.
 

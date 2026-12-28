@@ -23,7 +23,40 @@ For a [32 × 32 overlay](grid-and-size.md#default-grid) on existing square sourc
 
 For a supplied NOISE Markings v2 registry, `--size 32` selects the optical masters when present. The 24 px reference resolves independently. An `allSizes` master applies to both rows. Earlier v2 files retain their native drawings. See [the case study](noise-icons/study.md#proof-the-registry) for its format and reading order.
 
-The optional IDs set the order. Use --overlay with exactly two IDs that share the same box and size to compare registered vector outlines. The first drawing appears in orange, the second in blue and shared ink looks dark. This overlay compares geometry. Use paired raster captures for CSS and pixel changes. For a trial, give the current drawing, candidate and neighbour distinct IDs and the same target height. For different contours at different sizes use separate entries. Compare native-size ink first. Read the enlargements as geometry. The long side of each enlarged view fits 184 CSS px before responsive scaling.
+The optional IDs set the order. Use --overlay with exactly two IDs that share the same box and size to compare registered vector outlines. The first drawing appears in orange, the second in blue and shared ink looks dark. This overlay compares geometry. Use paired raster captures for CSS and pixel changes. For a trial, give the current drawing, candidate and neighbour distinct IDs and the same target height. For different contours at different sizes give one entry [several drawings](#give-one-icon-several-drawings), or use separate entries to overlay them. Compare native-size ink first. Read the enlargements as geometry. The long side of each enlarged view fits 184 CSS px before responsive scaling.
+
+## Give one icon several drawings
+
+One ID can hold several drawings, each for its own sizes. Put them in `drawings` and leave `paths` out of the entry. The entry keeps `id` and `size`.
+
+```json
+{
+  "title": "Reading light by size",
+  "icons": [{
+    "id": "arch",
+    "size": 16,
+    "fallback": "open",
+    "drawings": [
+      {"name": "plain", "sizes": [11, 12], "paths": [{"d": "M5 25V16C5 9.925 9.925 5 16 5S27 9.925 27 16V25", "stroke": 3}]},
+      {"name": "dot", "from": 16, "below": 24, "paths": [{"d": "M5 25V16C5 9.925 9.925 5 16 5S27 9.925 27 16V25", "stroke": 2}], "dots": [[16, 20, 2.5]]},
+      {"name": "open", "from": 24, "paths": [{"d": "M5 25V16C5 9.925 9.925 5 16 5S27 9.925 27 16V25", "stroke": 2}], "dots": [[16, 20, 1.5]]}
+    ]
+  }]
+}
+```
+
+- **Limits.** `sizes` lists exact sizes in CSS px. A range has `from`, which is included, and `below`, which is not. Here 24 px takes `open` and 23.9 px takes `dot`. Leave out `from` for every smaller size, or `below` for every larger one.
+- **Other sizes.** `fallback` names the drawing for sizes that no drawing covers, here 13 px. Only the fallback may go without limits of its own.
+- **What stops the proof.** Two drawings for one size, an open space beside a range without a fallback, limits without paths, or an asked size that has no drawing. The message names the ID and the sizes. Two exact sizes with a space between them are separate slots, and that is allowed.
+- **What the proof shows.** `--size 24` takes the drawing for 24 px, and without it the `size` of the entry decides. The reference row takes its own drawing for `referencePx`, so that size needs one too. Both names and their limits stand under the ID.
+- **What a drawing holds.** `box`, `step`, `paths`, `dots` and `guides` belong to each drawing. `group` and `note` may stand in the entry for all of them.
+
+[The camera example](examples/camera-by-size.json) has two drawings. Below 20 px its lens is one filled dot, from 20 px a ring with a small filled centre. The 20 px is an example and no advice. Find your own limit by [testing both sides](grid-and-size.md#decide-where-a-master-changes).
+
+```sh
+node scripts/proof.mjs --size 19 references/examples/camera-by-size.json > /tmp/camera-19.html
+node scripts/proof.mjs --size 20 references/examples/camera-by-size.json > /tmp/camera-20.html
+```
 
 ## Put icons beside real type
 
@@ -101,7 +134,7 @@ Adapt a copy of your drawings to this JSON shape. Keep production data in the pr
 }
 ```
 
-- Required fields are title, icons and, per drawing, a unique id, size in CSS pixels of height and a nonempty paths array. The default `box` is [32, 32] starting at (0, 0). For a square the default `step` is width / 32. Provide an explicit step in drawing units for rectangles or to preserve an existing grid. Use at most 128 grid intervals per side.
+- Required fields are title, icons and, per drawing, a unique id, size in CSS pixels of height and a nonempty paths array, or [several drawings](#give-one-icon-several-drawings). The default `box` is [32, 32] starting at (0, 0). For a square the default `step` is width / 32. Provide an explicit step in drawing units for rectangles or to preserve an existing grid. Use at most 128 grid intervals per side.
 - Supply path data in d. Set stroke to the positive width for a line. Optional cap and join default to round. Omit stroke for a solid. Optional rule accepts nonzero or evenodd. Filled dots use [cx,cy,r]. For an outlined circle, use two semicircular arc segments in a stroked path. Resolve transforms and styles in the source before export.
 - For a centred dashed keyline, set `guides.keyline` to an object such as `{"shape":"rect","width":20,"height":16}` in drawing units. Use `ellipse` with equal dimensions for a circle. Guides appear only on the construction plate.
 - Optional guides contain points [x,y], handles [anchorX,anchorY,controlX,controlY] and radii [cx,cy,edgeX,edgeY]. Derive them from the same source as the path. The proof does not infer handles or check path topology. Omit missing data. The centre axes are layout references.

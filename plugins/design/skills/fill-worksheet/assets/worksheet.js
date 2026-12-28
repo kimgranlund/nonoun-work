@@ -13,10 +13,13 @@
 // buttons, listed under each record's `group`, with the open fields answered per record and per group. The default is
 // the flat page. The index counts what the summary line counts.
 // Field revisions (issue #323): a field's revision is its `revision`, else a hash of its kind, label and option ids
-// and values. Each answer is saved with it, and an option choice with the option's text. Before the first render a
+// and values (scripts/marks.mjs, which the build puts in the page as window.fwMarks). Each answer is saved and copied with it, and an option choice with the option's text. Before the first render a
 // saved answer for another revision, from a draft saved before revisions, or whose chosen option's text changed, is
 // moved to draft.held: never restored, counted or copied. The field shows it with "Recover it" and "Discard it". An
 // Edit whose origin option was reworded keeps the reader's text and loses the origin.
+// A field's allowed values (constraints.enum) are choices too, but for those an option already offers; one that is chosen
+// is copied as the reader's own value. A field with `places` shows its value there (assets/places.js).
+// "Next unanswered" moves to the next open field with no answer, after the field the reader was last in, and round.
 // The reader's own text always has LF line breaks, as a textarea gives them back (issue #584): lf() converts what the
 // page puts there from an option, a dictionary or a draft, and the names and aliases it is matched with. Option values, origins and refs keep the source's own.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
@@ -82,30 +85,27 @@
     node.textContent = empty ? '' : list.length ? 'Breaks: ' + list.map((b) => b.message).join('; ') : 'Passes the checks';
   };
 
-  // A fact field never shows a seed, even if a spec built by other means carries one: the agent never drafts a fact.
-  const optsOf = (f) => [
-    ...(f.candidates || []).map((o) => Object.assign({ type: 'candidate' }, o)),
-    ...(f.kind === 'copy' ? f.seeds || [] : []).map((o) => Object.assign({ type: 'seed' }, o)),
-  ];
+  const { optionsOf: optsOf, revisionOf } = window.fwMarks; // shared with scripts/reconcile.mjs
+  // the allowed values no option offers, each once; a blank one is no choice
+  const allowedOf = (f) => [...new Set((f.constraints || {}).enum)].filter((v) => v.trim() && !optsOf(f).some((o) => o.value === v));
+  const ALLOWED = 'value:'; // the choice of an allowed value, as a radio and in the draft
+  const picked = (s) => (s.choice && s.choice.startsWith(ALLOWED) ? s.choice.slice(ALLOWED.length) : null);
   const refsOf = (o) => (o.refs || []).map((r) => ({ dictionary: r.dictionary, id: r.id, text: (ENTITY.get(r.dictionary + '/' + r.id) || {}).text || '' }));
   const keyOf = (rec, f) => rec.id + '/' + f.id;
   const isOpen = (f) => !f.status || f.status === 'open';
   const OPEN = new Set(spec.records.flatMap((rec) => rec.fields.filter(isOpen).map((f) => keyOf(rec, f)))); // open fields' keys
   const takesFlags = (rec) => rec.flags !== false; // the whole-record choice and note
   const byItem = spec.view === 'by-item';
-  const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
-  const REV = new Map(); // field key -> its revision: the spec's, else derived in a fixed order
-  for (const rec of spec.records) for (const f of rec.fields) {
-    REV.set(keyOf(rec, f), f.revision || 'h' + hash(JSON.stringify([f.kind, f.label, optsOf(f).map((o) => JSON.stringify([o.type, o.id, o.value])).sort()])));
-  }
+  const REV = new Map(); // field key -> its revision
+  for (const rec of spec.records) for (const f of rec.fields) REV.set(keyOf(rec, f), revisionOf(f));
 
   let fb = null;
   const FIELDS = []; // { rec, f, ... } in page order, rebuilt by render()
   const stateOf = (k) => fb.draft.fields[k] || (fb.draft.fields[k] = { choice: null, from: null, text: '', refs: [], note: '', revision: REV.get(k) });
   const filled = (s) => !!s && !!(s.choice || s.text || s.note);
   const blank = (s) => !(s.text || '').trim(); // "Write my own" with no text yet: still pending, never an answer
-  // an option choice is kept only while the option still says what the reader chose
-  const kept = (s, f) => !(s.choice && s.choice.startsWith('opt:')) || optsOf(f).some((o) => 'opt:' + o.id === s.choice && o.value === s.optValue);
+  // an option choice is kept only while the option still says what the reader chose, an allowed value while it is offered
+  const kept = (s, f) => picked(s) !== null ? allowedOf(f).includes(picked(s)) : !(s.choice && s.choice.startsWith('opt:')) || optsOf(f).some((o) => 'opt:' + o.id === s.choice && o.value === s.optValue);
 
   // Before anything reads the draft: each saved answer is restored or held.
   function partition() {
@@ -127,6 +127,7 @@
   function said(h) {
     const out = [];
     if (h.choice && h.choice.startsWith('opt:')) out.push(h.optValue != null ? `chose “${h.optValue}”` : `chose the option with id ${h.choice.slice(4)}`);
+    else if (picked(h) !== null) out.push(`chose “${picked(h)}”`);
     else if (h.choice === 'own') out.push(`wrote “${h.text || ''}”`);
     else if (h.choice === 'unknown') out.push('Don’t know yet');
     else if (h.choice === 'drop') out.push('Drop this field');
@@ -144,6 +145,9 @@
       const o = find(h.choice.slice(4));
       if (o && h.optValue != null && o.value === h.optValue) { s.choice = h.choice; s.optValue = o.value; }
       else { s.text = h.optValue || ''; told = 'The option it chose changed or is gone: choose again' + (s.text ? ', or pick Write my own, which holds the old text.' : '.'); }
+    } else if (picked(h) !== null) {
+      if (allowedOf(x.f).includes(picked(h))) s.choice = h.choice;
+      else { s.text = picked(h); told = 'The value it chose is no longer offered: choose again, or pick Write my own, which holds the old text.'; }
     } else if (h.choice === 'own') {
       s.choice = 'own'; s.text = h.text || '';
       const o = h.from && find(h.from);
@@ -175,12 +179,12 @@
     if (s.choice && s.choice.startsWith('opt:')) {
       const o = optsOf(f).find((x) => x.id === s.choice.slice(4));
       if (o) { decision = 'approve'; value = o.value; from = o.id; refs = refsOf(o); }
-    } else if (s.choice === 'own' && !blank(s)) {
+    } else if (picked(s) !== null) { value = picked(s); decision = 'own'; } else if (s.choice === 'own' && !blank(s)) {
       value = s.text; from = s.from || null; decision = from ? 'edit' : 'own';
       refs = (s.refs || []).filter((r) => r.text && holds(value, r.text)); // a ref whose text was deleted goes with it
     } else if (s.choice === 'unknown' || s.choice === 'drop') decision = s.choice;
     if (!decision && !note) return null;
-    return { record: rec.id, field: f.id, decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
+    return { record: rec.id, field: f.id, revision: REV.get(keyOf(rec, f)), decision, value, from, refs, breaks: value ? breaks(value, f).map((b) => b.id) : [], note };
   }
   function entries() {
     const out = [];
@@ -196,6 +200,7 @@
     const answered = p.entries.filter((e) => e.field !== '*' && e.decision);
     const fe = answered.filter((e) => OPEN.has(e.record + '/' + e.field));
     showProgress(fe);
+    left.textContent = `${OPEN.size - fe.length} left`;
     if (!p.entries.length) return 'Answer the fields above, then copy the JSON and paste it in the chat.';
     const count = (d) => fe.filter((e) => e.decision === d).length;
     const SAID = [['approve', 'approved'], ['edit', 'edited'], ['own', 'written'], ['unknown', 'not known yet'], ['drop', 'dropped']];
@@ -339,6 +344,9 @@
     if (f.kind === 'copy' && !list.some((o) => o.type === 'seed')) opts.append(el('p', 'fw-none', 'No drafts: ' + (f.noSeeds || 'none were made.')));
     if (!list.some((o) => o.type === 'candidate') && f.kind === 'fact') opts.append(el('p', 'fw-none', 'No value found in the sources.'));
 
+    const allowed = allowedOf(f), also = el('div', 'fw-allowed');
+    also.append(el('p', 'fw-allowed-l', list.length ? 'Other allowed values' : 'Allowed values'), ...allowed.map((v) => radio(name, ALLOWED + v, v)));
+
     const own = radio(name, 'own', 'Write my own'), ownInput = own.querySelector('input');
     const editor = el('div', 'fw-editor');
     const origin = el('p', 'fw-origin');
@@ -383,7 +391,8 @@
     const unknown = radio(name, 'unknown', 'Don’t know yet'), drop = radio(name, 'drop', 'Drop this field');
     const noteL = el('label', 'fw-note'), note = el('input'); note.type = 'text'; note.placeholder = 'A note on this field';
     noteL.append(el('span', 'fw-note-l', 'Note'), note);
-    fs.append(opts, own, editor, unknown, drop, noteL);
+    fs.append(opts, ...(allowed.length ? [also] : []), own, editor, unknown, drop, noteL);
+    if (f.places) { x.places = window.fwPlaces(f.places, spec.templates); fs.append(x.places.node); }
 
     x.first = first;
     x.sync = () => {
@@ -395,6 +404,7 @@
       const e = entryOf(rec, f), pending = s.choice !== 'own' || blank(s);
       if (checked(f)) showCheck(live, pending ? [] : breaks(s.text, f), pending);
       fs.dataset.answered = e && e.decision ? 'true' : 'false';
+      if (x.places) x.places.show(e && e.decision ? e.value : f.status === 'decided' ? f.value : null);
       x.fit();
     };
     x.startFrom = (o) => {
@@ -572,6 +582,27 @@
     root.classList.add('fw-by-item');
     const layout = el('div', 'fw-layout'); layout.append(renderIndex(), records); root.append(layout);
   } else root.append(records);
+  // "Next unanswered", fixed at the window's bottom edge, so the page around it keeps its layout.
+  let at = null; // the key of the field the reader was last in
+  const bar = el('div', 'fw-next'), nextB = el('button', 'fw-next-b', 'Next unanswered'), left = el('span', 'fw-next-left'), went = el('span', 'fw-sr');
+  went.setAttribute('role', 'status');
+  bar.append(left, nextB, went); root.append(bar);
+  const visit = (e) => { const fs = e.target.closest('.fw-field'); if (fs) at = fs.dataset.record + '/' + fs.dataset.field; };
+  records.addEventListener('focusin', visit); records.addEventListener('change', visit); // Safari does not focus a clicked radio
+  nextB.addEventListener('click', () => {
+    const order = byItem ? indexOrder().flatMap(([, recs]) => recs) : spec.records;
+    const list = order.flatMap((rec) => FIELDS.filter((x) => x.rec === rec)), here = list.findIndex((x) => x.key === at);
+    // by item, a record the reader turned to is where to go on from, not the field left in another one
+    const from = byItem && (here < 0 || list[here].rec.id !== shown) ? list.findIndex((x) => x.rec.id === shown) : here + 1;
+    const open = [...list.slice(from), ...list.slice(0, from)].filter((x) => isOpen(x.f) && !(entryOf(x.rec, x.f) || {}).decision), to = open[0];
+    if (!to) { went.textContent = 'No open field is left.'; return; }
+    show(to.rec.id);
+    const fs = to.first.closest('fieldset');
+    for (const x of root.querySelectorAll('[data-fw-here]')) x.removeAttribute('data-fw-here');
+    fs.dataset.fwHere = ''; // marks the field while the focus is in it
+    (fs.querySelector('input:checked') || fs.querySelector('input')).focus(); fs.scrollIntoView({ block: 'start' });
+    went.textContent = `${open.length} open field${open.length > 1 ? 's' : ''} left. Now at ${to.rec.label}, ${to.f.label}.`;
+  });
   // render(key, told) after Recover or Discard: focus goes back into that field, with what happened said there.
   function render(key, told) {
     FIELDS.length = 0; records.textContent = '';

@@ -1,6 +1,6 @@
 ---
 name: chrome-extension
-description: "Build, debug, verify or ship Chrome/Chromium MV3 extensions, or verify embedded apps across host frames (page-only UI: design:ui-interaction-dev). Covers permissions, service workers, injected UI, toolbar actions, capture scale, clipboard, downloads, Web Store review."
+description: "Build, debug, verify or ship Chrome/Chromium MV3 extensions, or verify embedded apps across host frames (page-only UI: design:ui-interaction-dev). Permissions, service workers, injected UI, toolbar actions, capture scale, clipboard, downloads, Web Store review."
 ---
 
 # Chrome extension

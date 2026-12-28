@@ -2407,3 +2407,86 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/ui-geometry/SKILL.md:107 the Files list names none of the new reference, example or script.
 - fix-now: plugins/design/skills/ui-geometry/references/examples/panel-layouts.html:86 the 16px zero mark on each gain slider (also :104, :149, :175) has no row in the table of lengths, against the reference's own rule at instrument-panels.md:53.
 - note: plugins/design/skills/ui-geometry/scripts/panel-layout.mjs:70 a touch area may pass the outer edge unflagged, for example 142px against an edge ending at 140px in ledger row B (observed).
+
+## T-1345: design: ui-iconographer picks a drawing by size and tests both sides of each limit (2026-12-27)
+
+- note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:168 the reference row needs a drawing for `referencePx` (32 by default), so a catalogue of exact slots without 32 or a fallback stops; `references/proof.md` says so.
+- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits.
+- note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:62 an entry with `drawings` and no `size`, run without `--size`, stops with `no drawing for undefined px` rather than the clearer `Invalid dimensions or grid for <id>`.
+
+## T-1377: design: fill-worksheet shows what a paste will change and refuses what moved on (2026-12-27)
+
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:667 the showKind control now adds only `f.input` to the revision (it also added `spec.showKind` before); `revisionOf(f)` cannot see the spec, and the check's assertion is unchanged.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs:229 the blank-answer check takes the expected `revision` from the value under test; the "carries a revision" check asserts it against the page, a note-only entry included.
+- decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved."
+- note: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:41 a retyped paste that drops the fingerprint and every revision reads as an older page's paste; it says nothing was checked, as criterion 2 asks.
+
+## T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27)
+
+- fix-now: changelog.d/T-1388.md:3 says no job of another session starts from the queue, but an older version's own `run` does: observed `old-ran` rc=0 from the Base script during an active booking (the booking survived in the ledger). The spec Limits line (docs/specs/sdlc/gate-lock-admission.md:282) speaks only of an older plugin's waiter.
+- decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked".
+- decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number.
+- decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at.
+- note: the load cap still applies to the booker: with `max_load` 16 and load near 16, a second `--booking` job timed out beside the first; with `max_load` 500 it started.
+
+## T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27)
+
+- decide: plugins/design/skills/explore-variants/references/review.md:8 fixes "before" and "after" as the two variants, while `SKILL.md:46` now says to leave out a variant the agent believes is wrong; neither says which wins for a keep-or-revert page.
+- note: plugins/design/skills/explore-variants/SKILL.md:29 "takes the three every recipe answers" lost the noun "questions" to the size cut.
+- note: plugins/design/skills/explore-variants/SKILL.md:1 the file has 58 characters left under 18000, so T-1382 must move text out first.
+- decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report.
+- decide: plugins/design/skills/explore-variants/references/handover.md:48 a slider's "each step" is read as lowest, starting, highest and form changes, not every value (the worked example has 8); confirm that reading.
+- note: plugins/design/skills/explore-variants/references/handover.md:103 the example spec's "Not chosen" line lists the unjudged tip beside its button, though the record below it keeps it as not judged.
+
+## T-1347: dev-tools: model-gateway, a core without packages to copy into a project (2026-12-27)
+
+- note: plugins/dev-tools/skills/model-gateway/core/schema.ts:100 replacing `Object.hasOwn(LIMITS, types[0])` with `types[0] in LIMITS` leaves 121 tests green; a type such as `toString` would then still fail, but with "is not iterable" and no path.
+- note: plugins/dev-tools/skills/model-gateway/core/events.ts:48 without `if (done) return;` the reader test loops instead of going red (seen in the first verdict and reported by the builder), and the `model_gateway` job in plugins/sdlc/scripts/check.sh sets no timeout of its own.
+
+## T-1385: context: context-system repeats trials with a fresh agent and scores the conclusion (2026-12-27)
+
+- note: T-1385-t1385:.sdlc/runtime/tasks/1385-context-fresh-agent-trials/1385-solo-L2.md:5 the report says nothing is committed (also line 26), but the lane holds cdff40db3 and 24ba4fb65 and the tree is clean.
+- decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it.
+- note: .sdlc/runtime/tasks/1385-context-fresh-agent-trials/trials/result-1.json the real trial's limits stand as the report states them: answers shortened, files read are the helpers' own word, and the yes came from the main session's brief, not a person.
+
+## T-1348: dev-tools: model-gateway, three example adapters and a test kit with planted faults (2026-12-27)
+
+- note: plugins/dev-tools/skills/model-gateway/kit/checks.ts:225 a rejection with `Object.create(null)` makes `String()` throw, so `runKit` rejects with "Cannot convert object to primitive value" instead of reporting red checks (observed). It is not a false pass.
+- note: plugins/dev-tools/AGENTS.md:10 says each rule in `adapters/`, `call.ts` and `kit/` has a test that is red without it, while the builder report lists a few entries with no observable proof (`max_tokens`, `incomplete`, `flushHeaders()`, the array case in `sortKeys`).
+- note: no type check was run (no `tsc`, no installs), and nothing was tried against a live provider.
+- note: `redck.py deviations` printed no process deviation line; the handoff has no `(red)` criterion.
+
+## T-1350: checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (2026-12-27)
+
+- decide: .github/workflows/release-check.yml:33 the fast tier now includes three jobs that import PyYAML (`classify-and-resolve`, `decision-questions`, `evaluation-system`) and the workflow installs none; whether the ubuntu-24.04 runner's python3 has it, and how the 48 added jobs fit the 20 minute limit there, is unverified; check before the next release tag.
+- note: scripts/check-packaging.py:107 a marker in a doc or a plugin script does not start packaging in `check.sh --changed` (observed rc=0 for a marker in the maintainer guide); it is red only where packaging runs (fast, full, release CI). A line of exactly seven `=` also counts.
+- note: plugins/sdlc/scripts/check_select.py:263 `check.sh --changed` prints `nothing to check (base HEAD)` and then runs packaging, for a changed catalog, manifest or probe file.
+- note: plugins/sdlc/scripts/check.sh:83 a failing `plugin-tests.py queue` is ignored, so its jobs would drop without a line; a bad list is still red through the `plugin-tests` job.
+- note: .sdlc/runtime/tasks/1350-checks-close-gaps/1350-solo-L2.md:26 names four log files in the Artifacts dir; none is there.
+- note: docs/work/1350-checks-close-gaps/handoff.md:3 the title says 45 forgotten tests; the list holds 48 commands.
+- note: scripts/plugin-tests.json:1 main has moved since the base; with the review sha's list, script and check.sh copied onto main, `plugin-tests.py check` passes and `context-context-system` runs 184 tests ok.
+
+## T-1349: dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (2026-12-27)
+
+- decide: `plugins/dev-tools/skills/model-gateway/kit/ours.ts:23-33` and `plugins/dev-tools/skills/model-gateway/kit/checks.ts:29-35`: stopping a talk through a new optional `signal` is new behaviour with five new tests, and the handoff's Non-goals name "new code beyond repairs". Keep it here, or move it to a ticket of its own.
+- fix-now: `plugins/dev-tools/skills/model-gateway/references/tools.md:1`: the page has no "advice" line, unlike the six topic pages, and lines 8 and 10 speak about providers without a link. The Constraint asks for a source and a date, or the word advice.
+- fix-now: `plugins/dev-tools/skills/model-gateway/references/alternatives.md:24`: "The kit runs against these too" was never tried (line 3 says "None was run"), and `references/not-tried.md` does not list it.
+- note: `plugins/dev-tools/skills/model-gateway/references/setup.md:25`: the sentence on Google's older API has an address and no day. `plugins/dev-tools/skills/model-gateway/references/anthropic-messages.md:26` names no page.
+- note: `plugins/dev-tools/AGENTS.md:10`: the sentence that each rule has a test that is red without it now excepts "a few entries whose removal nobody can see from outside" and does not list them. It corrects the T-1348 follow-up at `docs/work/NOTES.md:2455`, so it is not under Loosened checks.
+- note: Rule proofs, four of the fifteen removed one at a time in scratch copies `m1/` to `m4/`, each red in `node --test tests/kit.test.ts tests/call.test.ts`. The `try`/`catch` in `wordsOf` (`core/errors.ts:36-42`): "a lost connection is a network error, before and inside the stream" and "planted fault: a gateway that always rejects, with whatever it likes" fail with "Cannot convert object to primitive value". The `catch` around a tool (`kit/ours.ts:30-32`): both "keeps what one tool did when the other one throws" cases fail, `changed` is `[]`. The `stop?.aborted` line (`kit/ours.ts:26`): "starts no tool after the talk was stopped" fails with `[ 'Oslo', 'Bergen' ]`. `wordsOf` in `lost` (`call.ts:98`): "a lost connection is a network error" fails. I read the diff of `kit/ours.ts`, `call.ts`, `core/errors.ts` and `kit/checks.ts` for a rule the list leaves out and found none.
+- note: no receipt covered the gate, so I ran `bash plugins/sdlc/scripts/check.sh --changed f7708662eaf9e8e23a45c2b8e8891bd392ea85d7` under `gate_lock.py run --receipt --need compute_units=4 --nice`: "check: 5 jobs ok in 16s", exit 0, `docs_check: 0 errors`, `packaging: ok`. `git diff --check` exit 0. The tree was clean before and after (`git status --short`, 0 lines), HEAD is 4293eb3a9.
+- note: `redck.py deviations` printed no process deviation line; the handoff has no `(red)` criterion and no command spans, so each criterion was checked by the runs and file reads named above.
+- note: `plugins/dev-tools/skills/model-gateway/references/setup.md:57`: `https://red.example` is a made-up host in the setup example, and the only one of 46 addresses that does not answer.
+
+## T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27)
+
+- fix-now: plugins/design/skills/fill-worksheet/assets/places.js:84 a template whose `data-value` element is a `form` that holds a control named `replaceChildren` passes the build and throws "replaceChildren is not a function" in the frame's load handler (both engines). The place then says nothing at load and "This template has no element for the text" after an answer. The answer is copied and kept, and nothing outside the place differs, so criterion 3 holds. The file's own header says such calls go through the prototype; this one does not.
+- decide: plugins/design/skills/fill-worksheet/references/places.md:20 says the build refuses anything a template would load. `problems()` returned [] for image-set with a string, a `background` attribute, an svg `image href`, `use href` and `ping`. The frame stopped all of them (0 of 10 reached the server), so either the sentence or the patterns in build.mjs:29 change.
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.css:81 from the first verdict, file unchanged since: on a worksheet without the new entries the scroll position after a focus move differs by 24 to 64 px (`scroll-margin-bottom`). Passed under criterion 6 as part of the button.
+- decide: docs/work/1378-worksheet-in-its-place/handoff.md criteria 4 and 6: a worksheet that already had `constraints.enum` gets a changed page (353 against 361 elements on the demo). Passed on the Context's approval of offering the allowed values.
+- note: plugins/design/skills/fill-worksheet/assets/demo.worksheet.json the demo's places say "No value to show yet." until a draft is chosen; criterion 7 passed on the state after one choice.
+- note: both defects of the first verdict are repaired. `bash scripts/check-design.sh --changed 854cc8ba5d707fb620543509b7df667d3a41f476` in the lane at da9fd3359: exit 0, 0 FAIL lines, "8 checks, 0 failed". The same command in a throwaway worktree at b477efa4b: exit 1, "FAIL fill-worksheet/scripts/places.test.mjs". `git grep 'places\.test'` outside docs/work finds nothing.
+- note: rule proofs, each removed alone in the throwaway worktree and seen red, then restored (37 pass): a failing test planted in `places-cases.mjs` (38 tests, 1 fail, so the gate's file runs the cases); `textarea` out of `NO_TEXT`; the self-closed exemption out of `NO_TEXT`; `NO_TEXT` back to comments only. Each of the last three: "one element of a template carries data-value" fails. Seen red in my check.mjs run in both engines: `?.` ("the page broke"), the `isConnected` rule ("wrong words"), the try and catch ("the answer is lost"), the words of the catch ("the error is not said"), `if (!t) return;` ("other words after an answer"). I found no rule in the repair diff that the list leaves out.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs the control for `if (!t) return;` moved from "one value in two places" ("the page broke") to the case of a host without a frame ("other words after an answer"), because the new catch keeps that error in the place. Same edit, still red, so not listed as loosened.
+- note: `bash plugins/sdlc/scripts/check.sh --changed 854cc8ba5d707fb620543509b7df667d3a41f476`: exit 0, 4 jobs ok. `node plugins/design/shared/page-kit/sync.mjs --check`: exit 0, and the diff does not touch `assets/feedback.js` or `assets/feedback.css`, the two files with `page-kit` marks. `ship-digest`, which copies this skill's `schema.mjs`: its `check.mjs` exits 0. `redck.py deviations`: no line.
+- note: not run by me: Firefox. The builder's receipts are for tree a81d5eec2a62, not the review tree, so I ran Chromium and WebKit myself.

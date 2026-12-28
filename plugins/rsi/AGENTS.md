@@ -56,7 +56,7 @@ Hook parity on Codex, one manual step per Claude hook:
 
 ## Checks
 
-From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, the links inside `skills/`, and the hook isolation above). Inside `plugins/rsi`: `python3 -I <file> selftest` for each of the 12 files with a selftest (`scripts/` `acc2_live_probe_scoring.py`, `conductor.py`, `converge.py`, `ledger.py`, `relay.py`, `run_dir.py`, `stances.py`, `validate.py`; `hooks/` `checkpoint.py`, `deny_framer_fetch.py`, `deny_lateral.py`, `spawn_log.py`); `check.sh` runs no job for them.
+From the repository root: `python3 scripts/check-packaging.py` (catalogs, manifests, skill sizes and descriptions, the links inside `skills/`, and the hook isolation above). Inside `plugins/rsi`: `python3 -I <file> selftest` for each of the 12 files with a selftest (`scripts/` `acc2_live_probe_scoring.py`, `conductor.py`, `converge.py`, `ledger.py`, `relay.py`, `run_dir.py`, `stances.py`, `validate.py`; `hooks/` `checkpoint.py`, `deny_framer_fetch.py`, `deny_lateral.py`, `spawn_log.py`), and `python3 -I scripts/conductor.py acc --all`; `check.sh` runs each as a job, listed in `scripts/plugin-tests.json` (T-1350).
 
 `python3 plugins/dev-tools/skills/author-cross-harness-plugins/scripts/validate_cross_harness.py plugins/rsi` exits 1 with one expected error, `hooks are configured for Claude but not both harnesses`, and one expected warning, model-only visibility for `council-protocol`. A new finding of another kind is a regression.
 

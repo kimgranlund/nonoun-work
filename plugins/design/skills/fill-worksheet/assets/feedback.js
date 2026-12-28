@@ -7,6 +7,7 @@
 // `key` ({ fields: {}, held: {}, records: {}, overall: { next, note } }), appends "Send feedback" at the end of `root`,
 // and returns { draft, save, refresh, payload }. The page writes its answers into draft.fields and draft.records and
 // calls save(); entries() turns the draft into the JSON's entries, and summary(payload) gives the line above the form.
+// The payload ends with a fingerprint (window.fwMarks, from scripts/marks.mjs), so a paste changed on its way is noticed.
 // draft.held keeps answers saved for another revision of a field (worksheet.js moves them there): saved with the
 // draft, never in the JSON, and gone on Clear.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
@@ -84,12 +85,14 @@
     });
 
     function payload() {
-      return {
+      const p = {
         skill: 'fill-worksheet', schema: 1, worksheet, round,
         entries: entries(),
         overall: { next: draft.overall.next || null, note: draft.overall.note || '' },
         capturedAt: new Date().toISOString(),
       };
+      p.fingerprint = window.fwMarks.fingerprintOf(p);
+      return p;
     }
     function refresh() { const p = payload(); out.value = JSON.stringify(p, null, 2); sum.textContent = summary(p); }
     function save() { try { localStorage.setItem(key, JSON.stringify(draft)); } catch (e) { /* draft not kept */ } refresh(); }

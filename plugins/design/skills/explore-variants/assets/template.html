@@ -43,7 +43,11 @@ th, td { text-align: start; padding: 9px 12px 9px 0; border-bottom: 1px solid va
 tr:last-child td { border-bottom: 0; }
 th { font: 500 12px/1.3 var(--mono); color: var(--quiet); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 td:first-child { font-weight: 500; white-space: nowrap; color: var(--ink); }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.reading { background: var(--panel); border-radius: 16px; padding: 14px 16px; }
+.reading summary { font-weight: 500; cursor: pointer; }
+.reading h2 { margin-block: 16px 8px; }
 
 /* variant-specific styles go here */
 
@@ -100,8 +104,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); out
   </section>
 
   <section class="opt">
-    <div class="opt-head"><span class="kicker">Reading</span><h2>YOUR RECOMMENDATION AS A SENTENCE</h2></div>
-    <p class="lede">Which you would pick and when. Mark every figure that is an estimate and not a measurement.</p>
+    <!-- Closed until the reader opens it, so they mark the variants first. Never add `open`, and never name the pick outside it. -->
+    <span class="kicker">Reading</span>
+    <details class="reading"><summary>Mark the variants first, then open my recommendation</summary>
+      <h2>YOUR RECOMMENDATION AS A SENTENCE</h2>
+      <p class="lede">Which you would pick and when. Mark every figure that is an estimate and not a measurement.</p>
+    </details>
   </section>
   <!-- The feedback module appends "Send feedback" here. -->
 </div>

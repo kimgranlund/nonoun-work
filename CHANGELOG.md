@@ -4,6 +4,17 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.92] - 2026-12-27
+
+Report: [docs/reports/2026-12-27-release-1-0-92.md](docs/reports/2026-12-27-release-1-0-92.md)
+
+Marketplace release: `dev-tools` 0.11.0 and `design` 0.26.0; `sdlc` 1.22.1, `context` 0.15.0, `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. A skill reviews what a project's tests cost, `ui-iconographer` shows icons beside your own type and at every size, `ui-geometry` compares whole control panels, and `claude-code-projects` covers six failures seen in cloud sessions.
+
+### Added
+
+- dev-tools: `testing-review` reads all checks of a project together (types, lint, tests, CI) and reports what they cost, what repeats, what no check looks at and what must stay. Each recommendation names the check that stays and a proof both ways. It changes nothing. The descriptions of four other skills are shorter, with the same trigger phrases (T-1346)
+- dev-tools: `claude-code-projects` covers six failures seen in real cloud sessions, each with its cause and fix, and its review checklist names two checks to run before the first session (T-1355)
+
 ## [1.0.91] - 2026-12-26
 
 Report: [docs/reports/2026-12-26-release-1-0-91.md](docs/reports/2026-12-26-release-1-0-91.md)

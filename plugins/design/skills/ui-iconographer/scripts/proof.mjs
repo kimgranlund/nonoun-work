@@ -22,7 +22,50 @@ function keyline(guide, w, h, zoom) {
   return `<g stroke="#58748e" stroke-dasharray="${3/zoom}">${mark}</g>`
 }
 
-function specimen({ id, box = [32,32], size: target, step, paths, dots = [], guides = {}, note = '', group = '', master, referenceDrawing }, reference, size = target, gridCells) {
+// Several drawings of one ID, each for exact `sizes` or for a range. `from` is included in the range, `below` is not.
+const limits = ({name, sizes, from, below}) => name + ' (' + (sizes ? 'exactly ' + sizes.join(', ') + ' px'
+  : [from && `from ${from} px`, below && `below ${below} px`].filter(Boolean).join(', ') || 'no sizes of its own') + ')'
+const spans = ({sizes, from, below}) => sizes ? sizes.map(size => ({low:size, high:size, exact:true}))
+  : from || below ? [{low:from ?? 0, high:below ?? Infinity}] : []
+
+function checkDrawings({ id, drawings, fallback, ...entry }) {
+  requireValue(Array.isArray(drawings) && drawings.length, id + ': expected a list of drawings')
+  const loose = ['box', 'step', 'paths', 'dots', 'guides'].filter(key => key in entry)
+  requireValue(!loose.length, `${id}: move ${loose.join(', ')} into one of the drawings`)
+  const names = new Set()
+  for (const drawing of drawings) {
+    const {name, sizes, from, below, paths} = drawing ?? {}
+    requireValue(typeof name === 'string' && name.trim() && !names.has(name), `${id}: missing or duplicate drawing name ${name}`)
+    names.add(name)
+    requireValue(sizes === undefined
+      ? [from, below].every(v => v === undefined || positive(v)) && !(from >= below)
+      : Array.isArray(sizes) && sizes.length && sizes.every(positive) && from === undefined && below === undefined,
+    `${id}: ${name} needs exact sizes, or from and below with from smaller, not ${JSON.stringify({sizes, from, below})}`)
+    requireValue(spans(drawing).length || name === fallback, `${id}: ${name} has no sizes and is not the fallback`)
+    requireValue(Array.isArray(paths) && paths.length, `${id}: missing paths for ${limits(drawing)}`)
+  }
+  requireValue(fallback === undefined || names.has(fallback),
+    `${id}: the fallback ${fallback} is not one of ${drawings.map(limits).join(', ')}`)
+  const all = drawings.flatMap(drawing => spans(drawing).map(span => ({...span, drawing}))).sort((a, b) => a.low - b.low)
+  all.slice(1).forEach((b, i) => {
+    const a = all[i], pair = `${limits(a.drawing)} and ${limits(b.drawing)}`
+    requireValue(b.low >= a.high && !(a.exact && b.low === a.high), `${id}: sizes overlap in ${pair}`)
+    // Two exact sizes are separate slots. Next to a range, an open space is a forgotten size.
+    requireValue(b.low === a.high || (a.exact && b.exact) || fallback !== undefined,
+      `${id}: no drawing between ${a.high} px and ${b.low} px, in ${pair}`)
+  })
+}
+
+function pick({ id, group, note, size:target, drawings, fallback }, size) {
+  const fits = drawings.find(d => spans(d).some(({low, high, exact}) => exact ? size === low : size >= low && size < high))
+  const taken = fits ?? drawings.find(d => d.name === fallback)
+  requireValue(taken, `${id}: no drawing for ${size} px, only ${drawings.map(limits).join(', ')}`)
+  // A box or dots left out must not come from the drawing of the other row.
+  return { drawing:{ group, note, box:[32,32], dots:[], ...taken, id, size:target, master:true },
+    name:limits(taken) + (fits ? '' : `, the fallback for ${size} px`) }
+}
+
+function specimen({ id, box = [32,32], size: target, step, paths, dots = [], guides = {}, note = '', group = '', master, referenceDrawing }, reference, size = target, gridCells, names) {
   requireValue(Array.isArray(box) && box.length === 2 && box.every(positive) && positive(target) && positive(size), 'Invalid dimensions or grid for ' + id)
   const [w, h] = box
   if (step === undefined && w === h) step = w / 32
@@ -80,7 +123,8 @@ function specimen({ id, box = [32,32], size: target, step, paths, dots = [], gui
   const common = draw(false, referenceDrawing?.paths, referenceDrawing?.dots)
   const caption = note && !master && size !== target ? `Target note (${target} px) · ${note}` : note
   const html = `<article><small>${escape(group)}</small><h2>${escape(id)}</h2>
-    ${pair(ink, size, master ? 'Optical master' : size === target ? 'Target' : 'Reuse')}
+    ${names ? `<p>Drawing · ${escape(names[0])}<br>Reference drawing · ${escape(names[1])}</p>
+    ` : ''}${pair(ink, size, master ? 'Optical master' : size === target ? 'Target' : 'Reuse')}
     ${pair(common, reference, 'Reference', referenceDrawing?.box)}
     <div class="pair large"><div>${svg(guidesSVG,zoom)}</div><div>${svg(ink,zoom)}</div></div>
     <p>${w} × ${h} units · ${+cols.toFixed(3)} × ${+rows.toFixed(3)} cells · step ${+step.toFixed(4)}<br> ${[...new Set(styles)].join(' + ')}</p>${escape(caption)}</article>`
@@ -112,12 +156,17 @@ requireValue(typeof title === 'string' && Array.isArray(icons) && icons.length, 
 const byId = new Map()
 for (const icon of icons) {
   requireValue(typeof icon.id === 'string' && icon.id.trim() && !byId.has(icon.id), 'Missing or duplicate ID ' + icon.id)
+  if (icon.drawings !== undefined) checkDrawings(icon)
   byId.set(icon.id, icon)
 }
 const selection = ids.length ? ids : [...byId.keys()]
 const draw = (id, cells) => {
   requireValue(byId.has(id), 'Unknown ID ' + id)
-  return specimen(byId.get(id), referencePx, size, cells)
+  const icon = byId.get(id)
+  if (icon.drawings === undefined) return specimen(icon, referencePx, size, cells)
+  // Each row takes its own drawing: the first one by its size, the second one by the reference size.
+  const own = pick(icon, size ?? icon.size), other = pick(icon, referencePx)
+  return specimen({ ...own.drawing, referenceDrawing:other.drawing }, referencePx, size, cells, [own.name, other.name])
 }
 const proofs = selection.map(id => draw(id, gridCells))
 const rows = proofs.map(p => p.html)

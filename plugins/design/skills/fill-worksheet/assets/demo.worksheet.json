@@ -27,6 +27,12 @@
     { "id": "line-length", "kind": "length", "max": 80, "message": "Keep a line under 80 characters" },
     { "id": "heading-length", "kind": "length", "max": 40, "message": "Keep a heading under 40 characters" }
   ],
+  "templates": {
+    "project-card": {
+      "html": "<article class=\"card\"><p class=\"tag\">Project</p><p class=\"line\" data-value></p></article>",
+      "css": "body { font: 400 14px/20px ui-sans-serif, system-ui, sans-serif; color: #1c2024 } p { margin: 0 } .card { padding: 12px; display: grid; gap: 6px } .tag { font-size: 12px; color: #5b606a } .line { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }"
+    }
+  },
   "records": [
     {
       "id": "harbour-lights",
@@ -56,6 +62,10 @@
         {
           "id": "descriptor", "label": "One-line descriptor", "kind": "copy", "dictionaries": ["organisations", "places"],
           "rules": ["no-hype", "no-exclaim", "line-length"],
+          "places": [
+            { "label": "Project page on a phone, under the title", "width": 320, "lines": 2 },
+            { "label": "Card in the project list", "width": 160, "lines": 2, "template": "project-card" }
+          ],
           "seeds": [
             { "id": "what", "angle": "What it is", "value": "Signs, maps and lights for the working quays of Bergvik", "basis": ["harbour-lights/about", "Brief v3, section 1"], "refs": [{ "dictionary": "places", "id": "pl-bergvik" }] },
             { "id": "who", "angle": "Who it is for", "value": "Lets night-shift crews find their berth without asking", "basis": ["Brief v3, section 2"] },

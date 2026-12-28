@@ -14,6 +14,7 @@ The page is a thinking tool: it is finished when the user can say which way to g
 |---|---|
 | An open question, no page yet | The recipe for its subject (next table), then the procedure from step 1 |
 | A page and pasted feedback JSON | The recipe for its subject, then [Reading the feedback](#reading-the-feedback) and the next round |
+| The answer `build`, or a finished build of the choice | `references/handover.md` |
 | A request for a different number of variants, or a named axis | The recipe, then step 3 with that number or axis fixed |
 
 | The question is about | Read first |
@@ -25,8 +26,7 @@ The page is a thinking tool: it is finished when the user can say which way to g
 | Work already done (keep or go back) | `references/review.md` |
 
 Read the recipe before choosing variants and again before each later round: it holds rules for later rounds
-too. A question that fits none takes the three questions every recipe
-answers: what is the specimen, what is the fixture, what is the stress.
+too. A question that fits none takes the three every recipe answers: what is the specimen, what is the fixture, what is the stress.
 
 Files, relative to this folder: `assets/template.html` (page skeleton), `assets/feedback.css` and
 `assets/feedback.js` (the feedback module), `scripts/inline.mjs` (puts the module into a page),
@@ -43,8 +43,8 @@ after any change to the module).
 3. **Choose variants that differ in kind.** List the structural axes of the problem (the recipe names the usual
    ones for its subject). Each variant moves a different axis. Tests: each is described in one sentence without
    naming another; none is a restatement or a restyling of another. Include the user's own idea as one variant
-   when they offered one. Default five. A variant you already believe is wrong still earns its place if it shows
-   a real trade.
+   when they offered one. Default five. Every variant is one you would defend: leave out one you believe is wrong,
+   the user's own included, and say so with the reason in the reply.
 4. **One fixture for all.** One real case, the same in every variant, including the parts that make the problem
    hard. Never a placeholder, never a variant flattered by an easier case. The recipe says what a fixture is for
    its subject.
@@ -62,11 +62,12 @@ after any change to the module).
 7. **Three facts per variant:** Keeps, Gives up, Breaks when. One sentence each. The cost is stated as plainly
    as the benefit. A variant that cannot be operated carries a fourth, Depends on (see Rules).
 8. **Compare and take a position.** One table with the same criteria for every variant, then your reading as a
-   sentence: which you would pick, and when. A ladder (this one at this size, that one at that) is a valid
-   answer. Mark every figure that is an estimate, not a measurement.
+   sentence: which you would pick, and when. Keep it closed in the template's `<details>` until the reader, who marks
+   first, opens it; nothing else on the page gives it away. A ladder (this one at this size, that one at that) is a
+   valid answer. Mark every figure that is an estimate, not a measurement.
 9. **Add feedback capture** (next section), publish as an Artifact, and say in the reply: what each variant is in
-   one line, your reading, the choices you made that the user may want different, and what you could not verify
-   (for example that you could not render-check the page).
+   one line, that your recommendation is on the page, closed (not what it is), the choices you made that the user may
+   want different, and what you could not verify (for example that you could not render-check the page).
 
 Build on the Artifact tool's page contract (theme tokens in both schemes, side gutters, a named title). Write every
 visible word of the page (question, headings, facts, comparison, recommendation, aspect labels) in plain language a
@@ -161,7 +162,8 @@ from a page built before the rename; read it the same way. Save it beside the pa
    differs from the one in the earlier round's saved feedback was rebuilt in between; ask before carrying an answer
    across that change.
    When every verdict is `null` and there is no note, run no round: `overall.next` is then only the form's remembered
-   value. Say back any ticked aspects, never as a verdict, then ask for the missing pick, your recommendation first.
+   value. Say back any ticked aspects, never as a verdict, then ask for the missing pick. Your recommendation
+   stays closed on the page: say it is there, not what it is.
    - `"verdict": null, "works": ["Layout"], "doesnt": ["Color"], "note": ""` is partial feedback, and so is either list
      alone: "Layout works, Color does not; not judged yet. Pursue, keep parts or drop?"
    - `"verdict": null, "works": [], "doesnt": [], "note": ""` on every variant is an untouched form, no answer, even
@@ -183,9 +185,8 @@ from a page built before the rename; read it the same way. Save it beside the pa
    - A standing rule the user states in a note ("disabled never uses the primary colour") applies to every variant
      in every later round, and is listed on the page as a rule heard.
    - `more`: new variants on the axes the notes point at; retire the dropped ones to a short list.
-   - `build`: stop exploring. Hand over a short spec (what was chosen, states, rules, starting values marked as
-     unconfirmed, any accepted risk with its fallback, what was not chosen, and the fixture as test cases) to whatever
-     builds it; this skill does not implement the product.
+   - `build`: stop exploring. By `references/handover.md`, hand a spec, a record and a list of cases to whatever
+     builds it, then compare the finished work with the list. This skill does not implement the product.
 5. In the reply, list the choices you made in the round that the user may want different.
 
 ## Rules
@@ -194,7 +195,7 @@ from a page built before the rename; read it the same way. Save it beside the pa
 - One fixture, one stress control, the same facts and criteria for every variant.
 - Plain language on the page; internal names only under Technical details.
 - Every variant names its moment, so Compare can gather it.
-- State the cost of each variant, and your own recommendation, even when the user has a favourite.
+- State the cost of each variant, and your own recommendation, closed, even when the user has a favourite.
 - An estimate is labelled an estimate. An unverified page is reported as unverified.
 - Where a variant cannot be operated, it carries a fourth fact, Depends on: the assumption that sinks it if false.
 - Every claim on such a page is marked measured, sourced, estimated or assumed.
