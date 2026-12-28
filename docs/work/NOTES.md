@@ -2529,3 +2529,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run.
 - note: scripts/release-check-local.py:114 `errors='replace'` has no case (removing it leaves the selftest green); it was judged decoding hygiene, not a rule of this ticket, and without it a non-UTF-8 byte would crash the run rather than pass it.
 - note: repo-wide `check.sh` was not run here (no criterion names it). Run at e6a34cf2 and green: the script's selftest, `bash -n check.sh`, `docs_check.py` (0 errors), `check-packaging.py`, `git diff --check`.
+
+## T-1371: design: ui-design-system compares what the guide and the product show (2026-12-28)
+
+- note: plugins/design/skills/ui-design-system/references/drift.md:95 `--pair` cannot say how a theme is switched, so default themes report dark differences on an attribute-switched product; documented there.
+- note: docs/work/1371-design-system-drift/skips.md:10 records an approved time budget; it is a ticket record and changes no check in the code.

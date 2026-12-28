@@ -3,7 +3,7 @@ id: T-1371
 issue: 751
 title: "design: ui-design-system compares what the guide and the product show"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -40,3 +40,18 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh` (added by the maintainer session: the browser suite runs `drift-probe.mjs` in three engines)
+
+## Outcome
+
+2026-12-28 · lane: solo L3 · verdict: pass · verifier: verifier-L2 (sonnet) · base: 2cbcb61a95f1
+- Changed: see commits
+- Commits: c7ca448 T-1371: the browser suite is named where its checks are listed; d75a2f0 T-1371: ui-design-system compares a guide with a running product
+- Check: 1 A project file names controls; with no file, up to five pairs; an existing list is read through a...: pass
+- Check: 2 Rendered values are compared per pair and state, one line per difference with both values: pass
+- Check: 3 A state or pair that did not open is printed as "not opened" and the exit is not 0: pass
+- Check: 4 An accepted difference needs a reason, covers one property in one state, stays visible, and is re...: pass
+- Check: 5 Copies are listed; a record of an older state is left out with its reason: pass
+- Check: 6 Offline fixture; each planted fault, one wrong exception and one unopened state is red alone; unc...: pass
+- Check: 7 The page a project reads first says when to use the command and what it cannot see: pass
+- Follow-up: note: plugins/design/skills/ui-design-system/references/drift.md:95... -> notes.md
+- Follow-up: note: docs/work/1371-design-system-drift/skips.md:10 records an approved... -> notes.md
