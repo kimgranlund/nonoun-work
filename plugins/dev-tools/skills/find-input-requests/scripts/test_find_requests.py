@@ -105,7 +105,7 @@ class Case(unittest.TestCase):
         self.assertIn('0 ask for input', out)
         maybe = out.split('maybe, by title or label only:\n')[1]
         self.assertEqual(maybe, '  1 [RFC] | RFC: new hats\n  2 [feedback wanted] | Old hats\n')
-        for words in ('open for comment', 'open for comments', 'request for comments', 'request for input', 'request for feedback',
+        for words in ('open for comment', 'open for comments', 'request for comment', 'request for comments', 'request for input', 'request for feedback',
                       'rfc', 'input wanted', 'feedback needed', 'opinion welcome', 'opinions wanted'):
             self.assertIn(f'  7 [{words}] | Hats, {words}\n', self.find(issue(title=f'Hats, {words}', body='text')))
         for title in ('Hats by Nrfc', 'Rfcity'):
@@ -143,7 +143,8 @@ class Case(unittest.TestCase):
     def test_a_label_in_an_example_or_a_quotation_is_not_your_answer(self):
         for text in ('`Project label: Teapot`\n\nThat is how they signed.', 'To sign, write this:\n\n```\nProject label: Teapot\n```',
                      'They wrote:\n\n    Project label: Teapot\n    Q1: x', '\tProject label: Teapot', '  > Project label: Teapot',
-                     '- > Project label: Teapot', '```\n> Project label: Teapot\n> Q1 a: b\n```\nI disagree.'):
+                     '- > Project label: Teapot', '* > Project label: Teapot', '+ > Project label: Teapot',
+                     '```\nProject label: Teapot\nQ1st quarter\n```', '```\n> Project label: Teapot\n> Q1 a: b\n```\nI disagree.'):
             self.assertIn('your answer: none yet', self.find(issue(comments=[text]), label='Teapot'), text)
 
     def test_a_copy_of_your_answer_beside_another_signature_is_named_apart(self):
