@@ -151,29 +151,30 @@ export async function tryPage(open, url, project = readProject('{}'), rules) {
       }
       // The start is read with this condition's own rule before anything is called fine there: the container is judged
       // by its own edge, which the normal page was not.
-      const first = await probe(start), found = new Set()
+      const first = await probe(start), found = new Set(settled)
       if (!first) { page.notLooked.push(`${name}: the page has nothing to change`); return }
       const tried = (value, r) => { const known = [...r.faults.keys()].filter((k) => settled.has(k)).length; page.tried.push({ condition: name, value, had: r.had, faults: r.faults.size - known, known }) }
+      // Every fault that any read has seen and that is not listed yet, at the mildest size read with it. The read before
+      // that one is milder and was without it, so only a size that was read without the fault is ever called fine.
+      const mildest = () => {
+        const reads = [...cache].sort(([a], [b]) => (harder(name, a, b) ? 1 : -1)), out = new Map()
+        reads.forEach(([value, r], i) => { for (const [key, f] of r.faults) if (!found.has(key) && !out.has(key)) out.set(key, { f, r, value, fine: i ? reads[i - 1][0] : null }) })
+        return out
+      }
+      const list = () => {
+        for (const [key, m] of mildest()) {
+          if (m.fine === null && before.faults.has(key) && [...cache.values()].filter((r) => r.faults.has(key)).length === 1) continue // allowed in the normal page, and only there
+          found.add(key); add(m.f, m.r, m.value, m.fine)
+        }
+      }
       if (inBox) tried(start, first)
-      for (const [key, f] of first.faults) if (!before.faults.has(key)) { found.add(key); add(f, first, start, null) }
-      let fine = start
+      list()
       for (const value of values) {
         if (!harder(name, value, start)) { page.notLooked.push(`${name} at ${value}px: the container is ${start}px wide in the normal page`); continue }
-        const r = await probe(value)
-        tried(value, r)
-        for (const key of r.faults.keys()) {
-          if (found.has(key) || settled.has(key)) continue
-          found.add(key)
-          if (first.faults.has(key)) { add(first.faults.get(key), first, start, null); continue }
-          let bad = value, good = fine
-          while (Math.abs(bad - good) > 1) {
-            const mid = Math.trunc((bad + good) / 2)
-            if ((await probe(mid)).faults.has(key)) bad = mid; else good = mid
-          }
-          const smallest = await probe(bad)
-          add(smallest.faults.get(key), smallest, bad, good)
-        }
-        fine = value
+        tried(value, await probe(value))
+        // A read in between can show a fault that neither end has, so this goes on until each has a neighbour without it.
+        for (let wide; (wide = [...mildest().values()].find((m) => m.fine !== null && Math.abs(m.value - m.fine) > 1));) await probe(Math.trunc((wide.value + wide.fine) / 2))
+        list()
       }
     } catch (e) { page.problems.push({ condition: name, why: String(e.message).split('\n')[0] }) } finally { await s?.close?.() }
   }
@@ -187,7 +188,7 @@ export async function tryPage(open, url, project = readProject('{}'), rules) {
 
 // ---- The report
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-const NEVER = ['colours', 'menus, dialogs and panels that are closed when the page opens', 'what an inner scroll area or a fixed bar covers', 'two conditions at once', 'sizes between two tried values that both pass', 'browsers other than Chromium', 'a login with no password field and no login word, which is not recognised']
+const NEVER = ['colours', 'menus, dialogs and panels that are closed when the page opens', 'what an inner scroll area or a fixed bar covers', 'two conditions at once', 'a fault that shows only at sizes between two that were read', 'browsers other than Chromium', 'a login with no password field and no login word, which is not recognised']
 export const sizes = (name, had) => `${had.width} × ${had.height}, text ${had.text === null ? 'none' : `${had.text}px`}${name === 'large-text' && had.scale ? ` (${had.scale[0]} %)` : ''}${name === 'narrow-container' ? `, container ${had.container}px` : ''}${name === 'long-labels' ? `, labels ${had.labels} characters` : ''}`
 export function report(pages, project, notes = []) {
   const out = [], unit = (name) => CONDITIONS[name].unit

@@ -222,6 +222,36 @@ test('no line calls a size fine that was not read with the rule that found the f
   }
 })
 
+// Faults that take turns: each element has its own sizes, from the mildest to the hardest it fails at.
+const turns = (sizes) => (n, v) => ({ texts: Object.entries(sizes[n] ?? {}).filter(([, [mild, hard]]) => v >= Math.min(mild, hard) && v <= Math.max(mild, hard)).map(([element]) => line({ element, x: 9 })) })
+
+test('a fault that is only seen between the tried values is narrowed and listed too, in every condition', async () => {
+  const all = { 'narrow-window': { '#a': [700, 600], '#b': [599, 500], '#c': [499, 1] }, 'narrow-container': { '#a': [699, 500], '#b': [499, 1] }, 'large-text': { '#a': [110, 120], '#b': [121, 130], '#c': [131, 999] }, 'long-labels': { '#a': [130, 160], '#b': [161, 999] }, 'low-window': { '#a': [700, 600], '#b': [599, 1] } }
+  assert.deepEqual(brief(await run({ facts: turns(all) })), [
+    'narrow-window clipped text #a 700 701', 'narrow-window clipped text #b 599 600', 'narrow-window clipped text #c 499 500', 'narrow-container clipped text #a 699 700', 'narrow-container clipped text #b 499 500',
+    'large-text clipped text #a 110 109', 'large-text clipped text #b 121 120', 'large-text clipped text #c 131 130', 'long-labels clipped text #a 130 129', 'long-labels clipped text #b 161 160', 'low-window clipped text #a 700 701', 'low-window clipped text #b 599 600'])
+  const pair = await run({ facts: (n, v) => (n === 'narrow-window' ? { controls: [control('#a', [0, 0, 20, 20]), control('#b', [Math.max(0, v - 560), 0, 20, 20])] } : {}) })
+  assert.deepEqual(brief(pair), ['narrow-window touch areas that meet #a 583 584', 'narrow-window overlapping controls #a 578 579'])
+  const back = await run({ facts: turns({ 'narrow-window': { '#a': [1000, 1000], '#b': [700, 1] } }) }); assert.deepEqual(brief(back), ['narrow-window clipped text #b 700 701'], 'a fault at one size that was not read is not known')
+  const allowed = await run({ facts: (n, v) => (n === 'normal' ? text('#a', 9) : turns({ 'narrow-window': { '#a': [1280, 1000], '#b': [900, 1] } })(n, v)) }, { exceptions: [{ element: '#a', condition: 'normal', reason: 'a sample' }] })
+  assert.deepEqual(brief(allowed), ['normal clipped text #a null null', 'narrow-window clipped text #a 1280 null', 'narrow-window clipped text #b 900 901'], 'allowed in the normal page only, and seen again in between')
+  const once = await run({ facts: (n, v) => (n === 'normal' ? text('#a', 9) : turns({ 'narrow-window': { '#a': [480, 480] } })(n, v)) }, { exceptions: [{ element: '#a', condition: 'normal', reason: 'a sample' }] })
+  assert.deepEqual(brief(once), ['normal clipped text #a null null', 'narrow-window clipped text #a 480 481'], 'allowed in the normal page only, and seen at one size')
+})
+
+test('whatever a page does, every fault that was read is listed once, at its mildest size read, beside a size read without it', async () => {
+  let seed = 7; const next = (n) => (seed = (seed * 16807) % 2147483647) % n
+  for (let round = 0; round < 60; round++) {
+    const sizes = Object.fromEntries([['narrow-window', 1280, 1], ['narrow-container', 1000, 1], ['low-window', 800, 1], ['large-text', 100, 200], ['long-labels', 100, 200]].map(([n, from, to]) => [n, Object.fromEntries(['#a', '#b', '#c', '#d'].map((k) => [k, [0, 0].map(() => from + Math.sign(to - from) * next(Math.abs(to - from) + 1))]))]))
+    const reads = {}, facts = turns(sizes), p = await run({ facts: (n, v) => { const f = facts(n, v); (reads[n] ??= new Map()).set(v, new Set(f.texts.map((t) => t.element))); return f } })
+    for (const [n, read] of Object.entries(reads)) for (const element of new Set([...read.values()].flatMap((x) => [...x]))) {
+      const at = [...read].filter(([, x]) => x.has(element)).map(([v]) => v), start = [...read.keys()][0], mild = n.startsWith('l') && n !== 'low-window' ? Math.min(...at) : Math.max(...at), listed = p.findings.filter((f) => f.condition === n && f.element === element), why = `round ${round}: ${n} ${element}`
+      assert.equal(listed.length, 1, why); assert.equal(listed[0].fails, mild, why)
+      if (mild === start) assert.equal(listed[0].fine, null, why); else { assert.equal(Math.abs(listed[0].fine - mild), 1, why); assert.equal(read.get(listed[0].fine)?.has(element), false, why) }
+    }
+  }
+})
+
 test('an exception covers one element under one condition, stays in the output, and is not used when it names several', async () => {
   const page = { facts: (n, v) => (n === 'normal' || v === 1280 || v === 800 ? {} : { texts: [line({ element: '#a', x: 9 }), line({ element: '#b', x: 9 })] }) }, only = ['narrow-container', 'large-text', 'long-labels']
   const ex = (element, condition = 'low-window') => ({ off: only, exceptions: [{ element, condition, reason: 'a sample' }] })
@@ -311,7 +341,7 @@ test('the whole report, word for word', () => {
     'NOT CHECKED http://x.test/c',
     '  problem    normal: did not open',
     'exception not needed: #z under normal (old)',
-    'not looked at on any page: colours; menus, dialogs and panels that are closed when the page opens; what an inner scroll area or a fixed bar covers; two conditions at once; sizes between two tried values that both pass; browsers other than Chromium; a login with no password field and no login word, which is not recognised; one; two',
+    'not looked at on any page: colours; menus, dialogs and panels that are closed when the page opens; what an inner scroll area or a fixed bar covers; two conditions at once; a fault that shows only at sizes between two that were read; browsers other than Chromium; a login with no password field and no login word, which is not recognised; one; two',
     '4 pages: 2 fine, 1 with faults, 1 not checked; 2 faults, 1 exception',
   ])
 })
@@ -392,5 +422,5 @@ test('the page script says why it cannot run with exit 2, and a failing case end
   const no = (why, args, env) => { const r = go(args, env); assert.equal(r.code, 2, r.out); assert.match(r.err, why); assert.equal(r.out, '') }
   no(/^cannot check: playwright does not resolve from .*none; pass --playwright/, []); no(/the only option is --playwright/, ['--playwright']); no(/the only option is --playwright/, ['fixtures']); no(/the only option is --playwright/, [...PW, 'fixtures']); no(/the only option is --playwright/, ['--project', join(scratch, 'pw')])
   no(/playwright failed to load: half installed/, ['--playwright', join(scratch, 'broken')]); no(/the browser did not start: no executable\n$/, PW, { NO_BROWSER: '1' })
-  mkdirSync(join(scratch, 'tmp')); const r = go(PW, { TMPDIR: join(scratch, 'tmp'), TEMP: join(scratch, 'tmp') }); assert.deepEqual(readdirSync(join(scratch, 'tmp')), [], 'its small pages are removed'); assert.equal(r.code, 1, r.err); assert.match(r.out, /^FAIL fixtures: each planted fault[\s\S]*\n14 cases ran, 14 failed\n$/); assert.equal(r.err, '', 'the browser is closed'); assert.equal(go([], {}, 'pw').code, 1, 'Playwright of the folder it runs in')
+  mkdirSync(join(scratch, 'tmp')); const r = go(PW, { TMPDIR: join(scratch, 'tmp'), TEMP: join(scratch, 'tmp') }); assert.deepEqual(readdirSync(join(scratch, 'tmp')), [], 'its small pages are removed'); assert.equal(r.code, 1, r.err); assert.match(r.out, /^FAIL fixtures: each planted fault[\s\S]*\n15 cases ran, 15 failed\n$/); assert.equal(r.err, '', 'the browser is closed'); assert.equal(go([], {}, 'pw').code, 1, 'Playwright of the folder it runs in')
 })

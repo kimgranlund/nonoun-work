@@ -41,12 +41,27 @@ cases.push(['fixtures: each planted fault is found alone, at its size, and not w
 cases.push(['a container is read at its own width first, with its own edge', async () => {
   const at = async (html) => { const file = join(scratch, 'container.html'); writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>body { margin: 0; font: 16px Arial }</style>${html}`); return tryPage(openWith(browser, 0), pathToFileURL(file).href) }
   const wide = await at('<main style="width:400px"><p id="wide" style="width:450px">A</p></main>')
-  assert.deepEqual(brief(wide), ['narrow-window sideways scrolling body > main 399 400', 'narrow-container sideways scrolling #wide 400 null'])
-  assert.deepEqual([wide.findings[1].had.container, wide.findings[1].detail], [400, '#wide sticks out 50px'])
+  assert.deepEqual(brief(wide), ['narrow-window sideways scrolling #wide 449 450', 'narrow-window sideways scrolling body > main 399 400', 'narrow-container sideways scrolling #wide 400 null'])
+  assert.deepEqual([wide.findings[2].had.container, wide.findings[2].detail], [400, '#wide sticks out 50px'])
   assert.deepEqual(brief(await at('<main style="max-width:720px"><p id="code" style="width:900px">A</p></main>')), ['narrow-window sideways scrolling #code 899 900', 'narrow-container sideways scrolling #code 720 null'])
   assert.deepEqual(brief(await at('<main style="max-width:720px"><p id="code" style="width:700px">A</p></main>')), ['narrow-window sideways scrolling #code 699 700', 'narrow-container sideways scrolling #code 699 700'])
   const part = await at('<main style="width:33.33%"><p id="code" style="width:400px">A</p></main>')
   assert.deepEqual([brief(part).at(-1), part.problems], ['narrow-container sideways scrolling #code 399 400', []], 'a width that is not a whole number')
+}])
+
+cases.push(['faults that take turns are each named, at their own size', async () => {
+  const at = async (html, off = []) => { const file = join(scratch, 'turns.html'); writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>body { margin: 0; font: 16px Arial } button { font: inherit; position: absolute; left: 0; top: 0; padding: 0; border: 0; width: 20px; height: 20px }</style>${html}`); return brief(await tryPage(openWith(browser, 0), pathToFileURL(file).href, readProject(JSON.stringify({ off })))) }
+  const only = (...names) => ['narrow-window', 'narrow-container', 'large-text', 'long-labels', 'low-window'].filter((n) => !names.includes(n))
+  assert.deepEqual(await at('<main style="width:400px"><p id="wide" style="width:450px">A</p></main>'), ['narrow-window sideways scrolling #wide 449 450', 'narrow-window sideways scrolling body > main 399 400', 'narrow-container sideways scrolling #wide 400 null'])
+  const both = (...list) => ['narrow-window', 'narrow-container'].flatMap((n) => list.map((f) => `${n} sideways scrolling ${f}`))
+  assert.deepEqual(await at('<div id="p" style="min-width:500px"><p id="a" style="width:600px">A</p></div>'), both('#a 599 600', '#p 499 500'))
+  assert.deepEqual(await at('<div id="c" style="min-width:500px"><div id="b" style="min-width:600px"><p id="a" style="width:700px">A</p></div></div>'), both('#a 699 700', '#b 599 600', '#c 499 500'))
+  const near = (b, first = '') => `<button id="a" aria-label="A" ${first}</button><button id="b" aria-label="B" style="${b}"></button><p style="margin-top:300px">Text</p>`
+  const two = (name, ...list) => ['touch areas that meet', 'overlapping controls'].map((f, i) => `${name} ${f} #a ${list[i]}`)
+  assert.deepEqual((await at(near('left:calc(100vw - 560px)', '>'), only('narrow-window'))).slice(0, 2), two('narrow-window', '583 584', '578 579'))
+  assert.deepEqual((await at(near('top:calc(100vh - 560px)', '>'), only('low-window'))).slice(0, 2), two('low-window', '583 584', '578 579'))
+  assert.deepEqual(await at(near('top:calc(62px - 1.5em)', '>'), only('large-text')), two('large-text', '159 158', '180 179'))
+  assert.deepEqual(await at(near('left:300px', `style="width:auto;font:4px Arial">${'i'.repeat(200)}`), only('long-labels')), two('long-labels', '168 167', '170 169'))
 }])
 
 cases.push(['a container that names nothing stops only its own condition', async () => {
