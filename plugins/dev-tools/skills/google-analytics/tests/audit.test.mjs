@@ -416,3 +416,59 @@ test('a public address: its own pages and scripts, and nothing else', async () =
   assert.equal(dead.files.length, 0)
   assert.match(dead.left[0], /\/app\/: fetch failed ECONN/)
 })
+
+test('duplicate loads: one finding per stream with both locations, with or without a plan', () => {
+  const id = 'G-TEST123456'
+  const tag = (value) => `<script src="https://www.googletagmanager.com/gtag/js?id=${value}"></script>`
+  const config = (value) => `gtag('config', '${value}')`
+  const usual = tag(id) + `<script>${config(id)}</script>`
+  const pair = { 'first.html': usual + '\n' + usual, 'second.html': usual }
+  for (const plan of [undefined, { ...goodPlan(), measurementId: id }]) {
+    const lines = report(pair, plan).split('\n').filter((line) => line.includes('FOUND') && line.includes(id))
+    assert.equal(lines.length, 1)
+    assert.doesNotMatch(lines[0], /second.html/)
+    assert.match(lines[0], /first.html:1.*first.html:2/)
+  }
+  const found = (files) => audit(read(files)).findings.length
+  assert.equal(found({ 'a.html': tag(id) }), 0, 'one loader')
+  assert.equal(found({ 'a.html': tag(id) + tag('G-TEST987654') }), 0, 'different loaders')
+  assert.equal(found({ 'a.html': tag(id), 'b.js': config(id) }), 0, 'own config')
+  assert.equal(found({ 'a.html': tag(id), 'b.js': config(id) + ';' + config('G-TEST987654') }), 0, 'two destinations')
+  assert.equal(found({ 'a.html': tag(id) + id + '<!--' + tag(id) + '-->', 'b.js': `// ${config(id)}\nconst text = '${tag(id)}'` }), 0, 'text and comments')
+  assert.equal(found({ 'a.js': config(id), 'b.js': config(id) }), 1, 'separate configs')
+  assert.equal(found({ 'a.html': tag(id) + tag(id) }), 1, 'two loads on one line')
+  assert.equal(found({ 'a.tsx': `<GoogleAnalytics gaId="${id}" />\n<GoogleAnalytics gaId="${id}" />` }), 1)
+})
+
+test('duplicate loads: separate pages in a folder and on a site have independent tags', async (t) => {
+  const tag = '<script src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>'
+  const usual = tag + `<script>gtag('config', 'G-TEST123456')</script>`
+  const pages = { 'first.html': usual, 'second.html': usual + '<p>Two</p>', 'third.html': usual + '<p>Three</p>' }
+  assert.deepEqual(audit(read(pages)).findings, [])
+  const site = new Map([['/', usual + '<a href="about/">About</a><a href="contact">Contact</a>'],
+    ['/about/', pages['second.html']], ['/contact', pages['third.html']]])
+  t.mock.method(globalThis, 'fetch', async (url) => ({
+    url, ok: true, headers: new Headers({ 'content-type': 'text/html' }), text: async () => site.get(new URL(url).pathname),
+  }))
+  const readPages = await readSite('https://example.invalid/')
+  assert.equal(readPages.files.length, 3)
+  assert.deepEqual(audit(readPages).findings, [])
+})
+
+test('duplicate loads: link a script only to the pages that load it', () => {
+  const tag = '<script src="https://www.googletagmanager.com/gtag/js?id=G-TEST123456"></script>'
+  const script = 'const el = document.createElement("script"); el.src = "https://www.googletagmanager.com/gtag/js?id=G-TEST123456"; document.head.append(el)'
+  const linked = { 'deep/a.html': tag + '<script src="../tag.js?v=1"></script>', 'tag.js': script }
+  assert.deepEqual(audit(read({ ...linked, 'tag.js': script.replace('createElement("script")', 'createElement("img")') })).findings, [])
+  assert.match(audit(read(linked)).findings.join(' '), /count twice.*deep\/a.html:1.*tag.js:1/)
+  assert.deepEqual(audit(read({ ...linked, 'deep/a.html': '<script src="../tag.js"></script>', 'b.html': tag })).findings, [])
+})
+
+test('duplicate loads: layout and page components, and unconnected files', () => {
+  const component = '<GoogleAnalytics gaId="G-TEST123456" />'
+  assert.match(audit(read({ 'app/layout.tsx': component, 'app/shop/page.tsx': component })).findings.join(' '),
+    /count twice.*app\/layout.tsx:1.*app\/shop\/page.tsx:1/)
+  const [unknown] = audit(read({ 'x.tsx': component, 'y.tsx': component })).findings
+  assert.match(unknown, /cannot tell whether.*run together.*x.tsx:1.*y.tsx:1/)
+  assert.doesNotMatch(unknown, /count twice/)
+})
