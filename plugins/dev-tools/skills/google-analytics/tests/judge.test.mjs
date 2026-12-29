@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import net from 'node:net'
 import test from 'node:test'
 import { hostIn, isMeasuring, isMeasuringCookie, judge, MARK, readHits } from '../scripts/judge.mjs'
+import { wall } from '../scripts/wall.mjs'
 
 const ID = 'G-EXAMPLE123'
 const plan = () => ({
@@ -118,4 +121,17 @@ test('a request with several events is read line by line', () => {
   assert.deepEqual(hits.map((h) => [h.name, h.to, h.params, h.page]), [['one', 'G-1', { a: '1' }, 'tab'], ['two', 'G-1', { b: '2' }, 'tab']])
   assert.deepEqual(readHits({ url: 'https://www.google-analytics.com/g/collect?v=2', body: null }).map((h) => [h.name, h.to]), [['(no name)', '(no ID)']])
   assert.deepEqual(readHits({ url: 'https://www.googletagmanager.com/gtag/js?id=G-1', body: null }), [])
+})
+
+test('the wall notes the host, hangs up, and survives a line that is cut', async () => {
+  const { missed, port, close } = await wall()
+  const call = async (text) => { const socket = net.connect(port, '127.0.0.1'); await once(socket, 'connect'); socket.write(text); return socket }
+  try {
+    for (const text of ['GET / HTTP/1.1\r\nHost: www.google-analytics.com\r\n\r\n', 'nothing with a name']) await once(await call(text), 'close', { signal: AbortSignal.timeout(2000) })
+    const cut = net.connect(port, '127.0.0.1')
+    await once(cut, 'connect')
+    cut.resetAndDestroy()
+    await new Promise((done) => setTimeout(done, 50))
+    assert.deepEqual(missed, ['www.google-analytics.com'])
+  } finally { close() }
 })

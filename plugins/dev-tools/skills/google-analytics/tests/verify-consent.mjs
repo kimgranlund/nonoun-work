@@ -3,8 +3,8 @@
 //   node tests/verify-consent.mjs <folder with Playwright> [part of a case's name]
 // Nothing leaves the machine: the site comes from a folder, or from a server on localhost.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
@@ -71,8 +71,32 @@ const cases = {
   'the site as it is: no finding': async () => {
     const result = await copy([])
     hasOnly(result)
-    for (const row of ['| First load, no choice | nothing | none | 3 of 3 events tried |', '| Accept | page_view 1 | _ga (site.example/app/), _ga_EXAMPLE123 (site.example/app/) |  |', '| Reload after accepting | page_view 1 |',
-      '| Decline | nothing | none | 3 of 3 events tried |', '| Reload after declining | nothing | none |  |', '| Withdrawal | nothing | none | 3 of 3 events tried |', '| size_choose | ./ | 1 | size=small |']) assert.ok(result.out.includes(row), row)
+    assert.equal(result.out, `# Consent and events of https://site.example/app/
+
+| State | Sent (stopped here) | Measuring cookies | Events |
+|---|---|---|---|
+| First load, no choice | nothing | none | 3 of 3 events tried |
+| Accept | page_view 1 | _ga (site.example/app/), _ga_EXAMPLE123 (site.example/app/) |  |
+| Reload after accepting | page_view 1 | _ga (site.example/app/), _ga_EXAMPLE123 (site.example/app/) |  |
+| Decline | nothing | none | 3 of 3 events tried |
+| Reload after declining | nothing | none |  |
+| Withdrawal | nothing | none | 3 of 3 events tried |
+
+## Events, each tried once after accepting
+
+| Event | Pages with its control | Sent | Parameters |
+|---|---|---|---|
+| demo_start | ./ | 1 | none |
+| size_choose | ./ | 1 | size=small |
+| guide_open | ./ | 1 | none |
+
+## Findings
+- nothing
+
+## Not looked at
+- what the stream adds by itself (enhanced measurement), and every report: behind a login
+- the public pages: the site came from a folder
+`)
   },
   'a tag that stays away from automated browsers is tested all the same': async () => {
     const result = await copy([js('if (!location.href', 'if (navigator.webdriver) return\n  if (!location.href')])
@@ -108,8 +132,29 @@ const cases = {
   'withdrawal: cookies that stay': async () => hasOnly(await copy([js('Max-Age=0', 'Max-Age=99')]), 'decline: measuring cookies after declining: _ga, _ga_EXAMPLE123', 'reload: measuring cookies after declining and reloading: _ga, _ga_EXAMPLE123', 'withdrawal: measuring cookies after withdrawing: _ga, _ga_EXAMPLE123'),
   'events: a wrong name': async () => hasOnly(await copy([js("track('demo_start')", "track('demo_strat')")]), 'events: demo_start: tried, never seen', 'events: demo_strat: sent, but not in the plan'),
   'events: a duplicate': async () => hasOnly(await copy([js("track('demo_start')", "(track('demo_start'), track('demo_start'))")]), 'events: one try of demo_start sent demo_start to G-EXAMPLE123 2 times'),
-  'events: wired, but no page has the control': async () => hasOnly(await copy([['index.html', '<a href="guide.html">Guide</a>', 'Guide']]), 'events: guide_open: no page has its control (click a[href="guide.html"])'),
-  'events: a control that cannot be pressed': async () => has(await copy([['index.html', '<button id="demo">', '<button id="demo" hidden>']]), 'events: demo_start: could not be tried'),
+  'events: wired, but no page has the control': async () => {
+    const result = await copy([['index.html', '<a href="guide.html">Guide</a>', 'Guide']])
+    hasOnly(result, 'events: guide_open: no page has its control (click a[href="guide.html"])')
+    for (const row of ['| First load, no choice | nothing | none | 2 of 3 events tried |', '| guide_open | none | 0 | none |']) assert.ok(result.out.includes(row), row)
+  },
+  'events: a control that cannot be pressed': async () => {
+    const start = Date.now(), result = await copy([['index.html', '<button id="demo">', '<button id="demo" hidden>']])
+    has(result, 'events: demo_start: could not be tried')
+    for (const row of ['| First load, no choice | nothing | none | 2 of 3 events tried |', '| demo_start | ./ | could not be tried | none |']) assert.ok(result.out.includes(row), row)
+    assert.ok(Date.now() - start < 75000, 'it waits too long for a control that is not there')
+  },
+  'events: a click that leads to another host': async () => hasOnly(await copy([js("track('demo_start'))", "{ location.href = 'https://shop.example/'; setTimeout(() => track('demo_start'), 300) })")])),
+  'a folder: kinds of file, a folder of its own, and what is not there': async () => {
+    const page = [['index.html', '<h1>', `<link rel="stylesheet" href="more/a.css"><img src="more/a.svg" onload="window.drawn = true"><script type="module" src="more/a.mjs"></script><script>document.cookie = 'theme=dark'
+      fetch('/').then((r) => { if (r.status !== 404) fetch('${COLLECT}&en=root', { mode: 'no-cors' }) }); fetch('gone.txt').then((r) => { if (r.status !== 404) fetch('${COLLECT}&en=gone', { mode: 'no-cors' }) })
+      addEventListener('load', () => { if (getComputedStyle(document.querySelector('h1')).color !== 'rgb(1, 2, 3)' || !window.drawn || !window.ran) fetch('${COLLECT}&en=kinds', { mode: 'no-cors' }) })</script><h1>`]]
+    const result = await site(page, (folder) => {
+      mkdirSync(path.join(folder, 'more'))
+      for (const [name, text] of [['a.css', 'h1 { color: rgb(1, 2, 3) }'], ['a.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'], ['a.mjs', 'window.ran = true'], ['index.html', '<h1>More</h1>']]) writeFileSync(path.join(folder, 'more', name), text)
+      return run(folder, ['--from', folder])
+    }, (p) => { p.pages.push('more/') })
+    hasOnly(result)
+  },
   'events: a parameter outside the plan, and another stream': async () => has(await copy([js('{ size: event.target.value }', '{ size: event.target.value, mail: 1 }'), js("const ID = 'G-EXAMPLE123'", "const ID = 'G-OTHER12345'")]), 'events: size_choose: carries mail, which the plan does not allow', 'requests: events go to G-OTHER12345, the plan says G-EXAMPLE123'),
   'events: a form that leads away': async () => hasOnly(await copy([['index.html', '<button id="demo">Try the demo</button>', '<form action="guide.html"><button id="demo">Try the demo</button></form>'], js("track('demo_start'))", "setTimeout(() => track('demo_start'), 50))")])),
   'events: a link that leads away': async () => hasOnly(await copy([js("track('guide_open')", "setTimeout(() => track('guide_open'), 50)")])),
@@ -118,7 +163,17 @@ const cases = {
     const result = await copy([['index.html', '<script src="analytics.js" defer></script>', '']], (p) => { p.consent = null; p.measurementId = null; p.pages = ['./']; p.events = [] ; p.questions = [] })
     hasOnly(result)
     for (const title of ['Accept', 'Reload after accepting', 'Decline', 'Reload after declining', 'Withdrawal']) assert.ok(result.out.includes(`| ${title} | not applicable: the plan names no consent control |`), title)
-    assert.ok(result.out.includes('| Reload | nothing |'))
+    assert.ok(result.out.includes('| Reload | nothing |') && result.out.includes('## Events, each tried once\n'))
+  },
+  'a site that measures without a question: its reload and its events count': async () => {
+    const result = await copy([js("if (saved() === 'yes') start()\n  else if (saved() !== 'no') panel.hidden = false", 'start()')], (p) => { p.consent = null })
+    assert.ok(result.out.includes('| Reload | page_view 1 |') && result.out.includes('| size_choose | ./ | 1 | size=small |'), result.out)
+  },
+  'an advertising tag, and a second file of Google: said to be unknown, never answered with the library': async () => {
+    const tag = (address) => `<script src="https://www.googletagmanager.com/${address}"></script>`
+    const result = await copy([['index.html', '<h1>', `${tag('gtag/js?id=AW-1')}${tag('gtag/destination?id=G-EXAMPLE123')}<h1>`]])
+    has(result, 'first load: ')
+    assert.ok(result.out.includes('- https://www.googletagmanager.com/gtag/js?id=AW-1: a container') && result.out.includes('| First load, no choice | the tag only |'), result.out)
   },
   'a container: said to be unknown': async () => {
     const result = await copy([js("script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`", "script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-ABC123'")])
@@ -173,6 +228,21 @@ const cases = {
     outside.close()
   },
   'what it cannot judge ends with 2': async () => {
+    const project = mkdtempSync(path.join(os.tmpdir(), 'ga-consent-'))
+    const pack = (name, text) => { mkdirSync(path.join(project, 'node_modules', name), { recursive: true }); writeFileSync(path.join(project, 'node_modules', name, 'index.js'), text) }
+    pack('playwright-core', "exports.chromium = { executablePath: () => '/no/such/browser' }")
+    const bare = async (args) => { const result = await site([], (folder) => run(folder, ['--from', folder, '--playwright', project, ...args])); assert.equal(result.status, 2); return result.err }
+    try {
+      assert.match(await bare([]), /unverified: the Chromium of playwright-core in .* is not installed/)
+      pack('playwright', "throw new Error('broken inside')")
+      assert.match(await bare([]), /unverified: playwright in .* does not load: broken inside/)
+    } finally { rmSync(project, { recursive: true }) }
+    for (const args of [['--playwright', here, '--library', library], [path.join(here, '../examples/site/plan.json'), '--library', library], [path.join(here, '../examples/site/plan.json'), '--playwright', here]]) {
+      const alone = spawnSync(process.execPath, [path.join(here, '../scripts/consent.mjs'), ...args], { encoding: 'utf8' })
+      assert.deepEqual([alone.status, alone.stderr.includes('a plan, --playwright and --library are needed')], [2, true], args.join(' '))
+    }
+    const closed = await copy([], (p) => { p.site = 'http://localhost:9/' }, ['--allow', 'localhost', '--from', here])
+    assert.deepEqual([closed.status, /localhost:9.*404/.test(closed.err)], [2, true], closed.err)
     for (const [args, say] of [[['--from', '/no/such/folder'], 'no such folder'], [['--wait', 'long'], '--wait is a number'], [['--other', 'x'], 'usage'], [['--library', '/no/such/file'], 'no such file'],
       [['--library', path.join(here, '../examples/site/guide.html')], 'not a library that Google made'], [['--playwright', here], 'unverified: no Playwright']]) {
       const result = await site([], (folder) => run(folder, args[0] === '--from' ? args : ['--from', folder, ...args]))

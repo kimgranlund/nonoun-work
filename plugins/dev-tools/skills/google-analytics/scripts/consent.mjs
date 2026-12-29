@@ -9,20 +9,21 @@
 // Ends with 0, with 1 for findings, with 2 when it could not judge.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createServer } from 'node:net'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { hostIn, isMeasuring, isMeasuringCookie, judge, MARK, readHits } from './judge.mjs'
+import { isMeasuring, isMeasuringCookie, judge, MARK, readHits } from './judge.mjs'
 import { readPlan, stop } from './plan.mjs'
+import { wall } from './wall.mjs'
 
-const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' }
+// The kinds of file that a browser refuses without their name.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
 
 function options() {
   try {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: {
       playwright: { type: 'string' }, library: { type: 'string' }, from: { type: 'string' }, allow: { type: 'string', multiple: true, default: [] }, wait: { type: 'string', default: '6000' } } })
     if (positionals.length !== 1 || !values.playwright || !values.library || !/^\d+$/.test(values.wait)) throw new Error('a plan, --playwright and --library are needed, and --wait is a number')
-    return { ...values, plan: positionals[0], wait: Number(values.wait) }
+    return { ...values, plan: positionals[0] }
   } catch (e) { stop(`${e.message}\nusage: node consent.mjs <plan.json> --playwright <project> --library <gtag.js> [--from <folder>] [--allow <host>]... [--wait <ms>]`) }
 }
 
@@ -33,7 +34,7 @@ function loadChromium(project) {
       const { chromium } = createRequire(import.meta.url)(resolve(name))
       if (existsSync(chromium.executablePath())) return chromium
       stop(`unverified: the Chromium of ${name} in ${project} is not installed`)
-    } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e }
+    } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') stop(`unverified: ${name} in ${project} does not load: ${e.message}`) }
   }
   stop(`unverified: no Playwright in ${project}`)
 }
@@ -48,16 +49,9 @@ const madeUp = library.match(/\bG-[A-Z0-9]{6,}\b/)?.[0]
 if (!madeUp) stop(`${args.library}: not a library that Google made for a G- ID`)
 const chromium = loadChromium(args.playwright)
 
-// Two walls. Playwright does not see a request that a page sends while it closes, so for this browser every other host
-// is this listener: it notes the host's name and hangs up.
-const missed = []
-const listener = createServer((socket) => {
-  socket.on('error', () => {})
-  socket.once('data', (bytes) => { const host = hostIn(bytes.toString('latin1')); if (host) missed.push(host); socket.destroy() })
-})
-await new Promise((ready) => listener.listen(0, '127.0.0.1', ready))
+const { missed, port, close } = await wall()
 const reach = args.from ? args.allow : [site.hostname, ...args.allow]
-const browser = await chromium.launch({ args: [`--host-resolver-rules=${[`MAP * 127.0.0.1:${listener.address().port}`, ...reach.map((h) => `EXCLUDE ${h}`)].join(', ')}`] })
+const browser = await chromium.launch({ args: [`--host-resolver-rules=${[`MAP * 127.0.0.1:${port}`, ...reach.map((h) => `EXCLUDE ${h}`)].join(', ')}`] })
 
 const stopped = new Map(), notes = new Set()
 let loaded = 0
@@ -109,10 +103,9 @@ async function visitor() {
 }
 
 function serve(route, url) {
-  const inside = url.pathname.startsWith(site.pathname) ? decodeURIComponent(url.pathname.slice(site.pathname.length)) : null
-  const file = inside === null ? null : path.join(args.from, inside.endsWith('/') || inside === '' ? `${inside}index.html` : inside)
-  if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) return route.fulfill({ status: 404 })
-  return route.fulfill({ body: readFileSync(file), contentType: TYPES[path.extname(file).slice(1)] ?? 'application/octet-stream' })
+  const file = path.join(args.from, decodeURIComponent(url.pathname.slice(site.pathname.length)).replace(/(^|\/)$/, '$1index.html'))
+  if (!url.pathname.startsWith(site.pathname) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return route.fulfill({ status: 404 })
+  return route.fulfill({ body: readFileSync(file), contentType: TYPES[path.extname(file)] })
 }
 
 const press = async (tab, selectors) => { for (const s of selectors) await tab.locator(s).first().click() }
@@ -159,7 +152,7 @@ async function tryHere(tab) {
 async function tryEvents(who, staying) {
   const tries = []
   for (const event of plan.events) {
-    const pages = at.get(event.name), one = { name: event.name, pages: pages.length, problem: null, tab: null }
+    const pages = at.get(event.name), one = { name: event.name, pages: pages.length, problem: null }
     tries.push(one)
     if (!pages.length) continue
     one.tab = await who.open(pages[0])
@@ -191,16 +184,17 @@ try {
     if (!await shows(tab, selector)) stop(`could not judge: before any choice ${plan.pages[0]} does not show ${selector}`)
   if (!plan.consent) await during(undecided, 'reloadAccepted', () => tab.reload())
 
-  const yes = plan.consent ? await visitor() : undecided
+  await undecided.close()
+
+  const yes = await visitor()
   if (plan.consent) {
-    await undecided.close()
     tab = await yes.open(plan.pages[0])
     await during(yes, 'accept', () => press(tab, plan.consent.accept))
     await during(yes, 'reloadAccepted', () => tab.reload())
     states.reloadAccepted.asks = await asks(tab)
   }
   const run = await yes.watch(async () => ({ tries: await tryEvents(yes, true) }))
-  events = run.tries.map(({ tab: own, ...t }) => ({ ...t, missed: run.missed, requests: own ? run.requests.filter((r) => r.page === own) : [] }))
+  events = run.tries.map(({ tab: own, ...t }) => ({ ...t, missed: run.missed, requests: run.requests.filter((r) => r.page === own) }))
   await closeTabs(run.tries)
 
   if (plan.consent) {
@@ -219,7 +213,7 @@ try {
 } catch (e) {
   console.error(`could not judge: ${e.message}`)
   process.exitCode = 2
-} finally { await browser.close(); listener.close() }
+} finally { await browser.close(); close() }
 
 function report(findings) {
   const say = (line) => console.log(line)
