@@ -3,7 +3,7 @@ id: T-1439
 issue: 877
 title: "design: every command of the design skills also runs through a linked folder"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ Some hosts install a skill as a link. A script that compares `process.argv[1]` w
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/*/scripts/**`, `scripts/check-design.sh`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #886, checked by nonoun-author at 398d444bb, merged with 9b53d8808. All 27 commands run through a linked folder here, and all 49 design checks pass. The only command left with the old comparison is brand-system.mjs, which stays with #857 as agreed.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

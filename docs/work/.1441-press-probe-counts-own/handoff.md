@@ -3,7 +3,7 @@ id: T-1441
 issue: 879
 title: "design: a browser test of ui-design-system counts only its own requests"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The browser suite of release 1.0.96 was red once, in "where WebKit goes past the
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/scripts/press-probe.mjs`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #887, checked by nonoun-author at 5f755547a, merged with 9b53d8808. Read in full. The press test passes 40 of 40 in Chromium, Firefox and WebKit here. Separate ports are a better answer than the filter by address that I had put in.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
