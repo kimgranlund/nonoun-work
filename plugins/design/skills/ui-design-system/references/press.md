@@ -80,7 +80,7 @@ If the project has a mark of its own, name it with `--mark`. Tell the reader as 
 
 - **Controls** are links, buttons, fields, `summary`, editable text, elements with `onclick` or the role of a widget, and elements that show a hand cursor and neither hold a control nor stand in one. Open shadow roots are searched too.
 - **Before** the press the pointer is on the control, or the control has the focus. What that alone changes is no reaction. Neither is the focus that a press puts on the control, nor what the page changes by itself: a clock, a counter, a regular request.
-- **After** it, the command compares the page, its address, the focus, the accessibility tree and the scroll position. The page is every element with its attributes, text, value and checked state. Attributes in which a library notes the pointer or the focus, such as `data-pressed`, do not count.
+- **After** it, the command compares the page, its address, the focus, the accessibility tree and the scroll position. The page is every element with its attributes, text, value and checked state. If a text changes by itself, only the structure of the accessibility tree is compared, and if that changes by itself too, the tree is left out. The report says so. Attributes in which a library notes the pointer or the focus, such as `data-pressed`, do not count.
 - **By pointer** it clicks the middle. It drags a slider.
 - **By keyboard** it gives the control the focus and tries the keys of its kind until something follows: Enter and Space for a button, Enter for a link, Space for a checkbox, arrow keys for a slider, a list or a radio button, and a digit in a text field. The report names the key.
 - **Selects, dates and colours** open a list or a calendar that belongs to the browser and leaves no trace in the page. They count as reacted if the press arrives.
@@ -88,17 +88,19 @@ If the project has a mark of its own, name it with `--mark`. Tell the reader as 
 
 ## What is blocked
 
-From the press on, nothing leaves the page: a link to another page, a form, a request, a message over a WebSocket, a download, `mailto:`, printing, and writing to the clipboard. Each is reported as a reaction, with its address. Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
+From the press on, nothing leaves the page: a link to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, and writing to the clipboard. Each is reported as a reaction, with its address if it has one. Firefox is [an exception for scripts](#what-it-does-not-see). Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
 
 ## What it does not see
 
 - Whether the reaction was the right one.
+- A `label` that shows a switch over a hidden checkbox. The checkbox counts as hidden, and a label is not a control.
 - Hidden controls, and what appears only after a press or a hover. The report counts the hidden ones. Open them with `do` in a list.
 - Controls in an `iframe`: open that page by its own address. Closed shadow roots.
 - A control with no native element, no role, no `onclick` and no hand cursor, unless a list names it.
 - Whether the Tab key reaches a control. It is given the focus directly. An option whose list keeps the focus is reported as not taking it.
 - Touch, a long press, a double click, a right click, and keys other than those above.
 - Other themes and widths.
+- In Firefox, where a script leads that sets the address to `mailto:` or `tel:`. The report says only that the page is about to be left, and it is not stopped there.
 - A change drawn on a `canvas`, in a video or as sound only. It reads as `nothing changed`.
 - A change inside `head` only, such as a new style sheet or title. It reads as `nothing changed`.
 - A change that is over within 50 ms, or that comes later than `--wait`.

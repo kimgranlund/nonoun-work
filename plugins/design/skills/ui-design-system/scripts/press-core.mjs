@@ -30,6 +30,9 @@ export function moved(before, after, noise = []) {
 /** The element at a place, also one that came or went. */
 export const elementAt = (before, after, place) => (after.places[place] ?? before.places[place]).split('\n')[0].slice(0, 90);
 
+/** The accessibility tree without names and texts: what is left to compare on a page where a text changes by itself. */
+export const shape = (tree) => tree.replace(/ ".*"|: .*$/gm, '');
+
 /** What happened between two readings, or undefined. `noise` is what the page does without a press. */
 export function reaction(before, after, noise, attempt) {
   const [place] = moved(before.places, after.places, noise.places);
@@ -38,6 +41,7 @@ export function reaction(before, after, noise, attempt) {
   // A press puts the focus on the control itself, or takes it from where it was. That is no answer.
   if (after.focus !== before.focus && !after.near) return `the focus moved to ${after.focused}`;
   if (after.tree !== before.tree && !noise.tree) return 'the accessibility tree changed';
+  if (shape(after.tree) !== shape(before.tree) && !noise.shape) return 'the accessibility tree changed';
   // Space and the arrow keys scroll any page, and so does a link to "#".
   if (['click', 'Enter'].includes(attempt) && !after.bare && moved(before.scrolled, after.scrolled).length) return 'the page scrolled';
 }
@@ -60,7 +64,7 @@ const FAULTS = ['nothing changed', 'refuses', 'not tried'];
 export const exitCode = (pages) => (pages.some((page) => page.results.some((r) => FAULTS.includes(r.class))) ? 1 : 0);
 
 const LABELS = ['nothing changed', 'refuses', 'not tried', 'no verdict', 'illustration only', 'reacted'];
-/** The report as lines of text. A page is { address, results, hidden, frames, noise }. */
+/** The report as lines of text. A page is { address, results, hidden, frames, noise, tree }. */
 export function report(pages, { width }) {
   const lines = [];
   for (const page of pages) {
@@ -83,7 +87,9 @@ export function report(pages, { width }) {
     `Not looked at: ${sum('hidden')} hidden controls, ${sum('frames')} frames, what appears only after a press, other themes and any width but ${width} px,`,
     '  other keys, touch, and controls without a native element, a role, an onclick or a hand cursor',
   );
-  for (const { address, noise } of pages)
+  for (const { address, noise, tree } of pages) {
     if (noise?.length) lines.push(`  ${address}: ${noise.length} things that change without a press, such as ${noise[0]}`);
+    if (tree) lines.push(`  ${address}: ${tree}`);
+  }
   return lines;
 }

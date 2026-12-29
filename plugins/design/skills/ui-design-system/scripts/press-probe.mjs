@@ -56,6 +56,8 @@ function same(found, expected) {
 const DEAD = 'nothing changed=';
 const CHANGED = ['reacted: the page changed at ', 'reacted: Enter: the page changed at '];
 const UNFOCUSED = 'nothing changed: it does not take the focus';
+// Firefox does not name an address that a script goes to and no request is made for.
+const LEFT = (address) => ['', 'Enter: '].map((key) => `reacted: ${key}${engine === 'firefox' ? 'the page is about to be left' : `leads to ${address} (blocked)`}=`);
 const press = "this.ariaPressed = this.ariaPressed !== 'true'";
 const page = (body, style = '') => `<!doctype html><html lang="en"><meta charset="utf-8"><title>Page</title><style>${style}</style><body>${body}</body></html>`;
 const by = (id, event, code) => `<script>document.getElementById('${id}').on${event} = ${code}</script>`;
@@ -328,7 +330,14 @@ const cases = [
       <button id="bold" onclick="document.execCommand('bold')">b</button>
       <button id="alert" onclick="alert('hello')">a</button> <input id="file" type="file"> <button id="window" onclick="window.open('about:blank')">w</button>
       <button id="made">k</button> <button id="saved">v</button> <button id="blob">l</button> <a id="self" href="?x=1">q</a>
-      <form><button id="send">s</button></form>`
+      <form><button id="send">s</button></form>
+      <button id="href" onclick="location.href = 'mailto:c@example.org'">1</button> <button id="assign" onclick="location.assign('tel:+100')">2</button>
+      <button id="opens" onclick="window.open('mailto:d@example.org')">3</button>
+      <form action="mailto:e@example.org"><button id="writes">4</button> <button id="other" formaction="mailto:f@example.org">5</button></form>
+      <form id="unsent" action="mailto:g@example.org" onsubmit="event.preventDefault()"><button id="holds">6</button></form> <button id="submits" onclick="unsent.submit()">7</button>
+      <form action="javascript:void 0"><button id="script">8</button></form> <form id="plain"></form> <button id="sends" onclick="plain.submit()">9</button>
+      <form id="asked" action="mailto:h@example.org"></form> <button id="requests" onclick="asked.requestSubmit()">10</button>
+      <button id="stays" onclick="window.onbeforeunload = () => void fetch('/after'); location.href = 'mailto:i@example.org'">11</button>`
         + by('copy', 'click', "() => navigator.clipboard.writeText('x')")
         + by('item', 'click', '() => navigator.clipboard.write([])')
         + by('blob', 'click', "() => (location.href = URL.createObjectURL(new Blob(['x'], { type: 'application/octet-stream' })))")
@@ -353,7 +362,18 @@ const cases = [
       window: ['reacted: opens a window (blocked)=', 'reacted: Enter: opens a window (blocked)='],
       made: ['reacted: downloads data:,x (blocked)=', 'reacted: Enter: downloads data:,x (blocked)='],
       saved: ['reacted: downloads data:,x (blocked)=', 'reacted: Enter: downloads data:,x (blocked)='],
-      blob: ['reacted: ', 'reacted: Enter: '], // a download, or a request in WebKit
+      blob: engine === 'chromium' ? ['reacted: downloads ', 'reacted: Enter: downloads '] : ['reacted: ', 'reacted: Enter: '], // a request in WebKit
+      href: LEFT('mailto:c@example.org'),
+      assign: LEFT('tel:+100'),
+      opens: ['reacted: leads to mailto:d@example.org (blocked)=', 'reacted: Enter: leads to mailto:d@example.org (blocked)='],
+      writes: ['reacted: leads to mailto:e@example.org (blocked)=', 'reacted: Enter: leads to mailto:e@example.org (blocked)='],
+      other: ['reacted: leads to mailto:f@example.org (blocked)=', 'reacted: Enter: leads to mailto:f@example.org (blocked)='],
+      requests: ['reacted: leads to mailto:h@example.org (blocked)=', 'reacted: Enter: leads to mailto:h@example.org (blocked)='],
+      stays: engine === 'firefox' ? ['reacted: ', 'reacted: Enter: '] : LEFT('mailto:i@example.org'), // stopped before the page hears that it is left
+      holds: DEAD,
+      submits: ['reacted: leads to mailto:g@example.org (blocked)=', 'reacted: Enter: leads to mailto:g@example.org (blocked)='],
+      script: DEAD,
+      sends: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
       self: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
       send: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
     },
@@ -370,7 +390,19 @@ const cases = [
     { dead: DEAD, works: CHANGED },
     1,
     [],
-    (output) => assert.match(output, /4 things that change without a press, such as <(p id="(clock|fast)|i id="comes)">$/m),
+    (output) => {
+      assert.match(output, /4 things that change without a press, such as <(p id="(clock|fast)|i id="comes)">$/m);
+      assert.match(output, /: the accessibility tree was not compared, because it changes without a press$/m);
+    },
+  ],
+  [
+    'a clock beside a popover',
+    page(`<p id="clock">0</p> <button id="dead">d</button> <button id="tree" popovertarget="pop">p</button> <div id="pop" popover>popover</div>
+      <script>setInterval(() => (clock.firstChild.data = Date.now()), 300)</script>`),
+    { dead: DEAD, tree: ['reacted: the accessibility tree changed=', 'reacted: Enter: the accessibility tree changed='] },
+    1,
+    [],
+    (output) => assert.match(output, /: names and texts of the accessibility tree were not compared, because some change without a press$/m),
   ],
   [
     'a control that is not there the second time',
@@ -420,7 +452,9 @@ const server = createServer((request, response) => {
   const small = (address) =>
     page(`<button id="b" onclick="out.firstChild.data = 'pressed'">b</button> <p id="out">old</p><script>fetch('${address}').then(() => (out.firstChild.data = 'loaded'))</script>`);
   const once = page(hits.filter((url) => url === '/once').length === 1 ? '<button id="b">b</button>' : '');
-  const pages = { '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
+  const sockets = page(`<button id="opens">o</button> <button id="dead">d</button>
+    <script>const connect = (path) => new WebSocket('ws://' + location.host + path); opens.onclick = () => connect('/connect?a'); connect('/again'); setInterval(() => connect('/again'), 700)</script>`);
+  const pages = { '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
   const body =
     pages[request.url] ??
     page(`<button id="fetch" onclick="fetch('/asked', { method: 'POST' })">f</button> <button id="beacon" onclick="navigator.sendBeacon('/beacon')">b</button>
@@ -432,6 +466,7 @@ const server = createServer((request, response) => {
   setTimeout(() => response.end(body), request.url === '/slow' ? 1200 : 0);
 });
 server.on('upgrade', (request, socket) => {
+  hits.push(request.url);
   const accept = createHash('sha1').update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   // The first four bits are the kind of the frame. The page sends data (2) when it opens, and a text (1) after a press.
@@ -507,7 +542,13 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll']);
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+    }],
+    ['a press that opens a connection', async (say) => {
+      const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;
+      await expect(say, scratch, [`${origin}/sockets`], { opens: [`reacted: ${asks}`, `reacted: Enter: ${asks}`], dead: DEAD }, 1);
+      assert(hits.includes('/again'));
+      assert(!hits.some((url) => url.startsWith('/connect')));
     }],
     ...cases.map(([name, html, expected, code, args = [], more], i) => [name, (say) => {
       const folder = join(scratch, `case-${i}`);

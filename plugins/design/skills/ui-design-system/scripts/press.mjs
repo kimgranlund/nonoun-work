@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { launch, one, steps, within } from './drift-browser.mjs';
 import { plan, Refused } from './drift-core.mjs';
-import { attempts, elementAt, exitCode, moved, reaction, report, verdict } from './press-core.mjs';
+import { attempts, elementAt, exitCode, moved, reaction, report, shape, verdict } from './press-core.mjs';
 import { inPage } from './press-page.mjs';
 
 const USAGE =
@@ -86,18 +86,20 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
     const asked = [];
     let blocked = false;
     const event = (text) => blocked && events.push(`${text} (blocked)`);
+    const ask = (request) => {
+      asked.push(request);
+      if (blocked && !noise.requests.includes(request)) event(`asks for ${request}`);
+    };
     await context.route('**/*', async (route) => {
       const url = route.request().url();
-      const request = `${route.request().method()} ${url.split('?')[0]}`;
-      asked.push(request);
-      if (blocked) {
-        if (!noise.requests.includes(request)) event(`asks for ${request}`);
-        return route.abort('aborted');
-      }
+      ask(`${route.request().method()} ${url.split('?')[0]}`);
+      if (blocked) return route.abort('aborted');
       if (!url.startsWith(FILES)) return route.continue();
       return route.fulfill({ path: fileURLToPath(url.replace(FILES, 'file://').split(/[?#]/)[0]) }).catch(() => route.fulfill({ status: 404, body: 'no such file' }));
     });
     await context.routeWebSocket(/.*/, (socket) => {
+      ask(`a connection to ${socket.url().split('?')[0]}`);
+      if (blocked) return;
       const server = socket.connectToServer();
       socket.onMessage((message) => (blocked ? event('sends a message') : server.send(message)));
     });
@@ -153,11 +155,15 @@ async function survey({ page, asked }, { selectors }) {
       words.add(elementAt(first, now, place));
     }
     noise.tree ||= now.tree !== first.tree;
+    noise.shape ||= shape(now.tree) !== shape(first.tree);
   }
   noise.requests = asked.slice(loaded);
   if (noise.tree) words.add('the accessibility tree');
   for (const request of noise.requests) words.add(request);
-  return { ...found, missing, noise, words: [...words] };
+  const tree = noise.shape
+    ? 'the accessibility tree was not compared, because it changes without a press'
+    : noise.tree && 'names and texts of the accessibility tree were not compared, because some change without a press';
+  return { ...found, missing, noise, words: [...words], tree };
 }
 
 /** Watches the page after one attempt until something happens or the time is up. */
@@ -232,7 +238,7 @@ async function tryPage(browsers, place, options) {
   };
   await Promise.all(browsers.map(lane));
   results.push(...tried.flat());
-  return { address: place.address, results, hidden: page.hidden, frames: page.frames, noise: page.words };
+  return { address: place.address, results, hidden: page.hidden, frames: page.frames, noise: page.words, tree: page.tree };
 }
 
 async function main() {

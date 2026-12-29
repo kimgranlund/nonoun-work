@@ -164,8 +164,10 @@ export function inPage(mark) {
   };
 
   // Playwright cannot stop these: a download in Chromium, and mailto:, tel: and data:, which make no request.
-  const away = (link) => link.hasAttribute('download') || !['http:', 'https:', 'javascript:'].includes(link.protocol);
-  const follow = (link) => note(`${link.hasAttribute('download') ? 'downloads' : 'leads to'} ${short(link.href)} (blocked)`);
+  const SEEN = ['http:', 'https:', 'javascript:'];
+  const away = (link) => link.hasAttribute('download') || !SEEN.includes(link.protocol);
+  const leads = (address, how = 'leads to') => note(`${how} ${short(address)} (blocked)`);
+  const follow = (link) => leads(link.href, link.hasAttribute('download') ? 'downloads' : undefined);
   addEventListener('click', (event) => {
     if (event.defaultPrevented) return;
     for (const link of event.composedPath().filter((el) => el instanceof HTMLAnchorElement && el.hasAttribute('href') && away(el))) {
@@ -178,6 +180,32 @@ export function inPage(mark) {
   HTMLAnchorElement.prototype.click = function () {
     if (this.isConnected) click.call(this);
     else follow(this);
+  };
+  // The same without a link: a script that sets the address or opens a window, and a form.
+  const outside = (address) => ![...SEEN, 'blob:', 'about:'].includes(new URL(address, document.baseURI).protocol);
+  window.navigation?.addEventListener('navigate', (event) => {
+    if (!outside(event.destination.url)) return;
+    event.preventDefault();
+    leads(event.destination.url);
+  });
+  // Firefox does not name such an address, and does not let it be stopped. A request, which has a name, is reported before this.
+  addEventListener('beforeunload', () => setTimeout(() => note('the page is about to be left'), 300));
+  const { open } = window;
+  window.open = (address, ...rest) => {
+    if (!outside(address)) return open.call(window, address, ...rest);
+    leads(address);
+  };
+  addEventListener('submit', (event) => {
+    const action = event.submitter?.getAttribute('formaction') ?? event.target.getAttribute('action');
+    if (event.defaultPrevented || !outside(action)) return;
+    event.preventDefault();
+    leads(action);
+  });
+  const { submit } = HTMLFormElement.prototype;
+  HTMLFormElement.prototype.submit = function () {
+    const action = this.getAttribute('action');
+    if (outside(action)) leads(action);
+    else submit.call(this);
   };
   // The clipboard belongs to the person at this machine.
   const copied = async () => note('writes to the clipboard (blocked)');

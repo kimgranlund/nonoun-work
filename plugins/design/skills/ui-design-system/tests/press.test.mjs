@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { attempts, exitCode, moved, reaction, report, verdict } from '../scripts/press-core.mjs';
+import { attempts, exitCode, moved, reaction, report, shape, verdict } from '../scripts/press-core.mjs';
 
 const command = fileURLToPath(new URL('../scripts/press.mjs', import.meta.url));
 const quiet = { places: [], requests: [] };
@@ -55,7 +55,13 @@ test('a reaction is a change of the page, the address, the focus, the accessibil
 
 test('what changes without a press is no reaction', () => {
   assert.equal(what({ places: { 0: '<html>\n', '0/1': '<p id="x">\nnew' } }, { noise: { places: ['0/1'] } }), undefined);
-  assert.equal(what({ tree: 's' }, { noise: { places: [], tree: true } }), undefined);
+  assert.equal(what({ tree: 's' }, { noise: { places: [], tree: true, shape: true } }), undefined);
+  const clock = (text) => `- button "a: ${text}" [expanded]\n- paragraph: at ${text}\n- text: "${text}"`;
+  assert.equal(shape(clock('1')), '- button [expanded]\n- paragraph\n- text');
+  const tree = (after, noise) => reaction(reading({ tree: clock('1') }), reading({ tree: after }), { places: [], ...noise }, 'click');
+  assert.equal(tree(clock('2'), { tree: true }), undefined);
+  assert.equal(tree(clock('2') + '\n- text: more', { tree: true }), 'the accessibility tree changed');
+  assert.equal(tree(clock('2') + '\n- text: more', { tree: true, shape: true }), undefined);
   assert.deepEqual(moved({ a: 1, b: 1 }, { a: 2, c: 1 }, ['b']), ['a', 'c']);
 });
 
@@ -96,6 +102,7 @@ test('the report says what happened, what a reaction does not prove, and what wa
         hidden: 2,
         frames: 1,
         noise: ['<p id="clock">', 'GET http://x/'],
+        tree: 'the tree was not compared',
         results: [
           result('1. a', 'pointer', 'reacted', 'x'),
           result('1. a', 'keyboard', 'reacted', 'Enter: x'),
@@ -120,6 +127,7 @@ test('the report says what happened, what a reaction does not prove, and what wa
     'Not looked at: 3 hidden controls, 1 frames, what appears only after a press, other themes and any width but 600 px,',
     '  other keys, touch, and controls without a native element, a role, an onclick or a hand cursor',
     '  a.html: 2 things that change without a press, such as <p id="clock">',
+    '  a.html: the tree was not compared',
   ]);
 });
 
