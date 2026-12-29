@@ -3,7 +3,7 @@ id: T-1435
 issue: 865
 title: "design: the search for raw values skips id selectors and finds viewport units"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The page gives one `grep` for lines that skip a layer and promises "nothing if t
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/references/outside-list.md`, `plugins/design/skills/ui-design-system/tests/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Pull request #867, commit 55c35ee92, passed the independent check named there, and is on main in b70f5e2ce. The merged tree passed 134 fast and 29 design checks.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

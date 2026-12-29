@@ -3,7 +3,7 @@ id: T-1405
 issue: 796
 title: "sdlc: /sdlc:ask misses a question after a code fence that starts on a list line"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ Not run as a command here. Found by reading during the check of T-1387: `bullets
 ## Constraints
 - Files: `plugins/sdlc/scripts/task_paths.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Pull request #829, commit 95877cd18, passed the independent check named there, and is on main in b70f5e2ce. The merged tree passed 134 fast and 29 design checks.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

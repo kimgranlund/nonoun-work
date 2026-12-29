@@ -3,7 +3,7 @@ id: T-1425
 issue: 816
 title: "design: the ui-geometry rule check reports two kinds of wrong input clearly"
 type: bug             # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,9 @@ The failing test lands before or with the fix, never after.
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-geometry/scripts/rule.mjs`, `plugins/design/skills/ui-geometry/scripts/rule.test.mjs`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Pull request #861, commit cef170cbc, passed the independent check named there, and is on main in b70f5e2ce. The merged tree passed 134 fast and 29 design checks.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
