@@ -39,8 +39,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
 | T-1440 | [1440-browser-suite-busy-start](https://github.com/kimgranlund/nonoun-work/issues/878) | design: a slow start of the browser checks is no failure on a busy computer | bug | L2 | P2 | none | 🟡 claimed |
-| T-1445 | [1445-rerun-after-changed](https://github.com/kimgranlund/nonoun-work/issues/888) | sdlc: a red partial check repeats only what failed | feature | L2 | P2 | none | 🔵 ready |
-| T-1446 | [1446-lost-rules-dropped-clause](https://github.com/kimgranlund/nonoun-work/issues/889) | context: the comparison of a shortened guide reports a dropped part of a sentence | bug | L1 | P2 | none | 🔵 ready |
+| T-1445 | [1445-rerun-after-changed](https://github.com/kimgranlund/nonoun-work/issues/888) | sdlc: a red partial check repeats only what failed | feature | L2 | P2 | none | 🟡 claimed |
+| T-1446 | [1446-lost-rules-dropped-clause](https://github.com/kimgranlund/nonoun-work/issues/889) | context: the comparison of a shortened guide reports a dropped part of a sentence | bug | L1 | P2 | none | 🟡 claimed |
+| T-1447 | [1447-loosened-misses-area-and-gate-files](https://github.com/kimgranlund/nonoun-work/issues/893) | sdlc: a removed area or gate file counts as a loosened check | bug | L1 | P2 | none | 🔵 ready |
+| T-1448 | [1448-compare-outputs-head-names-one-build](https://github.com/kimgranlund/nonoun-work/issues/894) | dev-tools: compare_outputs says what each list from before holds | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
 
@@ -78,13 +80,15 @@ Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
-  - T-1445 sdlc: a red partial check repeats only what failed (1445-rerun-after-changed)
-  - T-1446 context: the comparison of a shortened guide reports a dropped part of a sentence (1446-lost-rules-dropped-clause)
-- claimed: 4
+  - T-1447 sdlc: a removed area or gate file counts as a loosened check (1447-loosened-misses-area-and-gate-files)
+  - T-1448 dev-tools: compare_outputs says what each list from before holds (1448-compare-outputs-head-names-one-build)
+- claimed: 6
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first), claimed by nonoun-author 2026-12-29
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode), claimed by nonoun-author 2026-12-29, branch lane/T-1400-t1400
   - T-1440 design: a slow start of the browser checks is no failure on a busy computer (1440-browser-suite-busy-start), claimed by codex 2026-12-29
+  - T-1445 sdlc: a red partial check repeats only what failed (1445-rerun-after-changed), claimed by codex 2026-12-29
+  - T-1446 context: the comparison of a shortened guide reports a dropped part of a sentence (1446-lost-rules-dropped-clause), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1368
