@@ -18,7 +18,7 @@
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
 // Drafts (issue #307): one per exploration and round. The exploration is the container's data-exploration, else the
 // page's path, title and question together, so two pages with one title on one origin never share a draft. Each
-// variant's revision is its data-revision, else the inlined source stamp or legacy DOM hash; a saved answer whose
+// variant's revision is its data-revision, else its part of the stamp inline.mjs writes, else a hash of the live DOM; a saved answer whose
 // revision differs, or one from a draft saved before this rule (keyed by title and round only), is held, never applied:
 // the variant shows it with "Apply it here" and "Discard it", and applying gives its verdict by the same rule as a click
 // (issue #418). The JSON carries explorationId and each variant's revision.
@@ -68,10 +68,13 @@
     .map((x) => { const i = x.indexOf(':'); return i < 0 ? [slug(x), x] : [slug(x.slice(0, i)), x.slice(i + 1).trim()]; });
   const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
   const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
-  const stamp = document.currentScript?.textContent.match(/\/\*@board-source:([a-f0-9]+)\*\//)?.[1];
+  const stamp = document.currentScript?.textContent.match(/\/\*@board-source:([\w.: -]+)\*\//)?.[1];
+  // the shared fingerprint, then one per variant; a variant without its own changes with the shared one
+  const [shared, ...marks] = (stamp || '').split(' '), own = new Map(marks.map((m) => m.split(':')));
+  const stamped = (id) => shared && shared + '-' + (own.has(id) ? own.get(id) + '-' : '') + id;
   const destinations = (root.dataset.destinations || '').split(',').map(x => x.trim()).filter(Boolean);
   // Explicit revisions are author-owned. Direct asset users retain the original fallback.
-  const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || (stamp && stamp + '-' + s.dataset.variant) || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
+  const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || stamped(s.dataset.variant) || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
   let state = { variants: {}, overall: {} };
   let roundsNote = ''; // set by the rounds control: how many variants are hidden
   let legacy = null;

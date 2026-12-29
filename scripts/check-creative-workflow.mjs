@@ -1,4 +1,5 @@
-// Cross-skill regression cases. Run from repo root with a local Playwright project.
+// Cross-skill regression cases. Run from repo root with a local Playwright project. The batch cases need no browser:
+// creative-team/scripts/reconcile.test.mjs.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -8,27 +9,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const skills = resolve(process.argv[3] || 'plugins/design/skills')
 const load = path => import(pathToFileURL(join(skills, path)))
-const { reconcile } = await load('creative-team/scripts/reconcile.mjs')
 const { anatomy, gutter, journey } = await load('ui-design-system/scripts/journey.mjs')
-const counts = { Docs: 154, Product: 3, Playground: 5, Examples: 3, Guides: 2, Packages: 7 }
-const rows = Object.entries(counts).flatMap(([group, count]) =>
-  Array.from({ length: count }, (_, i) => ({ group, id: group + i, revision: 'r1' })))
-const answers = rows.map(({ id, revision }, i) => ({ id, revision,
-  status: i < 106 ? 'draft' : i === 153 ? 'retained' : 'edit',
-  reason: i === 153 ? 'Keep the familiar label Video' : 'Static control cannot send mail' }))
-const report = reconcile(rows, answers)
-assert.deepEqual(report.total, { draft: 106, edit: 67, retained: 1, unresolved: 0, corrected: 0 })
-for (const [name, n] of Object.entries(counts)) assert.equal(Object.values(report.groups[name]).reduce((a,b) => a+b), n)
-assert.throws(() => reconcile(rows.concat(rows[0]), answers), /duplicate/)
-assert.throws(() => reconcile(rows, answers.slice(1)), /Missing/)
-assert.throws(() => reconcile(rows, answers.concat(answers[0])), /duplicate/)
-const first = change => reconcile(rows, [{ ...answers[0], ...change }, ...answers.slice(1)])
-assert.throws(() => first({ revision: 'r0' }), /Stale/)
-const correction = { note: 'Preview only', reason: '' }
-assert.throws(() => first(correction), /Explain/)
-assert.deepEqual(first({ ...correction, status: 'unresolved' }).unresolved, ['Docs0'])
-assert.equal(first({ ...correction, status: 'corrected', reason: 'Owner specified preview only' }).total.corrected, 1)
-console.log('PASS grouped decisions, exceptions and invalid inventories')
 if (!process.argv[2]) throw Error('Supply a local project with Playwright')
 const { chromium } = createRequire(resolve(process.argv[2], 'package.json'))('playwright')
 const browser = await chromium.launch()
@@ -92,7 +73,28 @@ try {
   }
   await field('c2','Design order').fill('2')
   assert.deepEqual((await json(p)).variants, chosen)
-  for (const source of [fixture.replace('Poster','Ticket'),fixture.replace('innerWidth','innerHeight')]) {
+  // Answers held after an edit: one variant holds its own, shared code or an ambiguous page holds every implicit one.
+  const heldAfter = async source => {
+    html = build(source)
+    const revised = await open(390, 'dark')
+    await revised.evaluate(state => localStorage.setItem('explore-variants:pair:1',state),
+      await p.evaluate(() => localStorage.getItem('explore-variants:pair:1')))
+    await revised.reload()
+    const ids = await revised.locator('section:has(.fb-held)').evaluateAll(all => all.map(s => s.dataset.variant))
+    await revised.close()
+    return ids.join()
+  }
+  const add = (text, extra) => text.replace('</main>', extra+'</main>')
+  for (const [name, source, held] of [
+    ['one variant', fixture.replace('Poster','Ticket'), 'b1'],
+    ['a nested section', fixture.replace('<h2>Button</h2>','<h2>Button</h2><section>More</section>'), 'c1'],
+    ['a script inside a variant', fixture.replace('<h2>Button</h2>','<h2>Button</h2><script>"</section>"</script>'), 'c1'],
+    ['a new variant', add(fixture,'<section data-variant="n"><h2>New</h2></section>'), ''],
+    ['shared behavior', fixture.replace('innerWidth','innerHeight'), 'b1,c1'],
+    ['a shared style', fixture.replace('<main','<style>h2{color:red}</style><main'), 'b1,c1'],
+    ['variants that cannot be told apart', add(fixture,'<section data-variant="n"><h2>New</h2><section data-variant="m"><h2>In</h2></section></section>'), 'b1,c1'],
+  ]) assert.equal(await heldAfter(source), held, 'held after editing '+name)
+  for (const source of [fixture.replace('innerWidth','innerHeight')]) {
     html = build(source)
     // The still-valid second item has lost its predecessor. Do not silently renumber it.
     const revised = await open(390, 'dark')
