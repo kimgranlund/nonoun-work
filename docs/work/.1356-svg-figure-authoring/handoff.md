@@ -3,7 +3,7 @@ id: T-1356
 issue: 735
 title: "design: svg-figure-authoring, computed diagrams and flow charts that are checked"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1344]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,21 @@ Neighbours: `context:system-atlas` maps a whole system on a page, `ui-iconograph
 - `scripts/**` is an area with one writer: open this lane only when no other lane holds it.
 - Files: `plugins/design/skills/svg-figure-authoring/**`, `scripts/check-design.sh`, `scripts/context_review_probes.json`, `README.md`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-28 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L3 (fable) · base: cd6a6cf9e64a
+- Changed: see commits
+- Commits: a5363ec T-1356: record lane T-1356-t1356
+- Check: 1 `render --spec <file>` makes an SVG for a diagram and for a flow chart with lanes, a decision and...: pass
+- Check: 2 At least three new small examples with neutral content (diagram, flow chart, construction), each ...: pass
+- Check: 3 The checks for overlapping labels, text outside the canvas, loose arrows, arrows through boxes, o...: pass
+- Check: 4 The values the Python original gave are fixed expected values in a test, so the port stays checke...: pass
+- Check: 5 A project keeps its figures and style in its own folder through options of the command, without e...: pass
+- Check: 6 Input from a JSON file cannot put markup into the SVG: labels are escaped, unknown keys and wrong...: pass
+- Check: 7 `SKILL.md` says when to use it and what the neighbours do; its checks are in `scripts/check-desig...: pass
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: main's old prompt list and old CHECKS list cannot know the new skill svg-figure-authoring; context_review and packaging fail only on its missing 2+1 prompts; the lane adds 3 prompts and 1 CHECKS row and changes or removes none; with them both jobs pass: gate files: scripts/check-design.sh, scripts/context_review_probes.json: main's own checks refused the change
+- Follow-up: fix-now: plugins/design/skills/svg-figure-authoring/scripts/figure.mjs:55... -> notes.md
+- Follow-up: decide: plugins/design/.claude-plugin/plugin.json:4... -> notes.md
+- Follow-up: decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1356-svg-figure-authoring/1356-solo-L3.md names... -> notes.md

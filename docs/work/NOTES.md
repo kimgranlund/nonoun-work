@@ -2592,3 +2592,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/design/skills/fill-worksheet/assets/worksheet.js a Wrong question with no reason is not copied; only the "left" count and the reason hint show it.
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs Firefox was not run, and whether agents follow the written steps was not tried.
 - note: `scripts/check-design.sh --changed 1ecdacc72` gave 8 checks, 0 failed; `check-packaging.py` passed; `git diff --check` exit 0. `check.sh` was not run, as no criterion names it.
+
+## T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28)
+
+- fix-now: plugins/design/skills/svg-figure-authoring/scripts/figure.mjs:55 `write` takes the folder of a link whose target does not exist yet, so `render -o <project>/dangle.svg`, with `dangle.svg` a link to `<skill>/assets/new.svg`, exits 0 and creates the file inside the skill; links to existing files and folders are refused. `SKILL.md:45` says the command refuses to write there. No test has this case.
+- decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so.
+- decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing.
+- note: .sdlc/runtime/tasks/1356-svg-figure-authoring/1356-solo-L3.md names Node v22.23.5; this machine has v22.23.3 and v22.11.0, and all checks of criterion 1 pass on both.

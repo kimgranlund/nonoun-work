@@ -10,7 +10,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1356 | [1356-svg-figure-authoring](https://github.com/kimgranlund/nonoun-work/issues/735) | design: svg-figure-authoring, computed diagrams and flow charts that are checked | feature | L3 | P2 | T-1344 | 🟡 claimed |
 | T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | 🔵 ready |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
@@ -57,7 +56,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1422 | [1422-compare-outputs-unstable-new-file](https://github.com/kimgranlund/nonoun-work/issues/813) | dev-tools: compare_outputs names a new file that differs between the builds after a move | bug | L1 | P2 | none | ⏳ proposed |
 | T-1423 | [1423-figure-link-into-skill](https://github.com/kimgranlund/nonoun-work/issues/814) | design: svg-figure-authoring refuses to write through a link into its own folder | bug | L1 | P2 | none | ⏳ proposed |
 
-Closed: 1330 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -109,15 +108,14 @@ Closed: 1330 done, 34 dropped (git log or .NNNN-* folders)
   - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
-- claimed: 5
-  - T-1356 design: svg-figure-authoring, computed diagrams and flow charts that are checked (1356-svg-figure-authoring), claimed by nonoun-author 2026-12-28
+- claimed: 4
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule), claimed by nonoun-author 2026-12-28
   - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request), claimed by nonoun-author 2026-12-28
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1330
+- done: 1331
 - dropped: 34
 
 ## Open follow-ups
@@ -296,3 +294,5 @@ Closed: 1330 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break. (from T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28))
 - decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same. (from T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28))
 - decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it. (from T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28))
+- decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so. (from T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28))
+- decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing. (from T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28))
