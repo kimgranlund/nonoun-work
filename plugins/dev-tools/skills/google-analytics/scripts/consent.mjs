@@ -15,8 +15,8 @@ import { isMeasuring, isMeasuringCookie, judge, MARK, readHits } from './judge.m
 import { readPlan, stop } from './plan.mjs'
 import { wall } from './wall.mjs'
 
-// The kinds of file that a browser refuses without their name.
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
+// The kinds of file that a browser gets wrong without their name.
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' }
 
 function options() {
   try {
@@ -56,7 +56,7 @@ const browser = await chromium.launch({ args: [`--host-resolver-rules=${[`MAP * 
 const stopped = new Map(), notes = new Set()
 let loaded = 0
 
-// A closing tab may still send. That must not count for the next state.
+// A closing tab may still send, and a page may load itself again.
 const calm = () => new Promise((done) => setTimeout(done, 500))
 
 async function visitor() {
@@ -74,7 +74,7 @@ async function visitor() {
       try { page = request.frame().page() } catch { /* the page is gone */ }
       requests.push({ url: url.href, body: request.postData(), page })
       const id = url.searchParams.get('id')
-      if (url.pathname.endsWith('/gtag/js') && id?.startsWith('G-')) return route.fulfill({ contentType: 'text/javascript', body: library.replaceAll(madeUp, id) })
+      if (url.pathname.endsWith('/gtag/js') && id?.startsWith('G-')) return route.fulfill({ body: library.replaceAll(madeUp, id) })
       if (/\.js$|\/js$/.test(url.pathname)) notes.add(`${url.origin}${url.pathname}?id=${id}: a container; what it would send is not known here`)
       return route.fulfill({ status: 204 })
     }
@@ -82,7 +82,7 @@ async function visitor() {
     if (own && args.from) return serve(route, url)
     if ((own || args.allow.includes(url.hostname)) && request.method() === 'GET') { loaded++; return route.continue() }
     stopped.set(`${request.method()} ${url.origin}`, (stopped.get(`${request.method()} ${url.origin}`) ?? 0) + 1)
-    return request.isNavigationRequest() ? route.fulfill({ status: 204 }) : route.abort()
+    return route.fulfill({ status: 204 }) // an empty answer, so that a link to another host leaves the page where it is
   })
   const open = async (page) => {
     const tab = await context.newPage(), url = new URL(page, site)
@@ -99,7 +99,7 @@ async function visitor() {
     await new Promise((done) => setTimeout(done, args.wait))
     return { requests: requests.slice(from), missed: missed.slice(fromMissed), cookies: await cookies(), ...more }
   }
-  return { open, watch, close: () => context.close().then(calm) }
+  return { open, watch }
 }
 
 function serve(route, url) {
@@ -143,7 +143,7 @@ async function perform(tab, event) {
 
 // In the tab where the choice was just made: a page that stops measuring only from its next load is caught here.
 async function tryHere(tab) {
-  await calm() // some sites load themselves again after a no
+  await calm()
   await stay(tab)
   for (const event of plan.events) if (at.get(event.name).includes(plan.pages[0])) await perform(tab, event)
 }
@@ -152,7 +152,7 @@ async function tryHere(tab) {
 async function tryEvents(who, staying) {
   const tries = []
   for (const event of plan.events) {
-    const pages = at.get(event.name), one = { name: event.name, pages: pages.length, problem: null }
+    const pages = at.get(event.name), one = { name: event.name, pages: pages.length }
     tries.push(one)
     if (!pages.length) continue
     one.tab = await who.open(pages[0])
@@ -161,20 +161,17 @@ async function tryEvents(who, staying) {
   }
   return tries
 }
-const closeTabs = (tries) => Promise.all(tries.map((t) => t.tab?.close())).then(calm)
 
 const states = {}
 let events, tab
 const tried = (list) => `${list.filter((t) => t.tab && !t.problem).length} of ${plan.events.length} events tried`
 const during = async (who, name, act, { events = false, after } = {}) => {
-  let tries = []
   states[name] = await who.watch(async () => {
     await act()
-    if (events) tries = await tryEvents(who)
+    const tries = events ? await tryEvents(who) : null
     if (after) await after()
-    return events ? { tried: tried(tries) } : {}
+    return tries ? { tried: tried(tries) } : {}
   })
-  await closeTabs(tries)
 }
 
 try {
@@ -184,7 +181,6 @@ try {
     if (!await shows(tab, selector)) stop(`could not judge: before any choice ${plan.pages[0]} does not show ${selector}`)
   if (!plan.consent) await during(undecided, 'reloadAccepted', () => tab.reload())
 
-  await undecided.close()
 
   const yes = await visitor()
   if (plan.consent) {
@@ -195,11 +191,12 @@ try {
   }
   const run = await yes.watch(async () => ({ tries: await tryEvents(yes, true) }))
   events = run.tries.map(({ tab: own, ...t }) => ({ ...t, missed: run.missed, requests: run.requests.filter((r) => r.page === own) }))
-  await closeTabs(run.tries)
+  // Another tab may go on measuring after the yes is taken back in this one. That is not what the next state asks.
+  for (const t of run.tries) await t.tab?.close()
+  await calm()
 
   if (plan.consent) {
     await during(yes, 'withdraw', async () => { await press(tab, plan.consent.withdraw); await tryHere(tab) }, { events: true, after: () => tab.reload() })
-    await yes.close()
     const no = await visitor()
     tab = await no.open(plan.pages[0])
     await during(no, 'decline', async () => { await press(tab, plan.consent.decline); await tryHere(tab) }, { events: true })

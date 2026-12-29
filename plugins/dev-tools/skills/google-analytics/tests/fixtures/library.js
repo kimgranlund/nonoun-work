@@ -4,7 +4,7 @@
 (() => {
   const loaded = 'G-0000000000'
   const settings = { cookie_domain: 'auto', cookie_path: '/', cookie_prefix: '', cookie_flags: '' }
-  const ids = []
+  let configured = false
   let storage = 'granted'
   const write = (name, value) => {
     const base = `${settings.cookie_prefix}${name}=${value}; Max-Age=63072000; Path=${settings.cookie_path}; ${settings.cookie_flags}`
@@ -20,8 +20,8 @@
   const run = ([command, first, second]) => {
     if (command === 'consent') storage = second.analytics_storage ?? storage
     if (command === 'set') Object.assign(settings, first)
-    if (command === 'config') { ids.push(first); send(first, 'page_view') }
-    if (command === 'event') for (const id of ids.length ? ids : [loaded]) send(id, first, second)
+    if (command === 'config' && first === loaded) { configured = true; send(loaded, 'page_view') }
+    if (command === 'event' && configured) send(loaded, first, second)
   }
   const layer = (window.dataLayer = window.dataLayer || [])
   layer.forEach(run)
