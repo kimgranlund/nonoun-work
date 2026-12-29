@@ -1430,6 +1430,27 @@ def row_before(directory, role, level):
     return None
 
 
+def spending_line(ticket):
+    """Only an explicit ticket limit can allow paid calls, including for a step handoff."""
+    deny = 'Spending limit: no paid calls'
+    if ticket is None:
+        return deny
+    from inventory import strip_fences
+    try:
+        text = (ticket / 'handoff.md').read_text(encoding='utf-8')
+    except (OSError, UnicodeError):
+        return deny
+    text = strip_fences(re.sub(r'<!--.*?(?:-->|\Z)', ' ', text, flags=re.S))
+    parts = re.split(r'^## Constraints[ \t]*$', text, flags=re.M)
+    if len(parts) != 2:
+        return deny
+    body = re.split(r'^## ', parts[1], maxsplit=1, flags=re.M)[0]
+    lines = [line for line in body.splitlines() if line.lstrip().startswith('- Spending limit:')]
+    if len(lines) != 1 or not re.fullmatch(r'- Spending limit: \$(?:0|[1-9][0-9]*)\.[0-9]{2}', lines[0]):
+        return deny
+    return lines[0][2:] if lines[0] != '- Spending limit: $0.00' else deny
+
+
 def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree=''):
     """Run the gates and write the records; returns the dispatch dict. skip names gates to disable (selftest only);
     solo is the model of a solo ticket whose runs.jsonl record is not in this tree (--solo-model); prune overrides the
@@ -1553,15 +1574,15 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                 raise Refuse(2, *([out] if out else []),
                              'dispatch.py: specgate.py check refused the plan in %s; replan, or set SDLC_SPECGATE=off' % directory)
 
+    ticket = budget.ticket_of(handoff)
     if 'budget' not in skip:
-        ticket = budget.ticket_of(handoff)
         rep = budget.report(ticket) if ticket is not None else None
         if rep and rep['state'] != 'ok':
             raise Refuse(4, 'dispatch.py: budget %s%%: ask the user; budget.py ack' % rep['percent'])
 
     time_approved, time_ticket = '', None
     if 'time' not in skip:  # T-0555: a ticket past its agent-time budget waits for the person
-        time_ticket = budget.ticket_of(handoff)
+        time_ticket = ticket
         tt = ticket_time(time_ticket, run_tree) if time_ticket is not None else None
         if tt and tt[0] >= tt[1]:
             time_approved = ' '.join(os.environ.get('SDLC_TIME_APPROVED', '').split())
@@ -1671,6 +1692,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         for f in guidance_differs:
             prompt += '\nGuidance: read %s; it overrides the auto-attached main checkout copy' % os.path.join(toplevel, f)
         minutes = role_minutes(role, level)
+        prompt += '\n' + spending_line(ticket)
         prompt += ('\nTime budget: %dm wall clock for %s %s; past it, dispatch.py status flags this attempt and the factory checks on you'
                    % (minutes, role, level))
 
@@ -1719,7 +1741,6 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         running = records / ('%s-%s.running' % (role, level))
         running.write_text('%d\n' % int(time.time()), encoding='utf-8')
         # T-0550: owner markers; the session pid or the running marker keeps a folder live for the sweep
-        ticket = budget.ticket_of(handoff)
         for d in (tmp_prefix, scratch):
             wtroot.mark(d, pid or 0, role='%s-%s' % (role, level), ticket=ticket and Path(ticket).name, running=running)
         return dispatch
@@ -3382,11 +3403,36 @@ def selftest(spec=None, listing=False):
         case('parity %s: %s %s -> %s' % (label, role, level, ('exit %d' % rc) if rc else '%s %s %s' % (got['model'], got['effort'], os.path.basename(got['result']))), ok)
         return rc, got
 
+    @cases(3)
+    def spending_limit():
+        folder = sdlc / 'spend'
+        ticket(folder, 'L2')
+        path = folder / 'handoff.md'
+        initial = path.read_text() + '\n## Constraints\n'
+        put(folder / 'step-1' / 'handoff.md', '## Step 1\n')
+        for label, line, want in [
+                ('absent', '', 'no paid calls'),
+                ('ticket total', '- Spending limit: $2.50', '$2.50'),
+                ('zero', '- Spending limit: $0.00', 'no paid calls'),
+                ('indented example', '    - Spending limit: $1.00', 'no paid calls'),
+                ('comment', '<!--\n- Spending limit: $5.00\n-->', 'no paid calls'),
+                ('extra instructions', '- Spending limit: $2.50 or more', 'no paid calls'),
+                ('ambiguous', '- Spending limit: $2.50\n- Spending limit: $3.00', 'no paid calls'),
+                ('example', '```\n- Spending limit: $5.00\n```', 'no paid calls'),
+                ('outside Constraints', '## Context\n- Spending limit: $5.00', 'no paid calls')]:
+            put(path, initial + line + '\n')
+            if label != 'ticket total':
+                case('spending limit: ' + label, spending_line(folder) == 'Spending limit: ' + want)
+                continue
+            rc, got, _ = prep(repo, 'verifier', 'L2', '.sdlc/spend/step-1/handoff.md', '--dry-run')
+            case('spending limit: ' + label, rc == 0 and ('Spending limit: ' + want) in got['prompt'].splitlines())
+
     @cases(85)
     def cases_1_to_3():
         # 1. Every level-table row, plain task handoff, no build or plan around.
         for role, level in rows:
-            same('row', repo, role, level, '.sdlc/t/handoff.md')
+            rc, got = same('row', repo, role, level, '.sdlc/t/handoff.md')
+            case(f'{role} {level} defaults to no paid calls', rc == 0 and 'Spending limit: no paid calls' in got['prompt'].splitlines())
 
         # 2. Verifier family rule: newest build in the step dir, by runs.jsonl order.
         sw = sdlc / 't' / 'step-1'
