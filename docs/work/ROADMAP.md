@@ -10,7 +10,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | 🟡 claimed |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
@@ -59,7 +58,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 
-Closed: 1336 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1337 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -115,13 +114,12 @@ Closed: 1336 done, 34 dropped (git log or .NNNN-* folders)
   - T-1423 design: svg-figure-authoring refuses to write through a link into its own folder (1423-figure-link-into-skill)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-- claimed: 3
-  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics), claimed by nonoun-author 2026-12-28
+- claimed: 2
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list), claimed by nonoun-author 2026-12-29
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1336
+- done: 1337
 - dropped: 34
 
 ## Open follow-ups
@@ -305,3 +303,6 @@ Closed: 1336 done, 34 dropped (git log or .NNNN-* folders)
 - decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
 - decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
 - decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2. (from T-1376: design: ui-geometry computes every size again from the project's rule (2026-12-28))
+- decide: .sdlc/runtime/tasks/1358-google-analytics/1358-solo-L3.md:23 the builder reports that in the first round it removed the second wall in a mutation run, so a few requests with the made-up ID may have reached www.google-analytics.com; this is not the Element Capture acceptance run, but it touches the handoff's "Never send synthetic traffic to production". (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
+- decide: docs/work/1358-google-analytics/handoff.md the maintainer still has to accept the "unverified" list before the ticket closes (Done when 4). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
+- decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))

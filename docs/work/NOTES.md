@@ -2632,3 +2632,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - fix-now: plugins/design/skills/ui-design-system/references/press.md:96: in WebKit on a local address a SharedWorker's `fetch` also reaches the server (3 hits per run, on `127.0.0.1` and the LAN address) and its button reads `nothing changed`; the row names only downloads and sends over an open WebSocket. The report's top line ("what a worker sends") does cover it.
 - note: plugins/design/skills/ui-design-system/scripts/press.mjs and scripts/press-page.mjs: the builder lists removals with no red case (`if (window.RTCPeerConnection)`, `window.navigation?.`, the quiet-network limit, `context.close()`, `control.says &&`); they guard older browsers or cost, and I did not count them as rules.
+
+## T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29)
+
+- decide: .sdlc/runtime/tasks/1358-google-analytics/1358-solo-L3.md:23 the builder reports that in the first round it removed the second wall in a mutation run, so a few requests with the made-up ID may have reached www.google-analytics.com; this is not the Element Capture acceptance run, but it touches the handoff's "Never send synthetic traffic to production".
+- decide: docs/work/1358-google-analytics/handoff.md the maintainer still has to accept the "unverified" list before the ticket closes (Done when 4).
+- decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2).
+- note: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 the audit alone does not name an event without a control; only the browser test does, and SKILL.md says so.
+- note: plugins/dev-tools/skills/google-analytics/tests/verify-consent.mjs:208 the new wait case has a 1 s margin (send after 5 s, default wait 6 s); it held today at load above 20.
+- note: plugins/dev-tools/AGENTS.md:28 the solo report says another lane changes the same limit number; I did not check this.
+- note: docs/work/1358-google-analytics/handoff.md the builder's `check.sh --fast` receipt is for ba734d1d9, before main was merged in; I ran `check.sh --changed`, not `--fast`.
