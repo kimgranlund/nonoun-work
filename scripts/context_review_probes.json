@@ -1361,6 +1361,33 @@
    "request": "Show me the live table of tasks that are running right now."
   },
   {
+   "id": "design.svg-figure-authoring.p1",
+   "set": "positive",
+   "skill": "design:svg-figure-authoring",
+   "expected": [
+    "design:svg-figure-authoring"
+   ],
+   "request": "Draw our returns process as a flow chart for the docs: who does what, the decision at the counter, and the step that goes back. An SVG file that works in light and dark."
+  },
+  {
+   "id": "design.svg-figure-authoring.p2",
+   "set": "positive",
+   "skill": "design:svg-figure-authoring",
+   "expected": [
+    "design:svg-figure-authoring"
+   ],
+   "request": "I need an exact SVG drawing of how a tangent touches a Bezier curve, with the points computed, not placed by eye."
+  },
+  {
+   "id": "design.svg-figure-authoring.n1",
+   "set": "near-miss",
+   "skill": "design:svg-figure-authoring",
+   "expected": [
+    "context:system-atlas"
+   ],
+   "request": "Draw this whole repository as workflow diagrams on one page: every agent, hook and check, and which stated rules are enforced."
+  },
+  {
    "id": "design.ui-colors.p1",
    "set": "positive",
    "skill": "design:ui-colors",

@@ -55,12 +55,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1421 | [1421-geometry-symlinked-command](https://github.com/kimgranlund/nonoun-work/issues/812) | design: two ui-geometry commands do nothing and report success through a symlinked folder | bug | L1 | P2 | none | 🔵 ready |
 | T-1422 | [1422-compare-outputs-unstable-new-file](https://github.com/kimgranlund/nonoun-work/issues/813) | dev-tools: compare_outputs names a new file that differs between the builds after a move | bug | L1 | P2 | none | ⏳ proposed |
+| T-1423 | [1423-figure-link-into-skill](https://github.com/kimgranlund/nonoun-work/issues/814) | design: svg-figure-authoring refuses to write through a link into its own folder | bug | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1330 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 19
+- proposed: 20
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -80,6 +81,7 @@ Closed: 1330 done, 34 dropped (git log or .NNNN-* folders)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
   - T-1422 dev-tools: compare_outputs names a new file that differs between the builds after a move (1422-compare-outputs-unstable-new-file)
+  - T-1423 design: svg-figure-authoring refuses to write through a link into its own folder (1423-figure-link-into-skill)
 - ready: 26
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img">
+<title>A point on a curve in three rounds</title>
+<desc>A cubic curve with its four control points. Marking 30% along each of the three lines between them gives three points, 30% between those gives two, and 30% between those gives one. That last point lies on the curve, and the last line touches the curve there.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="600" height="400"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">A point on a curve in three rounds</text>
+<text class="fig-label-sm" x="30" y="62" text-anchor="start">Each round marks 30% of every line</text>
+<path class="fig-handle" d="M70 300 L130 90"/>
+<path class="fig-handle" d="M130 90 L420 90"/>
+<path class="fig-handle" d="M420 90 L520 280"/>
+<path class="fig-ghost" d="M88 237 L217 90"/>
+<path class="fig-ghost" d="M217 90 L450 147"/>
+<path class="fig-guide" d="M126.7 192.9 L286.9 107.1"/>
+<path class="fig-outline" d="M70 300 C130 90 420 90 520 280"/>
+<circle class="fig-control" cx="88" cy="237" r="3.25"/>
+<circle class="fig-control" cx="217" cy="90" r="3.25"/>
+<circle class="fig-control" cx="450" cy="147" r="3.25"/>
+<circle class="fig-control" cx="126.7" cy="192.9" r="3.25"/>
+<circle class="fig-control" cx="286.9" cy="107.1" r="3.25"/>
+<circle class="fig-anchor" cx="70" cy="300" r="4.5"/>
+<circle class="fig-anchor" cx="130" cy="90" r="4.5"/>
+<circle class="fig-anchor" cx="420" cy="90" r="4.5"/>
+<circle class="fig-anchor" cx="520" cy="280" r="4.5"/>
+<circle class="fig-mark" cx="174.76" cy="167.16" r="4.5"/>
+<text class="fig-label-sm" x="70" y="324" text-anchor="middle">start</text>
+<text class="fig-label-sm" x="520" y="304" text-anchor="middle">end</text>
+<path class="fig-arrow-hi" d="M330 240 L191.04 180.69"/>
+<path class="fig-arrow-hi-head" d="M182.76 177.16 L192.8 176.55 L189.27 184.83 Z"/>
+<text class="fig-label" x="336" y="252" text-anchor="start">(174.8, 167.2)</text>
+<text class="fig-label-sm" x="336" y="270" text-anchor="start">on the curve, by construction</text>
+<text class="fig-label-sm" x="30" y="376" text-anchor="start">30% of the way in time is 30.2% of the length.</text>
+</svg>
