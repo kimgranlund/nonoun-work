@@ -108,7 +108,7 @@ def snapshot(root):
     return state
 
 
-# Forms that the script cannot take apart, one file each: {file: (text, the moved path in it)}. A plain search finds all.
+# Forms with and without a recognised variable, one file each: {file: (text, the moved path in it)}. A plain search finds all.
 FORMS = {
     'dotted.py': ('p = f"{self.root}/src/legacy/table.ts"', 'src/legacy/table.ts'),
     'percent.py': ('p = "%s/src/legacy/table.ts" % root', 'src/legacy/table.ts'),
@@ -214,8 +214,12 @@ class Kinds(Repo):
             with self.subTest(root):
                 self.assertEqual(grep - places, set())
         out = self.show('--limit', '0', 'src/legacy')
+        prefixes = {'dotted.py': '{self.root}', 'percent.py': '%s', 'named.py': '%(root)s'}
         for name, (_, path) in FORMS.items():
             with self.subTest(name):
+                if name in prefixes:
+                    self.assertIn(f'  ? {name}:1  {prefixes[name]}/{path}  -> {path}  (put together at run time)', out.splitlines())
+                    continue
                 self.assertRegex(out, rf'(?m)^  \? {name}:1  {path}  -> {path}  \(only a plain search finds it here(, in a longer name or path)?\)$')
 
     def test_an_empty_note_is_left_out(self):
@@ -257,6 +261,31 @@ class Kinds(Repo):
 
 class Sources(Repo):
     OUTSIDE = 'file outside Git'
+
+    def test_local_clones_without_fetch(self):
+        os.unlink(os.path.join(self.repo, '.env'))  # the ignored fixture is absent in a clone
+        git(self.repo, 'config', 'uploadpack.allowFilter', 'true')
+        put(self.repo, 'src/legacy/report.ts', 'new contents\n')
+        commit(self.repo)
+        put(self.repo, 'tools/run.py', 'src/{self.name}/report.ts\n')
+        commit(self.repo)
+        original = self.show('src/legacy')
+        self.assertIn('? tools/run.py:1  src/{self.name}/report.ts  -> src/legacy/report.ts  (put together at run time)', original)
+        for option in ('--depth=1', '--filter=blob:none'):
+            with self.subTest(option=option):
+                folder = os.path.join(self.tmp, option[2:])
+                git(self.tmp, 'clone', '-q', option, 'file://' + self.repo, folder)
+                if option.startswith('--depth'):
+                    self.assertEqual(git(folder, 'rev-parse', '--is-shallow-repository'), 'true')
+                else:
+                    self.assertIn('\n?', git(folder, 'rev-list', '--objects', '--missing=print', 'HEAD'))
+                trace = os.path.join(folder, '.git', 'trace')
+                result = subprocess.run([sys.executable, SCRIPT, '--repo', folder, 'src/legacy'],
+                                        env=dict(os.environ, GIT_TRACE=trace), capture_output=True, text=True)
+                self.assertEqual((result.returncode, result.stderr), (0, ''))
+                self.assertEqual(result.stdout.split('\nWHO ELSE IS THERE')[0], original.split('\nWHO ELSE IS THERE')[0])
+                with open(trace) as f:
+                    self.assertNotIn('git fetch', f.read())
 
     def test_files_that_git_ignores_or_does_not_know(self):
         name = 'src/legacy/notes.md'
@@ -655,9 +684,10 @@ class Texts(unittest.TestCase):
     def test_something_may_stand_in_front(self):
         report, doubt = 'src/legacy/report.ts', 'something may stand in front of it'
         for text in ('cat $(pwd)/src/legacy/report.ts', 'cat $(ROOT)/src/legacy/report.ts', 'run: ${{ github.workspace }}/src/legacy/report.ts',
-                     'f"{cfg[0]}/src/legacy/report.ts"', 'ROOT + "/src/legacy/report.ts"', '- "!/src/legacy/report.ts"', '/src/legacy/report.ts'):
+                     'ROOT + "/src/legacy/report.ts"', '- "!/src/legacy/report.ts"', '/src/legacy/report.ts'):
             with self.subTest(text):
                 self.one('docs/run.sh', text, 'path in settings or scripts', report, doubt)
+        self.one('docs/run.sh', 'f"{cfg[0]}/src/legacy/report.ts"', 'path in settings or scripts', report, 'put together at run time')
         self.one('AGENTS.md', '`$(pwd)/src/legacy/report.ts`', 'text for agents (and people)', report, doubt)
         self.one('docs/a.sh', 'ls $(pwd)/src/leg*/report.ts', 'search pattern', report, doubt)
         self.one('docs/a.json', '"exclude": ["/pkg/ol*"]', 'rule that forbids or ignores', 'pkg/old', doubt, roots=['pkg/old/thing.py'])
@@ -666,6 +696,21 @@ class Texts(unittest.TestCase):
         for text, target, why in (('"$(pwd)/src/legacy/a b.txt"', spaced, doubt), ('"data b.txt"', spaced, doubt), ('"a b.txt"', spaced, '')):
             with self.subTest(text):
                 self.one('docs/run.sh', text, 'path in settings or scripts', target, why)
+
+    def test_runtime_path_parts(self):
+        for variable in ('{self.name}', '{x[0]}', '{x!r}', '{x:03d}', '%s', '%d', '%(name)s'):
+            with self.subTest(variable=variable):
+                self.one('tools/run.py', f'src/{variable}/report.ts', 'path in settings or scripts',
+                         'src/legacy/report.ts', 'put together at run time')
+
+    def test_percent_literals(self):
+        for name in ('50%', '%20', '%Y-%m-%d', '%%s'):
+            with self.subTest(name=name):
+                self.assertEqual(self.say('tools/run.py', f'src/{name}/report.ts'), [])
+        self.assertEqual(self.say('README.md', 'https://example.org/src/%20/absent.ts'), [])
+        for prefix in ('%d-%m-%Y', '%%s'):
+            self.one('tools/run.py', prefix + '/src/legacy/report.ts', 'path in settings or scripts',
+                     'src/legacy/report.ts', 'only a plain search finds it here, in a longer name or path')
 
     def test_paths_that_code_joins(self):
         kind, report = 'path in settings or scripts', 'src/legacy/report.ts'
