@@ -104,6 +104,8 @@ export function readSizes(text) {
 function readNotes(text) {
   const { limits = [], missing = [] } = JSON.parse(text)
   for (const [name, list] of Object.entries({ limits, missing })) if (!Array.isArray(list)) throw new Error(`${name} must be a list`)
+  if (!limits.every((l) => isText(l?.id) && isText(l.why))) throw new Error('limits: each needs an id and a why')
+  if (!missing.every(isText)) throw new Error('missing: each must be the id of a size')
   return { limits, missing }
 }
 

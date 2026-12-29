@@ -221,10 +221,12 @@ test('the command: it stops with exit 2 and the reason', () => {
 test('the command: what the collector says must come as lists, with and without a rule', () => {
   const dir = mkdtempSync(join(scratch, 'lists-')), lengths = [{ id: 'x', px: 8, role: 'space', n: 15 }]
   writeFileSync(join(dir, 'r.json'), JSON.stringify({ unit: '4', round: 'none', roles: { space: '2 * u' } }))
-  for (const name of ['limits', 'missing']) for (const args of [[], ['--rule', 'r.json']]) {
-    writeFileSync(join(dir, 'l.json'), JSON.stringify({ lengths, [name]: null }))
+  const each = 'limits: each needs an id and a why'
+  const wrong = [['limits', null, 'limits must be a list'], ['missing', null, 'missing must be a list'], ['limits', [null], each], ['limits', [{ id: 'x' }], each], ['limits', [{ why: 'x' }], each], ['missing', [null], 'missing: each must be the id of a size']]
+  for (const [name, list, why] of wrong) for (const args of [[], ['--rule', 'r.json']]) {
+    writeFileSync(join(dir, 'l.json'), JSON.stringify({ lengths, [name]: list }))
     const run = spawnSync(process.execPath, [COMMAND, 'l.json', ...args], { cwd: dir, encoding: 'utf8' })
-    assert.deepEqual([run.status, (run.stdout + run.stderr).trim()], [2, `cannot try: l.json: ${name} must be a list`])
+    assert.deepEqual([run.status, (run.stdout + run.stderr).trim()], [2, `cannot try: l.json: ${why}`])
   }
 })
 
