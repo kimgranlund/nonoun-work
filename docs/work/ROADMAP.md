@@ -20,7 +20,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🟡 claimed (branch lane/T-1372-t1372) |
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
-| T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🟡 claimed |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🟡 claimed |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🟡 claimed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
@@ -63,7 +62,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 
-Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1333 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -121,15 +120,14 @@ Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
   - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-- claimed: 5
+- claimed: 4
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28, branch lane/T-1372-t1372
-  - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule), claimed by nonoun-author 2026-12-28
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file), claimed by nonoun-author 2026-12-28
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files), claimed by nonoun-author 2026-12-28
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1332
+- done: 1333
 - dropped: 34
 
 ## Open follow-ups
@@ -312,3 +310,4 @@ Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing. (from T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28))
 - decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
 - decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
+- decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2. (from T-1376: design: ui-geometry computes every size again from the project's rule (2026-12-28))
