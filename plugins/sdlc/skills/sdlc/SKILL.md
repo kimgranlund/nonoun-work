@@ -11,6 +11,8 @@ This is a host adapter over the existing workflows, not a second workflow implem
 
 ## Route and load only what is needed
 
+For a review request or handover on a pull request, read `references/pull-request-messages.md` under the plugin root.
+
 Read the matching `skills/<name>/SKILL.md` under that plugin root:
 
 | Request | Workflow |
