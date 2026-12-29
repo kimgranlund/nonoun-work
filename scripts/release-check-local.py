@@ -77,7 +77,10 @@ def check_node(want, env):
 
 
 def mac_python(tmp, env):
-    """A real interpreter whose site initialization also runs with -I and -E."""
+    """A real interpreter whose site initialization also runs with -I and -E.
+
+    With either flag macOS can disable caches itself, so a simultaneous -B is also overridden.
+    """
     home = os.path.join(tmp, 'venv')
     made = subprocess.run(['python3', '-m', 'venv', '--without-pip', '--system-site-packages', home],
                           env=env, cwd=tmp)
@@ -92,7 +95,7 @@ def mac_python(tmp, env):
     if os.path.commonpath([os.path.realpath(packages), os.path.realpath(home)]) != os.path.realpath(home):
         raise Refused('site-packages is outside the temporary environment')
     with open(os.path.join(packages, 'sitecustomize.py'), 'x', encoding='utf-8') as fh:
-        fh.write('import sys\nsys.pycache_prefix = None\nsys.dont_write_bytecode = False\n')
+        fh.write('import sys\nsys.pycache_prefix = None\nif sys.flags.ignore_environment:\n    sys.dont_write_bytecode = False\n')
     env['PATH'] = folder + os.pathsep + env['PATH']
 
 
@@ -213,6 +216,10 @@ def selftest():
             use_python(test, env, mac=True)
             check('preserves PYTHONPATH and clears the interpreter override',
                   env.get('PYTHONPATH') == test and 'PYTHONEXECUTABLE' not in env, 'unexpected Python environment')
+            put(os.path.join(test, 'no_cache.py'), '')
+            r = subprocess.run(['python3', '-B', '-c', 'import no_cache'], env=env, cwd=test)
+            check('-B leaves no bytecode', r.returncode == 0 and not any(
+                f.startswith('no_cache.') and f.endswith('.pyc') for _, _, files in os.walk(test) for f in files), 'unexpected cache')
             for mode, name in (('-I', 'isolated'), ('-E', 'ignore_env')):
                 put(os.path.join(test, name + '.py'), '')
                 command = f'import sys; sys.path.insert(0, "."); import {name}'
