@@ -68,7 +68,8 @@ export function lost(old, now) {
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((key) => !isDeepStrictEqual(a[key], b[key]));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const args = process.argv.slice(2), write = args.includes('--write');
   if (args.some((a) => a !== '--write')) { console.error('usage: node scripts/move-structure.mjs [--write]'); process.exit(2); }
   const matrix = JSON.parse(fs.readFileSync(path.join(root, 'references/states.json'), 'utf8')).states;

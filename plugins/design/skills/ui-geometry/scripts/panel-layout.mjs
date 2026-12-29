@@ -3,7 +3,7 @@
 //   node scripts/panel-layout.mjs [page.html]   prints one line per fault; exit 1 on a fault, 0 when there is none
 //                                               (default: references/examples/panel-layouts.html)
 // It reads the markup, not a render: whether a text fits its part, and how a layout feels, it cannot say.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { PRESETS, derive } from './derive.mjs'
 
@@ -77,7 +77,8 @@ export function check(html) {
   return out
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const file = process.argv[2] ?? EXAMPLE, faults = check(readFileSync(file, 'utf8'))
   for (const f of faults) console.log(`FAIL ${f}`)
   console.log(faults.length ? `${faults.length} faults in ${file}` : `ok: ${file}`)

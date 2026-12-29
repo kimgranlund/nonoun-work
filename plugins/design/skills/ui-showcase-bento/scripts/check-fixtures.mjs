@@ -4,7 +4,7 @@
 // Each broken case must fail on its own error; the passing sheet must pass with every axis combination checked.
 //   node scripts/check-fixtures.mjs        prints one line per case and exits 1 on a wrong verdict, 0 with "skipped" when no Chromium is found
 // Chromium: $BENTO_CHROME, else Google Chrome, Chrome Canary or Chromium in /Applications, else Playwright's cache.
-import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
@@ -226,7 +226,8 @@ export function runFixtures(chrome = findChrome(), { edit = (h) => h } = {}) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const res = runFixtures()
   if (!res) { console.log('skipped: no Chromium found (set BENTO_CHROME)'); process.exit(0) }
   for (const r of res) console.log(`${r.pass ? 'ok  ' : 'FAIL'} ${r.name.padEnd(25)} ${r.why}`)

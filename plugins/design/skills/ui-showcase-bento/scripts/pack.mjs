@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Pack a bento: node pack.mjs <spec|source> [more…] [--content id] [--mins needs.json] [--json]
 // Prints the areas, track sizes and each group's rectangle, or exits 1 naming what does not fit.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { loadSpec, merge, pack, setWork } from './lib.mjs'
 
 export function cli(argv) {
@@ -23,7 +24,8 @@ export function applyMins(spec, needs) {
   for (const g of spec.groups) if (needs[g.id]) g.min = (g.min ?? [0, 0]).map((v, i) => Math.max(v, needs[g.id][i]))
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   try {
     const { spec, o } = cli(process.argv.slice(2))
     const p = pack(spec)

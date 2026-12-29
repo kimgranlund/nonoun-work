@@ -346,7 +346,8 @@ export function context() {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const components = path.join(root, 'kit/components');
   const shared = context();
   let count = 0, files = 0;

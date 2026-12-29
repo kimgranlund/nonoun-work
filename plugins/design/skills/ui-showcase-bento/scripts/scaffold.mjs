@@ -4,7 +4,7 @@
 // The page is an Artifact body (no doctype); --standalone adds the doctype and metas for a local file.
 // dir/<specimen-id>.html fills a slot; a slot whose file is missing or blank (whitespace and comments only) shows its depiction as a placeholder.
 // Re-run after every repack: specimens live in their own files, so nothing is lost.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pack } from './lib.mjs'
@@ -145,7 +145,8 @@ ${readFileSync(join(HERE, 'check.js'), 'utf8')}
 `
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   try {
     const { spec, o } = cli(process.argv.slice(2))
     if (!o.out) throw new Error('--out page.html is required')
