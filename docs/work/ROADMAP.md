@@ -14,7 +14,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
 | T-1364 | [1364-handoff-session-migration](https://github.com/kimgranlund/nonoun-work/issues/743) | sdlc: handoff-format — Preserve ownership and local evidence across account and session migrations | feature | L2 | P2 | none | ⏳ proposed |
-| T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🟡 claimed |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
@@ -57,7 +56,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 
-Closed: 1338 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -112,12 +111,11 @@ Closed: 1338 done, 34 dropped (git log or .NNNN-* folders)
   - T-1425 design: the ui-geometry rule check reports two kinds of wrong input clearly (1425-geometry-rule-wrong-input)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-- claimed: 2
-  - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation), claimed by nonoun-author 2026-12-29
+- claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1338
+- done: 1339
 - dropped: 34
 
 ## Open follow-ups
@@ -304,3 +302,5 @@ Closed: 1338 done, 34 dropped (git log or .NNNN-* folders)
 - decide: .sdlc/runtime/tasks/1358-google-analytics/1358-solo-L3.md:23 the builder reports that in the first round it removed the second wall in a mutation run, so a few requests with the made-up ID may have reached www.google-analytics.com; this is not the Element Capture acceptance run, but it touches the handoff's "Never send synthetic traffic to production". (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
 - decide: docs/work/1358-google-analytics/handoff.md the maintainer still has to accept the "unverified" list before the ticket closes (Done when 4). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
 - decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
+- decide: report item 13 lists a fresh install as unverified, but an `npm install` of `@ultimate-tokens/claude` into a scratch folder needs no login and was not run. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
+- decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))

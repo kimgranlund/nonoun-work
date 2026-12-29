@@ -4,7 +4,7 @@ issue: 745
 slug: release-reconciliation
 title: "dev-tools: Add release-reconciliation for source, receipts and public availability"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -62,3 +62,23 @@ Part of the Element Capture skill series alongside #737. Shared evidence format 
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
 - Keep real project checks read-only. Use disposable copies for fault tests. Keep credentials, private paths and raw receipts out of GitHub.
 - Verification: run `bash plugins/sdlc/scripts/check.sh --fast` and the skill-specific checks documented for both trials.
+
+## Outcome
+
+2026-12-29 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 61473543ffb9
+- Changed: see commits
+- Commits: 635635d T-1366: solo lane recorded; 1d7b36d T-1366: dev-tools release-reconciliation skill, store comparison and unlock map
+- Check: 1 A read-only skill `release-reconciliation` returns one dated table per distribution channel: pass
+- Check: 2 It names each discrepancy, owner and next safe action, and each of the two rules has a case that ...: pass
+- Check: 3 Element Capture timelines of Chrome 0.6.5 and the companion rebuilt from public records, stale re...: pass
+- Check: 4 ultimate-tokens: every check without a login runs, a mismatch or stale link is found on a changed...: pass
+- Check: 5 `chrome-extension/references/release.md` holds the comparison: pass
+- Check: 6 `figma-plugin/references/publishing.md` maps each item to the evidence that unlocks it: pass
+- Check: 7 The report holds sanitized evidence of both projects and the unverified list: pass
+- Deviation: loosened check approved: kim: "Advisor decides" (27 Dec). advisor review: main's old prompt list cannot pass for a new visible skill; the lane only adds its 3 required prompts (27 lines added, 0 removed); with the old list 2 of 134 jobs fail (context_review, packaging) on that one line each and 132 pass; with the lane's list both pass. kim: "Raise the limit again" (27 Dec) covers the description limit, 2,626 to 2,750.: `plugins/dev-tools/AGENTS.md`: the limit on visible dev-tools descriptions goes from 2,626 to 2,750 characters (the new description is 124, the total is now 2,750; the handoff records the maintainer's approval).
+- Deviation: loosened check approved: kim: "Advisor decides" (27 Dec). advisor review: main's old prompt list cannot pass for a new visible skill; the lane only adds its 3 required prompts (27 lines added, 0 removed); with the old list 2 of 134 jobs fail (context_review, packaging) on that one line each and 132 pass; with the lane's list both pass. kim: "Raise the limit again" (27 Dec) covers the description limit, 2,626 to 2,750.: gate files: scripts/context_review_probes.json: main's own checks refused the change
+- Follow-up: fix-now: evidence/element-capture.json Walkthrough video and report item 7... -> notes.md
+- Follow-up: note: report item 15 store rules taken from a sub-agent's quotes: I... -> notes.md
+- Follow-up: decide: report item 13 lists a fresh install as unverified, but an npm... -> notes.md
+- Follow-up: decide: the ticket closes only when the maintainer has accepted the... -> notes.md
+- Follow-up: note: 1366-solo-L3.md names evidence/ under the main checkout's... -> notes.md
