@@ -2599,3 +2599,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so.
 - decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing.
 - note: .sdlc/runtime/tasks/1356-svg-figure-authoring/1356-solo-L3.md names Node v22.23.5; this machine has v22.23.3 and v22.11.0, and all checks of criterion 1 pass on both.
+
+## T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28)
+
+- decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first.
+- decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted.
+- fix-now: plugins/sdlc/scripts/settings_check.py:155 masks only commit ids that hold a digit, so an all-letter id (the builder saw `dadeeca`) turns `settings_check` red; the builder's full gate run is red on that job alone, and I did not run the full gate.
+- note: plugins/sdlc/scripts/messages.py:579 refuses Cc, Cs, Zl and Zp but not Cf, so a form value may hold bidi override characters that reorder how a line looks in a terminal.
+- note: checks run here besides the selftest, all exit 0: check.py, scripts/check-packaging.py, docs_check.py (0 errors), prompt_lint.py (0 errors), changelog.py check, `git diff --check`; redck.py printed no process deviation.

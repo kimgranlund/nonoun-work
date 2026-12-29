@@ -22,7 +22,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🟡 claimed |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🟡 claimed |
-| T-1389 | [1389-one-form-for-a-request](https://github.com/kimgranlund/nonoun-work/issues/769) | sdlc: one form for a review or a handover on a pull request | feature | L2 | P2 | T-1387 | 🟡 claimed |
 | T-1390 | [1390-plan-around-shared-files](https://github.com/kimgranlund/nonoun-work/issues/770) | sdlc: say before the start which tickets can run together | feature | L2 | P3 | T-1389 | 🔵 ready |
 | T-1393 | [1393-brand-system-expression](https://github.com/kimgranlund/nonoun-work/issues/774) | design: brand-system P2 — identity construction, expressive grammar and actual-size proofs | feature | L3 | P2 | T-1392 | ⏳ proposed |
 | T-1394 | [1394-brand-system-atlas](https://github.com/kimgranlund/nonoun-work/issues/775) | design: brand-system P3 — Brand Atlas, asset registry and agent lookup | feature | L3 | P2 | T-1393 | ⏳ proposed |
@@ -59,7 +58,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1425 | [1425-geometry-rule-wrong-input](https://github.com/kimgranlund/nonoun-work/issues/816) | design: the ui-geometry rule check reports two kinds of wrong input clearly | bug | L1 | P2 | none | ⏳ proposed |
 | T-1426 | [1426-request-form-findable](https://github.com/kimgranlund/nonoun-work/issues/817) | sdlc: a session finds the form for pull request messages by itself | feature | L1 | P2 | none | ⏳ proposed |
 
-Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -113,15 +112,14 @@ Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
   - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
-- claimed: 5
+- claimed: 4
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule), claimed by nonoun-author 2026-12-28
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file), claimed by nonoun-author 2026-12-28
-  - T-1389 sdlc: one form for a review or a handover on a pull request (1389-one-form-for-a-request), claimed by nonoun-author 2026-12-28
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1331
+- done: 1332
 - dropped: 34
 
 ## Open follow-ups
@@ -302,3 +300,5 @@ Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
 - decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it. (from T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28))
 - decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so. (from T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28))
 - decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing. (from T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28))
+- decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
+- decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted. (from T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28))
