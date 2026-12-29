@@ -28,6 +28,7 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - [ ] 3. In "create", the scales come before components: raw values, then roles, then parts, each layer reading only the one below. For the calculation it points to `ui-geometry` by name.
 - [ ] 4. For a small project it says that the list is probably too much, and stops at the parts the product uses.
 - [ ] 5. A fresh reader who follows the text on a small example gets the table. The run is in the report.
+- [ ] 6. `references/press.md` says that in WebKit on a local address a request from a shared worker also reaches the server and reads "nothing changed" (found by the last check of T-1372; words only, no change to the scripts).
 
 ## Constraints
 - The skill works beside what a project already has: it reads the project's own list or check where there is one, and it says what it did not look at.
