@@ -3,7 +3,7 @@
 //   node audit.mjs <folder | https://site/path/> [plan.json]
 // Ends with 0, with 1 when the plan and the code differ, with 2 when it could not judge.
 import { createHash } from 'node:crypto'
-import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { nameProblem, readPlan, stop } from './plan.mjs'
@@ -37,23 +37,26 @@ export function readFolder(root) {
 }
 
 export async function readSite(address, most = MOST_FILES) {
-  const site = new URL('.', address).href, files = [], left = []
+  let site = new URL('.', address).href
+  const files = [], left = []
   const queue = [new URL(address).href], seen = new Set(queue)
   while (queue.length) {
     const url = queue.shift()
     if (files.length >= most) { left.push(`${queue.length + 1} more addresses after the first ${most} files, from ${url}`); break }
     const answer = await fetch(url).catch((e) => ({ status: `${e.message} ${e.cause?.code}` }))
     if (!answer.ok) { left.push(`${url}: ${answer.status}`); continue }
+    if (!files.length && answer.url === `${url}/`) site = answer.url // the address of a folder, without its last slash
     if (!answer.url.startsWith(site)) { left.push(`${url}: leads to ${answer.url}`); continue }
     const html = /html/.test(answer.headers.get('content-type'))
     const text = await answer.text()
+    if (files.some((f) => f.text === text)) continue // the same page at a second address, or its events would count twice
     files.push({ rel: decodeURI(url.slice(site.length)) || './', text, html })
     const found = [...text.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g),
       ...(html ? text.matchAll(/<(?:a|script)\b[^>]*?\s(?:href|src)\s*=\s*["']?([^"'\s>]+)/gi) : [])]
     for (const m of found) {
       const raw = m[1].replaceAll('&amp;', '&')
-      if (!URL.canParse(raw, url)) continue
-      const next = new URL(raw, url)
+      if (!URL.canParse(raw, answer.url)) continue
+      const next = new URL(raw, answer.url)
       next.hash = ''
       const file = /\/$|\.(html?|[cm]?js)$|\/[^./]+$/.test(next.pathname)
       if (next.href.startsWith(site) && file && !seen.has(next.href)) { seen.add(next.href); queue.push(next.href) }
@@ -301,7 +304,8 @@ export function audit({ files, left }, plan) {
   const ids = everywhere(/\b(G-[A-Z0-9]{8,12}|UA-\d{4,}-\d+|GTM-[A-Z0-9]{5,}|AW-\d{8,}|GT-[A-Z0-9]{6,})\b/g, (m, at) => ({ id: m[1], at }))
   const kind = { G: 'a GA4 stream', UA: 'the old Analytics, which stopped in 2023', GTM: 'a Tag Manager container: what it sends is not in this code', AW: 'Google Ads', GT: 'a Google tag' }
   list([...ids.map(({ id, at }) => `\`${id}\` ${at}: ${kind[id.split('-')[0]]}`),
-    ...everywhere(/googletagmanager\.com\/(gtag\/js|gtm\.js)/g, (m, at) => `loads ${m[1]} ${at}`)], `none in ${sources.length} pages and scripts`)
+    ...everywhere(/googletagmanager\.com\/(gtag\/js|gtm\.js)/g, (m, at) => `loads ${m[1]} ${at}`),
+    ...everywhere(/<(GoogleAnalytics|GoogleTagManager)\b/g, (m, at) => `component ${m[1]} ${at}: loads a tag`)], `none in ${sources.length} pages and scripts`)
 
   say('\n## Consent')
   const settings = sources.flatMap((s) => calls(s, 'gtag').filter((c) => ['consent', 'set', 'config'].includes(literal(c.args[0])))
@@ -361,7 +365,8 @@ export function audit({ files, left }, plan) {
   return { text: out.join('\n'), findings }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// By its real path: a skill folder is often a link, and then this must not end with 0 without a word.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const [target, planFile, more] = process.argv.slice(2)
   if (!target || more) stop('usage: node audit.mjs <folder | https://site/path/> [plan.json]')
   const plan = planFile ? readPlan(planFile) : null

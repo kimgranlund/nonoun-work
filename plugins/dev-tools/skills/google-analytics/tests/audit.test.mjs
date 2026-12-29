@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { audit, blank, readFolder, readSite } from '../scripts/audit.mjs'
 import { checkPlan, nameProblem } from '../scripts/plan.mjs'
 
@@ -26,6 +26,7 @@ test('tags: each kind of ID, and what loads them', () => {
 <script>gtm('GTM-ABC123'); old('UA-12345-1'); ads('AW-123456789'); tag('GT-ABC1234')</script><script src="https://www.googletagmanager.com/gtm.js"></script>` }), 'Tags')
   for (const part of ['`G-ABCDEF1234` index.html:1: a GA4 stream', '`GTM-ABC123` index.html:2: a Tag Manager container', '`UA-12345-1` index.html:2: the old Analytics',
     '`AW-123456789` index.html:2: Google Ads', '`GT-ABC1234` index.html:2: a Google tag', 'loads gtag/js index.html:1', 'loads gtm.js index.html:2']) assert.ok(tags.includes(part), part)
+  assert.equal(section(report({ 'a.tsx': 'let a = <GoogleAnalytics gaId={id} />\nlet b = <GoogleTagManager gtmId={id} />' }), 'Tags'), '- component GoogleAnalytics a.tsx:1: loads a tag\n- component GoogleTagManager a.tsx:2: loads a tag')
   assert.equal(section(js('let a = 1'), 'Tags'), '- none in 1 pages and scripts')
 })
 
@@ -369,16 +370,27 @@ test('the command: how it ends', () => {
   } finally { rmSync(folder, { recursive: true }) }
 })
 
+test('started through a link to the skill folder it still runs, and an import runs nothing', () => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'ga-audit-'))
+  try {
+    symlinkSync(path.dirname(script), path.join(folder, 'linked'))
+    assert.equal(spawnSync(process.execPath, [path.join(folder, 'linked/audit.mjs'), '/no/such/folder']).status, 2)
+    const imported = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)}); console.log('fine')`], { encoding: 'utf8' })
+    assert.deepEqual([imported.status, imported.stdout], [0, 'fine\n'], imported.stderr)
+  } finally { rmSync(folder, { recursive: true }) }
+})
+
 test('a public address: its own pages and scripts, and nothing else', async () => {
   const asked = []
   const pages = {
-    '/app/': '<a href="two.html#part">2</a><a href="two.html?x=1&amp;y=2">2</a><a href="/outside.html">o</a><a href="https://other.example/">x</a><a href="mailto:a@b.c">m</a><a href="http://[">bad</a><a href="file.pdf">p</a><a href="about">a</a><a href="deep/">d</a><A HREF="upper.html">u</A><script src="a.js"></script><script type="module">import "./inline.js"</script>',
-    '/app/two.html': '<a href="gone.html">g</a><a href="away.html">w</a><button onclick="gtag(\'event\', \'on_two\')">x</button>', '/app/about': `<button onclick="gtag('event', 'on_about')">x</button>`, '/app/deep/': '', '/app/upper.html': '',
-    '/app/a.js': "import { x } from './b.js'; import('./c.js'); const t = '<a href=\"not-a-page.html\">'", '/app/b.js': "gtag('event', 'deep')", '/app/c.js': '', '/app/inline.js': '',
+    '/app/': '<a href="./">home</a><a href="two.html#part">2</a><a href="two.html?x=1&amp;y=2">2</a><a href="/outside.html">o</a><a href="https://other.example/">x</a><a href="mailto:a@b.c">m</a><a href="http://[">bad</a><a href="file.pdf">p</a><a href="about">a</a><a href="deep/">d</a><A HREF="upper.html">u</A><script src="a.js"></script><script type="module">import "./inline.js"</script>',
+    '/app/two.html': '<a href="about">a</a><a href="gone.html">g</a><a href="away.html">w</a><button onclick="gtag(\'event\', \'on_two\')">x</button>', '/app/about': `<button onclick="gtag('event', 'on_about')">x</button>`, '/app/deep/': '<a href="../folder">f</a>', '/app/folder/': '<a href="leaf.html">l</a>', '/app/folder/leaf.html': 'leaf', '/app/upper.html': 'upper',
+    '/app/a.js': "import { x } from './b.js'; import('./c.js'); const t = '<a href=\"not-a-page.html\">'", '/app/b.js': "gtag('event', 'deep')", '/app/c.js': '1', '/app/inline.js': '2',
   }
   const server = createServer((request, answer) => {
     asked.push(request.url)
     const at = request.url.split('?')[0]
+    if (at === '/app' || at === '/app/folder') return answer.writeHead(301, { location: `${at}/` }).end()
     if (at === '/app/away.html') return answer.writeHead(302, { location: '/outside.html' }).end()
     answer.writeHead(at in pages || at === '/outside.html' ? 200 : 404, { 'content-type': at.endsWith('.js') ? 'text/javascript' : 'text/html' }).end(pages[at] ?? 'outside')
   })
@@ -386,12 +398,16 @@ test('a public address: its own pages and scripts, and nothing else', async () =
   const base = `http://127.0.0.1:${server.address().port}`
   try {
     const site = await readSite(`${base}/app/`)
-    assert.deepEqual(site.files.map((f) => f.rel).sort(), ['./', 'a.js', 'about', 'b.js', 'c.js', 'deep/', 'inline.js', 'two.html', 'two.html?x=1&y=2', 'upper.html'])
+    assert.deepEqual(site.files.map((f) => f.rel).sort(), ['./', 'a.js', 'about', 'b.js', 'c.js', 'deep/', 'folder', 'folder/leaf.html', 'inline.js', 'two.html', 'upper.html'])
+    assert.ok(asked.includes('/app/two.html?x=1&y=2'))
     assert.deepEqual(site.left, [`${base}/app/gone.html: 404`, `${base}/app/away.html: leads to ${base}/outside.html`])
     assert.equal(new Set(asked).size, asked.length)
+    assert.deepEqual(await readSite(`${base}/app/away.html`), { files: [], left: [`${base}/app/away.html: leads to ${base}/outside.html`] })
+    const bare = await readSite(`${base}/app`)
+    assert.deepEqual([bare.files.length, bare.left], [11, site.left])
     assert.ok(event(audit(site).text, 'deep') && event(audit(site).text, 'on_two') && event(audit(site).text, 'on_about'))
     const run = await new Promise((done) => { let out = ''; const child = spawn(process.execPath, [script, `${base}/app/`]); child.stdout.on('data', (d) => { out += d }); child.on('close', (status) => done({ status, out })) })
-    assert.deepEqual([run.status, run.out.includes('Read 10 files, 10 of them pages or scripts')], [0, true])
+    assert.deepEqual([run.status, run.out.includes('Read 11 files, 11 of them pages or scripts')], [0, true])
     const few = await readSite(`${base}/app/`, 2)
     assert.equal(few.files.length, 2)
     assert.match(few.left.at(-1), /^\d+ more addresses after the first 2 files/)

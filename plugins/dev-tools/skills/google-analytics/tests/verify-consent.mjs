@@ -137,8 +137,12 @@ const cases = {
     js('if (on) location.reload()', 'if (on) { sessionStorage.on = 1; setTimeout(() => location.reload(), 300) }'),
     js('if (on) gtag(', `if (!on && sessionStorage.on) fetch(\`${COLLECT}&en=\${name}\`, { mode: 'no-cors' })\n    if (on) gtag(`),
   ]), 'withdrawal: 3 measuring request(s) after withdrawing: demo_start, size_choose, guide_open'),
+  'withdrawal: only the next load in the same tab sends': async () => hasOnly(await copy([
+    js('if (on) location.reload()', 'if (on) sessionStorage.on = 1'),
+    js("if (saved() === 'yes') start()", `if (sessionStorage.on) fetch('${COLLECT}&en=page_view', { mode: 'no-cors' })\n  if (saved() === 'yes') start()`),
+  ]), 'withdrawal: 1 measuring request(s) after withdrawing: page_view'),
   'a visitor who said yes: what other tabs send, and what one sends as it closes, is allowed': async () => {
-    const result = await copy([js("if (saved() === 'yes') start()", `addEventListener('pagehide', () => { if (on && saved() === 'yes') navigator.sendBeacon('${COLLECT}&en=bye') })\n  setInterval(() => { if (on) gtag('event', 'beat') }, 100)\n  if (saved() === 'yes') start()`)])
+    const result = await copy([js("if (saved() === 'yes') start()", `addEventListener('pagehide', () => { if (on && saved() === 'yes') navigator.sendBeacon('${COLLECT}&en=bye') })\n  const again = performance.getEntriesByType('navigation')[0].type === 'reload' // the tab of the choice was loaded again\n  setInterval(() => { if (on && !again) gtag('event', 'beat') }, 100)\n  if (saved() === 'yes') start()`)])
     // How often it beats in one try depends on the machine.
     hasOnly({ ...result, found: result.found.filter((f) => !/^events: one try of \w+ sent beat to/.test(f)) }, 'events: beat: sent, but not in the plan')
   },

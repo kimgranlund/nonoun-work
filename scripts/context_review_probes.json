@@ -1958,6 +1958,33 @@
    "request": "Write a small function that sends one prompt to the Gemini API and returns the text. We only use that one provider."
   },
   {
+   "id": "dev-tools.google-analytics.p1",
+   "set": "positive",
+   "skill": "dev-tools:google-analytics",
+   "expected": [
+    "dev-tools:google-analytics"
+   ],
+   "request": "Check our website's Google Analytics: which events do we send, are any missing or counted twice, and what do we need them for?"
+  },
+  {
+   "id": "dev-tools.google-analytics.p2",
+   "set": "positive",
+   "skill": "dev-tools:google-analytics",
+   "expected": [
+    "dev-tools:google-analytics"
+   ],
+   "request": "Prove that our site sends nothing to Google Analytics before a visitor accepts the banner, or after they decline or change their mind."
+  },
+  {
+   "id": "dev-tools.google-analytics.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:google-analytics",
+   "expected": [
+    "none"
+   ],
+   "request": "Our Google Analytics export says visits fell by a third in March. Write two sentences about it for the newsletter."
+  },
+  {
    "id": "dev-tools.git-bare-repo-setup.p1",
    "set": "positive",
    "skill": "dev-tools:git-bare-repo-setup",

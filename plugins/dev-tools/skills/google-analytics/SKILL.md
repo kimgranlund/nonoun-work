@@ -67,7 +67,7 @@ Both scripts end with 0 for no finding, 1 for findings and 2 when they could not
 
 ## A site without a tag
 
-"No tag" is a full answer. Write the plan with `"measurementId": null` and `"consent": null` for what does not exist, and with events only as far as they are wired. Then list the questions that have no event as gaps. The consent test still runs and shows whether the page sends anything. Its five states are "not applicable", which is not a pass.
+"No tag" is a full answer. Write the plan with `"measurementId": null` and `"consent": null`, and with the events that the questions would need. The audit then names each event that is not wired yet: that is the list of gaps. The consent test still runs. It shows whether the page sends anything and whether each planned control is there. Its states around a choice are "not applicable", which is not a pass.
 
 ## After the report
 
