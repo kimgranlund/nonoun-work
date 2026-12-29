@@ -23,7 +23,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
 | T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🟡 claimed |
-| T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🟡 claimed (branch lane/T-1400-t1400) |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
@@ -46,7 +45,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1450 | [1450-proof-scripts-without-a-gate](https://github.com/kimgranlund/nonoun-work/issues/896) | dev-tools: every proof script of a skill is run by a check | chore | L2 | P2 | none | ⏳ proposed |
 | T-1451 | [1451-geometry-rule-refuses-infinite-numbers](https://github.com/kimgranlund/nonoun-work/issues/897) | design: a size rule refuses numbers that are not finite | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1369 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1370 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -86,16 +85,15 @@ Closed: 1369 done, 34 dropped (git log or .NNNN-* folders)
   - T-1448 dev-tools: compare_outputs says what each list from before holds (1448-compare-outputs-head-names-one-build)
   - T-1449 sdlc: a rule proof that fails by itself leaves its child programs running (1449-rule-proofs-leftover-children)
   - T-1451 design: a size rule refuses numbers that are not finite (1451-geometry-rule-refuses-infinite-numbers)
-- claimed: 6
+- claimed: 5
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first), claimed by nonoun-author 2026-12-29
-  - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode), claimed by nonoun-author 2026-12-29, branch lane/T-1400-t1400
   - T-1440 design: a slow start of the browser checks is no failure on a busy computer (1440-browser-suite-busy-start), claimed by codex 2026-12-29
   - T-1445 sdlc: a red partial check repeats only what failed (1445-rerun-after-changed), claimed by codex 2026-12-29
   - T-1446 context: the comparison of a shortened guide reports a dropped part of a sentence (1446-lost-rules-dropped-clause), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
-- done: 1369
+- done: 1370
 - dropped: 34
 
 ## Open follow-ups
@@ -284,3 +282,4 @@ Closed: 1369 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
 - decide: report item 13 lists a fresh install as unverified, but an `npm install` of `@ultimate-tokens/claude` into a scratch folder needs no login and was not run. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
 - decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
+- decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`. (from T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29))

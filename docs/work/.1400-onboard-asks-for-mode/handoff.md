@@ -3,7 +3,7 @@ id: T-1400
 issue: 783
 title: "sdlc: onboard asks how you want to work and switches the mode with one command"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -55,3 +55,25 @@ Tried on 2026-12-27 in empty throwaway repositories:
 
 ## Observed for criterion 7
 The factory ran one real session per mode on 2026-12-29, two messages each, with the plugin of lane commit `c8c71b5c7`. The first reply began with `Mode: live. We do the work here together.`, `Mode: hybrid. Small things we do here; big ones run in the background.` and `Mode: factory. Every change gets a ticket; other agents build and check it.`. No second reply repeated it. The output is in `live-sessions.txt` of the artifacts dir. As long as the three lines in `plugins/sdlc/agents/` stay as in that commit, this counts as the evidence; no checker starts a session again.
+
+## Outcome
+
+2026-12-29 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a0b7554e6106
+- Changed: see commits
+- Commits: 1f28a20 T-1400: ask again after a mistyped answer, tests set their own host; 391b713 T-1400: onboard asks how you want to work and switches the mode with one command
+- Check: 1 one question with three modes, argument skips it, no silent mode: pass
+- Check: 2 one answer and one yes, one call does the rest: pass
+- Check: 3 short preview, `--dry-run` full text: pass
+- Check: 4 one call switches, both or neither, broken in the middle, names open work: pass
+- Check: 5 unapplied mode is a failure with the helping command, foreign agent kept: pass
+- Check: 6 shell script, no rules of its own, tested end to end: pass
+- Check: 7 ending says what, where, new session, how to switch; first reply names its mode once: pass
+- Check: 8 Codex says so and what to do: pass
+- Check: 9 README explains three modes in at most ten lines with the one command: pass
+- Check: 10 tried in three repositories, report shows what a person sees: pass
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: the checks as main has them refuse in 1 of 135 jobs, check.py, with six P-2 lines, because the onboard.py of main cannot know the three names this ticket adds (ask, --preview, --git-init); the same check is green with the file of the lane; settings_check.py changes one line of its selftest environment; onboard.py goes from 451 to 559 cases and loosened.py gives no sign: gate files: plugins/sdlc/scripts/onboard.py, plugins/sdlc/scripts/settings_check.py: main's own checks refused the change
+- Follow-up: note: the builder's whole-gate run is red run-selftest, 153 of 154 jobs... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/onboard.py:7241 the full onboard.py selftest... -> notes.md
+- Follow-up: note: README.md:35 names the folder of onboard.sh for Claude Code and a... -> notes.md
+- Follow-up: note: redck.py deviations printed no process deviation; git diff --check... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/onboard.sh:14 the limit of three answers lives... -> notes.md

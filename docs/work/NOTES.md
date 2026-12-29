@@ -2655,3 +2655,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open.
   - answer: 2026-12-29, asked "Do you accept that list?", said "Accept the list (Recommended)"
 - note: `1366-solo-L3.md` names `evidence/` under the main checkout's `.sdlc/runtime`, not the lane's artifacts dir, and ends with a home path; keep that path out of the committed Outcome.
+
+## T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29)
+
+- note: the builder's whole-gate run is red (`run-selftest`, 153 of 154 jobs) and was made on an older base; the land gate has to run it again.
+- note: `plugins/sdlc/scripts/onboard.py:7241` the full `onboard.py selftest` was not run by me; the built-in negative variants of the gates did not run, only the positive runs above and two removed rules.
+- note: `README.md:35` names the folder of `onboard.sh` for Claude Code and a clone, not for a Codex install.
+- note: `redck.py deviations` printed no process deviation; `git diff --check`, `check-packaging.py`, `prompt_lint.py`, `docs_check.py` and `check.py plugins/sdlc` reported no errors.
+- decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`.
