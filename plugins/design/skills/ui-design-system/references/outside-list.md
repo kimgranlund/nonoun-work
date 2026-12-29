@@ -122,10 +122,10 @@ Put the scales in order before any component. Each layer reads only the one belo
 
 If a part needs a value that no role gives, add the role first. If no raw value fits the role, go back to the rule of the scale. Never write the value into the part. Begin with the steps and roles that the first parts need, and build only parts that got a yes.
 
-If the project already has scales or names of its own, keep them and check only this order. A project with its own check for it uses that. Otherwise, with parts in a file of their own and raw names that start with `--ref-`, this prints each line that skips a layer, and nothing if there is none:
+If the project already has scales or names of its own, keep them and check only this order. A project with its own check for it uses that. Otherwise, search `parts.css` for raw names starting with `--ref-`, common units, hex colours in declarations and a few colour functions. This line search can mistake an ID for a colour when the opening brace is on the next line. It can miss values split across lines, hex colours just inside functions other than gradients and colours written as words, such as `red`.
 
 ```sh
-grep -nE -- '--ref-|#[0-9a-fA-F]{3}|[0-9](px|rem|em)|(rgb|hsl|oklch)\(' parts.css
+grep -nE -- '--ref-|:([^;{}]*([[:space:],]|gradient\())?#([[:xdigit:]]{3,4}|[[:xdigit:]]{6}|[[:xdigit:]]{8})([[:space:],)!][^;{}]*)?([;}]|$)|[0-9](px|rem|em|vh|vw|dvh|ch|%)([^[:alnum:]_-]|$)|(rgb|hsl|oklch)\(' parts.css
 ```
 
-It also prints the width in a media query, which cannot read a variable. It does not see colours written as a word, such as `red`.
+It also prints the width in a media query, which cannot read a variable.
