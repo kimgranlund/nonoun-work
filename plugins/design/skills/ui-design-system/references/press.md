@@ -94,7 +94,7 @@ Two things block. Inside the page, the command stops what it knows. Below it, ev
 |---|---|
 | Chromium, Firefox | No request reaches a server, also not over WebRTC or WebTransport |
 | WebKit, a file or an address of another machine | The same for all that goes through the proxy. WebRTC and WebTransport are stopped inside the page. One way is open: WebTransport from a worker that ran before the press. It gets out, and nothing in the report tells it |
-| WebKit, an address of this machine (`localhost`, `127.0.0.1`, `[::1]`, or its address in your network) | WebKit does not keep to a proxy here, so only the blocks inside the page hold. A download can reach the server when a script clicks a link with an event that does not bubble or cannot be prevented, and from a closed shadow root in the markup. So can what a worker sends over an open WebSocket. The report says so at its top |
+| WebKit, an address of this machine (`localhost`, `127.0.0.1`, `[::1]`, or its address in your network) | WebKit does not keep to a proxy here, so only the blocks inside the page hold. A download can reach the server when a script clicks a link with an event that does not bubble or cannot be prevented, and from a closed shadow root in the markup. So can what a worker sends over an open WebSocket, and a request from a shared worker: it reaches the server, and the control reads `nothing changed`. The report says so at its top |
 
 The top line does not come from a list of addresses. It is there if the page's own request did not arrive at the proxy. WebKit sends a host name through the proxy, also one that stands for this machine, except `localhost`.
 

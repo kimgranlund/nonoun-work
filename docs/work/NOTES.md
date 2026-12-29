@@ -2642,3 +2642,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/dev-tools/skills/google-analytics/tests/verify-consent.mjs:208 the new wait case has a 1 s margin (send after 5 s, default wait 6 s); it held today at load above 20.
 - note: plugins/dev-tools/AGENTS.md:28 the solo report says another lane changes the same limit number; I did not check this.
 - note: docs/work/1358-google-analytics/handoff.md the builder's `check.sh --fast` receipt is for ba734d1d9, before main was merged in; I ran `check.sh --changed`, not `--fast`.
+
+## T-1373: design: ui-design-system asks what is missing against a list from outside (2026-12-29)
+
+- note: plugins/design/skills/ui-design-system/references/outside-list.md:128 the `grep` also prints an id selector that starts with three hex letters (`#feedback { display: none; }` matched) and misses `50vh`, so "nothing if there is none" on the line above it is stronger than the command.

@@ -3,15 +3,13 @@ id: T-1373
 issue: 753
 title: "design: ui-design-system asks what is missing against a list from outside"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: [T-1372]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
 claimed_by: nonoun-author 2026-12-29
-branch: lane/T-1373-t1373
-worktree: .worktrees/T-1373-t1373
 ---
 
 ## Goal
@@ -38,3 +36,16 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-29 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a03c51415f2e
+- Changed: see commits
+- Commits: 5d7028d T-1373: ask what is missing against a list from outside; 51eacba T-1373: record lane T-1373-t1373
+- Check: 1 The skill asks once about an own baseline, else offers Radix parts and twelve colour steps, names...: pass
+- Check: 2 The result is a table (part, present, missing on purpose with a reason, open) and nothing is crea...: pass
+- Check: 3 In create, raw values, then roles, then parts, each reading only the one below, with `ui-geometry...: pass
+- Check: 4 For a small project it says the list is probably too much and stops at the parts the product uses: pass
+- Check: 5 A fresh reader who follows the text on a small example gets the table; the run is in the report: pass
+- Check: 6 `references/press.md` says that in WebKit on a local address a shared worker's request reaches th...: pass
+- Follow-up: note: plugins/design/skills/ui-design-system/references/outside-list.md:1... -> notes.md
