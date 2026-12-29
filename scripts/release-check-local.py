@@ -9,7 +9,7 @@ red one with its exit code. Before that:
   - Node: the first `node` on PATH must have the version that `node-version:` in .github/workflows/release-check.yml
     names, else it stops with exit 2. --node puts a folder first on PATH. Nothing is installed or downloaded.
   - Python: both checks get a `python3` that writes __pycache__ beside the scripts, as on Linux. Apple's python3 keeps
-    that folder elsewhere. The `python3` found on PATH does the work, behind a wrapper in a temporary folder, also for a
+    that folder elsewhere. The `python3` found on PATH does the work, with its own executable, also for a
     script that starts another one with sys.executable. A module is imported both ways first; no __pycache__ beside it: exit 2.
 Each check ends with one line: result, number of jobs, seconds and commit (`-dirty` when tracked files are changed).
 Each step of the workflow that has no counterpart here is printed as `only in CI: <step>`. A step counts as run here when
@@ -76,18 +76,18 @@ def check_node(want, env):
 
 
 def use_python(tmp, env):
-    """Put a python3 first on PATH that writes __pycache__ beside the scripts, and prove it."""
+    """Keep the real interpreter for shebangs and check where it and its children write bytecode."""
     real = shutil.which('python3', path=env['PATH'])
-    folder = os.path.join(tmp, 'bin')
-    os.mkdir(folder)
-    wrapper = os.path.join(folder, 'python3')
-    with open(wrapper, 'w', encoding='utf-8') as fh:
-        # PYTHONEXECUTABLE (macOS only) makes sys.executable this wrapper.
-        fh.write(f'#!/bin/sh\nPYTHONEXECUTABLE="{wrapper}" exec "{real}" -X pycache_prefix "$@"\n')
-    os.chmod(wrapper, 0o755)
-    env['PATH'] = folder + os.pathsep + env['PATH']
-    for name in ('PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX'):
+    for name in ('PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX', 'PYTHONEXECUTABLE'):
         env.pop(name, None)
+    if sys.platform == 'darwin':
+        # Apple's default cache is outside the source tree. Apply the override on startup
+        # for python3, sys.executable and shebangs alike, only within these checks.
+        folder = os.path.join(tmp, 'startup')
+        os.mkdir(folder)
+        with open(os.path.join(folder, 'sitecustomize.py'), 'w', encoding='utf-8') as fh:
+            fh.write('import sys\nsys.pycache_prefix = None\n')
+        env['PYTHONPATH'] = os.pathsep.join(filter(None, (folder, env.get('PYTHONPATH'))))
     probe = os.path.join(tmp, 'probe')
     os.mkdir(probe)
     for name, body in (('direct', ''), ('child', ''),
@@ -200,8 +200,19 @@ def selftest():
         put(os.path.join(repo, 'plugins/sdlc/scripts/check.sh'), STAND_IN_CHECK)
         put(os.path.join(repo, 'scripts/check-design.sh'), STAND_IN_DESIGN)
         put(os.path.join(repo, 'jobs/start.py'),
-            'import subprocess, sys, direct\nsubprocess.run([sys.executable, "jobs/second.py"])\n')
+            r"""import os, pathlib, subprocess, sys, direct
+subprocess.run([sys.executable, "jobs/second.py"], check=True)
+tool = pathlib.Path("jobs/stand-in")
+tool.write_text("#!" + sys.executable + "\nimport helper\nprint('stand-in started')\n")
+tool.chmod(0o755)
+subprocess.run([str(tool)], check=True)
+# Linux ignores PYTHONEXECUTABLE and allows a script interpreter. Check the macOS override too.
+with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpreter:
+    if interpreter.read(2) != b"#!":
+        print("binary interpreter")
+""")
         put(os.path.join(repo, 'jobs/second.py'), 'import child\n')
+        put(os.path.join(repo, 'jobs/helper.py'), '')
         put(os.path.join(repo, 'jobs/direct.py'), '')
         put(os.path.join(repo, 'jobs/child.py'), '')
         put(os.path.join(repo, '.gitignore'), '__pycache__/\n')
@@ -259,12 +270,14 @@ def selftest():
                   'only in CI: name: Several lines run: | first - second'], out)
         cache = os.path.join(repo, 'jobs', '__pycache__')
         wrote = sorted(f.split('.')[0] for f in os.listdir(cache)) if os.path.isdir(cache) else []
+        check('a stand-in with sys.executable in its first line starts with a binary interpreter',
+              'stand-in started' in lines and 'binary interpreter' in lines, out)
         check('the jobs write __pycache__ beside the scripts, also in a script started with sys.executable',
-              wrote == ['child', 'direct'] and 'python variables []' in lines, f'{wrote}\n{out}')
+              wrote == ['child', 'direct', 'helper'] and 'python variables []' in lines, f'{wrote}\n{out}')
         proof = [i for i, ln in enumerate(lines) if ln.startswith('python: writes __pycache__ beside the scripts')]
         check('the Python setting is shown before the first check', bool(proof) and proof[0] < lines.index('full stand-in args []'), out)
 
-        # Stand-ins that start no Python: in the release this selftest itself runs under the wrapper.
+        # Stand-ins that start no Python: the first probe must still catch a missing cache.
         put(os.path.join(tmp, 'py-none', 'python3'), '#!/bin/sh\n', 0o755)
         rc, out = go('--node', n22, first=os.path.join(tmp, 'py-none'))
         check('a Python that writes no __pycache__ is refused', refused(rc, out, 'does not write __pycache__', 'wrote nothing'), out)
