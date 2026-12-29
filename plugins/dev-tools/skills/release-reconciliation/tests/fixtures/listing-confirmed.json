@@ -1,0 +1,122 @@
+{
+ "project": "Confirmed listing (made up)",
+ "asOf": "2026-06-10",
+ "channels": [
+  {
+   "id": "plugin",
+   "name": "Plugin community",
+   "item": "item-plugin",
+   "dashboard": {
+    "version": "2",
+    "state": "published",
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "public": {
+    "version": "2",
+    "item": "item-plugin",
+    "status": 200,
+    "installable": true,
+    "from": "made up",
+    "read": "2026-06-10"
+   }
+  },
+  {
+   "id": "companion",
+   "name": "Companion store",
+   "dashboard": {
+    "version": "1.0.0",
+    "state": "in review",
+    "from": "made up",
+    "read": "2026-06-10"
+   }
+  }
+ ],
+ "pages": [
+  {
+   "what": "Line on the home page",
+   "kind": "link",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "says": "coming"
+  },
+  {
+   "what": "Cover picture",
+   "kind": "artwork",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "says": "coming"
+  },
+  {
+   "what": "Help section",
+   "kind": "support",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "says": "coming"
+  },
+  {
+   "what": "Listing picture of release 1",
+   "kind": "artwork",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "version": "1",
+   "says": "available"
+  },
+  {
+   "what": "Listing picture of release 2",
+   "kind": "artwork",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "version": "2",
+   "says": "available"
+  },
+  {
+   "what": "Video that needs both",
+   "kind": "artwork",
+   "at": "https://clip.example/",
+   "needs": [
+    "plugin",
+    "companion"
+   ],
+   "status": 200,
+   "read": "2026-06-10",
+   "says": "coming"
+  },
+  {
+   "what": "Sample file",
+   "kind": "reviewer",
+   "at": "https://clip.example/",
+   "needs": [],
+   "status": 200,
+   "read": "2026-06-10"
+  },
+  {
+   "what": "Web demo",
+   "kind": "link",
+   "at": "https://clip.example/",
+   "needs": [],
+   "status": 200,
+   "read": "2026-06-10"
+  }
+ ]
+}

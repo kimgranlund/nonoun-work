@@ -1,0 +1,40 @@
+{
+  "project": "Clip Notes (made up)",
+  "asOf": "2026-06-10",
+  "maxAgeDays": 7,
+  "channels": [
+    {
+      "id": "extension",
+      "name": "Extension store",
+      "item": "item-extension",
+      "source": { "version": "1.5.0", "revision": "aaaaaaa1", "from": "git rev-parse main", "read": "2026-06-10" },
+      "build": { "inputs": "bbbbbbb2, npm ci, npm run zip", "from": "release notes of 1.4.0", "read": "2026-06-10" },
+      "artifact": { "version": "1.4.0", "digest": "1111111111111111111111111111111111111111111111111111111111111111", "from": "shasum on the kept archive", "read": "2026-06-10" },
+      "receipts": [
+        { "version": "1.4.0", "item": "item-extension", "digest": "1111111111111111111111111111111111111111111111111111111111111111", "revision": "bbbbbbb2", "submitted": "2026-06-01", "from": "maintainer's note", "read": "2026-06-09" }
+      ],
+      "dashboard": { "version": "1.4.0", "state": "published", "rollout": 100, "from": "maintainer's note", "read": "2026-06-09" },
+      "public": { "version": "1.4.0", "item": "item-extension", "status": 200, "installable": true, "from": "https://store.example/item-extension", "read": "2026-06-10" },
+      "monitor": { "result": "listing answers, 1.4.0", "from": "last run of the project's own check", "read": "2026-06-10" }
+    },
+    {
+      "id": "plugin",
+      "name": "Plugin community",
+      "source": { "version": "2.0.0", "revision": "aaaaaaa1", "from": "git rev-parse main", "read": "2026-06-10" },
+      "artifact": { "step": "Ask the maintainer for the archive that was submitted on 2026-06-02 and run `shasum -a 256` on it." },
+      "receipts": [
+        { "version": "2.0.0", "submitted": "2026-06-02", "from": "maintainer's note", "read": "2026-06-09" }
+      ],
+      "dashboard": { "version": "2.0.0", "state": "in review", "from": "maintainer's note: listed under Published, with the badge In review", "read": "2026-06-09" }
+    }
+  ],
+  "pages": [
+    { "what": "Install button for the extension", "kind": "link", "at": "https://clip.example/", "needs": ["extension"], "says": "available", "status": 200, "read": "2026-06-10" },
+    { "what": "Line about the plugin", "kind": "link", "at": "https://clip.example/", "needs": ["plugin"], "says": "coming", "status": 200, "read": "2026-06-10" },
+    { "what": "Cover picture with both logos", "kind": "artwork", "at": "https://clip.example/cover.png", "needs": ["extension", "plugin"], "says": "coming", "read": "2026-06-10" },
+    { "what": "Sample file for the reviewer", "kind": "reviewer", "at": "https://clip.example/sample.json", "needs": [], "status": 200, "read": "2026-06-10" },
+    { "what": "Help page, part about the plugin", "kind": "support", "at": "https://clip.example/help#plugin", "needs": ["plugin"], "says": "coming", "status": 200, "read": "2026-06-10" },
+    { "what": "Help page, part about the extension", "kind": "support", "at": "https://clip.example/help", "needs": ["extension"], "says": "available", "version": "1.4.0", "status": 200, "read": "2026-06-10" },
+    { "what": "Demo in the browser", "kind": "link", "at": "https://clip.example/demo", "needs": [], "status": 200, "read": "2026-06-10" }
+  ]
+}

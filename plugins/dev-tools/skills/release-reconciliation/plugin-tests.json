@@ -1,0 +1,5 @@
+{
+ "tests": [
+  {"name": "dev-tools-release-reconciliation", "run": ["node", "--test", "tests/reconcile.test.mjs"]}
+ ]
+}
