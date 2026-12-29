@@ -117,6 +117,7 @@ function attach(tag) {
     // A file that is there is never replaced, because a project may hold its sum; the comparison below reads it.
     const missing = [NAME, SUM].filter((n) => !there.includes(n))
     if (missing.length) run('gh', ['release', 'upload', tag, ...missing.map((n) => path.join(made, n))])
+    mkdirSync(back)
     run('gh', ['release', 'download', tag, '--dir', back, '--pattern', NAME, '--pattern', SUM])
     const got = sha256(readFileSync(path.join(back, NAME)))
     if (got !== sum) throw new Error(`${NAME} on the release ${tag} is not the file this commit makes: its SHA-256 is ${got}, expected ${sum}`)
@@ -147,7 +148,6 @@ else if (verb === 'upload') {
   }
 } else if (verb === 'download') {
   const to = rest[rest.indexOf('--dir') + 1]
-  fs.mkdirSync(to, { recursive: true })
   rest.forEach((a, i) => { if (a === '--pattern') fs.copyFileSync(path.join(dir, rest[i + 1]), path.join(to, rest[i + 1])) })
 } else fail('unknown verb')
 `
@@ -189,7 +189,7 @@ function selftest(skills) {
 
     const said = must(node(repo, script(repo), 'make', 'v1.0.7', at('one'))).out
     const file = at('one', NAME), sum = sha256(readFileSync(file))
-    check('make prints the sum and writes it beside the file', () => said === `${sum}  ${file}\n` && text(at('one', SUM)) === `${sum}  ${NAME}\n`)
+    check('make prints the sum and writes it beside the file', () => said === `${sum}  ${file}\n` && !text(file).includes('{ undefined }') && text(at('one', SUM)) === `${sum}  ${NAME}\n`)
     check('the same commit in another folder gives the same bytes', () => {
       must(node(at('elsewhere'), script(at('elsewhere')), 'make', 'HEAD', at('two')))
       return text(at('two', NAME)) === text(file) && text(at('two', SUM)) === text(at('one', SUM))
@@ -257,7 +257,8 @@ function selftest(skills) {
     mkdirSync(bin)
     for (const [name, code] of [['gh', GH], ['curl', CURL]]) { writeFileSync(path.join(bin, name), `#!${process.execPath}\n${code}`); chmodSync(path.join(bin, name), 0o755) }
     const env = (dir, mode = '') => ({ PATH: `${bin}${path.delimiter}${process.env.PATH}`, STUB_DIR: dir, STUB_MODE: mode, GH_TOKEN: 'none', GH_CONFIG_DIR: at('gh'), TMPDIR: at('step') })
-    mkdirSync(at('step'))
+    mkdirSync(at('step/worksheet-attach-'), { recursive: true }) // another program's folder: it stays
+    writeFileSync(at('step/worksheet-attach-/theirs'), '')
     const stub = (name, ...files) => { // a release folder; no files: no release yet
       const dir = at(name)
       mkdirSync(files.length ? path.join(dir, 'v1.0.7') : dir, { recursive: true })
@@ -282,8 +283,8 @@ release download v1.0.7 --dir back --pattern ${NAME} --pattern ${SUM}\n` && r.ou
     check('a changed file on the release fails', () => { const r = step(stub('spoil', EMPTY), `spoil ${NAME}`); return r.status === 1 && r.err.includes('is not the file this commit makes') && r.err.includes(sum) && !r.out })
     check('a changed sum on the release fails', () => { const r = step(stub('spoilsum', EMPTY), `spoil ${SUM}`); return r.status === 1 && r.err.includes('does not hold the sum') && !r.out })
     check('a refused upload fails', () => { const r = step(stub('refuse-up', EMPTY), 'refuse'); return r.status === 1 && r.err.includes('HTTP 403') && !r.out })
-    check('no answer from GitHub makes no release', () => { const d = stub('offline'), r = step(d, 'offline'); return r.status === 1 && r.err.includes('error connecting') && verbs(d) === 'view' })
-    check('a name that is no tag is refused before gh', () => { const d = stub('notag', EMPTY), r = step(d, '', 'HEAD'); return r.status === 1 && r.err.includes('refs/tags/HEAD') && !existsSync(path.join(d, 'log')) })
+    check('no answer from GitHub makes no release', () => { const d = stub('offline'), r = step(d, 'offline'); return r.status === 1 && r.err === 'gh release view v1.0.7: error connecting to api.github.com\n' && verbs(d) === 'view' })
+    check('a name that is no tag is refused before gh', () => { const d = stub('notag', EMPTY), r = step(d, '', 'HEAD'); return r.status === 1 && r.err.startsWith('git rev-parse refs/tags/HEAD^{commit}: fatal') && !r.err.endsWith('\n\n') && !existsSync(path.join(d, 'log')) })
 
     check('without git or gh it says which is missing', () => {
       const none = at('nothing'), some = at('git only')
@@ -293,7 +294,7 @@ release download v1.0.7 --dir back --pattern ${NAME} --pattern ${SUM}\n` && r.ou
       const [a, b] = [none, some].map((PATH) => exec(process.execPath, [script(repo), 'attach', 'v1.0.7'], repo, { ...env(live), PATH }))
       return a.status === 1 && a.err.includes('spawnSync git ENOENT') && b.status === 1 && b.err.includes('spawnSync gh ENOENT')
     })
-    check('the step leaves nothing behind', () => readdirSync(at('step')).length === 0 && git(repo, 'status', '--porcelain') === '')
+    check('the step leaves nothing behind', () => readdirSync(at('step')).join() === 'worksheet-attach-' && existsSync(at('step/worksheet-attach-/theirs')) && git(repo, 'status', '--porcelain') === '')
 
     // what the skill tells a project to run
     const blocks = [...text(path.join(skill, 'references/one-file.md')).matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1].replaceAll('v1.0.N', 'v1.0.7'))
@@ -328,11 +329,11 @@ release download v1.0.7 --dir back --pattern ${NAME} --pattern ${SUM}\n` && r.ou
       check(`the design gate runs this for a change to ${f}`, () => { const l = rows(f); return l.length === 1 && l[0].startsWith('ok ') && /worksheet-bundle\.mjs selftest --skills \S*gate\/plugins\/design\/skills /.test(l[0]) })
     }
     check('the design gate leaves this out for another change', () => rows('docs/other.md').length === 0)
-    check('selftest --skills reads the skill from that folder', () => { // a script with no skill beside it, so nothing nests
+    check('selftest reads the skill from its own repository or from --skills', () => { // a script with no skill beside it, so nothing nests
       mkdirSync(at('bare/scripts'), { recursive: true })
       cpSync(path.join(ROOT, 'scripts/worksheet-bundle.mjs'), at('bare/scripts/worksheet-bundle.mjs'))
-      const r = node(tmp, 'bare/scripts/worksheet-bundle.mjs', 'selftest', '--skills', 'given')
-      return r.status === 1 && r.err.includes(path.join('given', 'fill-worksheet'))
+      const [own, given] = [[], ['--skills', 'given']].map((a) => node(tmp, 'bare/scripts/worksheet-bundle.mjs', 'selftest', ...a))
+      return own.status === 1 && own.err.includes('bare/plugins/design/skills/fill-worksheet') && given.status === 1 && given.err.includes("'given/fill-worksheet'")
     })
     check('a wrong command prints the usage', () => [[], ['make', 'HEAD'], ['attach']].every((a) => { const r = node(tmp, 'bare/scripts/worksheet-bundle.mjs', ...a); return r.status === 2 && r.err.startsWith('usage: ') }))
   } finally { rmSync(tmp, { recursive: true, force: true }) }
