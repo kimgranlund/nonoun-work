@@ -880,6 +880,8 @@ def selftest():
     def sel(*names):  # these jobs, and in this repository the two that every path starts (T-1351)
         return [n for n in s.names if n in names or (s.here and n in ('check.py', 'packaging'))]
 
+    proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
+    check('rule proofs: the standalone selftest', proofs == sel('rule_proofs'), proofs)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
     check('leaf script: its job and check.py', leaf == sel('check.py', 'cite_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])

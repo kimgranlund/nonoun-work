@@ -58,6 +58,7 @@ Onboarding for Codex and Claude Code, with copyable commands, the name mapping a
 Use the root validation matrix. Useful focused checks, run from the repository root:
 
 - Role/skill contracts: `python3 plugins/sdlc/scripts/check.py`.
+- Rule proofs for changed Python and JavaScript files from the repository root: `python3 plugins/sdlc/scripts/rule_proofs.py <base> --seconds 120 -- <test command and arguments>`. Add `--file <path>` for each source file you want to check. With one file, use `--lines 10-40` to select removals starting on lines 10 through 40. The test budget starts after copying and parsing. Use a repeatable command with relative paths and installed tools. The scratch copy excludes Git metadata, symlinks and ignored dependencies. JavaScript uses Node's bundled Acorn. A green removal needs inspection. The command does not prove coverage. Test the command with `python3 plugins/sdlc/scripts/rule_proofs.py selftest`.
 - Generated agents: `python3 plugins/sdlc/scripts/codex_roles.py generate --check` and `python3 plugins/sdlc/scripts/claude_roles.py generate --check` (and `claude_roles.py selftest`).
 - Sub-agent dispatch (`prepare`, the pre-launch half of `run.sh`, and `record`, the validate-and-record half): `python3 plugins/sdlc/scripts/dispatch.py selftest`; a gate or `runs.jsonl` change in `run.sh` needs the same change in `dispatch.py`, which the parity cases compare.
 - Codex adapter: `python3 plugins/sdlc/scripts/codex-selftest.py`.
