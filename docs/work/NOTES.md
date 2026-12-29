@@ -2620,3 +2620,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/lane_view.py `together` run from a subdirectory (tried in plugins/sdlc) calls every ticket `not known` because it reads `Path(cwd, '.sdlc')`; `lanes.py open --dry-run` says the same from there, and the answer errs on the safe side.
 - note: plugins/sdlc/scripts/lane_view.py `together` heads a ticket held only by `max_writers` as "after the open lanes" although one landing frees a slot (seen for T-1410); the `limit:` line is its only reason.
 - note: plugins/sdlc/scripts/lane_view.py `beside` without `into=` fails `case_together` only by a crash (FileNotFoundError on the planned path), not by a wrong output line.
+
+## T-1380: release: each release carries the worksheet builder as one file with a checksum (2026-12-28)
+
+- note: scripts/worksheet-bundle.mjs:55 `run` sets `cwd: ROOT` (as does the `gh release view` call in `attach`); with it removed from `run` the selftest still ends `32 checks, 0 failed`. No document promises a run from another folder and the written commands run from the repository root, so I count it as plumbing and not a missing rule.
+- note: scripts/worksheet-bundle.mjs:107 `attach`: the sources come from the tag but the bundling code from the checkout, so a rerun for an old tag after the script changes fails the comparison; docs/references/release.md:31 says only "from the tagged commit".
+- note: scripts/worksheet-bundle.mjs:107 `attach`: `release not found`, `--json assets` and the download address were never run against the real `gh` or GitHub; the first real release is the first test.
+- note: .github/workflows/release-check.yml:28 runs Node 22 on ubuntu-24.04; the verifier runs of the selftest were on macOS with Node 24.18.0 only.
