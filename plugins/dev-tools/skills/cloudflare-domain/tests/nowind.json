@@ -1,0 +1,12 @@
+{
+  "zone": "nonoun.io",
+  "host": "nowind.nonoun.io",
+  "target": "kimgranlund.github.io",
+  "proxied": false,
+  "attached": true,
+  "complete": true,
+  "records": [
+    {"name": "*.nonoun.io", "type": "CNAME"},
+    {"name": "nowind.nonoun.io", "type": "CNAME", "content": "kimgranlund.github.io", "proxied": false}
+  ]
+}

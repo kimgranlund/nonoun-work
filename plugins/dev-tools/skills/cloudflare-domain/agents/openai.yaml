@@ -1,0 +1,6 @@
+interface:
+  display_name: "Cloudflare Domain"
+  short_description: "Connect a hostname, migrate a site or verify discovery"
+  default_prompt: "Use $cloudflare-domain to inspect this project's domain, hosting and public URLs. Show the smallest needed changes and how to verify them."
+policy:
+  allow_implicit_invocation: false
