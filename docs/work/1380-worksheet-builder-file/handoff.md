@@ -32,5 +32,5 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #74
 - The skill works beside what a project already has: it reads the project's own list or check where there is one, and it says what it did not look at.
 - No upload and no release from this ticket.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/design/skills/fill-worksheet/**`, `docs/references/release.md`, `scripts/worksheet-bundle.mjs`, `scripts/check-design.sh`
-- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+- Files: `plugins/design/skills/fill-worksheet/**`, `docs/references/release.md`, `scripts/worksheet-bundle.mjs`
+- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`
