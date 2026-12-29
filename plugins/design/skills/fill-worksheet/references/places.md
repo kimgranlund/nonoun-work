@@ -17,8 +17,11 @@ that is cut off.
   Inside an element such as `template` or `textarea` it is no element: the build refuses that, and where it cannot see
   it the place says that the template has no element for the text.
 - Without a template the text stands in a plain frame in the worksheet's own type, so its `Fits` is a rough answer.
-- A template is plain HTML and CSS. The build refuses scripts and anything it would load, and the page shows it in a
-  closed frame that runs no script, loads nothing and cannot change the worksheet. Put the project's font in as a
+- A template is plain HTML and CSS. The build checks for script elements and event handlers, links to resources
+  in `src`, `srcset`, `poster`, `background`, `ping` and SVG `image` or `use` references, and CSS `@import`,
+  `url()` and quoted images in `image-set()`. Use `href="#part"` for a local SVG fragment. An ordinary link is
+  allowed but cannot be followed. The build checks the source text and can miss other spellings. The closed
+  frame blocks scripts and outside loads independently. Put the project's font in as a
   `data:` URL in the template's `css`: without it the text is measured in another type.
 - The frame is white in both themes; for a dark look add a second template. It shows at most 600 px of height.
 - Some hosts let a page see no frame of its own. A template place then says that it cannot be shown there, and the
