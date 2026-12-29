@@ -2613,3 +2613,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2.
 - note: plugins/design/skills/ui-geometry/scripts/rule.mjs:204 `--json` without a rule has no explained-count field; a reader counts `sizes[].state`. The text output states the count.
 - note: .sdlc/runtime/tasks/1376-geometry-one-rule/1376-solo-L2.md:27 the older Rule proofs entries and the case count of 19 describe a6bdd9762, as the block itself says; the file now has 20 cases.
+
+## T-1390: sdlc: say before the start which tickets can run together (2026-12-28)
+
+- note: .sdlc/runtime/tasks/1390-plan-around-shared-files/1390-solo-L2.md:12 the cited shards are wrong: 34/38 is `rewritten_report` and 28/38 is `checks_c1_to_c13`; the together cases are 32/38 and their mutants 25/38.
+- note: plugins/sdlc/scripts/lane_view.py `together` run from a subdirectory (tried in plugins/sdlc) calls every ticket `not known` because it reads `Path(cwd, '.sdlc')`; `lanes.py open --dry-run` says the same from there, and the answer errs on the safe side.
+- note: plugins/sdlc/scripts/lane_view.py `together` heads a ticket held only by `max_writers` as "after the open lanes" although one landing frees a slot (seen for T-1410); the `limit:` line is its only reason.
+- note: plugins/sdlc/scripts/lane_view.py `beside` without `into=` fails `case_together` only by a crash (FileNotFoundError on the planned path), not by a wrong output line.
