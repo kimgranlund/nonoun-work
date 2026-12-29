@@ -39,10 +39,14 @@ The draft is kept per exploration and round, so two pages with the same title on
 Clear empties only this page's draft for this round. Give the container `data-exploration="<slug>"`, unique to the
 exploration and kept across its rounds and republishes; without it the identity is the page's path, title and
 question together, so a page moved to another address, retitled or given a reworded question starts a new draft and
-the old one is not offered. Each variant has a revision: its
-`data-revision` when it sets one, otherwise a hash of its name and markup as the page loads (set `data-revision` on a
-variant whose stage is drawn differently on every load, such as from the clock). A saved answer whose revision no
+the old one is not offered. Run `scripts/inline.mjs` after editing. The inliner fingerprints the authored page before runtime changes. The stamp covers all HTML, inline styles and behavior including whitespace, excluding the fenced feedback module. A change anywhere holds implicit answers across the board. A changed external script or asset at the same URL is invisible to this check. Version its URL or set `data-revision` per variant and bump it with every meaningful dependency or behavior change. Explicit values take precedence. Direct asset users without the inliner still hash the live name and markup, so use explicit revisions for dynamic stages. On migration from that hash, review any held answer before reusing it. A saved answer whose revision no
 longer matches, because the variant was rebuilt under the same id, is held and never applied: the variant shows what
 it said with **Apply it here** and **Discard it**, and the JSON carries the empty answer until the reader picks one.
 A draft saved before this rule (kept under the title and round only, and possibly another page's) is held the same
 way and left in place. The JSON carries `explorationId` and each variant's `revision`.
+
+## When choices go to different places
+
+Optionally add `data-destinations="Brand,Design"` to `data-explore`. For each retained part, enter its order within that destination and what to keep working. Leave both fields empty for no placement. Use consecutive numbers starting at 1 for each destination. Use the overall note for open questions. Review the revision rules above before rebuilding, especially for external dependencies.
+
+With `placements` on a variant, validate the exploration, round, id and revision against the offered page, then group by `destination` and sort by `order`. Reject stale or missing references, dropped items, duplicates, ties and gaps. Preserve notes and earlier feedback. A placement without a verdict is tentative. Give a compact handoff such as “Brand — B1, change the whole poster. Design — C1, inspect the icon, then C2, follow the gutter. Open — print treatment.” Distinguish choosing from asking to implement. Boards without destinations keep the existing format.

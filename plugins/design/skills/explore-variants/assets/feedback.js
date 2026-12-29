@@ -18,7 +18,7 @@
 // or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
 // Drafts (issue #307): one per exploration and round. The exploration is the container's data-exploration, else the
 // page's path, title and question together, so two pages with one title on one origin never share a draft. Each
-// variant's revision is its data-revision, else a hash of its name and markup as the page loads; a saved answer whose
+// variant's revision is its data-revision, else the inlined source stamp or legacy DOM hash; a saved answer whose
 // revision differs, or one from a draft saved before this rule (keyed by title and round only), is held, never applied:
 // the variant shows it with "Apply it here" and "Discard it", and applying gives its verdict by the same rule as a click
 // (issue #418). The JSON carries explorationId and each variant's revision.
@@ -68,15 +68,17 @@
     .map((x) => { const i = x.indexOf(':'); return i < 0 ? [slug(x), x] : [slug(x.slice(0, i)), x.slice(i + 1).trim()]; });
   const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
   const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
-  // taken before the module adds anything to a section
-  const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
+  const stamp = document.currentScript?.textContent.match(/\/\*@board-source:([a-f0-9]+)\*\//)?.[1];
+  const destinations = (root.dataset.destinations || '').split(',').map(x => x.trim()).filter(Boolean);
+  // Explicit revisions are author-owned. Direct asset users retain the original fallback.
+  const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || (stamp && stamp + '-' + s.dataset.variant) || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
   let state = { variants: {}, overall: {} };
   let roundsNote = ''; // set by the rounds control: how many variants are hidden
   let legacy = null;
   // the pre-#307 draft is read only while this exploration has none of its own (Clear leaves an empty one)
   try { const raw = localStorage.getItem(KEY); state = JSON.parse(raw) || state; if (raw === null) legacy = KEY !== OLD_KEY && JSON.parse(localStorage.getItem(OLD_KEY)); } catch (e) { /* no storage: start empty */ }
   state.held = state.held || {}; state.variants = state.variants || {}; state.exploration = ID; state.round = Number(ROUND);
-  const filled = (e) => !!e && !!(e.verdict || (e.works || []).length || (e.doesnt || []).length || e.note);
+  const filled = (e) => !!e && !!(e.verdict || (e.works || []).length || (e.doesnt || []).length || e.note || e.placements?.length);
   // a saved answer for another revision of the variant, or from a draft keyed by title alone, is held, not applied
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
@@ -125,6 +127,31 @@
       v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
       save();
     });
+    const routes = destinations.map(destination => {
+      const row = document.createElement('div');
+      row.className = 'fb-placement';
+      const title = document.createElement('span');
+      title.textContent = destination;
+      const order = document.createElement('input'), part = document.createElement('input');
+      order.type = 'number'; order.min = '1'; order.placeholder = 'Order';
+      part.placeholder = 'Part to keep and required behavior';
+      order.setAttribute('aria-label', destination + ' order');
+      part.setAttribute('aria-label', destination + ' part and behavior');
+      row.append(title, order, part);
+      f.appendChild(row);
+      const render = () => {
+        const pick = v.placements?.find(x => x.destination === destination);
+        order.value = pick?.order ?? '';
+        part.value = pick?.part ?? '';
+      };
+      render();
+      row.addEventListener('input', () => {
+        v.placements = (v.placements || []).filter(x => x.destination !== destination);
+        if (order.value || part.value) v.placements.push({ destination, order: Number.isFinite(order.valueAsNumber) ? order.valueAsNumber : null, part: part.value });
+        if (!v.placements.length) delete v.placements;
+      });
+      return render;
+    });
     s.appendChild(f);
     // Notes: under the specimen, so the reader writes while looking at it. One draft: the variant's `note`.
     const nb = document.createElement('div');
@@ -138,7 +165,8 @@
       save();
     });
     paint[id] = () => {
-      f.querySelectorAll('input').forEach((i) => { i.checked = i.name.endsWith('-verdict') ? i.value === v.verdict : (i.name.endsWith('-works') ? v.works : v.doesnt).includes(i.value); });
+      routes.forEach(render => render());
+      f.querySelectorAll('input[name]').forEach((i) => { i.checked = i.name.endsWith('-verdict') ? i.value === v.verdict : (i.name.endsWith('-works') ? v.works : v.doesnt).includes(i.value); });
       ta.value = v.note || '';
       if (cardVerdict[id]) cardVerdict[id](v.verdict);
     };
@@ -150,7 +178,7 @@
     const e = state.held[id], n = document.createElement('div');
     const said = [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
       (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
-      e.note && `note “${e.note}”`].filter(Boolean).join('; ');
+      e.placements?.map(x => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
     n.className = 'fb-held'; n.setAttribute('role', 'status');
     n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
     n.querySelector('p').textContent = (e.revision === null
@@ -160,6 +188,11 @@
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
       v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
+      // An old destination may have disappeared. Never remap it by position.
+      if (e.placements) {
+        const valid = e.placements.filter(x => destinations.includes(x.destination));
+        if (valid.length) v.placements = valid;
+      }
       judge(s, e.verdict || null); // Apply
       done();
     });
@@ -260,8 +293,52 @@
       capturedAt: new Date().toISOString(),
     };
   }
+  const handoff = document.createElement('div');
+  handoff.className = 'fb-handoff';
+  if (destinations.length) sum.after(handoff);
+  function summarize(variants) {
+    handoff.replaceChildren();
+    for (const name of destinations) {
+      const picks = variants.flatMap(v => (v.placements || [])
+        .filter(x => x.destination === name)
+        .map(x => ({ ...x, id: v.id, tentative: !v.verdict })));
+      if (!picks.length) continue;
+      const row = document.createElement('p');
+      row.textContent = name + ' — ' + picks.sort((a,b) => a.order-b.order)
+        .map(x => `${x.id}${x.tentative ? ' (tentative)' : ''} · ${x.part}`).join(' → ');
+      handoff.appendChild(row);
+    }
+    if (handoff.childElementCount && o.note) {
+      const questions = document.createElement('p');
+      questions.textContent = o.note;
+      handoff.appendChild(questions);
+    }
+  }
+  function placementError(variants) {
+    const orders = new Map(destinations.map(name => [name, []]));
+    if (orders.size !== destinations.length) return 'Use distinct destination names.';
+    for (const v of variants) {
+      const used = new Set();
+      for (const pick of v.placements || []) {
+        const { destination, order, part } = pick;
+        if (!orders.has(destination) || used.has(destination)) return `Check the destination for ${v.name}.`;
+        used.add(destination);
+        if (v.verdict === 'drop') return `Remove the placement for ${v.name} or change its verdict.`;
+        if (!Number.isInteger(order) || order < 1 || !part?.trim()) return `Give ${v.name} an order and a part to keep for ${destination}.`;
+        orders.get(destination).push(order);
+      }
+    }
+    for (const [name, list] of orders) {
+      if (list.sort((a,b) => a-b).some((n,i) => n !== i+1)) return `Number ${name} from 1 without gaps or ties.`;
+    }
+    return '';
+  }
   function refresh() {
-    const p = payload(); out.value = JSON.stringify(p, null, 2);
+    const p = payload(), error = placementError(p.variants);
+    box.querySelector('.fb-copy').disabled = !!error;
+    out.value = error ? '' : JSON.stringify(p, null, 2);
+    if (destinations.length) summarize(error ? [] : p.variants);
+    if (error) { sum.textContent = error; return; }
     const by = (k) => p.variants.filter((v) => v.verdict === k).map((v) => v.name);
     const judged = p.variants.filter((v) => v.verdict).length;
     sum.textContent = judged
@@ -269,12 +346,16 @@
       : `Give each variant a verdict above, then copy the JSON and paste it in the chat.`;
     sum.textContent += roundsNote;
   }
-  box.querySelector('.fb-copy').addEventListener('click', () => { refresh(); kitCopy(out, box.querySelector('.fb-json'), status); });
+  box.querySelector('.fb-copy').addEventListener('click', () => { refresh(); if (out.value) kitCopy(out, box.querySelector('.fb-json'), status); });
   kitClear(box.querySelector('.fb-clear'), () => {
     try { localStorage.setItem(KEY, '{}'); } catch (err) { /* nothing stored */ }
     root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); document.querySelectorAll('.fb textarea, .fb-notes textarea').forEach((t) => { t.value = ''; });
     // in place: each form's handlers hold their variant's object. Held answers go too; a pre-#307 draft is left alone.
     for (const k of Object.keys(state.variants)) Object.assign(state.variants[k], { verdict: null, works: [], doesnt: [], note: '' });
+    for (const [id, entry] of Object.entries(state.variants)) {
+      delete entry.placements;
+      paint[id]?.();
+    }
     state.held = {}; root.querySelectorAll('.fb-held').forEach((x) => x.remove());
     o.next = null; o.note = ''; status.textContent = 'Cleared.'; refresh();
   });

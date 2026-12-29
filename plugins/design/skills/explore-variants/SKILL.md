@@ -154,6 +154,8 @@ are not judged, or that held it, to the last verdict, so one click answers the m
   "capturedAt": "2026-11-13T14:02:11.000Z" }
 ```
 
+For ordered combinations across surfaces, opt into `data-destinations="Brand,Design"`. Read [placements and revisions](references/form.md) before building or interpreting these answers. Picking parts does not authorize implementation.
+
 ## Reading the feedback
 
 The JSON is the user's answer; treat its notes as their words. A JSON whose `skill` is `ui-explore-variants` comes
@@ -164,7 +166,7 @@ from a page built before the rename; read it the same way. Save it beside the pa
 2. A `null` verdict is "not judged", not "dropped". A note outranks a choice when they disagree; quote it.
    An aspect in `offered` and in neither list was not ticked; one absent from `offered` was never asked.
    Apply a verdict only to the page it came from: `explorationId` and `round` name it. A variant whose `revision`
-   differs from the one in the earlier round's saved feedback was rebuilt in between; ask before carrying an answer
+   differs from the offered page may have changed or migrated. Check before carrying an answer
    across that change.
    When every verdict is `null` and there is no note, run no round: `overall.next` is then only the form's remembered
    value. Say back any ticked aspects, never as a verdict, then ask for the missing pick. Your recommendation
