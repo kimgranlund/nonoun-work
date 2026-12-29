@@ -2131,6 +2131,17 @@ def keep_earlier_fails(d, result, transcript):
     return kept
 
 
+def refused_verdict_text(body):
+    """Keep the first verdict line for review, even when the layout was refused. Never validates a report."""
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    for i, line in enumerate(lines):
+        m = re.fullmatch(r'(?:#{1,6}\s*)?[*_]*Verdict[*_]*\s*(?::\s*(.*))?', line, re.I)
+        if m:
+            value = m.group(1) or (lines[i + 1] if i + 1 < len(lines) else '')
+            return (value or line)[:500]
+    return lines[0][:500] if lines else ''
+
+
 def corrected(attempt, result):
     """True when a refused report (attempt failed, exit 3) was rewritten since: the result file no longer matches the refused sha (T-1252)."""
     if attempt.get('status') != 'failed' or attempt.get('exit_code') != 3 or not result.is_file():
@@ -2375,8 +2386,11 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         say('%s result %s; see %s' % (role, reason, result))
         report_strays(found)
         attempt.setdefault('first_refusal', reason)
-        if results.key_value(result, role) == 'fail':
-            attempt['refused_verdict'] = 'fail'
+        if role == 'verifier':
+            text = refused_verdict_text(body)
+            attempt.setdefault('first_verdict_text', text)
+            if results.key_value(result, role) == 'fail' or re.match(r'fail\b', text.lstrip(' *_`'), re.I):
+                attempt['refused_verdict'] = 'fail'
         close('failed', 3, result_sha256=result_sha)
         deliver_quietly(dispatch_file)
         return 3
@@ -4767,11 +4781,21 @@ def selftest(spec=None, listing=False):
              and any(' completed verifier-L1 ' in row for row in status(Path(cx['result']).parent)))
         case('T-1415: the prompt names the recorder checkout validator',
              'python3 %s validate' % shlex.quote(str(HERE / 'results.py')) in cx['prompt'])
-        put(rb / '.sdlc' / 'cx-fail' / 'handoff.md')
-        bad, failed, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx-fail/handoff.md', body='## Notes\nlayout\n## Verdict\nfail\n')
-        changed, why = again(failed, BODY['verifier'])
-        case('T-1415: a refused fail cannot become a pass by correcting the report',
-             bad == 3 and changed == 2 and 'new attempt' in why and attempt_of(failed)['status'] == 'failed')
+        for k, layout in enumerate(('## Notes\nlayout\n## Verdict\nfail', '## Verdict\n**fail**', '## Verdict\nfail.',
+                                    '## Verdict\nfail: criterion 2', '## Verdict: fail', 'Verdict: fail', '### Verdict\nfail')):
+            rel = f'.sdlc/cx-fail-{k}/handoff.md'
+            put(rb / rel)
+            bad, failed, _, _ = go(rb, 'verifier', 'L1', rel, body=layout + '\n')
+            changed, why = again(failed, BODY['verifier'])
+            case(f'T-1415: a refused fail cannot become a pass for {layout!r}',
+                 bad == 3 and changed == 2 and 'new attempt' in why and attempt_of(failed)['status'] == 'failed')
+        for k, value in enumerate(('**pass**', 'unclear')):
+            rel = f'.sdlc/cx-other-{k}/handoff.md'
+            put(rb / rel)
+            bad, other_report, _, _ = go(rb, 'verifier', 'L1', rel, body=f'## Verdict\n{value}\n')
+            changed, _ = again(other_report, BODY['verifier'])
+            case(f'T-1415: a correction keeps the refused text {value!r}',
+                 bad == 3 and changed == 0 and attempt_of(other_report).get('first_verdict_text') == value)
         case('T-1252: runs.jsonl keeps one row for the corrected attempt, with the accepted sha and the cost already priced, and leaves other rows alone',
              len(rows_cx) == 2 and rows_cx[0] == other and rows_cx[1]['result_sha256'] == att['result_sha256'] and rows_cx[1]['cost_usd'] == 0.5
              and rows_cx[1]['agent_id'] == 'ag-cx')
