@@ -58,6 +58,11 @@ export function validate(spec) {
   const wrong = shape(spec, top, "the spec");
   for (const [part, table] of Object.entries(parts))
     if (Array.isArray(spec[part])) spec[part].forEach((v, i) => wrong.push(...shape(v, table, `${part}[${i}]${v?.id ? ` '${v.id}'` : ""}`)));
+  if (Array.isArray(spec.allow)) spec.allow.forEach((entry, i) => {
+    if (!isObject(entry)) return;
+    for (const key of Object.keys(entry)) if (!["rule", "match", "reason"].includes(key))
+      wrong.push(`allow[${i}]: unknown key '${key}'; fix: remove it, or use one of rule, match, reason`);
+  });
   if (wrong.length) return wrong;
 
   // every value has its form from here on; now what they say about each other

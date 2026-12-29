@@ -42,6 +42,24 @@ test("the examples in the guide work as they stand", async (t) => {
   for (const [, name] of guide.split("The geometry `g`")[1].split("## Style")[0].matchAll(/`([a-z]\w+)`/g)) assert.equal(typeof g[name], "function", name);
 });
 
+test("a dangling link cannot create a new file inside the skill", (t) => {
+  const dir = temp(t), copy = path.join(dir, "copy"), target = path.join(copy, "assets/new.svg");
+  fs.cpSync(SKILL, copy, { recursive: true });
+  put(dir, { "flow.json": FLOW });
+  const link = path.join(dir, "dangle.svg");
+  fs.symlinkSync("copy/assets/new.svg", link);
+  const r = run(path.join(copy, "scripts/figure.mjs"), "render", "--spec", path.join(dir, "flow.json"), "-o", link);
+  assert.deepEqual([r.code, fs.existsSync(target), fs.lstatSync(link).isSymbolicLink()], [2, false, true]);
+});
+
+test("an unknown allow key stops rendering before the output is written", (t) => {
+  const dir = temp(t), out = path.join(dir, "bad.svg");
+  put(dir, { "bad.json": { ...FLOW, allow: [{ rule: "title", match: "x", reason: "y", typo: true }] } });
+  const r = run(path.join(SKILL, "scripts/figure.mjs"), "render", "--spec", path.join(dir, "bad.json"), "-o", out);
+  assert.deepEqual([r.code, fs.existsSync(out)], [2, false]);
+  assert.match(r.err, /allow\[0\]: unknown key 'typo'/);
+});
+
 // ---------- the command, from a copy of the folder alone, reached through a link, from another folder
 test("a copy of the folder does the whole job and stays as it is", (t) => {
   const dir = temp(t), skill = path.join(dir, "a copy"), project = put(path.join(dir, "project"), { "flow.json": FLOW, "style.json": { tokens: { dark: { accent: "#00ff00" } } } });
