@@ -93,7 +93,8 @@ export function createKit({ destination, target = 'web-components', components =
   return { target, components: [...chosen].sort(), files: [...out.keys()].sort(), tokens: trimmed ? { kept: trimmed.kept, removed: trimmed.removed } : null };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const args = process.argv.slice(2);
   const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const destination = args.find((a, i) => !a.startsWith('--') && !['--target', '--components', '--tokens', '--keep'].includes(args[i - 1]));

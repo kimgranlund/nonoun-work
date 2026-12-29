@@ -9,7 +9,8 @@
 //                                          when no Chrome is found (found as check-emit-browser.mjs finds it)
 // Negative controls: the shrink rule removed (a plain 1fr track, no min-inline-size: 0), overflow hidden on the panel
 // alone (the same layout clipped, which must still fail), and the reserved feedback room removed.
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -104,7 +105,8 @@ export function verdict(v, got) {
   return f
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const chrome = findChrome()
   if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
   const got = measure(chrome)

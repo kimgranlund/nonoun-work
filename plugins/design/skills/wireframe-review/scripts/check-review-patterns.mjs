@@ -14,7 +14,7 @@
 //                                             per engine, family and width; exits 1 on any FAIL, 2 without Playwright
 // Chrome is found by findChrome() and run with chromeFlags() (--no-sandbox under CI), both in the generated lib/chrome.mjs.
 // The no-argument mode is the one scripts/check-design.sh runs; scripts/check-design-browser.sh runs the Playwright one.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, realpathSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -172,7 +172,8 @@ function print(got, label = '') {
   return bad
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const [scratch, list] = process.argv.slice(2)
   if (scratch) {
     let pw

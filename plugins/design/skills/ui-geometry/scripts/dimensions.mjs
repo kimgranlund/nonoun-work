@@ -2,7 +2,7 @@
 //   node dimensions.mjs <observed.json>     the page's score on each dimension, beside the archetypes on either side of it
 // An archetype is the nearest named region; position is the fuller answer for a page or a kit that sits between names.
 // The dimensions are principal components of 66 observables over the measured pages; six can be named, three cannot.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -52,7 +52,8 @@ export function positionReport(observables, D = loadDimensions()) {
   return out.join('\n') + '\n'
 }
 
-if (typeof process !== 'undefined' && process.argv?.[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2]) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain() && process.argv[2]) {
   const data = JSON.parse(readFileSync(process.argv[2], 'utf8'))
   console.log(positionReport(data.observables ?? data))
 }

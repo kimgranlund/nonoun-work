@@ -7,7 +7,7 @@
 // with MUST, SHOULD or MAY (RFC 2119, upper case); a sourced or contested rule cites at least one https source (a
 // contested one two); a validated rule carries at least one record with a date, where, finding and check; no record
 // names a host project.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -74,7 +74,8 @@ export function render(spec) {
 // host-project names no record may contain, stored reversed so this file does not contain them either
 export const BANNED = ['msinredom latnemurtsni'].map((w) => [...w].reverse().join(''))
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const args = process.argv.slice(2), spec = load(), md = join(ROOT, 'references', 'spec.md')
   const flag = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1] }
   if (flag('--area') || flag('--status')) {
