@@ -28,7 +28,7 @@
 # ui-interaction-dev/check-inputs, ui-iconographer/check-type-specimen, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser, ui-geometry/check-conditions-browser,
 # ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-frameworks/probe-hosts, ui-frameworks/check-structure, ui-materials/check-paint,
 # component-variants/check-build, ui-design-system/drift-probe:<engine>, ui-design-system/press-probe,
-# ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
+# ui-kit-inspector/check-jig:<round-trip|view|effects>, ui-colors/browser-modes and creative-team/workflow. The full run, --list, --only and --summary read the same inventory.
 # The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   fill-worksheet:   node scripts/check.mjs <scratch>          (Chromium and WebKit)
@@ -55,6 +55,8 @@ usage() {
 die() { echo "check-design-browser.sh: $*" >&2; exit 2; }
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 self="$repo/scripts/$(basename "$0")"
+# The one check that reads several skills lives in scripts/, not in a skill; the stub test names its own.
+workflow="${DESIGN_WORKFLOW_CHECK:-$repo/scripts/check-creative-workflow.mjs}"
 skills="$repo/plugins/design/skills"
 scratch="" results="" only="" window="" list="" summary=""
 while [ $# -gt 0 ]; do
@@ -163,6 +165,7 @@ inventory() {
   echo "ui-colors/browser-modes|ui-colors|node scripts/check.mjs --browser-modes <scratch>"
   for e in chromium firefox webkit; do echo "ui-design-system/drift-probe:$e|ui-design-system|node scripts/drift-probe.mjs <scratch> $e"; done
   echo "ui-design-system/press-probe|ui-design-system|node scripts/press-probe.mjs <scratch> chromium"
+  echo "creative-team/workflow|the repository root|node scripts/check-creative-workflow.mjs <scratch> <skills>"
 }
 inv=$(inventory)
 all_ids=$(printf '%s\n' "$inv" | cut -d'|' -f1)
@@ -221,6 +224,7 @@ fingerprint() {
   bj="$scratch/node_modules/playwright-core/browsers.json"
   parts="c.skills=$tree
 c.runner=$(sha <"$self")
+c.workflow=$(sha <"$workflow")
 c.inventory=$(printf '%s\n' "$inv" | sha)
 c.node=$(node -v 2>/dev/null || echo none)
 c.playwright=$(version "$pwpkg/package.json")
@@ -500,6 +504,8 @@ launch() {
       cd "$skills/ui-design-system" || exit 127; exec node scripts/drift-probe.mjs "$scratch" "${1#*:}" ;;
     ui-design-system/press-probe)
       cd "$skills/ui-design-system" || exit 127; exec node scripts/press-probe.mjs "$scratch" chromium ;;
+    creative-team/workflow)
+      cd "$repo" || exit 127; exec node "$workflow" "$scratch" "$skills" ;;
     *) echo "no launcher for $1" >&2; exit 127 ;;
   esac
 }

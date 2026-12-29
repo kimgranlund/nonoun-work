@@ -55,6 +55,7 @@ done
 # the repository root: its command runs there (about 70 s, stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
 brand-system|.|node --test scripts/brand-system.test.mjs
+creative-team|.|node --test scripts/reconcile.test.mjs
 ui-design-system|.|node --test
 ui-design-system|.|node scripts/check-packages.mjs fixture
 ui-design-system|.|node scripts/check-packages.mjs pair

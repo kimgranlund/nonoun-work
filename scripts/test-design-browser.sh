@@ -67,7 +67,7 @@ cp "$T/stub.mjs" "$S/ui-frameworks/scripts/stub.mjs"
 echo 'import os, sys; os.execvp("node", ["node", "scripts/stub.mjs"] + sys.argv[1:])' >"$S/ui-frameworks/scripts/verify-kit.py"
 for p in "$repo"/plugins/design/skills/wireframe-review/scripts/check-*.mjs; do cp "$T/stub.mjs" "$S/wireframe-review/scripts/$(basename "$p")"; done
 for f in inspector-panel/examples/demo.html minimal-system-jig/jig.html token-reference/index.html; do echo '<!doctype html><title>stub</title>' >"$S/ui-kit-inspector/examples/$f"; done
-export STUB_CTL="$T/ctl"
+export STUB_CTL="$T/ctl" DESIGN_WORKFLOW_CHECK="$T/stub.mjs"
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; : >"$STUB_CTL/starts"; }
 reset_ctl
 gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
@@ -175,6 +175,7 @@ check "--list holds the type specimen of the icon proof (T-1344)" 'grep -qx "ui-
 check "--list holds the comparison of a guide with a product, once per engine (T-1371)" '[ "$(grep -cxE "ui-design-system/drift-probe:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
 check "--list holds the press of every control of a guide, once (T-1372)" '[ "$(grep -cx "ui-design-system/press-probe" "$T/ids")" = 1 ]'
 check "--list holds the pages under difficult conditions (T-1374)" 'grep -qx "ui-geometry/check-conditions-browser" "$T/ids"'
+check "--list holds the cross-skill workflow cases, once" '[ "$(grep -cx "creative-team/workflow" "$T/ids")" = 1 ]'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"
