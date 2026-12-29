@@ -4,11 +4,15 @@ import json
 import os
 from pathlib import Path
 import shlex
+import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
+import codex_exec
 import codex_roles
 import order
 
@@ -16,17 +20,34 @@ ROOT = codex_roles.ROOT
 # One deadline for every wait and child timeout, generous enough for a loaded host.
 DEADLINE = 120
 STUB = '''#!/usr/bin/env python3
-import json, os, pathlib, sys, time
+import json, os, pathlib, subprocess, sys, time
 args=sys.argv[1:]
 prompt=sys.stdin.read()
-pathlib.Path(os.environ['PROBE']).write_text(json.dumps({'args':args,'prompt':prompt,'backend':os.environ.get('SDLC_BACKEND')}))
+prefix=pathlib.Path(os.environ['SDLC_TMP_WORKTREES'])
+pathlib.Path(os.environ['PROBE']).write_text(json.dumps({'args':args,'prompt':prompt,'backend':os.environ.get('SDLC_BACKEND'),
+ 'add_dir_env':os.environ.get('SDLC_CODEX_ADD_DIR'), 'scope_token_env':os.environ.get('SDLC_CODEX_SCOPE_TOKEN'), 'tmp_prefix':str(prefix),
+ 'prefix_exists':prefix.is_dir(), 'prefix_entries':sorted(p.name for p in prefix.iterdir()) if prefix.is_dir() else None,
+ 'root_entries':sorted(p.name for p in prefix.parent.iterdir()) if prefix.parent.is_dir() else None}))
 mode=os.environ.get('MODE','pass')
+action=os.environ.get('SCOPE_ACTION')
+if action=='scratch':
+ (prefix/'nested').mkdir(); (prefix/'nested'/'own').write_text('own scratch')
+ (prefix/'link').symlink_to(os.environ['FOREIGN_ROOT'],target_is_directory=True)
+elif action=='worktree':
+ subprocess.run(['git','worktree','add','-q','--detach',str(prefix/'registered'),'HEAD'],check=True)
+ (prefix/'registered'/'sentinel').write_text('registered worktree must survive')
+elif action in ('swap-root','swap-prefix'):
+ source=prefix.parent if action=='swap-root' else prefix
+ source.rename(source.with_name(source.name+'-original'))
+ prefix.mkdir(parents=True)
+ (prefix/'foreign').write_text('replacement must survive')
 if mode=='timeout': time.sleep(600)
 if mode=='exit': sys.exit(7)
 if mode!='missing':
  text='## Map\\n- seed.txt:1: fixture\\n\\n## Entry points\\nseed.txt\\n\\n## Not found\\nNone'
  if mode=='bad': text='No required section'
  if mode=='verdict': text='## Verdict\\npass\\n\\n## Evidence\\nfixture'
+ if mode=='build': text='## Status\\ndone\\n\\n## Changes\\nNone\\n\\n## Checks\\nfixture\\n\\n## Notes\\nNone'
  pathlib.Path(args[args.index('--output-last-message')+1]).write_text(text)
 print(json.dumps({'type':'turn.completed','usage':{'input_tokens':10,'output_tokens':5}}))
 '''
@@ -41,6 +62,8 @@ class CodexTests(unittest.TestCase):
         for name, text in [('codex', STUB), ('claude', '#!/bin/sh\nexit 99\n')]:
             p = self.bin / name; p.write_text(text); p.chmod(0o755)
         self.env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ['PATH'], SDLC_BACKEND='codex', SDLC_CODEX_TRANSPORT='exec', PROBE=str(self.base/'probe.json'))
+        self.env.pop('SDLC_CODEX_ADD_DIR',None)
+        self.env['GIT_CEILING_DIRECTORIES']=str(self.base.resolve().parent)
         for args in [('init', '-q'), ('config','user.email','test@example.invalid'), ('config','user.name','Test')]:
             self.git(*args)
         (self.repo/'seed.txt').write_text('seed=3\n')
@@ -120,6 +143,855 @@ class CodexTests(unittest.TestCase):
         self.assertIn('codex_exec.py',p.stdout)
         self.assertEqual(before,set(self.step.iterdir()))
         self.assertFalse((self.base/'probe.json').exists())
+
+    def add_dir_root(self):
+        return self.repo.resolve().with_name(self.repo.name+'.wt')/'tmp'
+
+    def add_dir_directory(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        # Representative neighboring scratch data must survive either startup mode.
+        (target/'fixture-data').write_text('existing scratch\n')
+        return target
+
+    def add_dir_run(self,value=None,role='builder',level='L1',cwd=None,plugin=ROOT,**env):
+        """Exercise the official lifecycle, including readiness, result validation and records."""
+        probe=self.base/'probe.json';probe.unlink(missing_ok=True)
+        child_env=dict(self.env,MODE='build',SDLC_CODEX_TIMEOUT_SECONDS='2')
+        child_env.update(env)
+        if value is not None:child_env['SDLC_CODEX_ADD_DIR']=value
+        p=subprocess.run(['bash',str(plugin/'scripts/run.sh'),role,level,str(self.handoff)],
+                         cwd=cwd or self.repo,env=child_env,capture_output=True,text=True,timeout=DEADLINE)
+        if p.returncode:
+            p.stderr+='\n'+''.join(log.read_text() for log in self.rec.glob('*.log') if 'SDLC_CODEX_ADD_DIR:' in log.read_text())
+        return p,json.loads(probe.read_text()) if probe.exists() else None
+
+    def assert_add_dir_refused(self,value,**kwargs):
+        p,probe=self.add_dir_run(value,**kwargs)
+        self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+        self.assertIsNone(probe,'invalid opt-in launched the Codex child')
+        return p
+
+    def test_add_dir_recovery_empty_existing_root(self):
+        target=self.add_dir_root()
+        lane=target.parent/'lane'
+        self.git('worktree','add','-q','--detach',str(lane),'HEAD')
+        for cwd in (self.repo,lane):
+            with self.subTest(cwd=cwd):
+                target.mkdir()
+                self.assertEqual(list(target.iterdir()),[])
+                p,probe=self.add_dir_run(str(target),cwd=cwd)
+                self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+                attempt=max((json.loads(p.read_text()) for p in self.rec.glob('*.attempt.json')),
+                            key=lambda a:a['started_at'])
+                prefix=target/f"builder-{attempt['process_pid']}"
+                self.assertEqual(probe['tmp_prefix'],str(prefix))
+                self.assertTrue(probe['prefix_exists'])
+                self.assertEqual(probe['prefix_entries'],[])
+                self.assertEqual(probe['root_entries'],[prefix.name])
+                self.assertEqual(probe['args'].count('--add-dir'),1)
+                self.assertEqual(probe['args'][probe['args'].index('--add-dir')+1],str(target))
+                self.assertEqual(probe['args'][probe['args'].index('--sandbox')+1],'workspace-write')
+                self.assertEqual(probe['args'].count('approval_policy="never"'),1)
+                self.assertIsNone(probe['add_dir_env'])
+                self.assertFalse(prefix.exists())
+                self.assertFalse(target.exists())
+
+    def recovery_tool(self,name,source):
+        tool=self.bin/name
+        tool.write_text('#!'+sys.executable+'\n'+source)
+        tool.chmod(0o755)
+
+    def recovery_mkdir(self):
+        # Interpose the helper's dir_fd mkdir, using the authentic runner PID argument.
+        self.recovery_tool('python3', '''import json, os, pathlib, runpy, signal, sys
+if sys.argv[1].endswith('/codex_exec.py') and '--acquire-prefix' in sys.argv:
+ sys.path.insert(0,str(pathlib.Path(sys.argv[1]).parent))
+ module=runpy.run_path(sys.argv[1],run_name='acquisition_fixture')
+ root=pathlib.Path(os.environ['RECOVERY_ROOT'])
+ prefix=pathlib.Path(sys.argv[sys.argv.index('--acquire-prefix')+1])
+ run_pid=int(sys.argv[sys.argv.index('--run-pid')+1])
+ real_mkdir=os.mkdir
+ def mkdir(name,mode=0o777,*,dir_fd=None):
+  assert name==prefix.name and dir_fd is not None
+  pathlib.Path(os.environ['RECOVERY_TRACE']).write_text(json.dumps({'args':[str(prefix)],'parent_pid':run_pid}))
+  control=os.environ['RECOVERY_MKDIR']
+  if control=='missing': root.rmdir()
+  elif control=='empty': real_mkdir(name,dir_fd=dir_fd)
+  elif control=='directory':
+   real_mkdir(name,dir_fd=dir_fd); (prefix/'foreign').write_text('keep')
+  elif control=='file': prefix.write_text('keep')
+  elif control=='symlink': prefix.symlink_to(root.parent/'neighbor',target_is_directory=True)
+  result=real_mkdir(name,mode,dir_fd=dir_fd)
+  if control=='GROUP_TERM': os.killpg(os.getpgrp(),signal.SIGTERM)
+  elif control in ('SIGINT','SIGTERM','SIGHUP'): os.kill(os.getppid(),getattr(signal,control))
+  return result
+ os.mkdir=mkdir
+ os.supports_dir_fd.add(mkdir)
+ sys.argv=sys.argv[1:]
+ sys.exit(module['main']())
+os.execv(sys.executable,[sys.executable,*sys.argv[1:]])
+''')
+
+    def test_add_dir_recovery_preflight_exact_inputs_without_launch(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        for role,env in [('builder',{}),('scout',{}),('verifier',{}),('planner',{}),
+                         ('builder',{'SDLC_CODEX_TRANSPORT':'subagent'}),
+                         ('builder',{'SDLC_CODEX_TRANSPORT':'unknown'}),
+                         *[('builder',{'SDLC_CODEX_TIMEOUT_SECONDS':v}) for v in ('0','-1','bad')]]:
+            with self.subTest(role=role,env=env):
+                child_env=dict(self.env,SDLC_CODEX_ADD_DIR=str(target),**env)
+                p=subprocess.run([sys.executable,str(ROOT/'scripts/codex_exec.py'),role,'L1','', '--preflight'],
+                                 cwd=self.repo,env=child_env,capture_output=True,text=True,timeout=DEADLINE)
+                if role=='builder' and not env:
+                    self.assertEqual(p.returncode,0,p.stderr)
+                    self.assertEqual(p.stdout,str(target)+'\n')
+                else:self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+                self.assertEqual(list(target.iterdir()),[])
+                self.assertFalse((self.base/'probe.json').exists())
+
+    def test_add_dir_recovery_refusal_before_root_mutation(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        stale=target/'builder-2147483646';stale.mkdir()
+        for value,env in [('',{}),(str(target)+'/',{}),(str(target/'child'),{}),
+                          (str(target),{'SDLC_CODEX_TIMEOUT_SECONDS':'0'}),
+                          (str(target),{'SDLC_CODEX_TIMEOUT_SECONDS':'bad'}),
+                          (str(target),{'role':'scout'}),(str(target),{'role':'verifier'}),
+                          (str(target),{'role':'architect'}),
+                          (str(target),{'SDLC_CODEX_TRANSPORT':'subagent'}),
+                          (str(target),{'SDLC_CODEX_TRANSPORT':'unknown'})]:
+            with self.subTest(value=value,env=env):
+                self.assert_add_dir_refused(value,**env)
+                self.assertEqual(list(target.iterdir()),[stale])
+                self.assertEqual(list(stale.iterdir()),[])
+                self.assertFalse(list(self.rec.glob('*.request.json')))
+        stale.rmdir();target.rmdir()
+        self.assert_add_dir_refused(str(target))
+        self.assertFalse(target.exists())
+        self.assertEqual(list(target.parent.iterdir()),[])
+
+    def test_add_dir_recovery_atomic_acquisition_refuses_without_mutation(self):
+        self.recovery_mkdir()
+        target=self.add_dir_root();target.parent.mkdir()
+        neighbor=target.parent/'neighbor';neighbor.mkdir()
+        (neighbor/'foreign').write_text('keep')
+        trace=self.base/'mkdir-trace.json'
+        for mode in ('directory','empty','file','symlink','missing'):
+            with self.subTest(mode=mode):
+                target.mkdir()
+                p=self.assert_add_dir_refused(str(target),RECOVERY_ROOT=str(target),
+                                             RECOVERY_TRACE=str(trace),RECOVERY_MKDIR=mode)
+                self.assertIn('cannot acquire owned temporary prefix',p.stderr)
+                seen=json.loads(trace.read_text());prefix=Path(seen['args'][0])
+                self.assertEqual(prefix,target/f"builder-{seen['parent_pid']}")
+                self.assertEqual((neighbor/'foreign').read_text(),'keep')
+                if mode=='missing':self.assertFalse(target.exists())
+                else:
+                    self.assertTrue(prefix.exists() or prefix.is_symlink(),'foreign prefix was removed')
+                    self.assertEqual(list(target.iterdir()),[prefix])
+                    if mode=='directory':
+                        self.assertEqual((prefix/'foreign').read_text(),'keep')
+                        (prefix/'foreign').unlink();prefix.rmdir()
+                    elif mode=='empty':prefix.rmdir()
+                    else:
+                        self.assertEqual((prefix/'foreign').read_text() if mode=='symlink' else prefix.read_text(),'keep')
+                        prefix.unlink()
+                    target.rmdir()
+
+    def test_add_dir_recovery_requires_exact_prefix_parent(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        wrong=self.base/'wrong'
+        self.recovery_tool('python3', '''import os, sys
+if sys.argv[1].endswith('/wtroot.py') and sys.argv[2:]==['root']:
+ print(os.environ['RECOVERY_WRONG_ROOT']); sys.exit(0)
+os.execv(sys.executable,[sys.executable,*sys.argv[1:]])
+''')
+        p=self.assert_add_dir_refused(str(target),RECOVERY_WRONG_ROOT=str(wrong))
+        self.assertIn('not the exact temporary prefix parent',p.stderr)
+        self.assertEqual(list(target.iterdir()),[])
+        self.assertFalse(wrong.exists())
+
+    def test_add_dir_recovery_early_interrupt_cleanup(self):
+        self.recovery_mkdir()
+        target=self.add_dir_root();target.parent.mkdir()
+        trace=self.base/'mkdir-trace.json'
+        for sig,code in (('SIGINT',130),('SIGTERM',143),('SIGHUP',129)):
+            with self.subTest(sig=sig):
+                target.mkdir()
+                p=self.assert_add_dir_refused(str(target),RECOVERY_ROOT=str(target),
+                                             RECOVERY_TRACE=str(trace),RECOVERY_MKDIR=sig)
+                self.assertEqual(p.returncode,code,p.stdout+p.stderr)
+                self.assertFalse(Path(json.loads(trace.read_text())['args'][0]).exists())
+                self.assertFalse(target.exists())
+
+    def test_add_dir_recovery_failure_cleanup(self):
+        target=self.add_dir_root();target.parent.mkdir()
+        for mode in ('exit','bad','timeout'):
+            with self.subTest(mode=mode):
+                target.mkdir()
+                p,probe=self.add_dir_run(str(target),MODE=mode)
+                self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+                self.assertTrue(probe['prefix_exists'])
+                self.assertFalse(Path(probe['tmp_prefix']).exists())
+                self.assertFalse(target.exists())
+                self.assertFalse(list(self.rec.glob('*.running')))
+
+    def test_add_dir_recovery_acquisition_group_interrupt_cleanup(self):
+        self.recovery_mkdir()
+        target=self.add_dir_root();target.mkdir(parents=True)
+        trace=self.base/'mkdir-trace.json'
+        p=self.assert_add_dir_refused(str(target),RECOVERY_ROOT=str(target),
+                                     RECOVERY_TRACE=str(trace),RECOVERY_MKDIR='GROUP_TERM')
+        self.assertFalse(Path(json.loads(trace.read_text())['args'][0]).exists(),'acquired prefix leaked after group signal')
+        self.assertFalse(target.exists())
+        self.assertEqual(p.returncode,143,p.stdout+p.stderr)
+
+    def test_add_dir_recovery_revalidates_actual_launch(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        self.recovery_tool('python3', '''import os, sys
+if sys.argv[1].endswith('/codex_exec.py') and '--model' in sys.argv:
+ os.environ['SDLC_CODEX_ADD_DIR']+='/'
+os.execv(sys.executable,[sys.executable,*sys.argv[1:]])
+''')
+        p=self.assert_add_dir_refused(str(target))
+        self.assertIn('requires exactly one existing canonical absolute directory',p.stderr)
+        self.assertFalse(target.exists())
+
+    def test_add_dir_recovery_normal_interrupt_cleanup(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        child_env=dict(self.env,SDLC_CODEX_ADD_DIR=str(target),MODE='timeout',SDLC_CODEX_TIMEOUT_SECONDS='60')
+        p=subprocess.Popen(['bash',str(ROOT/'scripts/run.sh'),'builder','L1',str(self.handoff)],
+                           cwd=self.repo,env=child_env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        try:
+            probe=self.base/'probe.json'
+            self.wait_for(probe.exists,owner=p)
+            seen=json.loads(probe.read_text())
+            self.assertTrue(seen['prefix_exists'])
+            p.send_signal(signal.SIGTERM)
+            out,err=p.communicate(timeout=DEADLINE)
+            self.assertEqual(p.returncode,143,out+err)
+            self.assertFalse(Path(seen['tmp_prefix']).exists())
+            self.assertFalse(target.exists())
+            self.assertFalse(list(self.rec.glob('*.running')))
+        finally:
+            if p.poll() is None:p.terminate();p.communicate(timeout=DEADLINE)
+
+    def test_add_dir_recovery_reaper_default_and_granted(self):
+        # ps can be restricted by the outer sandbox; implement its PID query using real signal-zero liveness.
+        self.recovery_tool('ps', '''import os, sys
+try: os.kill(int(sys.argv[sys.argv.index('-p')+1]),0)
+except ProcessLookupError: sys.exit(1)
+sys.exit(0)
+''')
+        target=self.add_dir_root();target.mkdir(parents=True)
+        live=target/f'builder-{os.getpid()}';live.mkdir()
+        neighbor=target/'legitimate';neighbor.mkdir();(neighbor/'foreign').write_text('keep')
+        for grant in (None,str(target)):
+            with self.subTest(grant=grant):
+                stale=target/'builder-2147483646'
+                self.git('worktree','add','-q','--detach',str(stale/'w'),'HEAD')
+                p,probe=self.add_dir_run(grant)
+                if grant is not None:
+                    self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+                    self.assertIsNone(probe,'stale scoped root launched the child')
+                    self.assertIn('cleanup required',p.stderr)
+                    self.assertIn(str(stale),p.stderr)
+                    self.assertTrue((stale/'w').is_dir())
+                    self.assertIn(str(stale/'w'),self.git('worktree','list','--porcelain'))
+                    self.assertEqual(set(target.iterdir()),{live,neighbor,stale})
+                    self.assertEqual((neighbor/'foreign').read_text(),'keep')
+                    continue
+                self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+                self.assertNotIn(stale.name,probe['root_entries'])
+                self.assertEqual(probe['prefix_exists'],grant is not None)
+                self.assertEqual('--add-dir' in probe['args'],grant is not None)
+                self.assertFalse(stale.exists())
+                self.assertNotIn(str(stale/'w'),self.git('worktree','list','--porcelain'))
+                self.assertFalse(Path(probe['tmp_prefix']).exists())
+                self.assertEqual(set(target.iterdir()),{live,neighbor})
+                self.assertEqual((neighbor/'foreign').read_text(),'keep')
+
+    def test_add_dir_recovery_default_creates_no_prefix(self):
+        target=self.add_dir_root()
+        p,probe=self.add_dir_run()
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+        self.assertFalse(probe['prefix_exists'])
+        self.assertIsNone(probe['root_entries'])
+        self.assertNotIn('--add-dir',probe['args'])
+        self.assertFalse(target.parent.exists())
+
+    def test_add_dir_scoped_scan_live_and_nonmatching_allowed(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        live=target/f'scout-{os.getpid()}';live.mkdir();(live/'sentinel').write_text('live')
+        neighbor=target/'not-a-role';neighbor.mkdir();(neighbor/'sentinel').write_text('neighbor')
+        (target/'builder-not-pid').symlink_to(neighbor,target_is_directory=True)
+        self.recovery_tool('bash', '''import os, pathlib, sys
+if sys.argv[1].endswith('/reap-tmp-worktrees.sh'):
+ pathlib.Path(os.environ['REAPER_TRACE']).write_text('unexpected reaper')
+os.execv('/bin/bash',['bash',*sys.argv[1:]])
+''')
+        trace=self.base/'reaper.log'
+        p,probe=self.add_dir_run(str(target),REAPER_TRACE=str(trace))
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+        self.assertIsNotNone(probe)
+        self.assertFalse(trace.exists(),'scoped invocation called path-following reaper')
+        self.assertFalse(Path(probe['tmp_prefix']).exists())
+        self.assertEqual(set(target.iterdir()),{live,neighbor,target/'builder-not-pid'})
+        self.assertEqual((live/'sentinel').read_text(),'live')
+        self.assertEqual((neighbor/'sentinel').read_text(),'neighbor')
+
+    def test_add_dir_scoped_scan_ambiguous_entries_refuse(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        outside=self.base/'foreign';outside.mkdir();(outside/'sentinel').write_text('keep')
+        for kind in ('file','symlink','zero','overflow'):
+            with self.subTest(kind=kind):
+                entry=target/('scout-0' if kind=='zero' else 'scout-'+('9'*100 if kind=='overflow' else str(os.getpid())))
+                if kind=='file':entry.write_text('keep')
+                elif kind=='symlink':entry.symlink_to(outside,target_is_directory=True)
+                else:entry.mkdir();(entry/'sentinel').write_text('keep')
+                p=self.assert_add_dir_refused(str(target))
+                self.assertIn('cleanup required',p.stderr)
+                self.assertIn(str(entry),p.stderr)
+                self.assertEqual(set(target.iterdir()),{entry})
+                self.assertEqual((outside/'sentinel').read_text(),'keep')
+                if kind=='file':self.assertEqual(entry.read_text(),'keep');entry.unlink()
+                elif kind=='symlink':self.assertTrue(entry.is_symlink());entry.unlink()
+                else:self.assertEqual((entry/'sentinel').read_text(),'keep');(entry/'sentinel').unlink();entry.rmdir()
+
+    def test_add_dir_scoped_scan_descriptor_and_liveness_failures(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        token=codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+        entry=target/f'scout-{os.getpid()}';entry.mkdir();(entry/'sentinel').write_text('keep')
+        listing=os.listdir
+        def anchored(fd):
+            self.assertIsInstance(fd,int,'scan followed a pathname')
+            return listing(fd)
+        with patch.object(os,'listdir',side_effect=anchored) as scan:
+            # Preserve the platform capability declaration while interposing the actual list call.
+            with patch.object(os,'supports_fd',os.supports_fd|{scan}):
+                codex_exec.inspect_scope(token)
+        for error in (ProcessLookupError(),PermissionError(),OSError(),ValueError(),OverflowError()):
+            with self.subTest(error=type(error).__name__):
+                with patch.object(os,'kill',side_effect=error):
+                    with self.assertRaisesRegex(ValueError,'cleanup required'):
+                        codex_exec.inspect_scope(token)
+                self.assertEqual((entry/'sentinel').read_text(),'keep')
+        with patch.object(os,'listdir',side_effect=OSError('unavailable')) as scan:
+            with patch.object(os,'supports_fd',os.supports_fd|{scan}):
+                with self.assertRaisesRegex(ValueError,'cannot inspect entry'):
+                    codex_exec.inspect_scope(token)
+        real_stat=os.stat
+        def disappear(name,*args,**kwargs):
+            if name==entry.name:raise FileNotFoundError('vanished')
+            return real_stat(name,*args,**kwargs)
+        with patch.object(os,'stat',side_effect=disappear) as scan:
+            with patch.object(os,'supports_dir_fd',os.supports_dir_fd|{scan}):
+                with self.assertRaisesRegex(ValueError,'cannot inspect entry '+str(entry)):
+                    codex_exec.inspect_scope(token)
+        self.assertEqual((entry/'sentinel').read_text(),'keep')
+
+    def test_add_dir_scoped_scan_entry_replacement_refuses(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        token=codex_exec.acquire_scope(str(target),str(target/f'builder-{os.getpid()}'),os.getpid())
+        entry=target/f'scout-{os.getpid()}';entry.mkdir()
+        def replace(pid,signal):
+            entry.rename(target/'original')
+            entry.mkdir();(entry/'sentinel').write_text('replacement')
+        with patch.object(os,'kill',side_effect=replace):
+            with self.assertRaisesRegex(ValueError,'entry identity changed'):
+                codex_exec.inspect_scope(token)
+        self.assertEqual((entry/'sentinel').read_text(),'replacement')
+        self.assertTrue((target/'original').is_dir())
+
+    def test_add_dir_scoped_scan_rechecks_root_after_anchored_inspection(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        token=codex_exec.acquire_scope(str(target),str(target/f'builder-{os.getpid()}'),os.getpid())
+        with patch.object(os,'kill',side_effect=AssertionError('queried own prefix')):
+            codex_exec.inspect_scope(token)
+        outside=self.base/'foreign';outside.mkdir();(outside/'sentinel').write_text('foreign')
+        original=target.with_name('original');listing=os.listdir
+        def replace(fd):
+            self.assertIsInstance(fd,int)
+            names=listing(fd)
+            target.rename(original);target.symlink_to(outside,target_is_directory=True)
+            return names
+        with patch.object(os,'listdir',side_effect=replace) as scan:
+            with patch.object(os,'supports_fd',os.supports_fd|{scan}):
+                with self.assertRaisesRegex(ValueError,'cleanup required'):
+                    codex_exec.inspect_scope(token)
+        self.assertEqual((outside/'sentinel').read_text(),'foreign')
+        self.assertTrue((original/Path(token['prefix']).name).is_dir())
+
+    def test_add_dir_scoped_scan_after_scan_ancestor_replacement(self):
+        self.recovery_tool('bash', '''import os, pathlib, sys
+if sys.argv[1].endswith('/reap-tmp-worktrees.sh'):
+ pathlib.Path(os.environ['REAPER_TRACE']).write_text('unexpected reaper')
+os.execv('/bin/bash',['bash',*sys.argv[1:]])
+''')
+        self.recovery_tool('python3', '''import json, os, pathlib, subprocess, sys
+args=sys.argv[1:]
+if args[0].endswith('/codex_exec.py') and '--scope-check' in args:
+ p=subprocess.run([sys.executable,*args])
+ if p.returncode==0:
+  token=json.loads(args[args.index('--scope-check')+1]);root=pathlib.Path(token['root'])
+  source=root if os.environ['SWAP_COMPONENT']=='root' else root.parent
+  backup=source.with_name(source.name+'-original');source.rename(backup)
+  source.symlink_to(os.environ['FOREIGN_ROOT'],target_is_directory=True)
+  pathlib.Path(os.environ['SWAP_TRACE']).write_text(json.dumps(dict(scan_exit=p.returncode,token=token,backup=str(backup))))
+ sys.exit(p.returncode)
+os.execv(sys.executable,[sys.executable,*args])
+''')
+        target=self.add_dir_root()
+        for component in ('root','parent'):
+            with self.subTest(component=component):
+                target.mkdir(parents=True)
+                outside=self.base/('foreign-'+component);outside.mkdir()
+                foreign_root=outside if component=='root' else outside/'tmp';foreign_root.mkdir(exist_ok=True)
+                stale=foreign_root/'builder-2147483646';stale.mkdir();(stale/'sentinel').write_text('foreign sentinel')
+                (foreign_root/'neighbor').write_text('foreign neighbor')
+                trace=self.base/('swap-'+component+'.json');reaper=self.base/('reaper-'+component+'.log')
+                p=self.assert_add_dir_refused(str(target),SWAP_COMPONENT=component,FOREIGN_ROOT=str(outside),
+                                             SWAP_TRACE=str(trace),REAPER_TRACE=str(reaper))
+                seen=json.loads(trace.read_text());self.assertEqual(seen['scan_exit'],0)
+                self.assertFalse(reaper.exists(),'scoped mode invoked the path-following reaper')
+                self.assertEqual((stale/'sentinel').read_text(),'foreign sentinel')
+                self.assertEqual((foreign_root/'neighbor').read_text(),'foreign neighbor')
+                self.assertEqual(set(foreign_root.iterdir()),{stale,foreign_root/'neighbor'})
+                self.assertIn('cleanup required',p.stderr)
+                backup=Path(seen['backup']);prefix=Path(seen['token']['prefix'])
+                original_prefix=backup/prefix.name if component=='root' else backup/'tmp'/prefix.name
+                self.assertTrue(original_prefix.is_dir(),'original acquired prefix was removed')
+                print(json.dumps(dict(component=component,exit=p.returncode,child_launched=False,
+                                      foreign_sentinel=(stale/'sentinel').read_text(),trace=seen,stderr=p.stderr)),flush=True)
+                source=target if component=='root' else target.parent
+                source.unlink();backup.rename(source)
+                prefix.rmdir();target.rmdir()
+
+    def ownership_swap_tool(self):
+        # Deterministic substitutions at the actual Python/Bash boundaries, disposable paths only.
+        self.recovery_tool('bash', '''import os, pathlib, sys
+if sys.argv[1].endswith('/reap-tmp-worktrees.sh'):
+ with pathlib.Path(os.environ['REAPER_TRACE']).open('a') as trace: trace.write('reaper invoked\\n')
+os.execv('/bin/bash',['bash',*sys.argv[1:]])
+''')
+        self.recovery_tool('python3', '''import contextlib, io, json, os, pathlib, runpy, sys
+args=sys.argv[1:]
+if args[0].endswith('/codex_exec.py'):
+ boundary=os.environ['SWAP_BOUNDARY']; kind=os.environ.get('SWAP_KIND','root-symlink')
+ trace=pathlib.Path(os.environ['SWAP_TRACE'])
+ trigger=(boundary in ('before','before-mkdir','acquired') and '--acquire-prefix' in args
+          or boundary=='reaper' and '--scope-check' in args
+          or boundary=='launch' and '--model' in args)
+ if trigger and not trace.exists():
+  root=pathlib.Path(os.environ['SWAP_ROOT']); outside=pathlib.Path(os.environ['SWAP_OUTSIDE'])
+  prefix=pathlib.Path(args[args.index('--acquire-prefix')+1]) if '--acquire-prefix' in args else pathlib.Path(json.loads(os.environ['SDLC_CODEX_SCOPE_TOKEN'])['prefix'])
+  def swap():
+   source=prefix if kind.startswith('prefix-') else root
+   backup=source.with_name(source.name+'-original'); source.rename(backup)
+   if kind.endswith('symlink'): source.symlink_to(outside,target_is_directory=True)
+   else: source.mkdir()
+   foreign=source if kind.startswith('prefix-') else source/prefix.name
+   if boundary!='before' and boundary!='before-mkdir':
+    foreign.mkdir(exist_ok=True); (foreign/'foreign').write_text('foreign sentinel')
+   trace.write_text(json.dumps({'prefix':str(prefix),'backup':str(backup),'foreign':str(foreign)}))
+  if boundary in ('before','reaper','launch'):
+   swap()
+  else:
+   sys.path.insert(0,str(pathlib.Path(args[0]).parent))
+   module=runpy.run_path(args[0],run_name='swap_fixture')
+   sys.argv=args
+   if boundary=='before-mkdir':
+    real_mkdir=os.mkdir
+    def mkdir(name,mode=0o777,*,dir_fd=None):
+     assert dir_fd is not None
+     swap()
+     return real_mkdir(name,mode,dir_fd=dir_fd)
+    os.mkdir=mkdir
+    os.supports_dir_fd.add(mkdir)
+    sys.exit(module['main']())
+   with contextlib.redirect_stdout(io.StringIO()) as captured:
+    result=module['main']()
+   swap(); print(captured.getvalue(),end=''); sys.exit(result)
+os.execv(sys.executable,[sys.executable,*args])
+''')
+
+    def test_add_dir_ownership_root_swaps_refuse_without_foreign_mutation(self):
+        self.ownership_swap_tool()
+        target=self.add_dir_root();target.parent.mkdir()
+        for boundary,kind in [('before','root-symlink'),('before-mkdir','root-symlink'),
+                              *[(b,k) for b in ('acquired','reaper','launch')
+                                for k in ('root-symlink','root-directory','prefix-symlink','prefix-directory')]]:
+            with self.subTest(boundary=boundary,kind=kind):
+                target.mkdir(exist_ok=True)
+                outside=self.base/('outside-'+boundary+'-'+kind);outside.mkdir()
+                (outside/'neighbor').write_text('keep')
+                trace=self.base/('swap-'+boundary+'-'+kind+'.json')
+                reaper_trace=self.base/('reaper-'+boundary+'-'+kind+'.log')
+                p=self.assert_add_dir_refused(str(target),SWAP_ROOT=str(target),SWAP_OUTSIDE=str(outside),
+                                             SWAP_TRACE=str(trace),SWAP_BOUNDARY=boundary,SWAP_KIND=kind,
+                                             REAPER_TRACE=str(reaper_trace))
+                self.assertTrue(trace.exists(),p.stdout+p.stderr)
+                seen=json.loads(trace.read_text())
+                self.assertFalse(reaper_trace.exists(),p.stdout+p.stderr)
+                prefix=Path(seen['prefix']);backup=Path(seen['backup']);foreign=Path(seen['foreign'])
+                self.assertEqual((outside/'neighbor').read_text(),'keep')
+                if boundary in ('before','before-mkdir'):
+                    self.assertFalse((outside/prefix.name).exists(),'foreign prefix was created')
+                else:
+                    self.assertEqual((foreign/'foreign').read_text(),'foreign sentinel')
+                    self.assertIn('cleanup required',p.stderr)
+                    self.assertIn(str(prefix),p.stderr)
+                    self.assertIn('identity=',p.stderr)
+                if boundary!='before':
+                    original=backup if kind.startswith('prefix-') else backup/prefix.name
+                    self.assertTrue(original.is_dir(),'acquired object was removed after identity change')
+                # Retain the raw refusal and exact disposable identities in the test log.
+                print(json.dumps(dict(boundary=boundary,kind=kind,exit=p.returncode,trace=seen,stderr=p.stderr)),flush=True)
+                # Restore only fixture-owned names so the next subcase starts with the same root.
+                source=prefix if kind.startswith('prefix-') else target
+                if source.is_symlink():source.unlink()
+                else:
+                    (foreign/'foreign').unlink()
+                    if foreign!=source:foreign.rmdir()
+                    source.rmdir()
+                backup.rename(source)
+                if prefix.exists():prefix.rmdir()
+                target.rmdir()
+
+    def test_add_dir_ownership_cleanup_retains_registered_worktree(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        p,probe=self.add_dir_run(str(target),SCOPE_ACTION='worktree')
+        self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+        registered=Path(probe['tmp_prefix'])/'registered'
+        self.assertTrue((registered/'sentinel').exists(),'registered worktree was deleted')
+        self.assertEqual((registered/'sentinel').read_text(),'registered worktree must survive')
+        self.assertIn(str(registered),self.git('worktree','list','--porcelain'))
+        self.assertIn(str(registered),p.stderr)
+        self.assertIn('cleanup required',p.stderr)
+        self.assertIn('registered Git worktrees remain',p.stderr)
+
+    def test_add_dir_ownership_cleanup_refuses_replaced_objects(self):
+        target=self.add_dir_root();target.parent.mkdir()
+        for action in ('swap-prefix','swap-root'):
+            with self.subTest(action=action):
+                target.mkdir(exist_ok=True)
+                p,probe=self.add_dir_run(str(target),SCOPE_ACTION=action)
+                self.assertNotEqual(p.returncode,0,p.stdout+p.stderr)
+                prefix=Path(probe['tmp_prefix'])
+                self.assertEqual((prefix/'foreign').read_text(),'replacement must survive')
+                self.assertIn('cleanup required',p.stderr)
+                self.assertIn(str(prefix),p.stderr)
+                (prefix/'foreign').unlink();prefix.rmdir()
+                if action=='swap-prefix':prefix.with_name(prefix.name+'-original').rmdir()
+                else:
+                    original=target.with_name(target.name+'-original')
+                    (original/prefix.name).rmdir();original.rmdir()
+                target.rmdir()
+
+    def test_add_dir_ownership_own_scratch_cleanup_success_and_failure(self):
+        target=self.add_dir_root();target.parent.mkdir()
+        outside=self.base/'foreign';outside.mkdir();(outside/'sentinel').write_text('keep')
+        for mode in ('build','exit','bad','timeout'):
+            with self.subTest(mode=mode):
+                target.mkdir()
+                p,probe=self.add_dir_run(str(target),MODE=mode,SCOPE_ACTION='scratch',FOREIGN_ROOT=str(outside))
+                self.assertEqual(p.returncode==0,mode=='build',p.stdout+p.stderr)
+                self.assertIsNone(probe['scope_token_env'])
+                self.assertFalse(Path(probe['tmp_prefix']).exists())
+                self.assertFalse(target.exists())
+                self.assertEqual((outside/'sentinel').read_text(),'keep')
+
+    def test_add_dir_ownership_helper_nofollow_and_identity_controls(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        with patch.object(os,'O_NOFOLLOW',create=True):
+            # Removing the platform capability must refuse before attempting mkdir.
+            saved=os.O_NOFOLLOW
+            del os.O_NOFOLLOW
+            with self.assertRaisesRegex(ValueError,'unavailable'):
+                codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+            os.O_NOFOLLOW=saved
+        self.assertFalse(prefix.exists())
+        for kind in ('symlink','directory'):
+            with self.subTest(kind=kind):
+                token=codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+                original=prefix.with_name(prefix.name+'-original');prefix.rename(original)
+                foreign=self.base/('foreign-'+kind);foreign.mkdir();(foreign/'sentinel').write_text('keep')
+                if kind=='symlink':prefix.symlink_to(foreign,target_is_directory=True)
+                else:prefix.mkdir();(prefix/'sentinel').write_text('keep')
+                with self.assertRaisesRegex(ValueError,'identity changed'):
+                    codex_exec.cleanup_scope(token)
+                self.assertEqual((prefix/'sentinel').read_text(),'keep')
+                self.assertTrue(original.is_dir())
+                if kind=='symlink':prefix.unlink()
+                else:(prefix/'sentinel').unlink();prefix.rmdir()
+                original.rmdir()
+
+    def test_add_dir_ownership_helper_rejects_symlink_components(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        file=target/'file';file.write_text('keep')
+        with self.assertRaises(OSError):
+            with codex_exec.open_directory(str(file)):pass
+        for source in (target,target.parent):
+            with self.subTest(source=source):
+                original=source.with_name(source.name+'-original')
+                source.rename(original);source.symlink_to(original,target_is_directory=True)
+                try:
+                    with self.assertRaises(OSError):
+                        with codex_exec.open_directory(str(target)):pass
+                finally:source.unlink();original.rename(source)
+
+    def test_add_dir_ownership_helper_acquisition_uses_open_root(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        outside=self.base/'foreign';outside.mkdir()
+        original=target.with_name('original')
+        real_mkdir=os.mkdir
+        def mkdir(name,mode=0o777,*,dir_fd=None):
+            target.rename(original);target.symlink_to(outside,target_is_directory=True)
+            return real_mkdir(name,mode,dir_fd=dir_fd)
+        with patch.object(os,'mkdir',mkdir), patch.object(os,'supports_dir_fd',os.supports_dir_fd|{mkdir}):
+            with self.assertRaisesRegex(ValueError,'cleanup required'):
+                codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+        self.assertFalse((outside/prefix.name).exists(),'mkdir followed the replacement root')
+        self.assertTrue((original/prefix.name).is_dir())
+
+    def test_add_dir_ownership_helper_exact_prefix_and_token_identities(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        for path,pid in ((str(target/'other'),os.getpid()),(str(prefix),-1),
+                         (str(target/'nested'/prefix.name),os.getpid()),
+                         (str(prefix),os.getpid()+1)):
+            with self.subTest(path=path,pid=pid):
+                with self.assertRaisesRegex(ValueError,'exact temporary prefix parent or run identifier'):
+                    codex_exec.acquire_scope(str(target),path,pid)
+                self.assertEqual(list(target.iterdir()),[])
+        token=codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+        for identity in ('root_id','prefix_id','parent_id'):
+            with self.subTest(identity=identity):
+                altered=json.loads(json.dumps(token));altered[identity][1]+=1
+                with self.assertRaisesRegex(ValueError,'directory identity changed'):
+                    with codex_exec.scope_handles(altered):pass
+                self.assertTrue(prefix.exists())
+
+    def test_add_dir_ownership_helper_nested_replacement_retained(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        token=codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+        nested=prefix/'nested';nested.mkdir()
+        real_open=os.open
+        def opened(path,flags,*,dir_fd=None):
+            fd=real_open(path,flags,dir_fd=dir_fd)
+            if path=='nested' and not (prefix/'original').exists():
+                nested.rename(prefix/'original');nested.mkdir();(nested/'foreign').write_text('keep')
+            return fd
+        with patch.object(os,'open',opened), patch.object(os,'supports_dir_fd',os.supports_dir_fd|{opened}):
+            with self.assertRaisesRegex(ValueError,'nested directory identity changed'):
+                codex_exec.cleanup_scope(token)
+        self.assertEqual((nested/'foreign').read_text(),'keep')
+        self.assertTrue((prefix/'original').is_dir())
+
+    def test_add_dir_ownership_helper_retains_missing_registration_and_git_failure(self):
+        target=self.add_dir_root();target.mkdir(parents=True)
+        prefix=target/f'builder-{os.getpid()}'
+        token=codex_exec.acquire_scope(str(target),str(prefix),os.getpid())
+        registered=prefix/'registered'
+        self.git('worktree','add','-q','--detach',str(registered),'HEAD')
+        registered.rename(prefix/'moved-registration')
+        previous=Path.cwd()
+        try:
+            os.chdir(self.repo)
+            with self.assertRaisesRegex(ValueError,'registered Git worktrees remain'):
+                codex_exec.cleanup_scope(token)
+        finally:os.chdir(previous)
+        self.assertTrue((prefix/'moved-registration'/'.git').exists())
+        self.assertIn(str(registered),self.git('worktree','list','--porcelain'))
+        with patch.object(codex_exec,'registered_scoped_worktrees',side_effect=subprocess.CalledProcessError(1,['git'])):
+            with self.assertRaisesRegex(ValueError,'cleanup required'):
+                codex_exec.cleanup_scope(token)
+        self.assertTrue(prefix.exists())
+
+    def test_add_dir_ownership_internal_token_binding_and_consumption(self):
+        target=self.add_dir_root();target.parent.mkdir()
+        self.recovery_tool('python3', '''import json, os, pathlib, sys
+if sys.argv[1].endswith('/codex_exec.py') and '--model' in sys.argv:
+ token=json.loads(os.environ.pop('SDLC_CODEX_SCOPE_TOKEN'))
+ control=os.environ['TOKEN_CONTROL']
+ if control!='missing':
+  if control in ('root','prefix'):
+   token[control]+='-foreign'
+   if control=='root':token['prefix']=str(pathlib.Path(token['root'])/pathlib.Path(token['prefix']).name)
+   foreign=pathlib.Path(token['prefix']);foreign.mkdir(parents=True)
+   (foreign/'sentinel').write_text('foreign token must not authorize launch')
+   for key,path in [('root_id',token['root']),('prefix_id',token['prefix']),('parent_id',str(pathlib.Path(token['root']).parent))]:
+    info=os.stat(path);token[key]=[info.st_dev,info.st_ino]
+   pathlib.Path(os.environ['TOKEN_TRACE']).write_text(json.dumps(token))
+  else:token[control][1]+=1
+  os.environ['SDLC_CODEX_SCOPE_TOKEN']=json.dumps(token)
+os.execv(sys.executable,[sys.executable,*sys.argv[1:]])
+''')
+        for control in ('missing','root','prefix','root_id','prefix_id','parent_id'):
+            with self.subTest(control=control):
+                target.mkdir()
+                trace=self.base/'token-trace.json'
+                self.assert_add_dir_refused(str(target),TOKEN_CONTROL=control,TOKEN_TRACE=str(trace))
+                if control in ('root','prefix'):
+                    foreign=json.loads(trace.read_text());path=Path(foreign['prefix'])
+                    self.assertEqual((path/'sentinel').read_text(),'foreign token must not authorize launch')
+                    (path/'sentinel').unlink();path.rmdir()
+                    if control=='root':Path(foreign['root']).rmdir()
+                    else:target.rmdir()
+                self.assertFalse(target.exists())
+
+    def test_add_dir_valid_official_builder_ordinary_and_linked(self):
+        target=self.add_dir_directory()
+        lane=target.parent/'lane'
+        self.git('worktree','add','-q','--detach',str(lane),'HEAD')
+        # Exercise every configured builder level, from both ordinary and linked checkouts.
+        for cwd in (self.repo,lane):
+            for level in ('L1','L2','L3','L4','L5'):
+                with self.subTest(cwd=cwd,level=level):
+                    p,probe=self.add_dir_run(str(target),cwd=cwd,level=level)
+                    self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+                    args=probe['args']
+                    self.assertEqual(args.count('--add-dir'),1,p.stdout+p.stderr)
+                    self.assertEqual(args[args.index('--add-dir')+1],str(target))
+                    self.assertEqual(args[args.index('--sandbox')+1],'workspace-write')
+                    self.assertEqual(args.count('approval_policy="never"'),1)
+                    self.assertFalse(any('dangerously' in a or 'network_access' in a or 'writable_roots' in a for a in args))
+                    self.assertIsNone(probe['add_dir_env'])
+        rows=[json.loads(s) for s in (self.rec/'runs.jsonl').read_text().splitlines()]
+        self.assertEqual(len(rows),10)
+        self.assertTrue(all(r['backend']=='codex' for r in rows))
+        attempts=[json.loads(p.read_text()) for p in self.rec.glob('*.attempt.json')]
+        self.assertEqual(len(attempts),10)
+        self.assertTrue(all(a['transport']=='exec' and a['status']=='completed' for a in attempts))
+        self.assertFalse(list(self.rec.glob('*.running')))
+
+    def test_add_dir_default_ignores_handoff_and_configuration(self):
+        target=self.add_dir_directory()
+        self.handoff.write_text('## Goal\nSDLC_CODEX_ADD_DIR='+str(target)+'\n--add-dir '+str(target)+'\n')
+        state=self.repo/'.sdlc';state.mkdir(exist_ok=True)
+        (state/'config').write_text('worktree_root: '+str(target.parent)+'\n')
+        for role,mode,sandbox in (('builder','build','workspace-write'),('scout','pass','read-only')):
+            p,probe=self.add_dir_run(role=role,MODE=mode)
+            self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+            self.assertNotIn('--add-dir',probe['args'])
+            self.assertEqual(probe['args'][probe['args'].index('--sandbox')+1],sandbox)
+            self.assertIn('approval_policy="never"',probe['args'])
+            self.assertIsNone(probe['add_dir_env'])
+
+    def test_add_dir_rejects_path_aliases_and_compound_values(self):
+        target=self.add_dir_directory()
+        child=target/'child';child.mkdir()
+        unrelated=self.base.resolve()/'unrelated';unrelated.mkdir()
+        alias=self.base.resolve()/'alias';alias.symlink_to(target,target_is_directory=True)
+        values=['','../project.wt/tmp',str(target)+'/',str(target)+'/./',str(target.parent)+'/x/../tmp',
+                str(target).replace('/tmp','//tmp'),str(alias),str(unrelated),str(target.parent),
+                str(child),str(self.repo.resolve()),str(self.base.resolve()),'~',
+                str(target)+':'+str(target),str(target)+','+str(target),str(target)+' '+str(target),
+                str(target)+'\n'+str(target),json.dumps([str(target)]),'--add-dir='+str(target)]
+        for value in values:
+            with self.subTest(value=value):
+                target.mkdir(exist_ok=True)
+                self.assert_add_dir_refused(value)
+
+    def test_add_dir_rejects_missing_file_and_symlinked_default(self):
+        target=self.add_dir_root();target.parent.mkdir()
+        self.assert_add_dir_refused(str(target))
+        self.assertFalse(target.exists(),'validation must not create the requested directory')
+        target.write_text('file')
+        self.assert_add_dir_refused(str(target));target.unlink()
+        outside=self.base.resolve()/'outside';outside.mkdir()
+        target.symlink_to(outside,target_is_directory=True)
+        self.assert_add_dir_refused(str(target));target.unlink();target.parent.rmdir()
+        target.parent.symlink_to(outside,target_is_directory=True)
+        (outside/'tmp').mkdir()
+        self.assert_add_dir_refused(str(target))
+
+    def test_add_dir_rejects_custom_root_in_primary_and_linked_settings(self):
+        target=self.add_dir_directory()
+        custom=self.base.resolve()/'custom';(custom/'tmp').mkdir(parents=True)
+        lane=target.parent/'lane';self.git('worktree','add','-q','--detach',str(lane),'HEAD')
+        for top in (self.repo,lane):
+            for block in (False,True):
+                with self.subTest(top=top,block=block):
+                    state=top/'.sdlc';state.mkdir(exist_ok=True)
+                    conf=top/'AGENTS.md' if block else state/'config'
+                    text='worktree_root: '+str(custom)+'\n'
+                    conf.write_text('<!-- sdlc:settings:start -->\n'+text+'<!-- sdlc:settings:end -->\n' if block else text)
+                    try:
+                        for value in (target,custom/'tmp'):
+                            target.mkdir(exist_ok=True)
+                            self.assert_add_dir_refused(str(value),cwd=lane)
+                    finally:conf.unlink()
+
+    def test_add_dir_rejects_other_roles_and_native_transport(self):
+        target=self.add_dir_directory()
+        for role in ('scout','verifier','planner','researcher','architect','archaeologist','filer',
+                     'plan-reviewer','ui-designer','solo','factory'):
+            with self.subTest(role=role):
+                target.mkdir(exist_ok=True)
+                self.assert_add_dir_refused(str(target),role=role)
+        codex_roles.install(self.repo)  # disposable project only, so native readiness can pass
+        for transport in ('subagent','unknown'):
+            with self.subTest(transport=transport):
+                target.mkdir(exist_ok=True)
+                self.assert_add_dir_refused(str(target),SDLC_CODEX_TRANSPORT=transport)
+        self.assertFalse(list(self.rec.glob('*.request.json')),'opt-in must fail before native dispatch')
+
+    def test_add_dir_rejects_unsupported_repository_layouts(self):
+        target=self.add_dir_directory()
+        self.assert_add_dir_refused(str(target),cwd=self.base)
+        bare=self.base/'bare.git';self.git('clone','-q','--bare',str(self.repo),str(bare))
+        lane=self.base/'bare-lane'
+        subprocess.run(['git','--git-dir',str(bare),'worktree','add','-q','--detach',str(lane),'HEAD'],check=True)
+        bare_tmp=bare.parent/'lanes/tmp';bare_tmp.mkdir(parents=True)
+        self.assert_add_dir_refused(str(bare_tmp),cwd=lane)
+        separate=self.base/'separate'
+        # Its metadata parent is itself an ordinary repo: a parent-only identity check would grant that repo's tmp.
+        subprocess.run(['git','clone','-q','--separate-git-dir',str(self.repo/'git-data'),str(self.repo),str(separate)],check=True)
+        separate_tmp=separate.with_name('separate.wt')/'tmp';separate_tmp.mkdir(parents=True)
+        self.assert_add_dir_refused(str(separate_tmp.resolve()),cwd=separate)
+        self.assert_add_dir_refused(str(target),cwd=separate)
+
+    def test_add_dir_rejects_overlapping_linked_checkout(self):
+        for name in ('same','ancestor','descendant'):
+            with self.subTest(overlap=name):
+                primary=self.base/name
+                self.git('clone','-q',str(self.repo),str(primary))
+                target=primary.resolve().with_name(name+'.wt')/'tmp'
+                lane={'same':target,'ancestor':target/'inside','descendant':target.parent}[name]
+                subprocess.run(['git','-C',str(primary),'worktree','add','-q','--detach',str(lane),'HEAD'],check=True)
+                target.mkdir(parents=True,exist_ok=True)
+                (target/'fixture-data').write_text('scratch')
+                self.assert_add_dir_refused(str(target),cwd=lane)
+
+    def test_add_dir_rejects_readonly_builder_definition(self):
+        import shutil
+        plugin=self.base/'readonly-plugin'
+        shutil.copytree(ROOT,plugin,ignore=shutil.ignore_patterns('__pycache__','*.log'))
+        roles=plugin/'scripts/codex_roles.py'
+        source=roles.read_text();self.assertIn("role in ('builder', 'factory'",source)
+        roles.write_text(source.replace("role in ('builder', 'factory'","role in ('factory'"))
+        subprocess.run(['python3',str(plugin/'scripts/codex_roles.py'),'generate'],check=True,capture_output=True,timeout=DEADLINE)
+        target=self.add_dir_directory()
+        p=self.assert_add_dir_refused(str(target),plugin=plugin)
+        self.assertIn('only a workspace-write Codex builder',p.stderr)
+
+    def test_add_dir_rejects_git_directory_symlink(self):
+        target=self.add_dir_directory()
+        metadata=self.repo/'.git';moved=self.base/'git-data'
+        metadata.rename(moved);metadata.symlink_to(moved,target_is_directory=True)
+        self.assert_add_dir_refused(str(target))
+
+    def test_add_dir_rejects_redirected_primary_checkout(self):
+        target=self.add_dir_directory();lane=target.parent/'lane'
+        self.git('worktree','add','-q','--detach',str(lane),'HEAD')
+        alternate=self.base/'alternate';alternate.mkdir()
+        self.git('config','core.worktree',str(alternate.resolve()))
+        p=self.assert_add_dir_refused(str(target),cwd=lane)
+        self.assertIn('ordinary primary checkout',p.stderr)
 
     def test_install_is_idempotent_and_preserves_edits(self):
         codex_roles.install(self.repo)
