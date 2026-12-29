@@ -206,7 +206,9 @@ test('the command: --json, and what the collector left out', () => {
   assert.deepEqual(told.sizes[1], { id: 'chip.height', role: 'height', px: 26, n: 14, state: 'accepted', u: 4, gives: 32, exact: 32, reason: 'fits the 28px table row, agreed in issue 12' })
   assert.equal(told.notLooked.length, 7); assert.deepEqual(told.notLooked.slice(5), more)
   const b = run(bare, '--json', 'l.json'), proposed = JSON.parse(b.out)
-  assert.equal(b.status, 1); assert.deepEqual(Object.keys(proposed), ['proposed', 'sizes', 'notLooked']); assert.equal(proposed.proposed.unit, '2'); assert.equal(proposed.sizes.length, 6); assert.deepEqual(proposed.notLooked.slice(5), more); assert.equal(proposed.notLooked.length, 7)
+  assert.equal(b.status, 1); assert.deepEqual(Object.keys(proposed), ['proposed', 'explained', 'sizes', 'notLooked']); assert.equal(proposed.proposed.unit, '2'); assert.equal(proposed.sizes.length, 6); assert.deepEqual(proposed.notLooked.slice(5), more); assert.equal(proposed.notLooked.length, 7)
+  assert.equal(proposed.explained, proposed.sizes.filter((s) => s.state === 'follows').length)
+  assert.ok(run(bare, 'l.json').out.includes(`the proposal explains ${proposed.explained} of 6 sizes`))
   for (const d of [dir, bare]) assert.ok(run(d, 'l.json').out.includes(`${NOT}; ${more.join('; ')}\n`))
 })
 
@@ -222,7 +224,8 @@ test('the command: what the collector says must come as lists, with and without 
   const dir = mkdtempSync(join(scratch, 'lists-')), lengths = [{ id: 'x', px: 8, role: 'space', n: 15 }]
   writeFileSync(join(dir, 'r.json'), JSON.stringify({ unit: '4', round: 'none', roles: { space: '2 * u' } }))
   const each = 'limits: each needs an id and a why'
-  const wrong = [['limits', null, 'limits must be a list'], ['missing', null, 'missing must be a list'], ['limits', [null], each], ['limits', [{ id: 'x' }], each], ['limits', [{ why: 'x' }], each], ['missing', [null], 'missing: each must be the id of a size']]
+  const wrong = [['limits', { a: 1 }, 'limits must be a list'], ['missing', { a: 1 }, 'missing must be a list'],
+    ['limits', null, 'limits must be a list'], ['missing', null, 'missing must be a list'], ['limits', [null], each], ['limits', [{ id: 'x' }], each], ['limits', [{ why: 'x' }], each], ['missing', [null], 'missing: each must be the id of a size']]
   for (const [name, list, why] of wrong) for (const args of [[], ['--rule', 'r.json']]) {
     writeFileSync(join(dir, 'l.json'), JSON.stringify({ lengths, [name]: list }))
     const run = spawnSync(process.execPath, [COMMAND, 'l.json', ...args], { cwd: dir, encoding: 'utf8' })
@@ -236,4 +239,10 @@ test('the command runs through a symbolic link, and importing the script runs no
   assert.match(spawnSync(process.execPath, [join(link, 'rule.mjs'), 'l.json'], { cwd: dir, encoding: 'utf8' }).stdout, /^PROPOSED, NOT CHECKED l\.json/)
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(new URL('./rule.mjs', import.meta.url).href)})`], { encoding: 'utf8' })
   assert.deepEqual([r.status, r.stdout, r.stderr], [0, '', ''])
+})
+
+test('the command refuses a nonfinite unit even when the role ignores u', () => {
+  const dir = folder('unused-unit', { 'l.json': LIST, 'r.json': { unit: 'n/0', round: 'none', roles: { height: '32' } } })
+  const r = run(dir, 'l.json', '--rule', 'r.json')
+  assert.deepEqual([r.status, r.out, r.err], [2, '', 'cannot try: r.json: the unit gives no size over 0 at n 14\n'])
 })
