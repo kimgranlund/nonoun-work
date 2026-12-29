@@ -131,18 +131,19 @@ host() {
   return "$st"
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
-# recover <results> <tag>: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. The budget is
-# the initial pending inventory (each id the summary does not count ok), and every call must pass at least one new id,
-# so a call that passes none (a stall), any exit but 0 or 3, a host timeout (124) or a spent budget returns 1 at once.
+# recover <results> <tag>: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. Allow one
+# startup deferral per pending id. A second in a row stalls, as does any other call passing no new id.
+# A host timeout, an unexpected exit or a spent budget still fails immediately.
 # $T/<tag>.calls keeps each call's evidence line and the reason it ended; $T/<tag>.stopped lists each id a call
 # stopped at the window (it runs again); $T/<tag>.pending ends with the ids still pending.
 recover() {
-  local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new
+  local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new deferred=0
   : >"$ev"; : >"$T/$2.stopped"
   gate --results "$res" --summary 2>&1 | awk '$1 == "ok" { print $2 }' >"$T/$2.ok"
   grep -vxFf "$T/$2.ok" "$T/ids" >"$pend"
   budget=$(wc -l <"$pend" | tr -d ' ')
-  echo "recover: $budget ids pending, so at most $budget calls" >>"$ev"
+  echo "recover: $budget ids pending, so at most $((2 * budget)) calls" >>"$ev"
+  budget=$((2 * budget))
   while [ -s "$pend" ]; do
     i=$((i + 1))
     [ "$i" -le "$budget" ] || { echo "recover: budget spent after $budget calls; pending: $(paste -sd, - <"$pend")" >>"$ev"; return 1; }
@@ -150,8 +151,16 @@ recover() {
     echo "call $i: $(grep '^evidence: ' "$T/$2.out")" >>"$ev"
     sed -n 's/^stop .*\[\(.*\)\]$/\1/p' "$T/$2.out" >>"$T/$2.stopped"
     sed -n 's/^ok .*\[\(.*\)\]$/\1/p' "$T/$2.out" >"$T/$2.new"
-    new=$(grep -cxFf "$T/$2.new" "$pend")
+    new=$(grep -xFf "$T/$2.new" "$pend" | wc -l)
     grep -vxFf "$T/$2.new" "$pend" >"$pend.next"; mv "$pend.next" "$pend"
+    if [ "$rc" = 3 ] && [ "$deferred" = 0 ] && [ ! -s "$T/$2.new" ] &&
+        grep -qx "deferred: startup used the launch window" "$T/$2.out" &&
+        ! grep -Eq '^(start|stop) ' "$T/$2.out"; then
+      echo "recover: startup deferred on call $i" >>"$ev"
+      deferred=1
+      continue
+    fi
+    deferred=0
     case $rc in
       0 | 3) [ "$new" -gt 0 ] || { echo "recover: stall: call $i exited $rc and passed no pending id" >>"$ev"; return 1; }
         [ $rc != 3 ] || [ -s "$pend" ] || { echo "recover: call $i exited 3 with no ids pending" >>"$ev"; return 1; }
@@ -221,15 +230,29 @@ check "summary after the window: exit 1, the killed check interrupted, the rest 
 : >"$STUB_CTL/plan"
 # Negative control: a gate that exits 3 and passes nothing (pending unchanged) fails the recovery at its first call.
 printf '%s\n' '#!/usr/bin/env bash' 'echo "design browser gate: 0 checks, 0 failed, 0s"' 'echo "left: stalled"' 'exit 3' >"$T/stall-gate.sh"
-GATE="$T/stall-gate.sh"; recover "$T/r1" stall; rc=$?; GATE=$gate
+GATE="$T/stall-gate.sh"; recover "$T/r1" stall 2>"$T/stall.err"; rc=$?; GATE=$gate
 check "a stalled recovery (exit 3, nothing passed) fails at its first call with diagnostics" '[ $rc = 1 ] && grep -q "^recover: stall: call 1 exited 3" "$T/stall.calls" && [ "$(grep -c "^call " "$T/stall.calls")" = 1 ] && grep -q "^call 1: evidence: exit 3 .*first start: none" "$T/stall.calls" && cmp -s "$T/stall.pending" <(grep -vxFf "$T/stall.ok" "$T/ids")' "$T/stall.calls"
+check "no new ids is a numeric zero" '[ ! -s "$T/stall.new" ] && [ ! -s "$T/stall.err" ]' "$T/stall.err"
+# Even a genuine startup deferral may happen only once without progress.
+sed '/^exit 3/i\
+echo "deferred: startup used the launch window"
+' "$T/stall-gate.sh" >"$T/busy-gate.sh"
+GATE="$T/busy-gate.sh"; recover "$T/r1" busy; rc=$?; GATE=$gate
+check "repeated startup deferrals stall on call two" '[ $rc = 1 ] && grep -q "^recover: stall: call 2 exited 3" "$T/busy.calls" && [ "$(grep -c "^call " "$T/busy.calls")" = 2 ]' "$T/busy.calls"
 # Negative control: a gate that passes every pending id and still exits 3 (more work, none left) fails the recovery at its
 # first call, with no second call.
 printf '%s\n' '#!/usr/bin/env bash' "while read -r id; do echo \"ok   stub (0s) [\$id]\"; done <\"$T/spurious.pending\"" 'exit 3' >"$T/spurious-gate.sh"
 ( GATE="$T/spurious-gate.sh"; recover "$T/r1" spurious ); rc=$?
 check "a spurious exit 3 with no ids pending fails at its first call" '[ $rc = 1 ] && grep -q "^recover: call 1 exited 3 with no ids pending" "$T/spurious.calls" && [ "$(grep -c "^call " "$T/spurious.calls")" = 1 ] && [ ! -s "$T/spurious.pending" ]' "$T/spurious.calls"
-recover "$T/r1" w; rc=$?
-check "calls with --window finish the pending work, each passing a new id, within the pending budget" '[ $rc = 0 ]' "$T/w.calls"
+# Delay only the first windowed Bash invocation. Its own SECONDS clock includes BASH_ENV.
+cat >"$T/slow-start" <<'SH'
+case " $* " in
+  *" --window 8 "*) if [ ! -e "$STUB_CTL/delayed" ]; then touch "$STUB_CTL/delayed"; sleep 4; fi ;;
+esac
+SH
+BASH_ENV="$T/slow-start" recover "$T/r1" w; rc=$?
+check "a slow first start defers everything, then recovery finishes" '[ $rc = 0 ] && grep -q "^call 1: evidence: exit 3 .*first start: none" "$T/w.calls" && grep -q "^recover: startup deferred on call 1$" "$T/w.calls"' "$T/w.calls"
+check "calls with --window finish the pending work, within the bounded startup allowance" '[ $rc = 0 ]' "$T/w.calls"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
 check "the summary then passes: $total of $total" '[ $rc = 0 ] && grep -q "^design browser summary: $total of $total checks passed" "$T/s.out"' "$T/s.out"
 check "the summary's ok ids are the --list inventory" '[ "$(awk "\$1 == \"ok\" { print \$2 }" "$T/s.out" | sort)" = "$(sort "$T/ids")" ]' "$T/s.out"
