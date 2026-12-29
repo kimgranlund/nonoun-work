@@ -21,7 +21,7 @@
 #                      "interrupted" (the call ran out; the next call reruns it)
 #   --summary          check --results: exactly one passing record per inventory id for this run and these inputs,
 #                      and the inventory audit; prints each id's state, the outstanding ids and a retry command
-# The ids, from the registrations below: explore-variants/check, fill-worksheet/check,
+# The ids, from the registrations below: explore-variants/check, fill-worksheet/check, ship-digest/check,
 # wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
 # ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
@@ -31,6 +31,7 @@
 # ui-kit-inspector/check-jig:<round-trip|view|effects> and ui-colors/browser-modes. The full run, --list, --only and --summary read the same inventory.
 # The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
+#   ship-digest: node scripts/check.mjs <scratch>               (Chromium and WebKit)
 #   fill-worksheet:   node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   wireframe-review: node scripts/check-review-patterns.mjs <scratch> <engine>, once each in chromium, firefox, webkit
 #   wireframe-review: node scripts/<check> <playwright> <out> for each check in WR_RUN (no per-artifact input)
@@ -136,7 +137,7 @@ examples="$skills/ui-kit-inspector/examples"
 # --summary all read it; launch() below runs an id.
 inventory() {
   local s e f
-  for s in explore-variants fill-worksheet; do echo "$s/check|$s|node scripts/check.mjs <scratch>"; done
+  for s in explore-variants fill-worksheet ship-digest; do echo "$s/check|$s|node scripts/check.mjs <scratch>"; done
   # The four review-pattern families, rendered with the same page and asserts as the design gate's Chrome mode.
   for e in chromium firefox webkit; do
     echo "wireframe-review/review-patterns:$e|wireframe-review|node scripts/check-review-patterns.mjs <scratch> $e"
@@ -470,7 +471,7 @@ launch() {
   local f skill=${1%%/*}
   export DESIGN_BROWSER_CHECK="$1"
   case $1 in
-    explore-variants/check | fill-worksheet/check)
+    explore-variants/check | fill-worksheet/check | ship-digest/check)
       cd "$skills/${1%/check}" || exit 127; exec node scripts/check.mjs "$scratch" ;;
     wireframe-review/review-patterns:*)
       cd "$wrdir" || exit 127; exec node scripts/check-review-patterns.mjs "$scratch" "${1#*:}" ;;

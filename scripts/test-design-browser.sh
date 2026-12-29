@@ -53,9 +53,9 @@ JS
 S="$T/skills"
 mkdir -p "$S/wireframe-review/scripts" "$S/ui-kit-inspector/scripts" "$S/ui-kit-inspector/examples/inspector-panel/examples" \
   "$S/ui-kit-inspector/examples/minimal-system-jig" "$S/ui-kit-inspector/examples/token-reference" \
-  "$S/explore-variants/scripts" "$S/fill-worksheet/scripts" "$S/ui-interaction-dev/scripts" "$S/ui-anatomy/scripts" "$S/ui-content/scripts" \
+  "$S/explore-variants/scripts" "$S/fill-worksheet/scripts" "$S/ship-digest/scripts" "$S/ui-interaction-dev/scripts" "$S/ui-anatomy/scripts" "$S/ui-content/scripts" \
   "$S/ui-geometry/scripts" "$S/ui-frameworks/scripts" "$S/ui-materials/scripts" "$S/component-variants/scripts" "$S/ui-colors/scripts" "$S/ui-iconographer/scripts"
-for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wireframe-review/scripts/check-review-patterns.mjs \
+for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs ship-digest/scripts/check.mjs wireframe-review/scripts/check-review-patterns.mjs \
   ui-kit-inspector/examples/inspector-panel/examples/test.mjs ui-kit-inspector/scripts/check-jig.mjs ui-kit-inspector/scripts/check-token-inventory.mjs \
   ui-interaction-dev/scripts/check-inputs.mjs ui-anatomy/scripts/check-rules.mjs ui-anatomy/scripts/check-records.mjs ui-content/scripts/check-examples-browser.mjs ui-geometry/scripts/check-fit-browser.mjs ui-geometry/scripts/check-conditions-browser.mjs \
   ui-frameworks/scripts/probe-hosts.mjs ui-frameworks/scripts/check-structure.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs ui-iconographer/scripts/check-type-specimen.mjs; do
@@ -263,7 +263,7 @@ check "each id ran once across the calls, plus once per recorded interruption" '
 # 4. Equivalent coverage: the whole inventory in four group calls passes the summary with the full run's ids.
 reset_ctl
 r="$T/r2"
-gate --results "$r" --only explore-variants,fill-worksheet >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
+gate --results "$r" --only explore-variants,fill-worksheet,ship-digest >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
   gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system >"$T/g4.out" 2>&1; rc=$?
 check "four group calls exit 0" '[ $rc = 0 ]' "$T/g4.out"
 gate --results "$r" --summary >"$T/s.out" 2>&1; rc=$?
