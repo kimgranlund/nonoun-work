@@ -2,7 +2,7 @@
 
 ## Read the line cold
 
-Hide the explanation. Write down the subject, promised change and most plausible wrong reading. Try it over an unrelated product. If it still works, find the particular fact worth saying. Ask who described the problem, on what occasion and what they use instead. For a thin brief give one provisional line and the piece of evidence that might overturn it.
+Hide the explanation. Write down the subject, promised change and most plausible wrong reading. Try it over an unrelated product. If it still works, find the particular fact worth saying. In a headline review, report that result and give one neutral question for a real reader. Ask who described the problem, on what occasion and what they use instead. For a thin brief give one provisional line and the piece of evidence that might overturn it.
 
 - “The page has more than one author.” could describe a wiki. It assumes a coordination problem. If the evidence is a theme switch with identical markup, try “Change the theme without rewriting the HTML.” That commits us to demonstrating the same HTML.
 - “Ready to unlock what's possible?” invents both the question and the anticipation. A control that opens a preview can say “Preview invitation”. “Send invite” implies delivery unless clearly inside a labeled example.

@@ -31,7 +31,7 @@ export async function journey(page, mode, steps) {
       }
       for (const selector of pressed || []) {
         const choice = page.locator(selector)
-        await choice.waitFor({ state: 'visible' })
+        await choice.waitFor({ state: 'visible', timeout: step.timeout ?? 3000 })
         const end = Date.now() + (step.timeout ?? 3000)
         while (await choice.getAttribute('aria-pressed') !== 'true') {
           assert.ok(Date.now() < end, selector + ' expected aria-pressed true')
@@ -67,25 +67,37 @@ export async function journey(page, mode, steps) {
   }
 }
 
-// Measure the actual control, before zoom. With the icon hidden or removed, gap is the space it left behind before the
-// label: 0 when the label closed up, whether the control aligns its content to the start or the center.
+// Measure the actual control, before zoom. With the icon hidden or gone, gap is the space it left behind: how much
+// narrower the control gets when the icon leaves the layout and the label loses its leading margin. That holds for any
+// alignment and for content after the label. The control's inline styles are changed and restored in one task.
 export async function anatomy(button, icon = 'svg', label = 'span') {
   return button.evaluate((el, [icon, label]) => {
     const box = node => node?.getBoundingClientRect()
-    const i = box(el.querySelector(icon)), t = box(el.querySelector(label))
+    const mark = el.querySelector(icon), text = el.querySelector(label), i = box(mark), t = box(text)
     if (!t?.width || !el.offsetWidth) throw Error('Expected a visible labeled control')
-    const s = getComputedStyle(el), px = k => parseFloat(s[k]) || 0
+    if (mark && text.contains(mark)) throw Error('The label selector matches a box that holds the icon: name the label itself')
     // Firefox reports 8 px as 8.00005
     const round = n => Math.round(n * 1000) / 1000
-    const own = el.getBoundingClientRect()
-    const left = t.left - own.left - px('borderLeftWidth') - px('paddingLeft')
-    const right = own.right - px('borderRightWidth') - px('paddingRight') - t.right
-    const [lead, trail] = s.direction === 'rtl' ? [right, left] : [left, right]
-    // more room after the label: aligned to the start; more before it: centered, and pushed off center by the rest
-    const rest = trail - lead > 0.1 ? lead : lead - trail
+    const left = () => {
+      const nodes = [el, text, mark].filter(Boolean), before = nodes.map(node => node.getAttribute('style'))
+      const set = (node, rules) => { for (const [k, v] of Object.entries(rules)) node.style.setProperty(k, v, 'important') }
+      try {
+        for (const node of nodes) set(node, { transition: 'none', animation: 'none' })
+        set(el, { width: 'max-content', 'min-width': '0', 'max-width': 'none', flex: 'none' })
+        const full = box(el).width
+        if (mark) set(mark, { display: 'none' })
+        set(text, { 'margin-inline-start': '0' })
+        const rest = full - box(el).width
+        return Math.abs(rest) < 0.1 ? 0 : rest
+      } finally {
+        nodes.forEach((node, n) => before[n] === null ? node.removeAttribute('style') : node.setAttribute('style', before[n]))
+      }
+    }
+    const gap = i?.width ? Math.max(t.left - i.right, i.left - t.right) : left()
+    if (gap < -0.1) throw Error('The icon and the label overlap: check the selectors')
+    const s = getComputedStyle(el)
     return {
-      icon: round(i?.width || 0),
-      gap: i?.width ? round(Math.max(t.left - i.right, i.left - t.right)) : rest < 0.1 ? 0 : round(rest),
+      icon: round(i?.width || 0), gap: round(gap),
       padding: parseFloat(s.paddingInlineStart), margin: parseFloat(s.marginInlineStart),
       radius: s.borderStartStartRadius, face: s.fontFamily, size: s.fontSize,
       align: s.alignItems, fill: s.backgroundColor

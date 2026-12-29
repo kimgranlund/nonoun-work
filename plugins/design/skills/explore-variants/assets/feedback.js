@@ -69,9 +69,9 @@
   const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
   const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
   const stamp = document.currentScript?.textContent.match(/\/\*@board-source:([\w.: -]+)\*\//)?.[1];
-  // the shared fingerprint, then one per variant; a variant without its own changes with the shared one
+  // the shared fingerprint, then one per variant; a variant the inliner did not find changes with any of them
   const [shared, ...marks] = (stamp || '').split(' '), own = new Map(marks.map((m) => m.split(':')));
-  const stamped = (id) => shared && shared + '-' + (own.has(id) ? own.get(id) + '-' : '') + id;
+  const stamped = (id) => shared && shared + '-' + (own.has(id) ? own.get(id) + '-' : marks.length ? marks.join('+') + '-' : '') + id;
   const destinations = (root.dataset.destinations || '').split(',').map(x => x.trim()).filter(Boolean);
   // Explicit revisions are author-owned. Direct asset users retain the original fallback.
   const revOf = Object.fromEntries(sections.map((s) => [s.dataset.variant, s.dataset.revision || stamped(s.dataset.variant) || hash(nameOf(s).trim() + '\n' + s.outerHTML.replace(/\s+/g, ' '))]));
@@ -89,12 +89,23 @@
   const judged = (e) => (VERDICTS.some(([k]) => k === e.verdict) ? e.verdict : null);
   const gone = (e, id) => [...(e.verdict && !judged(e) ? ['verdict ' + e.verdict] : []), ...(e.placements || []).filter((x) => !destinations.includes(x.destination)).map((x) => `${x.destination} ${x.order ?? ''}: ${x.part}`),
     ...unoffered(id, e.works).map((a) => 'works: ' + a), ...unoffered(id, e.doesnt).map((a) => 'does not: ' + a)];
+  const said = (e) => [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
+    (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
+    e.placements?.map((x) => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
+  let changed = false;
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
-    if (e && (e.revision !== revOf[id] || gone(e, id).length)) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
+    if (e && (e.revision !== revOf[id] || gone(e, id).length)) {
+      changed = true;
+      // an answer already held is not lost to a newer one: it goes with it, as a note
+      if (filled(e)) state.held[id] = state.held[id] ? Object.assign({}, e, { note: [e.note, 'Earlier answer: ' + said(state.held[id])].filter(Boolean).join('\n') }) : e;
+      delete state.variants[id];
+    }
     const old = legacy && legacy.variants && legacy.variants[id];
     if (filled(old) && !state.held[id]) state.held[id] = Object.assign({}, old, { revision: null });
   }
+  // What to do next was chosen for the page as it was, so a changed variant clears it; the overall note stays.
+  if (changed && state.overall?.next) { state.heldNext = state.overall.next; state.overall.next = null; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
   const paint = {}; // variant id -> redraw its form from the draft
   const noteOut = {}; // variant id -> its Compare card's Notes field, once Compare has built it
@@ -185,15 +196,12 @@
   // A held answer: shown in its variant's form with what it said, applied only when the reader asks.
   function hold(id, f, s) {
     const e = state.held[id], n = document.createElement('div');
-    const said = [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
-      (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
-      e.placements?.map(x => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
     n.className = 'fb-held'; n.setAttribute('role', 'status');
     n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
     n.querySelector('p').textContent = (e.revision === null
       ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
-      : e.revision === revOf[id] ? 'This page no longer offers something you chose, so your answer was not applied: '
-      : 'This variant changed since your answer was saved, so it was not applied: ') + said + '.';
+      : gone(e, id).length ? 'This page no longer offers something you chose, so your answer was not applied: '
+      : 'This variant changed since your answer was saved, so it was not applied: ') + said(e) + '.';
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
@@ -287,7 +295,13 @@
   root.appendChild(box);
   const of = box.querySelector('form'), out = box.querySelector('.fb-json textarea'), status = box.querySelector('.fb-status'), sum = box.querySelector('.fb-sum');
   of.addEventListener('submit', (e) => e.preventDefault());
-  of.addEventListener('input', () => { o.next = (of.querySelector('[name="fb-next"]:checked') || {}).value || null; o.note = of.querySelector('textarea').value; save(); });
+  if (state.heldNext) {
+    const n = document.createElement('p');
+    n.className = 'fb-held fb-held-next'; n.setAttribute('role', 'status');
+    n.textContent = `A variant changed since you chose what to do next (${(NEXT.find(([k]) => k === state.heldNext) || [])[1] || state.heldNext}), so choose again.`;
+    of.prepend(n);
+  }
+  of.addEventListener('input', () => { if (of.querySelector('[name="fb-next"]:checked')) { delete state.heldNext; of.querySelector('.fb-held-next')?.remove(); } o.next = (of.querySelector('[name="fb-next"]:checked') || {}).value || null; o.note = of.querySelector('textarea').value; save(); });
 
   function payload() {
     const controls = {};
@@ -367,7 +381,7 @@
       delete entry.placements;
       paint[id]?.();
     }
-    state.held = {}; root.querySelectorAll('.fb-held').forEach((x) => x.remove());
+    state.held = {}; delete state.heldNext; root.querySelectorAll('.fb-held').forEach((x) => x.remove());
     o.next = null; o.note = ''; status.textContent = 'Cleared.'; refresh();
   });
   document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-fb-control]')) refresh(); });

@@ -36,4 +36,18 @@ test('a note is text, and a correction quotes the owner', () => {
   assert.throws(() => first({ status: 'corrected', reason: 'Clearer' }), /Quote the owner/)
 })
 
+test('the illustrative control and the noted approval stay visible among 174 rows', () => {
+  const note = 'Wait, this also deletes the bookings. Say so.'
+  const source = rows.map(row => row.id === 'Product1' ? { ...row, note } : row)
+  const decide = change => reconcile(source, answers.map(a => a.id === 'Product1' ? { ...a, ...change } :
+    a.id === 'Playground2' ? { ...a, status: 'retained', reason: 'Illustration: the button sends nothing' } : a))
+  const held = decide({ status: 'unresolved', note })
+  assert.deepEqual([held.unresolved, held.cleared, held.groups.Playground.retained], [['Product1'], [], 1])
+  assert.equal(Object.values(held.total).reduce((a, b) => a + b), 174)
+  assert.deepEqual(decide({ status: 'draft', note, reason: 'Owner withdrew the note' }).cleared, ['Product1'])
+  assert.throws(() => decide({ status: 'draft', reason: 'approved' }), /word for word/)
+  assert.throws(() => decide({ status: 'draft', note: 'Looks good', reason: 'approved' }), /word for word/)
+  assert.throws(() => decide({ status: 'draft', note, reason: '' }), /Explain/)
+})
+
 function first(change) { return reconcile(rows, [{ ...answers[0], ...change }, ...answers.slice(1)]) }

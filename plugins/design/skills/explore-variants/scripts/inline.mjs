@@ -32,11 +32,12 @@ const digest = (text) => createHash('sha256').update(text).digest('hex').slice(0
 // others alone. Shared is everything outside the variants, plus the styles, scripts, linked sheets and templates inside
 // them, which can reach any variant. Neighboring variants with only space between them are one group: adding one there
 // changes no other. Each variant's own part holds its group, so moving it to another place on the page counts as a
-// change. A page whose variants cannot be told apart for certain gets one fingerprint for all of it.
+// change, and the variants it points into by `#id` (an SVG symbol, a gradient). A page whose variants cannot be told apart for certain gets one fingerprint for all of it.
 function split(text) {
   const token = /<!--[\s\S]*?-->|<(script|style|textarea|title|template)\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/\1\s*>|<\/?[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi
   const attribute = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
   const own = new Map()
+  const raw = new Map()
   let shared = '', from = 0, depth = 0, start = 0, id = null, group = 0
   for (const m of text.matchAll(token)) {
     if (id !== null && /^<(?:script|style|link|template)\b/i.test(m[0])) shared += `\n<!--in a variant-->${m[0]}`
@@ -45,19 +46,27 @@ function split(text) {
       if (name) {
         if (id !== null) return null // a variant inside a variant
         id = name[2] ?? name[3] ?? name[4] ?? ''
-        if (!/^[\w.-]+$/.test(id) || own.has(id)) return null
+        if (!/^[\w.-]+$/.test(id) || raw.has(id)) return null
         start = m.index; depth = 0
         const between = text.slice(from, start)
-        if (!own.size || between.trim()) shared += `${between.trim()}\n<!--group ${++group}-->\n`
+        if (!raw.size || between.trim()) shared += `${between.trim()}\n<!--group ${++group}-->\n`
       }
       if (id !== null) depth++
     } else if (/^<\/section\b/i.test(m[0]) && id !== null && --depth === 0) {
       from = m.index + m[0].length
-      own.set(id, digest(`${group}\n${text.slice(start, from)}`))
+      raw.set(id, `${group}\n${text.slice(start, from)}`)
       id = null
     }
   }
-  if (id !== null || !own.size) return null // a variant that never ends, or none
+  if (id !== null || !raw.size) return null // a variant that never ends, or none
+  const ids = new Map([...raw].map(([name, part]) => [name,
+    [...part.matchAll(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi)].map((m) => '#' + (m[1] ?? m[2] ?? m[3]))]))
+  const pointsInto = (part, name) => ids.get(name).some((ref) => part.split(ref).slice(1).some((rest) => !/^[\w-]/.test(rest)))
+  for (const [name, part] of raw) {
+    const reached = new Set([name]) // grows while it is walked, so a chain is followed to its end
+    for (const at of reached) for (const other of raw.keys()) if (pointsInto(raw.get(at), other)) reached.add(other)
+    own.set(name, digest([part, ...[...reached].slice(1).map((other) => raw.get(other))].join('\n')))
+  }
   return { shared: digest(shared + text.slice(from).trim()), own }
 }
 const parts = split(source)

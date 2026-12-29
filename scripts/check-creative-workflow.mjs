@@ -3,7 +3,9 @@
 // creative-team/scripts/reconcile.test.mjs.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { promisify } from 'node:util'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -136,6 +138,33 @@ try {
   await ticked.locator('[data-variant=c2] .fb-held-apply').click()
   assert.deepEqual([(await json(ticked)).variants[2].works, (await json(ticked)).variants[2].note], [[], 'works: Fast'])
   await ticked.close()
+  // One variant draws with a symbol another defines, also through a third; a self-closed title must not hide a neighbor.
+  const draws = (path, use = '#i') => fixture.replace('<h2>Poster</h2>',`<h2>Poster</h2><svg><symbol id="i"><path d="${path}"/></symbol></svg>`)
+    .replace('<h2>Button</h2>',`<h2>Button</h2><svg id="again"><use href="${use}"/></svg>`).replace('<h2>Other</h2>','<h2>Other</h2><svg><use href="#again"/></svg>')
+  assert.equal(await changed(draws('M0 0'), draws('M9 9')), 'b1,c1,x', 'a symbol drawn elsewhere')
+  assert.equal(await changed(draws('M0 0','#icon'), draws('M9 9','#icon')), 'b1', 'an id that only starts the same')
+  const titled = name => fixture.replace('<h2>Poster</h2>','<h2>Poster</h2><svg><title/></svg>').replace('<h2>Button</h2>',`<h2>${name}</h2><svg><title>x</title></svg>`)
+  assert.match(await changed(titled('Button'), titled('Link')), /c1/, 'a variant after a self-closed title')
+  // The next step was chosen for the page as it was. An answer already held survives a second change.
+  html = build(fixture)
+  const twice = await open(390, 'light'), note = twice.locator('[data-variant=b1] textarea').first()
+  await twice.evaluate(() => { localStorage.clear() })
+  await twice.reload()
+  await note.fill('First')
+  await twice.locator('label:has(#fb-next-build)').click()
+  await twice.locator('#fb-overall-note').fill('Ship it as is')
+  html = build(fixture.replace('Poster','Second poster'))
+  await twice.reload()
+  assert.match(await twice.locator('.fb-held-next').innerText(), /Build it.*choose again/)
+  const later = JSON.parse(await twice.locator('.fb-json textarea').inputValue())
+  assert.deepEqual(later.overall, { next:null, note:'Ship it as is' })
+  await note.fill('Second')
+  html = build(fixture.replace('Poster','Third poster'))
+  await twice.reload()
+  assert.match(await twice.locator('[data-variant=b1] .fb-held').innerText(), /changed since[^]*Second[^]*Earlier answer[^]*First/)
+  await twice.locator('label:has(#fb-next-more)').click()
+  assert.equal(await twice.locator('.fb-held-next').count(), 0)
+  await twice.close()
   // A place that is gone, on a variant with an explicit revision: held, readable, kept as a note, and never a dead end.
   html = build(fixture.replace('Brand,Design','Brand'))
   const fewer = await open(390, 'light')
@@ -249,9 +278,19 @@ try {
         await button.locator('span').evaluate(el => { el.style.marginLeft = '' })
         assert.equal((await anatomy(button,'i')).gap,0,'closed up, '+justify)
       }
-      await button.evaluate(el => { el.style.cssText = '' })
+      // Room after the label, a badge after it, the end of a row and right-to-left: 8 px left, then none.
+      for (const [style, badge, dir] of [['width:106px','','ltr'],['width:300px;justify-content:center','<b>12</b>','ltr'],
+        ['width:300px;justify-content:flex-end','','ltr'],['width:300px','','rtl']]) for (const space of [8,0]) {
+        await button.evaluate((el, [style, badge, dir, space]) => {
+          el.querySelector('b')?.remove(); el.dir = dir; el.style.cssText = 'gap:0;' + style
+          el.insertAdjacentHTML('beforeend', badge); el.querySelector('span').style.marginInlineStart = space + 'px'
+        }, [style, badge, dir, space])
+        assert.ok(Math.abs((await anatomy(button,'i')).gap - space) < 0.05, `${space} px left: ${style} ${badge} ${dir}`)
+      }
+      await button.evaluate(el => { el.querySelector('b')?.remove(); el.dir = ''; el.style.cssText = ''; el.querySelector('span').style.cssText = '' })
       await button.locator('i').evaluate(el => { el.hidden = false })
       assert.equal((await anatomy(button,'i')).gap,a.gap)
+      await assert.rejects(anatomy(button,'i','i'), /holds the icon/)
       assert.deepEqual(await gutter(pg.locator('main')),{axis:width<500?'block':'inline',gap:16})
       await pg.locator('main').evaluate(el => { el.style.gap = '5px' })
       assert.equal((await gutter(pg.locator('main'))).gap,5,'a collapsed gutter is reported')
@@ -266,7 +305,7 @@ try {
   }
   console.log('PASS anatomy and broken/repaired returns in '+engine+', narrow and wide, pointer and keyboard')
   // Two guides for one invented product. The edition is in the URL and themes the button and the poster; the sample's
-  // label is local; the site's own bar never changes. `fault` breaks one thing, and that check must fail.
+  // label is local; the site's own bar never changes. What a customer sets is exactly the five values in `editions`. `fault` breaks one thing, and that check must fail.
   const editions = {
     ink: { fill:'rgb(20, 40, 80)', hover:'rgb(30, 60, 120)', radius:'2px', face:'Georgia, serif', art:'rgb(200, 210, 230)' },
     coral: { fill:'rgb(200, 60, 40)', hover:'rgb(220, 80, 60)', radius:'14px', face:'Verdana, sans-serif', art:'rgb(255, 220, 200)' }
@@ -277,25 +316,26 @@ try {
     .part[aria-pressed=true]{background:rgb(0, 90, 60)} .part:disabled{background:rgb(120, 120, 120)}`
   const sample = '<p><button class="part" id="sample"><i>+</i><span>Reserve</span></button></p>'
   const guide = fault => `<!doctype html><meta charset="utf-8"><style>${part}
-    #bar{background:rgb(245, 245, 245)} #poster{background:var(--art);font-family:var(--face)}
+    #row{display:flex;gap:16px} #row>*{margin:0} #bar{background:rgb(245, 245, 245)} #poster{background:var(--art);font-family:var(--face)}
     ${fault === 'bar' ? '#bar{background:var(--art)}' : ''} ${fault === 'hover' ? '.part:hover{padding:10px 20px}' : ''}</style>
     <nav id="bar">Library</nav>
     <button data-choice="ink">Ink</button><button data-choice="coral">Coral</button><button id="reset">Reset</button>
-    <button id="rename">Longer label</button>${sample}<div id="poster">Open late</div>
+    <button id="rename">Longer label</button><div id="row">${sample}<div id="poster">Open late</div></div><pre id="code"></pre>
     <a id="other">Other guide</a> <a id="download" download="theme.css">Download</a>
     <script>
       const editions = ${JSON.stringify(editions)}, fault = ${JSON.stringify(fault || '')}
       const $ = q => document.querySelector(q), label = $('#sample span'), parts = location.pathname === '/parts'
       const params = () => new URLSearchParams(location.search)
       const css = name => ':root{' + Object.entries(editions[name])
-        .filter(([key]) => !(fault === 'download' && name === 'coral' && key === 'radius')).map(([k, v]) => '--' + k + ':' + v).join(';') + '}'
+        .filter(([key]) => !(name === 'coral' && fault === 'download ' + key)).map(([k, v]) => '--' + k + ':' + v).join(';') + '}'
       function show(paint = true) {
         const name = params().get('edition') || 'ink', q = params()
         if (paint) for (const [k, v] of Object.entries(editions[name])) document.documentElement.style.setProperty('--' + k, v)
         for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', b.dataset.choice === name)
         if (fault === 'link' && parts) q.delete('edition')
-        $('#other').href = (parts ? '/brand?' : '/parts?') + q + (parts ? '#idea' : '#row')
+        $('#other').href = (parts ? '/brand?' : fault === 'path' ? '/part?' : '/parts?') + q + (parts ? '#idea' : fault === 'hash' ? '#top' : '#row')
         $('#download').href = 'data:text/css,' + encodeURIComponent(css(name))
+        $('#code').textContent = css(fault === 'code' ? 'ink' : name)
       }
       const go = (name, paint) => {
         const q = params()
@@ -303,8 +343,8 @@ try {
         history.replaceState(null, '', location.pathname + '?' + q + location.hash)
         show(paint)
       }
-      for (const b of document.querySelectorAll('[data-choice]')) b.onclick = () => go(b.dataset.choice)
-      $('#reset').onclick = () => { label.textContent = 'Reserve'; go(null, fault !== 'reset') }
+      for (const b of document.querySelectorAll('[data-choice]')) b.onclick = e => { if (fault !== 'mouse' || e.detail) go(b.dataset.choice) }
+      $('#reset').onclick = () => { label.textContent = 'Reserve'; go(fault === 'left' ? 'ink' : null, fault !== 'reset') }
       $('#rename').onclick = () => { label.textContent = 'Reserve for a full weekend'; if (fault === 'local') sessionStorage.label = label.textContent }
       if (fault === 'local' && sessionStorage.label) label.textContent = sessionStorage.label
       show(!(fault === 'reload' && performance.getEntriesByType('navigation')[0].type === 'reload'))
@@ -340,6 +380,8 @@ try {
   const states = async pg => {
     const button = pg.locator('#sample'), { fill, ...still } = await anatomy(button,'i')
     assert.equal(fill, editions.ink.fill)
+    assert.equal(still.face, editions.ink.face)
+    assert.ok(Math.abs(still.icon - await button.locator('i').evaluate(el => el.getBoundingClientRect().width)) < 0.01)
     const same = async (name, expected) => {
       const { fill, ...now } = await anatomy(button,'i')
       assert.deepEqual(now, still, name + ' keeps its measurements')
@@ -363,11 +405,28 @@ try {
       await pg.locator(`[data-choice=${name}]`).click()
       const [file] = await Promise.all([pg.waitForEvent('download'), pg.locator('#download').click()])
       const theme = readFileSync(await file.path(),'utf8'), clean = await browser.newPage()
-      await clean.setContent(`<style>${part}</style><style>${theme}</style>${sample}`)
+      await clean.setContent(`<style>${part}</style><style>#poster{background:var(--art);font-family:var(--face)} ${theme}</style>${sample}<div id="poster">Open late</div>`)
+      const painted = () => clean.evaluate(() => { const s = getComputedStyle(document.querySelector('#poster')); return [s.backgroundColor, s.fontFamily] })
+      const poster = await painted()
       const got = await anatomy(clean.locator('#sample'),'i')
+      await clean.locator('#sample').hover()
+      const over = (await anatomy(clean.locator('#sample'),'i')).fill
       await clean.close()
       assert.equal(got.fill, editions[name].fill)
       assert.deepEqual(got, await anatomy(pg.locator('#sample'),'i'), name + ' download matches the preview')
+      assert.deepEqual([over, ...poster], [editions[name].hover, editions[name].art, editions[name].face], name + ' download paints everything')
+      assert.equal(await pg.locator('#code').innerText(), theme, name + ' displayed code is the download')
+    }
+  }
+  // One token, one component rule and one layout rule: each moves its own consumers and nothing else.
+  const scopes = async pg => {
+    const measure = async () => ({ ...await anatomy(pg.locator('#sample'),'i'), row: (await gutter(pg.locator('#row'))).gap,
+      ...await pg.evaluate(() => { const s = q => getComputedStyle(document.querySelector(q)); return { art: s('#poster').backgroundColor, bar: s('#bar').backgroundColor } }) })
+    for (const [css, moved] of [[':root{--fill:rgb(1, 2, 3)!important}','fill'], ['#sample{padding:12px}','padding'], ['#row{gap:24px}','row']]) {
+      const before = await measure()
+      await pg.addStyleTag({ content: css })
+      const after = await measure()
+      assert.equal(Object.keys(before).filter(key => before[key] !== after[key]).join(), moved, 'only ' + moved + ' moves')
     }
   }
   for (const width of [390,1220]) for (const mode of ['pointer','keyboard']) {
@@ -378,18 +437,35 @@ try {
   for (const [fault, run, message] of [
     ['link', tour, /Timeout/], ['reset', tour, /expected .*last saw/], ['reload', tour, /expected .*last saw/],
     ['local', tour, /local label/], ['bar', tour, /fixed bar/],
-    ['hover', states, /hover keeps its measurements/], ['download', downloads, /coral download matches the preview/]
+    ['hover', states, /hover keeps its measurements/], ['download radius', downloads, /coral download matches the preview/],
+    ['download hover', downloads, /coral download paints everything/], ['download art', downloads, /coral download paints everything/],
+    ['code', downloads, /coral displayed code/], ['path', tour, /Timeout/], ['hash', tour, /Timeout/], ['left', tour, /Timeout/], ['mouse', tour, /Timeout/]
   ]) {
     const pg = await start(fault, 1220)
     await assert.rejects(run(pg,'keyboard'), message, fault)
     await pg.close()
   }
-  for (const run of [states, downloads]) {
+  for (const run of [states, downloads, scopes]) {
     const pg = await start(null, 1220)
     await run(pg)
     await pg.close()
   }
-  console.log('PASS two guides: switch, edit, return, reload, reset, states, fixed bar and downloads; seven faults caught')
+  // The same tour as a file, against a running server: the command passes, and fails on the broken link.
+  const server = createServer((_, response) => response.setHeader('content-type','text/html').end(html))
+  await new Promise(ready => server.listen(0,'127.0.0.1',ready))
+  try {
+    const at = (name, query) => ({ query: { day:'fri', edition: query }, pressed: [`[data-choice=${name}]`], rendered: looks(name), timeout: 1500 })
+    const plan = join(tmp,'plan.json')
+    writeFileSync(plan, JSON.stringify({ url: `http://127.0.0.1:${server.address().port}/brand?day=fri`, widths: [390], steps: [
+      { ...at('coral','coral'), action:'[data-choice=coral]' }, { ...at('coral','coral'), action:'#other', path:'/parts', hash:'#row' },
+      { ...at('coral','coral'), action:'#other', path:'/brand', hash:'#idea' }, { ...at('ink', null), action:'#reset' }] }))
+    const run = () => promisify(execFile)(process.execPath, [join(skills,'ui-design-system/scripts/run-journey.mjs'), process.argv[2], plan, engine])
+    html = guide()
+    assert.equal((await run()).stdout.match(/^PASS/gm).length, 2)
+    html = guide('link')
+    await assert.rejects(run, error => error.code === 1 && /FAIL .*#other.*Timeout/.test(error.stdout))
+  } finally { server.close() }
+  console.log('PASS two guides: switch, edit, return, reload, reset, states, scopes, downloads and the command; fourteen faults caught')
 } finally {
   await browser.close()
   rmSync(tmp,{recursive:true,force:true})
