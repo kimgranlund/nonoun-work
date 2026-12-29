@@ -104,6 +104,7 @@ test('a rule that cannot be read is refused', () => {
   refused({ accepted: [{ id: 'a', px: 1, reason: 'x', role: 'y' }] }, 'accepted 1: unknown key "role"; the keys are id, px, reason')
   for (const a of [{ px: 1, reason: 'x' }, { id: ' ', px: 1, reason: 'x' }, { id: 'a', px: '1', reason: 'x' }, { id: 'a', px: 1 }, { id: 'a', px: 1, reason: ' ' }]) refused({ accepted: [a] }, 'accepted 1: needs the id of a size, its px and a reason')
   assert.throws(() => check(rule({ roles: { a: '4 / (n - 16)' } }), sizes(['a', 4])), { message: 'role "a" gives no number at n 16' })
+  for (const unit of ['1 / 0', '0 / 0', 'n - 16', '3 - n']) assert.throws(() => check(rule({ unit, roles: { a: 'min(u, 8)' } }), sizes(['a', 8])), { message: 'the unit gives no size over 0 at n 16' }, unit)
 })
 
 test('a list of sizes that cannot be read is refused', () => {
@@ -215,6 +216,16 @@ test('the command: it stops with exit 2 and the reason', () => {
   stops([], /^cannot try: give one file with sizes/); stops(['l.json', 'l.json'], /^cannot try: give one file with sizes/); stops(['l.json', '--fix'], /^cannot try: unknown option --fix\n$/); stops(['l.json', '--rule'], /^cannot try: --rule needs a value\n$/)
   stops(['none.json'], /^cannot try: none\.json: ENOENT/); stops(['bad.json'], /^cannot try: bad\.json: /); stops(['l.json', '--rule', 'none.json'], /^cannot try: none\.json: ENOENT/)
   stops(['l.json', '--rule', 'code.json'], /^cannot try: code\.json: role "height": "process\.exit\(0\)" is not allowed at "process"/); stops(['l.json', '--rule', 'zero.json'], /^cannot try: zero\.json: role "height" gives no number at n 14\n$/)
+})
+
+test('the command: what the collector says must come as lists, with and without a rule', () => {
+  const dir = mkdtempSync(join(scratch, 'lists-')), lengths = [{ id: 'x', px: 8, role: 'space', n: 15 }]
+  writeFileSync(join(dir, 'r.json'), JSON.stringify({ unit: '4', round: 'none', roles: { space: '2 * u' } }))
+  for (const name of ['limits', 'missing']) for (const args of [[], ['--rule', 'r.json']]) {
+    writeFileSync(join(dir, 'l.json'), JSON.stringify({ lengths, [name]: null }))
+    const run = spawnSync(process.execPath, [COMMAND, 'l.json', ...args], { cwd: dir, encoding: 'utf8' })
+    assert.deepEqual([run.status, (run.stdout + run.stderr).trim()], [2, `cannot try: l.json: ${name} must be a list`])
+  }
 })
 
 test('the command runs through a symbolic link, and importing the script runs nothing', () => {

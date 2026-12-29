@@ -100,6 +100,12 @@ export function readSizes(text) {
     return s
   })
 }
+/** What the collector left out and did not find; both lists may be absent. Throws when one is there and is no list. */
+function readNotes(text) {
+  const { limits = [], missing = [] } = JSON.parse(text)
+  for (const [name, list] of Object.entries({ limits, missing })) if (!Array.isArray(list)) throw new Error(`${name} must be a list`)
+  return { limits, missing }
+}
 
 // ---- The check
 /** Every size with its state: 'follows', 'differs', 'accepted' or 'no rule'. */
@@ -109,6 +115,7 @@ export function check(rule, sizes) {
     const part = rule.roles.get(s.role), said = { ...s, state: 'no rule' }
     if (part) {
       const u = tidy(rounded(rule.unit.of({ n: s.n }), rule.unit.round)), exact = part.of({ n: s.n, u })
+      if (!(Number.isFinite(u) && u > 0)) throw new Error(`the unit gives no size over 0 at n ${s.n}`)
       if (!Number.isFinite(exact)) throw new Error(`role "${s.role}" gives no number at n ${s.n}`)
       Object.assign(said, { u, gives: tidy(rounded(exact, part.round)), exact: tidy(exact) })
       said.state = near(s.px, said.gives) ? 'follows' : 'differs'
@@ -188,7 +195,7 @@ function main(argv) {
   if (stray) cannot(`unknown option ${stray}`)
   if (given.length !== 1) cannot('give one file with sizes, in the shape of lengths.json')
   const from = (path, read) => { try { return read(readFileSync(path)) } catch (e) { return cannot(`${path}: ${e.message}`) } }
-  const sizes = from(given[0], readSizes), { limits = [], missing = [] } = from(given[0], JSON.parse)
+  const sizes = from(given[0], readSizes), { limits, missing } = from(given[0], readNotes)
   const notes = [...limits.map((l) => `${l.id}, which the collector left out: ${l.why}`), ...missing.map((id) => `${id}, which the collector did not find`)], notLooked = [...NEVER, ...notes]
   if (!file) {
     const proposed = propose(sizes), result = check(readRule(JSON.stringify(proposed)), sizes)
