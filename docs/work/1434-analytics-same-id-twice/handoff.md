@@ -23,7 +23,7 @@ The audit of `google-analytics` says so when a page loads the same ID twice.
 Two tags with the same ID can count each visit twice. The audit lists both under Tags and gives no FOUND line, so a reader has to notice it alone. The check of `T-1358` found this, and the release report of 1.0.96 names it as a limit. The findings start at `const findings = []` in `scripts/audit.mjs`, and only when a plan is given.
 
 ## Acceptance criteria
-- [ ] 1. A project where two places load the same ID gets one FOUND line with the ID and both places, with a plan and without one.
+- [ ] 1. Two loads of the same ID that run on one page give one FOUND line with the ID and both places, with a plan and without one. Two complete HTML pages with the usual tag each give none. Where the audit cannot tell whether two files run together, the line says so.
 - [ ] 2. No such line for: one tag, two different IDs, one tag that configures two IDs, and an ID that only appears in a text or a comment. One case for each.
 - [ ] 3. A loader and its own `config` call for the same ID are one tag, not two.
 - [ ] 4. Each new rule has a case that is red without it.
