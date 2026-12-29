@@ -5,7 +5,7 @@
 // NODE_PATH. Exit 0 every page was tried and has no fault, 1 a fault, a page that was not checked or a size
 // the page did not take, 2 could not run (prints "cannot try: <reason>").
 // conditions.js reads the lengths in the page. Every limit and every decision is here, so it can be tested without one.
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -263,4 +263,5 @@ async function main(argv) {
   console.log(json ? JSON.stringify({ pages, exceptions: project.exceptions, notLooked: [...NEVER, ...notes] }, null, 1) : report(pages, project, notes))
   process.exitCode = pages.every((p) => p.fine) ? 0 : 1
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2))
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) await main(process.argv.slice(2))
