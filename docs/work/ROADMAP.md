@@ -31,7 +31,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
-| T-1419 | [1419-heavy-load-browser-test](https://github.com/kimgranlund/nonoun-work/issues/810) | design: try the browser test of T-1162 under real load | spike | L1 | P3 | none | 🔵 ready |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1428 | [1428-browser-suite-reuse-parallel](https://github.com/kimgranlund/nonoun-work/issues/819) | design: the browser suite reuses unchanged passes and runs the rest side by side | chore | L3 | P2 | none | 🔵 ready |
 | T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
@@ -43,12 +42,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1446 | [1446-lost-rules-dropped-clause](https://github.com/kimgranlund/nonoun-work/issues/889) | context: the comparison of a shortened guide reports a dropped part of a sentence | bug | L1 | P2 | none | 🟡 claimed |
 | T-1447 | [1447-loosened-misses-area-and-gate-files](https://github.com/kimgranlund/nonoun-work/issues/893) | sdlc: a removed area or gate file counts as a loosened check | bug | L1 | P2 | none | 🔵 ready |
 | T-1448 | [1448-compare-outputs-head-names-one-build](https://github.com/kimgranlund/nonoun-work/issues/894) | dev-tools: compare_outputs says what each list from before holds | bug | L1 | P2 | none | 🔵 ready |
+| T-1449 | [1449-rule-proofs-leftover-children](https://github.com/kimgranlund/nonoun-work/issues/895) | sdlc: a rule proof that fails by itself leaves its child programs running | bug | L1 | P2 | none | 🔵 ready |
+| T-1450 | [1450-proof-scripts-without-a-gate](https://github.com/kimgranlund/nonoun-work/issues/896) | dev-tools: every proof script of a skill is run by a check | chore | L2 | P2 | none | ⏳ proposed |
+| T-1451 | [1451-geometry-rule-refuses-infinite-numbers](https://github.com/kimgranlund/nonoun-work/issues/897) | design: a size rule refuses numbers that are not finite | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1369 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 19
+- proposed: 20
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -68,13 +70,13 @@ Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 13
+  - T-1450 dev-tools: every proof script of a skill is run by a check (1450-proof-scripts-without-a-gate)
+- ready: 14
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap)
-  - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
@@ -82,6 +84,8 @@ Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1447 sdlc: a removed area or gate file counts as a loosened check (1447-loosened-misses-area-and-gate-files)
   - T-1448 dev-tools: compare_outputs says what each list from before holds (1448-compare-outputs-head-names-one-build)
+  - T-1449 sdlc: a rule proof that fails by itself leaves its child programs running (1449-rule-proofs-leftover-children)
+  - T-1451 design: a size rule refuses numbers that are not finite (1451-geometry-rule-refuses-infinite-numbers)
 - claimed: 6
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first), claimed by nonoun-author 2026-12-29
@@ -91,7 +95,7 @@ Closed: 1368 done, 34 dropped (git log or .NNNN-* folders)
   - T-1446 context: the comparison of a shortened guide reports a dropped part of a sentence (1446-lost-rules-dropped-clause), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
-- done: 1368
+- done: 1369
 - dropped: 34
 
 ## Open follow-ups

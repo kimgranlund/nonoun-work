@@ -3,7 +3,7 @@ id: T-1419
 issue: 810
 title: "design: try the browser test of T-1162 under real load"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -29,3 +29,9 @@ The maintainer chose "Ticket it" for learning 8 on the What shipped page on 2026
 ## Constraints
 - Files: `plugins/design/skills/`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Codex ran the test 30 times at a load above twice its five processors, with load and time beside each run on issue 810: 29 of 30 failed. The cause is a start window that a busy computer uses up before the first check starts. T-1440 (#878) repairs it. Learning 8 is closed with these numbers.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
