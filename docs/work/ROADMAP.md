@@ -18,7 +18,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1366 | [1366-release-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/745) | dev-tools: Add release-reconciliation for source, receipts and public availability | feature | L3 | P2 | none | 🔵 ready |
 | T-1369 | [1369-repo-organization-input](https://github.com/kimgranlund/nonoun-work/issues/748) | dev-tools: repo-organization, a repository in good order and safe moves (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1370 | [1370-context-system-input](https://github.com/kimgranlund/nonoun-work/issues/750) | context: context-system, knowledge that agents find and can trust (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🟡 claimed |
+| T-1372 | [1372-design-system-press](https://github.com/kimgranlund/nonoun-work/issues/752) | design: ui-design-system presses every control in the guide | feature | L2 | P2 | T-1371 | 🟡 claimed (branch lane/T-1372-t1372) |
 | T-1373 | [1373-design-system-outside-list](https://github.com/kimgranlund/nonoun-work/issues/753) | design: ui-design-system asks what is missing against a list from outside | feature | L2 | P3 | T-1372 | 🔵 ready |
 | T-1376 | [1376-geometry-one-rule](https://github.com/kimgranlund/nonoun-work/issues/756) | design: ui-geometry computes every size again from the project's rule | feature | L2 | P3 | T-1375 | 🟡 claimed |
 | T-1380 | [1380-worksheet-builder-file](https://github.com/kimgranlund/nonoun-work/issues/760) | release: each release carries the worksheet builder as one file with a checksum | feature | L2 | P2 | T-1379 | 🟡 claimed |
@@ -122,7 +122,7 @@ Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
 - claimed: 5
-  - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
+  - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28, branch lane/T-1372-t1372
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule), claimed by nonoun-author 2026-12-28
   - T-1380 release: each release carries the worksheet builder as one file with a checksum (1380-worksheet-builder-file), claimed by nonoun-author 2026-12-28
   - T-1390 sdlc: say before the start which tickets can run together (1390-plan-around-shared-files), claimed by nonoun-author 2026-12-28
