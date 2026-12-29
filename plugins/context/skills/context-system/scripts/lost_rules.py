@@ -24,6 +24,16 @@ def signature(sentence):
     return (NUMBER.findall(text), bool(BAN.search(text)), duty), tokens
 
 
+def missing_parts(match, tokens):
+    """A shorter substitution can swallow a condition next to a reworded phrase."""
+    for op, i, j, a, b in match.get_opcodes():
+        part = tokens[i:j]
+        if op == "delete" and set(part) - {"a", "an", "the"}:
+            yield " ".join(part)
+        elif op == "replace" and len(part) > b - a and set(part) & {"unless", "if", "not", "only", "except", "and"}:
+            yield " ".join(part)
+
+
 def guide(text):
     # Blank marker-only lines before joining paragraphs, retaining source line numbers.
     return sentences(re.sub(r"(?m)^[ \t]*\d+[.)][ \t]*$", "", text))
@@ -75,8 +85,7 @@ def main(argv=None):
                 score = match.ratio()
                 if score < 0.9:
                     continue
-                # A substitution can be a rewording. A deletion has no replacement.
-                dropped = [" ".join(tokens[i:j]) for op, i, j, _, _ in match.get_opcodes() if op == "delete"]
+                dropped = list(missing_parts(match, tokens))
                 kept = not dropped
                 if dropped and score > best:
                     best, missing_words = score, dropped

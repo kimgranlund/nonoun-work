@@ -67,6 +67,21 @@ class LostRules(unittest.TestCase):
         (self.root / "new").write_text(items.replace("reports, ", ""))
         self.assertIn("missing: reports", self.compare(1, "old", "new"))
 
+    def test_shorter_replacement_and_articles(self):
+        start = ("Before you publish the page, always run the full check on the final commit, "
+                 "read its last line, compare the number of jobs with the previous run")
+        (self.root / "new").write_text(start.removesuffix("run") + "check.")
+        for part in ("unless red", "if ready", "and save"):
+            with self.subTest(part=part):
+                (self.root / "old").write_text(f"{start} {part}.")
+                self.assertIn(part + ")", self.compare(1, "old", "new"))
+        for article in ("the", "a", "an"):
+            with self.subTest(article=article):
+                noun = "estimate" if article == "an" else "number"
+                (self.root / "old").write_text(start.replace("the number", f"{article} {noun}") + ".")
+                (self.root / "new").write_text(start.replace("the number", noun) + ".")
+                self.assertIn("0 hints", self.compare(0, "old", "new"))
+
     def test_rewording_and_reordering(self):
         old = ("Always check the published page, read the report, save the log and compare "
                "the number of jobs with the previous run before sharing the result.")
