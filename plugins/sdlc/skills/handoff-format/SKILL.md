@@ -120,10 +120,10 @@ Decisions already made, relevant paths, links. Point to `design.md` and `decompo
 
 ## Constraints
 What must not change, limits, deadlines. "None" if none. A ticket adds `- Files:` and `- Shared:`: what it writes.
-For paid calls, add one line under this heading, for example `- Spending limit: $2.50`. Use US dollars and two decimal places for the total across the ticket. Each role sees the ticket limit in its prompt, including on steps. Missing, repeated, zero or malformed limits mean no paid calls. This line does not track spending.
+Paid calls: [limit](references/ticket-fields.md).
 
 ## Question
-Only for scout, archaeologist, or researcher runs: the exact question.
+Scout, archaeologist, or researcher runs: the question.
 
 ## Plan review
 Optional. Written by /chain or the factory, never by a role: a plan defect found before or during the build, quoting the `steps.py split` refusal or the role's `plan defect:` note, or a `recurring finding:` entry quoting both notes of a finding that repeated after it was addressed. A criterion swap adds one line, `swap applied: step <n>: <steps.py swap stdout line>`, and a swap refusal adds the `steps.py swap` stderr (its last line starts `plan defect:`) before the replan. A scope widening (/chain 4.9) adds `scope widened: step <n>: <steps.py widen stdout line>`; a `steps.py widen` refusal adds `scope decision: step <n>: <paths>` and its stderr before the replan. A plan review whose Verdict is `replan` (`steps.py review` prints `replan`, /chain 3) adds `plan review: replan: <result path>` and one `plan review: <verdict>: <finding>` entry per item of the reviewer's `## Findings`, before the planner L3 replan. A review whose every finding is a `notes-fix:` item adds no entry and no replan: `steps.py split` writes those items under `### Notes` in the step handoff. A review whose findings are all `criterion-only:` items (notes-fix allowed beside them; `steps.py review` prints `amend`) adds no `plan review:` entry and no replan: `steps.py split` rewrites each named criterion in the step handoff and itself appends ``- criterion-only amend: <review file>: step <n>: old `<old>` -> new <new>``, a line that never spends the one replan. Earlier entries stay. The planner fixes that step on the replan.
@@ -132,7 +132,7 @@ Optional. Written by /chain or the factory, never by a role: a plan defect found
 Written by `tickets.py close`, never by hand: one header line (`<date> · lane: <lane> <size> · verdict: <verdict> · verifier: <role-level> (<model>) · base: <sha12>`), then `- Changed:`, `- Commits:`, one `- Check:` line per verifier criterion, and any `- Deviation:` and `- Follow-up:` lines. It is the closed ticket's durable record.
 ```
 
-Conditional, for generated files, several targets or separate installers: [example](references/multi-target-release.md).
+Generated files, several targets or separate installers: [example](references/multi-target-release.md).
 
 ## Step handoff (`<records dir>/step-<n>/handoff.md`)
 

@@ -102,7 +102,7 @@ REFERENCE_JOBS = {'check.py', 'codex-selftest', 'gate_lock', 'messages',
                   'reply_lint', 'run-selftest', 'tickets', 'packaging', 'plugin-validate'} | WALKERS
 # Tests that stopped early under tracing may have readers after the failure.
 REFERENCE_JOBS |= {'supervisor', 'solo_run', 'fleet_status', 'wtroot', 'brand-council_codex',
-                   'settings_check', 'ticket_issues', 'migrate-worktrees'}
+                   'settings_check', 'migrate-worktrees'}
 NOTHING_EXIT = 3
 
 REFUSE_EXIT = 2
@@ -207,7 +207,8 @@ class Selector:
 
     def reference_jobs(self):
         # Shards are packed by weight. Any part of a reading script can acquire the case.
-        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'))
+        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'),
+                                    self.owners('scripts/ticket_issues.py'))
 
     def globbed(self, rel):
         """Jobs whose command names rel through a glob (shellcheck's scripts/*.sh)."""
