@@ -1,0 +1,37 @@
+{
+  "site": "https://site.example/app/",
+  "pages": ["./", "guide.html"],
+  "measurementId": "G-EXAMPLE123",
+  "consent": {
+    "accept": ["#analytics-yes"],
+    "decline": ["#analytics-no"],
+    "withdraw": ["#analytics-settings", "#analytics-no"],
+    "cookieDomain": "site.example",
+    "cookiePath": "/app/"
+  },
+  "questions": [
+    {
+      "question": "Do visitors try the demo?",
+      "metric": "Share of sessions with demo_start",
+      "events": ["demo_start"],
+      "decision": "Under one in ten: put the demo above the text"
+    },
+    {
+      "question": "Which size do people want?",
+      "metric": "size_choose, split by size",
+      "events": ["size_choose"],
+      "decision": "The size chosen most becomes the first one"
+    },
+    {
+      "question": "Is the page clear without the guide?",
+      "metric": "Share of sessions with guide_open",
+      "events": ["guide_open"],
+      "decision": "Over half: move the guide's first answer to this page"
+    }
+  ],
+  "events": [
+    { "name": "demo_start", "trigger": "a press on the demo button", "params": [], "steps": ["click #demo"] },
+    { "name": "size_choose", "trigger": "another size is chosen", "params": ["size"], "steps": ["change #size"] },
+    { "name": "guide_open", "trigger": "the link to the guide", "params": [], "steps": ["click a[href=\"guide.html\"]"] }
+  ]
+}
