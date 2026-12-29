@@ -11,6 +11,7 @@ red one with its exit code. Before that:
   - Python: both checks get a `python3` that writes __pycache__ beside the scripts, as on Linux. Apple's python3 keeps
     that folder elsewhere. The `python3` found on PATH does the work, with its own executable, also for a
     script that starts another one with sys.executable. A module is imported both ways first; no __pycache__ beside it: exit 2.
+    Python -S skips site initialization, so the macOS cache setting does not cover it.
 Each check ends with one line: result, number of jobs, seconds and commit (`-dirty` when tracked files are changed).
 Each step of the workflow that has no counterpart here is printed as `only in CI: <step>`. A step counts as run here when
 its `run:` is one line that COVERED names.
@@ -75,19 +76,33 @@ def check_node(want, env):
     print(f'node: {got}, as release CI (Node {want}): {node}', flush=True)
 
 
-def use_python(tmp, env):
+def mac_python(tmp, env):
+    """A real interpreter whose site initialization also runs with -I and -E."""
+    home = os.path.join(tmp, 'venv')
+    made = subprocess.run(['python3', '-m', 'venv', '--without-pip', '--system-site-packages', home],
+                          env=env, cwd=tmp)
+    folder = os.path.join(home, 'bin')
+    python = os.path.join(folder, 'python3')
+    if made.returncode:
+        raise Refused('cannot create a temporary Python environment')
+    if not os.path.isfile(python):
+        return  # the import probe below diagnoses a stand-in that started no Python
+    packages = subprocess.check_output([python, '-I', '-c', 'import sysconfig; print(sysconfig.get_path("purelib"))'],
+                                       env=env, text=True).strip()
+    if os.path.commonpath([os.path.realpath(packages), os.path.realpath(home)]) != os.path.realpath(home):
+        raise Refused('site-packages is outside the temporary environment')
+    with open(os.path.join(packages, 'sitecustomize.py'), 'x', encoding='utf-8') as fh:
+        fh.write('import sys\nsys.pycache_prefix = None\nsys.dont_write_bytecode = False\n')
+    env['PATH'] = folder + os.pathsep + env['PATH']
+
+
+def use_python(tmp, env, mac=sys.platform == 'darwin'):
     """Keep the real interpreter for shebangs and check where it and its children write bytecode."""
     real = shutil.which('python3', path=env['PATH'])
     for name in ('PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX', 'PYTHONEXECUTABLE'):
         env.pop(name, None)
-    if sys.platform == 'darwin':
-        # Apple's default cache is outside the source tree. Apply the override on startup
-        # for python3, sys.executable and shebangs alike, only within these checks.
-        folder = os.path.join(tmp, 'startup')
-        os.mkdir(folder)
-        with open(os.path.join(folder, 'sitecustomize.py'), 'w', encoding='utf-8') as fh:
-            fh.write('import sys\nsys.pycache_prefix = None\n')
-        env['PYTHONPATH'] = os.pathsep.join(filter(None, (folder, env.get('PYTHONPATH'))))
+    if mac:
+        mac_python(tmp, env)
     probe = os.path.join(tmp, 'probe')
     os.mkdir(probe)
     for name, body in (('direct', ''), ('child', ''),
@@ -193,6 +208,17 @@ def selftest():
 
     with tempfile.TemporaryDirectory(prefix='release-check-selftest-') as tmp:
         tmp = os.path.realpath(tmp)
+        with tempfile.TemporaryDirectory(dir=tmp) as test:
+            env = dict(os.environ, PYTHONPATH=test, PYTHONEXECUTABLE='wrong')
+            use_python(test, env, mac=True)
+            check('preserves PYTHONPATH and clears the interpreter override',
+                  env.get('PYTHONPATH') == test and 'PYTHONEXECUTABLE' not in env, 'unexpected Python environment')
+            for mode, name in (('-I', 'isolated'), ('-E', 'ignore_env')):
+                put(os.path.join(test, name + '.py'), '')
+                command = f'import sys; sys.path.insert(0, "."); import {name}'
+                r = subprocess.run(['python3', mode, '-X', 'pycache_prefix=elsewhere', '-c', command], env=env, cwd=test)
+                check(f'{mode} overrides a redirected bytecode cache', r.returncode == 0 and
+                      os.path.isdir(os.path.join(test, '__pycache__')) and any(f.startswith(name + '.') for f in os.listdir(os.path.join(test, '__pycache__'))), name)
         repo = os.path.join(tmp, 'repo')
         script = os.path.join(repo, 'scripts', 'release-check-local.py')
         workflow = os.path.join(repo, WORKFLOW)
