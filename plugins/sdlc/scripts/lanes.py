@@ -113,6 +113,7 @@ def main(argv=None):
     p.add_argument('--fail', action='store_true')
     p.add_argument('--json', action='store_true')
     p.add_argument('--overlap', nargs='+', metavar='PATH', help='each open lane whose diff from its base touches a path (T-0821)')
+    p.add_argument('--together', nargs='+', metavar='TICKET', help='which of these tickets can run at the same time (T-1390)')
     p = sub.add_parser('status')
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('who')
@@ -146,6 +147,8 @@ def main(argv=None):
         ap.error('--ready takes no --all or --stale')
     if a.cmd == 'list' and a.overlap and (a.all or a.stale or a.ready or a.json):
         ap.error('--overlap takes no --all, --stale, --ready or --json')
+    if a.cmd == 'list' and a.together and (a.all or a.stale or a.ready or a.json or a.overlap):
+        ap.error('--together takes no --all, --stale, --ready, --json or --overlap')
     if a.cmd == 'finish' and a.approved is not None:
         import dispatch  # local as in agent_flags
         a.approved = ' '.join(a.approved.split())
@@ -225,6 +228,9 @@ def main(argv=None):
                 print(f'factory {h["session"]} {h["evidence"]}')
             if not hits and not a.json:
                 print('none')
+            return 0
+        if a.cmd == 'list' and a.together:
+            print('\n'.join(together(a.together)))
             return 0
         if a.cmd == 'list' and a.overlap:
             for lane, path in overlap(a.overlap):
