@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plugin checks: level-table and agent consistency, the generated Claude and Codex agent definitions (claude_roles.py, codex_roles.py) and the claude_roles.py selftest, the dispatch.py selftest (prepare parity with the run.sh dry run, gate refusals, attempt records; record parity with a stub-claude run.sh run, invalid and failed results, strays, cleanup), the coverage_check, roots.py, tickets.py, ticket_issues.py (the issue store: a fake gh on PATH, two roots sharing one fake remote, three mutants), board.py,
+# Plugin checks: level-table and agent consistency, the generated Claude and Codex agent definitions (claude_roles.py, codex_roles.py) and the claude_roles.py selftest, the dispatch.py selftest (prepare parity with the run.sh dry run, gate refusals, attempt records; record parity with a stub-claude run.sh run, invalid and failed results, strays, cleanup), the coverage_check, roots.py, tickets.py, ticket_issues.py (the issue store: a fake gh on PATH, roots sharing a fake remote, mutation tests), board.py,
 # results.py, evals.py, proposals.py, steps.py, redck.py, order.py, task_paths.py (the /ask sweep and /dig resolver in three layouts), fanout.py, gate_lock.py, lanes.py, onboard.py, traces.py, messages.py, footprint.py, fleet_collect.py, session_record.py, solo_stats.py, fleet_detect.py, daily_report.py (a fake gh; a dedupe and a redaction mutant must fail), digest.py (a synthetic repo and a fake gh, one case per learning source and a negative control per rule, gh unavailable, and the committed 2026-12-19 sample), fleet_config.py, fleet_status.py, issue_sweep.py (offline, a fake gh on PATH), report.py, specgate.py, cite_check.py, verify_scope.py, prompt_lint.py (prompt references, one negative per rule), reply_lint.py (reply rules, one observed-red fixture per rule), plan_check.py (the plan-doc rules, one observed mutant per rule), compaction_handoff.py (the compaction handoff section: its three write refusals, replace, clear, and stale status), plan_doc.py, plan_done.py (the plan-doc stop condition, one case per truth-table row), loosened.py (the signs of a loosened check: one case and one removed rule each), settings_check.py (every reader of the project settings goes through roots.py: one case per command, one reader at a time put back), and supervisor.py selftests (fanout: throwaway repos and a stub driver, no model
 # call), the budget.py selftest (per-ticket budget meter), the changelog.py selftest (one entry file per change; every rule removed once), the solo_run.py selftest (solo cost capture; stub claude), the run.sh selftest (result numbering, stream-json result pick, Bash timeout env; stub claude, no model call), the hook selftest
 # (block-background.sh with Bash, Agent, and Monitor fixtures, block-publish.sh, block-pattern-kill.sh, block-stray-worktree.sh, block-repo-format.sh, block-disk-scan.sh, block-role-write.sh, block-role-rm.sh, close-role-stdin.sh, warn-risky-change.sh, and block-role-spawn.sh on fixture JSON, with the _role.sh resolver), the
@@ -23,7 +23,7 @@
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
 # untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
-# The fanout.py, dispatch.py and lanes.py selftests run as shard jobs (`selftest --shard i/n`, shards.py); the shards-closure
+# The fanout.py, dispatch.py, lanes.py and ticket_issues.py selftests run as shard jobs (`selftest --shard i/n`, shards.py); the shards-closure
 # job fails when a case is in no shard job or in two.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -75,7 +75,13 @@ job full lanes-6 python3 "$root/scripts/lanes.py" selftest --shard 6/6
 job full messages python3 "$root/scripts/messages.py" selftest
 job full supervisor python3 "$root/scripts/supervisor.py" selftest
 job full tickets python3 "$root/scripts/tickets.py" selftest
-job full ticket_issues python3 "$root/scripts/ticket_issues.py" selftest
+job full ticket_issues-1 python3 "$root/scripts/ticket_issues.py" selftest --shard 1/7
+job full ticket_issues-2 python3 "$root/scripts/ticket_issues.py" selftest --shard 2/7
+job full ticket_issues-3 python3 "$root/scripts/ticket_issues.py" selftest --shard 3/7
+job full ticket_issues-4 python3 "$root/scripts/ticket_issues.py" selftest --shard 4/7
+job full ticket_issues-5 python3 "$root/scripts/ticket_issues.py" selftest --shard 5/7
+job full ticket_issues-6 python3 "$root/scripts/ticket_issues.py" selftest --shard 6/7
+job full ticket_issues-7 python3 "$root/scripts/ticket_issues.py" selftest --shard 7/7
 job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
 # The test commands of the plugins without a gate of their own (T-1350), all fast: scripts/plugin-tests.json and each
 # skill's own plugin-tests.json name them, so a new one needs no line here. This repository only, as below. Either file
