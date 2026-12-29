@@ -47,15 +47,16 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
   - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
     description limits) and any job naming the file
+  - a Markdown page directly under references/: the jobs that read or list that folder (REFERENCE_JOBS)
   - any other plugins/sdlc/ path: every job
 
 Landing (T-1351): a job that a landing leaves out waits for the release, so what these rules only approximate starts every
-fast job: a path in plugins/sdlc/ (the import rule sees direct importers only, and some selftests read the scripts and texts
+fast job: a path in plugins/sdlc/ except a reference page (the import rule sees direct importers only, and some selftests read the scripts and texts
 of the whole plugin), a script in scripts/ that READERS does not name, a deleted or renamed path (a job can test that it
 exists without reading it), and no changed path at all. A new job that reads a file outside plugins/sdlc/ needs that file in
 READERS or in a rule of `outside`; until then only a release runs the job for it.
 A path that main does not have (added, the new name of a renamed file, or untracked) starts every fast job too, because a job
-that lists its folder can turn red on it while no rule names it. Only the folders of NEW_IN are left out: a trace of the folders
+that lists its folder can turn red on it while no rule names it. Only reference pages and the folders of NEW_IN are left out: a trace of the folders
 each fast job lists showed that below them only the jobs of EVERY and WALKERS list anything, and a new file there starts all of
 these. A new job that lists a folder of NEW_IN belongs in WALKERS. Not left out, because more jobs see it: a name that starts
 with .git (git's own rules), a skill's plugin-tests.json (each test command looks for these lists), and what is no regular file.
@@ -95,6 +96,13 @@ READERS = {
 # T-1351: where a new file starts its own jobs and WALKERS, the jobs that list the whole repository, not every fast job.
 NEW_IN = ('docs/', 'changelog.d/', 'plugins/design/changelog.d/', 'plugins/design/skills/')
 WALKERS = {'changelog-repo', 'context_review', 'docs-repo', 'plugin-tests'}
+# T-1427: a trace of check.sh on 08fe4486f. Keep this set current when adding a reader.
+REFERENCE_PAGE = re.compile(r'plugins/sdlc/references/(?![.])[^/]+[.]md')
+REFERENCE_JOBS = {'check.py', 'codex-selftest', 'gate_lock', 'messages',
+                  'reply_lint', 'run-selftest', 'tickets', 'packaging', 'plugin-validate'} | WALKERS
+# Tests that stopped early under tracing may have readers after the failure.
+REFERENCE_JOBS |= {'supervisor', 'solo_run', 'fleet_status', 'wtroot', 'brand-council_codex',
+                   'settings_check', 'ticket_issues', 'migrate-worktrees'}
 NOTHING_EXIT = 3
 
 REFUSE_EXIT = 2
@@ -197,6 +205,10 @@ class Selector:
         """Jobs whose command names rel exactly."""
         return [n for n, paths in self.jobs if rel in paths]
 
+    def reference_jobs(self):
+        # Shards are packed by weight. Any part of a reading script can acquire the case.
+        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'))
+
     def globbed(self, rel):
         """Jobs whose command names rel through a glob (shellcheck's scripts/*.sh)."""
         return [n for n, paths in self.jobs if any('*' in p and fnmatch.fnmatch(rel, p) for p in paths)]
@@ -223,6 +235,8 @@ class Selector:
         if not path.startswith(PREFIX):
             got = self.outside(path, landing)
             return got if self.here or got is not FAST else set()
+        if REFERENCE_PAGE.fullmatch(path):
+            return self.reference_jobs()
         if landing:
             return FAST
         rel = path[len(PREFIX):]
@@ -257,7 +271,7 @@ class Selector:
     def new_known(self, path):
         """True for a new file whose every reader is known: its own jobs, EVERY and WALKERS."""
         base = posixpath.basename(path)
-        return (path.startswith(NEW_IN) and not base.startswith('.git') and base != 'plugin-tests.json'
+        return ((path.startswith(NEW_IN) or REFERENCE_PAGE.fullmatch(path)) and not base.startswith('.git') and base != 'plugin-tests.json'
                 and stat.S_ISREG(os.lstat(os.path.join(self.top, path)).st_mode))
 
     def select(self, paths, landing=False, added=()):
@@ -917,6 +931,46 @@ def selftest():
           and s.select(['plugins/design/changelog.d/T-1.md']) == sel('changelog-repo'))
     check('check.sh itself: all', s.select([PREFIX + 'scripts/check.sh']) == s.names)
     check('check_pool.py: all', s.select([PREFIX + 'scripts/check_pool.py']) == s.names)
+    page = PREFIX + 'references/pull-request-messages.md'
+    jobs = s.select([page, PREFIX + 'scripts/messages.py', PREFIX + 'AGENTS.md',
+                     'docs/references/sdlc-internals.md', 'docs/work/ROADMAP.md', 'changelog.d/T-1389.md'])
+    check('T-1389: page readers and message jobs without the full suite',
+          set(s.select([PREFIX + 'scripts/messages.py'])) <= set(jobs) and 'messages' in jobs and len(jobs) < n_all, jobs)
+    check('reference pages keep the contract, examples and directory checks',
+          {'check.py', 'messages', 'reply_lint', 'lanes-5', 'run-selftest'} <= set(s.select([page])))
+    # Guard the trace against new direct readers. Indirect opens and computed
+    # paths still need tracing. steps.py only prints a link to local-first.md.
+    refs = os.path.join(s.plugin, 'references')
+    if os.path.isdir(refs):
+        pages = [f for f in os.listdir(refs) if f.endswith('.md')]
+        for folder, _, files in os.walk(os.path.join(s.plugin, 'scripts')):
+            for name in files:
+                if not name.endswith(('.py', '.sh')) or name in ('steps.py', 'check_select.py'):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, encoding='utf-8') as fh:
+                    source = fh.read()
+                if 'sdlc/references/' in source or any(f in source for f in pages):
+                    rel = os.path.relpath(path, s.plugin).replace(os.sep, '/')
+                    match = TESTS_RE.match(rel)
+                    script = 'scripts/' + match.group(1)[:-6] + '.py' if match else rel
+                    owners = set(s.owners(script))
+                    check('reference reader ' + rel, bool(owners) and owners <= s.reference_jobs(), owners)
+    # Simulate a repack that puts a reading case in a previously unseen part.
+    for script in ('lanes', 'dispatch'):
+        moved = script + '-99'
+        s.jobs.append((moved, ['scripts/' + script + '.py']))
+        s.names.append(moved)
+        check('moved reading case in ' + moved, moved in s.select([page]))
+        s.names.pop()
+        s.jobs.pop()
+    if s.here:
+        got = s.select([page], True, {page})
+        check('landing a new reference page keeps the walkers', got == sel(*s.reference_jobs(), *WALKERS) and not s.wide, got)
+    check('a new reference page has the same readers as an existing one',
+          s.select([PREFIX + 'references/new-page.md']) == s.select([page]) != s.names)
+    for other in ('references/new.py', 'references/sub/page.md', 'references/.git-hidden.md'):
+        check('unknown reference path: ' + other, s.select([PREFIX + other]) == s.names)
     check('unmapped plugin path: all', s.select([PREFIX + 'output-styles/x.md']) == s.names)
     check('script no job names: all', s.select([PREFIX + 'scripts/run.sh']) == s.names)
     hook = s.select([PREFIX + 'hooks/block-publish.sh'])
