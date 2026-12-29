@@ -47,5 +47,5 @@ Tried on 2026-12-27 in empty throwaway repositories:
 - `onboard.py` stays the only writer of these files. A repository already set up changes only when a person asks.
 - The present commands and flags keep working, `setup --init --mode` included.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/agents/factory.md`, `README.md`
+- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/settings_check.py`, `docs/specs/repo-onboarding/design.md`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/agents/factory.md`, `README.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
