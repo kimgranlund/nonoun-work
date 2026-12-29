@@ -24,6 +24,7 @@
         "additionalProperties": false,
         "properties": {
           "n": { "type": "integer", "minimum": 1 },
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "$comment": "The learning's address on the page without its leading learning-: the same on every page of the repository, where n changes with the period. Absent in answers copied from an older page" },
           "revision": { "type": "string", "minLength": 1 },
           "decision": { "enum": ["ticket", "not-needed", null] },
           "note": { "type": "string" }

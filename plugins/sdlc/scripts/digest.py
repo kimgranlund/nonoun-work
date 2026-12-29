@@ -14,6 +14,12 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    report_url, plugins[] and tickets[] from docs/reports/<date>-release-<X-Y-Z>.md: its
                    `Marketplace release:` line (before the first `;` changed, after it unchanged) and its
                    Contents table (Ticket and Source columns)
+  releases[].upgrade_notes, not_tested, known_limits
+                   the items of the report's `## Upgrade notes`, `## Still UNVERIFIED` and `## Known limits` (or
+                   `Known limitations`) sections, [] for one that says none, null for a section the report lacks
+  releases[].changes
+                   one {tickets, text, check} per Contents row, a row without a ticket too: its Change cell and
+                   its Verifier cell as written
   releases[].ci    `gh run list --branch <tag>` picks the run, `gh run view <id> --json` fills it; job seconds
                    are completedAt - startedAt, finished_at the last job's completedAt; a job with no completedAt
                    (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null;
@@ -41,7 +47,8 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    the window, at the line's blame time. Rules: no evidence pointer, dropped; `fixed` with no commit or
                    ticket in `change`, `mitigated` when the source saw it closed, else `open`; mark `checked` only when
                    this run opened the pointer (a path:line read, a URL fetched through gh) and it holds the claim;
-                   public false when the evidence is a path git ignores (.sdlc/runtime/...), so no reader can open it
+                   public false when the evidence is a path git ignores (.sdlc/runtime/...), so no reader can open it;
+                   next, the next step, only for an open issue and an untested line
   links[]          each release report (kind report) and each --link (kind link)
   unknown[]        dotted paths not read, e.g. releases[v1.0.64].ci, tickets[T-1163].cost.usd, learnings.issues; never a guess
 
@@ -103,8 +110,19 @@ def main_checkout(repo):
 
 # ---------- release report ----------
 
+SPAN = re.compile(r'(`+).+?\1')
+UNREAD = 'this row of the report has too few or too many cells'
+
+
+def cells(row):
+    """The cells of a table row. A pipe after a backslash (as GitHub reads it) or inside a code span is text, not an edge."""
+    row = SPAN.sub(lambda m: re.sub(r'(?<!\\)\|', r'\\|', m.group()), row)
+    return [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', re.sub(r'^\||(?<!\\)\|$', '', row))]
+
+
 def table(text, heading):
-    """Rows (dicts by header) of the first table under `## <heading>`."""
+    """Rows (dicts by header) of the first table under `## <heading>`. A row whose cells do not fit the header has only
+    its first cell by name and all of them under None: no one can say which cell holds the result."""
     m = re.search(r'^## ' + re.escape(heading) + r'\s*$', text, re.M)
     if not m:
         return None
@@ -117,14 +135,46 @@ def table(text, heading):
             if head is not None and s:
                 break
             continue
-        cells = [c.strip() for c in s.strip('|').split('|')]
+        row = cells(s)
         if head is None:
-            head = cells
-        elif all(re.fullmatch(r':?-+:?', c) for c in cells if c):
+            head = row
+        elif all(re.fullmatch(r':?-+:?', c) for c in row if c):
             continue
         else:
-            rows.append(dict(zip(head, cells)))
+            rows.append(dict(zip(head, row)) if len(row) == len(head) else {head[0]: row[0], None: row})
     return rows if head is not None else None
+
+
+def items(text, *headings):
+    """The items under the first `## <heading>` found: each bullet or numbered line with the lines that continue it, and
+    each paragraph outside a list. [] when the only item says none; None when the report has no such section."""
+    m = re.search(r'^## (?:%s)\s*$' % '|'.join(re.escape(h) for h in headings), text, re.M | re.I)
+    if not m:
+        return None
+    out, more = [], False
+    for line in text[m.end():].splitlines():
+        s = line.strip()
+        if line.startswith('## '):
+            break
+        if not s or s.startswith(('#', '|', '```')):
+            more = False
+            continue
+        b = re.match(r'(?:[-*]|\d+[.)])\s+(.*)', s)
+        if b or not more:
+            out.append(b.group(1) if b else s)
+        else:
+            out[-1] += ' ' + s
+        more = True
+    out = [HOME.sub('~', i) for i in out]
+    return [] if len(out) == 1 and re.fullmatch(r'(?:none|nothing)\.?', out[0], re.I) else out
+
+
+def changes(rows):
+    """One {tickets, text, check} per Contents row that has a Change cell, a row without a ticket too. A row that could not
+    be read keeps its whole text and has no check."""
+    rows = [dict(row, Change=' | '.join(row[None][1:])) if None in row else row for row in rows]
+    return [{'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
+             'text': HOME.sub('~', row['Change']), 'check': row.get('Verifier') or None} for row in rows if row.get('Change')]
 
 
 def marketplace(text):
@@ -141,6 +191,8 @@ def marketplace(text):
 
 
 def local_check(row):
+    if None in row:
+        return {'name': ' | '.join(row[None]), 'result': UNREAD, 'seconds': None, 'sha': None}
     result = row.get('Result', '')
     secs = SEC.findall(result)
     sha = SHA.search(result)
@@ -266,11 +318,11 @@ HOME = re.compile(r'/(?:Users|home)/[^/\s`]+')
 UTC = datetime.timezone.utc
 
 
-def cand(at, observation, evidence, quote, kind='repo', status='open', change='none', mechanism='not diagnosed', resolved=False):
+def cand(at, observation, evidence, quote, kind='repo', status='open', change='none', mechanism='not diagnosed', resolved=False, next_step=None):
     """A raw candidate. quote is the text the pointer must show for mark checked; resolved says the source saw it
     closed, so a `fixed` with no commit or ticket becomes mitigated, not open."""
     return {'at': at, 'observation': HOME.sub('~', observation), 'evidence': evidence, 'mechanism': mechanism,
-            'kind': kind, 'status': status, 'change': change, '_quote': quote, '_resolved': resolved}
+            'kind': kind, 'status': status, 'change': change, '_quote': quote, '_resolved': resolved, '_next': next_step}
 
 
 def sentence(s):
@@ -320,8 +372,8 @@ def finish(cands, tops, fetched, rules=True):
         c['mark'] = 'checked' if shows(c, tops, fetched) else 'unverified'
         out.append(c)
     out.sort(key=lambda c: when(c['at']))
-    return [dict({'n': i + 1}, **{k: c[k] for k in FIELDS_LEARNING[1:]}, public=public(c['evidence'], tops))
-            for i, c in enumerate(out)]
+    return [dict({'n': i + 1}, **{k: c[k] for k in FIELDS_LEARNING[1:]}, public=public(c['evidence'], tops),
+                 **({'next': c['_next']} if c.get('_next') else {})) for i, c in enumerate(out)]
 
 
 def public(evidence, tops):
@@ -488,7 +540,8 @@ def from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unkno
         bare = title[own.end():] if own else title
         out.append(cand(i.get('createdAt'), '#%s %s (follows %s)' % (i.get('number'), title, ', '.join(refs)), url, quote,
                         kind='plugin' if plugin_of(bare, '', plugins) != 'repo' else 'repo', status=status,
-                        change=own.group(1) if own and status == 'fixed' else 'none', resolved=closed))
+                        change=own.group(1) if own and status == 'fixed' else 'none', resolved=closed,
+                        next_step=None if closed else 'Settle issue #%s' % i.get('number')))
     return out
 
 
@@ -507,7 +560,8 @@ def from_unverified(text, path, at, plugins, seen):
             continue
         seen.add(item)
         named = [p for p in re.findall(r'`([a-z][a-z0-9-]*)`', item) if p in plugins]
-        out.append(cand(at, item, '%s:%d' % (path, k + 1), item, kind='plugin' if named else 'repo'))
+        out.append(cand(at, item, '%s:%d' % (path, k + 1), item, kind='plugin' if named else 'repo',
+                        next_step='Test it, then name the result in a release report'))
     return out
 
 
@@ -646,7 +700,8 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
     for dt, tag, ver, sha, at in tags:
         key = 'releases[%s]' % tag
         rel = {'version': ver, 'tag': tag, 'tagged_at': at, 'commit': sha,
-               'report_url': None, 'plugins': [], 'tickets': []}
+               'report_url': None, 'plugins': [], 'tickets': [],
+               'upgrade_notes': None, 'not_tested': None, 'known_limits': None, 'changes': None}
         dash = ver.replace('.', '-')
         rdir = os.path.join(repo, 'docs', 'reports')
         hits = sorted(n for n in (os.listdir(rdir) if os.path.isdir(rdir) else []) if n.endswith('-release-%s.md' % dash))
@@ -669,6 +724,7 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
             if contents is None:
                 unknown.append(key + '.tickets')
             else:
+                rel['changes'] = changes(contents)
                 for row in contents:
                     for t in TICKET.findall(row.get('Ticket', '')):
                         tid = 'T-' + t
@@ -676,6 +732,9 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
                             rel['tickets'].append(tid)
                             rows_by_ticket.setdefault(tid, row)
             cands.extend(from_unverified(text, rp, at, plugins, said))
+            rel['upgrade_notes'] = items(text, 'Upgrade notes')
+            rel['not_tested'] = items(text, 'Still UNVERIFIED')
+            rel['known_limits'] = items(text, 'Known limits', 'Known limitations')
             ver_rows = table(text, 'Verification')
             if ver_rows is None:
                 rel['local_checks'] = []
@@ -689,6 +748,7 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
         else:
             rel['local_checks'] = []
             unknown.extend(key + s for s in ('.report_url', '.plugins', '.tickets', '.local_checks'))
+        unknown.extend('%s.%s' % (key, k) for k in ('upgrade_notes', 'not_tested', 'known_limits', 'changes') if rel[k] is None)
         ci, why = ci_run(gh, repo, tag)
         if ci is not None:
             ci_raw.append((tag, ci.pop('_raw')))
@@ -852,7 +912,7 @@ def shape_errors(d):
 
 def learning_errors(l, n):
     where = 'learnings[%d]' % n
-    if not isinstance(l, dict) or tuple(l) not in (FIELDS_LEARNING, FIELDS_LEARNING + ('public',)):
+    if not isinstance(l, dict) or tuple(k for k in l if k != 'next') not in (FIELDS_LEARNING, FIELDS_LEARNING + ('public',)):
         return ['%s: fields %r, not the plan record' % (where, list(l) if isinstance(l, dict) else l)]
     errs = []
     if not isinstance(l.get('public', True), bool):
@@ -964,6 +1024,18 @@ Marketplace release: `sdlc` 1.1.0, `design` 0.2.0; `context` 0.1.0 unchanged. It
 |---|---|
 | `bash check.sh` (full) | 75 jobs ok in 471 s on `abcdef123` |
 | `make lint` | pass |
+
+## Upgrade notes
+
+1. Update `sdlc`, then
+   reload the host.
+2. Nothing else, see [the guide](https://example.com/guide).
+
+## Known limitations
+
+One host only.
+
+- No Windows, tried from /Users/someone/x.
 """
 
 NOTES = """# Notes
@@ -1093,6 +1165,32 @@ def selftest(fixture=None):
               r.get('plugins') == [{'name': 'sdlc', 'version': '1.1.0', 'changed': True}, {'name': 'design', 'version': '0.2.0', 'changed': True},
                                    {'name': 'context', 'version': '0.1.0', 'changed': False}], r.get('plugins'))
         check('(f) tickets from the Contents table, the none row skipped', r.get('tickets') == ['T-0001', 'T-0002', 'T-0003'], r.get('tickets'))
+        check('(f2) what to do, what is untested and the limits come from their report sections: numbered, wrapped and plain lines',
+              [r.get(k) for k in ('upgrade_notes', 'not_tested', 'known_limits')]
+              == [['Update `sdlc`, then reload the host.', 'Nothing else, see [the guide](https://example.com/guide).'],
+                  ['The `sdlc` live run (T-0001 is a simulated proof).', 'Carried: an item an older report already listed.'],
+                  ['One host only.', 'No Windows, tried from ~/x.']], [r.get(k) for k in ('upgrade_notes', 'not_tested', 'known_limits')])
+        check('(f3) changes are the Contents rows with the verifier cell as written, the row without a ticket too',
+              r.get('changes') == [{'tickets': ['T-0001'], 'text': '`sdlc`: a change', 'check': 'pass'},
+                                   {'tickets': ['T-0002'], 'text': '`design`: another', 'check': 'pass'},
+                                   {'tickets': ['T-0003'], 'text': 'a ticket with no handoff', 'check': 'pass'},
+                                   {'tickets': [], 'text': 'docs', 'check': 'none'}], r.get('changes'))
+        got = [items(x, 'Known limits') for x in ('## Known limits\n\nNone.\n', '## known limits\n- a\n### Sub\n| t |\n* b\n\nc\n## Next\n- d\n', '## Known limits of x\n- a\n', '## Known limits\n- one\n', '## Known limits\n- None\n- b\n```\n')]
+        check('(f4) a section that says none is empty, a missing one is null; tables, subheadings and the next section stay out',
+              got == [[], ['a', 'b', 'c'], None, ['one'], ['None', 'b']], got)
+        got = changes([{'Ticket': 'T-0001 and T-0002, T-0001', 'Change': 'both', 'Verifier': ''}, {'Ticket': 'T-0003', 'Change': ''}, {'Ticket': 'T-0004'}])
+        check('(f5) a row with two tickets is one change; an empty verifier cell is null; a row with no Change text is left out',
+              got == [{'tickets': ['T-0001', 'T-0002'], 'text': 'both', 'check': None}], got)
+        rows = lambda *lines: table('\n'.join(('## T', '', '| Ticket | Change | Verifier |', '|---|---|:-:|') + lines), 'T')
+        got = changes(rows(r'| T-0001 | takes `--only <a\|b>` | fail |', '| T-0002 | takes `a|b` and ``c`|d`` | fail |', r'| T-0003 | a path C:\\| and \| | pass |', '| T-0004 | empty ||', r'| T-0005 | no last `edge` | `ends` \|'))
+        check('(f6) a pipe after a backslash or in a code span is text and comes back plain, so the verifier cell stays the verifier cell',
+              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a|b` and ``c`|d``', 'fail'), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
+        got = changes(rows('| T-0001 | one | too many | pass |', '| T-0002 | pass |', '| T-0003 | an open ` tick | no ` pass |', '| T-0004 | fits | pass |'))
+        check('(f7) a row with too few or too many cells keeps its ticket and its text and never has a check',
+              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick | no ` pass', None), (['T-0004'], 'fits', 'pass')], got)
+        got = [local_check(x) for x in table('## V\n| Check | Result |\n|---|---|\n| a | b | PASS in 3 s |\n| `x|y` | PASS in 3 s |\n| PASS |\n', 'V')]
+        check('(f8) a local check in a row that does not fit is not a pass: its result says so, its text is kept',
+              [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x|y`', 'PASS in 3 s', 3.0), ('PASS', UNREAD, None)], got)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
@@ -1138,6 +1236,10 @@ def selftest(fixture=None):
         check('(n) links carry the report and --link',
               [(l['kind'], l['label']) for l in d['links']] == [('report', 'Release 1.0.2 report'), ('link', 'Plan')], d['links'])
         L = d['learnings']
+        check('(t11) only the open issue and the untested line carry a next step',
+              [(l['evidence'].rsplit('/', 1)[1], l['next']) for l in L if 'next' in l]
+              == [('2026-01-05-release-1-0-2.md:16', 'Test it, then name the result in a release report'), ('21', 'Settle issue #21')],
+              [l for l in L if 'next' in l])
         by = lambda frag: [l for l in L if frag in l['evidence']]
         v = by('verifier-L1')
         check('(t1) verifier fail then pass: what the first attempt missed, at the failing run, fixed by the ticket',
@@ -1239,6 +1341,11 @@ def selftest(fixture=None):
         del mut['tickets'][0]['lane']
         check('(p) negative control: a dropped field fails the shape check', bool(shape_errors(mut)), 'no error')
         w = collect(top, datetime.date(2026, 1, 3), day1, gh=fake, tz=utc)
+        lost = {'releases[v1.0.1].' + k for k in ('upgrade_notes', 'not_tested', 'known_limits', 'changes')}
+        check('(q2) a release with no report has null for each part of it, named in unknown, and validates',
+              all(w['releases'][0][k] is None for k in ('upgrade_notes', 'not_tested', 'known_limits', 'changes'))
+              and lost <= set(w['unknown']) and not contract_errors(w), (w['releases'][0], w['unknown']))
+        check('(q3) a part that was read is not named in unknown', not [u for u in d['unknown'] if re.search(r'\.(upgrade_notes|not_tested|known_limits|changes)$', u)], d['unknown'])
         check('(q) a range is a week and holds both tags oldest first', w['period']['kind'] == 'week' and [r['tag'] for r in w['releases']] == ['v1.0.1', 'v1.0.2'],
               (w['period'], [r['tag'] for r in w['releases']]))
         p = subprocess.run([sys.executable, os.path.abspath(__file__), 'collect', '--since', 'bad'], capture_output=True, text=True)
