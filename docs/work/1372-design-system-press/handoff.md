@@ -28,7 +28,7 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 ## Acceptance criteria
 - [ ] 1. It finds the controls of a page without a list, activates each by pointer and by keyboard, and compares the page, the focus and the accessibility tree before and after.
 - [ ] 2. The output separates: reacted, nothing changed, looks available but refuses, illustration only. "Illustration only" needs a mark in the page.
-- [ ] 3. Navigation, downloads and requests are blocked and reported as a reaction. A control is tried from a fresh page, so one does not change the next. Accepted gap (maintainer, 2026-12-28): in Chromium and WebKit, a download link in a closed shadow root that stands in the markup gets out; the report then says "NOT blocked" and the page of the command names the gap.
+- [ ] 3. Navigation, downloads and requests are blocked and reported as a reaction. A control is tried from a fresh page, so one does not change the next. Accepted gap (maintainer, 2026-12-28): WebKit does not send a local address through the proxy that blocks at the network, so there only the blocks inside the page hold; the report says so at its top, and a download that got out is never called blocked. In Chromium and Firefox nothing reaches a server after the press.
 - [ ] 4. The text says that a reaction is no proof of the right reaction.
 - [ ] 5. Fixture and tests: a dead key, a refusing button, a working one, a marked illustration, a link. Each class is red when its rule is removed.
 
