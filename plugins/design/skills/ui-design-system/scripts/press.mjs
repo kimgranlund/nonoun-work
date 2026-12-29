@@ -35,6 +35,11 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Firefox does not let a request for a file be stopped. So a file is served under a name that only this browser knows.
 const FILES = 'http://guide.localhost';
+// WebRTC sends past a proxy, unless the browser is started like this. WebKit has no such option.
+const START = {
+  chromium: { args: ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] },
+  firefox: { firefoxUserPrefs: { 'media.peerconnection.ice.proxy_only': true } },
+};
 // WebKit sends some requests to these past every proxy, in a form that a server may not understand. So there it gets none.
 const LOCALS = ['localhost', '127.0.0.1', '[::1]'];
 const isBare = (engine, { url }) => engine === 'webkit' && LOCALS.includes(new URL(url).hostname);
@@ -108,7 +113,7 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
   const bypass = isBare(engine, place) ? LOCALS.join() : undefined;
   let context;
   try {
-    context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', proxy: { server: proxy.address, bypass } });
+    context = await browser.newContext({ viewport: { width, height: 900 }, proxy: { server: proxy.address, bypass } });
     await context.route('**/*', async (route) => {
       const url = route.request().url();
       request(route.request().method(), url);
@@ -122,6 +127,7 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
       const server = socket.connectToServer();
       socket.onMessage((message) => (blocked ? event('sends a message') : server.send(message)));
     });
+    await context.exposeBinding('__pressFar', (_, text) => event(text, ''));
     await context.addInitScript(inPage, { mark, engine });
     context.on('page', (opened) => {
       event('opens a window', '');
@@ -142,6 +148,8 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
     });
     const response = await page.goto(served(place.url), { timeout: timeout * 10 });
     if (response?.status() >= 400) throw Error(`HTTP ${response.status()}`);
+    // WebKit goes straight to an address of this machine. What the page's own request did tells it, not a list of addresses.
+    if (place.url.startsWith('http') && !proxy.saw(response.url())) place.past = true;
     return await within(
       timeout * 10,
       (async () => {
@@ -304,7 +312,7 @@ async function main() {
   for (const name of ['width', 'wait', 'timeout']) if (!(values[name] > 0)) refuse(`--${name} "${values[name]}" is no number above 0`);
   if (!['chromium', 'firefox', 'webkit'].includes(values.engine)) refuse(`no engine "${values.engine}"`);
   const pages = await pagesOf(positionals);
-  const options = { mark: values.mark, width: Number(values.width), wait: Number(values.wait), timeout: Number(values.timeout), start: () => launch(values.playwright, values.engine) };
+  const options = { mark: values.mark, width: Number(values.width), wait: Number(values.wait), timeout: Number(values.timeout), start: () => launch(values.playwright, values.engine, START[values.engine]) };
   // Four at once, each in a browser of its own: Firefox gives the focus to one page at a time.
   const browsers = [];
   try {
@@ -312,7 +320,7 @@ async function main() {
     const tried = [];
     for (const place of pages) tried.push(await tryPage(browsers, place, options));
     const head = [`${values.engine} ${browsers[0].version()}`];
-    if (pages.some((place) => isBare(values.engine, place))) head.push(LOCAL);
+    if (pages.some(({ past }) => past)) head.push(LOCAL);
     console.log([...head, ...report(tried, options)].join('\n').replaceAll(FILES, 'file://'));
     return exitCode(tried);
   } finally {

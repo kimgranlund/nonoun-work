@@ -92,17 +92,19 @@ Two things block. Inside the page, the command stops what it knows. Below it, ev
 
 | Browser | From the press on |
 |---|---|
-| Chromium, Firefox | No request reaches a server |
-| WebKit, a file or another address | The same |
-| WebKit, a local address (`localhost`, `127.0.0.1`, `[::1]`) | WebKit does not keep to a proxy here, so only the blocks inside the page hold. A download can reach the server when a script clicks a link with an event that does not bubble or cannot be prevented, and from a closed shadow root in the markup. So can what a worker sends over an open WebSocket. The report says so at its top |
+| Chromium, Firefox | No request reaches a server, also not over WebRTC or WebTransport |
+| WebKit, a file or an address of another machine | The same for all that goes through the proxy. WebRTC and WebTransport are stopped inside the page. One way is open: WebTransport from a worker that ran before the press. It gets out, and nothing in the report tells it |
+| WebKit, an address of this machine (`localhost`, `127.0.0.1`, `[::1]`, or its address in your network) | WebKit does not keep to a proxy here, so only the blocks inside the page hold. A download can reach the server when a script clicks a link with an event that does not bubble or cannot be prevented, and from a closed shadow root in the markup. So can what a worker sends over an open WebSocket. The report says so at its top |
 
-WebRTC and WebTransport were not looked at.
+The top line does not come from a list of addresses. It is there if the page's own request did not arrive at the proxy. WebKit sends a host name through the proxy, also one that stands for this machine, except `localhost`.
 
-These are stopped: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, writing to the clipboard, and going back in the history. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Of an encrypted connection, and of a WebSocket that a worker opens, only the host is known.
+WebRTC never connects while the command runs, also not before the press: Chromium and Firefox are started without it, and in WebKit it is stopped inside the page. WebTransport was measured with a server that counts datagrams: in Chromium and Firefox none arrived, and in WebKit only those of a worker.
+
+These are stopped: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a WebRTC or WebTransport connection, a download, `mailto:` or `tel:` from a link, a form or a script, printing, writing to the clipboard, and going back in the history. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Of an encrypted connection, and of a WebSocket that a worker opens, only the host is known.
 
 Where that end is missing, nothing was blocked. In Firefox and WebKit that is so for `mailto:` and `tel:` when a script clicks the link with an event that does not bubble or cannot be prevented, and in Firefox when [a script sets the address](#what-it-does-not-see). No server is asked for these.
 
-A line with `NOT blocked` tells of a download that got out: the browser reports it, and nothing refused it. The same is said behind another reaction. It is known only in WebKit on a local address.
+A line with `NOT blocked` tells of a download that got out: the browser reports it, and nothing refused it. The same is said behind another reaction. It is known only in WebKit, for a download from an address of this machine.
 
 A window, a message box, a full screen, a page that closes itself and a file that the page makes itself are reported without `(blocked)`: they did happen, and sent nothing. Connections that are open at the press stay open, so that the page does not react to their end; what it sends over them is dropped. Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
 
@@ -116,11 +118,12 @@ A window, a message box, a full screen, a page that closes itself and a file tha
 - Whether the Tab key reaches a control. It is given the focus directly. An option whose list keeps the focus is reported as not taking it.
 - A page that is reached only through a proxy of your network. The command connects to the address directly.
 - What only the browser shows: a sheet to share something, or a dialog to save a file. It reads as `nothing changed`. So does `window.close()` in Chromium and WebKit, which do not let the page do it.
+- WebRTC in a window that the press opens, and in Chromium and WebKit WebTransport in a worker. The report names the window, and for the worker it reads `nothing changed`.
 - Touch, a long press, a double click, a right click, and keys other than those above.
 - Other themes and widths.
 - In Firefox, where a script leads that sets the address to `mailto:` or `tel:`. The report says only that the page is about to be left, and it is not stopped there.
 - A handler that stops a click or a submit on its way and then ends with `return false`. If the link or form leads to a download or to `mailto:`, the report says that it leads there, although the page prevented it.
-- In WebKit on a local address, a download that gets past the block, if the server answers later than `--wait`, or later than 0.3 s after another reaction.
+- In WebKit, a download from an address of this machine that gets past the block, if the server answers later than `--wait`, or later than 0.3 s after another reaction.
 - An `area` of an image map as a control of its own, in Chromium and WebKit.
 - A change drawn on a `canvas`, in a video or as sound only. It reads as `nothing changed`.
 - A change inside `head` only, such as a new style sheet or title. It reads as `nothing changed`.

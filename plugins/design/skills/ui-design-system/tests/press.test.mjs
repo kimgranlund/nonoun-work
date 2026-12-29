@@ -231,6 +231,8 @@ test('the proxy passes a request on until the block, and refuses it then', () =>
     assert.deepEqual(got, [`POST /a?b=1 ${web} yes`]);
     await assert.rejects(ask('http://127.0.0.1:1/'), { code: 'ECONNRESET' });
     assert.equal(proxy.held(url), false);
+    assert.equal(proxy.saw(`${url}#part`), true);
+    assert.equal(proxy.saw(`http://${web}/other`), false);
     proxy.block();
     assert.equal((await ask(url)).status, 204);
     assert.equal(got.length, 1);
@@ -301,6 +303,7 @@ test('the proxy names a connection without the port of https', () =>
     await until(() => late.closed);
     assert.deepEqual(told, ['example.org']);
     assert.equal(proxy.held('https://example.org/file'), true);
+    assert.equal(proxy.saw('https://example.org/'), true);
   }));
 
 test('the proxy passes on a WebSocket that is asked for without CONNECT', () =>

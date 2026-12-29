@@ -8,6 +8,9 @@ const TLS = 0x16; // the first byte of an encrypted connection
 export async function openProxy(ask, reach) {
   let blocked = false;
   const refused = [];
+  const arrived = new Set();
+  /** The names under which a request can be known here: of an encrypted one only the host. */
+  const namesOf = (address) => [new URL(address).host, new URL(address).href.split('#')[0]];
   const sockets = new Set();
   const keep = (socket) => {
     sockets.add(socket.on('error', () => {}).on('close', () => sockets.delete(socket)));
@@ -16,6 +19,7 @@ export async function openProxy(ask, reach) {
 
   const proxy = createServer((request, response) => {
     ask(request.method, request.url);
+    arrived.add(request.url);
     if (blocked) {
       refused.push(request.url);
       // "No content": the browser stays on the page.
@@ -53,6 +57,7 @@ export async function openProxy(ask, reach) {
     // As in an address: without the port of https.
     const { host } = new URL(`https://${url}`);
     reach(host);
+    arrived.add(host);
     if (!blocked) return join(browser, new URL(`http://${url}`), head, () => browser.write('HTTP/1.1 200 OK\r\n\r\n'));
     refused.push(host);
     browser.destroy();
@@ -70,10 +75,11 @@ export async function openProxy(ask, reach) {
   return {
     address: `http://127.0.0.1:${proxy.address().port}`,
     block: () => void (blocked = true),
-    /** Whether a download was refused here. Of an encrypted one only the host is known. Each refusal counts once. */
+    /** Whether the request for this address came here. */
+    saw: (address) => namesOf(address).some((name) => arrived.has(name)),
+    /** Whether a download was refused here. Each refusal counts once. */
     held(address) {
-      const { host, href } = new URL(address);
-      const at = refused.findIndex((one) => one === host || one === href.split('#')[0]);
+      const at = refused.findIndex((one) => namesOf(address).includes(one));
       return at >= 0 && refused.splice(at, 1).length > 0;
     },
     close() {

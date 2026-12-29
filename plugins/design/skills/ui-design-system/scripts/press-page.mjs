@@ -57,7 +57,9 @@ export function inPage({ mark, engine }) {
     else if (parent !== window)
       try {
         parent.__press.note(text); // from a frame
-      } catch {} // of another origin
+      } catch {
+        window.__pressFar(text); // from one of another origin
+      }
   };
 
   function read() {
@@ -298,6 +300,25 @@ export function inPage({ mark, engine }) {
       note(`asks for ${waits.get(this)} (blocked)`);
     };
   }
+  // The option of Playwright for this stops every script of ours in a sandboxed frame in WebKit.
+  try {
+    navigator.serviceWorker.register = async () => {};
+  } catch {} // a sandboxed frame has none
+  // Chromium and Firefox are started so that nothing of these gets out. WebKit is not, so there they never start.
+  if (window.RTCPeerConnection) {
+    const { setLocalDescription } = RTCPeerConnection.prototype;
+    RTCPeerConnection.prototype.setLocalDescription = async function (...description) {
+      note('opens a WebRTC connection (blocked)');
+      if (engine !== 'webkit') return setLocalDescription.apply(this, description);
+    };
+  }
+  if (window.WebTransport)
+    window.WebTransport = new Proxy(WebTransport, {
+      construct(real, args) {
+        note(`opens a WebTransport connection to ${short(String(args[0]))} (blocked)`);
+        return engine === 'webkit' ? {} : new real(...args);
+      },
+    });
   addEventListener('fullscreenchange', () => note('fills the screen'));
   // The clipboard belongs to the person at this machine.
   const copied = async () => note('writes to the clipboard (blocked)');

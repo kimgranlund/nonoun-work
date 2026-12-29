@@ -34,7 +34,7 @@ export function within(ms, work) {
   return Promise.race([work, late]);
 }
 
-export async function launch(folder, engine) {
+export async function launch(folder, engine, options) {
   const load = createRequire(join(resolve(folder), 'package.json'));
   for (const id of ['playwright', 'playwright-core', '@playwright/test']) {
     let playwright;
@@ -43,7 +43,7 @@ export async function launch(folder, engine) {
     } catch {
       continue;
     }
-    return playwright[engine].launch().catch((error) => refuse(`${engine} does not start: ${error.message.split('\n')[0]}`));
+    return playwright[engine].launch(options).catch((error) => refuse(`${engine} does not start: ${error.message.split('\n')[0]}`));
   }
   refuse(`no Playwright in ${resolve(folder)}: run this in the project that has it, or name its folder with --playwright`);
 }

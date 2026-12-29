@@ -6,11 +6,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createSocket } from 'node:dgram';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launch } from './drift-browser.mjs';
 
 const [project, engine = 'chromium', only = '', ...extra] = process.argv.slice(2);
 assert(
@@ -459,6 +461,12 @@ const far = createTcpServer((socket) => {
   hits.push('/out/far');
   socket.on('error', () => {}).end();
 });
+// Counts the datagrams of WebRTC and WebTransport.
+let datagrams = 0;
+const second = createServer();
+const udp = createSocket('udp4').on('message', () => datagrams++);
+// An address of this machine that is not the loopback one. The server gets a second port there.
+const own = Object.values(networkInterfaces()).flat().find(({ internal, family }) => !internal && family === 'IPv4')?.address;
 const location = (path) => `http://127.0.0.1:${server.address().port}${path}`;
 const server = createServer((request, response) => {
   hits.push(request.url);
@@ -503,9 +511,10 @@ const server = createServer((request, response) => {
   const save = (id, code) => `<button id="${id}">${id}</button><script>document.getElementById('${id}').onclick = () => { ${code} }</script>`;
   const put = (doc, address) => `const a = ${doc}.createElement('a'); a.href = '${address}'; a.download = ''; ${doc}.body.append(a); `;
   const stood = '<a id="hidden" href="/out/stood" download hidden></a> <a id="writes" href="mailto:a@example.org" hidden></a>';
-  // Each part of this adds a button when it has worked. A request of its own is no reaction.
+  // Each part of this shows a button when it has worked. A request of its own is no reaction.
   const early = `<iframe sandbox="allow-scripts" srcdoc="<script>print(); parent.postMessage(1, '*')</script>"></iframe>
-    <script>const add = (id) => document.body.append(Object.assign(document.createElement('button'), { id, textContent: id }))
+    ${['heard', 'asked', 'returned', 'described', 'real'].map((id) => `<button id="${id}" hidden>${id}</button>`).join(' ')}
+    <script>const add = (id) => (document.getElementById(id).hidden = false)
     onmessage = () => add('heard'); const poll = (later) => { const x = new XMLHttpRequest(); x.open('GET', '/poll', later); x.send(); return x.status }; if (poll(false) === 200) add('asked'); setInterval(poll, 700, true)
     addEventListener('popstate', () => add('returned'), { once: true }); onload = () => setTimeout(() => { history.pushState(0, '', '?p'); history.back() })</script>`.replaceAll('</script>"', '&lt;/script>"');
   const outs = page(`${stood} ${early} <a id="none" href="#none-such" hidden></a> <a id="own" href="data:,x" download="x.txt" hidden></a>
@@ -530,7 +539,16 @@ const server = createServer((request, response) => {
     const worker = new Worker(URL.createObjectURL(new Blob([code]))); worker.onmessage = () => (state.firstChild.data = 'off'); dead.onclick = () => worker.postMessage('x')</script>`);
   const calls = page(`<button id="dead">d</button> <button id="works" onclick="this.title = 'x'">w</button>
     <script>const code = "setInterval(() => new WebSocket('ws://" + location.host + "/kept'), 300)"; new Worker(URL.createObjectURL(new Blob([code])))</script>`);
-  const pages = { '/calls': calls, '/outs': outs, '/stays': stays, '/links': links, '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
+  const stun = `{ iceServers: [{ urls: ['stun:127.0.0.1:${udp.address().port}'${own ? `, 'stun:${own}:${udp.address().port}'` : ''}] }] }`;
+  const ring = `const p = new RTCPeerConnection(${stun}); p.createDataChannel('x'); p.setLocalDescription()`;
+  const rings = page(`<button id="dead">d</button> ${save('rings', ring)} ${save('moves', `new WebTransport('https://127.0.0.1:${udp.address().port}/')`)}
+    ${early} <script>{ const p = new RTCPeerConnection(); p.createDataChannel('x'); p.setLocalDescription().then(() => p.localDescription && add('described'))
+    if (new WebTransport('https://127.0.0.1:${udp.address().port}/').ready) add('real') }</script>
+    ${save('pool', `new RTCPeerConnection({ ...${stun}, iceCandidatePoolSize: 2 })`)}
+    <iframe id="near" srcdoc="<script>const ring = () => { ${ring} }</script>"></iframe> ${save('framed', "near.contentWindow.eval('ring()')")}
+    <iframe id="foreign" sandbox="allow-scripts" srcdoc="<script>onmessage = () => { ${ring} }; ${ring.replace('const p', 'const q').replaceAll('p.', 'q.')}</script>"></iframe> ${save('foreigner', "foreign.contentWindow.postMessage(1, '*')")}`);
+  const leaks = page(`<a id="hidden" href="/out/own" download hidden></a> ${save('gets', "hidden.dispatchEvent(new MouseEvent('click'))")}`);
+  const pages = { '/rings': rings, '/leaks': leaks, '/calls': calls, '/outs': outs, '/stays': stays, '/links': links, '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
   const body =
     pages[request.url] ??
     page(`<button id="fetch" onclick="fetch('/asked', { method: 'POST' })">f</button> <button id="beacon" onclick="navigator.sendBeacon('/beacon')">b</button>
@@ -577,6 +595,9 @@ const expect = async (say, folder, args, expected, code, more, from) => {
 };
 
 try {
+  await new Promise((ready) => udp.bind(0, ready));
+  second.on('request', server.listeners('request')[0]);
+  if (own) await new Promise((ready) => second.listen(0, own, ready));
   for (const one of [server, far]) await new Promise((ready) => one.listen(0, '127.0.0.1', ready));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const work = [
@@ -624,7 +645,7 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', '/outs', '/calls', '/stays', '/kept', '/pressed', ''].includes(url) && !url.startsWith('/out/')).sort(), ['/opened', '/page', '/poll', '/socket']);
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', '/outs', '/calls', '/rings', '/leaks', '/stays', '/kept', '/pressed', ''].includes(url) && !url.startsWith('/out/')).sort(), ['/opened', '/page', '/poll', '/socket']);
     }],
     ['a handler that stops the event', async (say) => {
       const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
@@ -684,10 +705,54 @@ try {
       // On a local address WebKit does not hold back what a worker sends.
       assert.equal(hits.filter((url) => url === '/pressed').length > before, engine === 'webkit');
     }],
+    ['calls over WebRTC and WebTransport', async (say) => {
+      // Without the command they do send.
+      const plain = await launch(project, engine);
+      const open = await plain.newPage();
+      for (const id of ['rings', 'moves']) {
+        await open.goto(`${origin}/rings`);
+        const before = datagrams;
+        await open.click(`#${id}`);
+        for (let left = 50; left && datagrams === before; left--) await new Promise((done) => setTimeout(done, 100));
+        assert(datagrams > before, `${id} sends nothing without the command either`);
+      }
+      await plain.close();
+      await new Promise((done) => setTimeout(done, 500));
+      const before = datagrams;
+      const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
+      const call = both('opens a WebRTC connection');
+      await expect(say, scratch, [`${origin}/rings`], {
+        rings: call, framed: call, foreigner: call, moves: both(`opens a WebTransport connection to https://127.0.0.1:${udp.address().port}/`), pool: DEAD, dead: DEAD,
+        heard: DEAD, asked: DEAD, returned: DEAD,
+        ...(engine === 'webkit' ? {} : { described: DEAD, real: DEAD }), // there the page has the real ones
+      }, 1);
+      assert.equal(datagrams, before);
+    }],
+    ['where WebKit goes past the proxy', async (say) => {
+      const local = engine === 'webkit';
+      const top = (output) => /^webkit .*\nWebKit does not hold back everything on a local address/.test(output);
+      const got = async (address, out) => {
+        const there = hits.filter((url) => url.startsWith('/out/own')).length;
+        const what = out ? 'downloads ' : 'asks for ';
+        await expect(say, scratch, [address], { gets: [`reacted: ${what}`, `reacted: Enter: ${what}`] }, 0, (output) => {
+          assert.equal(top(output), out);
+          assert.equal(output.includes('NOT blocked'), out);
+        });
+        assert.equal(hits.filter((url) => url.startsWith('/out/own')).length > there, out);
+      };
+      if (own) await got(`http://${own}:${second.address().port}/leaks`, local);
+      // A name of this machine goes through the proxy.
+      await got(`${origin.replace('127.0.0.1', 'app.localhost')}/leaks`, false);
+      // A link in a file that leads to this machine is held as well.
+      const before = hits.length;
+      writeFileSync(join(scratch, 'leaks.html'), page(`<a id="hidden" href="${origin}/out/own" download hidden></a> <button id="gets" onclick="window.hidden.dispatchEvent(new MouseEvent('click'))">g</button>`));
+      await expect(say, scratch, ['leaks.html'], { gets: ['reacted: asks for ', 'reacted: Enter: asks for '] }, 0, (output) => assert(!top(output)));
+      assert.equal(hits.length, before);
+    }],
     ['a worker that connects by itself', (say) => expect(say, scratch, [`${origin}/calls`], {
       dead: engine === 'webkit' ? DEAD : `nothing changed: or a request to ${origin.slice(7)}, which cannot be told from those that the page makes by itself=`,
       works: CHANGED,
-    }, 1)],
+    }, 1, (output) => assert.equal(output.includes('\nWebKit does not hold back everything'), engine === 'webkit'))],
     ['a press that opens a connection', async (say) => {
       const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;
       await expect(say, scratch, [`${origin}/sockets`], { opens: [`reacted: ${asks}`, `reacted: Enter: ${asks}`], dead: DEAD }, 1);
@@ -731,5 +796,8 @@ try {
   server.closeAllConnections();
   server.close();
   far.close();
+  udp.close();
+  second.closeAllConnections();
+  second.close();
   rmSync(scratch, { recursive: true, force: true });
 }
