@@ -3,7 +3,7 @@ id: T-1440
 issue: 878
 title: "design: a slow start of the browser checks is no failure on a busy computer"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ T-1419 (#810) repeated the failure behind T-1162 under heavy load; the evidence 
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `scripts/test-design-browser.sh`, `scripts/check-design-browser.sh`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #884, checked by nonoun-author at e512f6b68, merged with c9b99b1bb. Three clean runs on this Mac. The slow first start now really happens with bash 3.2 and recovery ends well. Together with the 12 runs at a load of 53 to 61 this closes criterion 4; your nine failures under the dead processes stay in the report.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
