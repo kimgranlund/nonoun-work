@@ -165,8 +165,13 @@ def test(root, command, deadline):
         try:
             return child.wait(timeout=max(0, deadline - time.monotonic())) == 0
         except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGKILL)
             return None
+        finally:
+            # A command can exit while its helpers still own locks or servers.
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # the command was the last member
 
 
 def removal_limit(baseline_seconds):
@@ -284,26 +289,55 @@ def selftest():
                   '--file', 'rules.py', '--seconds', '1')
         assert p.returncode == 1 and '1 stopped, 6 not tried (time limit)' in p.stdout, p.stdout
         assert 0 < float(p.stdout.split("stopped after ")[1].split()[0]) <= 1, p.stdout
-        # Removing the break condition traps the test and its child. The child holds a lock
-        # outside the disposable copy so we can check cleanup even after the copy is gone.
+        # Each helper locks a distinct file outside the copy and reports readiness before
+        # its parent can exit. The lock also works on hosts that reap orphans slowly.
         import fcntl
+
+        def released(name):
+            with (repo / name).open() as locked:
+                until = time.monotonic() + 1
+                while True:
+                    try:
+                        fcntl.flock(locked, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        return
+                    except BlockingIOError:
+                        assert time.monotonic() < until, f'{name}: helper survived'
+                        time.sleep(0.01)
+
+        helper = ('import fcntl, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); '
+                  'f = open(sys.argv[1], "w"); fcntl.flock(f, fcntl.LOCK_EX); print("ready", flush=True); time.sleep(15)')
+        start = f'''from pathlib import Path
+import os, signal, subprocess, sys, time
+def spawn(name):
+    child = subprocess.Popen([sys.executable, "-c", {helper!r}, str(Path({str(repo)!r}) / name)], stdout=subprocess.PIPE)
+    assert child.stdout.readline().strip() == b"ready"
+'''
         py.write_text('finish = True\nwhile True:\n    if finish: break\nitems = [1, 2]\n', encoding='utf8')
-        marker = repo / 'child.lock'
-        child_code = (f'import fcntl, time; f = open({str(marker)!r}, "w"); '
-                      'fcntl.flock(f, fcntl.LOCK_EX); f.write("ready"); f.flush(); time.sleep(15)')
-        p = probe(f'''from pathlib import Path
-import subprocess, sys
+        p = probe(start + '''
+import rules
+spawn("baseline" if len(rules.items) == 2 else "green" if 2 in rules.items else "red")
+assert 2 in rules.items
+''', '--file', 'rules.py', '--lines', '4-4')
+        assert p.returncode == 0 and '2 tried, 1 stayed green, 0 not tried' in p.stdout, p.stdout
+        for name in ('baseline', 'green', 'red'):
+            released(name)
+        p = probe(start + '''
+spawn("interrupted")
+os.kill(os.getppid(), signal.SIGINT)
+time.sleep(5)
+''', '--file', 'rules.py')
+        assert p.returncode != 0 and 'KeyboardInterrupt' in p.stderr, p.stderr
+        released('interrupted')
+        p = probe(start + '''
 if "if False:" in Path("rules.py").read_text():
-    subprocess.Popen([sys.executable, "-c", {child_code!r}])
+    spawn("stopped")
 import rules
 assert 2 in rules.items
 ''', '--file', 'rules.py', '--lines', '3-4', '--seconds', '7')
         assert p.returncode == 1 and 'green rules.py:4 entry' in p.stdout, p.stdout
         assert 'rules.py:3 condition: no result, stopped after 2 seconds' in p.stdout, p.stdout
         assert '3 tried, 2 stayed green, 1 stopped, 0 not tried' in p.stdout, p.stdout
-        with marker.open() as locked:
-            assert locked.read() == 'ready'
-            fcntl.flock(locked, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        released('stopped')
         assert removal_limit(0.01) == 2 and removal_limit(1.2) == 4
         py.write_text('if old: keep()\nname = [text.strip(),]\n', encoding='utf8')
         js.write_text('const name = [text.trim()];\n', encoding='utf8')
