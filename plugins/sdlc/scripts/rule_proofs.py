@@ -3,6 +3,7 @@
 
 From the repository root: rule_proofs.py BASE [--seconds 120] [--file PATH ...] [--lines FIRST-LAST] -- COMMAND [ARG ...]
 The copy contains tracked and nonignored untracked files. Use a repeatable command with relative paths.
+Each removal gets three times the baseline, rounded up to at least two seconds, within the total budget.
 A surviving change is a lead to inspect, not proof that a test is missing. No shell is implied.
 """
 import argparse
@@ -168,6 +169,10 @@ def test(root, command, deadline):
             return None
 
 
+def removal_limit(baseline_seconds):
+    return max(2, math.ceil(3 * baseline_seconds))
+
+
 def run(args, command):
     with tempfile.TemporaryDirectory(prefix='rule-proofs-') as tmp:
         root = Path(tmp)
@@ -176,29 +181,36 @@ def run(args, command):
         deadline = time.monotonic() + args.seconds
         if args.file and any(f.is_absolute() or '..' in f.parts or not (root / f).is_file() for f in args.file):
             raise ValueError('--file needs a repository-relative source file in the copy')
+        started = time.monotonic()
         baseline = test(root, command, deadline)
         if baseline is not True:
             print(f'rule proofs: baseline {"failed" if baseline is False else "timed out"}, {len(changes)} not tried')
             return 2
-        done = green = 0
+        limit = removal_limit(time.monotonic() - started)
+        done = green = stopped = 0
         for path, source, (line, kind, a, b, value) in changes:
             if time.monotonic() >= deadline:
                 break
             target = root / path
             target.write_bytes(source[:a] + value + source[b:])
-            passed = test(root, command, deadline)
+            start = time.monotonic()
+            until = min(deadline, start + limit)
+            passed = test(root, command, until)
             target.write_bytes(source)
             if passed is None:
-                break
+                stopped += 1
+                print(f'{path}:{line} {kind}: no result, stopped after {until - start:.3g} seconds', flush=True)
+                continue
             done += 1
             if passed:
                 green += 1
                 snippet = ' '.join(source[a:b].decode().split())
                 print(f'green {path}:{line} {kind} {snippet} -> {value.decode() or "(removed)"}', flush=True)
-        left = len(changes) - done
+        left = len(changes) - done - stopped
+        incomplete = f'{stopped} stopped, ' if stopped else ''
         scope = f' ({args.file[0]}:{args.lines.start}-{args.lines.stop - 1})' if args.lines else ''
-        print(f'rule proofs{scope}: {done} tried, {green} stayed green, {left} not tried' + (' (time limit)' if left else ''))
-        return 1 if left else 0
+        print(f'rule proofs{scope}: {done} tried, {green} stayed green, {incomplete}{left} not tried' + (' (time limit)' if left else ''))
+        return 1 if stopped or left else 0
 
 
 def main(argv):
@@ -270,7 +282,29 @@ def selftest():
         assert p.returncode == 2 and 'timed out, 14 not tried' in p.stdout, p.stdout
         p = probe('from pathlib import Path; import time; time.sleep(0 if "if a and b:" in Path("rules.py").read_text() else 5)',
                   '--file', 'rules.py', '--seconds', '1')
-        assert p.returncode == 1 and '7 not tried (time limit)' in p.stdout, p.stdout
+        assert p.returncode == 1 and '1 stopped, 6 not tried (time limit)' in p.stdout, p.stdout
+        assert 0 < float(p.stdout.split("stopped after ")[1].split()[0]) <= 1, p.stdout
+        # Removing the break condition traps the test and its child. The child holds a lock
+        # outside the disposable copy so we can check cleanup even after the copy is gone.
+        import fcntl
+        py.write_text('finish = True\nwhile True:\n    if finish: break\nitems = [1, 2]\n', encoding='utf8')
+        marker = repo / 'child.lock'
+        child_code = (f'import fcntl, time; f = open({str(marker)!r}, "w"); '
+                      'fcntl.flock(f, fcntl.LOCK_EX); f.write("ready"); f.flush(); time.sleep(15)')
+        p = probe(f'''from pathlib import Path
+import subprocess, sys
+if "if False:" in Path("rules.py").read_text():
+    subprocess.Popen([sys.executable, "-c", {child_code!r}])
+import rules
+assert 2 in rules.items
+''', '--file', 'rules.py', '--lines', '3-4', '--seconds', '7')
+        assert p.returncode == 1 and 'green rules.py:4 entry' in p.stdout, p.stdout
+        assert 'rules.py:3 condition: no result, stopped after 2 seconds' in p.stdout, p.stdout
+        assert '3 tried, 2 stayed green, 1 stopped, 0 not tried' in p.stdout, p.stdout
+        with marker.open() as locked:
+            assert locked.read() == 'ready'
+            fcntl.flock(locked, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert removal_limit(0.01) == 2 and removal_limit(1.2) == 4
         py.write_text('if old: keep()\nname = [text.strip(),]\n', encoding='utf8')
         js.write_text('const name = [text.trim()];\n', encoding='utf8')
         p = probe('pass')
