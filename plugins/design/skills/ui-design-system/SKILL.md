@@ -62,6 +62,7 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
 | Finding where the guide and the running product show different things, and copies in the guide | [Guide and product](references/drift.md) |
+| Finding the controls of a guide that do nothing when they are used | [Press every control](references/press.md) |
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 | Checking the guide as packaged, below its real path | [Packaged guide](references/verification.md#check-the-packaged-guide) |
 | Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
@@ -79,7 +80,17 @@ node <skill>/scripts/drift.mjs --pair 'guide.html .save => http://localhost:5173
 
 For more controls it reads [a list, or the project's own list](references/drift.md#use-the-list-you-have). If the project already has a check that compares the two, run that one first and use this for what it leaves out.
 
-It cannot see whether a control does anything, what no one listed, the elements inside a control, or a mistake that both sides share. It says which controls, states, themes and widths it looked at; repeat that in your report. Without a running product or without Playwright, report the comparison as not checked.
+It cannot see whether a control does anything ([the next command](#press-every-control-of-the-guide) looks for that), what no one listed, the elements inside a control, or a mistake that both sides share. It says which controls, states, themes and widths it looked at; repeat that in your report. Without a running product or without Playwright, report the comparison as not checked.
+
+## Press every control of the guide
+
+Use `scripts/press.mjs` before a guide is published or after its examples change, and when somebody reports a control that does nothing. It finds the controls of a page without a list, activates each by pointer and by keyboard on a fresh page, and names those where nothing changed, those that look available but refuse, and those that the page marks as an illustration. Requests, downloads and links to other pages are stopped and count as a reaction.
+
+```sh
+node <skill>/scripts/press.mjs guide.html
+```
+
+A reaction is no proof of the right reaction: read what each control did. If the project already tests its controls, run that first. The command also reads [the list for the comparison](references/press.md#use-the-list-you-have), and ends with what it did not look at; repeat that in your report.
 
 ## Build one traceable example
 

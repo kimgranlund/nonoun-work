@@ -14,9 +14,9 @@
 // Exit 0: every state opened and nothing differs that is not accepted. 1: a difference, a state that did not open, or an
 // accepted difference that no longer applies. 2: a wrong argument or list, no Playwright, no browser, or a crash.
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import { one, launch, steps, within } from './drift-browser.mjs';
 import { copies } from './drift-copies.mjs';
 import { exitCode, fromPairs, judge, plan, Refused, report } from './drift-core.mjs';
 
@@ -105,25 +105,6 @@ function look(el, { properties, holds, set, before }) {
   };
 }
 
-async function one(page, selector) {
-  const found = page.locator(selector);
-  await found.waitFor().catch(() => {});
-  const count = await found.count();
-  if (count !== 1) throw Error(`"${selector}" finds ${count} elements`);
-  if (!(await found.isVisible())) throw Error(`"${selector}" is not visible`);
-  return found;
-}
-async function steps(page, { do: list = [], shows }) {
-  for (const step of list) {
-    if (step.click) await (await one(page, step.click)).click();
-    else if (step.hover) await (await one(page, step.hover)).hover();
-    else if (step.fill) await (await one(page, step.fill)).fill(step.text);
-    else if (step.press) await page.keyboard.press(step.press);
-    else throw Error(`no step ${JSON.stringify(step)}: click, hover, fill or press`);
-  }
-  if (shows) await one(page, shows);
-}
-
 // Reads until two readings in a row are equal, so that a script or a transition has come to its end.
 async function settled(page, control, wanted, timeout) {
   const end = Date.now() + timeout;
@@ -153,14 +134,6 @@ async function open(browser, side, viewport, timeout) {
   } finally {
     await context.close();
   }
-}
-
-// A page that is stuck in a script answers nothing, and the calls that read it have no limit of their own.
-function within(ms, work) {
-  const late = new Promise((_, no) => {
-    AbortSignal.timeout(ms).onabort = () => no(Error(`the page gave no answer in ${ms} ms`));
-  });
-  return Promise.race([work, late]);
 }
 
 async function reach(page, side, timeout) {
@@ -206,20 +179,6 @@ async function visit(browser, runs, timeout) {
     seen.push({ ...run, guide: sides.guide, product: sides.product, notOpened: why.join('; ') });
   }
   return seen;
-}
-
-async function launch(folder, engine) {
-  const load = createRequire(join(resolve(folder), 'package.json'));
-  for (const id of ['playwright', 'playwright-core', '@playwright/test']) {
-    let playwright;
-    try {
-      playwright = load(id);
-    } catch {
-      continue;
-    }
-    return playwright[engine].launch().catch((error) => refuse(`${engine} does not start: ${error.message.split('\n')[0]}`));
-  }
-  refuse(`no Playwright in ${resolve(folder)}: run this in the project that has it, or name its folder with --playwright`);
 }
 
 async function main() {

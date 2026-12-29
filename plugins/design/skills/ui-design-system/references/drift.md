@@ -156,7 +156,7 @@ Each line names the first place on both sides. For each one, ask whether the gui
 
 ## What it does not see
 
-- Whether anything happens when a control is used. It only looks.
+- Whether anything happens when a control is used. It only looks; [`press.mjs`](press.md) uses them.
 - Controls, states, themes and widths that the list does not name. The report ends with the ones it looked at.
 - The elements inside a control. The report counts them. Give an icon or a label its own entry if its paint matters.
 - What lies behind or over a control, a gradient or shadow that is written differently but looks the same, and which font of a list was drawn.

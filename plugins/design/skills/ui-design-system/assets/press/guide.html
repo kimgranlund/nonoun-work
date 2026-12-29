@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Guide</title>
+<style>
+body { margin: 24px; font: 16px/1.5 sans-serif }
+button { padding: 8px 12px; border: 1px solid #1f2937; border-radius: 8px; font: inherit; color: #1f2937; background: #fff }
+button:hover { background: #dbeafe }
+button:focus { outline: 2px solid #1d4ed8 }
+button.greyed:disabled { opacity: .4 }
+</style>
+<h1>Controls</h1>
+<!-- Dead: nothing listens. -->
+<button id="show">Show</button>
+<!-- Looks available, but refuses. -->
+<button id="undo" disabled>Undo</button>
+<!-- Not available, and it shows. -->
+<button id="redo" class="greyed" disabled>Redo</button>
+<!-- Works. -->
+<button id="like" aria-pressed="false" onclick="this.ariaPressed = this.ariaPressed !== 'true'">Like</button>
+<!-- A picture of a button, and marked as one. -->
+<p data-illustration><button id="drawn">Send</button></p>
+<!-- Leads away. The press is stopped before the page is left. -->
+<p><a id="docs" href="docs.html">Docs</a></p>
+</html>
