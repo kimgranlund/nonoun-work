@@ -49,3 +49,9 @@ Tried on 2026-12-27 in empty throwaway repositories:
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/settings_check.py`, `docs/specs/repo-onboarding/design.md`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/agents/factory.md`, `README.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
+
+## Answers
+- answer: 2026-12-29, asked "May I start three short real sessions to check T-1400 (setup asks how you want to work)?", said "Yes, three sessions (Recommended)", for `c8c71b5c7`
+
+## Observed for criterion 7
+The factory ran one real session per mode on 2026-12-29, two messages each, with the plugin of lane commit `c8c71b5c7`. The first reply began with `Mode: live. We do the work here together.`, `Mode: hybrid. Small things we do here; big ones run in the background.` and `Mode: factory. Every change gets a ticket; other agents build and check it.`. No second reply repeated it. The output is in `live-sessions.txt` of the artifacts dir. As long as the three lines in `plugins/sdlc/agents/` stay as in that commit, this counts as the evidence; no checker starts a session again.
