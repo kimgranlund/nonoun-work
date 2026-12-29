@@ -981,7 +981,7 @@ def folder(td):
     import board, changelog, check_select, codex_exec, codex_exchange, daily_report, dispatch, fanout, fleet_status, issue_sweep, lane_closing, lane_opening
     import lane_shared, messages, order, report, session_record, solo_run, steps, supervisor, task_paths, tickets
     bad = []
-    env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_', 'CODEX'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
                HOME=str(td / 'home'), **{f'GIT_{who}_{x}': 'a@b' for who in ('AUTHOR', 'COMMITTER') for x in ('NAME', 'EMAIL')})
 
     def need(ok, what):

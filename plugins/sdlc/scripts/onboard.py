@@ -2430,11 +2430,14 @@ def _preview(files, notes, agent, command):
 
 def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=False, out=None, err=None, read=input, hook=None):
     """start: set the repository up as mode in one run: the files, the settings block, the session agent, its text in AGENTS.md, and the check.
-    Everything is written, or nothing. Without a mode the session agent that is there stays; when there is none, exit status 2. preview prints
+    Everything is written, or nothing. Without a mode the session agent that is there stays; when there is none, exit status 2, as for an unknown mode. preview prints
     the short preview, dry_run the full text; without yes the run asks once, and no answer is a no."""
     out, err = out or sys.stdout, err or sys.stderr
     say = lambda lines: out.write(''.join('%s\n' % line for line in lines))  # noqa: E731
     impl, notes = REAL, io.StringIO()
+    if mode is not None and mode not in MODES:  # not argparse: onboard.sh shows this line and asks again
+        err.write('onboard.py: "%s" is no mode; the modes are %s\n' % (mode, ', '.join(name for name, _ in MODE_TEXT)))
+        return 2
     try:
         agent = settings_change(root)
         if mode is not None:
@@ -6796,6 +6799,16 @@ def gate_mode_switch(swaps):
             before = _state(root)
             rc, out, err = _said(run_mode, root, 'live')
             expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, 'a read-only file: exit %d, %r' % (rc, err))
+        with _fixture() as root:
+            target, link = os.path.join(os.path.dirname(root), 'mine.json'), os.path.join(root, *SETTINGS_PATH.split('/'))
+            _put(os.path.dirname(root), 'mine.json', '{"model": "x"}\n')
+            os.mkdir(os.path.dirname(link))
+            os.symlink(target, link)
+            for run, mode in ((lambda: _said(run_start, root, 'live', yes=True), 'live'), (lambda: _said(run_mode, root, 'hybrid'), 'hybrid')):
+                rc, out, err = run()
+                expect(rc == 0 and os.path.islink(link) and os.readlink(link) == target
+                       and json.loads(_text(os.path.dirname(root), 'mine.json')) == {'agent': 'sdlc:' + mode, 'model': 'x'}
+                       and sorted(os.listdir(os.path.dirname(root))) == ['demo', 'mine.json'], 'a linked settings file, %s: exit %d, %r' % (mode, rc, err))
         with _fixture({SETTINGS_PATH: '{"agent": "sdlc:live"}\n', LOCAL_SETTINGS_PATH: '{"a": [{"agent": 1}], "agent" : "x", "agent"\n:"sdlc:hybrid" , "z": 1}'}) as root:
             expect(_said(run_start, root, yes=True)[0] == 0, 'local: no setup')
             rc, out, err = _said(run_mode, root, 'factory')
@@ -6940,9 +6953,17 @@ def gate_shell(swaps):
     with _swapped(swaps):
         with _fixture(OWN_FILES) as root:
             before = _state(root)
-            for answers, args, want in (('', (), 2), ('lve\ny\n', (), 2), ('live\n', (), 1), ('live\nn\n', (), 0), ('', ('hybrid',), 1), ('y\n', ('bogus',), 2)):
+            for answers, args, want, asked in (('', (), 1, 1), ('lve\n', (), 1, 2), ('live\n', (), 1, 1), ('live\nn\n', (), 0, 1), ('live', (), 1, 1),
+                                               ('lve\n\n-x\nlive\ny\n', (), 1, 3), ('', ('hybrid',), 1, 0), ('live\ny\n', ('bogus',), 2, 0)):
                 rc, out, err = _script('onboard.sh', root, *args, answers=answers)
-                expect(rc == want and _state(root) == before, 'onboard.sh %s with %r: exit %d, %r' % (args, answers, rc, err))
+                expect(rc == want and out.count('Your answer: ') == asked and 'usage' not in err and _state(root) == before,
+                       'onboard.sh %s with %r: exit %d, %r, %r' % (args, answers, rc, out, err))
+                expect(answers != '' or args or 'no answer, so nothing was written' in err, 'onboard.sh, end of input: %r' % err)
+                expect(asked < 3 or '"lve" is no mode; the modes are live, hybrid, factory\n' in err and 'no mode after 3 answers' in err, 'onboard.sh, wrong answers: %r' % err)
+                expect(answers != 'live' or 'Preview of mode live.' in out, 'onboard.sh, an answer without a line end: %r' % out)
+            rc, out, err = _script('onboard.sh', root, answers='lve\nfactory please\nfactory\ny\n')
+            expect(rc == 0 and out.count('Your answer: ') == 3 and out.count(QUESTION) == 1 and _is_mode(root, 'factory', 'sdlc:factory'), 'onboard.sh, the third answer: exit %d, %r' % (rc, err))
+        with _fixture(OWN_FILES) as root:
             rc, out, err = _script('onboard.sh', os.path.join(root, 'src'), answers=' Live \ny\n')
             expect(rc == 0 and _is_mode(root, 'live', 'sdlc:live'), 'onboard.sh: exit %d, %r' % (rc, err))
             at = [out.find(t) for t in (QUESTION, 'Your answer: ', 'Preview of mode live.', 'Write this? [y/N] ', 'Written: ', 'Check: every', 'Mode: live', 'Start a new session')]
@@ -7278,7 +7299,7 @@ def main(argv=None):
     kp = sub.add_parser('ask', help='print the question about the three modes; exit 3 when there is nothing to ask')
     kp.add_argument('--git-init', action='store_true', help='make this folder a Git repository first, when it is none')
     bp = sub.add_parser('start', help='set the repository up in one run: files, settings, session agent and check')
-    bp.add_argument('--mode', type=_mode_name, choices=sorted(MODES), help='how you want to work')
+    bp.add_argument('--mode', type=_mode_name, metavar='{%s}' % ','.join(sorted(MODES)), help='how you want to work')
     how = bp.add_mutually_exclusive_group()
     how.add_argument('--preview', action='store_true', help='print a short preview and write nothing')
     how.add_argument('--dry-run', action='store_true', help='print the diff of every change and write nothing')

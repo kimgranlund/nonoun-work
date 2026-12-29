@@ -7,9 +7,18 @@ mode=${1:-}
 if [ -z "$mode" ]; then
   python3 "$here/onboard.py" ask
   case $? in
-    0) printf 'Your answer: '; read -r mode ;;
-    3) ;; # nothing to ask, and onboard.py has said why
+    0) ;;
+    3) exec python3 "$here/onboard.py" start ;; # nothing to ask, and onboard.py has said why
     *) exit 1 ;;
   esac
+  for try in 1 2 3; do
+    printf 'Your answer: '
+    read -r mode || [ -n "$mode" ] || { echo; echo 'onboard.sh: no answer, so nothing was written' >&2; exit 1; }
+    python3 "$here/onboard.py" start --mode="$mode" # exit 2: that is no mode, and onboard.py has said so
+    rc=$?
+    [ "$rc" = 2 ] || exit "$rc"
+  done
+  echo "onboard.sh: no mode after $try answers, so nothing was written" >&2
+  exit 1
 fi
-exec python3 "$here/onboard.py" start ${mode:+--mode "$mode"}
+exec python3 "$here/onboard.py" start --mode="$mode"
