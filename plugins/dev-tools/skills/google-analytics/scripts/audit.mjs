@@ -288,6 +288,35 @@ function condition(source, pos) {
 
 // ---- the report
 
+// Count literal loading sites, not mentions. Pair each loader with one config for
+// its stream, even when the page keeps the config in a separate script.
+function duplicateTags(sources) {
+  const streams = new Map()
+  for (const s of sources) {
+    const add = (id, kind, pos) => {
+      if (!/^G-[A-Z0-9]{8,12}$/.test(id)) return
+      if (!streams.has(id)) streams.set(id, { loaders: [], configs: [], components: [] })
+      streams.get(id)[kind].push(s.at(pos))
+    }
+    for (const m of s.text.matchAll(/<(script|GoogleAnalytics)\b[^>]*>/gi)) {
+      if (s.code[m.index] === '<' && s.bare[m.index] !== '<') continue
+      if (m[1].toLowerCase() === 'script') {
+        const src = m[0].match(/\ssrc\s*=\s*["']?((?:https?:)?\/\/(?:www\.)?googletagmanager\.com\/gtag\/js\?[^"'\s>]+)/i)
+        if (src) add(new URL(src[1].replaceAll('&amp;', '&'), 'https://example.invalid').searchParams.get('id'), 'loaders', m.index)
+      } else {
+        add(m[0].match(/\sgaId\s*=\s*\{?\s*["']([^"']+)["']/)?.[1], 'components', m.index)
+      }
+    }
+    for (const c of calls(s, 'gtag')) if (literal(c.args[0]) === 'config') add(literal(c.args[1]), 'configs', c.pos)
+  }
+  const findings = []
+  for (const [id, { loaders, configs, components }] of streams) {
+    const places = [...loaders, ...configs.slice(loaders.length), ...components]
+    if (places.length > 1) findings.push(`several tags load \`${id}\`, so a visit may count twice: ${places.join(', ')}`)
+  }
+  return findings
+}
+
 export function audit({ files, left }, plan) {
   // A site's files carry `html`: each of them is a page or a script. In a folder the name decides.
   const code = files.filter((f) => f.html !== undefined || (!TEST.test(f.rel) && (MARKUP.test(f.rel) || CODE.test(f.rel))))
@@ -335,9 +364,11 @@ export function audit({ files, left }, plan) {
   const others = everywhere(/<script\b[^>]*?\ssrc\s*=\s*["']?((?:https?:)?\/\/[^"'\s>]+)/gi, (m, at) => `${short(m[1])} (${at}): a script from elsewhere`)
   list([...left, ...packages, ...others, 'behind a login, so unverified: the property and the stream of each ID, the settings of the stream, every report'])
 
-  if (!plan) return { text: out.join('\n'), findings: [] }
-
-  const findings = []
+  const findings = duplicateTags(sources)
+  if (!plan) {
+    if (findings.length) { say('\n## Duplicate tags'); list(findings.map((f) => `FOUND ${f}`)) }
+    return { text: out.join('\n'), findings }
+  }
   const known = events.filter((e) => e.name), wired = new Set(known.map((e) => e.name)), planned = new Map(plan.events.map((e) => [e.name, e]))
   for (const name of wired) if (!planned.has(name)) findings.push(`\`${name}\` is wired but not in the plan (${known.find((e) => e.name === name).at})`)
   for (const event of plan.events) {

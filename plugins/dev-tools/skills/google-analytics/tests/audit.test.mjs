@@ -416,3 +416,24 @@ test('a public address: its own pages and scripts, and nothing else', async () =
   assert.equal(dead.files.length, 0)
   assert.match(dead.left[0], /\/app\/: fetch failed ECONN/)
 })
+
+test('duplicate loads: one finding per stream with both locations, with or without a plan', () => {
+  const id = 'G-TEST123456'
+  const tag = (value) => `<script src="https://www.googletagmanager.com/gtag/js?id=${value}"></script>`
+  const config = (value) => `gtag('config', '${value}')`
+  const pair = { 'first.html': tag(id), 'second.html': '\n' + tag(id) }
+  for (const plan of [undefined, { ...goodPlan(), measurementId: id }]) {
+    const lines = report(pair, plan).split('\n').filter((line) => line.includes('FOUND') && line.includes(id))
+    assert.equal(lines.length, 1)
+    assert.match(lines[0], /first.html:1.*second.html:2/)
+  }
+  const found = (files) => audit(read(files)).findings.length
+  assert.equal(found({ 'a.html': tag(id) }), 0, 'one loader')
+  assert.equal(found({ 'a.html': tag(id) + tag('G-TEST987654') }), 0, 'different loaders')
+  assert.equal(found({ 'a.html': tag(id), 'b.js': config(id) }), 0, 'own config')
+  assert.equal(found({ 'a.html': tag(id), 'b.js': config(id) + ';' + config('G-TEST987654') }), 0, 'two destinations')
+  assert.equal(found({ 'a.html': tag(id) + id + '<!--' + tag(id) + '-->', 'b.js': `// ${config(id)}\nconst text = '${tag(id)}'` }), 0, 'text and comments')
+  assert.equal(found({ 'a.js': config(id), 'b.js': config(id) }), 1, 'separate configs')
+  assert.equal(found({ 'a.html': tag(id) + tag(id) }), 1, 'two loads on one line')
+  assert.equal(found({ 'a.tsx': `<GoogleAnalytics gaId="${id}" />\n<GoogleAnalytics gaId="${id}" />` }), 1)
+})
