@@ -20,6 +20,9 @@
 #                      or browser-extension-verify, runs @peer-copies (the generated copies one skill holds of another's code);
 #                      a change under plugins/context/skills/agent-contracts/ runs the ui-design-system checks,
 #                      whose paired check reads that skill
+#                      a change under skills/fill-worksheet/, to scripts/worksheet-bundle.mjs or to
+#                      docs/references/release.md runs @worksheet-bundle (the builder as one file, T-1380; with
+#                      --skills it takes the skill from the copy)
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control;
 #                      @page-kit checks the copies in it against the home in the repository, @digest-schema
 #                      the home in it against the sdlc copy in the repository, @peer-copies the design sources and
@@ -96,6 +99,7 @@ make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @voice-copy|.|node plugins/brand-design/skills/authoring-voice/scripts/copy-voice.mjs --check --and-skill
 @digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check
 @digest-day|.|node plugins/design/skills/ship-digest/scripts/check.mjs --input plugins/sdlc/scripts/fixtures/digest-2026-12-19.json
+@worksheet-bundle|.|node scripts/worksheet-bundle.mjs selftest
 @peer-copies|.|node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs --check'
 
 # Check scripts in git that the gate does not run: <glob under skills/>|<reason>. First match wins.
@@ -180,6 +184,9 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qE '^plugins/(brand-design/skills/authoring-voice|design/skills/ui-content)/'; then
       want=$(printf '%s\n@voice-copy\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -qE '^(plugins/design/skills/fill-worksheet/|scripts/worksheet-bundle\.mjs$|docs/references/release\.md$)'; then
+      want=$(printf '%s\n@worksheet-bundle\n' "$want" | sed '/^$/d' | sort -u)
+    fi
     if printf '%s\n' "$paths" | grep -q '^plugins/context/skills/agent-contracts/'; then
       want=$(printf '%s\nui-design-system\n' "$want" | sed '/^$/d' | sort -u)
     fi
@@ -208,6 +215,7 @@ while IFS='|' read -r skill dir cmd; do
     case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
     case $skill in
       @page-kit | @digest-schema | @peer-copies) cmd="$cmd --skills $skills" ;;
+      @worksheet-bundle) cmd="$cmd --skills $skills" ;;
       @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
     esac
     # shellcheck disable=SC2086
