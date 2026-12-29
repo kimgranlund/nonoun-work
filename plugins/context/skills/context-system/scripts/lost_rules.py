@@ -63,13 +63,31 @@ def main(argv=None):
         key, tokens = signature(text)
         if not tokens:
             continue
+        best, missing_words = 0, []
         for path, target, candidate, other in places:
-            if candidate == key and SequenceMatcher(None, tokens, other, autojunk=False).ratio() >= 0.9:
+            if candidate != key:
+                continue
+            match = SequenceMatcher(None, tokens, other, autojunk=False)
+            # quick_ratio counts words including repeats, regardless of their order.
+            if match.quick_ratio() == 1:
+                kept = True
+            else:
+                score = match.ratio()
+                if score < 0.9:
+                    continue
+                # A substitution can be a rewording. A deletion has no replacement.
+                dropped = [" ".join(tokens[i:j]) for op, i, j, _, _ in match.get_opcodes() if op == "delete"]
+                kept = not dropped
+                if dropped and score > best:
+                    best, missing_words = score, dropped
+            if kept:
                 if path != new:
                     print(f"kept {args.old}:{line} -> {path}:{target} {text}")
                 break
         else:
             hint = f"hint {args.old}:{line} {text}"
+            if missing_words:
+                hint += " (missing: " + " / ".join(missing_words) + ")"
             if any(key):
                 print(hint)
                 missing += 1
