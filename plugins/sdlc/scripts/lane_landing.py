@@ -1,7 +1,7 @@
 """lane_landing.py: lanes.py finish, with and without a ticket: its gates, the merge and the backup push.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import argparse, json, os, re, shlex, shutil, subprocess, tempfile
+import argparse, json, os, re, shlex, shutil, subprocess, sys, tempfile
 from typing import Callable, NamedTuple, Optional
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
@@ -957,8 +957,17 @@ def run_gate(d, gate, cwd, log):
     """(exit code, the end of its output) of the land gate run in cwd as fanout.py land runs it, with its output in log."""
     import fanout  # same scripts/ dir; local because fanout imports lanes
     log.parent.mkdir(parents=True, exist_ok=True)
-    rc = fanout.run_logged(fanout.gate_argv({'gate_lock': not fanout.gate_slots_off()}, argparse.Namespace(name=d['lane']), argparse.Namespace(id='finish'), gate),
-                           str(cwd), fanout.ENV, log, 'finish')
+    argv = fanout.gate_argv({'gate_lock': not fanout.gate_slots_off()}, argparse.Namespace(name=d['lane']),
+                            argparse.Namespace(id='finish'), gate)
+    # Keep the finish log format, but show queue progress before the gate exits.
+    with open(log, 'wb') as f, subprocess.Popen(argv, cwd=str(cwd), env=fanout.ENV, stdin=subprocess.DEVNULL,
+                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+        for line in proc.stdout:
+            f.write(b'[finish] ' + line)
+            if line.startswith(b'gate_lock: ') and (b'waiting for a slot' in line or b'timeout after' in line):
+                f.flush()
+                print(line.decode('utf-8', errors='replace').rstrip(), file=sys.stderr, flush=True)
+        rc = proc.wait()
     return rc, fanout.log_tail(log)
 
 
