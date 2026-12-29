@@ -4,6 +4,18 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.96] - 2026-12-29
+
+Report: [docs/reports/2026-12-29-release-1-0-96.md](docs/reports/2026-12-29-release-1-0-96.md)
+
+Marketplace release: `sdlc` 1.26.0, `dev-tools` 0.15.0 and `design` 0.30.0; `context` 0.17.0, `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. Two new skills: `google-analytics` plans what a site should measure and proves in a browser that nothing goes to Google without a yes, and `release-reconciliation` compares what is really released with what the source, receipts and store pages say. `ui-design-system` presses every control in a guide and asks which parts and colour jobs are missing, `ui-geometry` computes every size again from the project's own rule, `fill-worksheet` can be fetched as one file with its checksum, and `lanes.py list --together` says which tickets can run at the same time.
+
+### Added
+
+- New dev-tools skill `google-analytics`: it plans what a site should measure, lists the tags, consent controls and events it has, and proves in a browser that nothing goes to Google before a yes or after a no. It reads only, and lists what needs a login as unverified (T-1358)
+- New dev-tools skill `release-reconciliation`: it compares what source, build, receipt, dashboard and public page say about a release, one dated table per channel, with the discrepancies, one next safe action and the list of what is unverified. It reads only. `chrome-extension` says which version each source can establish, and `figma-plugin` says what unlocks each link and claim (T-1366)
+- sdlc: `lanes.py list --together <ticket>...` says before the start which tickets can run at the same time. It prints groups within `max_writers:`, the file or area that keeps two tickets apart, the order from `depends:`, the shared files, and the tickets it cannot judge because they list no file. It asks the checks that `open` makes, and starts nothing (T-1390)
+
 ## [1.0.95] - 2026-12-28
 
 Report: [docs/reports/2026-12-28-release-1-0-95.md](docs/reports/2026-12-28-release-1-0-95.md)

@@ -4,6 +4,17 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-29
+
+Released in marketplace 1.0.96.
+
+### Added
+
+- `ui-design-system`: find the controls in a guide that do nothing. One command finds the controls of a page without a list, uses each one by pointer and by keyboard on a fresh page, and names those where nothing changed, those that look available but refuse, and those the page marks as an illustration. Links, downloads and requests are stopped and reported as a reaction. It says what it did not look at, and that a reaction is no proof of the right one (T-1372)
+- `ui-design-system`: ask what is missing against a list from outside, when a system is created or audited. It asks once whether the project has a list of its own, and else offers the part names of the Radix primitives and the jobs of the twelve Radix colour steps. The answer is a table: present, missing on purpose with the reason, open. Nothing is created without a yes, and for a small project it stops at the parts the product uses. When a system is created, the scales now come before components: raw values with the sizes first, then roles, then parts (T-1373)
+- `ui-geometry`: compute every size again from the project's own rule. `node scripts/rule.mjs lengths.json` reads `ui-geometry.rule.json`, a unit and one formula per role with its rounding, and lists the sizes that follow, those that differ with both values, those accepted with a reason, and those no rule covers. A formula is data and never runs as code. Without a rule it proposes one from the sizes, says how many it explains and writes nothing (T-1376)
+- `fill-worksheet`: use the builder without the plugin. Each GitHub release carries `fill-worksheet.mjs`, one file that needs only Node and builds a page, reconciles a paste and prints its version, beside its SHA-256. `references/one-file.md` says how a project fetches a fixed version and checks the sum before it runs the file (T-1380)
+
 ## [0.29.0] - 2026-12-28
 
 Released in marketplace 1.0.95.
