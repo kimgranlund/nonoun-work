@@ -120,6 +120,7 @@ Decisions already made, relevant paths, links. Point to `design.md` and `decompo
 
 ## Constraints
 What must not change, limits, deadlines. "None" if none. A ticket adds `- Files:` and `- Shared:`: what it writes.
+For paid calls, add one line under this heading, for example `- Spending limit: $2.50`. Use US dollars and two decimal places for the total across the ticket. Each role sees the ticket limit in its prompt, including on steps. Missing, repeated, zero or malformed limits mean no paid calls. This line does not track spending.
 
 ## Question
 Only for scout, archaeologist, or researcher runs: the exact question.
