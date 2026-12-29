@@ -4,6 +4,20 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-28
+
+Released in marketplace 1.0.95.
+
+### Added
+
+- The svg-figure-authoring skill makes SVG diagrams, flow charts with lanes and exact drawings from a JSON file or a small module, with a computed layout and checks for overlaps, loose arrows, contrast in light and dark, and missing descriptions (T-1356)
+- `ui-geometry`: check a length against its neighbour. `node scripts/neighbours.mjs <address>` compares named pairs of parts as the page shows them: an inner corner in its outer one, the same left or right edge, one baseline, equal heights, a least distance and a least size, each with a tolerance you can set. It repeats that narrow, with large text, with long labels and in a low window, and prints a pair that is missing there as "not there", never as fine. Without a pairs file it proposes pairs from the page and writes nothing (T-1375)
+- `fill-worksheet`: ask "is this right?" about what agents assumed. An `assumption` field shows one sentence about the product as it is and how sure the agent is. Keep is one click, Change opens the likely alternatives and a free text, and Wrong question takes a reason. A kept one is recorded as `confirmed from a guess`; a change is a piece of work and is never written back as a value. For up to about 15 values the skill has written steps for the chat, and `reconcile.mjs --record` makes one record in the form the page copies (T-1379)
+
+### Changed
+
+- `explore-variants`: a small question now gets a short way. With two or three answers, nothing to operate and a wrong choice cheap to put back, you see them in one picture, answer with a letter and get a record of three lines. The page stays for everything else, and the reply says which way was taken and why. Both ways read the project's own rules and parts first, mark what an answer would need that the project forbids or does not have, and list every place the choice will reach, also those not shown. The example all answers share now holds ordinary content beside the hard case (T-1382)
+
 ## [0.28.0] - 2026-12-28
 
 Released in marketplace 1.0.94.
