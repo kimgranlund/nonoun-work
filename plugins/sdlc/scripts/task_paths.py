@@ -26,7 +26,7 @@ waits  prints what waits for the person as one list (T-1387): `## Waits for you`
                    a `fail`, a `blocked`, a first line `blocked: <question>`
          landings  a ticket whose newest verifier passed, or whose landing main's own checks refused, and whose branch is not in
                    the branch it goes to; with the loosened checks finish shows a person
-         handoffs  `(gap: ...; default: ...)` in `## Intent`, and the two forms below
+         handoffs  `- decide:` lines, `(gap: ...; default: ...)` in `## Intent`, and the two forms below
          lists     the notes file, NOTES.md, QUESTIONS.md, OPEN-QUESTIONS.md and TODO.md at the top and in docs/ (any case), and each
                    --list file: the two forms below, and in the notes file the newest `- decide:` lines
          issues    the open issues of the repository, read with gh: the two forms and the gaps in the text, else the title when a label
@@ -192,12 +192,22 @@ def read(path):
     return pathlib.Path(path).read_text(encoding='utf-8')
 
 
-def bullets(text):
+def bullets(text, where=str, unread=None):
     """(line number, section, [bullet, sub-bullet, ...]) per top bullet, each part on one line; code blocks and comments left out."""
     blank = lambda m: '\n' * m.group(0).count('\n')
-    text = re.sub(r'(?ms)^[ \t]*(([`~])\2\2+)(?!\2).*?^[ \t]*\1\2*[ \t]*$', blank, re.sub(r'(?s)<!--.*?-->', blank, text))
+    text = re.sub(r'(?s)<!--.*?-->', blank, text)
     out, section, now, gap = [], '', None, False
+    fence, opened = '', 0
     for n, line in enumerate(map(str.rstrip, text.splitlines()), 1):
+        if fence:
+            mark = line.lstrip()
+            if mark.startswith(fence) and not mark.strip(fence[0]):
+                fence = ''
+            continue
+        start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})', line)
+        if start:
+            fence, opened, gap = start.group(1), n, True
+            continue
         head, bullet = re.match(r'#+\s+(.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)])\s(.*)', line)
         if head:
             section, now = head.group(1), None
@@ -212,6 +222,8 @@ def bullets(text):
             else:
                 now[-1] += ' ' + line
         gap = not line
+    if fence and unread is not None:
+        unread.append(f'{where(opened)}: unclosed code fence, rest of file skipped')
     return [(n, section, [one_line(p) for p in parts]) for n, section, parts in out]
 
 
@@ -219,10 +231,10 @@ def row(question, source, evidence, advice='', cover='', version='', side='you',
     return dict(question=question, source=source, evidence=evidence, advice=advice, cover=cover, version=version, side=side, again=again, old='')
 
 
-def text_rows(text, where, decide=False):
+def text_rows(items, where, decide=False):
     """The rows written in a text in one of the forms of the module docstring. where(line) names the place."""
     out = []
-    for n, section, parts in bullets(text):
+    for n, section, parts in items:
         ticked, first = re.fullmatch(r'(?:\[([ xX])\] )?(.*)', parts[0]).groups()
         fields = {m.group(1).lower(): m.group(2) for m in map(FIELD.match, parts) if m}
         form, gap = FORM.match(first), GAP.search(first) if section.lower() == 'intent' else None
@@ -245,10 +257,10 @@ def text_rows(text, where, decide=False):
     return out
 
 
-def answers_of(text, where, unread):
+def answers_of(items, where, unread):
     """(day, asked, said, version) per answer line; one that starts like an answer and is not in the form goes to unread."""
     out = []
-    for n, _, parts in bullets(text):
+    for n, _, parts in items:
         for p in parts:
             m = ANSWER.fullmatch(p)
             if m:
@@ -343,7 +355,8 @@ def ticket_rows(r, d, unread, main_tree, lanes):
     text = read(handoff)
     meta, where = tickets.parse(text) or {}, lambda n: f'{show(handoff)}:{n}'
     tid, status = meta.get('id') or d.name, meta.get('status')
-    rows, cover = text_rows(text, where), f'the landing of {tid}'
+    items = bullets(text, where, unread)
+    rows, cover = text_rows(items, where, decide=True), f'the landing of {tid}'
     tree = pathlib.Path(main_tree, meta.get('worktree') or '.')
     passed = None
     for path, value in current_results(tree / os.path.relpath(d, r.top)) or current_results(d):
@@ -365,7 +378,7 @@ def ticket_rows(r, d, unread, main_tree, lanes):
         rows += filter(None, [landing(r, tid, meta, tree, passed, handoff, main_tree, lanes)])
     except ValueError as e:
         unread.append(f'the landing of {tid}: {e}')
-    return unsettled(rows, answers_of(text, where, unread), r.top)
+    return unsettled(rows, answers_of(items, where, unread), r.top)
 
 
 def list_rows(r, extra, unread, skipped):
@@ -387,7 +400,8 @@ def list_rows(r, extra, unread, skipped):
         except (OSError, UnicodeDecodeError) as e:
             unread.append(f'{show(f)}: {e}')
             continue
-        mine = unsettled(text_rows(text, where, f == os.path.realpath(r.notes)), answers_of(text, where, unread), r.top)
+        items = bullets(text, where, unread)
+        mine = unsettled(text_rows(items, where, f == os.path.realpath(r.notes)), answers_of(items, where, unread), r.top)
         decides = [x for x in mine if x['evidence'].startswith('under "')]
         if len(decides) > DECIDES:
             skipped.append(f'{len(decides) - DECIDES} older `- decide:` lines of {show(f)}')
@@ -411,14 +425,14 @@ def issue_rows(r, root, local, unread, skipped):
         if 'pull_request' in i or str(i['number']) in local:
             continue
         where = lambda n, i=i: i['html_url']
-        mine = text_rows(i.get('body') or '', where)
+        mine = text_rows(bullets(i.get('body') or '', where, unread), where)
         if not mine and any(x['name'] in ISSUE_LABELS for x in i['labels']):
             mine = [row(one_line(i['title']), i['html_url'], 'labels: ' + ', '.join(x['name'] for x in i['labels']))]
         plain += not mine
         said = []
         if mine and i['comments']:
             for c in get(f'/issues/{i["number"]}/comments?per_page=100&page={(i["comments"] + 99) // 100}'):
-                said += answers_of(c['body'], where, unread) if c['author_association'] in TRUSTED else []
+                said += answers_of(bullets(c['body'], where, unread), where, unread) if c['author_association'] in TRUSTED else []
         rows += unsettled(mine, said, r.top)
     if plain:
         skipped.append(f'{plain} open issues with no question in the form and no label {", ".join(ISSUE_LABELS)}')
@@ -711,9 +725,9 @@ def waits_cases(c, tmp):
           + block('four?', '````', '````') + block('three in four?', '````', '````', '```\n') + block('three in five?', '~~~~~', '~~~~~', '~~~\n') + block('a mark with a word?', '```', '```', '```sh\n')
           + block('a mark in a line?', '~~~', '~~~', 'x ~~~\n') + '``\n- waits for you: After two marks?\n\n``\n\nx ~~~\n- waits for you: After a mark behind words?\n\n~~~\n\n````\n- waits for you: In a block that is not closed?\n\n```\n')
     rc, got, text = ask(base / 'blocks')
-    c.expect('waits: a block hides its example question and answer, whatever its mark, and nothing after it', rc == 0 and list(got['Waits for you']) == ['Real?', 'After backticks?',
+    c.expect('waits: a block hides its example question and answer, whatever its mark, and nothing after it', rc == 1 and 'unclosed code fence' in text and list(got['Waits for you']) == ['Real?', 'After backticks?',
              'After tildes?', 'After a language?', 'After spaces?', 'After tabs?', 'After spaces behind?', 'After a tab behind?', 'After a longer end?', 'After tildes in backticks?',
-             'After backticks in tildes?', 'After four?', 'After three in four?', 'After three in five?', 'After a mark with a word?', 'After a mark in a line?', 'After two marks?', 'After a mark behind words?', 'In a block that is not closed?'], text)
+             'After backticks in tildes?', 'After four?', 'After three in four?', 'After three in five?', 'After a mark with a word?', 'After a mark in a line?', 'After two marks?', 'After a mark behind words?'], text)
     c.put(base, 'spaces/.sdlc/notes.md', '##  Open questions\n\n- Two spaces?\n\n#\tElse\n\n- waits for you:No space?\n  - evidence:seen\n-\tA tab, no question\n-\twaits for you: A tab?\n'
           '\n#\tOpen questions\n\n- A tab in the heading?\n- Answered?\n- answer:2026-12-26, asked "Answered?", said "Yes"\n- answer:2026-12-26 asked\n'
           '\n##  Intent\n\n- ambiguity: x -> gap (gap:which day;default:today)\n')
@@ -801,6 +815,16 @@ def waits_cases(c, tmp):
     plain = handoff.read_text()
     yes = lambda more, day='2026-12-26': plain + f'## Answers\n\n- answer: {day}, asked "May T-0003 land?", said "Yes, "now""{more}\n'
     lands = lambda: ask(top, '--no-issues', '--scope', f'{work}/three')
+    handoff.write_text(plain + '- ```python\n- decide: example?\n  ```\n- decide: keep both?\n')
+    rc, got, text = lands()
+    c.expect('waits: a list fence hides the example and keeps the next decision at its line',
+             rc == 0 and 'example?' not in text and got['Waits for you'].get('keep both?', {}).get('from') ==
+             f'{work}/three/handoff.md:{len(plain.splitlines()) + 4}', text)
+    handoff.write_text(plain + '1. ~~~~\n- decide: example?\n   ~~~\n')
+    rc, got, text = lands()
+    c.expect('waits: an unclosed list fence names its opening line',
+             rc == 1 and 'example?' not in text and got['Not read'] ==
+             [f'{work}/three/handoff.md:{len(plain.splitlines()) + 1}: unclosed code fence, rest of file skipped'], text)
     handoff.write_text(yes(f', for {tips[3][:12]}'))
     c.expect('waits: a yes for the version of now settles the landing', lands()[1]['Waits for you'] == {}, lands()[2])
     handoff.write_text(yes(''))
