@@ -57,12 +57,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1424 | [1424-settings-check-letter-sha](https://github.com/kimgranlund/nonoun-work/issues/815) | sdlc: settings_check turns red when a random commit id has no digit | bug | L1 | P2 | none | ⏳ proposed |
 | T-1425 | [1425-geometry-rule-wrong-input](https://github.com/kimgranlund/nonoun-work/issues/816) | design: the ui-geometry rule check reports two kinds of wrong input clearly | bug | L1 | P2 | none | ⏳ proposed |
 | T-1426 | [1426-request-form-findable](https://github.com/kimgranlund/nonoun-work/issues/817) | sdlc: a session finds the form for pull request messages by itself | feature | L1 | P2 | none | ⏳ proposed |
+| T-1427 | [1427-select-new-reference-page](https://github.com/kimgranlund/nonoun-work/issues/818) | sdlc: a new reference page starts only the checks that read it | chore | L2 | P2 | none | ⏳ proposed |
+| T-1428 | [1428-browser-suite-reuse-parallel](https://github.com/kimgranlund/nonoun-work/issues/819) | design: the browser suite reuses unchanged passes and runs the rest side by side | chore | L3 | P2 | none | ⏳ proposed |
+| T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
+| T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
+| T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 
 Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 23
+- proposed: 26
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -86,7 +91,10 @@ Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
   - T-1424 sdlc: settings_check turns red when a random commit id has no digit (1424-settings-check-letter-sha)
   - T-1425 design: the ui-geometry rule check reports two kinds of wrong input clearly (1425-geometry-rule-wrong-input)
   - T-1426 sdlc: a session finds the form for pull request messages by itself (1426-request-form-findable)
-- ready: 25
+  - T-1427 sdlc: a new reference page starts only the checks that read it (1427-select-new-reference-page)
+  - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
+  - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
+- ready: 27
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
@@ -112,6 +120,8 @@ Closed: 1332 done, 34 dropped (git log or .NNNN-* folders)
   - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
+  - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
+  - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
 - claimed: 4
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28
   - T-1376 design: ui-geometry computes every size again from the project's rule (1376-geometry-one-rule), claimed by nonoun-author 2026-12-28
