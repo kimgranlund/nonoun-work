@@ -7,7 +7,8 @@ Usage: shards.py {check <check.sh> | selftest}
   case in source order. `selftest --shard i/n` runs shard i of n: the cases are packed into n shards by weight (the
   heaviest first, each onto the lightest shard so far, ties to the lower index), so every case is in exactly one
   shard, and run in source order. `selftest --list [--shard i/n]` prints `case <name>` per case and runs nothing.
-  Each run ends with `cases: K of N run (shard i/n)`.
+  Repeat --case NAME to run selected cases once in source order. The caller prints the named summary after its checks.
+  Each shard run ends with `cases: K of N run (shard i/n)`.
   check     reads the `job` lines of <check.sh> that run `<script> selftest --shard i/n`. Per script: one n, the
             indices exactly 1..n, and the shards' `--list` names pairwise disjoint with their union equal to the
             unsharded `--list`, so a dropped job line or a case in no shard fails, and so does a script whose
@@ -16,6 +17,7 @@ Usage: shards.py {check <check.sh> | selftest}
   selftest  a fixture check.sh and a fixture script: the closure passes, a missing shard line, a pick that drops a
             case, a duplicated case, no case at all, and mixed n each fail (observed red); pack() puts every case in one shard.
 """
+import difflib
 import os
 import re
 import subprocess
@@ -45,18 +47,23 @@ def pack(weights, n):
 
 
 def selftest_args(argv):
-    """(shard spec or None, list_only) from the words after `selftest`; ValueError on anything else."""
+    """(shard spec, list of names or None, list_only) from the words after `selftest`; ValueError on anything else."""
     spec, listing, rest = None, False, list(argv)
+    names = []
     while rest:
         a = rest.pop(0)
         if a == '--list':
             listing = True
+        elif a == '--case' and rest and not rest[0].startswith('-'):
+            names.append(rest.pop(0))
         elif a == '--shard' and rest:
             spec = rest.pop(0)
             parse_spec(spec)
         else:
-            raise ValueError(f'selftest takes [--shard i/n] [--list], got {a!r}')
-    return spec, listing
+            raise ValueError(f'selftest takes [--shard i/n | --case NAME ...] [--list], got {a!r}')
+    if spec and names:
+        raise ValueError('--case and --shard cannot be combined')
+    return names or spec, listing
 
 
 class Cases:
@@ -73,28 +80,49 @@ class Cases:
             return fn
         return register
 
+    @property
+    def named(self):
+        return isinstance(self.spec, list)
+
     def picked(self):
+        if self.named:
+            available = [name for name, _, _ in self.items]
+            for name in self.spec:
+                if name not in available:
+                    nearest = difflib.get_close_matches(name, available, n=1, cutoff=0)
+                    hint = f'; did you mean {nearest[0]}?' if nearest else ''
+                    print(f'{self.prog} selftest: unknown case {name!r}{hint}', file=sys.stderr)
+                    raise SystemExit(2)
+            return [item for item in self.items if item[0] in self.spec]
         if not self.spec:
             return list(self.items)
         i, n = parse_spec(self.spec)
         where = pack([w for _, w, _ in self.items], n)
         return [c for k, c in enumerate(self.items) if where[k] == i - 1]
 
+    def suffix(self):
+        if self.named:
+            return ' (named selection)'
+        return f' (shard {self.spec})' if self.spec else ''
+
     def tail(self, k):
-        return f'cases: {k} of {len(self.items)} run' + (f' (shard {self.spec})' if self.spec else '')
+        if self.named:
+            return f'cases: {k} of {len(self.items)} run (--case only, the rest did not run)'
+        return f'cases: {k} of {len(self.items)} run' + self.suffix()
 
     def list(self, out=sys.stdout):
         got = self.picked()
         for name, _, _ in got:
             print(f'case {name}', file=out)
-        print(f'cases: {len(got)} of {len(self.items)}' + (f' (shard {self.spec})' if self.spec else ''), file=out)
+        print(f'cases: {len(got)} of {len(self.items)}' + self.suffix(), file=out)
         return 0
 
     def run(self):
         got = self.picked()
         for _, _, fn in got:
             fn()
-        print(self.tail(len(got)))
+        if not self.named:
+            print(self.tail(len(got)))
         return len(got)
 
 
@@ -173,14 +201,27 @@ import shards
 def selftest(spec, listing):
     cases = shards.Cases('fake', spec)
     for k, w in enumerate(() if os.environ.get('FAKE_NONE') else (5, 1, 3, 2, 4)):
-        cases(w)(type(lambda: 0)((lambda: None).__code__, {{}}, 'c%d' % k))
+        def visit(n=k):
+            if cases.named:
+                print('ran c%d' % n)
+        visit.__name__ = 'c%d' % k
+        cases(w)(visit)
     if os.environ.get('FAKE_DROP') and spec:
         keep = cases.picked
         cases.picked = lambda: [c for c in keep() if c[0] != os.environ['FAKE_DROP']]
     if os.environ.get('FAKE_DUP') and spec:
         cases.picked = lambda: list(cases.items)
-    return cases.list() if listing else (cases.run() and 0)
-spec, listing = shards.selftest_args(sys.argv[2:])
+    if listing:
+        return cases.list()
+    ran = cases.run()
+    if cases.named:
+        print(cases.tail(ran))
+    return 0
+try:
+    spec, listing = shards.selftest_args(sys.argv[2:])
+except ValueError as e:
+    print(e, file=sys.stderr)
+    sys.exit(2)
 sys.exit(selftest(spec, listing))
 '''
 
@@ -238,6 +279,19 @@ def selftest():
         p = subprocess.run([sys.executable, os.path.join(d, 'scripts', 'fake.py'), 'selftest', '--shard', '2/3'],
                            capture_output=True, text=True)
         expect(f'a shard run prints how many cases it ran, got {p.stdout!r}', 'cases: 2 of 5 run (shard 2/3)' in p.stdout)
+        def select(*args):
+            return subprocess.run([sys.executable, os.path.join(d, 'scripts', 'fake.py'), 'selftest', *args],
+                                  capture_output=True, text=True)
+
+        p = select('--case', 'c3', '--case', 'c1', '--case', 'c3')
+        expect('named cases run once in source order and mark the partial result',
+               p.returncode == 0 and p.stdout.splitlines() == [
+                   'ran c1', 'ran c3', 'cases: 2 of 5 run (--case only, the rest did not run)'])
+        p = select('--case', 'c1', '--case', 'c33')
+        expect('a typo suggests the nearest case before running any',
+               p.returncode == 2 and 'did you mean c3?' in p.stderr and not p.stdout)
+        p = select('--shard', '1/2', '--case', 'c1')
+        expect('a shard and a name cannot mix', p.returncode == 2 and not p.stdout)
     if misses:
         print(f'shards selftest: FAIL ({len(misses)})')
         return 1
