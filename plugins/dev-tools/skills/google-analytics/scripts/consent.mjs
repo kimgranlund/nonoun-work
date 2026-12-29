@@ -68,6 +68,7 @@ const calm = () => new Promise((done) => setTimeout(done, 500))
 async function visitor() {
   const context = await browser.newContext({ serviceWorkers: 'block' })
   context.setDefaultTimeout(3000)
+  context.setDefaultNavigationTimeout(30000)
   // A site may keep its tag away from automated browsers. Without this the test would pass because nothing ran.
   await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }))
   const requests = []
@@ -115,39 +116,55 @@ function serve(route, url) {
 }
 
 const press = async (tab, selectors) => { for (const s of selectors) await tab.locator(s).first().click() }
-const asks = async (tab) => plan.consent
-  ? await tab.locator(plan.consent.accept[0]).first().isVisible() && await tab.locator(plan.consent.decline[0]).first().isVisible() : false
+const shows = (tab, selector) => tab.locator(selector).first().isVisible()
+// Asked again? Not when the choice only opens from the settings, which stay on the page.
+const asks = async (tab) => plan.consent.accept[0] !== plan.consent.withdraw[0] && await shows(tab, plan.consent.accept[0])
 
-// Where is each event's control? Looked up once, in pages that ran their scripts.
-async function controls(who) {
-  const at = new Map(plan.events.map((e) => [e.name, []]))
+// Opens every page once, before any choice, and looks up on which ones each event has its control. The first page stays open.
+const at = new Map(plan.events.map((e) => [e.name, []]))
+async function everyPage(who) {
   for (const page of plan.pages) {
-    const tab = await who.open(page)
-    for (const e of plan.events) if (await tab.locator(e.steps[0].replace(/^\S+ /, '')).count()) at.get(e.name).push(page)
-    await tab.close()
+    const one = await who.open(page)
+    tab ??= one
+    for (const e of plan.events) if (await one.locator(e.steps[0].replace(/^\S+ /, '')).count()) at.get(e.name).push(page)
   }
-  return at
 }
 
-// Each event in a tab of its own, because a click can lead away. `stay` holds links and forms back, so that the request can be read.
-async function tryEvents(who, at, stay) {
+// Links and forms do not lead away, so that the request of the click can still be read.
+const stay = (tab) => tab.evaluate(() => {
+  addEventListener('click', (e) => { if (e.composedPath().some((n) => n.localName === 'a')) e.preventDefault() })
+  addEventListener('submit', (e) => e.preventDefault())
+})
+
+// Returns what went wrong, or null.
+async function perform(tab, event) {
+  try {
+    for (const step of event.steps) {
+      const [, act, selector] = step.match(/^(\S+) ([\s\S]+)$/), target = tab.locator(selector).first()
+      if (act === 'click') await target.click()
+      else await target.dispatchEvent(act)
+    }
+    return null
+  } catch (e) { return e.message.split('\n')[0] }
+}
+
+// In the tab where the choice was just made: a page that stops measuring only from its next load is caught here.
+async function tryHere(tab) {
+  await calm() // some sites load themselves again after a no
+  await stay(tab)
+  for (const event of plan.events) if (at.get(event.name).includes(plan.pages[0])) await perform(tab, event)
+}
+
+// Each event in a new tab of its own, on the first page that has its control.
+async function tryEvents(who, staying) {
   const tries = []
   for (const event of plan.events) {
     const pages = at.get(event.name), one = { name: event.name, pages: pages.length, problem: null, tab: null }
     tries.push(one)
     if (!pages.length) continue
     one.tab = await who.open(pages[0])
-    if (stay) await one.tab.evaluate(() => {
-      addEventListener('click', (e) => { if (e.composedPath().some((n) => n.localName === 'a')) e.preventDefault() })
-      addEventListener('submit', (e) => e.preventDefault())
-    })
-    try {
-      for (const step of event.steps) {
-        const [, act, selector] = step.match(/^(\S+) ([\s\S]+)$/), target = one.tab.locator(selector).first()
-        if (act === 'click') await target.click()
-        else await target.dispatchEvent(act)
-      }
-    } catch (e) { one.problem = e.message.split('\n')[0] }
+    if (staying) await stay(one.tab)
+    one.problem = await perform(one.tab, event)
   }
   return tries
 }
@@ -156,52 +173,55 @@ const closeTabs = (tries) => Promise.all(tries.map((t) => t.tab?.close())).then(
 const states = {}
 let events, tab
 const tried = (list) => `${list.filter((t) => t.tab && !t.problem).length} of ${plan.events.length} events tried`
-const during = async (who, name, act, at, after) => {
+const during = async (who, name, act, { events = false, after } = {}) => {
   let tries = []
   states[name] = await who.watch(async () => {
-    const more = await act()
-    if (at) tries = await tryEvents(who, at)
+    await act()
+    if (events) tries = await tryEvents(who)
     if (after) await after()
-    return { ...more, ...(at ? { tried: tried(tries) } : {}) }
+    return events ? { tried: tried(tries) } : {}
   })
   await closeTabs(tries)
 }
 
 try {
   const undecided = await visitor()
-  const at = await controls(undecided)
-  await during(undecided, 'first', async () => { tab = await undecided.open(plan.pages[0]); return { asks: await asks(tab) } }, plan.consent ? at : null)
-  if (!plan.consent) await during(undecided, 'reloadAccepted', () => tab.reload().then(() => ({})))
+  await during(undecided, 'first', () => everyPage(undecided), { events: plan.consent !== null })
+  for (const selector of plan.consent ? [plan.consent.accept[0], plan.consent.decline[0]] : [])
+    if (!await shows(tab, selector)) stop(`could not judge: before any choice ${plan.pages[0]} does not show ${selector}`)
+  if (!plan.consent) await during(undecided, 'reloadAccepted', () => tab.reload())
 
   const yes = plan.consent ? await visitor() : undecided
   if (plan.consent) {
     await undecided.close()
     tab = await yes.open(plan.pages[0])
     await during(yes, 'accept', () => press(tab, plan.consent.accept))
-    await during(yes, 'reloadAccepted', async () => { await tab.reload(); return { asks: await asks(tab) } })
+    await during(yes, 'reloadAccepted', () => tab.reload())
+    states.reloadAccepted.asks = await asks(tab)
   }
-  const run = await yes.watch(async () => ({ tries: await tryEvents(yes, at, true) }))
+  const run = await yes.watch(async () => ({ tries: await tryEvents(yes, true) }))
   events = run.tries.map(({ tab: own, ...t }) => ({ ...t, missed: run.missed, requests: own ? run.requests.filter((r) => r.page === own) : [] }))
   await closeTabs(run.tries)
 
   if (plan.consent) {
-    await during(yes, 'withdraw', () => press(tab, plan.consent.withdraw), at, () => tab.reload())
+    await during(yes, 'withdraw', async () => { await press(tab, plan.consent.withdraw); await tryHere(tab) }, { events: true, after: () => tab.reload() })
     await yes.close()
     const no = await visitor()
     tab = await no.open(plan.pages[0])
-    await during(no, 'decline', () => press(tab, plan.consent.decline), at)
-    await during(no, 'reloadDeclined', async () => { await tab.reload(); return { asks: await asks(tab) } })
+    await during(no, 'decline', async () => { await press(tab, plan.consent.decline); await tryHere(tab) }, { events: true })
+    await during(no, 'reloadDeclined', () => tab.reload())
+    states.reloadDeclined.asks = await asks(tab)
   }
 
   const findings = judge({ states, events }, plan)
-  report(at, findings)
+  report(findings)
   process.exitCode = findings.length ? 1 : 0
 } catch (e) {
   console.error(`could not judge: ${e.message}`)
   process.exitCode = 2
 } finally { await browser.close(); listener.close() }
 
-function report(at, findings) {
+function report(findings) {
   const say = (line) => console.log(line)
   const sent = (part) => {
     const all = part.requests.flatMap(readHits).map((h) => h.name)

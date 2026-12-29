@@ -17,7 +17,7 @@ export function isMeasuring(address) {
 export function readHits({ url, body, page }) {
   const query = new URL(url).searchParams
   if (!/\/collect$/.test(new URL(url).pathname)) return []
-  const rows = (body ?? '').split('\n').filter((line) => /(^|&)en=/.test(line)).map((line) => new URLSearchParams(line))
+  const rows = (body ?? '').split(/\r?\n/).filter((line) => /(^|&)en=/.test(line)).map((line) => new URLSearchParams(line))
   return (rows.length ? rows : [query]).map((row) => {
     const all = new Map([...query, ...row])
     return {
@@ -54,7 +54,6 @@ export function judge(trace, plan) {
 
   if (plan.consent) {
     quiet('first load', states.first, 'before any choice')
-    if (!states.first.asks) say('first load', 'the page does not offer to accept and to decline')
 
     once('accept', states.accept, 'after accepting')
     if (states.accept.requests.length && !states.accept.cookies.length) say('accept', 'no measuring cookie, so every page counts as a new visitor')
@@ -74,7 +73,7 @@ export function judge(trace, plan) {
   }
 
   const planned = new Map(plan.events.map((e) => [e.name, e]))
-  const hits = [...Object.values(states).flatMap((s) => s?.requests ?? []), ...trace.events.flatMap((e) => e.requests)].flatMap(readHits)
+  const hits = [...Object.values(states).flatMap((s) => s.requests), ...trace.events.flatMap((e) => e.requests)].flatMap(readHits)
   for (const event of trace.events) {
     const sent = event.requests.flatMap(readHits), own = sent.filter((h) => h.name === event.name)
     if (!event.pages) say('events', `${event.name}: no page has its control (${planned.get(event.name).steps[0]})`)
