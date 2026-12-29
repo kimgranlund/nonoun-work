@@ -100,6 +100,8 @@ The top line does not come from a list of addresses. It is there if the page's o
 
 WebRTC never connects while the command runs, also not before the press: Chromium and Firefox are started without it, and in WebKit it is stopped inside the page. WebTransport was measured with a server that counts datagrams: in Chromium and Firefox none arrived, and in WebKit only those of a worker.
 
+The list is closed: page changes, downloads, web requests, WebSockets and WebRTC. Any other way to a server was not looked at, and the report says so at its end.
+
 These are stopped: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a WebRTC or WebTransport connection, a download, `mailto:` or `tel:` from a link, a form or a script, printing, writing to the clipboard, and going back in the history. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Of an encrypted connection, and of a WebSocket that a worker opens, only the host is known.
 
 Where that end is missing, nothing was blocked. In Firefox and WebKit that is so for `mailto:` and `tel:` when a script clicks the link with an event that does not bubble or cannot be prevented, and in Firefox when [a script sets the address](#what-it-does-not-see). No server is asked for these.

@@ -86,6 +86,7 @@ export function report(pages, { width }) {
     'A reaction is no proof of the right reaction. Look at what each control did.',
     `Not looked at: ${sum('hidden')} hidden controls, ${sum('frames')} frames, what appears only after a press, other themes and any width but ${width} px,`,
     '  other keys, touch, and controls without a native element, a role, an onclick or a hand cursor',
+    'Ways to a server that were looked at: page changes, downloads, web requests, WebSockets and WebRTC. Any other way out was not looked at.',
   );
   for (const { address, noise, tree } of pages) {
     if (noise?.length) lines.push(`  ${address}: ${noise.length} things that change without a press, such as ${noise[0]}`);

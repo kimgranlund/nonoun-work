@@ -606,6 +606,7 @@ try {
       assert.match(output, /^guide\.html$/m);
       assert.doesNotMatch(output, /WebKit does not hold/); // a file is no local address
       assert.match(output, /^A reaction is no proof of the right reaction\./m);
+      assert.match(output, /^Ways to a server that were looked at: .* Any other way out was not looked at\.$/m);
       assert.match(output, /^By control and input: 2 nothing changed, 2 refuses, 0 not tried, 2 no verdict, 2 illustration only, 4 reacted$/m);
     })],
     ["the project's own list", async (say) => {

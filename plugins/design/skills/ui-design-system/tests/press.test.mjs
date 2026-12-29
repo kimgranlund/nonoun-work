@@ -129,6 +129,7 @@ test('the report says what happened, what a reaction does not prove, and what wa
     'A reaction is no proof of the right reaction. Look at what each control did.',
     'Not looked at: 3 hidden controls, 1 frames, what appears only after a press, other themes and any width but 600 px,',
     '  other keys, touch, and controls without a native element, a role, an onclick or a hand cursor',
+    'Ways to a server that were looked at: page changes, downloads, web requests, WebSockets and WebRTC. Any other way out was not looked at.',
     '  a.html: 2 things that change without a press, such as <p id="clock">',
     '  a.html: the tree was not compared',
   ]);
