@@ -244,7 +244,7 @@ check "each id ran once across the calls, plus once per recorded interruption" '
 reset_ctl
 r="$T/r2"
 gate --results "$r" --only explore-variants,fill-worksheet >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
-  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system >"$T/g4.out" 2>&1; rc=$?
+  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system,creative-team >"$T/g4.out" 2>&1; rc=$?
 check "four group calls exit 0" '[ $rc = 0 ]' "$T/g4.out"
 gate --results "$r" --summary >"$T/s.out" 2>&1; rc=$?
 grep '^ok ' "$T/s.out" | awk '{print $2}' >"$T/ids.parts"
