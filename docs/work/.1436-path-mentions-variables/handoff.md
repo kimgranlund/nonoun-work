@@ -3,7 +3,7 @@ id: T-1436
 issue: 870
 title: "dev-tools: path_mentions reads names put together at run time, also on Linux and in a partial clone"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The script lists what names a path before a move. `VARIABLE` in `plugins/dev-too
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/repo-organization/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #875, checked by nonoun-author at cbb1dd05d, merged with 5e95ab854. 55 tests pass here. On this repository it finds one more place than before, and that place is right.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

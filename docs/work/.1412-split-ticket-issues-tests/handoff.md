@@ -3,7 +3,7 @@ id: T-1412
 issue: 803
 title: "sdlc: the ticket_issues tests run in parts, side by side"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ The maintainer chose "Ticket it" for learning 45 on the What shipped page on 202
 ## Constraints
 - Files: `plugins/sdlc/scripts/ticket_issues.py`, `plugins/sdlc/scripts/shards.py`, `plugins/sdlc/scripts/check.sh`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #835, checked by nonoun-author at 4d16e93bc, merged with 5e95ab854. The seven parts hold 136 of 136 cases, each once. The longest part takes 550 s alone here, and the limit was 554 s. The list of jobs for a changed reference page now names the parts through their owner. That is my addition.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

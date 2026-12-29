@@ -3,7 +3,7 @@ id: T-1438
 issue: 873
 title: "sdlc: the ticket_issues tests pass beside a newer installed version"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ On 2026-12-29 two cases of `plugins/sdlc/scripts/ticket_issues.py`, `cloud-refus
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/ticket_issues.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #876, checked by nonoun-author at 0cffdc6bd, merged with 5e95ab854. All seven parts pass here beside a newer installed version.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1415
 issue: 806
 title: "sdlc: a corrected result no longer stays recorded as failed"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ The maintainer chose "Ticket it" for learning 36 on the What shipped page on 202
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #833, checked by nonoun-author at 8da4a3e0d, merged with 5e95ab854. Read and tried with 12 unusual reports. The refusal stays closed, and the first reason is kept. In your branch four cases of the dispatch test were red here, all about a newer installed plugin version on this computer. On the joint branch the whole test is green.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

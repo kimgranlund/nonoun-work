@@ -3,7 +3,7 @@ id: T-1408
 issue: 799
 title: "sdlc: a finished ticket does not give up behind a release check"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ The maintainer chose "Ticket it" for learning 68 on the What shipped page on 202
 ## Constraints
 - Files: `plugins/sdlc/scripts/gate_lock.py`, `plugins/sdlc/scripts/lane_landing.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #858, checked by nonoun-author at a4e73c983, merged with 5e95ab854. Read, and its test passes here.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
