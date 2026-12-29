@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // The worksheet builder of plugins/design/skills/fill-worksheet as one file, for a project without the plugin (T-1380).
 //
 //   node scripts/worksheet-bundle.mjs make <commit> <folder>     write fill-worksheet.mjs and fill-worksheet.mjs.sha256
@@ -12,7 +11,7 @@
 // the usage lines. They find the skill's other files through `need` and `fs` at the end of the file (RUNTIME below).
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -58,7 +57,7 @@ function run(cmd, args) {
   return r.stdout
 }
 
-const commitOf = (ref) => run('git', ['rev-parse', '--verify', `${ref}^{commit}`]).trim()
+const commitOf = (ref) => run('git', ['rev-parse', `${ref}^{commit}`]).trim()
 
 // The one file for a commit, as text.
 function bundle(commit) {
@@ -69,7 +68,7 @@ function bundle(commit) {
       .replace(/^#!.*\n/, '')
       .replace(/^import (\w+|\{ \w+(?:, \w+)* \}) from '(node:[\w/]+)'$/gm, "const $1 = need('$2')")
       .replace(/^import \{ (\w+(?:, \w+)*) \} from '(\.\/[\w-]+\.mjs)'$/gm, (_, names, from) => {
-        taken[from] = [...new Set([...(taken[from] || []), ...names.split(', ')])].sort()
+        taken[from] = `${taken[from] || ''}${names}, `
         return `const { ${names} } = need('${from}')`
       })
       .replace(/^export (?=const |function )/gm, '')
@@ -79,10 +78,9 @@ function bundle(commit) {
     if (left) throw new Error(`${name}: this line does not fit in one file, teach scripts/worksheet-bundle.mjs its form: ${left[0]}`)
     return [name, code]
   })
-  const modules = bodies.map(([name, code]) => `'./${name}': (need, meta) => {\n${code}\nreturn { ${(taken[`./${name}`] || []).join(', ')} }\n},\n`)
+  const modules = bodies.map(([name, code]) => `'./${name}': (need, meta) => {\n${code}\nreturn { ${taken[`./${name}`] || ''} }\n},\n`)
   const version = `fill-worksheet ${JSON.parse(read(PLUGIN)).version} (nonoun-work design plugin, commit ${commit})`
-  return `#!/usr/bin/env node
-// ${version}
+  return `// ${version}
 // The worksheet builder as one file: it needs only Node. Run it with no arguments for its commands.
 // Made by scripts/worksheet-bundle.mjs of https://github.com/kimgranlund/nonoun-work: change the skill there, not this file.
 import { createRequire } from 'node:module'
@@ -189,9 +187,9 @@ function selftest(skills) {
     const commit = git(repo, 'rev-parse', 'HEAD')
     git(tmp, 'clone', '-q', repo, at('elsewhere'))
 
-    must(node(repo, script(repo), 'make', 'v1.0.7', at('one')))
+    const said = must(node(repo, script(repo), 'make', 'v1.0.7', at('one'))).out
     const file = at('one', NAME), sum = sha256(readFileSync(file))
-    check('the sum file holds the sum and the name', () => text(at('one', SUM)) === `${sum}  ${NAME}\n`)
+    check('make prints the sum and writes it beside the file', () => said === `${sum}  ${file}\n` && text(at('one', SUM)) === `${sum}  ${NAME}\n`)
     check('the same commit in another folder gives the same bytes', () => {
       must(node(at('elsewhere'), script(at('elsewhere')), 'make', 'HEAD', at('two')))
       return text(at('two', NAME)) === text(file) && text(at('two', SUM)) === text(at('one', SUM))
@@ -211,6 +209,16 @@ function selftest(skills) {
       git(other, 'commit', '-qam', 'two')
       const r = node(other, script(other), 'make', 'HEAD', at('four'))
       return r.status === 1 && r.err.includes("marks.mjs: this line does not fit in one file") && r.err.includes("import * as fs from 'node:fs'") && !existsSync(at('four', NAME))
+    })
+
+    check('a script gets every name it imports, whoever else imports that module', () => {
+      const other = at('names')
+      git(tmp, 'clone', '-q', repo, other)
+      const build = path.join(other, SKILL, 'scripts/build.mjs')
+      writeFileSync(build, text(build).replace("import { optionsOf } from './marks.mjs'", "import { optionsOf, guessOf } from './marks.mjs'\nconsole.log(typeof guessOf)"))
+      git(other, 'commit', '-qam', 'two')
+      must(node(other, script(other), 'make', 'HEAD', at('five')))
+      return node(tmp, at('five', NAME), 'build').out === 'function\n'
     })
 
     // the file alone in a folder outside every repository, beside the skill's own scripts
@@ -248,7 +256,8 @@ function selftest(skills) {
     const bin = at('bin')
     mkdirSync(bin)
     for (const [name, code] of [['gh', GH], ['curl', CURL]]) { writeFileSync(path.join(bin, name), `#!${process.execPath}\n${code}`); chmodSync(path.join(bin, name), 0o755) }
-    const env = (dir, mode = '') => ({ PATH: `${bin}${path.delimiter}${process.env.PATH}`, STUB_DIR: dir, STUB_MODE: mode, GH_TOKEN: 'none', GH_CONFIG_DIR: at('gh') })
+    const env = (dir, mode = '') => ({ PATH: `${bin}${path.delimiter}${process.env.PATH}`, STUB_DIR: dir, STUB_MODE: mode, GH_TOKEN: 'none', GH_CONFIG_DIR: at('gh'), TMPDIR: at('step') })
+    mkdirSync(at('step'))
     const stub = (name, ...files) => { // a release folder; no files: no release yet
       const dir = at(name)
       mkdirSync(files.length ? path.join(dir, 'v1.0.7') : dir, { recursive: true })
@@ -261,7 +270,10 @@ function selftest(skills) {
     check('the command in release.md makes the release and attaches both files', () => {
       const cmd = /`node (scripts\/worksheet-bundle\.mjs) (attach) (v1\.0\.)N`/.exec(text(path.join(ROOT, 'docs/references/release.md')))
       const r = must(exec(process.execPath, [cmd[1], cmd[2], `${cmd[3]}7`], repo, env(live)))
-      return verbs(live) === 'view create upload download' && r.out === `release v1.0.7: attached ${NAME} and ${SUM}; the downloaded copy matches ${sum}\n` &&
+      return text(path.join(live, 'log')) === `release view v1.0.7 --json assets
+release create v1.0.7 --verify-tag --title v1.0.7 --notes What changed: CHANGELOG.md at this tag.
+release upload v1.0.7 ${NAME} ${SUM}
+release download v1.0.7 --dir back --pattern ${NAME} --pattern ${SUM}\n` && r.out === `release v1.0.7: attached ${NAME} and ${SUM}; the downloaded copy matches ${sum}\n` &&
         [NAME, SUM].every((n) => text(path.join(live, 'v1.0.7', n)) === text(at('one', n)))
     })
     check('a release that exists is used', () => { const d = stub('exists', EMPTY); must(step(d)); return verbs(d) === 'view upload download' })
@@ -272,6 +284,16 @@ function selftest(skills) {
     check('a refused upload fails', () => { const r = step(stub('refuse-up', EMPTY), 'refuse'); return r.status === 1 && r.err.includes('HTTP 403') && !r.out })
     check('no answer from GitHub makes no release', () => { const d = stub('offline'), r = step(d, 'offline'); return r.status === 1 && r.err.includes('error connecting') && verbs(d) === 'view' })
     check('a name that is no tag is refused before gh', () => { const d = stub('notag', EMPTY), r = step(d, '', 'HEAD'); return r.status === 1 && r.err.includes('refs/tags/HEAD') && !existsSync(path.join(d, 'log')) })
+
+    check('without git or gh it says which is missing', () => {
+      const none = at('nothing'), some = at('git only')
+      mkdirSync(none); mkdirSync(some)
+      writeFileSync(path.join(some, 'git'), `#!/bin/sh\nexec '${exec('sh', ['-c', 'command -v git'], tmp).out.trim()}' "$@"\n`)
+      chmodSync(path.join(some, 'git'), 0o755)
+      const [a, b] = [none, some].map((PATH) => exec(process.execPath, [script(repo), 'attach', 'v1.0.7'], repo, { ...env(live), PATH }))
+      return a.status === 1 && a.err.includes('spawnSync git ENOENT') && b.status === 1 && b.err.includes('spawnSync gh ENOENT')
+    })
+    check('the step leaves nothing behind', () => readdirSync(at('step')).length === 0 && git(repo, 'status', '--porcelain') === '')
 
     // what the skill tells a project to run
     const blocks = [...text(path.join(skill, 'references/one-file.md')).matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1].replaceAll('v1.0.N', 'v1.0.7'))
@@ -322,6 +344,6 @@ const [command, ...args] = process.argv.slice(2)
 try {
   if (command === 'make' && args.length === 2) console.log(`${make(commitOf(args[0]), args[1])}  ${path.join(args[1], NAME)}`)
   else if (command === 'attach' && args.length === 1) attach(args[0])
-  else if (command === 'selftest') process.exitCode = selftest(args[0] === '--skills' ? path.resolve(args[1]) : path.join(ROOT, 'plugins/design/skills'))
+  else if (command === 'selftest') process.exitCode = selftest(args[0] === '--skills' ? args[1] : path.join(ROOT, 'plugins/design/skills'))
   else { console.error('usage: node scripts/worksheet-bundle.mjs make <commit> <folder> | attach <tag> | selftest [--skills <dir>]'); process.exitCode = 2 }
 } catch (e) { console.error(e.message); process.exitCode = 1 }
