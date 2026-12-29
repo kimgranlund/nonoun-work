@@ -6,7 +6,7 @@ Hide the explanation. Write down the subject, promised change and most plausible
 
 - “The page has more than one author.” could describe a wiki. It assumes a coordination problem. If the evidence is a theme switch with identical markup, try “Change the theme without rewriting the HTML.” That commits us to demonstrating the same HTML.
 - “Ready to unlock what's possible?” invents both the question and the anticipation. A control that opens a preview can say “Preview invitation”. “Send invite” implies delivery unless clearly inside a labeled example.
-- Cut commentary about the conceit, abstract observations, rehearsed oppositions and unnecessary backstory. Keep rhythm that carries meaning, exact product terms and deliberate voice. With `authoring-voice` available, test against the project's own examples. Otherwise compare with a known good line for this audience. Show the exact cut, replacement and any new promise it makes.
+- Cut commentary about the conceit, abstract observations, rehearsed oppositions and unnecessary backstory. Keep rhythm that carries meaning, exact product terms and deliberate voice. With `authoring-voice` available and a voice manifest in the project, test against the project's own examples. Otherwise compare with a known good line for this audience. Show the exact cut, replacement and any new promise it makes.
 
 An editorial prediction is a hypothesis. For a comprehension check, show only the line to actual intended readers. Ask “What is this for?” and “What would happen next?” Record their words and any disagreement with the intended meaning. If you have no readers, report that. Multiple model passes cannot supply reader evidence.
 
@@ -18,6 +18,6 @@ Treat an excerpt as illustrative until it runs on its own under stated prerequis
 
 ## Verify a revision
 
-Separate creative judgment (is the promise worth making?), design (does the treatment communicate it?) and implementation (does it work?). Bring in `design-crit` for a disputed interface when available. Otherwise compare the same content, crop, zoom, width, theme and input state before and after. Record the failing step, expected result, actual result and what must stay fixed.
+Separate creative judgment (is the promise worth making?), design (does the treatment communicate it?) and implementation (does it work?). Bring in `design-crit` when available, for a disputed interface or to check that an accepted critique reached the screen. Otherwise compare the same content, crop, zoom, width, theme and input state before and after. Record the failing step, expected result, actual result and what must stay fixed.
 
-Replay entry → change → return. Repeat with one neighbor such as a narrow layout or long title. “Theme retained” next to a link that still drops the edition is a failed fix. If only source or the new screen exists, bound the verdict accordingly. Say what a separate reviewer saw and which later changes you checked yourself. Revisit only findings the change could affect.
+Replay entry → change → return. Repeat with one neighbor such as a narrow layout or long title. “Theme retained” next to a link that still drops the edition is a failed fix, and so is a cosmetic change that leaves the failing step as it was. If only source or the new screen exists, bound the verdict accordingly. Say what a separate reviewer saw and which later changes you checked yourself. Revisit only findings the change could affect.

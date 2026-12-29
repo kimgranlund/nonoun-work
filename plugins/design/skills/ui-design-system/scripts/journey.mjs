@@ -28,7 +28,11 @@ export async function journey(page, mode, steps) {
       for (const selector of pressed || []) {
         const choice = page.locator(selector)
         await choice.waitFor({ state: 'visible' })
-        assert.equal(await choice.getAttribute('aria-pressed'), 'true', selector)
+        const end = Date.now() + (step.timeout ?? 3000)
+        while (await choice.getAttribute('aria-pressed') !== 'true') {
+          assert.ok(Date.now() < end, selector + ' expected aria-pressed true')
+          await page.waitForTimeout(25)
+        }
       }
       for (const { selector, property, value } of step.rendered || []) {
         const timeout = step.timeout ?? 3000
@@ -59,16 +63,25 @@ export async function journey(page, mode, steps) {
   }
 }
 
-// Measure the actual control, before zoom. Hidden or removed icons consume no gap.
+// Measure the actual control, before zoom. With the icon hidden or removed, gap is the space it left behind before the
+// label: 0 when the label closed up, whether the control aligns its content to the start or the center.
 export async function anatomy(button, icon = 'svg', label = 'span') {
   return button.evaluate((el, [icon, label]) => {
     const box = node => node?.getBoundingClientRect()
     const i = box(el.querySelector(icon)), t = box(el.querySelector(label))
     if (!t?.width || !el.offsetWidth) throw Error('Expected a visible labeled control')
-    const s = getComputedStyle(el)
+    const s = getComputedStyle(el), px = k => parseFloat(s[k]) || 0
+    // Firefox reports 8 px as 8.00005
+    const round = n => Math.round(n * 1000) / 1000
+    const own = el.getBoundingClientRect()
+    const left = t.left - own.left - px('borderLeftWidth') - px('paddingLeft')
+    const right = own.right - px('borderRightWidth') - px('paddingRight') - t.right
+    const [lead, trail] = s.direction === 'rtl' ? [right, left] : [left, right]
+    // more room after the label: aligned to the start; more before it: centered, and pushed off center by the rest
+    const rest = trail - lead > 0.1 ? lead : lead - trail
     return {
-      icon: i?.width || 0,
-      gap: i?.width ? Math.max(t.left - i.right, i.left - t.right) : 0,
+      icon: round(i?.width || 0),
+      gap: i?.width ? round(Math.max(t.left - i.right, i.left - t.right)) : rest < 0.1 ? 0 : round(rest),
       padding: parseFloat(s.paddingInlineStart), margin: parseFloat(s.marginInlineStart),
       radius: s.borderStartStartRadius, face: s.fontFamily, size: s.fontSize,
       align: s.alignItems, fill: s.backgroundColor
@@ -82,8 +95,9 @@ export async function gutter(grid) {
     if (items.length !== 2) throw Error('Expected two visible grid items')
     const [a, b] = items.map(x => x.getBoundingClientRect())
     const vertical = b.top >= a.bottom || a.top >= b.bottom
-    return { axis: vertical ? 'block' : 'inline', gap: vertical
+    const gap = vertical
       ? Math.max(b.top - a.bottom, a.top - b.bottom)
-      : Math.max(b.left - a.right, a.left - b.right) }
+      : Math.max(b.left - a.right, a.left - b.right)
+    return { axis: vertical ? 'block' : 'inline', gap: Math.round(gap * 1000) / 1000 }
   })
 }

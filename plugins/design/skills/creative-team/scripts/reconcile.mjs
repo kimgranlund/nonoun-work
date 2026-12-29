@@ -16,6 +16,8 @@ export function reconcile(source, decisions) {
     if (!row) throw Error('Unknown or duplicate decision ' + id)
     if (row.revision !== revision) throw Error('Stale revision ' + id)
     if (typeof status !== 'string' || !Object.hasOwn(total, status)) throw Error('Unknown status ' + id)
+    if (note != null && typeof note !== 'string') throw Error('Write the note as text for ' + id)
+    if (status === 'corrected' && !present(note)) throw Error('Quote the owner in the note for ' + id)
     if (status === 'unresolved') unresolved.push(id)
     else if ((present(note) || status !== 'draft') && !present(reason)) throw Error('Explain the decision for ' + id)
     total[status]++

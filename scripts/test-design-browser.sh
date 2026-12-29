@@ -175,7 +175,7 @@ check "--list holds the type specimen of the icon proof (T-1344)" 'grep -qx "ui-
 check "--list holds the comparison of a guide with a product, once per engine (T-1371)" '[ "$(grep -cxE "ui-design-system/drift-probe:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
 check "--list holds the press of every control of a guide, once (T-1372)" '[ "$(grep -cx "ui-design-system/press-probe" "$T/ids")" = 1 ]'
 check "--list holds the pages under difficult conditions (T-1374)" 'grep -qx "ui-geometry/check-conditions-browser" "$T/ids"'
-check "--list holds the cross-skill workflow cases, once" '[ "$(grep -cx "creative-team/workflow" "$T/ids")" = 1 ]'
+check "--list holds the cross-skill workflow cases, once per engine" '[ "$(grep -cxE "creative-team/workflow:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"

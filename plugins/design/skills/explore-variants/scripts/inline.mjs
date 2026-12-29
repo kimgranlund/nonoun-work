@@ -28,31 +28,37 @@ if (!/data-variant/.test(html)) console.warn('warning: no section[data-variant];
 // feedback machinery (including a new version of this inliner) preserves answers.
 const source = html.replace(/\/\*@begin (feedback\.(?:js|css))\*\/[\s\S]*?\/\*@end \1\*\//g, '/*@$1*/')
 const digest = (text) => createHash('sha256').update(text).digest('hex').slice(0, 24)
-// One fingerprint for what the variants share (everything outside them, so also every top-level style and script) and
-// one per variant, so editing one variant leaves the answers to the others alone. A page whose variants cannot be told
-// apart for certain gets one fingerprint for all of it: that holds too many answers, never too few.
+// One fingerprint for what the variants share and one per variant, so editing one variant leaves the answers to the
+// others alone. Shared is everything outside the variants, plus the styles, scripts, linked sheets and templates inside
+// them, which can reach any variant. Neighboring variants with only space between them are one group: adding one there
+// changes no other. Each variant's own part holds its group, so moving it to another place on the page counts as a
+// change. A page whose variants cannot be told apart for certain gets one fingerprint for all of it.
 function split(text) {
-  const token = /<!--[\s\S]*?-->|<(script|style|textarea|title)\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/\1\s*>|<section\b(?:"[^"]*"|'[^']*'|[^'">])*>|<\/section\s*>/gi
+  const token = /<!--[\s\S]*?-->|<(script|style|textarea|title|template)\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/\1\s*>|<\/?[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi
+  const attribute = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
   const own = new Map()
-  let shared = '', from = 0, depth = 0, start = 0, id = null
+  let shared = '', from = 0, depth = 0, start = 0, id = null, group = 0
   for (const m of text.matchAll(token)) {
+    if (id !== null && /^<(?:script|style|link|template)\b/i.test(m[0])) shared += `\n<!--in a variant-->${m[0]}`
     if (/^<section\b/i.test(m[0])) {
-      const name = m[0].match(/\sdata-variant\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const name = [...m[0].slice(8, -1).matchAll(attribute)].find((x) => x[1].toLowerCase() === 'data-variant')
       if (name) {
         if (id !== null) return null // a variant inside a variant
-        id = name[1] ?? name[2] ?? name[3]
+        id = name[2] ?? name[3] ?? name[4] ?? ''
         if (!/^[\w.-]+$/.test(id) || own.has(id)) return null
         start = m.index; depth = 0
+        const between = text.slice(from, start)
+        if (!own.size || between.trim()) shared += `${between.trim()}\n<!--group ${++group}-->\n`
       }
-      depth++
-    } else if (/^<\/section/i.test(m[0]) && id !== null && --depth === 0) {
-      const end = m.index + m[0].length
-      own.set(id, digest(text.slice(start, end)))
-      shared += text.slice(from, start); from = end; id = null
+      if (id !== null) depth++
+    } else if (/^<\/section\b/i.test(m[0]) && id !== null && --depth === 0) {
+      from = m.index + m[0].length
+      own.set(id, digest(`${group}\n${text.slice(start, from)}`))
+      id = null
     }
   }
   if (id !== null || !own.size) return null // a variant that never ends, or none
-  return { shared: digest((shared + text.slice(from)).replace(/\s+/g, ' ')), own }
+  return { shared: digest(shared + text.slice(from).trim()), own }
 }
 const parts = split(source)
 const stamp = parts ? [parts.shared, ...[...parts.own].map(([id, d]) => `${id}:${d}`)].join(' ') : digest(source)

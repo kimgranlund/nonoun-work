@@ -442,7 +442,7 @@ const CHECKS = [
       return one.radio === 'pursue' && one.text === 'Round one note' && two.radio === null && two.text === '' && two.json.verdict === null && two.held === 0
         && back.radio === 'pursue' && back.json.note === 'Round one note' && back.held === 0 } },
   { name: 'a revised variant under a reused id: its saved answer is held and shown, applied only on Apply, dropped on Discard',
-    control: { js: (s) => edit(s, 'if (e && e.revision !== revOf[id])', 'if (false)') },
+    control: { js: (s) => edit(s, 'if (e && (e.revision !== revOf[id] || gone(e).length))', 'if (false)') },
     fn: async (p, errors, site) => {
       const at = ' data-exploration="review-panel"'
       site.put('panel.html', REVIEW({ name: 'Panel', attrs: at })); await p.goto(SITE + 'panel.html'); await pursue(p, 'Keep the blue panel'); await p.reload()

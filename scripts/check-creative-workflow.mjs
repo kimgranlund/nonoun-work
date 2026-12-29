@@ -1,4 +1,5 @@
-// Cross-skill regression cases. Run from repo root with a local Playwright project. The batch cases need no browser:
+// Cross-skill regression cases. Run from repo root with a local Playwright project, then
+// optionally a skills folder and an engine (chromium, firefox or webkit). The batch cases need no browser:
 // creative-team/scripts/reconcile.test.mjs.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -11,8 +12,9 @@ const skills = resolve(process.argv[3] || 'plugins/design/skills')
 const load = path => import(pathToFileURL(join(skills, path)))
 const { anatomy, gutter, journey } = await load('ui-design-system/scripts/journey.mjs')
 if (!process.argv[2]) throw Error('Supply a local project with Playwright')
-const { chromium } = createRequire(resolve(process.argv[2], 'package.json'))('playwright')
-const browser = await chromium.launch()
+const engine = process.argv[4] || 'chromium'
+const { [engine]: browserType } = createRequire(resolve(process.argv[2], 'package.json'))('playwright')
+const browser = await browserType.launch()
 const tmp = mkdtempSync(join(tmpdir(), 'creative-workflow-'))
 const file = join(tmp, 'board.html')
 const origin = 'https://guide.test'
@@ -88,12 +90,57 @@ try {
   for (const [name, source, held] of [
     ['one variant', fixture.replace('Poster','Ticket'), 'b1'],
     ['a nested section', fixture.replace('<h2>Button</h2>','<h2>Button</h2><section>More</section>'), 'c1'],
-    ['a script inside a variant', fixture.replace('<h2>Button</h2>','<h2>Button</h2><script>"</section>"</script>'), 'c1'],
+    ['a script inside a variant', fixture.replace('<h2>Button</h2>','<h2>Button</h2><script>"</section>"</script>'), 'b1,c1'],
+    ['a style inside another variant', fixture.replace('<h2>Other</h2>','<h2>Other</h2><style>h2{color:red}</style>'), 'b1,c1'],
+    ['a heading moved between variants', fixture.replace('<section data-variant="c1"','<h3>Recommended</h3><section data-variant="c1"'), 'b1,c1'],
+    ['a frame that quotes a variant', fixture.replace('<h2>Button</h2>',`<h2>Button</h2><iframe srcdoc='<section data-variant="b1">'></iframe>`), 'c1'],
     ['a new variant', add(fixture,'<section data-variant="n"><h2>New</h2></section>'), ''],
     ['shared behavior', fixture.replace('innerWidth','innerHeight'), 'b1,c1'],
     ['a shared style', fixture.replace('<main','<style>h2{color:red}</style><main'), 'b1,c1'],
     ['variants that cannot be told apart', add(fixture,'<section data-variant="n"><h2>New</h2><section data-variant="m"><h2>In</h2></section></section>'), 'b1,c1'],
   ]) assert.equal(await heldAfter(source), held, 'held after editing '+name)
+  // The same edit on a page built to hide it: what is saved for b1 and c1 is compared with the page before the edit.
+  const revisions = async source => {
+    html = build(source)
+    const q = await open(390, 'light'), all = (await json(q)).variants
+    await q.close()
+    return Object.fromEntries(all.map(v => [v.id, v.revision]))
+  }
+  const changed = async (before, after) => {
+    const [a, b] = [await revisions(before), await revisions(after)]
+    return Object.keys(a).filter(id => a[id] !== b[id]).join()
+  }
+  const themed = (dark, light) => fixture.replace(/<section data-variant="b1">[\s\S]*<\/main>/,
+    `<div class="dark">${dark}</div><div class="light">${light}</div></main>`)
+  const [one, two, three] = ['one','two','three'].map(id => `<section data-variant="${id}"><h2>${id}</h2></section>`)
+  assert.equal(await changed(themed(one+two,three), themed(two,one+three)), 'one', 'a variant moved to another wrapper')
+  const commented = '<script>// note\ndocument.title="x"</script></main>'
+  assert.equal(await changed(fixture.replace('</main>',commented), fixture.replace('</main>',commented.replace('note\n','note '))), 'b1,c1,x', 'code joined to a comment')
+  const quoting = fixture.replace('<section data-variant="b1"','<section title="see data-variant=zz here" data-variant="b1"')
+  assert.equal(await changed(quoting, quoting.replace('Poster','Ticket')), 'b1', 'an attribute that quotes data-variant')
+  // A place that is gone, on a variant with an explicit revision: held, readable, kept as a note, and never a dead end.
+  html = build(fixture.replace('Brand,Design','Brand'))
+  const fewer = await open(390, 'light')
+  await fewer.evaluate(state => localStorage.setItem('explore-variants:pair:1',state),
+    await p.evaluate(() => localStorage.getItem('explore-variants:pair:1')))
+  await fewer.reload()
+  assert.match(await fewer.locator('[data-variant=c2] .fb-held').innerText(), /no longer offers.*Stack gutter/)
+  assert.ok(await fewer.locator('.fb-copy').isEnabled())
+  await fewer.locator('[data-variant=c2] .fb-held-apply').click()
+  const kept = (await json(fewer)).variants[2]
+  assert.equal(kept.placements, undefined)
+  assert.equal(kept.note, 'Keep c2\nDesign 2: Stack gutter')
+  await fewer.close()
+  // The last of the page's own verdicts rejects, whatever its name.
+  html = build(fixture.replace('data-explore ','data-explore data-verdicts="keep:Keep,revert:Go back" '))
+  const named = await open(390, 'light')
+  await named.locator('[data-variant=b1]').getByLabel('Brand order',{exact:true}).fill('1')
+  await named.locator('[data-variant=b1]').getByLabel('Brand part and behavior',{exact:true}).fill('Poster')
+  await named.locator('#fb-b1-verdict-keep').check({force:true})
+  assert.ok(await named.locator('.fb-copy').isEnabled())
+  await named.locator('#fb-b1-verdict-revert').check({force:true})
+  assert.ok(await named.locator('.fb-copy').isDisabled())
+  await named.close()
   for (const source of [fixture.replace('innerWidth','innerHeight')]) {
     html = build(source)
     // The still-valid second item has lost its predecessor. Do not silently renumber it.
@@ -132,6 +179,17 @@ try {
   await journey(p, 'pointer', [{ rendered: [color] }])
   await assert.rejects(journey(p, 'pointer', [{ rendered: [{ ...color, value:'rgb(0, 0, 0)' }], timeout:450 }]),
     /background-color expected .*last saw rgb\(71, 101, 238\)/)
+  // One matching frame in between is not a settled result.
+  await p.locator(color.selector).evaluate(el => {
+    let on = false
+    const flip = () => { on = !on; el.style.backgroundColor = on ? '#4765ee' : 'green'; if (!el.dataset.stop) requestAnimationFrame(flip) }
+    flip()
+  })
+  await assert.rejects(journey(p, 'pointer', [{ rendered: [color], timeout:450 }]), /for two frames/)
+  await p.locator(color.selector).evaluate(el => { el.dataset.stop = 1; el.setAttribute('aria-pressed','false'); setTimeout(() => el.setAttribute('aria-pressed','true'), 120) })
+  await journey(p, 'pointer', [{ pressed: [color.selector] }])
+  await p.locator(color.selector).evaluate(el => el.setAttribute('aria-pressed','false'))
+  await assert.rejects(journey(p, 'pointer', [{ pressed: [color.selector], timeout:200 }]), /expected aria-pressed true/)
   console.log('PASS delayed theme and persistent mismatch')
   // Unrelated project. Losing the edition on the return link must fail even though navigation worked.
   for (const width of [390,1220]) for (const mode of ['pointer','keyboard']) {
@@ -139,7 +197,7 @@ try {
     const keep = { edition: 'ink', day: 'fri' }
     for (const broken of [true,false]) {
       html = `<style>main{display:grid;gap:16px;grid-template-columns:1fr auto} @media(max-width:500px){main{grid-template-columns:1fr}}
-        button{display:flex;align-items:center;padding:10px;gap:8px} [hidden]{display:none}</style>
+        button{display:flex;align-items:center;padding:10px;gap:8px;margin:4px;border-radius:6px;font-size:15px;background:#4765ee} [hidden]{display:none}</style>
         <main><div>Archive</div><div><button><i>+</i><span>Reserve</span></button></div></main>
         <a href="/return?day=fri${broken?'':'&edition=ink'}#desk">Return</a>`
       await pg.goto(origin+'/borrow?day=fri&edition=ink')
@@ -151,9 +209,21 @@ try {
       const b = await anatomy(button,'i')
       assert.equal(b.gap,0)
       assert.equal(a.padding,b.padding)
+      assert.deepEqual([a.margin,a.radius,a.align,a.size,a.fill],[4,'6px','center','15px','rgb(71, 101, 238)'])
+      // Space the icon leaves behind is reported, also in a centered control.
+      for (const justify of ['flex-start','center']) {
+        await button.evaluate((el, justify) => { el.style.cssText = 'gap:0;width:300px;justify-content:'+justify; el.querySelector('span').style.marginLeft = '8px' }, justify)
+        // centering lands on a 64th of a pixel in WebKit
+        assert.ok(Math.abs((await anatomy(button,'i')).gap-8)<0.05,'leftover space, '+justify)
+        await button.locator('span').evaluate(el => { el.style.marginLeft = '' })
+        assert.equal((await anatomy(button,'i')).gap,0,'closed up, '+justify)
+      }
+      await button.evaluate(el => { el.style.cssText = '' })
       await button.locator('i').evaluate(el => { el.hidden = false })
       assert.equal((await anatomy(button,'i')).gap,a.gap)
       assert.deepEqual(await gutter(pg.locator('main')),{axis:width<500?'block':'inline',gap:16})
+      await pg.locator('main').evaluate(el => { el.style.gap = '5px' })
+      assert.equal((await gutter(pg.locator('main'))).gap,5,'a collapsed gutter is reported')
       const run = () => journey(pg,mode,[{action:'a',path:'/return',hash:'#desk',query:keep,timeout:600}])
       if (broken) {
         await assert.rejects(run,/Timeout/)
@@ -163,7 +233,7 @@ try {
     }
     await pg.close()
   }
-  console.log('PASS anatomy and broken/repaired returns in Chromium, narrow and wide, pointer and keyboard')
+  console.log('PASS anatomy and broken/repaired returns in '+engine+', narrow and wide, pointer and keyboard')
 } finally {
   await browser.close()
   rmSync(tmp,{recursive:true,force:true})

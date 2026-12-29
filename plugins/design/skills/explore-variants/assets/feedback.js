@@ -82,10 +82,12 @@
   try { const raw = localStorage.getItem(KEY); state = JSON.parse(raw) || state; if (raw === null) legacy = KEY !== OLD_KEY && JSON.parse(localStorage.getItem(OLD_KEY)); } catch (e) { /* no storage: start empty */ }
   state.held = state.held || {}; state.variants = state.variants || {}; state.exploration = ID; state.round = Number(ROUND);
   const filled = (e) => !!e && !!(e.verdict || (e.works || []).length || (e.doesnt || []).length || e.note || e.placements?.length);
-  // a saved answer for another revision of the variant, or from a draft keyed by title alone, is held, not applied
+  // a saved answer for another revision of the variant, with a place the page no longer offers, or from a draft keyed by
+  // title alone, is held, not applied
+  const gone = (e) => (e.placements || []).filter((x) => !destinations.includes(x.destination));
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
-    if (e && e.revision !== revOf[id]) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
+    if (e && (e.revision !== revOf[id] || gone(e).length)) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
     const old = legacy && legacy.variants && legacy.variants[id];
     if (filled(old) && !state.held[id]) state.held[id] = Object.assign({}, old, { revision: null });
   }
@@ -186,12 +188,14 @@
     n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
     n.querySelector('p').textContent = (e.revision === null
       ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
+      : e.revision === revOf[id] ? 'This page no longer offers a place you chose, so your answer was not applied: '
       : 'This variant changed since your answer was saved, so it was not applied: ') + said + '.';
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
       v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
-      // An old destination may have disappeared. Never remap it by position.
+      // An old destination may have disappeared. Never remap it by position; what was written for it goes to the note.
+      v.note = [v.note, ...gone(e).map((x) => `${x.destination} ${x.order ?? ''}: ${x.part}`)].filter(Boolean).join('\n');
       if (e.placements) {
         const valid = e.placements.filter(x => destinations.includes(x.destination));
         if (valid.length) v.placements = valid;
@@ -326,7 +330,7 @@
         const { destination, order, part } = pick;
         if (!orders.has(destination) || used.has(destination)) return `Check the destination for ${v.name}.`;
         used.add(destination);
-        if (v.verdict === 'drop') return `Remove the placement for ${v.name} or change its verdict.`;
+        if (v.verdict === VERDICTS[VERDICTS.length - 1][0]) return `Remove the placement for ${v.name} or change its verdict.`;
         if (!Number.isInteger(order) || order < 1 || !part?.trim()) return `Give ${v.name} an order and a part to keep for ${destination}.`;
         orders.get(destination).push(order);
       }

@@ -10,4 +10,4 @@ Optional local check with Node, from this skill folder
 node scripts/reconcile.mjs source.json decisions.json
 ```
 
-Both files contain arrays. Source rows have string `id`, `revision` and `group`. Decisions carry the same ID and revision with `status` (draft, edit, retained, unresolved or corrected), optional `note` and a `reason` for edits, exceptions and any resolved note. Compare totals with the inventory, report every unresolved row, and sample the actual rendered or packaged result for each group including corrections and exceptions. Matching counts alone prove coverage only.
+Both files contain arrays. Source rows have string `id`, `revision` and `group`. Decisions carry the same ID and revision with `status` (draft, edit, retained, unresolved or corrected), optional `note` and a `reason` for edits, exceptions and any resolved note. A corrected row quotes the owner in `note`. Compare totals with the inventory, report every unresolved row, and sample the actual rendered or packaged result for each group including corrections and exceptions. Matching counts alone prove coverage only.

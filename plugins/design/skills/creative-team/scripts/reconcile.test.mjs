@@ -30,4 +30,10 @@ test('a note on an approval needs a reason, or stays unresolved', () => {
   assert.equal(first({ ...correction, status: 'corrected', reason: 'Owner specified preview only' }).total.corrected, 1)
 })
 
+test('a note is text, and a correction quotes the owner', () => {
+  assert.throws(() => first({ note: { text: 'reject' } }), /as text/)
+  assert.throws(() => first({ note: ['reject'] }), /as text/)
+  assert.throws(() => first({ status: 'corrected', reason: 'Clearer' }), /Quote the owner/)
+})
+
 function first(change) { return reconcile(rows, [{ ...answers[0], ...change }, ...answers.slice(1)]) }
