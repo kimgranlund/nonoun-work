@@ -2627,3 +2627,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: scripts/worksheet-bundle.mjs:107 `attach`: the sources come from the tag but the bundling code from the checkout, so a rerun for an old tag after the script changes fails the comparison; docs/references/release.md:31 says only "from the tagged commit".
 - note: scripts/worksheet-bundle.mjs:107 `attach`: `release not found`, `--json assets` and the download address were never run against the real `gh` or GitHub; the first real release is the first test.
 - note: .github/workflows/release-check.yml:28 runs Node 22 on ubuntu-24.04; the verifier runs of the selftest were on macOS with Node 24.18.0 only.
+
+## T-1372: design: ui-design-system presses every control in the guide (2026-12-29)
+
+- fix-now: plugins/design/skills/ui-design-system/references/press.md:96: in WebKit on a local address a SharedWorker's `fetch` also reaches the server (3 hits per run, on `127.0.0.1` and the LAN address) and its button reads `nothing changed`; the row names only downloads and sends over an open WebSocket. The report's top line ("what a worker sends") does cover it.
+- note: plugins/design/skills/ui-design-system/scripts/press.mjs and scripts/press-page.mjs: the builder lists removals with no red case (`if (window.RTCPeerConnection)`, `window.navigation?.`, the quiet-network limit, `context.close()`, `control.says &&`); they guard older browsers or cost, and I did not count them as rules.

@@ -3,7 +3,7 @@ id: T-1372
 issue: 752
 title: "design: ui-design-system presses every control in the guide"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1371]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,17 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #73
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-design-system/**`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-29 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: a7b9b017c8f3
+- Changed: see commits
+- Commits: 481b89d T-1372: the report names the closed list and that nothing else was looked at; d44491d T-1372: WebRTC is stopped, the WebKit gap follows from what the proxy saw; fd2e6e0 T-1372: the proxy test needs no network name; d6761b6 T-1372: block below the page with a proxy, name the WebKit gap
+- Check: 1 Finds the controls without a list, activates each by pointer and keyboard, compares page, focus a...: pass
+- Check: 2 Output separates reacted, nothing changed, refuses, illustration only, with a mark in the page: pass
+- Check: 3 Navigation, downloads and requests are blocked and reported; fresh page per control; WebKit gap o...: pass
+- Check: 4 The text says a reaction is no proof of the right reaction: pass
+- Check: 5 Fixture and tests with a dead key, a refusing button, a working one, a marked illustration and a ...: pass
+- Deviation: loosened check approved: kim: "Yes, and for the others too" (27 Dec): the same yes counts for every ticket up to 1.0.96 that is finished and only needs its check; the only loosened line is that time budget: `docs/work/1372-design-system-press/skips.md`: the 120m time budget no longer stops this ticket (approvals recorded up to 897m).
+- Follow-up: fix-now: plugins/design/skills/ui-design-system/references/press.md:96: in... -> notes.md
+- Follow-up: note: plugins/design/skills/ui-design-system/scripts/press.mjs and... -> notes.md
