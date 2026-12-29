@@ -15,7 +15,8 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
           (a command killed by signal n gives 128+n, a command that cannot start gives 127 or 126). Every
           admission failure exits 3 with one first stderr line `gate_lock: <code>: <detail>` (codes: timeout,
           too_large, bad_context, state_unavailable, ledger_corrupt); the wait timeout keeps `gate_lock: timeout
-          after ...` and ends `; command not run`. A queued run prints a waiting line every SDLC_GATE_REPORT_SECS
+          after ...` and ends `; command not run`. Land gates (--priority 1 and --name lane/ticket) wait up to
+          two hours by default so an hour-long release can finish. Other runs wait 30 minutes. An explicit --timeout wins. A queued run prints a waiting line every SDLC_GATE_REPORT_SECS
           (default 15) seconds; the first one that finds the queue waiting on capacity (the head's compute need does
           not fit and the load is at or under max_load, the cap is off, or no load is reported) ends, once per run,
           with `hint: capacity compute_units=<C> (<how>) is full while load <x> is under <max_load>; an operator can raise it:
@@ -125,6 +126,7 @@ import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, pwd, re, se
 
 PROTOCOL = 'sdlc-gate/2'
 DEFAULT_TIMEOUT = 1800.0
+LAND_TIMEOUT = 7200.0
 POLL = 0.2
 KILL_GRACE = 5.0
 BEHIND_MAX = 20  # status flags a job whose recorded head is more than this many commits behind its branch
@@ -2849,6 +2851,35 @@ def reap_case(py, tmp, label, tok, stop):
             live.wait()
 
 
+def case_land_wait(script, base, expect):
+    """Scale the old wait down, then release the holder only after that wait has expired."""
+    env = env_for(base, 'landing', SDLC_GATE_REPORT_SECS='0.1')
+    short = base / 'short.py'
+    short.write_text(script.read_text().replace('DEFAULT_TIMEOUT = 1800.0', 'DEFAULT_TIMEOUT = 0.1', 1))
+    m = base / 'landing'
+    m.mkdir()
+    h = holder(short, env, m, 'release', '--need', 'compute_units=6')
+    procs = [h]
+    try:
+        expect('landing: release holds the queue', waitfor(lambda: (m / 'started-release').exists()))
+        args = ['run', '--name', 'example/finish', '--priority', '1']
+        never = gl(short, env, *args, '--timeout', '1', '--', 'touch', str(m / 'never'))
+        expect('landing: explicit timeout still names the holder and age',
+               never.returncode == 3 and not (m / 'never').exists()
+               and re.search(r'timeout after 1s .*name Hrelease .*age [0-9]+s', never.stderr))
+        log = m / 'wait'
+        with log.open('w') as out:
+            w = subprocess.Popen([sys.executable, str(short), *args, '--', 'touch', str(m / 'ran')], env=env, stderr=out)
+            procs.append(w)
+            waitfor(lambda: w.poll() is not None or log.read_text().count('waiting for a slot') >= 2)
+            expect('landing: reports twice and stays queued past the ordinary timeout',
+                   w.poll() is None and log.read_text().count('waiting for a slot') >= 2 and not (m / 'ran').exists())
+            (m / 'go-release').touch()
+            expect('landing: runs after the release with one start', w.wait(timeout=30) == 0 and (m / 'ran').exists())
+    finally:
+        release_all(m, procs)
+
+
 def selftest():
     script = pathlib.Path(__file__).resolve()
     misses = []
@@ -3033,6 +3064,9 @@ def selftest():
         finally:
             release_all(m, [h])
 
+        expect('landing: default wait covers an hour-long release', LAND_TIMEOUT > 3600 > DEFAULT_TIMEOUT)
+        case_land_wait(script, base, expect)
+
         # 5. SIGTERM kills the command's process group, frees the grant, and exits 128+15
         env = env_for(base, 'term')
         m = base / 'm-term'
@@ -3189,7 +3223,7 @@ def main(argv):
     ap.add_argument('--name', help='holder name shown in status and wait lines (default the command)')
     ap.add_argument('--repo', help='repo identity for round robin (default the git common dir of the cwd)')
     ap.add_argument('--nice', action='store_true', help='run the command at nice 10')
-    ap.add_argument('--timeout', type=float, default=DEFAULT_TIMEOUT, help=f'seconds to wait for a grant (default {DEFAULT_TIMEOUT:g}); exit 3 on timeout')
+    ap.add_argument('--timeout', type=float, help=f'seconds to wait for a grant (default {DEFAULT_TIMEOUT:g}, land gates {LAND_TIMEOUT:g}); exit 3 on timeout')
     ap.add_argument('--receipt', nargs='?', const='', metavar='FILE', help='record a receipt gate_receipt.py covers can find, with the output as its log; FILE gets a copy')
     ap.add_argument('--booking', metavar='ID', help='this job belongs to the quiet time ID, so it may start during it')
     a = ap.parse_args(argv[1:cut])
@@ -3219,6 +3253,9 @@ def main(argv):
         except GateError:
             state = None  # no store: FILE is still written, and covers nothing without a log
         receipt = gate_receipt.Receipt(a.receipt, cmd, state)
+    if a.timeout is None:
+        # fanout.gate_argv supplies both options for land and finish. An inherited priority alone is not a landing.
+        a.timeout = LAND_TIMEOUT if a.priority == 1 and '/' in (a.name or '') else DEFAULT_TIMEOUT
     return run(slots, a.name or os.path.basename(cmd[0]), a.nice, a.timeout, cmd, need, priority, a.repo, receipt, expect_s, a.booking)
 
 

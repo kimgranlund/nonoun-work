@@ -107,7 +107,8 @@ ${rules.join('\n')}
   return { text, names: Object.keys(icons.names) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const args = process.argv.slice(2);
   const option = (flag) => { const at = args.indexOf(flag); return at === -1 ? undefined : args[at + 1]; };
   const check = args.includes('--check');

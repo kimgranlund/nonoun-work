@@ -3,7 +3,7 @@
 `ticket_store: github` line of <root>/config, which tickets.py reads. The file store calls gh only for the label
 status:claimed on plain issues, and only with an `issue_labels: on` line (T-1322).
 
-  ticket_issues.py selftest [--no-mutants] [--case NAME[,NAME...]]
+  ticket_issues.py selftest [--list] [--shard i/n] [--no-mutants] [--case NAME[,NAME...]]
 
 Every GitHub call is one REST `gh api -X <method> <path>` (gh_api), never one of the GraphQL-backed gh subcommands,
 which a Claude Code cloud thread's proxy refuses (T-0998). That proxy also refuses every REST write (POST, PATCH,
@@ -28,7 +28,9 @@ selftest writes a fake gh (FAKE_GH) to a temp bin on PATH, with its state in JSO
 the tickets.py CLI in four throwaway roots that share one fake remote, as four sessions would; it prints
 `case <name> ok` per case. Then it runs the cases on a copy of the scripts dir per mutant and prints
 `mutant <name> red` when the copy fails them. It exits 1 when a case fails or a mutant stays green. --case runs only the
-named cases (those with their own fake remote); a LABEL_MUTANTS copy runs `new` and its own case."""
+named cases (those with their own fake remote); a LABEL_MUTANTS copy runs `new` and its own case.
+--list prints each case and numbered mutant without running them. --shard i/n selects one part of that list.
+The store and migration cases each share a remote within their group, so keep their source order together."""
 import json
 import os
 import re
@@ -859,7 +861,15 @@ LABEL_MUTANTS = [
 ]
 
 
-def run_cases(here, emit, only=None):
+def case_env(parent, tmp):
+    # A newer install adds a warning even with SDLC_ALLOW_STALE_PLUGIN. Keep that real warning out of fixture stderr.
+    env = {k: v for k, v in parent.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
+    env.update(PATH=f"{tmp / 'bin'}{os.pathsep}{parent.get('PATH', '')}", FAKE_GH_DIR=str(tmp / 'gh'),
+               SDLC_ALLOW_STALE_PLUGIN='1', SDLC_PLUGIN_CACHE=str(tmp / 'empty-cache'))
+    return env
+
+
+def run_cases(here, emit, only=None, catalog=None):
     """Run every case (or those in only) against the tickets.py and proposals.py in here; return the failure lines."""
     fails = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -870,11 +880,11 @@ def run_cases(here, emit, only=None):
         gh = bindir / 'gh'
         gh.write_text(FAKE_GH)
         gh.chmod(0o755)
-        env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
-        env.update(PATH=f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", FAKE_GH_DIR=str(data),
-                   SDLC_ALLOW_STALE_PLUGIN='1')
+        env = case_env(os.environ, tmp)
 
         def new_root(name, store=True):
+            if catalog is not None:
+                return
             top = tmp / name
             top.mkdir()
             subprocess.run(['git', 'init', '-q', str(top)], check=True, env=env)
@@ -915,8 +925,11 @@ def run_cases(here, emit, only=None):
             if not cond:
                 raise AssertionError(detail)
 
-        def case(name, fn):
-            if only and name not in only:
+        def case(name, fn, group=None):
+            if catalog is not None:
+                catalog.append((name, group or name))
+                return
+            if only is not None and name not in only:
                 return
             try:
                 fn()
@@ -945,14 +958,14 @@ def run_cases(here, emit, only=None):
             need('refs/sdlc/ids/T-0001' in refs(), refs())
             rc, out, err = tk(A, 'new', 'feature', 'beta', 'Beta ticket')
             need(rc == 0 and out.startswith('T-0002 #2 '), (rc, out, err))
-        case('new', c_new)
+        case('new', c_new, 'store')
 
         def c_list():
             for r in (A, B):
                 rc, out, err = tk(r, 'list')
                 need(rc == 0 and out.splitlines() == ['T-0001 proposed L2 P2 #1 Alpha ticket',
                                                       'T-0002 proposed L2 P2 #2 Beta ticket'], (r.parent.name, rc, out, err))
-        case('list', c_list)
+        case('list', c_list, 'store')
 
         def c_push():
             h = handoff(A, '0002-beta')
@@ -967,7 +980,7 @@ def run_cases(here, emit, only=None):
             need('status:ready' in label_names(it) and 'status:proposed' not in label_names(it), label_names(it))
             need(' push ' in (A / 'INSTRUCTIONS.md').read_text() if (A / 'INSTRUCTIONS.md').exists()
                  else ' push ' in (A / 'AGENTS.md').read_text(), 'router text has no push step')
-        case('push', c_push)
+        case('push', c_push, 'store')
 
         def c_push_guard():
             h = handoff(A, '0001-alpha')
@@ -977,7 +990,7 @@ def run_cases(here, emit, only=None):
             need(rc == 1 and 'claim' in err, (rc, out, err))
             need(issue(1) == it, 'issue #1 changed')
             h.write_text(before)
-        case('push-guard', c_push_guard)
+        case('push-guard', c_push_guard, 'store')
 
         def c_claim():
             need(not (B / 'tickets').exists() or not any((B / 'tickets').iterdir()), 'root B already has folders')
@@ -990,7 +1003,7 @@ def run_cases(here, emit, only=None):
             it = issue(2)
             need('status:claimed' in label_names(it) and 'claimed_by: bee ' in it['body'], (label_names(it), it['body']))
             need('refs/sdlc/claims/T-0002' in refs(), refs())
-        case('claim', c_claim)
+        case('claim', c_claim, 'store')
 
         def c_claim_stale_mirror():
             h = handoff(A, '0001-alpha')
@@ -1003,7 +1016,7 @@ def run_cases(here, emit, only=None):
             h.write_text(set_value(t, 'status', 'ready'))
             rc, out, err = tk(A, 'push', 'T-0001')
             need(rc == 0 and 'status:ready' in label_names(issue(1)), (rc, out, err))
-        case('claim-stale-mirror', c_claim_stale_mirror)
+        case('claim-stale-mirror', c_claim_stale_mirror, 'store')
 
         def c_claim_race():
             rf = refs()
@@ -1017,7 +1030,7 @@ def run_cases(here, emit, only=None):
             need(not (B / 'tickets' / '0001-alpha').exists(), 'the local handoff was written')
             del rf['refs/sdlc/claims/T-0001']
             (data / 'refs.json').write_text(json.dumps(rf))
-        case('claim-race', c_claim_race)
+        case('claim-race', c_claim_race, 'store')
 
         def c_release():
             rc, out, err = tk(B, 'release', 'T-0002')
@@ -1026,7 +1039,7 @@ def run_cases(here, emit, only=None):
             need('status:ready' in label_names(it) and 'claimed_by:' not in it['body'], (label_names(it), it['body']))
             need('refs/sdlc/claims/T-0002' not in refs(), refs())
             need('status: ready' in handoff(B, '0002-beta').read_text(), 'local status not ready')
-        case('release', c_release)
+        case('release', c_release, 'store')
 
         def c_close():
             rc, out, err = tk(B, 'close', '0002-beta', '--reason', 'selftest work finished here')
@@ -1035,7 +1048,7 @@ def run_cases(here, emit, only=None):
             need(it['state'] == 'closed' and it['state_reason'] == 'completed', (it['state'], it['state_reason']))
             need('\n## Outcome' in it['body'] and 'status:done' in label_names(it), (label_names(it), it['body']))
             need((B / 'tickets' / '.0002-beta' / 'handoff.md').is_file(), 'no closed dot folder')
-        case('close', c_close)
+        case('close', c_close, 'store')
 
         def c_outcome_loss():
             h = handoff(A, '0001-alpha')
@@ -1048,7 +1061,7 @@ def run_cases(here, emit, only=None):
             need(rc == 1 and 'lost the ## Outcome' in err, (rc, out, err))
             need(issue(1)['state'] == 'open' and label_names(issue(1)) == label_names(it), 'issue #1 changed state')
             need(h.read_text() == before, 'the local handoff changed')
-        case('outcome-loss', c_outcome_loss)
+        case('outcome-loss', c_outcome_loss, 'store')
 
         def c_roadmap():
             rc, out, err = tk(B, 'roadmap')
@@ -1056,7 +1069,7 @@ def run_cases(here, emit, only=None):
             text = (B / 'roadmap.md').read_text()
             need('(https://github.com/o/r/issues/1)' in text and 'T-0002 |' not in text, text)
             need('Closed: 1 done, 0 dropped' in text, text)
-        case('roadmap', c_roadmap)
+        case('roadmap', c_roadmap, 'store')
 
         def c_check():
             rm = B / 'roadmap.md'
@@ -1069,7 +1082,7 @@ def run_cases(here, emit, only=None):
             finally:
                 (data / 'fail').unlink()
             need(rc == 1 and 'issue store unreachable' in err, (rc, out, err))
-        case('check', c_check)
+        case('check', c_check, 'store')
 
         def c_promote():
             s = A
@@ -1095,7 +1108,7 @@ def run_cases(here, emit, only=None):
             need(rc == 0 and 'promoted P-0001 as T-0003' in out, ('promote', rc, out, err))
             it = issue(3)
             need(change.splitlines()[0] in it['body'] and 'From proposal P-0001' in it['body'], it['body'])
-        case('promote', c_promote)
+        case('promote', c_promote, 'store')
 
         def c_file_store():
             (data / 'calls.log').write_text('')
@@ -1111,7 +1124,7 @@ def run_cases(here, emit, only=None):
             rc, out, err = tk(F, 'push', 'T-0001')
             need(rc == 1 and 'push needs ticket_store: github; nothing written' in err, (rc, out, err))
             need(calls() == [], calls())
-        case('file-store', c_file_store)
+        case('file-store', c_file_store, 'store')
 
         # Cases after file-store use roots A and B and two fresh roots, C and D; ids are read, never pinned.
         made = {}  # name -> (id, issue number, folder) from root A's `new`
@@ -1155,7 +1168,7 @@ def run_cases(here, emit, only=None):
                  'root B has a gamma folder')
             rc, out, err = tk(B, 'list')
             need(rc == 0 and not any(ln.startswith(gid + ' ') for ln in out.splitlines()), (rc, out, err))
-        case('closed-dep', c_closed_dep)
+        case('closed-dep', c_closed_dep, 'store')
 
         C, D = new_root('c'), new_root('d')
 
@@ -1168,7 +1181,7 @@ def run_cases(here, emit, only=None):
             need('claimed_by: cee ' in it['body'] and 'status:claimed' in label_names(it), (label_names(it), it['body']))
             cname = folder_with(C, did)
             need(cname and 'claimed_by: cee' in handoff(C, cname).read_text(), cname)
-        case('claim-handover', c_claim_handover)
+        case('claim-handover', c_claim_handover, 'store')
 
         def c_close_ticket():
             make('epsilon', 'Epsilon ticket')
@@ -1196,7 +1209,7 @@ def run_cases(here, emit, only=None):
             for args in (('roadmap',), ('check',)):
                 rc, out, err = tk(D, *args)
                 need(rc == 0, (args, rc, out, err))
-        case('close-ticket', c_close_ticket)
+        case('close-ticket', c_close_ticket, 'store')
 
         def c_check_stale_block():
             rc, out, err = tk(B, 'roadmap')
@@ -1220,7 +1233,7 @@ def run_cases(here, emit, only=None):
             need(rc == 0 and 'block stale' not in out + err, (rc, out, err))
             got = router()
             need('router block stale' in got, got)
-        case('check-stale-block', c_check_stale_block)
+        case('check-stale-block', c_check_stale_block, 'store')
 
         # migrate-issues: a file-store root M on its own fake remote (FAKE_GH_DIR mdata), so no id above titles an
         # issue there. T-0001 open, T-0002 claimed, T-0003 closed, T-0004 titles a closed ticket issue (#1) with no
@@ -1269,7 +1282,7 @@ def run_cases(here, emit, only=None):
                                               'skip T-0005 #9', 'dry run: 2 to create; nothing written'], out)
             need(mcalls() and not mwrites(mcalls()), mcalls())
             need({p: p.read_text() for p in sorted(M.rglob('*')) if p.is_file()} == before, 'the dry run wrote a file')
-        case('migrate-dry', c_migrate_dry)
+        case('migrate-dry', c_migrate_dry, 'migration')
 
         def c_migrate_apply():
             rc, out, err = tm('migrate-issues', '--apply')
@@ -1289,7 +1302,7 @@ def run_cases(here, emit, only=None):
                 need(f'{ISSUE_KEY}: {n}\n' in handoff(M, mfolder(tid)).read_text(), (tid, n))
             need(not any('T-0003' in i['title'] for i in rows), 'the closed ticket was imported')
             need('ticket_store: github' in (M / 'config').read_text(), (M / 'config').read_text())
-        case('migrate-apply', c_migrate_apply)
+        case('migrate-apply', c_migrate_apply, 'migration')
 
         def c_migrate_rerun():
             need('ticket_store: github' in (M / 'config').read_text(), 'root M is not in the github store')
@@ -1298,7 +1311,7 @@ def run_cases(here, emit, only=None):
             need(rc == 0 and out.strip().splitlines()[-1] == 'nothing to migrate', (rc, out, err))
             need(not any(c[c.index('-X') + 1] in ('POST', 'PATCH') for c in mcalls()[seen:] if '-X' in c),
                  mcalls()[seen:])
-        case('migrate-rerun', c_migrate_rerun)
+        case('migrate-rerun', c_migrate_rerun, 'migration')
 
         # T-1005: two github-store roots on a fresh remote each (gh-u, gh-h). The first root of a pair writes, the
         # second never had a folder for the closed ticket, so merged_set adds it as a closed entry there.
@@ -1402,6 +1415,25 @@ def run_cases(here, emit, only=None):
             text = (K / 'roadmap.md').read_text()
             need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text, text)
         case('hand-closed', c_hand_closed)
+
+        def c_plugin_cache():
+            import plugin_min
+            root = new_root('cache-check', store=False)
+            installed = tmp / 'installed'
+            manifest = installed / '9999' / plugin_min.MANIFEST['claude']
+            manifest.parent.mkdir(parents=True)
+            shutil.copyfile(here.parent / plugin_min.MANIFEST['claude'], manifest)
+            parent = dict(env, SDLC_PLUGIN_CACHE=str(installed))
+
+            def listing(environment):
+                return subprocess.run([sys.executable, str(here / 'tickets.py'), '--root', str(root), 'list'],
+                                      cwd=root.parent, env=environment, capture_output=True, text=True)
+
+            direct = listing(parent)
+            need(direct.returncode == 0 and '9999 installed' in direct.stderr, 'the planted install did not warn')
+            isolated = listing(case_env(parent, tmp))
+            need((isolated.returncode, isolated.stdout, isolated.stderr) == (0, direct.stdout, ''), isolated.stderr)
+        case('plugin-cache', c_plugin_cache)
 
         def c_cloud_refuse():  # T-1013: the cloud proxy answers reads and refuses writes; push refuses in one line
             (C, _), tc, _, crows, cdir = side('cl', numbered=True)
@@ -2275,15 +2307,61 @@ def run_mutant(here, mutant):
     return None, f'mutant {label} red'
 
 
+def parts(here, spec, only, mutants):
+    """Pack shared fixtures together. A full mutant replays all cases, a label mutant just two."""
+    import shards
+    catalog = []
+    run_cases(here, None, catalog=catalog)
+    groups = {}
+    for name, group in catalog:
+        if only is None or name in only:
+            groups.setdefault(group, []).append(name)
+    rows = [m for m in mutants if only is None or m[0] in only]
+    weights = [len(names) for names in groups.values()]
+    weights += [2 if m in LABEL_MUTANTS else len(catalog) for m in rows]
+    i, n = shards.parse_spec(spec) if spec else (1, 1)
+    picked = shards.pack(weights, n)
+    names = [name for k, group in enumerate(groups.values()) if picked[k] == i - 1 for name in group]
+    # Several independent mutations have the same target case. Keep their identities distinct.
+    selected = [(f'mutant-{k + 1}-{row[0]}', row) for k, row in enumerate(rows)
+                if picked[len(groups) + k] == i - 1]
+    return names, selected
+
+
 def selftest(argv):
     here = Path(__file__).resolve().parent
-    only = argv[argv.index('--case') + 1].split(',') if '--case' in argv else None
-    fails = run_cases(here, print, only)
-    if '--no-mutants' not in argv:
-        # Each mutant has its own copy and fake remote, so they share no state: run them in a bounded pool and
-        # report in list order.
-        rows = [m for m in MUTANTS + LABEL_MUTANTS if not only or m[0] in only]
-        workers = max(1, min(8, os.cpu_count() or 1))
+    args = list(argv)
+    only = None
+    if '--case' in args:
+        pos = args.index('--case')
+        if pos + 1 == len(args):
+            print('ticket_issues.py: --case needs names', file=sys.stderr)
+            return 2
+        only = args[pos + 1].split(',')
+        del args[pos:pos + 2]
+    mutants = MUTANTS + LABEL_MUTANTS
+    if '--no-mutants' in args:
+        args.remove('--no-mutants')
+        mutants = []
+    import shards
+    try:
+        spec, listing = shards.selftest_args(args)
+    except ValueError as exc:
+        print(f'ticket_issues.py: {exc}', file=sys.stderr)
+        return 2
+    if spec or listing:
+        only, selected = parts(here, spec, only, mutants)
+        if listing:
+            for name in only + [label for label, _ in selected]:
+                print(f'case {name}')
+            return 0
+        rows = [row for _, row in selected]
+    else:
+        rows = [m for m in mutants if only is None or m[0] in only]
+    fails = run_cases(here, print, only) if only != [] else []
+    if rows:
+        # Bound nested parallelism when the check pool already runs several parts together.
+        workers = max(1, min(2 if spec else 8, os.cpu_count() or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for why, line in pool.map(lambda m: run_mutant(here, m), rows):
                 if why:
@@ -2299,7 +2377,7 @@ def selftest(argv):
 def main(argv):
     if argv[:1] == ['selftest']:
         return selftest(argv[1:])
-    print('usage: ticket_issues.py selftest [--no-mutants] [--case NAME[,NAME...]]', file=sys.stderr)
+    print('usage: ticket_issues.py selftest [--list] [--shard i/n] [--no-mutants] [--case NAME[,NAME...]]', file=sys.stderr)
     return 2
 
 

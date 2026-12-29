@@ -58,12 +58,14 @@ Onboarding for Codex and Claude Code, with copyable commands, the name mapping a
 Use the root validation matrix. Useful focused checks, run from the repository root:
 
 - Role/skill contracts: `python3 plugins/sdlc/scripts/check.py`.
+- Rule proofs for changed Python and JavaScript files from the repository root: `python3 plugins/sdlc/scripts/rule_proofs.py <base> --seconds 120 -- <test command and arguments>`. Add `--file <path>` for each source file you want to check. With one file, use `--lines 10-40` to select removals starting on lines 10 through 40. The test budget starts after copying and parsing. Use a repeatable command with relative paths and installed tools. The scratch copy excludes Git metadata, symlinks and ignored dependencies. JavaScript uses Node's bundled Acorn. A green removal needs inspection. The command does not prove coverage. Test the command with `python3 plugins/sdlc/scripts/rule_proofs.py selftest`.
 - Generated agents: `python3 plugins/sdlc/scripts/codex_roles.py generate --check` and `python3 plugins/sdlc/scripts/claude_roles.py generate --check` (and `claude_roles.py selftest`).
 - Sub-agent dispatch (`prepare`, the pre-launch half of `run.sh`, and `record`, the validate-and-record half): `python3 plugins/sdlc/scripts/dispatch.py selftest`; a gate or `runs.jsonl` change in `run.sh` needs the same change in `dispatch.py`, which the parity cases compare.
 - Codex adapter: `python3 plugins/sdlc/scripts/codex-selftest.py`.
 - Tickets, board, steps, ordering, fanout: the affected `plugins/sdlc/scripts/<name>.py selftest`.
 - `lanes.py` working code: the `plugins/sdlc/scripts/lane_*.py` module of its area, with its part of the usage text; `lanes.py` holds only the arguments (T-1305, [the modules](../../docs/references/sdlc-internals.md#scriptslanespy)).
 - A landing rule of `lanes.py finish`: one line of `RULES` in `lane_landing.py`, for a lane with and without a ticket; a rule for one form gives the reason there (T-1306, [the rules](../../docs/references/sdlc-internals.md#scriptslanespy)).
+- For a focused check, pick names from `python3 plugins/sdlc/scripts/lanes.py selftest --list`, then run e.g. `python3 plugins/sdlc/scripts/lanes.py selftest --case modules --case status_view`. The same options work with `fanout.py`. Repeat names run once, in source order. Use `--case` separately from `--shard`. A selection gives no receipt for the full check.
 - `lanes.py` cases and planted faults: `plugins/sdlc/scripts/lanes_tests/`, one file per area; add a case to the `register_selftest` of its area, with its fault rows in the same file, and run it with `lanes.py selftest --shard i/n` (T-1304).
 - Evals and the model-table lock: `python3 plugins/sdlc/scripts/evals.py check` (and `selftest`).
 - Proposals mined from runs: `python3 plugins/sdlc/scripts/proposals.py selftest`; read [the proposals entry file](../../docs/work/proposals/CONTEXT.md) before scan, accept, reject, or promote.

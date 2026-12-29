@@ -1492,6 +1492,28 @@ const CHECKS = [
       if (await why.inputValue() !== 'We send none.' || !await why.isVisible()) return 'the reason is gone'
       const j = await copied(p), out = reconcile(assumed()(), j); if (out.paste.state !== 'whole' || !eq(out.authored.map((x) => x.why), ['work', 'work', 'question'])) return 'reconcile reads it otherwise'
       await at(1).getByText('Keep', { exact: true }).click(); return !await alts(1).isVisible() || 'open after Keep' } },
+  { name: 'Copy names each unanswered Wrong question and leads back to its reason without losing other answers',
+    strict: true, spec: assumed(),
+    controls: [
+      { expect: 'missing notice', js: (t) => edit(t, '    showUnsent();', '') },
+      { expect: 'wrong focus', js: (t) => edit(t, 'x.reason.focus();', '') },
+    ],
+    fn: async (p) => {
+      await choose(p, 'r', 'a0', 'opt:says')
+      for (const f of ['a1', 'a2']) await choose(p, 'r', f, 'wrong')
+      const why = p.locator(field('r', 'a2') + ' .fw-reason input')
+      await why.fill('   ')
+      const j = await copied(p), notice = p.locator('.fw-unsent'), buttons = notice.getByRole('button')
+      if (!await notice.isVisible() || !(await notice.innerText()).includes('not copied') ||
+          !eq(await buttons.allTextContents(), ['Shop, Returns', 'Shop, News'])) return 'missing notice'
+      if (j.entries.length !== 1 || !entry(j, 'r', 'a0') || !eq(reconcile(assumed()(), j).ready, j.entries)) return 'wrong answers'
+      await buttons.last().click()
+      if (!await why.evaluate((e) => e === document.activeElement)) return 'wrong focus'
+      await why.fill('No news')
+      if (!eq(await buttons.allTextContents(), ['Shop, Returns'])) return 'stale notice'
+      await choose(p, 'r', 'a1', 'opt:says')
+      return !await notice.isVisible() || 'notice still visible'
+    } },
   { name: 'a held assumption with a note, a missing reason or no knowledge says so and is recovered as it was; a fact keeps its drop, and the old text of an option that is called says',
     strict: true, spec: assumed((s) => { s.records[0].fields[3].candidates = [{ id: 'says', value: '2020', source: 'Footer' }] }),
     controls: [

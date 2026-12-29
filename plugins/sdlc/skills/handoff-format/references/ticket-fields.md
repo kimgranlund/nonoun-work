@@ -34,3 +34,7 @@ Two lines under `## Constraints`, written before the ticket is claimed (T-1286):
 ```
 
 `Files:` holds the paths the ticket changes, `Shared:` the ones it only adds lines to (a changelog folder, a guide every ticket extends). Put each path in backticks, from the repository root: a file, a glob or the smallest folder, made or not. List files, not a whole plugin or top-level folder, because with `write_areas: on` in the project settings opening the lane claims both lists: a `Files:` path another open lane claims refuses the open, two `Shared:` claims on one path are allowed, and a ticket with no `Files:` path opens only while no other writer lane is open (the Write areas section of `${CLAUDE_PLUGIN_ROOT}/references/worktrees.md`). Every backticked word on those lines counts as a path, so keep other names off them. Once it has read the code the writer releases what it will not change; it claims a further file before it edits it (`lanes.py claim`) and stops when that claim is refused.
+
+## Spending limit
+
+For paid calls, add one line under `## Constraints`, for example `- Spending limit: $2.50`. Use US dollars and two decimal places for the total across the ticket. Each role sees the ticket limit in its prompt, including on steps. Missing, repeated, zero or malformed limits mean no paid calls. This line does not track spending.

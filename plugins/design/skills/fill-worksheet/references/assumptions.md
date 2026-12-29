@@ -38,6 +38,9 @@ recommended one, and then you learn nothing.
 
 ## Read the answers
 
+Without a reason, “Wrong question” stays open. The notice beside Copy names each missing reason.
+Choose a field there to fill it in. The JSON omits that decision and still carries other answers and notes.
+
 | `decision` | It means | Do |
 |---|---|---|
 | `confirmed from a guess` | the product stays as it is; `value` is the sentence they kept | record it in the project with these words, never as "approved" or as a sourced fact |

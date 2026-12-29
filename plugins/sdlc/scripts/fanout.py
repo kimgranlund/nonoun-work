@@ -7644,13 +7644,13 @@ def selftest(spec=None, listing=False):
             return r_, lt_
 
         light_cfg = 'merge_gate: light\nlight_scope: src/components/** src/registry.ts  # owner approved\n'
-        cases.run()
+        ran = cases.run()
     if misses:
         print('fanout selftest: FAIL, these did not hold:', file=sys.stderr)
         for m in misses:
             print(f'  - {m}', file=sys.stderr)
         return 1
-    print('fanout selftest: PASS')
+    print(cases.tail(ran) if cases.named else 'fanout selftest: PASS')
     return 0
 
 
@@ -7671,7 +7671,7 @@ USAGE = ('usage: fanout.py run <spec>... [--root .sdlc] [--base REF] [--integrat
          'fanout.py sync <lane> [--integration BRANCH] [--root .sdlc] [--lanes-dir DIR] [--gate CMD]... [--regen CMD] '
          '[--paths P,...] | '
          'fanout.py queue [--lanes-dir DIR] [--integration BRANCH] | '
-         'fanout.py selftest [--shard i/n] [--list]\n'
+         'fanout.py selftest [--shard i/n | --case NAME ...] [--list]\n'
          '  each <spec> is <lane>=<id>[,<id>...] (a worktree and a driver per ticket) or '
          '<lane>@<branch>=<id>[,<id>...] (an external branch registered by an `external_branch: <branch>` '
          'line in the project settings: no worktree, no driver)')

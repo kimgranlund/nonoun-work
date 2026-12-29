@@ -25,7 +25,7 @@ __doc__ = """lanes.py: the one home of the lane lifecycle. Probe, open, close, f
 
 """ + ''.join(USAGE[k] for k in (
     'probe', 'open', 'close', 'finish', 'ready', 'sweep', 'list', 'status', 'claim', 'claims', 'owners', 'who', 'check', 'port', 'archive', 'orphans')) + """\
-  lanes.py selftest [--shard i/n] [--list]
+  lanes.py selftest [--shard i/n | --case NAME ...] [--list]
 
 Design: docs/specs/sdlc/lane-lifecycle.md (section 17 wins over sections 1 to 16). Python API for callers:
 open_lane, close_lane, finish, sweep, list_lanes, lane_status, claim_paths, release_claims, owners, still_open(root, ticket), landed, patch_landed, landed_and_gone, config, host_record. open_lane and close_lane
@@ -132,7 +132,9 @@ def main(argv=None):
     sub.add_parser('orphans')
     add_claim_parsers(sub)  # T-0874: claim and owners; T-0875: claims check
     st = sub.add_parser('selftest')
-    st.add_argument('--shard', metavar='I/N', help='run shard I of N of the cases (check.sh pool jobs, T-0860)')
+    pick = st.add_mutually_exclusive_group()
+    pick.add_argument('--case', action='append', metavar='NAME', help='run a case from --list (repeat for more)')
+    pick.add_argument('--shard', metavar='I/N', help='run shard I of N of the cases (check.sh pool jobs, T-0860)')
     st.add_argument('--list', action='store_true', help='print the case names (of the shard) and run nothing')
     a = ap.parse_args(argv)
     if a.cmd == 'open' and a.claim and (a.dry_run or a.no_claim):
@@ -162,7 +164,7 @@ def main(argv=None):
         except ValueError as e:
             print(f'lanes.py: {e}', file=sys.stderr)
             return 2
-        return selftest(a.shard, a.list)
+        return selftest(a.case or a.shard, a.list)
     if plugin_min.check_stale(warn_only=a.cmd in plugin_min.READ_ONLY):  # T-0808, T-0877: an older cache folder refuses
         return 2
     try:

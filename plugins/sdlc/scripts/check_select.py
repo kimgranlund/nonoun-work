@@ -102,7 +102,7 @@ REFERENCE_JOBS = {'check.py', 'codex-selftest', 'gate_lock', 'messages',
                   'reply_lint', 'run-selftest', 'tickets', 'packaging', 'plugin-validate'} | WALKERS
 # Tests that stopped early under tracing may have readers after the failure.
 REFERENCE_JOBS |= {'supervisor', 'solo_run', 'fleet_status', 'wtroot', 'brand-council_codex',
-                   'settings_check', 'ticket_issues', 'migrate-worktrees'}
+                   'settings_check', 'migrate-worktrees'}
 NOTHING_EXIT = 3
 
 REFUSE_EXIT = 2
@@ -207,7 +207,8 @@ class Selector:
 
     def reference_jobs(self):
         # Shards are packed by weight. Any part of a reading script can acquire the case.
-        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'))
+        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'),
+                                    self.owners('scripts/ticket_issues.py'))
 
     def globbed(self, rel):
         """Jobs whose command names rel through a glob (shellcheck's scripts/*.sh)."""
@@ -894,6 +895,8 @@ def selftest():
     def sel(*names):  # these jobs, and in this repository the two that every path starts (T-1351)
         return [n for n in s.names if n in names or (s.here and n in ('check.py', 'packaging'))]
 
+    proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
+    check('rule proofs: the standalone selftest', proofs == sel('rule_proofs'), proofs)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
     check('leaf script: its job and check.py', leaf == sel('check.py', 'cite_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])

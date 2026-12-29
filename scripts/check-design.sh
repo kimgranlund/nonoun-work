@@ -95,6 +95,7 @@ ship-digest|.|node scripts/check.mjs
 svg-figure-authoring|.|node --test
 make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
+@linked-commands|.|node plugins/design/skills/ui-geometry/scripts/linked-commands.mjs
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check
 @voice-copy|.|node plugins/brand-design/skills/authoring-voice/scripts/copy-voice.mjs --check --and-skill
 @digest-schema|.|node plugins/design/skills/ship-digest/scripts/schema-copy.mjs --check
@@ -181,6 +182,9 @@ if [ -n "$changed" ]; then
     if printf '%s\n' "$paths" | grep -qE '^plugins/(design/skills|dev-tools/skills/(chrome-extension|browser-extension-verify))/'; then
       want=$(printf '%s\n@peer-copies\n' "$want" | sed '/^$/d' | sort -u)
     fi
+    if printf '%s\n' "$paths" | grep -qE '^plugins/design/skills/[^/]+/scripts/.*\.mjs$'; then
+      want=$(printf '%s\n@linked-commands\n' "$want" | sed '/^$/d' | sort -u)
+    fi
     if printf '%s\n' "$paths" | grep -qE '^plugins/(brand-design/skills/authoring-voice|design/skills/ui-content)/'; then
       want=$(printf '%s\n@voice-copy\n' "$want" | sed '/^$/d' | sort -u)
     fi
@@ -216,6 +220,7 @@ while IFS='|' read -r skill dir cmd; do
     case $skill in
       @page-kit | @digest-schema | @peer-copies) cmd="$cmd --skills $skills" ;;
       @worksheet-bundle) cmd="$cmd --skills $skills" ;;
+      @linked-commands) export DESIGN_LINK_SKILLS="$skills" ;;
       @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
     esac
     # shellcheck disable=SC2086
