@@ -1,13 +1,13 @@
 ---
 name: ship-digest
-description: Render a period of releases (a day or a week) as one long page of what shipped, when, at what cost and what we learned, from the digest JSON sdlc's collector prints, with a Ticket it or Not needed form per learning. NOT this session's state (sdlc report), the live task table (sdlc board) or a cross-repo waste retro (sdlc fleet-retro).
+description: Render a period of releases (a day or a week) as one page that opens with the newest release (checks, what to do, what is not tested yet) and the open learnings, then cost, CI and older releases, from the digest JSON sdlc's collector prints, with an answer form per open learning. NOT this session's state (sdlc report), the live task table (sdlc board) or a cross-repo waste retro (sdlc fleet-retro).
 ---
 
 # Ship digest
 
-One self-contained page for a period of releases: the numbers, a clock of the day, the releases compared, where the
-work went, every release with its tickets, what we learned, and the reports, runs and issues behind it. Every claim
-links to its evidence, and every link is one the input JSON carries.
+One self-contained page for a period of releases. It answers first what a reader does next: is the newest release good,
+what must I do, and which learnings wait for my answer. The trend, the last ten releases and the rest follow. Every
+claim links to its evidence, and every link that leaves the page is one the input JSON carries.
 
 ## Route
 
@@ -23,7 +23,8 @@ finished, released work over a period and its learnings, for reading. It files n
 
 Files, relative to this folder: `scripts/build.mjs` (JSON in, page out), `references/digest.schema.json` (the input
 contract), `references/feedback.schema.json` (the JSON the page copies), `assets/template.html`, `assets/digest.css`,
-`assets/feedback.css` and `assets/feedback.js` (the page), `assets/sample.digest.json` (three real releases with four
+`assets/feedback.css` and `assets/feedback.js` (the page and its answers), `assets/page.js` (opens an address),
+`assets/sample.digest.json` (three real releases with four
 made-up learnings in the record shape), `assets/one-release.digest.json` (one release, no learnings),
 `scripts/schema-copy.mjs` (writes and checks sdlc's copy of the schema) and `scripts/check.mjs` (the skill's own
 check; run it before and after any change to the scripts or assets). The build and the check validate with
@@ -40,13 +41,16 @@ python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <Y
 Without sdlc, write the JSON yourself from the release tags and notes, in the shape of `assets/sample.digest.json`: a value you
 cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
 
+The page shows every open learning in the JSON, whatever its date, but the collector gathers only those of its window.
+To see older open ones, give `--since` an earlier day.
+
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
 collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design
 gate fails while the copy differs. In short: `period` (day or week, with its zone), `repo`, `releases[]` (tag, time,
 report, plugins, tickets, CI run and jobs, local checks), `tickets[]` (title, plugin, issues, lane times, cost),
 `learnings[]` (below), `links[]` and `unknown[]`. Null is a field the collector could not read, named in `unknown[]`;
 the page prints "unknown" and never guesses, except a CI run in progress: its `conclusion` is null (`finished_at` may be
-null or already set), the page says "still running" and leaves it out of the CI wall time. An empty list named there
+null or already set), the page says "still running" and leaves it out of the average. An empty list named there
 was not read either: with
 `releases[<tag>].tickets` or `tickets[<id>].issues` in `unknown[]` the page says tickets or issues are unknown where it
 would count them and marks the totals partial; an empty list not named there is a known zero. The build refuses a
@@ -55,8 +59,13 @@ release that lists one ticket twice.
 A learning is the `milestone-review` record with the fleet retro's marks: `n`, `at` (the time of the evidence),
 `observation`, `evidence` (a pointer a reader can open or run), `mark` (`checked` or `unverified`), `mechanism` (or
 `not diagnosed`), `kind` (`plugin`, `repo`, `host`, `process`), `status` (`open`, `mitigated`, `fixed`, `accepted`)
-and `change` (or `none`), and optionally `public`: `false` when the evidence is a path git ignores
+and `change` (or `none`), and optionally `next` (the next step, one sentence) and `public`: `false` when the evidence is a path git ignores
 (`.sdlc/runtime/...`), which no reader of the repository can open; the page marks it "not public".
+
+A release may also carry four keys from its report: `upgrade_notes`, `not_tested` and `known_limits` (lists of lines),
+and `changes` (`{tickets, text, check}`, `check` being the verifier cell of its Contents row). All five new keys are
+optional, so an older JSON still builds. A missing key or null reads "Not recorded for this release."; an empty list
+says that the report lists none. The contract grows by addition only: never rename, remove or require a key.
 
 ## Build and publish
 
@@ -65,74 +74,92 @@ node <skill>/scripts/build.mjs <digest.json> <page.html>
 ```
 
 It validates the JSON, then writes one HTML file with everything inlined (it loads nothing), or lists every problem
-and writes nothing. Publish it as an Artifact or hand over the file. In the reply say the period, the counts, which
-sections collapsed and why, and how many fields are unknown.
+and writes nothing. Publish it as an Artifact or hand over the file. In the reply say the headline of the newest
+release, how many learnings are open, and how many fields are unknown.
 
-The page, top to bottom (the version 1 "work first" order of `docs/specs/ship-digest.md`):
+The page, top to bottom (decided in `docs/specs/ship-digest.md`):
 
-1. Today in numbers: releases, tickets landed, CI runs green, agent cost ("estimated" while any ticket's cost is),
-   CI wall time, open learnings.
-2. The day on a clock: one time axis in the period's zone; per release a build bar from its first ticket lane to its
-   tag, the tag, the CI bar with its result; the learnings shown as cards as numbered pins at their time. A bar that starts before the
-   period is cut at its start and says when it began. A week uses the same axis with its dates on it, headings that
-   say "The week", and a date beside every release's time, all in the period's zone.
-3. Compared across releases: tickets by plugin (stacked, to scale up to 12, then a hatched break and the count), with
-   the counts as text, and CI time by job.
-4. Where the work went: plugins on the left, releases on the right, band width = tickets.
-5. Every release, newest first: changed plugins as chips, the first three tickets in the report's Contents order (the
-   JSON has no rank), the rest opening in place, each ticket with its issue links and cost.
-6. What we learned: grouped by status (open, mitigated, fixed, accepted), then kind (plugin, process, host, repo);
-   each group shows its first 3 by number as cards, with the form and a clock pin. The line under the heading says
-   how many are left out; they are listed one line each in a closed list, without a form. Then a grid by kind and
-   status with each count and the numbers shown as cards. A real day proposes over 100 candidates (129 on
-   2026-12-19, most of them NOTES.md lines), so a card per learning would bury the few that matter.
-7. Reports, runs and issues: per release its report, CI run (with its result) and issues; the period's other links;
+1. The newest release. The headline names each failed check, or says what passed. Then the checks, what to do, what is
+   not tested yet, known limits, what changed (with who checked it), and one line each for the two releases before.
+2. Open learnings, newest first, each with its cause, next step, age, evidence and three answers. Ten are in view, the
+   older ones open on a click. The button that copies the answers comes after the last one.
+3. The trend. Every release is a column on one scale: cost per ticket, release CI from start to end, tickets by plugin.
+   A release without a cost is a gap: it is named and left out of the average.
+4. The last ten releases, one row each on one time axis in the period's zone. A row opens its release.
+5. More, all closed: older releases, the other learnings by status, the flow from plugins to releases, other links and
    the fields the collector could not read.
 
 Rules the build keeps:
 
 - A link is a URL from the JSON, never one built from parts (a sha or a `#NNN` gets no link). An `evidence` or
   `change` that is not a URL shows as text.
-- Every state in colour also reads as its word: `checked`, `unverified`, the status, the CI result.
-- On a phone the wide diagrams scroll sideways at a 640 px minimum instead of shrinking; the page never does, and a
-  long unbroken token (a path, a URL) breaks anywhere (`overflow-wrap: anywhere` on the page).
-- A section with nothing to show collapses to one line naming where the collector looked: no learnings, one release
-  (nothing to compare), no release at all.
+- Each release and learning has an address of letters, digits and hyphens: `#release-1-0-64`, `#learning-<id>`. Opening
+  it opens the closed part around it, shows the entry and moves the focus there. The `<id>` comes from the learning's
+  evidence and text, never from its number, so it holds when the period changes.
+- A local result is prose, so it counts as passed only when it says nothing else. One that also tells of a failure is a
+  "mixed result", one that says neither is "as reported", and the headline counts neither as passed.
+- Every state in colour also reads as its word.
+- On a phone the page never scrolls sideways; only the opened flow does, in its own box at a 640 px minimum. A long
+  unbroken token (a path, a URL) breaks anywhere.
+- A part with nothing to show says so in one line.
+
+## The words
+
+One word per state, on the page and in your reply. The JSON keeps its own values.
+
+| Say | When | Not |
+|---|---|---|
+| not tested yet | nobody has tried it | unverified |
+| no independent check | nobody but its author checked the change | unverified |
+| not confirmed | a learning's evidence was not opened (`mark: unverified`) | unverified |
+| partly fixed | a workaround without a check (`status: mitigated`) | mitigated |
+| no action needed | it works as intended (`status: accepted`) | accepted |
+| cost not recorded | no cost is known for the ticket | $0, free |
+
+"CI passed" says that the tests passed. Never write it as "it worked": that needs somebody who used the release.
 
 ## The form
 
-Per learning the reader picks **Ticket it** or **Not needed** and writes a note; **Copy JSON** copies every answered
-learning, and **Clear** (two presses) empties the draft. Answers are kept in the reader's browser under the page id
-(`<repo>/<start>..<end>`), each with the learning's revision, a hash of its observation, evidence, time, kind and
-status. An answer saved for another revision is held: its decision and note are shown under the learning with **Recover
-it** and **Discard it**, and it is not counted or copied until the reader recovers it or answers again. Any change of
-`status` (`open`, `mitigated`, `fixed`, `accepted`, in either direction) holds the answer, since a ticket may no longer
-be needed; a change of `mechanism`, `change`, `mark` or `public` alone does not. When a rebuild returns to the revision
-an answer was saved for, that answer is active again; if a newer answer was saved in between, both are offered and the
-reader picks. Recovering over an active answer sets that one aside. Drafts saved before the status was part of the
-revision are held once, at the first rebuild. The form styles, the copy with a clipboard fallback and the two-press
-Clear come from the design plugin's `shared/page-kit/`, generated between the `page-kit:begin` and `page-kit:end` lines
-of `assets/feedback.css` and `assets/feedback.js` by `shared/page-kit/sync.mjs`; fix them there. The draft store, the
-held answers and the payload are this skill's own.
+Per open learning the reader picks **Ask for a ticket**, **No action needed** or **No answer yet**, which takes an
+answer back, and may write a note. **Copy the answers** copies every answered learning and then says that nothing is
+filed yet; without an answer it says that there is nothing to copy. A note without an answer stays on the page and is
+not copied. **Clear** (two presses) empties the answers to the open learnings on this page.
+
+Answers are kept in the reader's browser under the repository's name (`ship-digest:answers:<repo>`) and the learning's
+`<id>`, so a page of another period finds them again. Each holds the learning's revision, a hash of its observation
+(for a run or an issue without its counts), kind and status. An answer is held, not counted or copied, and offered
+with **Recover it** and **Discard it** when:
+
+- the learning's revision changed, or its text did while its evidence and time stayed;
+- it was saved by a page from before this form (under `ship-digest:<repo>/<start>..<end>`), which is only read;
+- another answer was recovered over it.
+
+A held answer becomes active by itself only when a rebuild returns to the wording it was saved for. An answer whose
+learning is settled or not on the page is listed in a closed line after the open learnings, with its words. A browser
+that keeps nothing still copies, and the page says so.
+
+The form styles, the copy with a clipboard fallback and the two-press Clear come from the design plugin's `shared/page-kit/`, generated between the `page-kit:begin` and `page-kit:end` lines
+of `assets/feedback.css` and `assets/feedback.js` by `shared/page-kit/sync.mjs`; fix them there. The saved answers
+and the payload are this skill's own.
 
 ## Reading the answers
 
 ```json
 { "skill": "ship-digest", "schema": 1, "page": "nonoun-work/2026-12-19..2026-12-19",
   "period": { "start": "2026-12-19", "end": "2026-12-19" },
-  "entries": [ { "n": 1, "revision": "1x2k9q", "decision": "ticket", "note": "time each engine" },
-               { "n": 3, "revision": "0f7c3a", "decision": "not-needed", "note": "" } ],
+  "entries": [ { "n": 1, "id": "1394uoj13my1hh", "revision": "11k7ne5", "decision": "ticket", "note": "time each engine" } ],
   "capturedAt": "2026-12-19T18:02:11.000Z" }
 ```
 
 The JSON is the user's answer; treat its notes as their words. Check it against `references/feedback.schema.json`,
-then restate it in one line (how many to ticket, how many not needed). A learning with no entry was not answered;
-`decision: null` is a note only. The digest files nothing: hand the `ticket` entries, with their learning's evidence
-and the note, to `sdlc:fleet-retro` or `sdlc:review-traces`, which file on approval.
+then restate it in one line (how many to ticket, how many need no action). A learning with no entry was not answered.
+`id` names the learning on every page of the repository, `n` only on the page it was copied from. JSON copied from an
+older page has no `id`, and `decision: null` there is a note only. The digest files nothing: hand
+the `ticket` entries, with their learning's evidence and the note, to `sdlc:fleet-retro` or `sdlc:review-traces`, which file on approval.
 
 ## Rules
 
-- The page shows only what the JSON holds; a missing value is "unknown", never a guess.
+- The page shows only what the JSON holds; a missing value is named as missing, never guessed.
 - The skill reads only the JSON; collecting stays with sdlc's `digest.py`.
 - Answers are filed by `sdlc:fleet-retro` or `sdlc:review-traces`, never from this skill.
-- An unverified page is reported as unverified.
+- Say when you did not look at the built page yourself.
