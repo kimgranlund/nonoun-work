@@ -2523,19 +2523,43 @@ QUANTIFIER_RE = re.compile(r'\b(?:every|all|each)\b', re.I)
 ENUMERATION_RE = re.compile(r'\benumerat|\bsampl|\b(?:\d+|[kn]) of (?:\d+|n)\b', re.I)
 
 
-def quantified_prose(block):
-    """The criterion items of a step block (a list item joined with its indented continuation lines) that hold
-    no command span (line_spans) yet quantify over a set in prose (the whole word every, all or each) without
-    naming an enumeration or sample (enumerate, k of N, sample): a verifier can only pass them by reading. Words
-    inside a code span are not prose, and a numeric count (COUNT_RE) is left to count_warnings."""
+def criterion_items(block):
     items = []
     for line in criteria_lines(block):
         if list_item(line):
             items.append(line.strip())
         elif items and line.startswith((' ', '\t')) and line.strip():
             items[-1] += ' ' + line.strip()
+    return items
+
+
+LIMIT_RE = re.compile(
+    r'(?<![-\w])\d+\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|both)\b'
+    r'|\b(?:in|under|within|inside|from|listed by)\s+(?:the\s+)?[\w`./]'
+    r'|\b(?:list|table|matrix|manifest|registry|allowlist)\s+`?\w+'
+    r'|\w+/[\w.*-]+|:\s+[^:]+,|\[[^]]+,[^]]+\]', re.I)
+
+
+def limit_hints(block):
+    """One hint per unbounded criterion. Neither its index nor a command argument limits the prose."""
+    for item in criterion_items(block):
+        text = re.sub(r'^[-*]\s+(?:\[[ xX]\]\s*)?(?:\d+[.)]\s+)?', '', item)
+        text = CLAUSE_RE.sub('', text)
+        if not re.search(r'\b(any|every|all)\b', SPAN_RE.sub(' ', text), re.I):
+            continue
+        for command in line_spans(text):
+            text = text.replace(command, '')
+        if not LIMIT_RE.search(text) and not ENUMERATION_RE.search(text):
+            yield f'criterion needs a limit (name a list, number or place): {item}'
+
+
+def quantified_prose(block):
+    """The criterion items of a step block (a list item joined with its indented continuation lines) that hold
+    no command span (line_spans) yet quantify over a set in prose (the whole word every, all or each) without
+    naming an enumeration or sample (enumerate, k of N, sample): a verifier can only pass them by reading. Words
+    inside a code span are not prose, and a numeric count (COUNT_RE) is left to count_warnings."""
     out = []
-    for x in items:
+    for x in criterion_items(block):
         prose = SPAN_RE.sub(' ', x)
         if (not line_spans(x) and QUANTIFIER_RE.search(prose) and not ENUMERATION_RE.search(prose)
                 and not COUNT_RE.search(x)):
@@ -2941,6 +2965,8 @@ def cmd_lint(target, tree=None, approved=None):
         if findings:
             print('\n'.join(findings + [PLAN_DEFECT]), file=sys.stderr)
             return 1
+        for hint in limit_hints(h.read_text(encoding='utf-8')):
+            print(f'steps lint: hint: {h}: {hint}', file=sys.stderr)
         print('steps lint: ok')
         return 0
     try:
@@ -2952,6 +2978,9 @@ def cmd_lint(target, tree=None, approved=None):
         print(e, file=sys.stderr)
         return 1
     print('steps lint: ok')
+    for n, block in steps.items():
+        for hint in limit_hints(block):
+            print(f'steps lint: hint: {plan} step {n}: {hint}', file=sys.stderr)
     for w in count_warnings(plan, steps) + history_warnings(plan, steps) + ci_warnings(plan, steps) + abs_path_warnings(plan, steps) + lean_warnings(plan, task_dir, steps):
         print(w, file=sys.stderr)
     return 0
@@ -5784,6 +5813,14 @@ def selftest():
             rc, out, _ = run_main(['lint', str(d / 'planner-L2.md')])
             check(f'(k2q) lint passes a quantified criterion with a command or an enumeration ({form})',
                   rc == 0 and out.strip() == 'steps lint: ok')
+        for form, warned in (('any relative link', True), ('every link', True), ('ALL links', True),
+                             ('all 12 links', False), ('every link\n  under `docs/`', False),
+                             ('any link in the manifest', False), ('all formats: PDF, SVG', False),
+                             ('small links', False), ('any link mentioned by T-1410', True)):
+            d = task(plan=PLAN.replace('- one works', '- Check ' + form + ' with `python3 check.py`'))
+            rc, out, err = run_main(['lint', str(d / 'planner-L2.md')])
+            check(f'(limit) advisory lint for {form}', rc == 0 and out.strip() == 'steps lint: ok'
+                  and ('criterion needs a limit' in err) == warned)
         # (k2d) T-0617: a git command agents/verifier.md rule 3 forbids is refused in command text; quoted
         # text, read-only git, and git worktree add --detach pass
         for form in ('s=$(git stash create); test -n "$s"', 'git -C x checkout main', 'git reset --hard HEAD',

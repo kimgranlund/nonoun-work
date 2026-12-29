@@ -14,6 +14,10 @@ A step handoff may name the commit its build starts from with a line `base: <sha
 
 A step handoff with a `(red)` criterion may declare the regression tests the build writes first with a line `tests: <path>, <path>` (a bare line or a list item; exact repo-relative files, no directory, glob, absolute path, or `..`; `steps.py lint` refuses those). `redck.py record` hashes a declared test that is dirty into the control as a prelude (sha256 per path) and still records `pre-edit` when no other path differs from the base; any other dirty path, an undeclared test file included, makes it `retrospective`. `redck.py audit` reports `prelude-changed` (a process deviation) when a declared test no longer matches its stored hash, so the test cannot be edited to fit the implementation after the red control.
 
+## Limits
+
+Give “any”, “every” and “all” a list, number or place by changing “Check every relative link” to “Check every relative link under `docs/guide/`”.
+
 ## Parity criteria
 
 A styling approval is a `(parity)` criterion: ``- (parity) `<capture command>` writes `<real.png>`; against `<mock.png>`: <property>, <property>`` (the project's own capture command and mockup; at most five named properties such as column count, gutter, a filled primary button, the heading order, never "matches"). `steps.py lint` refuses a `(parity)` line with fewer than two image paths or no property list. The verifier runs the capture as an observed run, reads both images, and records pass or fail per property; a difference no property names is a note. A styling ticket writes `verifier: L3` when the owner wants it.
