@@ -44,9 +44,13 @@ FORBIDS = re.compile(r'ignor|exclud|deny|forbid|protect|skip|allow|read-?only', 
 KEY = re.compile(r'''([A-Za-z][\w.-]*)["']?\s*[:=(]|--([\w-]+)["']?,?\s*["']?$''')
 OPENER = re.compile(r'''([\w.-]+)["']?\s*[:=(]\s*[\[{(|>]?\s*$''')
 URL = re.compile(r'''https?://[^\s"'`<>()\[\]{}|\\]+''')
-TOKEN = re.compile(r'''(?:\$\{[^{}\s]*\}|\{[\w.,*/-]*\}|[^\s"'`<>()|;,={}:#\\])+''')
+# Keep the brackets, colon and parentheses of a format field inside its path token.
+FIELD = r'\{\w*(?:\.\w+|\[\w+\])*(?:![rsa])?(?::[\w.]+)?\}'
+PERCENT = r'(?<!%)%(?:\(\w+\))?[sd]'
+TOKEN = re.compile(r'''(?:\$\{[^{}\s]*\}|\{[\w.,*/-]*\}|\{[\w.]*[!:\[][\w.\[\]!:]*\}|%\(\w+\)[sd]|[^\s"'`<>()|;,={}:#\\])+''')
 EMPHASIS = re.compile(r'([*_]{1,3})([^*_/].*?)\1')
-VARIABLE = re.compile(r'\$\{[^}]*\}|\$\w+|\{\w*\}')
+VARIABLE = re.compile(r'\$\{[^}]*\}|\$\w+|' + FIELD + '|' + PERCENT)
+DATE = re.compile(r'%(?:Y|y|m|H|M|S)')
 MAGIC = re.compile(r'[*?\[]|\{[^{}]*,[^{}]*\}')
 QUOTED_IMPORT = re.compile(r'''(?:\bfrom|\bimport|\brequire(?:_relative)?|\binclude|@use)\s*\(?\s*["'<]([^"'<>\n]+)["'>]''')
 FROM_IMPORT = re.compile(r'^[ \t]*from[ \t]+([.\w]+)[ \t]+import[ \t]+(\([^)]*\)|[^\n]+)', re.M)
@@ -77,7 +81,7 @@ class Stop(Exception):
 
 def git(folder, *args):
     done = subprocess.run(['git', '--literal-pathspecs', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-C', folder, *args],
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                          env=dict(os.environ, GIT_NO_LAZY_FETCH='1'), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode:
         raise Stop(os.fsdecode(done.stderr).strip().split('\n')[0])
     return os.fsdecode(done.stdout)
@@ -241,7 +245,8 @@ class Move:
             strong = EMPHASIS.fullmatch(text) if doc else None
             text = strong[2] if strong else text
             text = unquote(text) if '%' in text else text
-            fixed = VARIABLE.sub('*', text)
+            # %d in a date like %Y-%m-%d is a day, not a placeholder for a path.
+            fixed = VARIABLE.sub(lambda m: m[0] if m[0] == '%d' and DATE.search(text) else '*', text)
             if fixed != text:
                 parts = fixed.split('/')
                 while parts and '*' in parts[0]:
@@ -411,7 +416,7 @@ def mentions(move, place, inside, text, in_git, records):
                     hit = None if doc else move.wide(word, folder)
                     if hit is None or not forbids(lines, n, match.start()):
                         continue
-                yield found(n, word, hit, [match.span()], match.start(), glob=bool(MAGIC.search(word)))
+                yield found(n, word, hit, [match.span()], match.start(), glob=hit[1] != AT_RUN_TIME and bool(MAGIC.search(word)))
 
     def marks(line, spans):
         marked = bytearray(len(line))

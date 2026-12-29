@@ -1,9 +1,9 @@
 // Optional browser check. Run with a scratch Playwright project or import probeHost in a fixture.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const geometry = [
   'width', 'height', 'font-size',
@@ -226,7 +226,8 @@ async function selfTest(page) {
   console.log(`ok: ${checks.length} host checks and ${faults.length} broken controls in Chromium, ${refused.length + 1} bad fixtures refused`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   let browser;
   try {
     const scratch = process.argv[2] || process.env.PW;

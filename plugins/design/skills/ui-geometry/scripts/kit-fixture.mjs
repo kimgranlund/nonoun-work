@@ -13,7 +13,7 @@
 // max() and clamp() at full precision; a token that is not a length (a factor, a keyword) reads as the probe's initial
 // value and is left out. A tier scope is the kit's own: `.scope` for product, `ui-tier[tier]` for content and brand,
 // inside a block whose font size is the base, so the tier adds its own text step as a page would.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, realpathSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -73,7 +73,8 @@ export function resolve(chrome, pkg, theme) {
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const argv = process.argv.slice(2), pkg = argv[0], flag = argv.includes('--check') ? '--check' : undefined
   const theme = argv.includes('--theme') ? argv[argv.indexOf('--theme') + 1] : undefined, FILE = fixtureFile(theme)
   if (!pkg || !existsSync(join(pkg, 'geometry.css'))) { console.error('usage: node scripts/kit-fixture.mjs <unpacked @affine-ui/tokens folder> [--check]'); process.exit(2) }

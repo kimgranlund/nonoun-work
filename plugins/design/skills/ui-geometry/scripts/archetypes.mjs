@@ -1,7 +1,7 @@
 // Archetypes: profiles over the dials and page ratios (references/archetypes.json).
 //   node derive.mjs --archetype fashion      the archetype's dials, then its bands beside the derived values
 // An archetype is not a preset. A preset or a page is scored by its distance outside the archetype's bands.
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PRESETS, derive } from './derive.mjs'
@@ -125,7 +125,8 @@ export function scoreReport(values, A = loadArchetypes(), { source, position = t
 
 // node archetypes.mjs <observed.json>: score a file of observables ({ observables: {...} } or a plain object).
 // Guarded so the module also loads in a browser bundle, where there is no process.
-if (typeof process !== 'undefined' && process.argv?.[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2]) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain() && process.argv[2]) {
   const data = JSON.parse(readFileSync(process.argv[2], 'utf8'))
   console.log(scoreReport(data.observables ?? data, loadArchetypes(), { source: data.source ?? process.argv[2] }))
 }

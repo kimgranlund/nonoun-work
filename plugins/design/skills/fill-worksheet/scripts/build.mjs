@@ -30,7 +30,9 @@ const NO_TEXT = /<!--[\s\S]*?-->|<(template|textarea|title|style|noscript|nofram
 const REFUSED = [
   [/<(script|link|meta|base|iframe|frame|object|embed)[\s/>]/i, 'holds the element'],
   [/<[^>]*[\s"'/](on[a-z]+)\s*=/i, 'holds the script attribute'],
-  [/<[^>]*[\s"'/]((?:src|srcset|poster)\s*=(?!\s*["']?\s*data:)\s*["']?[^\s"'>]+)/i, 'loads'],
+  [/<[^>]*[\s"'/]((?:src|srcset|poster|background|ping)\s*=(?!\s*["']?\s*data:)\s*["']?[^\s"'>]+)/i, 'loads'],
+  [/<((?:image|use)\b[^>]*\s(?:xlink:)?href\s*=(?!\s*["']?\s*(?:data:|#))\s*["']?[^\s"'>]+)/i, 'loads'],
+  [/((?:-webkit-)?image-set\(\s*(?:[^{}]*?,\s*)?["'](?!\s*(?:data:|#))[^"']+["'])/i, 'loads'],
   [/(@import|url\((?!\s*["']?\s*(?:data:|#))[^)]*\))/i, 'loads'],
 ]
 

@@ -94,8 +94,9 @@ def mac_python(tmp, env):
                                        env=env, text=True).strip()
     if os.path.commonpath([os.path.realpath(packages), os.path.realpath(home)]) != os.path.realpath(home):
         raise Refused('site-packages is outside the temporary environment')
-    with open(os.path.join(packages, 'sitecustomize.py'), 'x', encoding='utf-8') as fh:
-        fh.write('import sys\nsys.pycache_prefix = None\nif sys.flags.ignore_environment:\n    sys.dont_write_bytecode = False\n')
+    # A .pth line, no sitecustomize.py: Ubuntu's Python has one of its own, which is found first (T-1406).
+    with open(os.path.join(packages, 'release-check-cache.pth'), 'x', encoding='utf-8') as fh:
+        fh.write('import sys; sys.pycache_prefix = None; sys.dont_write_bytecode = sys.dont_write_bytecode and not sys.flags.ignore_environment\n')
     env['PATH'] = folder + os.pathsep + env['PATH']
 
 

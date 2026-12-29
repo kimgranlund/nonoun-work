@@ -1430,6 +1430,27 @@ def row_before(directory, role, level):
     return None
 
 
+def spending_line(ticket):
+    """Only an explicit ticket limit can allow paid calls, including for a step handoff."""
+    deny = 'Spending limit: no paid calls'
+    if ticket is None:
+        return deny
+    from inventory import strip_fences
+    try:
+        text = (ticket / 'handoff.md').read_text(encoding='utf-8')
+    except (OSError, UnicodeError):
+        return deny
+    text = strip_fences(re.sub(r'<!--.*?(?:-->|\Z)', ' ', text, flags=re.S))
+    parts = re.split(r'^## Constraints[ \t]*$', text, flags=re.M)
+    if len(parts) != 2:
+        return deny
+    body = re.split(r'^## ', parts[1], maxsplit=1, flags=re.M)[0]
+    lines = [line for line in body.splitlines() if line.lstrip().startswith('- Spending limit:')]
+    if len(lines) != 1 or not re.fullmatch(r'- Spending limit: \$(?:0|[1-9][0-9]*)\.[0-9]{2}', lines[0]):
+        return deny
+    return lines[0][2:] if lines[0] != '- Spending limit: $0.00' else deny
+
+
 def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree=''):
     """Run the gates and write the records; returns the dispatch dict. skip names gates to disable (selftest only);
     solo is the model of a solo ticket whose runs.jsonl record is not in this tree (--solo-model); prune overrides the
@@ -1553,15 +1574,15 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                 raise Refuse(2, *([out] if out else []),
                              'dispatch.py: specgate.py check refused the plan in %s; replan, or set SDLC_SPECGATE=off' % directory)
 
+    ticket = budget.ticket_of(handoff)
     if 'budget' not in skip:
-        ticket = budget.ticket_of(handoff)
         rep = budget.report(ticket) if ticket is not None else None
         if rep and rep['state'] != 'ok':
             raise Refuse(4, 'dispatch.py: budget %s%%: ask the user; budget.py ack' % rep['percent'])
 
     time_approved, time_ticket = '', None
     if 'time' not in skip:  # T-0555: a ticket past its agent-time budget waits for the person
-        time_ticket = budget.ticket_of(handoff)
+        time_ticket = ticket
         tt = ticket_time(time_ticket, run_tree) if time_ticket is not None else None
         if tt and tt[0] >= tt[1]:
             time_approved = ' '.join(os.environ.get('SDLC_TIME_APPROVED', '').split())
@@ -1634,7 +1655,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         # T-0646: every role writes its result to the Report file and ends with a one-line pointer, so the completion notice stays short
         prompt = ('%s\nHandoff: %s\nArtifacts dir: %s\nReport file: %s (before you end, write your result to exactly this path with the Write '
                   'tool: exactly the output format your instructions define, starting with its first heading, with nothing before it and nothing '
-                  'after the last section, and no <!-- role=... --> header line: dispatch.py record adds it, so check the file with results.py '
+                  'after the last section, and no <!-- role=... --> header line: dispatch.py record adds it, so check the file with python3 %s '
                   'validate <file> --role %s --headerless; dispatch.py record reads the file, and a missing one fails the run)\n'
                   'End with one line: `%s <status> %s` (status is your Status or Verdict value, else done), nothing else.\n'
                   'Tree: %s (run every Bash call as cd %s && ...; the shell keeps no working directory between calls)\n'
@@ -1643,7 +1664,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                   'Write each worktree and rm path literally as the full path under the prefix this line names, never through a shell variable such as $T, $S or $SDLC_TMP_WORKTREES: '
                   'the guard hooks cannot read it and refuse the command.\n'
                   'Scratch files that are not worktrees (probe files, mutated copies) only under %s, never in the repo.\n%s'
-                  % (list_title(directory, role, level, k), handoff_locator(handoff), handoff_locator(records), result, role, role, result,
+                  % (list_title(directory, role, level, k), handoff_locator(handoff), handoff_locator(records), result,
+                     shlex.quote(str(HERE / 'results.py')), role, role, result,
                      toplevel, shlex.quote(toplevel), ports_line(toplevel), tmp_prefix, tmp_prefix, scratch, SEARCH_SCOPE))
         if role == 'verifier':
             # T-0591: run rules every verifier gets, so the factory stops adding them by hand
@@ -1671,6 +1693,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         for f in guidance_differs:
             prompt += '\nGuidance: read %s; it overrides the auto-attached main checkout copy' % os.path.join(toplevel, f)
         minutes = role_minutes(role, level)
+        prompt += '\n' + spending_line(ticket)
         prompt += ('\nTime budget: %dm wall clock for %s %s; past it, dispatch.py status flags this attempt and the factory checks on you'
                    % (minutes, role, level))
 
@@ -1719,7 +1742,6 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         running = records / ('%s-%s.running' % (role, level))
         running.write_text('%d\n' % int(time.time()), encoding='utf-8')
         # T-0550: owner markers; the session pid or the running marker keeps a folder live for the sweep
-        ticket = budget.ticket_of(handoff)
         for d in (tmp_prefix, scratch):
             wtroot.mark(d, pid or 0, role='%s-%s' % (role, level), ticket=ticket and Path(ticket).name, running=running)
         return dispatch
@@ -2130,6 +2152,22 @@ def keep_earlier_fails(d, result, transcript):
     return kept
 
 
+def refused_verdict(body):
+    """Record evidence only. Never use this permissive scan to validate a report."""
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    first = None
+    failed = False
+    for i, line in enumerate(lines):
+        if not re.search(r'\bverdict\b', line, re.I):
+            continue
+        following = lines[i + 1] if i + 1 < len(lines) else ''
+        if first is None:
+            first = following if line == '## Verdict' and following else line
+        if re.search(r'\bfail', line, re.I) or re.search(r'\bfail', following, re.I):
+            failed = True
+    return (first or (lines[0] if lines else ''))[:500], failed
+
+
 def corrected(attempt, result):
     """True when a refused report (attempt failed, exit 3) was rewritten since: the result file no longer matches the refused sha (T-1252)."""
     if attempt.get('status') != 'failed' or attempt.get('exit_code') != 3 or not result.is_file():
@@ -2249,6 +2287,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         if repriced:
             return 0
     if correcting:
+        if attempt.get('refused_verdict') == 'fail' and results.key_value(result, role) != 'fail':
+            raise Refuse(2, 'dispatch.py: a layout correction must keep the fail verdict; prepare a new attempt')
         attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
     elif attempt.get('status') == 'failed' and attempt.get('exit_code') == 3:
         raise Refuse(2, 'dispatch.py: attempt %s was refused and its report %s is unchanged; have the %s correct it, then record it again'
@@ -2371,6 +2411,12 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     if reason is not None:
         say('%s result %s; see %s' % (role, reason, result))
         report_strays(found)
+        attempt.setdefault('first_refusal', reason)
+        if role == 'verifier':
+            text, failed = refused_verdict(body)
+            attempt.setdefault('first_verdict_text', text)
+            if failed:
+                attempt['refused_verdict'] = 'fail'
         close('failed', 3, result_sha256=result_sha)
         deliver_quietly(dispatch_file)
         return 3
@@ -3382,11 +3428,36 @@ def selftest(spec=None, listing=False):
         case('parity %s: %s %s -> %s' % (label, role, level, ('exit %d' % rc) if rc else '%s %s %s' % (got['model'], got['effort'], os.path.basename(got['result']))), ok)
         return rc, got
 
+    @cases(3)
+    def spending_limit():
+        folder = sdlc / 'spend'
+        ticket(folder, 'L2')
+        path = folder / 'handoff.md'
+        initial = path.read_text() + '\n## Constraints\n'
+        put(folder / 'step-1' / 'handoff.md', '## Step 1\n')
+        for label, line, want in [
+                ('absent', '', 'no paid calls'),
+                ('ticket total', '- Spending limit: $2.50', '$2.50'),
+                ('zero', '- Spending limit: $0.00', 'no paid calls'),
+                ('indented example', '    - Spending limit: $1.00', 'no paid calls'),
+                ('comment', '<!--\n- Spending limit: $5.00\n-->', 'no paid calls'),
+                ('extra instructions', '- Spending limit: $2.50 or more', 'no paid calls'),
+                ('ambiguous', '- Spending limit: $2.50\n- Spending limit: $3.00', 'no paid calls'),
+                ('example', '```\n- Spending limit: $5.00\n```', 'no paid calls'),
+                ('outside Constraints', '## Context\n- Spending limit: $5.00', 'no paid calls')]:
+            put(path, initial + line + '\n')
+            if label != 'ticket total':
+                case('spending limit: ' + label, spending_line(folder) == 'Spending limit: ' + want)
+                continue
+            rc, got, _ = prep(repo, 'verifier', 'L2', '.sdlc/spend/step-1/handoff.md', '--dry-run')
+            case('spending limit: ' + label, rc == 0 and ('Spending limit: ' + want) in got['prompt'].splitlines())
+
     @cases(85)
     def cases_1_to_3():
         # 1. Every level-table row, plain task handoff, no build or plan around.
         for role, level in rows:
-            same('row', repo, role, level, '.sdlc/t/handoff.md')
+            rc, got = same('row', repo, role, level, '.sdlc/t/handoff.md')
+            case(f'{role} {level} defaults to no paid calls', rc == 0 and 'Spending limit: no paid calls' in got['prompt'].splitlines())
 
         # 2. Verifier family rule: newest build in the step dir, by runs.jsonl order.
         sw = sdlc / 't' / 'step-1'
@@ -4739,6 +4810,7 @@ def selftest(spec=None, listing=False):
                 except Refuse as r_:
                     return r_.rc, '\n'.join(r_.lines)
         rc, cx, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx1/handoff.md', body=contradicted, agent_id='ag-cx')
+        first_reason = attempt_of(cx).get('first_refusal')
         sha_bad = attempt_of(cx)['result_sha256']
         priced = R(rb / '.sdlc' / 'cx1') / 'runs.jsonl'
         other = {'role': 'solo', 'attempt_id': 'other', 'cost_usd': 9}
@@ -4755,6 +4827,30 @@ def selftest(spec=None, listing=False):
         case('T-1252: a corrected report recorded after a refusal closes the attempt completed with exit_code 0 and keeps the refused sha',
              rc4 == 0 and (att['status'], att['exit_code']) == ('completed', 0) and att.get('refused_sha256', [None])[0] == sha_bad
              and len(att['refused_sha256']) == 2 and att['result_sha256'] == hashlib.sha256(Path(cx['result']).read_bytes()).hexdigest())
+        case('T-1415: status shows completion and the first refusal is readable after two corrections',
+             bool(first_reason) and att.get('first_refusal') == first_reason
+             and any(' completed verifier-L1 ' in row for row in status(Path(cx['result']).parent)))
+        case('T-1415: the prompt names the recorder checkout validator',
+             'python3 %s validate' % shlex.quote(str(HERE / 'results.py')) in cx['prompt'])
+        for k, layout in enumerate(('## Notes\nlayout\n## Verdict\nfail', '## Verdict\n**fail**', '## Verdict\nfail.',
+                                    '## Verdict\nfail: criterion 2', '## Verdict: fail', 'Verdict: fail', '### Verdict\nfail',
+                                    '## Verdict - fail', '## Verdict (fail)', 'Verdict fail', '## Final verdict\nfail',
+                                    'Verdict: unclear\n\n## Verdict\n\nFAILED', '## Verdict\npass, no fail',
+                                    *(f'## Verdict\n{word}' for word in ('FAILED', 'failed', '- fail', '> fail', '"fail"',
+                                                                         '[fail]', '❌ fail', 'verdict: fail', 'The verdict is fail')))):
+            rel = f'.sdlc/cx-fail-{k}/handoff.md'
+            put(rb / rel)
+            bad, failed, _, _ = go(rb, 'verifier', 'L1', rel, body=layout + '\n')
+            changed, why = again(failed, BODY['verifier'])
+            case(f'T-1415: a refused fail cannot become a pass for {layout!r}',
+                 bad == 3 and changed == 2 and 'new attempt' in why and attempt_of(failed)['status'] == 'failed')
+        for k, value in enumerate(('**pass**', 'unclear', 'pass.')):
+            rel = f'.sdlc/cx-other-{k}/handoff.md'
+            put(rb / rel)
+            bad, other_report, _, _ = go(rb, 'verifier', 'L1', rel, body=f'## Verdict\n{value}\n\n## Criteria\n- #1 a: fail. Evidence: x\n')
+            changed, _ = again(other_report, BODY['verifier'])
+            case(f'T-1415: a correction keeps the refused text {value!r}',
+                 bad == 3 and changed == 0 and attempt_of(other_report).get('first_verdict_text') == value)
         case('T-1252: runs.jsonl keeps one row for the corrected attempt, with the accepted sha and the cost already priced, and leaves other rows alone',
              len(rows_cx) == 2 and rows_cx[0] == other and rows_cx[1]['result_sha256'] == att['result_sha256'] and rows_cx[1]['cost_usd'] == 0.5
              and rows_cx[1]['agent_id'] == 'ag-cx')

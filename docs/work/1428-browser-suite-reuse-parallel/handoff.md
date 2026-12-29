@@ -3,7 +3,7 @@ id: T-1428
 issue: 819
 title: "design: the browser suite reuses unchanged passes and runs the rest side by side"
 type: chore           # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,6 @@ The maintainer asked on 2026-12-28 where test time can be saved. At 1.0.94 the 5
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`, `docs/references/release.md`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Answers
+- answer: 2026-12-29, asked "May a release reuse browser checks that already passed, when nothing they read has changed (T-1428)? Today all 51 run every time, about 50 minutes.", said "Yes, full run every fifth (Recommended)"

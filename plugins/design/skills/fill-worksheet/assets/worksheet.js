@@ -204,7 +204,28 @@
     }
     return out;
   }
+  function showUnsent() {
+    const missing = FIELDS.filter(({ f, key }) => {
+      const s = fb.draft.fields[key];
+      return isGuess(f) && s && s.choice === 'wrong' && !(s.reason || '').trim();
+    });
+    unsent.hidden = !missing.length;
+    unsent.replaceChildren();
+    if (!missing.length) return;
+    unsent.append('Wrong question answers without a reason stay open and are not copied. Add a reason for each field.');
+    for (const x of missing) {
+      const b = el('button', null, x.rec.label + ', ' + x.f.label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        if (!isOpen(x.f) && openOnly()) root.querySelector('.fw-show input').click();
+        show(x.rec.id);
+        x.reason.focus();
+      });
+      unsent.append(b);
+    }
+  }
   function summary(p) {
+    showUnsent();
     // Only open fields count as progress. An answer to a settled field is named instead, also while that field is hidden.
     const answered = p.entries.filter((e) => e.field !== '*' && e.decision);
     const fe = answered.filter((e) => OPEN.has(e.record + '/' + e.field));
@@ -414,6 +435,7 @@
       alts.id = name + '-alternatives'; alts.append(...list.slice(1).map((o) => radio(name, 'opt:' + o.id, o.value)), own, editor);
       change.setAttribute('aria-controls', alts.id);
       reason.placeholder = 'Why, or what to ask instead'; reason.value = stateOf(key).reason || '';
+      x.reason = reason;
       reasonL.append(el('span', 'fw-note-l', 'Reason'), reason);
       let opened = false;
       change.addEventListener('click', () => { opened = alts.hidden; x.sync(); });
@@ -652,6 +674,9 @@
     root, key: 'fill-worksheet:' + spec.worksheet + ':' + spec.round,
     worksheet: spec.worksheet, round: spec.round, entries, summary, onClear: () => render(),
   });
+  const unsent = el('div', 'fw-unsent');
+  unsent.setAttribute('aria-live', 'polite');
+  root.querySelector('.fb-actions').before(unsent);
   partition();
   render();
 })();

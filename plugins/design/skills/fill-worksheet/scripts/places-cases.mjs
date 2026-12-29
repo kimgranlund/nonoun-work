@@ -71,3 +71,21 @@ test('the page puts a template in a frame that runs no script and loads nothing'
   assert.ok(html.includes("frame.setAttribute('scrolling', 'no');")) // a scroll bar would take width from the text
   assert.ok(html.indexOf('window.fwPlaces =') < html.indexOf("getElementById('fw-spec')"))
 })
+
+for (const [name, html, css] of [
+  ['image-set', '', 'p { background: image-set("data:image/png;base64,AA" 1x, "a.png" 2x) }'],
+  ['background', '<table background="a.png"></table>'],
+  ['image', '<svg><image href="a.svg"/></svg>'],
+  ['use', '<svg><use href="a.svg#part"/></svg>'],
+  ['ping', '<a href="/" ping="/log">Home</a>'],
+]) test('refuses and names ' + name, () => {
+  const out = template(html + '<p data-value></p>', css)
+  assert.equal(out.length, 1)
+  assert.match(out[0], new RegExp('loads .*' + name))
+})
+
+test('internal SVG references, embedded images and ordinary links remain local or inert', () => {
+  for (const html of ['<svg><use href="#part"/></svg>', '<svg><image href="data:image/png;base64,AA"/></svg>',
+    '<a href="https://example.org">Link</a>', '<table background="data:image/png;base64,AA"></table>'])
+    assert.deepEqual(template(html + '<p data-value></p>', 'p { background: image-set("data:image/png;base64,AA" 1x) }'), [])
+})

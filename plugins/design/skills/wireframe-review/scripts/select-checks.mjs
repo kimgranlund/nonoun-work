@@ -27,7 +27,8 @@ export function reuseEligibility(record,environment){
  const changed=[];for(const d of record.dependencies){if(!d.path||!d.sha256||!path.isAbsolute(d.path)||!fs.existsSync(d.path)||!fs.statSync(d.path).isFile()||sha(fs.readFileSync(d.path))!==d.sha256)changed.push(d.path||'(missing path)');}
  return {eligible:changed.length===0,changed,scope:record.scope,limitation:'Eligibility only for declared scope and dependencies; completeness must be reviewed. A report hash alone is insufficient.'};
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
  const args=process.argv.slice(2),i=args.indexOf('--reuse');let reuse;
  if(i>=0){const[record,environment]=args.splice(i,3).slice(1);if(!environment)throw Error('--reuse RECORD_JSON ENVIRONMENT_ID');reuse=reuseEligibility(JSON.parse(fs.readFileSync(record)),environment);}
  if(!args.length)throw Error('Usage: select-checks.mjs SKILL_RELATIVE_CHANGED_PATH... [--reuse RECORD_JSON ENVIRONMENT_ID]');

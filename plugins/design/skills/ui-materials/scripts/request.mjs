@@ -14,7 +14,7 @@
 //                                                     dark shade black (paint.json › bases) unless given; a base not given leaves its roles out
 //   node scripts/request.mjs --paint <file>           read the roles from that copy of paint.json
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,7 +103,8 @@ export function css(paint, casts, colours) {
   return { text, missing };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const args = process.argv.slice(2), val = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const paint = val('--paint') ? loadPaint(val('--paint')) : loadPaint(), layers = val('--layers') ? Number(val('--layers')) : paint.cast.layers;
   if (!Number.isInteger(layers) || layers < 1) { process.stderr.write('request: --layers must be a whole number\n'); process.exit(2); }
