@@ -117,6 +117,10 @@ The land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast
 Scoped plugin guidance names the relevant checks. For a documentation-only change, do not run unrelated role and hook suites. Broaden testing when changes or failures justify it.
 If a required check cannot run, report it as unverified and explain the limitation. Do not silently substitute offline fixtures for live host validation.
 
+## Work with other agent sessions
+
+Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one place where the sessions agree on who does what. Its description says how to claim a ticket, work, hand over and report there, and which labels (`agent:`, `next:`) every active issue and pull request carries. Read it before you take a ticket, and follow it.
+
 ## Changelog entries
 
 A change that users notice adds one entry file, so two lanes never edit the same changelog: `python3 plugins/sdlc/scripts/changelog.py add T-NNNN --group Fixed "<text> (T-NNNN)"` writes `changelog.d/T-NNNN.md`. Add `--changelog plugins/<name>/CHANGELOG.md` for a plugin with its own changelog. `changelog.py check` checks and lists the pending entries, and [the release](release.md) joins them. An entry already under Unreleased stays valid.
