@@ -39,5 +39,5 @@ T-1400 brought `onboard.py ask`, `start` and `mode`, and `onboard.sh`. There, `s
 ## Constraints
 - `onboard.py` stays the only writer of these files.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/settings_check.py`, `docs/specs/repo-onboarding/design.md`, `README.md`
+- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/roots.py`, `docs/specs/repo-onboarding/design.md`, `README.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
