@@ -1,15 +1,15 @@
 """lane_view.py: what lanes.py only reads: list, status, check and port.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import json, os, sys, time
+import copy, json, os, re, sys, time
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
 import results  # same scripts/ dir: the verifier verdict
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 from lane_shared import (
-    AGENTS, Ctx, discover, git, has_ref, HERE, LaneError, local_tickets, out, Path, plain_under, read_json, RECORD, resolve_into, run, samepath,
+    AGENTS, blank, Ctx, discover, git, has_ref, HERE, LaneError, local_tickets, out, Path, plain_under, read_json, RECORD, resolve_into, run, samepath,
     tmp_dirs, under)
-from lane_claims import lane_areas, lane_paths, read_claims
+from lane_claims import area_refused, globs_meet, held_claims, lane_areas, lane_claims_of, lane_paths, open_writers, read_claims, write_area
 from lane_closing import evaluate, gh_pulls, landed, PROOF, tip_age
 
 USAGE = {'list': """\
@@ -20,6 +20,9 @@ USAGE = {'list': """\
                                            from its base (committed, uncommitted, untracked) holds the path or a path under it,
                                            then `claimed <lane> <glob>` (` (append)` for an append claim) per claim of such a
                                            lane that meets a path (T-0874)
+  lanes.py list --together <ticket>...     read-only (T-1390): which of these tickets can run at the same time, by the checks open makes: groups
+                                           within max_writers:, first named first; what keeps two of them, or one and an open lane,
+                                           apart; the order from depends:; the shared files; `not known` for a ticket with no Files: path
 """, 'status': """\
   lanes.py status [--json]                 read-only (T-0873): one row per plugin lane: ahead/behind its into, merges
                                            clean (git merge-tree --write-tree; ? on git before 2.38), uncommitted count,
@@ -115,6 +118,105 @@ def overlap(paths, cwd='.'):
         changed = lane_paths(ctx, d) or set()
         rows += [(d['lane'], p) for p in want if any(c == p or c.startswith(p + '/') for c in changed)]
     return rows
+
+
+def beside(ctx, lanes, claims, wants, others, t):
+    """T-1390: open's own answer (area_refused) for ticket t while lanes are open, and one more for each ticket of others: the lines that
+    refuse it, [] when it can open. wants is {ticket: write_area(...)}."""
+    claims = dict(claims)
+    for o in others:
+        d = blank(ctx.root / '.planned' / o, True)
+        d.update(lane=o, owner='record', kind='solo', tickets=[o], into='refs/sdlc/planned')  # into names no commit, so it has not landed
+        lanes = lanes + [d]
+        for g, mode in wants[o]['want'].items():
+            claims[g] = claims.get(g, []) + [dict(lane=o, path=d['path'], mode=mode)]
+    return area_refused(ctx, lanes, claims, wants[t])
+
+
+def together(names, cwd='.'):
+    """T-1390: the lines of list --together. A group holds tickets that open would let in one after the other; the first group starts beside
+    the open lanes, and each later one when what stands before it has landed. Reads only, and takes no lock."""
+    ctx, rootp = Ctx(cwd), Path(cwd, '.sdlc')
+    wrong = [x for x in names if not re.fullmatch(r'(T-)?\d+', x)]
+    if wrong:  # TOGETHER-NUMBER
+        raise LaneError(f'{", ".join(wrong)}: no ticket number, such as T-0042 or 42')
+    ids = dict.fromkeys(f'T-{x[2 * x.startswith("T-"):].zfill(4)}' for x in names)  # TOGETHER-IDS
+    off = not ctx.cfg['write_areas']
+    ctx.cfg['write_areas'] = True  # TOGETHER-OFF: without the setting the lists are still there to compare
+    lanes = sorted(discover(ctx), key=lambda d: d['lane'])
+    claims, writers, unseen = held_claims(ctx, lanes), open_writers(lanes), []
+    running = {t: d['lane'] for d in writers for t in d['tickets']}
+    for i, d in enumerate(lanes):
+        if d not in writers or lane_claims_of(claims, d):  # TOGETHER-SILENT
+            continue
+        if off and d['tickets']:  # TOGETHER-LISTS: open claimed nothing for it, so its ticket says what it writes
+            area = write_area(ctx, d['kind'], d['tickets'], rootp, ctx.main)
+            if not area['gaps']:
+                for g, mode in area['want'].items():
+                    claims.setdefault(g, []).append(dict(lane=d['lane'], path=d['path'], mode=mode))
+                continue
+            d = lanes[i] = dict(d, tickets=[])  # TOGETHER-GAP: a writer still, but open would not wait for it
+        if not d['tickets']:  # TOGETHER-UNSEEN
+            unseen.append(f'what open lane {d["lane"]} writes: it holds no claim')
+    if off:  # TOGETHER-SAY
+        unseen.append('area: lines, because write_areas: is not on; open claims and refuses nothing here')
+    wants = {t: write_area(ctx, 'solo', [t], rootp, ctx.main) for t in ids}
+    status = {m.get('id'): m.get('status') for _, m in local_tickets(ctx.cwd)}
+    needs = {}
+    for t in ids:
+        entries = tickets.deps_of(tickets.parse(tickets.handoff_text(rootp, t) or '') or {})
+        needs[t] = [x for x in entries if tickets.dep_kind(x) == 'id']
+        unseen += [f'whether {x} is there, which {t} depends on' for x in entries if x not in needs[t]]  # TOGETHER-ENTRY
+    closed = {t for t, st in status.items() if st in ('done', 'dropped')}
+    at = {**dict.fromkeys(running, 1), **dict.fromkeys(closed, 0)}  # the group after which a ticket holds nobody up
+    lines, known = [], []
+    for t in ids:
+        if t in closed:  # TOGETHER-CLOSED
+            lines.append(f'closed: {t} is {status[t]}')
+        elif t in running:  # TOGETHER-RUNNING
+            lines.append(f'already open: {t} in lane {running[t]}')
+        elif wants[t]['bad']:  # TOGETHER-BAD
+            lines += [f'cannot open: {x}' for x in wants[t]['bad']]
+        elif wants[t]['gaps']:  # TOGETHER-GAPS
+            lines.append(f'not known: {wants[t]["gaps"][0]}, so it may meet any other and starts only alone')
+        else:
+            known.append(t)
+    groups, left = [], known
+    while len(groups) < 2 or groups[-1]:  # the first group can be empty: every ticket waits for an open lane
+        n, group = len(groups) + 1, []
+        for t in left:
+            ready = all(at.get(x, n) < n for x in needs[t])  # TOGETHER-DEPENDS
+            if ready and not beside(ctx, lanes if n == 1 else [], claims if n == 1 else {}, wants, group, t):  # TOGETHER-GROUP
+                group.append(t)
+        at.update(dict.fromkeys(group, n))
+        left = [t for t in left if t not in group]
+        groups.append(group)
+    first = ' and '.join((['group 1'] if groups[0] else []) + (['the open lanes'] if writers else []))  # TOGETHER-FIRST
+    say = [f'group {n}, {"can start now" if n == 1 else "after " + (first if n == 2 else f"group {n - 1}")}: {", ".join(group) or "none"}'
+           for n, group in enumerate(groups, 1) if group or n == 1]
+    lines = say + lines
+    wide = copy.copy(ctx)
+    wide.cfg = {**ctx.cfg, 'max_writers': float('inf')}  # TOGETHER-WIDE: the limit parts no pair, it only sizes a group
+    for i, t in enumerate(known):
+        lines += [f'apart: {o} and {t}: {x}' for o in known[:i] for x in beside(wide, [], {}, wants, [o], t)]  # TOGETHER-PAIR
+        lines += [f'waits for an open lane: {t}: {x}' for x in beside(wide, lanes, claims, wants, [], t)]  # TOGETHER-LANE
+    for t in ids:
+        for x in needs[t] if t not in closed and t not in running else ():
+            if x not in at:  # TOGETHER-WAITS
+                lines.append(f'order: {t} waits for {x}, which is {status.get(x) or "not in this checkout"} and in no group')
+            elif at[x]:  # TOGETHER-ORDER
+                lines.append(f'order: {x} before {t} (depends:)')
+    adds = {t: [g for g, mode in wants[t]['want'].items() if mode == 'append'] for t in known}
+    held = {d['lane']: [g for g, mode in lane_claims_of(claims, d).items() if mode == 'append'] for d in lanes}
+    shared = {g: [who for who, gs in {**adds, **held}.items() if any(globs_meet(g, x) for x in gs)] for gs in adds.values() for g in gs}
+    shared = {g: who for g, who in shared.items() if len(who) > 1}  # TOGETHER-SHARED
+    lines += [f'shared: {g}: {", ".join(who)}' for g, who in shared.items()]
+    if shared:  # TOGETHER-JOIN
+        lines.append('Shared files keep nobody apart: one agent joins them at the end.')
+    lines.append(f'limit: max_writers: {ctx.cfg["max_writers"]}; open now: {", ".join(d["lane"] for d in writers) or "none"}')
+    unseen.append('files that a ticket does not list, and whether its status lets it start')
+    lines += [f'not looked at: {x}' for x in unseen]
+    return lines + ['Two tickets can still meet in behaviour without sharing a file.']
 
 
 def gate_rows():

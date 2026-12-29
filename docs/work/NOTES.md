@@ -2607,3 +2607,23 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - fix-now: plugins/sdlc/scripts/settings_check.py:155 masks only commit ids that hold a digit, so an all-letter id (the builder saw `dadeeca`) turns `settings_check` red; the builder's full gate run is red on that job alone, and I did not run the full gate.
 - note: plugins/sdlc/scripts/messages.py:579 refuses Cc, Cs, Zl and Zp but not Cf, so a form value may hold bidi override characters that reorder how a line looks in a terminal.
 - note: checks run here besides the selftest, all exit 0: check.py, scripts/check-packaging.py, docs_check.py (0 errors), prompt_lint.py (0 errors), changelog.py check, `git diff --check`; redck.py printed no process deviation.
+
+## T-1376: design: ui-geometry computes every size again from the project's rule (2026-12-28)
+
+- decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2.
+- note: plugins/design/skills/ui-geometry/scripts/rule.mjs:204 `--json` without a rule has no explained-count field; a reader counts `sizes[].state`. The text output states the count.
+- note: .sdlc/runtime/tasks/1376-geometry-one-rule/1376-solo-L2.md:27 the older Rule proofs entries and the case count of 19 describe a6bdd9762, as the block itself says; the file now has 20 cases.
+
+## T-1390: sdlc: say before the start which tickets can run together (2026-12-28)
+
+- note: .sdlc/runtime/tasks/1390-plan-around-shared-files/1390-solo-L2.md:12 the cited shards are wrong: 34/38 is `rewritten_report` and 28/38 is `checks_c1_to_c13`; the together cases are 32/38 and their mutants 25/38.
+- note: plugins/sdlc/scripts/lane_view.py `together` run from a subdirectory (tried in plugins/sdlc) calls every ticket `not known` because it reads `Path(cwd, '.sdlc')`; `lanes.py open --dry-run` says the same from there, and the answer errs on the safe side.
+- note: plugins/sdlc/scripts/lane_view.py `together` heads a ticket held only by `max_writers` as "after the open lanes" although one landing frees a slot (seen for T-1410); the `limit:` line is its only reason.
+- note: plugins/sdlc/scripts/lane_view.py `beside` without `into=` fails `case_together` only by a crash (FileNotFoundError on the planned path), not by a wrong output line.
+
+## T-1380: release: each release carries the worksheet builder as one file with a checksum (2026-12-28)
+
+- note: scripts/worksheet-bundle.mjs:55 `run` sets `cwd: ROOT` (as does the `gh release view` call in `attach`); with it removed from `run` the selftest still ends `32 checks, 0 failed`. No document promises a run from another folder and the written commands run from the repository root, so I count it as plumbing and not a missing rule.
+- note: scripts/worksheet-bundle.mjs:107 `attach`: the sources come from the tag but the bundling code from the checkout, so a rerun for an old tag after the script changes fails the comparison; docs/references/release.md:31 says only "from the tagged commit".
+- note: scripts/worksheet-bundle.mjs:107 `attach`: `release not found`, `--json assets` and the download address were never run against the real `gh` or GitHub; the first real release is the first test.
+- note: .github/workflows/release-check.yml:28 runs Node 22 on ubuntu-24.04; the verifier runs of the selftest were on macOS with Node 24.18.0 only.

@@ -106,6 +106,31 @@ Off unless the [project settings](#project-settings) have `write_areas: on` (T-1
 | another writer lane writes in an area marked `alone` ([Areas](#areas-of-a-project)) | wait until the named lane lands |
 | a path is outside the repository | correct the path |
 
+Before you start several tickets, ask which of them can run together (T-1390):
+
+```bash
+python3 "$SDLC/scripts/lanes.py" list --together 2 3 4 5 6
+```
+
+It reads only, and asks the checks that `open` makes. Here `T-0002` and `T-0003` list one file, `T-0004` depends on `T-0002`, `T-0005` names no file, and `T-0002` and `T-0006` both have `Shared:` with `notes.md`:
+
+```text
+group 1, can start now: T-0002, T-0006
+group 2, after group 1: T-0003, T-0004
+not known: T-0005 has no `Files:` line that names a path, so it may meet any other and starts only alone
+apart: T-0002 and T-0003: claim refused: src/a.py meets src/a.py, claimed own by T-0002
+order: T-0002 before T-0004 (depends:)
+shared: notes.md: T-0002, T-0006
+Shared files keep nobody apart: one agent joins them at the end.
+limit: max_writers: 4; open now: none
+not looked at: files that a ticket does not list, and whether its status lets it start
+Two tickets can still meet in behaviour without sharing a file.
+```
+
+- A ticket named first goes first. Open lanes, areas marked `alone` and `max_writers:` count as they do for `open`.
+- `apart:` and `waits for an open lane:` give the line that `open` would print once the other ticket is open.
+- Without `write_areas: on` it compares the lists all the same, those of the tickets with an open lane too. `area:` lines are then not read, and `open` refuses nothing.
+
 Every open lane but an integration lane counts as a writer, a live or standalone one too. Those have no ticket, so they claim nothing at open: run `lanes.py claim <lane> <path>` before you edit. `fanout.py run` keeps its own scope check and neither claims nor is refused, but its open lanes count.
 
 In the lane:

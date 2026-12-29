@@ -4,6 +4,19 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.95] - 2026-12-28
+
+Report: [docs/reports/2026-12-28-release-1-0-95.md](docs/reports/2026-12-28-release-1-0-95.md)
+
+Marketplace release: `sdlc` 1.25.0, `dev-tools` 0.14.0, `design` 0.29.0 and `context` 0.17.0; `code-projects` 0.5.0, `brand-design` 0.23.1 and `rsi` 0.3.0 unchanged. Two new skills: `svg-figure-authoring` makes a checked diagram, flow chart or exact drawing from a short file, and `cloudflare-worker` sets up, builds and checks a Cloudflare Worker. `ui-geometry` checks a length against its neighbour, `repo-organization` compares everything before and after a move, `explore-variants` and `fill-worksheet` have a short way for small questions, `context-system` finds sentences that still say the old thing, and tools can ask each other for a review in one form.
+
+### Added
+
+- dev-tools: `repo-organization` compares what a project delivers before and after a move. `scripts/compare_outputs.py` stores the list of files and hashes of each build outside the repository and names what is missing, added, changed, accepted with a reason, or different with every build. Without a build it compares files, links and collected tests. The result names each use that nobody tried, and the new steps say how to open moved pages, documents and extensions (T-1384)
+- context: `context-system` finds the old sentence after a decision changed. `scripts/old_sentences.py` lists sentences that may still say the old thing with file, line and why, compares numbers and lists with a folder or a command, names texts to look at by hand, and says what it read and which known old sentences it missed. A one-page table shows for each rule what notices a break, with "trust alone" as an honest answer (T-1386)
+- sdlc: one form for a review or a handover in the comments of a pull request, bound to one commit. `messages.py form` prints and checks it and posts nothing; `messages.py thread` reads saved comments and says what is open, who took it and which verdicts count. A verdict for another commit, a second taking and an edited or broken form do not count, and no comment is an approval by the person. `references/pull-request-messages.md` says how Codex and tools without the plugin follow it (T-1389)
+- dev-tools: new skill `cloudflare-worker` sets up, deploys, checks, repairs or turns off a project's Cloudflare Worker from its GitHub repository, and no secret passes through the agent. It has a tested server to copy that holds a model key for a public page. Only a person starts it. The server to copy was tested and bundled, never deployed (#795)
+
 ## [1.0.94] - 2026-12-28
 
 Report: [docs/reports/2026-12-28-release-1-0-94.md](docs/reports/2026-12-28-release-1-0-94.md)

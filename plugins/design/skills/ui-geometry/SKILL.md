@@ -19,11 +19,12 @@ Read the row whose question is open. Paths are relative to this file.
 | What do a container's padding, gap and radius come to, inside out? | `node scripts/derive.mjs --containers`; `references/equations.md` › 19 | Laying out a card, menu, list, table, form, dialog or page |
 | What does a symbol or term mean here? | `references/terms.json` | A symbol or word could be read two ways, or a sibling skill uses it |
 | Which system does an existing project follow? | `references/fit.md` | Fitting, auditing or comparing a project's lengths |
-| What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas and packing belong to ui-showcase-bento |
+| What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas, packing and checks belong to ui-showcase-bento |
 | Which archetype is a preset or a page, or what are an archetype's dials? | `node scripts/derive.mjs --archetype <name>`; `references/archetypes.json`; `references/equations.md` › 20 | Asked for a named character (editorial, fashion, an instrument), or classifying a fitted project |
 | Which archetype is a rendered page? | `node scripts/observe.mjs <url or file>` (needs Playwright), or run `scripts/observe.js` in the page and score it with `node scripts/archetypes.mjs observed.json`; `references/equations.md` › 20 | Asked what an existing page or kit reads as, or to compare a build with an archetype |
 | Does a page hold when it is narrow or low, with text at 200 % or long labels? | `node scripts/conditions.mjs <url or file>` (needs Playwright); `references/conditions.md` | Before calling a page done, or asked where it breaks; it names the smallest failing size |
 | Do two parts of a page fit each other: an inner corner in its outer one, two texts on one edge or baseline, equal heights, least distance and size? | `node scripts/neighbours.mjs <url or file>` (needs Playwright); `references/neighbours.md` | Each length is right by itself and the page still looks off |
+| Does every size in use follow the project's own written rule, or which rule do its sizes suggest? | `node scripts/rule.mjs <lengths.json>`; `references/rule.md` | The project has its own formulas, or needs them written down |
 | Which layout suits a control panel, an instrument or an operator dialog, before it is built? | `references/instrument-panels.md` | Comparing whole layouts as measured drawings; `node scripts/panel-layout.mjs` checks their sums and touch areas |
 | How do I define another system? | Presets, below, `references/presets.md` and `PRESETS.standard` in `scripts/derive.mjs` | Writing a preset file |
 | Which lengths are whole px unrounded, on which line? | `derive.mjs --whole`, `--lines`, `--emit css` (`--scope F` when elements set their own font size), `--preset affine`; `fit.mjs --lines`; `references/equations.md` › 21 | A system must not round |
@@ -42,7 +43,7 @@ Read the row whose question is open. Paths are relative to this file.
 
 ## Presets
 
-A preset fixes the constants; the equations never change. Every constant, with the standard preset's value, is in `references/presets.md`.
+A preset fixes the constants; the equations never change. Every constant, with its meaning and the standard preset's value, is in `references/presets.md`.
 
 An archetype is a profile, not a preset: the band its measured pages fall in, per observable (`references/archetypes.json`; `references/equations.md` › 20). A preset or a fitted page is scored by its distance outside the bands. Its `dials` give an n, a density and a κ inside the bands a preset can reach. Checked: "every archetype's dials hold the identities, land the control on whole px and put h/F inside its band".
 
@@ -111,16 +112,14 @@ Run from this folder. Done means all five are green.
 Paths are relative to this file's folder. Run the calculator by its full path from any folder.
 
 - `references/equations.md`: every equation, sections 1 to 21, worked at n = 14 in the standard preset (19 container ladder, 20 archetypes, 21 lines and exact presets). `references/lines.md`: every row as a line.
-- `references/presets.md`: every preset constant with its meaning and the standard value.
-- `references/showcase.md`: what a showcase must show; ui-showcase-bento owns the canvas, packing and checks.
 - `references/fit.md`: the strata, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template, the canvas, and compact controls on a fixed page grid.
-- `references/terms.json`: this skill's symbols and words, one meaning each, and how the sibling skills use them.
+- `references/terms.json`: this skill's symbols and words, one meaning each, and the sibling skills' uses.
 - `scripts/derive.mjs`: the calculator and its presets, asserted by `scripts/derive.test.mjs`.
 - `references/dimensions.json`: the nine dimensions pages vary along (six named), with each archetype's mean. `node scripts/dimensions.mjs observed.json` places a page on them; `scripts/dimensions.test.mjs` checks it.
 - `references/archetypes.json`: the archetypes as profiles (family, stance, bands, signature, dials) and each observable's meaning. `scripts/archetypes.mjs` scores a preset or values on them; `scripts/archetypes.test.mjs` checks them.
 - `scripts/observe.js`: the in-page observer (63 of 72 observables); `scripts/observe.mjs` runs it in Playwright, adds nine and ranks the archetypes; `scripts/observe.test.mjs` checks its names.
 - `scripts/conditions.mjs`: tries pages under the difficult conditions of `references/conditions.md`, reading each through `scripts/conditions.js`; `scripts/conditions.test.mjs` checks the first, `scripts/check-conditions-browser.mjs` (needs Playwright) both on real pages.
 - `scripts/neighbours.mjs`: checks named pairs of parts under the same conditions, or proposes pairs, reading through `scripts/neighbours.js`; tested in `scripts/neighbours.test.mjs` and the browser check above.
-- `scripts/docs.mjs`, `scripts/terms.mjs`: the two checks under Commands.
+- `scripts/rule.mjs`: computes sizes again from `ui-geometry.rule.json`, or proposes that file (`scripts/rule.test.mjs`).
 - `scripts/kit-parity.test.mjs`: affine against `references/affine-kit.json`, and each theme preset against `references/affine-kit.<theme>.json` (`scripts/kit-fixture.mjs`), by `scripts/kit-map.mjs`.
 - `scripts/fit.mjs`: the fitter (report, fitted preset, before/after page; `ROLES`, the length roles); `scripts/collect.js` collects lengths in the page; `scripts/fit.test.mjs` tests the fitter, `scripts/check-fit-browser.mjs` (needs Playwright) both on rendered controls.

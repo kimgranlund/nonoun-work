@@ -3,15 +3,13 @@ id: T-1390
 issue: 770
 title: "sdlc: say before the start which tickets can run together"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: [T-1389]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
 claimed_by: nonoun-author 2026-12-28
-branch: lane/T-1390-t1390
-worktree: .worktrees/T-1390-t1390
 ---
 
 ## Goal
@@ -37,3 +35,18 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #70
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/lane_view.py`, `plugins/sdlc/scripts/lane_claims.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/**`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `plugins/sdlc/references/worktrees.md`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-28 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 70827ae7bd92
+- Changed: see commits
+- Commits: c7ef34b T-1390: record lane T-1390-t1390
+- Check: 1 Input ticket numbers; groups within `max_writers`, the file or area per excluded pair, order from...: pass
+- Check: 2 Files on both `Shared:` lists do not separate; named, one agent joins them: pass
+- Check: 3 Open lanes and `alone` areas count; a ticket without a `Files:` line is "not known", never free: pass
+- Check: 4 Output ends with the one sentence about behaviour: pass
+- Check: 5 Tests for shared file, own file, alone area, open lane, missing line, dependency; each rule red a...: pass
+- Follow-up: note: .sdlc/runtime/tasks/1390-plan-around-shared-files/1390-solo-L2.md:1... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_view.py together run from a subdirectory... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_view.py together heads a ticket held only... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/lane_view.py beside without into= fails... -> notes.md

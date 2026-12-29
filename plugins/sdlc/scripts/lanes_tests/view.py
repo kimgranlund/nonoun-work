@@ -1,7 +1,7 @@
 """The lanes.py cases of what only looks: list, status, who, --overlap and check."""
 import json, os, re, time
 from lanes import RECORD, utcnow
-from lanes_tests.fixtures import Fixture, ticket_file
+from lanes_tests.fixtures import Fixture, area_fixture, area_open, area_ticket, fixed, ticket_file
 
 
 def case_c1_nested(script, base):
@@ -218,6 +218,185 @@ def case_overlap(script, base):
     return fails
 
 
+LAST = ['not looked at: files that a ticket does not list, and whether its status lets it start',
+        'Two tickets can still meet in behaviour without sharing a file.']
+
+
+def together_ticket(t, num, *body, depends='', status='ready'):
+    """An area_ticket with a depends: list; only the first is claimed."""
+    area_ticket(t, num, *body, claimed=num == 1, status=status)
+    p = t.top / f'.sdlc/{num:04d}-t/handoff.md'
+    p.write_text(p.read_text().replace('depends: []', f'depends: [{depends}]'))
+
+
+def together_is(t, fails, what, names, want):
+    """list --together of names prints the lines of want, in their order, and changes nothing."""
+    o = fixed(t, fails, f'together {what}', 'list', '--together', *names, want=0)
+    if o.splitlines() != want:
+        fails.append(f'together {what}: want\n  ' + '\n  '.join(want) + '\ngot\n  ' + '\n  '.join(o.splitlines()))
+
+
+def case_together(script, base):
+    """T-1390: every kind of line of list --together, beside one open lane and with room for two more."""
+    t, fails = area_fixture(script, base, 'together', 'max_writers: 3', 'area: contracts alone db/**', 'area: app src/**', 'shared_paths: log/**'), []
+    together_is(t, fails, 'no lane, no list', ['7'], [
+        'group 1, can start now: none', 'not known: T-0007 has no handoff here with a `Files:` line, so it may meet any other and starts only alone',
+        'limit: max_writers: 3; open now: none', *LAST])
+    together_ticket(t, 1, '- Files: `lib/x.py`', '- Shared: `notes.md`', depends='T-0013')
+    together_ticket(t, 2, '- Files: `src/a.py`', '- Shared: `notes.md`')
+    together_ticket(t, 3, '- Files: `src/a.py`')
+    together_ticket(t, 4, '- Files: `src/own.py`, `log/4.md`')
+    together_ticket(t, 5, '- Files: `db/a.sql`, `log/**`')
+    together_ticket(t, 6, '- Files: `db/b.sql`')
+    together_ticket(t, 7, '- Files: `lib`')
+    together_ticket(t, 8, '- Shared: `notes.md`')
+    together_ticket(t, 9, '- Files: `src/nine.py`', depends='T-0002')
+    together_ticket(t, 10, '- Files: `../out.py`')
+    together_ticket(t, 11, '- Files: `src/done.py`', depends='T-0013', status='done')
+    together_ticket(t, 12, '- Files: `src/twelve.py`', depends='T-0011, T-0013, T-0099, file:src/a.py')
+    together_ticket(t, 13, '- Files: `src/thirteen.py`')
+    together_ticket(t, 14, '- Files: `src/fourteen.py`', depends='T-0011')
+    together_ticket(t, 15, '- Files: `src/fifteen.py`', depends='T-0001')
+    together_ticket(t, 16, '- Files: `src/sixteen.py`', depends='T-0008', status='dropped')
+    together_ticket(t, 17, '- Files: `src/seventeen.py`', depends='T-0016')
+    together_ticket(t, 18, '- Files: `src/eighteen.py`', '- Shared: `lib/x.py`')
+    together_is(t, fails, 'no lane', ['2', '3'], [
+        'group 1, can start now: T-0002', 'group 2, after group 1: T-0003',
+        'apart: T-0002 and T-0003: claim refused: src/a.py meets src/a.py, claimed own by T-0002', 'limit: max_writers: 3; open now: none', *LAST])
+    rc, o = area_open(t, 1)
+    if rc:
+        return fails + [f'together: no lane opened: {o}']
+    lane, own = 'T-0001-n1', 'claimed own by'
+    open_now = f'limit: max_writers: 3; open now: {lane}'
+    area = 'area refused: contracts takes one writer at a time, and lane T-0005 writes there: wait until it lands'
+    together_is(t, fails, 'all', ['2', 'T-0003', '4', 'T-0004', '5', '6', '7', '8', '9', '10', '11', '12', '1'], [
+        'group 1, can start now: T-0002, T-0004',
+        'group 2, after group 1 and the open lanes: T-0003, T-0005, T-0007',
+        'group 3, after group 2: T-0006, T-0009',
+        'not known: T-0008 has no `Files:` line that names a path, so it may meet any other and starts only alone',
+        'cannot open: T-0010 lists ../out.py, which is outside the repository: list paths relative to its root',
+        'closed: T-0011 is done',
+        f'already open: T-0001 in lane {lane}',
+        f'apart: T-0002 and T-0003: claim refused: src/a.py meets src/a.py, {own} T-0002',
+        f'apart: T-0005 and T-0006: {area}',
+        f'waits for an open lane: T-0007: claim refused: lib meets lib/x.py, {own} {lane}',
+        'order: T-0002 before T-0009 (depends:)',
+        'order: T-0012 waits for T-0013, which is ready and in no group',
+        'order: T-0012 waits for T-0099, which is not in this checkout and in no group',
+        f'shared: notes.md: T-0002, {lane}',
+        'shared: log/4.md: T-0004, T-0005',
+        'shared: log/**: T-0004, T-0005',
+        'Shared files keep nobody apart: one agent joins them at the end.',
+        open_now,
+        'not looked at: whether file:src/a.py is there, which T-0012 depends on', *LAST])
+    together_is(t, fails, 'order', ['9', '2', '15', '14'], [
+        'group 1, can start now: T-0002, T-0014', 'group 2, after group 1 and the open lanes: T-0009, T-0015',
+        'order: T-0002 before T-0009 (depends:)', 'order: T-0001 before T-0015 (depends:)',
+        f'shared: notes.md: T-0002, {lane}', 'Shared files keep nobody apart: one agent joins them at the end.', open_now, *LAST])
+    together_is(t, fails, 'dropped', ['16', '17'], ['group 1, can start now: T-0017', 'closed: T-0016 is dropped', open_now, *LAST])
+    together_is(t, fails, 'waits', ['T-7'], [
+        'group 1, can start now: none', 'group 2, after the open lanes: T-0007',
+        f'waits for an open lane: T-0007: claim refused: lib meets lib/x.py, {own} {lane}', open_now, *LAST])
+    together_is(t, fails, 'shared with an owner', ['18'], [
+        'group 1, can start now: none', 'group 2, after the open lanes: T-0018',
+        f'waits for an open lane: T-0018: claim refused: lib/x.py meets lib/x.py, {own} {lane}', open_now, *LAST])
+    fixed(t, fails, 'together number', 'list', '--together', '2', 'T-2x', '#3', tell='lanes.py: T-2x, #3: no ticket number, such as T-0042 or 42')
+    for flag in (['--all'], ['--stale'], ['--ready'], ['--json'], ['--overlap', 'src']):
+        fixed(t, fails, f'together {flag[0]}', 'list', *flag, '--together', '2', want=2, tell='--together takes no --all, --stale, --ready, --json or --overlap')
+    rc, o = t.lanes('open', 'talk', '--kind', 'live', '--agent', 'claude')
+    if rc:
+        return fails + [f'together: no live lane opened: {o}']
+    together_is(t, fails, 'silent lane', ['2', '4'], [
+        'group 1, can start now: T-0002', 'group 2, after group 1 and the open lanes: T-0004', f'shared: notes.md: T-0002, {lane}',
+        'Shared files keep nobody apart: one agent joins them at the end.', 'limit: max_writers: 3; open now: T-0001-n1, talk',
+        'not looked at: what open lane talk writes: it holds no claim', *LAST])
+    t.lanes('open', 'more', '--kind', 'live', '--agent', 'claude')
+    together_is(t, fails, 'full', ['4'], [
+        'group 1, can start now: none', 'group 2, after the open lanes: T-0004', 'limit: max_writers: 3; open now: T-0001-n1, more, talk',
+        'not looked at: what open lane more writes: it holds no claim', 'not looked at: what open lane talk writes: it holds no claim', *LAST])
+    t.lanes('close', 'more')
+    t.lanes('close', 'talk')
+    t.lanes('claim', '--release', lane)
+    together_is(t, fails, 'lane without its claims', ['4'], [
+        'group 1, can start now: none', 'group 2, after the open lanes: T-0004',
+        f'waits for an open lane: T-0004: lane {lane} holds no claim, so it may write anything and no other writer lane opens beside it: '
+        f'add a `Files:` line to T-0001 and run lanes.py claim {lane} <path>...', open_now, *LAST])
+    return fails
+
+
+def case_together_open(script, base):
+    """T-1390: open gives the answer that list --together gave: what the first group holds opens, one ticket after the other, and each
+    other ticket is refused with the lines given for it."""
+    t, fails = area_fixture(script, base, 'together-open', 'max_writers: 6', 'area: contracts alone db/**', 'shared_paths: log/**'), []
+    for n, files in ((1, '`lib/**`'), (2, '`src/a.py`, `docs/guide.md`'), (3, '`db/a.sql`'), (4, '`src/*.py`'), (5, '`db/b.sql`, `docs/*`'),
+                     (6, '`lib/x.py`'), (7, '`plugins/p/x.py`'), (8, '`new.py`, `log/x.md`'), (9, '`other.py`'), (10, '`log/x.md`')):
+        area_ticket(t, n, f'- Files: {files}')
+    area_open(t, 1)
+    area_open(t, 10)  # holds only a shared path, and keeps it when a ticket of the group adds to it too
+    said = t.lanes('list', '--together', '8', '2', '3', '4', '5', '6', '7', '9')[1].splitlines()
+    group = said[0].split(': ')[1].split(', ')
+    if group != ['T-0008', 'T-0002', 'T-0003', 'T-0007']:
+        fails.append(f'together open: want the group T-0008, T-0002, T-0003, T-0007, got {said}')
+    for n in (8, 2, 3, 7):
+        rc, o = area_open(t, n)
+        if rc:
+            fails.append(f'together open: T-{n:04d} of the first group did not open: {o}')
+    for n in (4, 5, 6, 9):
+        tid = f'T-{n:04d}'
+        rc, o = area_open(t, n)
+        got = sorted(re.sub(r'(T-000[2378])-n\d', r'\1', x) for x in o.splitlines() if 'refused: ' in x)
+        # what is said of two tickets that both wait is no line of open: only the first group stands open here
+        want = sorted(x.split(f'{tid}: ', 1)[1] for x in said if re.match(rf'apart: ({"|".join(group)}) and {tid}: |waits for an open lane: {tid}: ', x))
+        if not rc or got != want or 'max_writers: 6 writer lanes are open' not in o:
+            fails.append(f'together open: {tid} was given {want}, open says {rc}: {o}')
+    return fails
+
+
+def case_together_off(script, base):
+    """T-1390: without write_areas: on the lists of the tickets are compared all the same, those of the open lanes too."""
+    t, fails = area_fixture(script, base, 'together-off', 'max_writers: 9', 'area: contracts alone src/**', on=False), []
+    area_ticket(t, 1, '- Files: `lib/x.py`', '- Shared: `notes.md`')
+    area_ticket(t, 2, '- Shared: `notes.md`')
+    area_ticket(t, 3, '- Files: `lib/**`')
+    area_ticket(t, 4, '- Files: `src/a.py`', '- Shared: `notes.md`')
+    area_ticket(t, 5, '- Files: `src/b.py`')
+    for n in (1, 2):
+        area_open(t, n)
+    t.open('wave/1', None, '--kind', 'integration')
+    t.open('talk', None, '--kind', 'live', '--agent', 'claude')
+    together_is(t, fails, 'off', ['3', '4', '5'], [
+        'group 1, can start now: T-0004, T-0005', 'group 2, after group 1 and the open lanes: T-0003',
+        'waits for an open lane: T-0003: claim refused: lib/** meets lib/x.py, claimed own by T-0001-n1',
+        'shared: notes.md: T-0004, T-0001-n1', 'Shared files keep nobody apart: one agent joins them at the end.',
+        'limit: max_writers: 9; open now: T-0001-n1, T-0002-n2, talk', 'not looked at: what open lane T-0002-n2 writes: it holds no claim',
+        'not looked at: what open lane talk writes: it holds no claim',
+        'not looked at: area: lines, because write_areas: is not on; open claims and refuses nothing here', *LAST])
+    t.lanes('claim', 'T-0002-n2', 'src/b.py')
+    together_is(t, fails, 'off, claimed by hand', ['5'], [
+        'group 1, can start now: none', 'group 2, after the open lanes: T-0005',
+        'waits for an open lane: T-0005: claim refused: src/b.py meets src/b.py, claimed own by T-0002-n2',
+        'limit: max_writers: 9; open now: T-0001-n1, T-0002-n2, talk', 'not looked at: what open lane talk writes: it holds no claim',
+        'not looked at: area: lines, because write_areas: is not on; open claims and refuses nothing here', *LAST])
+    return fails
+
+
+def together_row(marker, line, repl, case, tell, why):
+    return f'TOGETHER-{marker}', f'{line}  # TOGETHER-{marker}', f'{repl}  # TOGETHER-{marker}', case, f'together {tell}', why
+
+
+TOGETHER_MUTANTS = tuple(together_row(*x) for x in (  # T-1390
+    ('PAIR', 'for o in known[:i] for x in beside(wide, [], {}, wants, [o], t)]', 'for o in known[:0] for x in ()]', case_together, 'all',
+     'without it nothing says which file or area keeps two tickets apart'),
+    ('LANE', 'for x in beside(wide, lanes, claims, wants, [], t)]', 'for x in ()]', case_together_open, 'open', 'without it an open lane is no reason'),
+    ('GROUP', 'if ready and not beside(ctx, lanes if n == 1 else [], claims if n == 1 else {}, wants, group, t):', 'if ready:', case_together_open, 'open',
+     'without it a ticket that open refuses stands in the first group'),
+    ('GAPS', "elif wants[t]['gaps']:", 'elif False:', case_together, 'all', 'without it a ticket with no Files: path counts as free'),
+    ('DEPENDS', 'ready = all(at.get(x, n) < n for x in needs[t])', 'ready = True', case_together, 'all', 'without it a ticket starts before the one it depends on'),
+    ('SHARED', 'shared = {g: who for g, who in shared.items() if len(who) > 1}', 'shared = {}', case_together, 'all', 'without it no shared file is named'),
+    ('LISTS', "if off and d['tickets']:", 'if False:', case_together_off, 'off', 'without it a lane that open claimed nothing for is no reason'),
+))
+
+
 MUTANTS_3 = (
     ('REALPATH', 'child, parent = os.path.realpath(str(child)), os.path.realpath(str(parent))' + '  # REALPATH',
      'child, parent = os.path.normpath(str(child)), os.path.normpath(str(parent))' + '  # REALPATH', case_c1_outside,
@@ -230,6 +409,16 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(40)
+    def together_view():
+        need('together', case_together(script, base), 'list --together prints the groups, what keeps tickets apart, the order, the shared files and what it cannot know (T-1390)')
+        need('together open', case_together_open(script, base), 'open lets in what the first group holds and refuses the others with the same lines (T-1390)')
+        need('together off', case_together_off(script, base), 'without write_areas: on the lists are compared all the same (T-1390)')
+
+    @cases(97)
+    def together_mutants():
+        each_mutant(TOGETHER_MUTANTS)
+
     @cases(4)
     def status_view():
         need('status', case_status(script, base),
