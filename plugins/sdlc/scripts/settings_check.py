@@ -136,6 +136,9 @@ class Box:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text if p != self.place else self.around(text))
 
+    def commit_names(self):
+        return tuple(self.git('rev-list', '--all', '--reflog').splitlines())
+
     def text(self):
         s = '\n'.join(self.said)
         for path in (self.plugin, HERE.parent):
@@ -155,7 +158,7 @@ class Box:
         # A short id can be all letters. Only mask such words if they name a commit in this case.
         candidates = set(re.findall(r'\b[a-f]{7,40}\b', s))
         if candidates:
-            commits = tuple(self.git('rev-list', '--all', '--reflog').splitlines())
+            commits = self.commit_names()
             for word in candidates:
                 if any(sha.startswith(word) for sha in commits):
                     s = re.sub(rf'\b{word}\b', '<sha>', s)
@@ -1331,6 +1334,12 @@ def commit_ids(td):
     from unittest.mock import patch
 
     box = Box(td / 'ids', PLUGIN, PLACE, '', 'set')
+    box.git('checkout', '-q', '--detach')
+    box.commit('detached')
+    tip = box.git('rev-parse', 'HEAD')
+    box.git('checkout', '-q', 'main')
+    if tip in box.git('rev-list', '--all').splitlines() or tip not in box.commit_names():
+        return ['a commit reachable only through the reflog must still be recognized']
     with patch.object(box, 'git', return_value='dadeeca' + '0' * 33):
         box.said = ['HEAD is now at dadeeca defaced', 'base: main dadeeca']
         first = box.text()
