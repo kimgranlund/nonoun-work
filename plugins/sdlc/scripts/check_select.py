@@ -98,10 +98,10 @@ NEW_IN = ('docs/', 'changelog.d/', 'plugins/design/changelog.d/', 'plugins/desig
 WALKERS = {'changelog-repo', 'context_review', 'docs-repo', 'plugin-tests'}
 # T-1427: a trace of check.sh on 08fe4486f. Keep this set current when adding a reader.
 REFERENCE_PAGE = re.compile(r'plugins/sdlc/references/(?![.])[^/]+[.]md')
-REFERENCE_JOBS = {'check.py', 'codex-selftest', 'dispatch-3', 'gate_lock', 'lanes-5', 'messages',
+REFERENCE_JOBS = {'check.py', 'codex-selftest', 'gate_lock', 'messages',
                   'reply_lint', 'run-selftest', 'tickets', 'packaging', 'plugin-validate'} | WALKERS
 # Tests that stopped early under tracing may have readers after the failure.
-REFERENCE_JOBS |= {'lanes-1', 'supervisor', 'solo_run', 'fleet_status', 'wtroot', 'brand-council_codex',
+REFERENCE_JOBS |= {'supervisor', 'solo_run', 'fleet_status', 'wtroot', 'brand-council_codex',
                    'settings_check', 'ticket_issues', 'migrate-worktrees'}
 NOTHING_EXIT = 3
 
@@ -205,6 +205,10 @@ class Selector:
         """Jobs whose command names rel exactly."""
         return [n for n, paths in self.jobs if rel in paths]
 
+    def reference_jobs(self):
+        # Shards are packed by weight. Any part of a reading script can acquire the case.
+        return REFERENCE_JOBS.union(self.owners('scripts/lanes.py'), self.owners('scripts/dispatch.py'))
+
     def globbed(self, rel):
         """Jobs whose command names rel through a glob (shellcheck's scripts/*.sh)."""
         return [n for n, paths in self.jobs if any('*' in p and fnmatch.fnmatch(rel, p) for p in paths)]
@@ -232,7 +236,7 @@ class Selector:
             got = self.outside(path, landing)
             return got if self.here or got is not FAST else set()
         if REFERENCE_PAGE.fullmatch(path):
-            return REFERENCE_JOBS
+            return self.reference_jobs()
         if landing:
             return FAST
         rel = path[len(PREFIX):]
@@ -934,9 +938,35 @@ def selftest():
           set(s.select([PREFIX + 'scripts/messages.py'])) <= set(jobs) and 'messages' in jobs and len(jobs) < n_all, jobs)
     check('reference pages keep the contract, examples and directory checks',
           {'check.py', 'messages', 'reply_lint', 'lanes-5', 'run-selftest'} <= set(s.select([page])))
+    # Guard the trace against new direct readers. Indirect opens and computed
+    # paths still need tracing. steps.py only prints a link to local-first.md.
+    refs = os.path.join(s.plugin, 'references')
+    if os.path.isdir(refs):
+        pages = [f for f in os.listdir(refs) if f.endswith('.md')]
+        for folder, _, files in os.walk(os.path.join(s.plugin, 'scripts')):
+            for name in files:
+                if not name.endswith(('.py', '.sh')) or name in ('steps.py', 'check_select.py'):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, encoding='utf-8') as fh:
+                    source = fh.read()
+                if 'sdlc/references/' in source or any(f in source for f in pages):
+                    rel = os.path.relpath(path, s.plugin).replace(os.sep, '/')
+                    match = TESTS_RE.match(rel)
+                    script = 'scripts/' + match.group(1)[:-6] + '.py' if match else rel
+                    owners = set(s.owners(script))
+                    check('reference reader ' + rel, bool(owners) and owners <= s.reference_jobs(), owners)
+    # Simulate a repack that puts a reading case in a previously unseen part.
+    for script in ('lanes', 'dispatch'):
+        moved = script + '-99'
+        s.jobs.append((moved, ['scripts/' + script + '.py']))
+        s.names.append(moved)
+        check('moved reading case in ' + moved, moved in s.select([page]))
+        s.names.pop()
+        s.jobs.pop()
     if s.here:
         got = s.select([page], True, {page})
-        check('landing a new reference page keeps the walkers', got == sel(*REFERENCE_JOBS, *WALKERS) and not s.wide, got)
+        check('landing a new reference page keeps the walkers', got == sel(*s.reference_jobs(), *WALKERS) and not s.wide, got)
     check('a new reference page has the same readers as an existing one',
           s.select([PREFIX + 'references/new-page.md']) == s.select([page]) != s.names)
     for other in ('references/new.py', 'references/sub/page.md', 'references/.git-hidden.md'):
