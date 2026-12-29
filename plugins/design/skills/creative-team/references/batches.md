@@ -1,5 +1,7 @@
 # Review a collection
 
+If the entries were not supplied, ask once for all of them with their IDs, revisions, current and proposed text, owner notes and where each appears.
+
 Keep a source row per field with a stable ID and revision. Group by reader, task and surface. Choose the group with the hardest distinction first. Calibrate on a working action, an illustrative control and an original worth keeping. A live form can say “Send an invitation”. A static demo can say “See how the invitation form is laid out”. Preserve “Video” when that is what people look for. Record why each exception breaks the pattern. Apply the pattern only to comparable rows.
 
 Use one disposition per row. A draft is unchanged proposed copy, an edit is a revision, retained keeps the original, unresolved needs a decision and corrected reflects explicit owner wording. A conflicting note on an approval stays unresolved until reconciled. Preserve the note verbatim. A recommendation is separate from authority to apply it.

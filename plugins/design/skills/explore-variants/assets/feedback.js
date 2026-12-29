@@ -82,12 +82,15 @@
   try { const raw = localStorage.getItem(KEY); state = JSON.parse(raw) || state; if (raw === null) legacy = KEY !== OLD_KEY && JSON.parse(localStorage.getItem(OLD_KEY)); } catch (e) { /* no storage: start empty */ }
   state.held = state.held || {}; state.variants = state.variants || {}; state.exploration = ID; state.round = Number(ROUND);
   const filled = (e) => !!e && !!(e.verdict || (e.works || []).length || (e.doesnt || []).length || e.note || e.placements?.length);
-  // a saved answer for another revision of the variant, with a place the page no longer offers, or from a draft keyed by
+  // a saved answer for another revision of the variant, with a place or an aspect the page no longer offers, or from a draft keyed by
   // title alone, is held, not applied
-  const gone = (e) => (e.placements || []).filter((x) => !destinations.includes(x.destination));
+  const offers = Object.fromEntries(sections.map((s) => [s.dataset.variant, aspectsOf(s)]));
+  const unoffered = (id, list) => (list || []).filter((a) => !offers[id].includes(a));
+  const gone = (e, id) => [...(e.placements || []).filter((x) => !destinations.includes(x.destination)).map((x) => `${x.destination} ${x.order ?? ''}: ${x.part}`),
+    ...unoffered(id, e.works).map((a) => 'works: ' + a), ...unoffered(id, e.doesnt).map((a) => 'does not: ' + a)];
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
-    if (e && (e.revision !== revOf[id] || gone(e).length)) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
+    if (e && (e.revision !== revOf[id] || gone(e, id).length)) { if (filled(e)) state.held[id] = e; delete state.variants[id]; }
     const old = legacy && legacy.variants && legacy.variants[id];
     if (filled(old) && !state.held[id]) state.held[id] = Object.assign({}, old, { revision: null });
   }
@@ -188,14 +191,14 @@
     n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
     n.querySelector('p').textContent = (e.revision === null
       ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
-      : e.revision === revOf[id] ? 'This page no longer offers a place you chose, so your answer was not applied: '
+      : e.revision === revOf[id] ? 'This page no longer offers something you chose, so your answer was not applied: '
       : 'This variant changed since your answer was saved, so it was not applied: ') + said + '.';
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
-      v.works = (e.works || []).slice(); v.doesnt = (e.doesnt || []).slice(); v.note = e.note || '';
-      // An old destination may have disappeared. Never remap it by position; what was written for it goes to the note.
-      v.note = [v.note, ...gone(e).map((x) => `${x.destination} ${x.order ?? ''}: ${x.part}`)].filter(Boolean).join('\n');
+      v.works = (e.works || []).filter((a) => offers[id].includes(a)); v.doesnt = (e.doesnt || []).filter((a) => offers[id].includes(a)); v.note = e.note || '';
+      // An old destination or aspect may have disappeared. Never remap it by position; what was said goes to the note.
+      v.note = [v.note, ...gone(e, id)].filter(Boolean).join('\n');
       if (e.placements) {
         const valid = e.placements.filter(x => destinations.includes(x.destination));
         if (valid.length) v.placements = valid;

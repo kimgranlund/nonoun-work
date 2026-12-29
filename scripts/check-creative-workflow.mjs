@@ -118,6 +118,24 @@ try {
   assert.equal(await changed(fixture.replace('</main>',commented), fixture.replace('</main>',commented.replace('note\n','note '))), 'b1,c1,x', 'code joined to a comment')
   const quoting = fixture.replace('<section data-variant="b1"','<section title="see data-variant=zz here" data-variant="b1"')
   assert.equal(await changed(quoting, quoting.replace('Poster','Ticket')), 'b1', 'an attribute that quotes data-variant')
+  // Reported on the pull request: options under different wrappers swap places, and a script in one rewrites another.
+  const offered = (x, y) => fixture.replace(/<section data-variant="b1">[\s\S]*<\/main>/, `<div data-aspects="Fast">${x}</div><div data-aspects="Safe">${y}</div></main>`)
+  assert.equal(await changed(offered(one,two), offered(two,one)), 'one,two', 'options swapped between wrappers')
+  const crossing = word => fixture.replace('<h2>Poster</h2>',`<h2>Poster</h2><script>addEventListener('load',()=>{document.querySelector('[data-variant=c1] h2').textContent='${word}'})</script>`)
+  assert.equal(await changed(crossing('Buy'), crossing('Sell')), 'b1,c1,x', 'a script that reaches another variant')
+  // An aspect that is gone, under an explicit revision, never leaves as a tick nobody was offered.
+  const aspect = list => build(fixture.replace('data-revision="row-1"',`data-revision="row-1" data-aspects="${list}"`))
+  html = aspect('Fast,Calm')
+  const ticked = await open(390, 'light')
+  await ticked.locator('[data-variant=c2] input[value=Fast]').first().check({force:true})
+  assert.deepEqual((await json(ticked)).variants[2].works, ['Fast'])
+  html = aspect('Safe,Calm')
+  await ticked.reload()
+  assert.equal((await json(ticked)).variants[2].works?.length || 0, 0)
+  assert.match(await ticked.locator('[data-variant=c2] .fb-held').innerText(), /no longer offers.*Fast/)
+  await ticked.locator('[data-variant=c2] .fb-held-apply').click()
+  assert.deepEqual([(await json(ticked)).variants[2].works, (await json(ticked)).variants[2].note], [[], 'works: Fast'])
+  await ticked.close()
   // A place that is gone, on a variant with an explicit revision: held, readable, kept as a note, and never a dead end.
   html = build(fixture.replace('Brand,Design','Brand'))
   const fewer = await open(390, 'light')
@@ -234,6 +252,130 @@ try {
     await pg.close()
   }
   console.log('PASS anatomy and broken/repaired returns in '+engine+', narrow and wide, pointer and keyboard')
+  // Two guides for one invented product. The edition is in the URL and themes the button and the poster; the sample's
+  // label is local; the site's own bar never changes. `fault` breaks one thing, and that check must fail.
+  const editions = {
+    ink: { fill:'rgb(20, 40, 80)', hover:'rgb(30, 60, 120)', radius:'2px', face:'Georgia, serif', art:'rgb(200, 210, 230)' },
+    coral: { fill:'rgb(200, 60, 40)', hover:'rgb(220, 80, 60)', radius:'14px', face:'Verdana, sans-serif', art:'rgb(255, 220, 200)' }
+  }
+  const part = `button.part{display:inline-flex;align-items:center;gap:8px;margin:4px;padding:10px 16px;border:0;font-size:15px;color:#fff;
+    background:var(--fill);border-radius:var(--radius);font-family:var(--face)}
+    .part:hover{background:var(--hover)} .part:focus-visible{outline:3px solid rgb(255, 160, 0)}
+    .part[aria-pressed=true]{background:rgb(0, 90, 60)} .part:disabled{background:rgb(120, 120, 120)}`
+  const sample = '<p><button class="part" id="sample"><i>+</i><span>Reserve</span></button></p>'
+  const guide = fault => `<!doctype html><meta charset="utf-8"><style>${part}
+    #bar{background:rgb(245, 245, 245)} #poster{background:var(--art);font-family:var(--face)}
+    ${fault === 'bar' ? '#bar{background:var(--art)}' : ''} ${fault === 'hover' ? '.part:hover{padding:10px 20px}' : ''}</style>
+    <nav id="bar">Library</nav>
+    <button data-choice="ink">Ink</button><button data-choice="coral">Coral</button><button id="reset">Reset</button>
+    <button id="rename">Longer label</button>${sample}<div id="poster">Open late</div>
+    <a id="other">Other guide</a> <a id="download" download="theme.css">Download</a>
+    <script>
+      const editions = ${JSON.stringify(editions)}, fault = ${JSON.stringify(fault || '')}
+      const $ = q => document.querySelector(q), label = $('#sample span'), parts = location.pathname === '/parts'
+      const params = () => new URLSearchParams(location.search)
+      const css = name => ':root{' + Object.entries(editions[name])
+        .filter(([key]) => !(fault === 'download' && name === 'coral' && key === 'radius')).map(([k, v]) => '--' + k + ':' + v).join(';') + '}'
+      function show(paint = true) {
+        const name = params().get('edition') || 'ink', q = params()
+        if (paint) for (const [k, v] of Object.entries(editions[name])) document.documentElement.style.setProperty('--' + k, v)
+        for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', b.dataset.choice === name)
+        if (fault === 'link' && parts) q.delete('edition')
+        $('#other').href = (parts ? '/brand?' : '/parts?') + q + (parts ? '#idea' : '#row')
+        $('#download').href = 'data:text/css,' + encodeURIComponent(css(name))
+      }
+      const go = (name, paint) => {
+        const q = params()
+        name ? q.set('edition', name) : q.delete('edition')
+        history.replaceState(null, '', location.pathname + '?' + q + location.hash)
+        show(paint)
+      }
+      for (const b of document.querySelectorAll('[data-choice]')) b.onclick = () => go(b.dataset.choice)
+      $('#reset').onclick = () => { label.textContent = 'Reserve'; go(null, fault !== 'reset') }
+      $('#rename').onclick = () => { label.textContent = 'Reserve for a full weekend'; if (fault === 'local') sessionStorage.label = label.textContent }
+      if (fault === 'local' && sessionStorage.label) label.textContent = sessionStorage.label
+      show(!(fault === 'reload' && performance.getEntriesByType('navigation')[0].type === 'reload'))
+    </script>`
+  const start = async (fault, width) => {
+    html = guide(fault)
+    const pg = await open(width, 'light')
+    await pg.goto(origin+'/brand?day=fri')
+    return pg
+  }
+  const looks = name => [['#sample','background-color','fill'],['#sample','border-top-left-radius','radius'],
+    ['#poster','background-color','art'],['#poster','font-family','face']]
+    .map(([selector, property, key]) => ({ selector, property, value: editions[name][key] }))
+  const says = text => async pg => {
+    assert.equal(await pg.locator('#sample span').innerText(), text, 'local label')
+    assert.equal(await pg.locator('#bar').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(245, 245, 245)', 'fixed bar')
+  }
+  const tour = (pg, mode) => {
+    const at = (name, query, label = 'Reserve') => ({ query: { day:'fri', edition: query }, pressed: [`[data-choice=${name}]`],
+      rendered: looks(name), check: says(label), timeout: 800 })
+    return journey(pg, mode, [
+      { ...at('ink', null), path:'/brand' },
+      { ...at('coral','coral'), action:'[data-choice=coral]' },
+      { ...at('coral','coral','Reserve for a full weekend'), action:'#rename' },
+      { ...at('coral','coral'), action:'#other', path:'/parts', hash:'#row' },
+      { ...at('coral','coral'), action:'#other', path:'/brand', hash:'#idea' },
+      { ...at('coral','coral'), action:'reload', path:'/brand', hash:'#idea' },
+      { ...at('ink', null), action:'#reset', path:'/brand', hash:'#idea' }
+    ])
+  }
+  // Every state may change the paint and must keep the measurements.
+  const states = async pg => {
+    const button = pg.locator('#sample'), { fill, ...still } = await anatomy(button,'i')
+    assert.equal(fill, editions.ink.fill)
+    const same = async (name, expected) => {
+      const { fill, ...now } = await anatomy(button,'i')
+      assert.deepEqual(now, still, name + ' keeps its measurements')
+      assert.equal(fill, expected, name + ' fill')
+    }
+    await button.hover()
+    await same('hover', editions.ink.hover)
+    await pg.mouse.move(0, 0)
+    await pg.keyboard.press('Shift')
+    await button.focus()
+    assert.equal(await button.evaluate(el => getComputedStyle(el).outlineWidth), '3px', 'focus is visible')
+    await same('focus', editions.ink.fill)
+    await button.evaluate(el => { el.setAttribute('aria-pressed','true') })
+    await same('pressed', 'rgb(0, 90, 60)')
+    await button.evaluate(el => { el.removeAttribute('aria-pressed'); el.disabled = true })
+    await same('disabled', 'rgb(120, 120, 120)')
+  }
+  // The downloaded file, in a page that has only the component's own styles, gives the control the preview shows.
+  const downloads = async pg => {
+    for (const name of ['ink','coral']) {
+      await pg.locator(`[data-choice=${name}]`).click()
+      const [file] = await Promise.all([pg.waitForEvent('download'), pg.locator('#download').click()])
+      const theme = readFileSync(await file.path(),'utf8'), clean = await browser.newPage()
+      await clean.setContent(`<style>${part}</style><style>${theme}</style>${sample}`)
+      const got = await anatomy(clean.locator('#sample'),'i')
+      await clean.close()
+      assert.equal(got.fill, editions[name].fill)
+      assert.deepEqual(got, await anatomy(pg.locator('#sample'),'i'), name + ' download matches the preview')
+    }
+  }
+  for (const width of [390,1220]) for (const mode of ['pointer','keyboard']) {
+    const pg = await start(null, width)
+    await tour(pg, mode)
+    await pg.close()
+  }
+  for (const [fault, run, message] of [
+    ['link', tour, /Timeout/], ['reset', tour, /expected .*last saw/], ['reload', tour, /expected .*last saw/],
+    ['local', tour, /local label/], ['bar', tour, /fixed bar/],
+    ['hover', states, /hover keeps its measurements/], ['download', downloads, /coral download matches the preview/]
+  ]) {
+    const pg = await start(fault, 1220)
+    await assert.rejects(run(pg,'keyboard'), message, fault)
+    await pg.close()
+  }
+  for (const run of [states, downloads]) {
+    const pg = await start(null, 1220)
+    await run(pg)
+    await pg.close()
+  }
+  console.log('PASS two guides: switch, edit, return, reload, reset, states, fixed bar and downloads; seven faults caught')
 } finally {
   await browser.close()
   rmSync(tmp,{recursive:true,force:true})
