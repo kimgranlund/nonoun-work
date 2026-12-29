@@ -156,6 +156,21 @@ class Builds(Case):
         self.assertEqual((code, rows[0], rows[4]), (0, ['1, 1 of them accepted'], ['1', '  varies - site/stamp.txt -- the time of the build']))
         self.assertTrue(out.endswith('\nRESULT  the same, apart from 1 accepted lines\n  nothing is proved about the content of: site/stamp.txt\n'), out)
 
+    def test_new_file_with_different_content(self):
+        self.sides({}, after=[{'new.txt': '1'}, {'new.txt': '2'}])
+        self.accept(f'added {mark("1")} site/new.txt -- expected output')
+        code, rows, out = self.compare()
+        self.assertEqual((code, rows[2]), (1, ['1, 1 of them accepted']))
+        self.assertIn('  varies - site/new.txt', rows[0])
+        self.assertIn('nothing is proved about the content of: site/new.txt', out)
+
+    def test_new_file_in_only_one_build(self):
+        self.sides({}, after=[{'sometimes.txt': '1'}, {}])
+        code, rows, out = self.compare()
+        self.assertIn('  varies - site/sometimes.txt', rows[0])
+        self.assertIn(f'AFTER   {self.second}, 2 stored: 4 in site', out)
+        self.assertIn('COUNT  3 before, 4 after', out)
+
     def test_builds_after_the_move_that_differ(self):
         self.sides({}, after=[{}, {'logo.svg': 'other'}, {'pages/about.html': None}])
         code, rows, _ = self.compare()

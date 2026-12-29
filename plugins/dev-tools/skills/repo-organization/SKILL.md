@@ -78,6 +78,6 @@ Rank alternatives by impact, effort and risk. Order phases after 1 by dependency
 
 ## Carry out approved moves
 
-Change one boundary and its consumers together. Store a fresh build and compare it with the original baseline and any explicitly accepted differences. Name the uses that were not tried in your report. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
+Change one boundary and its consumers together. Repeat the checks from phase 1, step 3. Store a fresh build if the project produces one. Otherwise store the files, document links and collected tests. Compare the result with the original baseline and any explicitly accepted differences. Name the uses that were not tried in your report. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
 
 After each phase report the revision, paths changed, baseline location, accepted differences, checks and results, remaining risks and next authorized step. On resume repeat only checks whose evidence is missing or invalidated by changed inputs. Finish with the resulting tree and any outstanding decisions.
