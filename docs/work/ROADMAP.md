@@ -10,7 +10,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1342 | [1342-model-gateway](https://github.com/kimgranlund/nonoun-work/issues/715) | dev-tools: a skill for building your own gateway to several model providers (open for comments) | idea | L3 | P2 | none | ⏳ proposed |
 | T-1353 | [1353-fill-worksheet-input](https://github.com/kimgranlund/nonoun-work/issues/732) | design: fill-worksheet, settling many small values at once (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1354 | [1354-explore-variants-input](https://github.com/kimgranlund/nonoun-work/issues/733) | design: explore-variants, choosing between different answers to one question (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
-| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | 🔵 ready |
+| T-1358 | [1358-google-analytics](https://github.com/kimgranlund/nonoun-work/issues/737) | dev-tools: add a google-analytics skill for GA4 setup, consent and report verification | feature | L3 | P2 | none | 🟡 claimed |
 | T-1359 | [1359-ui-design-system-input](https://github.com/kimgranlund/nonoun-work/issues/738) | design: ui-design-system, a design system that matches the product (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1362 | [1362-ui-geometry-input](https://github.com/kimgranlund/nonoun-work/issues/741) | design: ui-geometry, sizes and distances that follow one system (open for comments) | idea | L2 | P2 | none | ⏳ proposed |
 | T-1363 | [1363-google-search-console](https://github.com/kimgranlund/nonoun-work/issues/742) | dev-tools: Add google-search-console for sitemap and indexing diagnostics | feature | L3 | P2 | none | ⏳ proposed |
@@ -90,8 +90,7 @@ Closed: 1335 done, 34 dropped (git log or .NNNN-* folders)
   - T-1427 sdlc: a new reference page starts only the checks that read it (1427-select-new-reference-page)
   - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 27
-  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
+- ready: 26
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
   - T-1373 design: ui-design-system asks what is missing against a list from outside (1373-design-system-outside-list)
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
@@ -118,7 +117,8 @@ Closed: 1335 done, 34 dropped (git log or .NNNN-* folders)
   - T-1423 design: svg-figure-authoring refuses to write through a link into its own folder (1423-figure-link-into-skill)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-- claimed: 2
+- claimed: 3
+  - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics), claimed by nonoun-author 2026-12-28
   - T-1372 design: ui-design-system presses every control in the guide (1372-design-system-press), claimed by nonoun-author 2026-12-28, branch lane/T-1372-t1372
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
