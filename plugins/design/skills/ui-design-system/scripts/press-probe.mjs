@@ -745,10 +745,12 @@ try {
       // A name of this machine goes through the proxy.
       await got(`${origin.replace('127.0.0.1', 'app.localhost')}/leaks`, false);
       // A link in a file that leads to this machine is held as well.
-      const before = hits.length;
+      // Another case runs at the same time, so only the address that this page asks for counts.
+      const asked = () => hits.filter((url) => url.startsWith('/out/own')).length;
+      const before = asked();
       writeFileSync(join(scratch, 'leaks.html'), page(`<a id="hidden" href="${origin}/out/own" download hidden></a> <button id="gets" onclick="window.hidden.dispatchEvent(new MouseEvent('click'))">g</button>`));
       await expect(say, scratch, ['leaks.html'], { gets: ['reacted: asks for ', 'reacted: Enter: asks for '] }, 0, (output) => assert(!top(output)));
-      assert.equal(hits.length, before);
+      assert.equal(asked(), before);
     }],
     ['a worker that connects by itself', (say) => expect(say, scratch, [`${origin}/calls`], {
       dead: engine === 'webkit' ? DEAD : `nothing changed: or a request to ${origin.slice(7)}, which cannot be told from those that the page makes by itself=`,
