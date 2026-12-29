@@ -3,7 +3,7 @@ id: T-1442
 issue: 880
 title: "dev-tools: the test of google-analytics accepts each way a closed server refuses"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -23,3 +23,9 @@ Release check 52574913778 for 1.0.96 was red in one of 134 jobs. The test "a pub
 ## Constraints
 - Files: `plugins/dev-tools/skills/google-analytics/tests/audit.test.mjs`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (The test accepts ECONN... and UND_ERR_SOCKET; its 25 tests pass. A clean Linux run is part of the release check of 1.0.97.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
