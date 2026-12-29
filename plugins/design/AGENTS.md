@@ -119,4 +119,6 @@ Inside `skills/ui-design-system`, the gate runs `node --test` for the standalone
 
 Inside `skills/ui-design-system`, `node scripts/drift-probe.mjs <scratch> [chromium|webkit|firefox]` runs `scripts/drift.mjs`, the comparison of a guide with a running product, on `assets/drift/` and on copies with one thing changed, each of which must give exactly its named lines. `scripts/check-design-browser.sh` runs it in all three engines; run it by hand after a change to `scripts/drift*.mjs` or `assets/drift/`. `tests/drift.test.mjs` covers the list, the accepted differences, the report and the copies in the gate (T-1371).
 
+Inside `skills/ui-design-system`, `node scripts/press-probe.mjs <scratch> [chromium|webkit|firefox] [part of a case's name]` runs `scripts/press.mjs`, which presses every control of a page, on `assets/press/` and on small pages, one for each rule. It also takes the rule for each class of result out of a copy, which must change exactly that class. Run it by hand in all three engines after a change to `scripts/press*.mjs`, `scripts/drift-browser.mjs` (shared with `drift.mjs`) or `assets/press/`; `scripts/check-design-browser.sh` runs it in Chromium only, because one engine takes three to seven minutes. `tests/press.test.mjs` covers the keys, the verdict, the report and refusals in the gate (T-1372).
+
 Run `git diff --check` for doc edits.

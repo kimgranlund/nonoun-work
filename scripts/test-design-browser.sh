@@ -61,7 +61,7 @@ for f in explore-variants/scripts/check.mjs fill-worksheet/scripts/check.mjs wir
   ui-frameworks/scripts/probe-hosts.mjs ui-frameworks/scripts/check-structure.mjs ui-materials/scripts/check-paint.mjs component-variants/scripts/check-build.mjs ui-colors/scripts/check.mjs ui-iconographer/scripts/check-type-specimen.mjs; do
   cp "$T/stub.mjs" "$S/$f"
 done
-mkdir -p "$S/ui-design-system/scripts"; cp "$T/stub.mjs" "$S/ui-design-system/scripts/drift-probe.mjs"
+mkdir -p "$S/ui-design-system/scripts"; cp "$T/stub.mjs" "$S/ui-design-system/scripts/drift-probe.mjs"; cp "$T/stub.mjs" "$S/ui-design-system/scripts/press-probe.mjs"
 # verify-kit.py is python: its stub becomes the node stub.
 cp "$T/stub.mjs" "$S/ui-frameworks/scripts/stub.mjs"
 echo 'import os, sys; os.execvp("node", ["node", "scripts/stub.mjs"] + sys.argv[1:])' >"$S/ui-frameworks/scripts/verify-kit.py"
@@ -173,6 +173,7 @@ check "--list holds the ui-anatomy proof of the records beside that of the rules
 check "--list holds the kit's components against their parts records (T-1328)" 'grep -qx "ui-frameworks/check-structure" "$T/ids"'
 check "--list holds the type specimen of the icon proof (T-1344)" 'grep -qx "ui-iconographer/check-type-specimen" "$T/ids"'
 check "--list holds the comparison of a guide with a product, once per engine (T-1371)" '[ "$(grep -cxE "ui-design-system/drift-probe:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
+check "--list holds the press of every control of a guide, once (T-1372)" '[ "$(grep -cx "ui-design-system/press-probe" "$T/ids")" = 1 ]'
 check "--list holds the pages under difficult conditions (T-1374)" 'grep -qx "ui-geometry/check-conditions-browser" "$T/ids"'
 check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
