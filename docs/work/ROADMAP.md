@@ -22,7 +22,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🔵 ready |
+| T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🟡 claimed |
 | T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
 | T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
@@ -77,8 +77,7 @@ Closed: 1354 done, 34 dropped (git log or .NNNN-* folders)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
   - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 25
-  - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
+- ready: 24
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
@@ -103,8 +102,9 @@ Closed: 1354 done, 34 dropped (git log or .NNNN-* folders)
   - T-1439 design: every command of the design skills also runs through a linked folder (1439-scripts-behind-a-link)
   - T-1440 design: a slow start of the browser checks is no failure on a busy computer (1440-browser-suite-busy-start)
   - T-1441 design: a browser test of ui-design-system counts only its own requests (1441-press-probe-counts-own)
-- claimed: 1
+- claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first), claimed by nonoun-author 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1354
