@@ -57,7 +57,7 @@ Run the commands from this skill's folder. Take a fresh copy of the project, not
 
    It opens the public pages. Add `--from <folder>` to take the site from a copy instead, for example to test a fix.
 
-5. **Compare the privacy text.** Read it on the site and hold it against what steps 1 and 4 showed: which events, which cookies and for how long, who gets the data, how to take a yes back. This is reading, not a script. You are not giving legal advice, so report differences and not whether the text is enough.
+5. **Compare the privacy text.** Read it on the site and hold it against what steps 1 and 4 showed: which events, which cookies, who gets the data, how to take a yes back. How long a cookie lives is `cookie_expires` in the audit's `config` or `set` line. Without it, Google's default is [two years](https://developers.google.com/analytics/devguides/collection/ga4/reference/config). This is reading, not a script. You are not giving legal advice, so report differences and not whether the text is enough.
 
 6. **List what is behind the login** with [these steps](references/behind-a-login.md).
 
