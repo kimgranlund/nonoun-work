@@ -96,6 +96,7 @@ job fast solo_run python3 "$root/scripts/solo_run.py" selftest
 job fast fleet_status python3 "$root/scripts/fleet_status.py" selftest
 job fast report python3 "$root/scripts/report.py" selftest
 job fast hook-live-probe bash "$root/scripts/hook-live-probe.sh" --selftest
+job fast rule_proofs python3 "$root/scripts/rule_proofs.py" selftest
 job fast redck python3 "$root/scripts/redck.py" selftest
 job fast lifecycle-selftest python3 "$root/scripts/lifecycle-selftest.py"
 job fast onboard python3 "$root/scripts/onboard.py" selftest
