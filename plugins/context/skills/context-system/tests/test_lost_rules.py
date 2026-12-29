@@ -32,6 +32,11 @@ class LostRules(unittest.TestCase):
         self.assertIn("2 hints", report)
         self.assertIn("Read each", report)
 
+    def test_bare_markers(self):
+        (self.root / "old").write_text("1.\n2.\n3)\n4. Background.")
+        (self.root / "new").write_text("")
+        self.assertIn("0 hints", self.compare(0, "old", "new"))
+
     def test_base(self):
         def git(*args):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)

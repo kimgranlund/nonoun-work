@@ -18,7 +18,7 @@ NUMBER = re.compile(r"\d+(?:[.]\d+)?%?|\b(?:" + "|".join(NUMBERS) + r")\b")
 
 
 def signature(sentence):
-    text = re.sub(r"^\s*(?:[-+*|]|\d+[.)])\s+", "", sentence).casefold()
+    text = re.sub(r"^\s*(?:[-+*|]|\d+[.)])(?:\s+|$)", "", sentence).casefold()
     tokens = words(text)
     duty = bool(DUTY.search(text) or any(ACTION.match(" ".join(words(part))) for part in re.split(r"[,;:]", text)))
     return (NUMBER.findall(text), bool(BAN.search(text)), duty), tokens
