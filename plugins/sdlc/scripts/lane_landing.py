@@ -102,9 +102,11 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               source issues still open (T-1330).
   7. lane     close_lane (landed by ancestry), then commit what that close wrote in main as `<id>: lane <lane> closed`,
               a tracked path in an ignored directory included; a failed commit stops (T-0595).
-  8. backup   only with --backup REMOTE/REF: git push REMOTE refs/heads/<into>:REF (refs/heads/ added to a bare REF)
+  8. backup   only with --backup REMOTE/REF: git push REMOTE <tip of into>:REF (refs/heads/ added to a bare REF)
               in a detached background process (T-0800), printed `backup: pushing <into> to <remote> <ref> in the
               background; log <git common dir>/sdlc-backup.log`; finish does not wait, and the log ends `exit <code>`.
+              On failure keep both attempts in a separate log beside it, with the commit, active Git locks
+              and processes in the checkout at failure time. Retry once with the same commit (T-1418).
               A later finish whose log ends `exit <code>` nonzero prints `backup: previous push failed (exit N), see
               <log>` after its steps and exits 1 at least (T-0802).
               Without it nothing is pushed.
@@ -264,11 +266,37 @@ def failed_backup(top):
     running (no `exit` line yet) and `exit 0` are all fine."""
     log = backup_log(top)
     try:
-        last = log.read_text().rstrip().rsplit('\n', 1)[-1]
+        last = log.read_text(errors='replace').rstrip().rsplit('\n', 1)[-1]
     except OSError:
         return None
     m = re.fullmatch(r'exit (\d+)', last)
     return (int(m.group(1)), log) if m and int(m.group(1)) else None
+
+
+# Each push writes its own file. A simultaneous finish can change the latest log without
+# truncating this one. Keep the separate name on failure, even when the retry succeeds.
+BACKUP_PUSH = r"""
+git push -- "$1" "$2:$3"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    printf '\nfirst exit %s, commit %s, activity at %s (UTC)\n' "$rc" "$2" "$(date -u +%FT%TZ)"
+    for lock in "$4"/*.lock "$4"/gc.pid "$4"/objects/pack/*.lock "$4"/refs/heads/*.lock; do
+        if [ -f "$lock" ]; then printf 'active: %s\n' "$lock"; fi
+    done
+    echo 'processes with the checkout as working directory (pid and command name):'
+    if command -v lsof >/dev/null; then
+        lsof -nP -a -d cwd -Fpc . || echo 'no process information available'
+    else
+        echo 'lsof unavailable'
+    fi
+    echo "retrying commit $2 once"
+    git push -- "$1" "$2:$3"
+    rc=$?
+else
+    rm -f -- "$5"
+fi
+printf '\nexit %s\n' "$rc"
+"""
 
 
 def push_backup(top, branch, backup, say):
@@ -286,12 +314,18 @@ def push_backup(top, branch, backup, say):
             'finish: done steps are skipped')
         return 1
     log = backup_log(top)
+    tip = out(top, 'rev-parse', '--verify', f'refs/heads/{branch}')
+    if not tip:
+        say(f'backup: stopped: cannot resolve {branch}')
+        return 1
     try:
-        with open(log, 'w') as f:
-            f.write(f'git push -q {remote} refs/heads/{branch}:{dst}\n')
+        with tempfile.NamedTemporaryFile(mode='w', dir=log.parent, prefix='sdlc-backup-', suffix='.log', delete=False) as f:
+            latest = Path(f.name + '.latest')
+            os.link(f.name, latest)
+            os.replace(latest, log)
+            f.write(f'git push {remote} {tip}:{dst} (refs/heads/{branch})\n')
             f.flush()
-            # the last log line is `exit <code>` once the push ends
-            subprocess.Popen(['sh', '-c', 'git push -q "$0" "$1"; echo "exit $?"', remote, f'refs/heads/{branch}:{dst}'],
+            subprocess.Popen(['sh', '-c', BACKUP_PUSH, 'backup', remote, tip, dst, str(log.parent), f.name],
                              cwd=str(top), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
     except OSError as e:
         say(f'backup: stopped: {e}; fix it, then rerun lanes.py finish: done steps are skipped')
