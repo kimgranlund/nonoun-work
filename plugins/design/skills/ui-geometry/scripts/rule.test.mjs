@@ -103,8 +103,9 @@ test('a rule that cannot be read is refused', () => {
   refused({ accepted: [{ id: 'a', px: 1, reason: 'x' }, 'b'] }, 'accepted 2 must be an object with id, px, reason')
   refused({ accepted: [{ id: 'a', px: 1, reason: 'x', role: 'y' }] }, 'accepted 1: unknown key "role"; the keys are id, px, reason')
   for (const a of [{ px: 1, reason: 'x' }, { id: ' ', px: 1, reason: 'x' }, { id: 'a', px: '1', reason: 'x' }, { id: 'a', px: 1 }, { id: 'a', px: 1, reason: ' ' }]) refused({ accepted: [a] }, 'accepted 1: needs the id of a size, its px and a reason')
-  assert.throws(() => check(rule({ roles: { a: '4 / (n - 16)' } }), sizes(['a', 4])), { message: 'role "a" gives no number at n 16' })
-  for (const unit of ['1 / 0', '0 / 0', 'n - 16', '3 - n']) assert.throws(() => check(rule({ unit, roles: { a: 'min(u, 8)' } }), sizes(['a', 8])), { message: 'the unit gives no size over 0 at n 16' }, unit)
+  assert.throws(() => check(rule({ roles: { a: '4 / (n - 16)' } }), sizes(['a', 4])), { message: 'role "a": formula "4 / (n - 16)" gives no finite number at n 16' })
+  for (const unit of ['1 / 0', '0 / 0']) assert.throws(() => check(rule({ unit, roles: { a: 'min(u, 8)' } }), sizes(['a', 8])), { message: `role "a": unit formula "${unit}" gives no finite number at n 16` }, unit)
+  for (const unit of ['n - 16', '3 - n']) assert.throws(() => check(rule({ unit, roles: { a: 'min(u, 8)' } }), sizes(['a', 8])), { message: 'the unit gives no size over 0 at n 16' }, unit)
 })
 
 test('a list of sizes that cannot be read is refused', () => {
@@ -217,7 +218,7 @@ test('the command: it stops with exit 2 and the reason', () => {
   const stops = (argv, why) => { const r = run(dir, ...argv); assert.equal(r.status, 2, argv.join(' ')); assert.equal(r.out, ''); assert.match(r.err, why) }
   stops([], /^cannot try: give one file with sizes/); stops(['l.json', 'l.json'], /^cannot try: give one file with sizes/); stops(['l.json', '--fix'], /^cannot try: unknown option --fix\n$/); stops(['l.json', '--rule'], /^cannot try: --rule needs a value\n$/)
   stops(['none.json'], /^cannot try: none\.json: ENOENT/); stops(['bad.json'], /^cannot try: bad\.json: /); stops(['l.json', '--rule', 'none.json'], /^cannot try: none\.json: ENOENT/)
-  stops(['l.json', '--rule', 'code.json'], /^cannot try: code\.json: role "height": "process\.exit\(0\)" is not allowed at "process"/); stops(['l.json', '--rule', 'zero.json'], /^cannot try: zero\.json: role "height" gives no number at n 14\n$/)
+  stops(['l.json', '--rule', 'code.json'], /^cannot try: code\.json: role "height": "process\.exit\(0\)" is not allowed at "process"/); stops(['l.json', '--rule', 'zero.json'], /^cannot try: zero\.json: role "height": formula "4 \/ 0" gives no finite number at n 14\n$/)
 })
 
 test('the command: what the collector says must come as lists, with and without a rule', () => {
@@ -244,5 +245,41 @@ test('the command runs through a symbolic link, and importing the script runs no
 test('the command refuses a nonfinite unit even when the role ignores u', () => {
   const dir = folder('unused-unit', { 'l.json': LIST, 'r.json': { unit: 'n/0', round: 'none', roles: { height: '32' } } })
   const r = run(dir, 'l.json', '--rule', 'r.json')
-  assert.deepEqual([r.status, r.out, r.err], [2, '', 'cannot try: r.json: the unit gives no size over 0 at n 14\n'])
+  assert.deepEqual([r.status, r.out, r.err], [2, '', 'cannot try: r.json: role "height": unit formula "n/0" gives no finite number at n 14\n'])
+})
+
+test('the command refuses nonfinite input at every numeric field and identifies failed formulas', async (t) => {
+  const dir = folder('nonfinite', {})
+  const rule = { unit: '4', round: 'none', roles: { height: 'n' } }
+  const round = { to: 'overflow', way: 'up' }
+  const size = { id: 'button', role: 'height', px: 14 }
+  // Keep a JSON number in the input. JSON.stringify(Infinity) would write null.
+  const raw = (obj) => JSON.stringify(obj).replace('"overflow"', '1e999')
+  const refuses = async (name, changes, lengths, ...places) => t.test(name, () => {
+    writeFileSync(join(dir, 'r.json'), raw({ ...rule, ...changes }))
+    writeFileSync(join(dir, 'l.json'), raw({ n: 14, lengths: [size], ...lengths }))
+    const r = run(dir, 'l.json', '--rule', 'r.json')
+    assert.deepEqual([r.status, r.out], [2, ''])
+    assert.match(r.err, /^cannot try: /)
+    for (const place of places) assert.ok(r.err.includes(place), r.err)
+    assert.doesNotMatch(r.err, /NaNpx|Infinitypx/)
+  })
+  await refuses('default rounding', { round }, {}, 'round')
+  await refuses('unit rounding', { unit: { formula: '4', round } }, {}, 'unit', 'round')
+  await refuses('role rounding', { roles: { height: { formula: 'n', round } } }, {}, 'height', 'round')
+  await refuses('accepted size', { accepted: [{ id: 'button', px: 'overflow', reason: 'fixed' }] }, {}, 'accepted 1', 'px')
+  await refuses('file font size', {}, { n: 'overflow' }, 'file n')
+  await refuses('overridden file font size', {}, { n: 'overflow', lengths: [{ ...size, n: 14 }] }, 'file n')
+  await refuses('local font size', {}, { lengths: [{ ...size, n: 'overflow' }] }, 'button', 'needs n')
+  await refuses('length', {}, { lengths: [{ ...size, px: 'overflow' }] }, 'size 1', 'px')
+  for (const formula of ['n / 0', '0 / 0', 'min(n, ' + '9'.repeat(310) + ')']) {
+    await refuses('formula ' + formula.slice(0, 8), { roles: { height: formula } }, {}, 'height', formula)
+  }
+  await refuses('rounding overflow', { round: { to: 1e-320, way: 'up' } }, {}, 'height', '"n"')
+})
+
+test('a finite size stays finite when tidying would overflow', () => {
+  const result = check(rule({ roles: { height: 'n' } }), sizes(['height', 1e308, 1e308]))
+  assert.equal(result.sizes[0].gives, 1e308)
+  assert.equal(result.sizes[0].state, 'follows')
 })
