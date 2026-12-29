@@ -454,7 +454,20 @@ const server = createServer((request, response) => {
   const once = page(hits.filter((url) => url === '/once').length === 1 ? '<button id="b">b</button>' : '');
   const sockets = page(`<button id="opens">o</button> <button id="dead">d</button>
     <script>const connect = (path) => new WebSocket('ws://' + location.host + path); opens.onclick = () => connect('/connect?a'); connect('/again'); setInterval(() => connect('/again'), 700)</script>`);
-  const pages = { '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
+  const stops = page(`<a id="saves" href="/export" download onclick="event.stopPropagation()">1</a> <a id="now" href="/export" download onclick="event.stopImmediatePropagation()">2</a>
+    <a id="old" href="/export" download onclick="event.cancelBubble = true">3</a> <a id="open" href="/export" download onclick="event.cancelBubble = false">4</a>
+    <a id="mail" href="mailto:a@example.org" onclick="event.stopPropagation()">5</a>
+    <form action="mailto:b@example.org" onsubmit="event.stopPropagation()"><button id="sends">6</button></form>
+    <a id="keeps" href="mailto:c@example.org" onclick="event.stopPropagation(); event.preventDefault()">7</a> <a id="first" href="mailto:d@example.org" onclick="event.preventDefault(); event.stopPropagation()">8</a>
+    <button id="made" onclick="Object.assign(document.createElement('a'), { href: '/export', download: '' }).dispatchEvent(new MouseEvent('click'))">9</button>
+    <button id="told">10</button> <button id="own" onclick="document.dispatchEvent(new Event('submit'))">11</button>
+    <a id="stays" href="/left" onclick="event.stopPropagation(); event.preventDefault()">12</a> <a id="returns" href="mailto:e@example.org" onclick="event.cancelBubble = false; return false">13</a>
+    <button id="passes" onclick="first.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))">14</button>
+    <button id="other" onclick="document.dispatchEvent(new Event('other'))">15</button> <button id="reads" onclick="if (event.cancelBubble === false) this.title = 'x'">16</button>
+    <p id="row" onclick="this.title = 'x'"><button id="inside" onclick="event.stopPropagation()">17</button> <button id="within" onclick="event.cancelBubble = true">18</button></p>
+    <script>document.addEventListener('other', (event) => { event.stopPropagation(); other.title = 'x' }); told.onclick = () => { const a = document.createElement('a'); a.addEventListener('told', () => (told.title = 'x')); a.dispatchEvent(new Event('told')) }
+    document.addEventListener('submit', (event) => { if (event.target !== document) return; event.stopPropagation(); own.title = 'x' })</script>`);
+  const pages = { '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
   const body =
     pages[request.url] ??
     page(`<button id="fetch" onclick="fetch('/asked', { method: 'POST' })">f</button> <button id="beacon" onclick="navigator.sendBeacon('/beacon')">b</button>
@@ -542,7 +555,20 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+    }],
+    ['a handler that stops the event', async (say) => {
+      const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
+      const saved = both(`downloads ${origin}/export`);
+      await expect(say, scratch, [`${origin}/stops`], {
+        saves: saved, now: saved, old: saved, open: saved, made: saved,
+        mail: both('leads to mailto:a@example.org'),
+        sends: both('leads to mailto:b@example.org'),
+        keeps: DEAD, first: DEAD, stays: DEAD, returns: DEAD, passes: DEAD, inside: DEAD, within: DEAD,
+        row: ['reacted: the page changed at ', UNFOCUSED],
+        told: CHANGED, own: CHANGED, other: CHANGED, reads: CHANGED,
+      }, 1);
+      assert(!hits.includes('/export'));
     }],
     ['a press that opens a connection', async (say) => {
       const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;

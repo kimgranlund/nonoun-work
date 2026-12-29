@@ -101,6 +101,7 @@ From the press on, nothing leaves the page: a link to another page, a form, a re
 - Touch, a long press, a double click, a right click, and keys other than those above.
 - Other themes and widths.
 - In Firefox, where a script leads that sets the address to `mailto:` or `tel:`. The report says only that the page is about to be left, and it is not stopped there.
+- A handler that stops a click or a submit on its way and then ends with `return false`. If the link or form leads to a download or to `mailto:`, the report says that it leads there, although the page prevented it.
 - A change drawn on a `canvas`, in a video or as sound only. It reads as `nothing changed`.
 - A change inside `head` only, such as a new style sheet or title. It reads as `nothing changed`.
 - A change that is over within 50 ms, or that comes later than `--wait`.

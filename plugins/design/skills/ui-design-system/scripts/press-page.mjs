@@ -168,18 +168,16 @@ export function inPage(mark) {
   const away = (link) => link.hasAttribute('download') || !SEEN.includes(link.protocol);
   const leads = (address, how = 'leads to') => note(`${how} ${short(address)} (blocked)`);
   const follow = (link) => leads(link.href, link.hasAttribute('download') ? 'downloads' : undefined);
-  addEventListener('click', (event) => {
-    if (event.defaultPrevented) return;
-    for (const link of event.composedPath().filter((el) => el instanceof HTMLAnchorElement && el.hasAttribute('href') && away(el))) {
-      event.preventDefault();
-      follow(link);
-    }
-  });
   // A link that is not in the page sends its click to nobody.
-  const { click } = HTMLAnchorElement.prototype;
+  const { click, dispatchEvent } = HTMLAnchorElement.prototype;
   HTMLAnchorElement.prototype.click = function () {
     if (this.isConnected) click.call(this);
     else follow(this);
+  };
+  HTMLAnchorElement.prototype.dispatchEvent = function (event) {
+    if (this.isConnected || event.type !== 'click') return dispatchEvent.call(this, event);
+    follow(this);
+    return true;
   };
   // The same without a link: a script that sets the address or opens a window, and a form.
   const outside = (address) => ![...SEEN, 'blob:', 'about:'].includes(new URL(address, document.baseURI).protocol);
@@ -195,11 +193,46 @@ export function inPage(mark) {
     if (!outside(address)) return open.call(window, address, ...rest);
     leads(address);
   };
-  addEventListener('submit', (event) => {
-    const action = event.submitter?.getAttribute('formaction') ?? event.target.getAttribute('action');
-    if (event.defaultPrevented || !outside(action)) return;
+  // What a click or a submit leads to, as the note to write.
+  const exits = {
+    click(event) {
+      const link = event.composedPath().find((el) => el instanceof HTMLAnchorElement && el.hasAttribute('href') && away(el));
+      return link && (() => follow(link));
+    },
+    submit(event) {
+      const action = event.submitter?.getAttribute('formaction') ?? event.target.getAttribute?.('action');
+      return outside(action) && (() => leads(action));
+    },
+  };
+  const stop = (event) => {
+    if (event.defaultPrevented) return;
+    const write = exits[event.type]?.(event);
+    if (!write) return;
     event.preventDefault();
-    leads(action);
+    return write;
+  };
+  for (const type of ['click', 'submit']) addEventListener(type, (event) => stop(event)?.());
+  // An event that the page stops on its way never gets here. The page may still prevent it afterwards: then it leads nowhere.
+  const halted = (event) => {
+    const write = stop(event);
+    if (!write) return;
+    let prevented = false;
+    event.preventDefault = () => void (prevented = true);
+    setTimeout(() => prevented || write());
+  };
+  for (const name of ['stopPropagation', 'stopImmediatePropagation']) {
+    const real = Event.prototype[name];
+    Event.prototype[name] = function () {
+      real.call(this);
+      halted(this);
+    };
+  }
+  const { set: cancel } = Object.getOwnPropertyDescriptor(Event.prototype, 'cancelBubble');
+  Object.defineProperty(Event.prototype, 'cancelBubble', {
+    set(value) {
+      cancel.call(this, value);
+      if (value) halted(this);
+    },
   });
   const { submit } = HTMLFormElement.prototype;
   HTMLFormElement.prototype.submit = function () {
