@@ -1,6 +1,6 @@
 ---
 name: google-analytics
-description: "Plan and check a site's Google Analytics (GA4): which event answers which question, what the code sends, whether consent holds. NOT for reading reports or charting their numbers (dataviz)."
+description: "Plan and check a site's Google Analytics (GA4): which event answers which question, what the code sends, whether consent holds. NOT for reading reports or charting their numbers."
 ---
 
 # google-analytics
@@ -20,7 +20,7 @@ This skill does not create a property, change settings in Google Analytics or re
 
 ## What it needs
 
-Node 20 or newer. The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
+Node 20 or newer (tried with 24). The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
 
 ```
 curl -o <folder outside the project>/gtag.js "https://www.googletagmanager.com/gtag/js?id=G-0000000000"
@@ -55,6 +55,8 @@ Run the commands from this skill's folder. Take a fresh copy of the project, not
    node scripts/consent.mjs <plan.json> --playwright <folder> --library <gtag.js>
    ```
 
+   It also names each event that is wired but has no control on any page. The audit alone cannot tell that, because it does not run the page.
+
    It opens the public pages. Add `--from <folder>` to take the site from a copy instead, for example to test a fix.
 
 5. **Compare the privacy text.** Read it on the site and hold it against what steps 1 and 4 showed: which events, which cookies, who gets the data, how to take a yes back. How long a cookie lives is `cookie_expires` in the audit's `config` or `set` line. Without it, Google's default is [two years](https://developers.google.com/analytics/devguides/collection/ga4/reference/config). This is reading, not a script. You are not giving legal advice, so report differences and not whether the text is enough.
@@ -72,3 +74,5 @@ Both scripts end with 0 for no finding, 1 for findings and 2 when they could not
 ## After the report
 
 Offer the fixes in this order: anything sent before a yes or after a no, then wrong and double events, then gaps, then events nobody uses. Test a fix with `--from` before it goes live. A release needs its own yes from the user.
+
+For a site that starts from nothing, [the example's script](examples/site/analytics.js) is a small starter to copy: it loads Google's library only after a yes, keeps the cookies on the site's path and sends no query. Change the ID, the address and the events, then run step 4.

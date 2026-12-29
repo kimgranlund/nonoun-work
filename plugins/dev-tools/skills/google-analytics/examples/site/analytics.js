@@ -14,6 +14,7 @@
 
   function start() {
     on = true
+    window[`ga-disable-${ID}`] = false // a yes after a no on the same page
     window.dataLayer = window.dataLayer || []
     gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
     // The cookies stay on this site's path, and the address goes out without its query.
@@ -21,7 +22,6 @@
     gtag('js', new Date())
     gtag('config', ID)
     const script = document.createElement('script')
-    script.async = true
     script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`
     document.head.append(script)
   }

@@ -47,7 +47,7 @@ Every request is stopped inside the browser unless it goes to the site itself or
 From the skill folder:
 
 ```
-node --test tests/audit.test.mjs tests/judge.test.mjs
+node --test tests/audit.test.mjs tests/judge.test.mjs tests/starter.test.mjs
 node tests/verify-consent.mjs <folder with Playwright>
 ```
 

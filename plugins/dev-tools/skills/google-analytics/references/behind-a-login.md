@@ -8,7 +8,7 @@ Menu names and delays come from Google's public help, read on 2026-12-28. They w
 |---|---|---|
 | The ID in the code belongs to the right property and stream | Admin, Data collection and modification, Data streams, open the stream: its address and its Measurement ID match the site | `properties.dataStreams.list` (Admin API v1beta) |
 | What the stream adds by itself | The same page, Enhanced measurement: note each switch. `page_view` on a change of the browser history, `click`, `file_download` and `video_start` can repeat the site's own events | `properties.dataStreams.getEnhancedMeasurementSettings` (v1alpha) |
-| How long data is kept | Admin, Data retention: note the period and compare it with the privacy text | `properties.getDataRetentionSettings` (v1beta) |
+| How long data is kept | Admin, Data Settings, Data Retention: note the period and compare it with the privacy text | `properties.getDataRetentionSettings` (v1beta) |
 | Which events count as key events | Admin, Data display, Events: the ones with a star | `properties.keyEvents.list` (v1beta) |
 | Parameters can be used in reports | Admin, Custom definitions: one entry for each parameter that a question needs | `properties.customDimensions.list` (v1beta) |
 

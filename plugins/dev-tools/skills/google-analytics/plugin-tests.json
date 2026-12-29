@@ -1,6 +1,6 @@
 {
  "tests": [
-  {"name": "dev-tools-google-analytics", "run": ["node", "--test", "tests/audit.test.mjs", "tests/judge.test.mjs"]}
+  {"name": "dev-tools-google-analytics", "run": ["node", "--test", "tests/audit.test.mjs", "tests/judge.test.mjs", "tests/starter.test.mjs"]}
  ],
  "not_started": {
   "tests/verify-consent.mjs": "a browser check: it needs a folder with Playwright and its Chromium"
