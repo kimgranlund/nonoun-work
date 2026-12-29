@@ -52,10 +52,12 @@ async function figure(file, asModule, theme) {
 
 const stem = (file) => file.slice(0, -path.extname(file).length);
 function write(file, svg) {
-  const place = fs.realpathSync.native(fs.existsSync(file) ? file : path.dirname(file));
+  const exists = fs.existsSync(file);
+  const place = fs.realpathSync.native(exists ? file : path.dirname(file));
   if ((place + path.sep).startsWith(SKILL + path.sep)) throw new Error(`${file} lies in the folder of the skill, which stays as it is; fix: write into your project`);
   if (!file.endsWith(".svg")) throw new Error(`${file} does not end in .svg; fix: name an .svg file`);
-  fs.writeFileSync(file, svg);
+  // A dangling link looks absent to existsSync. Exclusive creation never follows it.
+  fs.writeFileSync(file, svg, { flag: exists ? "w" : "wx" });
 }
 
 /** The sources in a folder, without the style file. Everything else that ends in .json or .mjs must be a figure. */
