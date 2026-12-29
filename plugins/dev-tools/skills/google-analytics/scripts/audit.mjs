@@ -139,6 +139,7 @@ function brackets(bare) {
 class Source {
   constructor({ rel, text, html }) {
     this.rel = rel
+    this.isPage = html ?? /\.html?$/.test(rel)
     const page = html || MARKUP.test(rel) ? codeOfPage(text) : null
     this.handlers = page?.handlers ?? []
     this.code = page?.code ?? text
@@ -290,29 +291,70 @@ function condition(source, pos) {
 
 // Count literal loading sites, not mentions. Pair each loader with one config for
 // its stream, even when the page keeps the config in a separate script.
-function duplicateTags(sources) {
+function tagSites(s) {
   const streams = new Map()
-  for (const s of sources) {
-    const add = (id, kind, pos) => {
-      if (!/^G-[A-Z0-9]{8,12}$/.test(id)) return
-      if (!streams.has(id)) streams.set(id, { loaders: [], configs: [], components: [] })
-      streams.get(id)[kind].push(s.at(pos))
-    }
-    for (const m of s.text.matchAll(/<(script|GoogleAnalytics)\b[^>]*>/gi)) {
-      if (s.code[m.index] === '<' && s.bare[m.index] !== '<') continue
-      if (m[1].toLowerCase() === 'script') {
-        const src = m[0].match(/\ssrc\s*=\s*["']?((?:https?:)?\/\/(?:www\.)?googletagmanager\.com\/gtag\/js\?[^"'\s>]+)/i)
-        if (src) add(new URL(src[1].replaceAll('&amp;', '&'), 'https://example.invalid').searchParams.get('id'), 'loaders', m.index)
-      } else {
-        add(m[0].match(/\sgaId\s*=\s*\{?\s*["']([^"']+)["']/)?.[1], 'components', m.index)
-      }
-    }
-    for (const c of calls(s, 'gtag')) if (literal(c.args[0]) === 'config') add(literal(c.args[1]), 'configs', c.pos)
+  const add = (id, kind, pos) => {
+    if (!/^G-[A-Z0-9]{8,12}$/.test(id)) return
+    if (!streams.has(id)) streams.set(id, { loaders: [], configs: [], components: [] })
+    streams.get(id)[kind].push(s.at(pos))
   }
+  for (const m of s.text.matchAll(/<(script|GoogleAnalytics)\b[^>]*>/gi)) {
+    if (s.code[m.index] === '<' && s.bare[m.index] !== '<') continue
+    if (m[1].toLowerCase() === 'script') {
+      const src = m[0].match(/\ssrc\s*=\s*["']?((?:https?:)?\/\/(?:www\.)?googletagmanager\.com\/gtag\/js\?[^"'\s>]+)/i)
+      if (src) add(new URL(src[1].replaceAll('&amp;', '&'), 'https://example.invalid').searchParams.get('id'), 'loaders', m.index)
+    } else {
+      add(m[0].match(/\sgaId\s*=\s*\{?\s*["']([^"']+)["']/)?.[1], 'components', m.index)
+    }
+  }
+  for (const c of calls(s, 'gtag')) if (literal(c.args[0]) === 'config') add(literal(c.args[1]), 'configs', c.pos)
+  // A script created in code can carry the loader too. Ignore a URL in a string or an image assignment.
+  for (const m of s.plain.matchAll(/\b(\w+)\.src\s*=\s*["']((?:https?:)?\/\/(?:www\.)?googletagmanager\.com\/gtag\/js\?[^"'\s]+)["']/gi)) {
+    if (!s.bare[m.index].trim()) continue
+    const created = new RegExp(`\\b${m[1]}\\s*=\\s*document\\.createElement\\(\\s*["']script["']\\s*\\)`)
+    if (created.test(s.plain.slice(0, m.index))) add(new URL(m[2], 'https://example.invalid').searchParams.get('id'), 'loaders', m.index)
+  }
+  return streams
+}
+
+function duplicateTags(sources) {
+  const sites = new Map(sources.map((s) => [s, tagSites(s)]))
+  const byPath = new Map(sources.map((s) => [s.rel, s]))
+  const groups = [], loose = new Set(sources)
+  for (const page of sources) {
+    const group = [page]
+    if (page.isPage) {
+      for (const m of page.text.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']?([^"'\s>]+)/gi)) {
+        const src = m[1].split(/[?#]/)[0]
+        if (!src || /^(?:\w+:|\/\/)/.test(src)) continue
+        const base = page.rel.endsWith('/') ? page.rel : path.posix.dirname(page.rel)
+        const script = byPath.get(path.posix.resolve('/', base, src).slice(1))
+        if (script && !script.isPage) group.push(script)
+      }
+    } else if (/(?:^|\/)app\/(?:.*\/)?page\.[jt]sx?$/.test(page.rel)) {
+      for (const layout of sources) {
+        if (/(?:^|\/)layout\.[jt]sx?$/.test(layout.rel) && page.rel.startsWith(path.posix.dirname(layout.rel) + '/')) group.unshift(layout)
+      }
+    } else continue
+    groups.push(group)
+    for (const s of group) loose.delete(s)
+  }
+
   const findings = []
-  for (const [id, { loaders, configs, components }] of streams) {
-    const places = [...loaders, ...configs.slice(loaders.length), ...components]
-    if (places.length > 1) findings.push(`several tags load \`${id}\`, so a visit may count twice: ${places.join(', ')}`)
+  const ids = new Set([...sites.values()].flatMap((tags) => [...tags.keys()]))
+  for (const id of ids) {
+    const places = (group) => {
+      const tags = group.map((s) => sites.get(s).get(id)).filter(Boolean)
+      const loaders = tags.flatMap((t) => t.loaders)
+      return [...loaders, ...tags.flatMap((t) => t.configs).slice(loaders.length), ...tags.flatMap((t) => t.components)]
+    }
+    const together = [...groups, ...Array.from(loose, (s) => [s])].map(places).filter((p) => p.length > 1)
+    if (together.length) {
+      findings.push(`several tags load \`${id}\`, so a visit may count twice: ${together.map((p) => p.join(', ')).join('; ')}`)
+    } else if (places([...loose]).length) {
+      const possible = [[], ...groups].map((group) => places([...group, ...loose])).filter((p) => p.length > 1)
+      if (possible.length) findings.push(`several files mention tags for \`${id}\`; cannot tell whether they run together: ${[...new Set(possible.flat())].join(', ')}`)
+    }
   }
   return findings
 }
