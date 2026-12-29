@@ -29,5 +29,5 @@ The maintainer chose "Ticket it" for learning 64 on the What shipped page on 202
 - [ ] 4. On the state of T-1386 before its repair (`bb57af796`) it lists the two rules that the checker found.
 
 ## Constraints
-- Files: `plugins/sdlc/scripts/`, `plugins/sdlc/agents/solo.md`
+- Files: `plugins/sdlc/scripts/rule_proofs.py` (new), `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/agents/solo.md`, `plugins/sdlc/adapters/codex/agents/sdlc-solo-*.toml` (generated)
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`

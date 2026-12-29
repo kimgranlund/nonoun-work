@@ -1,0 +1,81 @@
+{
+ "project": "Stale receipt (made up)",
+ "asOf": "2026-06-10",
+ "channels": [
+  {
+   "id": "store",
+   "name": "Extension store",
+   "item": "item-store",
+   "source": {
+    "version": "1.5.0",
+    "revision": "ccccccc3",
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "build": {
+    "inputs": "npm ci, npm run zip",
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "artifact": {
+    "version": "1.4.0",
+    "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "receipts": [
+    {
+     "version": "1.4.0",
+     "item": "item-store",
+     "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "submitted": "2026-06-01",
+     "from": "made up",
+     "read": "2026-06-10"
+    }
+   ],
+   "dashboard": {
+    "version": "1.5.0",
+    "state": "published",
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "public": {
+    "version": "1.5.0",
+    "item": "item-store",
+    "status": 200,
+    "installable": true,
+    "from": "made up",
+    "read": "2026-06-10"
+   },
+   "monitor": {
+    "result": "1.5.0",
+    "from": "made up",
+    "read": "2026-06-10"
+   }
+  }
+ ],
+ "pages": [
+  {
+   "what": "Install button",
+   "kind": "link",
+   "at": "https://clip.example/",
+   "needs": [
+    "store"
+   ],
+   "says": "available",
+   "status": 200,
+   "read": "2026-06-10"
+  },
+  {
+   "what": "Help page",
+   "kind": "support",
+   "at": "https://clip.example/help",
+   "needs": [
+    "store"
+   ],
+   "says": "available",
+   "status": 200,
+   "read": "2026-06-10"
+  }
+ ]
+}

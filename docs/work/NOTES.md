@@ -2646,3 +2646,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1373: design: ui-design-system asks what is missing against a list from outside (2026-12-29)
 
 - note: plugins/design/skills/ui-design-system/references/outside-list.md:128 the `grep` also prints an id selector that starts with three hex letters (`#feedback { display: none; }` matched) and misses `50vh`, so "nothing if there is none" on the line above it is stronger than the command.
+
+## T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29)
+
+- note: report item 7 (the walkthrough video) needed no login and was checked after the build. The finding went to the maintainer directly.
+- note: report item 15 (store rules taken from a sub-agent's quotes): I opened the Chrome update and publish pages and the Figma publishing guide today, and the rules named under #5 and #6 are there.
+- decide: report item 13 lists a fresh install as unverified, but an `npm install` of `@ultimate-tokens/claude` into a scratch folder needs no login and was not run.
+- decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open.
+  - answer: 2026-12-29, asked "Do you accept that list?", said "Accept the list (Recommended)"
+- note: `1366-solo-L3.md` names `evidence/` under the main checkout's `.sdlc/runtime`, not the lane's artifacts dir, and ends with a home path; keep that path out of the committed Outcome.

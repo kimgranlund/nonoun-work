@@ -2012,6 +2012,33 @@
    "request": "Our Google Analytics export says visits fell by a third in March. Write two sentences about it for the newsletter."
   },
   {
+   "id": "dev-tools.release-reconciliation.p1",
+   "set": "positive",
+   "skill": "dev-tools:release-reconciliation",
+   "expected": [
+    "dev-tools:release-reconciliation"
+   ],
+   "request": "Our repo says 2.3.0, but I do not know what people can get. Compare the source, the submission receipt and the public store page for each place we ship to."
+  },
+  {
+   "id": "dev-tools.release-reconciliation.p2",
+   "set": "positive",
+   "skill": "dev-tools:release-reconciliation",
+   "expected": [
+    "dev-tools:release-reconciliation"
+   ],
+   "request": "The browser extension was approved and its companion plugin is still in review. Which links and pictures on our site may say that it is available?"
+  },
+  {
+   "id": "dev-tools.release-reconciliation.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:release-reconciliation",
+   "expected": [
+    "none"
+   ],
+   "request": "Bump the version in package.json to 2.3.1 and write the release notes from the last five commits."
+  },
+  {
    "id": "dev-tools.git-bare-repo-setup.p1",
    "set": "positive",
    "skill": "dev-tools:git-bare-repo-setup",
