@@ -1870,6 +1870,35 @@ def case_finish_backup_failed(script, base):
     return fails
 
 
+def case_backup_retry(script, base):
+    """T-1418: a push that fails once is tried again with the same commit; its own log keeps git's message, the commit and
+    the Git locks of that moment, also after the retry and after a later push that works at once."""
+    t = Fixture(base, script, 'backup-retry')
+    tip = t.g('rev-parse', 'main')
+    git_dir = t.top / '.git'
+    log = git_dir / 'sdlc-backup.log'
+    code = ('import sys; sys.path.insert(0, sys.argv[1]); import pathlib, lane_landing; '
+            'lane_landing.push_backup(pathlib.Path(sys.argv[2]), "main", "origin/backup-main", print)')
+    hook = git_dir / 'hooks' / 'pre-push'
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text('#!/bin/sh\necho try >> tries\n[ -e tried ] && exit 0\ntouch tried .git/example.lock\necho first-line >&2\necho last-line >&2\nexit 1\n')
+    hook.chmod(0o755)
+
+    def push():
+        t.sh([sys.executable, '-c', code, str(Path(script).parent), str(t.top)], t.top)
+        end = time.time() + 60
+        while time.time() < end and not re.search(r'^exit \d+$', log.read_text(), re.M):
+            time.sleep(0.2)
+        return log.read_text()
+
+    text = push()
+    fails = [] if text.rstrip().endswith('exit 0') and (t.top / 'tries').read_text().count('try') == 2 else [f'backup retry: want a second try that works, got: {text}']
+    fails += [f'backup retry: the log lacks {w!r}: {text}' for w in ('first-line\nlast-line', f'first exit 1, commit {tip}', 'example.lock') if w not in text]
+    push()
+    kept = [p.read_text() for p in git_dir.glob('sdlc-backup-*.log')]
+    return fails + ([] if kept == [text] else [f'backup retry: want only the log of the failed push to stay, got {kept}'])
+
+
 def case_finish_no_ticket(script, base):
     """T-0821: finish --no-ticket lands a ticketless lane through the land gate and closes it; a lane touching a
     hash_bound: path is refused with nothing merged; a lane with a local ticket refuses --no-ticket."""
@@ -2381,6 +2410,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'finish --verifier-agent-id records a pending step-<n>/ verifier dispatch of a chain ticket, then lands (T-1002)')
         need('finish backup bg', case_finish_backup_bg(script, base),
              'finish --backup returns while the push still runs and prints the background log path (T-0800)')
+        need('backup retry', case_backup_retry(script, base), 'a failed backup push is tried once more and keeps its first message (T-1418)')
         need('finish backup failed', case_finish_backup_failed(script, base),
              'a failed background push is reported by the next finish: a previous-push-failed line and a nonzero exit (T-0802)')
         need('who', case_who(script, base), 'none with no live claude factory receiver, factory with one (T-0821)')
