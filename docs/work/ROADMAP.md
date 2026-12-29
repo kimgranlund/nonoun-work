@@ -57,12 +57,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1423 | [1423-figure-link-into-skill](https://github.com/kimgranlund/nonoun-work/issues/814) | design: svg-figure-authoring refuses to write through a link into its own folder | bug | L1 | P2 | none | ⏳ proposed |
 | T-1424 | [1424-settings-check-letter-sha](https://github.com/kimgranlund/nonoun-work/issues/815) | sdlc: settings_check turns red when a random commit id has no digit | bug | L1 | P2 | none | ⏳ proposed |
 | T-1425 | [1425-geometry-rule-wrong-input](https://github.com/kimgranlund/nonoun-work/issues/816) | design: the ui-geometry rule check reports two kinds of wrong input clearly | bug | L1 | P2 | none | ⏳ proposed |
+| T-1426 | [1426-request-form-findable](https://github.com/kimgranlund/nonoun-work/issues/817) | sdlc: a session finds the form for pull request messages by itself | feature | L1 | P2 | none | ⏳ proposed |
 
 Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 22
+- proposed: 23
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -85,6 +86,7 @@ Closed: 1331 done, 34 dropped (git log or .NNNN-* folders)
   - T-1423 design: svg-figure-authoring refuses to write through a link into its own folder (1423-figure-link-into-skill)
   - T-1424 sdlc: settings_check turns red when a random commit id has no digit (1424-settings-check-letter-sha)
   - T-1425 design: the ui-geometry rule check reports two kinds of wrong input clearly (1425-geometry-rule-wrong-input)
+  - T-1426 sdlc: a session finds the form for pull request messages by itself (1426-request-form-findable)
 - ready: 25
   - T-1358 dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (1358-google-analytics)
   - T-1366 dev-tools: Add release-reconciliation for source, receipts and public availability (1366-release-reconciliation)
