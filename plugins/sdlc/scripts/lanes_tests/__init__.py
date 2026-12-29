@@ -54,7 +54,7 @@ def run_tests(spec=None, listing=False):
             before = sentinel_state(sentinel)
             run_selftest(script, src, base, cases)
             try:
-                cases.run()
+                ran = cases.run()
             except LaneError as e:
                 print(f'FAIL: fixture: {e}')
                 sys.exit(1)
@@ -73,7 +73,7 @@ def run_tests(spec=None, listing=False):
                 print('FAIL: isolation: ' + ' | '.join(fails))
                 return 1
             print('ok: isolation: the sentinel repo is unchanged; a planted ref and a planted worktree are both caught')
-            print('ok: lanes.py selftest')
+            print(cases.tail(ran) if cases.named else 'ok: lanes.py selftest')
             return 0
         finally:
             os.chdir(old_cwd)
