@@ -414,5 +414,6 @@ test('a public address: its own pages and scripts, and nothing else', async () =
   } finally { server.closeAllConnections(); await new Promise((done) => server.close(done)) }
   const dead = await readSite(`${base}/app/`)
   assert.equal(dead.files.length, 0)
-  assert.match(dead.left[0], /\/app\/: fetch failed ECONN/)
+  // A kept connection that the server has just closed gives UND_ERR_SOCKET on Linux, a new one ECONNREFUSED.
+  assert.match(dead.left[0], /\/app\/: fetch failed (ECONN|UND_ERR_SOCKET)/)
 })
