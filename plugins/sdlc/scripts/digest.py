@@ -110,8 +110,19 @@ def main_checkout(repo):
 
 # ---------- release report ----------
 
+SPAN = re.compile(r'(`+).+?\1')
+UNREAD = 'this row of the report has too few or too many cells'
+
+
+def cells(row):
+    """The cells of a table row. A pipe after a backslash (as GitHub reads it) or inside a code span is text, not an edge."""
+    row = SPAN.sub(lambda m: re.sub(r'(?<!\\)\|', r'\\|', m.group()), row)
+    return [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', re.sub(r'^\||(?<!\\)\|$', '', row))]
+
+
 def table(text, heading):
-    """Rows (dicts by header) of the first table under `## <heading>`."""
+    """Rows (dicts by header) of the first table under `## <heading>`. A row whose cells do not fit the header has only
+    its first cell by name and all of them under None: no one can say which cell holds the result."""
     m = re.search(r'^## ' + re.escape(heading) + r'\s*$', text, re.M)
     if not m:
         return None
@@ -124,13 +135,13 @@ def table(text, heading):
             if head is not None and s:
                 break
             continue
-        cells = [c.strip() for c in s.strip('|').split('|')]
+        row = cells(s)
         if head is None:
-            head = cells
-        elif all(re.fullmatch(r':?-+:?', c) for c in cells if c):
+            head = row
+        elif all(re.fullmatch(r':?-+:?', c) for c in row if c):
             continue
         else:
-            rows.append(dict(zip(head, cells)))
+            rows.append(dict(zip(head, row)) if len(row) == len(head) else {head[0]: row[0], None: row})
     return rows if head is not None else None
 
 
@@ -159,7 +170,9 @@ def items(text, *headings):
 
 
 def changes(rows):
-    """One {tickets, text, check} per Contents row that has a Change cell, a row without a ticket too."""
+    """One {tickets, text, check} per Contents row that has a Change cell, a row without a ticket too. A row that could not
+    be read keeps its whole text and has no check."""
+    rows = [dict(row, Change=' | '.join(row[None][1:])) if None in row else row for row in rows]
     return [{'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
              'text': HOME.sub('~', row['Change']), 'check': row.get('Verifier') or None} for row in rows if row.get('Change')]
 
@@ -178,6 +191,8 @@ def marketplace(text):
 
 
 def local_check(row):
+    if None in row:
+        return {'name': ' | '.join(row[None]), 'result': UNREAD, 'seconds': None, 'sha': None}
     result = row.get('Result', '')
     secs = SEC.findall(result)
     sha = SHA.search(result)
@@ -1166,6 +1181,16 @@ def selftest(fixture=None):
         got = changes([{'Ticket': 'T-0001 and T-0002, T-0001', 'Change': 'both', 'Verifier': ''}, {'Ticket': 'T-0003', 'Change': ''}, {'Ticket': 'T-0004'}])
         check('(f5) a row with two tickets is one change; an empty verifier cell is null; a row with no Change text is left out',
               got == [{'tickets': ['T-0001', 'T-0002'], 'text': 'both', 'check': None}], got)
+        rows = lambda *lines: table('\n'.join(('## T', '', '| Ticket | Change | Verifier |', '|---|---|:-:|') + lines), 'T')
+        got = changes(rows(r'| T-0001 | takes `--only <a\|b>` | fail |', '| T-0002 | takes `a|b` and ``c`|d`` | fail |', r'| T-0003 | a path C:\\| and \| | pass |', '| T-0004 | empty ||', r'| T-0005 | no last `edge` | `ends` \|'))
+        check('(f6) a pipe after a backslash or in a code span is text and comes back plain, so the verifier cell stays the verifier cell',
+              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a|b` and ``c`|d``', 'fail'), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
+        got = changes(rows('| T-0001 | one | too many | pass |', '| T-0002 | pass |', '| T-0003 | an open ` tick | no ` pass |', '| T-0004 | fits | pass |'))
+        check('(f7) a row with too few or too many cells keeps its ticket and its text and never has a check',
+              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick | no ` pass', None), (['T-0004'], 'fits', 'pass')], got)
+        got = [local_check(x) for x in table('## V\n| Check | Result |\n|---|---|\n| a | b | PASS in 3 s |\n| `x|y` | PASS in 3 s |\n| PASS |\n', 'V')]
+        check('(f8) a local check in a row that does not fit is not a pass: its result says so, its text is kept',
+              [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x|y`', 'PASS in 3 s', 3.0), ('PASS', UNREAD, None)], got)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]

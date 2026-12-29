@@ -90,6 +90,8 @@ export function outcome(text) {
   if (bad || (good && short)) return { kind: 'mixed', word: 'mixed result' }
   return good ? { kind: 'passed', word: 'passed' } : { kind: 'other', word: 'as reported' }
 }
+// The report's own row about the release CI: the same run the digest reads from GitHub.
+const RELEASE_CI = /^\W*release ci\b/i
 // Who checked a change: the verifier cell of its Contents row, null when the row has none.
 function independent(check) {
   if (check === null) return { word: 'independent check not recorded' }
@@ -100,8 +102,10 @@ function independent(check) {
 
 // ---- Names that stay the same when the period, the numbers or a file's lines change.
 const fnv = (parts, h = 0x811c9dc5) => { for (const ch of parts.join('\u0000')) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0 } return h.toString(36) }
-// Where a learning's evidence is, without the line: a file grows above it.
-const source = (l) => l.evidence.replace(/:\d+(?:-\d+)?$/, '')
+// Where a learning's evidence is, without the line: a file grows above it. For two kinds the collector points at the first
+// hit in its period, so the place moves with the first day: a line that later release reports repeat, and the job that
+// takes over half of its runs. The first is named by its text alone, the second by its job.
+const source = (l) => /^CI job (.+) took over half the run in /.exec(l.observation)?.[1] ?? l.evidence.replace(/:\d+(?:-\d+)?$/, '').replace(/[^/]*-release-[\d-]+\.md$/, 'release')
 // What names it beside its source. A URL names one run or issue, and the counts the collector writes about it grow with
 // the period ("in 3 of 4 runs", "(follows v1.0.62)"), so they are left out; many learnings share one file, so there the text counts whole.
 const stem = (l) => (isUrl(l.evidence) ? l.observation.replace(/\([^()]*\)/g, ' ').replace(/\d+/g, '#').replace(/\s+/g, ' ').trim() : l.observation)
@@ -164,7 +168,7 @@ export function render(d) {
   const checksOf = (r) => {
     const jobs = r.ci ? r.ci.jobs.map((j) => ({ name: j.name, seconds: j.seconds, ...ciResult(r.ci.conclusion === null || j.conclusion !== null ? j.conclusion : '') })) : []
     const local = r.local_checks.map((c) => ({ name: c.name, text: c.result, ...outcome(c.result) }))
-      .filter((c) => !(r.ci && /^\W*release ci\b/i.test(c.name) && (c.kind === 'passed' || c.kind === 'waiting')))
+      .filter((c) => !(r.ci && RELEASE_CI.test(c.name) && (c.kind === 'passed' || c.kind === 'waiting')))
     return { ci: r.ci && ciResult(r.ci.conclusion), jobs, local }
   }
   const changesOf = (r) => {
@@ -177,11 +181,13 @@ export function render(d) {
   const headline = (r) => {
     const { ci, jobs, local } = checksOf(r), badJobs = jobs.filter((j) => j.kind === 'bad').map((j) => j.name)
     const failed = [...(ci?.kind === 'bad' ? [`release CI ${ci.word}${badJobs.length ? ` in ${list(badJobs)}` : ''}`] : badJobs.length ? [`CI job ${list(badJobs)} failed`] : []),
-      ...local.filter((c) => c.kind === 'bad').map((c) => `${plain(c.name)} failed`),
+      ...local.filter((c) => c.kind === 'bad' && !((ci?.kind === 'bad' || badJobs.length) && RELEASE_CI.test(c.name))).map((c) => `${plain(c.name)} failed`),
       ...changesOf(r).filter((c) => c.who?.bad).map((c) => `independent check of ${c.ids.join(', ') || plain(c.text)} failed`)]
     if (failed.length) return failed.slice(0, 3).join('; ') + (failed.length > 3 ? ` and ${failed.length - 3} more failed` : '')
-    const passed = local.filter((c) => c.kind === 'passed').length
-    return `release CI ${ci ? ci.word : 'unknown'}, ${local.length ? `${passed} of ${plural(local.length, 'local check')} passed` : 'no local check recorded'}`
+    // Each result by its own word, the passed ones first: "5 of 6 passed" would read as if the sixth had failed.
+    const words = local.map((c) => c.word).sort((x, y) => (y === 'passed') - (x === 'passed')), told = [...new Set(words)].map((w, i) => { const n = words.filter((x) => x === w).length
+      return `${i ? `${n} more` : plural(n, 'local check')} ${w === 'mixed result' ? 'with a mixed result' : w}` })
+    return `release CI ${ci ? ci.word : 'unknown'}, ${told.join(', ') || 'no local check recorded'}`
   }
   const lines = (xs, tag, empty = 'None listed in the release report.') => (xs == null ? none('Not recorded for this release.') : xs.length ? `<${tag}>${xs.map((x) => `<li>${md(x)}</li>`).join('')}</${tag}>` : none(empty))
   const costText = (t) => (t.cost.usd == null ? NO_COST : `${money(t.cost.usd)}${t.cost.estimated ? ' estimated' : ''}`)

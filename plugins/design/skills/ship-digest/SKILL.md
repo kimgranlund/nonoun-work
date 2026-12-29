@@ -95,9 +95,13 @@ Rules the build keeps:
   `change` that is not a URL shows as text.
 - Each release and learning has an address of letters, digits and hyphens: `#release-1-0-64`, `#learning-<id>`. Opening
   it opens the closed part around it, shows the entry and moves the focus there. The `<id>` comes from the learning's
-  evidence and text, never from its number, so it holds when the period changes.
+  evidence and text, never from its number, so it holds when the period changes. Two kinds have evidence that moves with
+  the first day of the period, so their `<id>` leaves the place out: a line that later release reports repeat goes by its
+  text, a CI job that takes over half of its runs by its name. Two learnings with the same words in one
+  file share a name and the later one gets `-2`, so its `<id>` changes when the older one is outside the period.
 - A local result is prose, so it counts as passed only when it says nothing else. One that also tells of a failure is a
-  "mixed result", one that says neither is "as reported", and the headline counts neither as passed.
+  "mixed result", one that says neither is "as reported", and the headline counts neither
+  as passed. Without a failure it gives each result by its word ("5 local checks passed, 1 more as reported").
 - Every state in colour also reads as its word.
 - On a phone the page never scrolls sideways; only the opened flow does, in its own box at a 640 px minimum. A long
   unbroken token (a path, a URL) breaks anywhere.
@@ -111,10 +115,14 @@ One word per state, on the page and in your reply. The JSON keeps its own values
 |---|---|---|
 | not tested yet | nobody has tried it | unverified |
 | no independent check | nobody but its author checked the change | unverified |
+| independent check not recorded | the report does not say who checked the change | no independent check, passed |
 | not confirmed | a learning's evidence was not opened (`mark: unverified`) | unverified |
 | partly fixed | a workaround without a check (`status: mitigated`) | mitigated |
 | no action needed | it works as intended (`status: accepted`) | accepted |
 | cost not recorded | no cost is known for the ticket | $0, free |
+| mixed result | a check's result tells of a pass and of a failure | passed, failed |
+| as reported | a check's result says neither passed nor failed; its own words follow | passed, failed |
+| not run | the report says that the check did not run | passed, failed |
 
 "CI passed" says that the tests passed. Never write it as "it worked": that needs somebody who used the release.
 

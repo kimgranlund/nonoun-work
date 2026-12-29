@@ -118,7 +118,7 @@ Rules:
 `fill-worksheet`'s `feedback.js` (97 lines) is adapted from `explore-variants`' (462 lines), and its SKILL.md says fixes are ported by hand. A third skill would make three copies. Plan:
 
 1. One home, `plugins/design/shared/page-kit/`: the theme tokens (`--fb-*` and their fallbacks), the draft store keyed by page id and round, the revision hold and apply, the overall block, copy with the clipboard fallback, clear and preview.
-2. Each skill keeps its own part: `explore-variants` the verdicts, aspects and Compare dialog; `fill-worksheet` its field widgets; the digest one form per learning: "Ticket it" or "Not needed" plus a note, copied as JSON (maintainer, 2026-12-19). Filing from that JSON stays with `fleet-retro` and `review-traces`.
+2. Each skill keeps its own part: `explore-variants` the verdicts, aspects and Compare dialog; `fill-worksheet` its field widgets; the digest one form per open learning: "Ask for a ticket", "No action needed" or "No answer yet" plus a note, copied as JSON (maintainer, 2026-12-19; the words since T-1399). Filing from that JSON stays with `fleet-retro` and `review-traces`.
 3. A sync script writes generated copies into each skill's `assets/` with a generated-file header, so each skill still ships alone. A check in `check-design.sh` byte-compares each copy with the home and fails on drift, with a negative control.
 
 Measured in T-1169 (2026-12-19): all 24 of the worksheet's CSS rules are common, but the JS shares no whole function, only the copy with clipboard fallback (5 lines) and the two-press Clear (2 lines). The draft store, revision hold, overall block and payload stay per skill, so `ship-digest` writes its own per-learning draft code and takes only the CSS and those two pieces from the kit.
