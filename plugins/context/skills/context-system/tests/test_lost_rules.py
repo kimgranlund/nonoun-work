@@ -33,9 +33,19 @@ class LostRules(unittest.TestCase):
         self.assertIn("Read each", report)
 
     def test_bare_markers(self):
-        (self.root / "old").write_text("1.\n2.\n3)\n4. Background.")
+        (self.root / "old").write_text("1.\n2.\n3)\n4.")
         (self.root / "new").write_text("")
         self.assertIn("0 hints", self.compare(0, "old", "new"))
+
+    def test_unmarked_rule_and_number(self):
+        (self.root / "old").write_text("Unknown facts are qualified, removed or verified. "
+                                      "Keep the last 12 copies of the invoice in the original format.")
+        (self.root / "new").write_text("Keep the last 13 copies of the invoice in the original format.")
+        report = self.compare(1, "old", "new")
+        self.assertIn("old:1 Unknown facts", report)
+        self.assertIn("old:1 Keep the last 12", report)
+        self.compare(2, "old")
+        self.compare(2, "old", "new", "--base", "HEAD")
 
     def test_base(self):
         def git(*args):

@@ -24,6 +24,11 @@ def signature(sentence):
     return (NUMBER.findall(text), bool(BAN.search(text)), duty), tokens
 
 
+def guide(text):
+    # Blank marker-only lines before joining paragraphs, retaining source line numbers.
+    return sentences(re.sub(r"(?m)^[ \t]*\d+[.)][ \t]*$", "", text))
+
+
 def source(path, base):
     if not base:
         return path.read_text(encoding="utf-8")
@@ -46,17 +51,17 @@ def main(argv=None):
         parser.error("give OLD NEW or FILE --base COMMIT")
     new = args.new or args.old
     try:
-        old = sentences(source(args.old, args.base))
+        old = guide(source(args.old, args.base))
         places = [(path, line, *signature(text)) for path in [new, *args.also]
-                  for line, _, text in sentences(source(path, None))]
+                  for line, _, text in guide(source(path, None))]
     except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
 
     print("Hints only. Read each flagged sentence against the new guide and restore any missing rule.")
-    missing = 0
+    missing, other_hints = 0, []
     for line, _, text in old:
         key, tokens = signature(text)
-        if not any(key):
+        if not tokens:
             continue
         for path, target, candidate, other in places:
             if candidate == key and SequenceMatcher(None, tokens, other, autojunk=False).ratio() >= 0.9:
@@ -64,10 +69,17 @@ def main(argv=None):
                     print(f"kept {args.old}:{line} -> {path}:{target} {text}")
                 break
         else:
-            print(f"hint {args.old}:{line} {text}")
-            missing += 1
-    print(f"{missing} hints")
-    return int(bool(missing))
+            hint = f"hint {args.old}:{line} {text}"
+            if any(key):
+                print(hint)
+                missing += 1
+            else:
+                other_hints.append(hint)
+    print(f"{missing} hints with signal words or numbers")
+    if other_hints:
+        print(f"Other unmatched sentences ({len(other_hints)}). Read these for rules without signal words.")
+        print(*other_hints, sep="\n")
+    return int(bool(missing or other_hints))
 
 
 if __name__ == "__main__":
