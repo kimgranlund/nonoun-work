@@ -3,7 +3,7 @@
 // lengths, a page that is an object, and a stand-in for Playwright. check-conditions-browser.mjs checks them on real pages.
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { symlinkSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -247,7 +247,18 @@ exports.chromium = { launch: async () => { let open = 1; process.on('exit', () =
 } }) } } }`)
 const own = JSON.stringify({ pairs: [{ relation: 'same-height', parts: ['#a', '#b'] }] }), PW = ['--playwright', join(scratch, 'pw'), '--wait', '0']
 writeFileSync(join(scratch, 'with/ui-geometry.neighbours.json'), own); writeFileSync(join(scratch, 'named.json'), own.replace('"parts"', '"tolerance":2,"parts"')); writeFileSync(join(scratch, 'bad.json'), '{"pair":[]}')
-const command = (args, cwd = 'with') => { const r = spawnSync(process.execPath, [here('./neighbours.mjs'), ...args, ...PW], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '' } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+const command = (args, cwd = 'with', file = here('./neighbours.mjs')) => { const r = spawnSync(process.execPath, [file, ...args, ...PW], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '' } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+
+test('a symlink to the skill preserves the neighbours fault report', () => {
+  const link = join(scratch, 'linked skill')
+  symlinkSync(here('../'), link, 'dir')
+  const args = ['http://x.test/off']
+  const direct = command(args)
+  assert.equal(direct.code, 1)
+  assert.ok(direct.out)
+  assert.deepEqual(command(args, undefined, join(link, 'scripts', 'neighbours.mjs')), direct)
+})
+
 
 test('the command: 0 when every pair holds where it was there, 1 for a fault and for a pair that was never there', () => {
   const at = (name, more = []) => command([`http://x.test/${name}`, ...more])
