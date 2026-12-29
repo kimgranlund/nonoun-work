@@ -55,8 +55,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
+| T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
+| T-1433 | [1433-lanes-one-named-case](https://github.com/kimgranlund/nonoun-work/issues/863) | sdlc: run one named case of a split test | chore | L1 | P2 | none | 🔵 ready |
+| T-1434 | [1434-analytics-same-id-twice](https://github.com/kimgranlund/nonoun-work/issues/864) | dev-tools: google-analytics reports two tags with the same ID | bug | L1 | P2 | none | 🔵 ready |
+| T-1435 | [1435-outside-list-search](https://github.com/kimgranlund/nonoun-work/issues/865) | design: the search for raw values skips id selectors and finds viewport units | bug | L1 | P3 | none | 🔵 ready |
+| T-1436 | [1436-path-mentions-variables](https://github.com/kimgranlund/nonoun-work/issues/870) | dev-tools: path_mentions reads names put together at run time, also on Linux and in a partial clone | bug | L1 | P3 | none | 🔵 ready |
+| T-1437 | [1437-worksheet-unsent-and-refused](https://github.com/kimgranlund/nonoun-work/issues/871) | design: fill-worksheet copies a wrong question without a reason and says what a template may load | bug | L2 | P2 | none | 🔵 ready |
+| T-1438 | [1438-tests-with-newer-install](https://github.com/kimgranlund/nonoun-work/issues/873) | sdlc: the ticket_issues tests pass beside a newer installed version | bug | L1 | P2 | none | 🔵 ready |
+| T-1439 | [1439-scripts-behind-a-link](https://github.com/kimgranlund/nonoun-work/issues/877) | design: every command of the design skills also runs through a linked folder | bug | L2 | P2 | none | 🔵 ready |
+| T-1440 | [1440-browser-suite-busy-start](https://github.com/kimgranlund/nonoun-work/issues/878) | design: a slow start of the browser checks is no failure on a busy computer | bug | L2 | P2 | none | 🔵 ready |
+| T-1441 | [1441-press-probe-counts-own](https://github.com/kimgranlund/nonoun-work/issues/879) | design: a browser test of ui-design-system counts only its own requests | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1340 done, 34 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -85,7 +95,7 @@ Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
   - T-1427 sdlc: a new reference page starts only the checks that read it (1427-select-new-reference-page)
   - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 25
+- ready: 35
   - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
   - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
@@ -111,11 +121,21 @@ Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
   - T-1425 design: the ui-geometry rule check reports two kinds of wrong input clearly (1425-geometry-rule-wrong-input)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
+  - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
+  - T-1433 sdlc: run one named case of a split test (1433-lanes-one-named-case)
+  - T-1434 dev-tools: google-analytics reports two tags with the same ID (1434-analytics-same-id-twice)
+  - T-1435 design: the search for raw values skips id selectors and finds viewport units (1435-outside-list-search)
+  - T-1436 dev-tools: path_mentions reads names put together at run time, also on Linux and in a partial clone (1436-path-mentions-variables)
+  - T-1437 design: fill-worksheet copies a wrong question without a reason and says what a template may load (1437-worksheet-unsent-and-refused)
+  - T-1438 sdlc: the ticket_issues tests pass beside a newer installed version (1438-tests-with-newer-install)
+  - T-1439 design: every command of the design skills also runs through a linked folder (1439-scripts-behind-a-link)
+  - T-1440 design: a slow start of the browser checks is no failure on a busy computer (1440-browser-suite-busy-start)
+  - T-1441 design: a browser test of ui-design-system counts only its own requests (1441-press-probe-counts-own)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1339
+- done: 1340
 - dropped: 34
 
 ## Open follow-ups
