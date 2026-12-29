@@ -131,13 +131,13 @@ host() {
   return "$st"
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
-# recover <results> <tag>: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. Allow one
+# recover <results> <tag> [first startup file]: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. Allow one
 # startup deferral per pending id. A second in a row stalls, as does any other call passing no new id.
 # A host timeout, an unexpected exit or a spent budget still fails immediately.
 # $T/<tag>.calls keeps each call's evidence line and the reason it ended; $T/<tag>.stopped lists each id a call
 # stopped at the window (it runs again); $T/<tag>.pending ends with the ids still pending.
 recover() {
-  local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new deferred=0
+  local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new deferred=0 startup=${3:-}
   : >"$ev"; : >"$T/$2.stopped"
   gate --results "$res" --summary 2>&1 | awk '$1 == "ok" { print $2 }' >"$T/$2.ok"
   grep -vxFf "$T/$2.ok" "$T/ids" >"$pend"
@@ -147,7 +147,8 @@ recover() {
   while [ -s "$pend" ]; do
     i=$((i + 1))
     [ "$i" -le "$budget" ] || { echo "recover: budget spent after $budget calls; pending: $(paste -sd, - <"$pend")" >>"$ev"; return 1; }
-    host 10 "$T/$2.out" --results "$res" --only pending --window 8; rc=$?
+    BASH_ENV="${startup:-${BASH_ENV:-}}" host 10 "$T/$2.out" --results "$res" --only pending --window 8; rc=$?
+    startup=""
     echo "call $i: $(grep '^evidence: ' "$T/$2.out")" >>"$ev"
     sed -n 's/^stop .*\[\(.*\)\]$/\1/p' "$T/$2.out" >>"$T/$2.stopped"
     sed -n 's/^ok .*\[\(.*\)\]$/\1/p' "$T/$2.out" >"$T/$2.new"
@@ -245,12 +246,9 @@ printf '%s\n' '#!/usr/bin/env bash' "while read -r id; do echo \"ok   stub (0s) 
 ( GATE="$T/spurious-gate.sh"; recover "$T/r1" spurious ); rc=$?
 check "a spurious exit 3 with no ids pending fails at its first call" '[ $rc = 1 ] && grep -q "^recover: call 1 exited 3 with no ids pending" "$T/spurious.calls" && [ "$(grep -c "^call " "$T/spurious.calls")" = 1 ] && [ ! -s "$T/spurious.pending" ]' "$T/spurious.calls"
 # Delay only the first windowed Bash invocation. Its own SECONDS clock includes BASH_ENV.
-cat >"$T/slow-start" <<'SH'
-case " $* " in
-  *" --window 8 "*) if [ ! -e "$STUB_CTL/delayed" ]; then touch "$STUB_CTL/delayed"; sleep 4; fi ;;
-esac
-SH
-BASH_ENV="$T/slow-start" recover "$T/r1" w; rc=$?
+# Bash 3.2 reads the startup file before setting positional arguments.
+echo 'sleep 4' >"$T/slow-start"
+recover "$T/r1" w "$T/slow-start"; rc=$?
 check "a slow first start defers everything, then recovery finishes" '[ $rc = 0 ] && grep -q "^call 1: evidence: exit 3 .*first start: none" "$T/w.calls" && grep -q "^recover: startup deferred on call 1$" "$T/w.calls"' "$T/w.calls"
 check "calls with --window finish the pending work, within the bounded startup allowance" '[ $rc = 0 ]' "$T/w.calls"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
