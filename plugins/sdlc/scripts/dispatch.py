@@ -1634,7 +1634,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         # T-0646: every role writes its result to the Report file and ends with a one-line pointer, so the completion notice stays short
         prompt = ('%s\nHandoff: %s\nArtifacts dir: %s\nReport file: %s (before you end, write your result to exactly this path with the Write '
                   'tool: exactly the output format your instructions define, starting with its first heading, with nothing before it and nothing '
-                  'after the last section, and no <!-- role=... --> header line: dispatch.py record adds it, so check the file with results.py '
+                  'after the last section, and no <!-- role=... --> header line: dispatch.py record adds it, so check the file with python3 %s '
                   'validate <file> --role %s --headerless; dispatch.py record reads the file, and a missing one fails the run)\n'
                   'End with one line: `%s <status> %s` (status is your Status or Verdict value, else done), nothing else.\n'
                   'Tree: %s (run every Bash call as cd %s && ...; the shell keeps no working directory between calls)\n'
@@ -1643,7 +1643,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                   'Write each worktree and rm path literally as the full path under the prefix this line names, never through a shell variable such as $T, $S or $SDLC_TMP_WORKTREES: '
                   'the guard hooks cannot read it and refuse the command.\n'
                   'Scratch files that are not worktrees (probe files, mutated copies) only under %s, never in the repo.\n%s'
-                  % (list_title(directory, role, level, k), handoff_locator(handoff), handoff_locator(records), result, role, role, result,
+                  % (list_title(directory, role, level, k), handoff_locator(handoff), handoff_locator(records), result,
+                     shlex.quote(str(HERE / 'results.py')), role, role, result,
                      toplevel, shlex.quote(toplevel), ports_line(toplevel), tmp_prefix, tmp_prefix, scratch, SEARCH_SCOPE))
         if role == 'verifier':
             # T-0591: run rules every verifier gets, so the factory stops adding them by hand
@@ -2249,6 +2250,8 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         if repriced:
             return 0
     if correcting:
+        if attempt.get('refused_verdict') == 'fail' and results.key_value(result, role) != 'fail':
+            raise Refuse(2, 'dispatch.py: a layout correction must keep the fail verdict; prepare a new attempt')
         attempt['refused_sha256'] = attempt.get('refused_sha256', []) + [attempt.get('result_sha256')]
     elif attempt.get('status') == 'failed' and attempt.get('exit_code') == 3:
         raise Refuse(2, 'dispatch.py: attempt %s was refused and its report %s is unchanged; have the %s correct it, then record it again'
@@ -2371,6 +2374,9 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     if reason is not None:
         say('%s result %s; see %s' % (role, reason, result))
         report_strays(found)
+        attempt.setdefault('first_refusal', reason)
+        if results.key_value(result, role) == 'fail':
+            attempt['refused_verdict'] = 'fail'
         close('failed', 3, result_sha256=result_sha)
         deliver_quietly(dispatch_file)
         return 3
@@ -4739,6 +4745,7 @@ def selftest(spec=None, listing=False):
                 except Refuse as r_:
                     return r_.rc, '\n'.join(r_.lines)
         rc, cx, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx1/handoff.md', body=contradicted, agent_id='ag-cx')
+        first_reason = attempt_of(cx).get('first_refusal')
         sha_bad = attempt_of(cx)['result_sha256']
         priced = R(rb / '.sdlc' / 'cx1') / 'runs.jsonl'
         other = {'role': 'solo', 'attempt_id': 'other', 'cost_usd': 9}
@@ -4755,6 +4762,16 @@ def selftest(spec=None, listing=False):
         case('T-1252: a corrected report recorded after a refusal closes the attempt completed with exit_code 0 and keeps the refused sha',
              rc4 == 0 and (att['status'], att['exit_code']) == ('completed', 0) and att.get('refused_sha256', [None])[0] == sha_bad
              and len(att['refused_sha256']) == 2 and att['result_sha256'] == hashlib.sha256(Path(cx['result']).read_bytes()).hexdigest())
+        case('T-1415: status shows completion and the first refusal is readable after two corrections',
+             bool(first_reason) and att.get('first_refusal') == first_reason
+             and any(' completed verifier-L1 ' in row for row in status(Path(cx['result']).parent)))
+        case('T-1415: the prompt names the recorder checkout validator',
+             'python3 %s validate' % shlex.quote(str(HERE / 'results.py')) in cx['prompt'])
+        put(rb / '.sdlc' / 'cx-fail' / 'handoff.md')
+        bad, failed, _, _ = go(rb, 'verifier', 'L1', '.sdlc/cx-fail/handoff.md', body='## Notes\nlayout\n## Verdict\nfail\n')
+        changed, why = again(failed, BODY['verifier'])
+        case('T-1415: a refused fail cannot become a pass by correcting the report',
+             bad == 3 and changed == 2 and 'new attempt' in why and attempt_of(failed)['status'] == 'failed')
         case('T-1252: runs.jsonl keeps one row for the corrected attempt, with the accepted sha and the cost already priced, and leaves other rows alone',
              len(rows_cx) == 2 and rows_cx[0] == other and rows_cx[1]['result_sha256'] == att['result_sha256'] and rows_cx[1]['cost_usd'] == 0.5
              and rows_cx[1]['agent_id'] == 'ag-cx')
