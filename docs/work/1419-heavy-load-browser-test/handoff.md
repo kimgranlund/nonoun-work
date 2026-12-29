@@ -23,7 +23,7 @@ We know whether the browser test still fails on a busy computer.
 The maintainer chose "Ticket it" for learning 8 on the What shipped page on 2026-12-28. The failure behind T-1162 (#362) was never repeated, because the load was 7 to 9. On 2026-12-28 the computer reached a load of 38 with 20 cores while release checks ran.
 
 ## Acceptance criteria
-- [ ] 1. At least 30 runs at a load above 20, with the load written beside each.
+- [ ] 1. At least 30 runs at a load above twice the number of cores, with the load and the number of cores written beside each.
 - [ ] 2. If it fails: the output, the cause and a ticket. If it never fails: the learning is closed with the numbers.
 
 ## Constraints
