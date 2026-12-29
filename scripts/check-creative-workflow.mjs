@@ -149,6 +149,18 @@ try {
   assert.equal(kept.placements, undefined)
   assert.equal(kept.note, 'Keep c2\nDesign 2: Stack gutter')
   await fewer.close()
+  // A verdict that is gone, under an explicit revision, and an answer saved under the old whole-page fingerprint.
+  const draft = await open(390, 'light')
+  await draft.evaluate(() => localStorage.setItem('explore-variants:pair:1', JSON.stringify({ exploration:'pair', round:1, overall:{}, held:{}, variants:{
+    c2:{ verdict:'retired', revision:'row-1' }, b1:{ verdict:'pursue', note:'Old', revision:'17p26to-b1' } } })))
+  await draft.reload()
+  assert.deepEqual((await json(draft)).variants.map(v => v.verdict || null), [null,null,null,null])
+  assert.match(await draft.locator('[data-variant=b1] .fb-held').innerText(), /changed since.*Old/)
+  assert.match(await draft.locator('[data-variant=c2] .fb-held').innerText(), /no longer offers.*retired/)
+  await draft.locator('[data-variant=c2] .fb-held-apply').click()
+  const late = (await json(draft)).variants[2]
+  assert.deepEqual([late.verdict || null, late.note], [null,'verdict retired'])
+  await draft.close()
   // The last of the page's own verdicts rejects, whatever its name.
   html = build(fixture.replace('data-explore ','data-explore data-verdicts="keep:Keep,revert:Go back" '))
   const named = await open(390, 'light')

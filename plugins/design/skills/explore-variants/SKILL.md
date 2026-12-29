@@ -137,7 +137,7 @@ the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, 
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
 
 A page that asks another kind of question names its own verdicts: `data-verdicts` on the container, as labels or
-`key:Label` pairs with the positive one first (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
+`key:Label` pairs with the positive one first and the one that rejects last, which cannot keep a placement (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
 The JSON then carries `verdicts`, the keys offered. Where a moment's variants are alternatives and only one can win
 (a pair of before and after, three candidates for one slot), put `data-pick="one"` on the container, on a wrapper
 around that moment or on its variants: giving one variant the first verdict moves the moment's other variants that

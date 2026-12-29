@@ -209,7 +209,7 @@ const applied = async (p, site, keys, verdicts) => { const [first, mid, last] = 
   const now = await votes(p); await p.reload(); const later = await votes(p)
   const kept = ({ all: { a, b } }) => a.revision === '2' && b.revision === '1' && a.note === 'A note' && eq(a.works, ['Layout']) && b.note === 'B note' && eq(b.doesnt, ['Color'])
   return agree(now, want) && agree(later, want) && kept(now) && kept(later) && await p.locator('.fb-held').count() === 0 }
-const BYPASS = (s) => edit(s, 'judge(s, e.verdict || null); // Apply', 'state.variants[id].verdict = e.verdict || null;')
+const BYPASS = (s) => edit(s, 'judge(s, judged(e)); // Apply', 'state.variants[id].verdict = e.verdict || null;')
 const HARDCODE = (s) => edit(s, ".dataset.size = size", ".dataset.size = sec.dataset.variant === 't-b' ? 'Medium' : size")
 const OWN = (s) => s.replace('data-round="2"', 'data-round="2" data-verdicts="keep:Keep,revert:Go back"')
 // as built (issue #115): unwrap the fixture's templates; LEAK makes the page's helper the bare class, UNMARKED drops the bundle's mark
