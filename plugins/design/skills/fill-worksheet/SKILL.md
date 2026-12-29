@@ -17,6 +17,7 @@ something an agent assumed. The unit is a field, not a variant.
 | A spec | [Build and publish](#build-and-publish) |
 | Choices agents made that nobody confirmed | [Assumptions](references/assumptions.md): how to collect them, which come first |
 | Up to about 15 values | [In the chat](references/in-chat.md), without a page |
+| A project that builds pages without this plugin | [The builder as one file](references/one-file.md): a fixed version, its sum checked before it runs |
 | Pasted JSON whose `skill` is `fill-worksheet` | [Reading the feedback](#reading-the-feedback), then [Rounds](#rounds) |
 
 Choose this skill or `explore-variants` by the shape of the question. `explore-variants` judges a few whole answers to
