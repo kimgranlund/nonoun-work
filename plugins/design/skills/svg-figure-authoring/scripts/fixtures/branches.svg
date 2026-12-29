@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 890" role="img">
+<title>Sorting the post</title>
+<desc>Post is sorted three ways: letters to a tray, parcels to the shelf, and the rest is asked about, which leads back to the sorting. Trays and shelves are then checked, and a wrong one goes back as well.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="700" height="890"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">Sorting the post</text>
+<path class="fig-box" d="M280 90 L430 90 L420 150 L270 150 Z"/>
+<text class="fig-label" x="350" y="125" text-anchor="middle">Post arrives</text>
+<path class="fig-box" d="M350 210 L440 260 L350 310 L260 260 Z"/>
+<text class="fig-label" x="350" y="265" text-anchor="middle">What is it?</text>
+<rect class="fig-box" x="80" y="370" width="140" height="60" rx="6"/>
+<text class="fig-label" x="150" y="405" text-anchor="middle">Ask about it</text>
+<rect class="fig-box" x="270" y="370" width="140" height="60" rx="6"/>
+<text class="fig-label" x="340" y="405" text-anchor="middle">Into a tray</text>
+<rect class="fig-box" x="460" y="370" width="160" height="60" rx="6"/>
+<text class="fig-label" x="540" y="405" text-anchor="middle">Onto the shelf</text>
+<path class="fig-box" d="M440 490 L530 540 L440 590 L350 540 Z"/>
+<text class="fig-label" x="440" y="545" text-anchor="middle">Right place?</text>
+<rect class="fig-box" x="380" y="650" width="120" height="60" rx="6"/>
+<text class="fig-label" x="440" y="685" text-anchor="middle">Note it</text>
+<rect class="fig-box" x="380" y="770" width="120" height="60" rx="30"/>
+<text class="fig-label" x="440" y="805" text-anchor="middle">Done</text>
+<path class="fig-arrow" d="M350 150 L350 199"/>
+<path class="fig-arrow-head" d="M350 208 L345.5 199 L354.5 199 Z"/>
+<path class="fig-arrow" d="M260 260 L150 260 L150 359"/>
+<path class="fig-arrow-head" d="M150 368 L145.5 359 L154.5 359 Z"/>
+<path class="fig-arrow" d="M350 310 L350 350 L340 350 L340 359"/>
+<path class="fig-arrow-head" d="M340 368 L335.5 359 L344.5 359 Z"/>
+<path class="fig-arrow" d="M440 260 L540 260 L540 359"/>
+<path class="fig-arrow-head" d="M540 368 L535.5 359 L544.5 359 Z"/>
+<path class="fig-arrow" d="M80 400 L60 400 L60 120 L264 120"/>
+<path class="fig-arrow-head" d="M273 120 L264 124.5 L264 115.5 Z"/>
+<path class="fig-arrow" d="M340 430 L340 470 L440 470 L440 479"/>
+<path class="fig-arrow-head" d="M440 488 L435.5 479 L444.5 479 Z"/>
+<path class="fig-arrow" d="M540 430 L540 470 L440 470 L440 479"/>
+<path class="fig-arrow-head" d="M440 488 L435.5 479 L444.5 479 Z"/>
+<path class="fig-arrow" d="M440 590 L440 639"/>
+<path class="fig-arrow-head" d="M440 648 L435.5 639 L444.5 639 Z"/>
+<path class="fig-arrow" d="M530 540 L640 540 L640 190 L350 190 L350 199"/>
+<path class="fig-arrow-head" d="M350 208 L345.5 199 L354.5 199 Z"/>
+<path class="fig-arrow" d="M500 680 L520 680 L520 800 L511 800"/>
+<path class="fig-arrow-head" d="M502 800 L511 795.5 L511 804.5 Z"/>
+<rect class="fig-label-bg" x="196.8" y="240" width="52.2" height="16" rx="3"/>
+<text class="fig-label-sm" x="222.9" y="252" text-anchor="middle">unclear</text>
+<rect class="fig-label-bg" x="355" y="322" width="45.6" height="16" rx="3"/>
+<text class="fig-label-sm" x="358" y="334" text-anchor="start">letter</text>
+<rect class="fig-label-bg" x="451" y="240" width="45.6" height="16" rx="3"/>
+<text class="fig-label-sm" x="473.8" y="252" text-anchor="middle">parcel</text>
+<rect class="fig-label-bg" x="445" y="602" width="25.8" height="16" rx="3"/>
+<text class="fig-label-sm" x="448" y="614" text-anchor="start">yes</text>
+<rect class="fig-label-bg" x="541" y="520" width="19.2" height="16" rx="3"/>
+<text class="fig-label-sm" x="550.6" y="532" text-anchor="middle">no</text>
+</svg>

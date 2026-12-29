@@ -61,7 +61,7 @@ A run is not fully resolved when only one perspective passes unless the specific
 
 ## Worked example: a deliverable meant to run offline after it is moved
 
-A bundle that works from the checkout or a dev server proves the checkout. The user gets a copy in some other folder, opened from disk with no network. Verify the copy the user gets, in the user's conditions, and finish with a real task on it. The `sdlc:checking-rules` skill's release-artifact reference covers the same idea for an installed archive (expected file list from release inputs, compared by membership and bytes); this example adds running the copy after it is moved.
+A bundle that works from the checkout or a dev server proves the checkout. The user gets a copy in some other folder, opened from disk with no network. Verify the copy the user gets, in the user's conditions, and finish with a real task on it. The `sdlc:checking-rules` skill's release-artifact reference covers the same idea for an installed archive (expected file list from release inputs, compared by membership and bytes); this example adds running the copy after it is moved. When it shows images, slides or films, continue with [a deliverable with media](media-deliverable.md).
 
 The bundle is synthetic: a sample picker. `index.html` links `guide.html#export`, embeds `viewer.html` in an iframe, loads `styles.css`, `config.js` and `app.js`, and `app.js` injects `data/samples.js` at runtime. The user picks a sample and exports it as JSON.
 

@@ -1,0 +1,27 @@
+{
+  "kind": "flowchart",
+  "title": "Borrowing a book",
+  "desc": "A reader searches the catalogue and asks at the desk. The librarian looks for a copy. When one is on the shelf, the loan is recorded and the reader takes the book home. When none is there, the reader chooses another title and searches again.",
+  "lanes": [
+    { "id": "reader", "label": "Reader" },
+    { "id": "desk", "label": "Desk" }
+  ],
+  "nodes": [
+    { "id": "want", "label": "Wants a book", "shape": "terminal", "lane": "reader" },
+    { "id": "search", "label": "Search the catalogue", "lane": "reader" },
+    { "id": "slip", "label": "Shelf mark", "sub": "on a slip", "shape": "io", "lane": "desk" },
+    { "id": "copy", "label": "Copy there?", "shape": "decision", "lane": "desk" },
+    { "id": "other", "label": "Choose another title", "lane": "reader" },
+    { "id": "record", "label": "Record the loan", "lane": "desk", "hi": true },
+    { "id": "home", "label": "Takes it home", "shape": "terminal", "lane": "reader" }
+  ],
+  "edges": [
+    { "from": "want", "to": "search" },
+    { "from": "search", "to": "slip" },
+    { "from": "slip", "to": "copy" },
+    { "from": "copy", "to": "record", "label": "yes", "hi": true },
+    { "from": "copy", "to": "other", "label": "no" },
+    { "from": "other", "to": "search", "label": "again" },
+    { "from": "record", "to": "home" }
+  ]
+}

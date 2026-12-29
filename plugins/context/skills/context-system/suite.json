@@ -194,6 +194,54 @@
       }
     },
     {
+      "id": "find-old-sentences",
+      "intent": "find-old-sentences",
+      "budget": {
+        "reads": 3,
+        "bytes": 32768
+      },
+      "acceptance": {
+        "required": {
+          "review-after-a-decision": [
+            "## Who still says the old thing"
+          ],
+          "review-guide": [
+            "# Review: author and consumer routing trials"
+          ]
+        },
+        "acceptablePaths": [
+          [
+            "review-guide",
+            "review-after-a-decision"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "list-what-holds-each-rule",
+      "intent": "list-what-holds-each-rule",
+      "budget": {
+        "reads": 3,
+        "bytes": 32768
+      },
+      "acceptance": {
+        "required": {
+          "review-after-a-decision": [
+            "## What holds each rule"
+          ],
+          "review-guide": [
+            "# Review: author and consumer routing trials"
+          ]
+        },
+        "acceptablePaths": [
+          [
+            "review-guide",
+            "review-after-a-decision"
+          ]
+        ]
+      }
+    },
+    {
       "id": "phrase-a-statement",
       "intent": "phrase-a-statement",
       "budget": {

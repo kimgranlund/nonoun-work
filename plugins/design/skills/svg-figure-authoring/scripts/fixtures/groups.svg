@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 530" role="img">
+<title>Groups, spans and named sides</title>
+<desc>Two boxes in a group exchange messages and both feed a wide box, which feeds a last one; a third box reaches the last one around the outside.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="790" height="530"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">Groups, spans and named sides</text>
+<rect class="fig-region" x="30" y="66" width="400" height="150" rx="10"/>
+<text class="fig-label-sm" x="42" y="86" text-anchor="start">Pair</text>
+<rect class="fig-box" x="50" y="120" width="140" height="60" rx="6"/>
+<text class="fig-label" x="120" y="155" text-anchor="middle">Alpha</text>
+<rect class="fig-box" x="270" y="100" width="140" height="100" rx="6"/>
+<text class="fig-label" x="340" y="128" text-anchor="middle">Beta</text>
+<text class="fig-label-sm" x="340" y="146" text-anchor="middle">one</text>
+<text class="fig-label-sm" x="340" y="164" text-anchor="middle">two</text>
+<text class="fig-label-sm" x="340" y="182" text-anchor="middle">three</text>
+<rect class="fig-box" x="50" y="280" width="360" height="180" rx="6"/>
+<text class="fig-label" x="230" y="375" text-anchor="middle">Gamma</text>
+<rect class="fig-box" x="490" y="400" width="240" height="60" rx="6"/>
+<text class="fig-label" x="610" y="435" text-anchor="middle">Delta</text>
+<rect class="fig-box" x="490" y="120" width="240" height="60" rx="6"/>
+<text class="fig-label" x="610" y="155" text-anchor="middle">Epsilon with a long name</text>
+<path class="fig-arrow" d="M270 160 L201 160"/>
+<path class="fig-arrow-head" d="M192 160 L201 155.5 L201 164.5 Z"/>
+<path class="fig-arrow" d="M120 180 L120 260 L150 260 L150 269"/>
+<path class="fig-arrow-head" d="M150 278 L145.5 269 L154.5 269 Z"/>
+<path class="fig-arrow" d="M340 200 L340 260 L230 260 L230 269"/>
+<path class="fig-arrow-head" d="M230 278 L225.5 269 L234.5 269 Z"/>
+<path class="fig-arrow" d="M410 430 L479 430"/>
+<path class="fig-arrow-head" d="M488 430 L479 434.5 L479 425.5 Z"/>
+<path class="fig-arrow" d="M730 150 L750 150 L750 430 L741 430"/>
+<path class="fig-arrow-head" d="M732 430 L741 425.5 L741 434.5 Z"/>
+<path class="fig-arrow" d="M490 150 L430 150 L430 250 L310 250 L310 269"/>
+<path class="fig-arrow-head" d="M310 278 L305.5 269 L314.5 269 Z"/>
+<path class="fig-arrow-hi" d="M190 140 L259 140"/>
+<path class="fig-arrow-hi-head" d="M268 140 L259 144.5 L259 135.5 Z"/>
+<rect class="fig-label-bg" x="350.5" y="230" width="39" height="16" rx="3"/>
+<text class="fig-label-sm" x="370" y="242" text-anchor="middle">tells</text>
+<rect class="fig-label-bg" x="212.8" y="120" width="32.4" height="16" rx="3"/>
+<text class="fig-label-sm" x="229" y="132" text-anchor="middle">asks</text>
+</svg>

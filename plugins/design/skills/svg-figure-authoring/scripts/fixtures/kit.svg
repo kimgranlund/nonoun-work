@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" role="img">
+<title>The kit</title>
+<desc>Each primitive of the kit, drawn once.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="520" height="300"/>
+<text class="fig-label-sm" x="500" y="30" text-anchor="end">at the end</text>
+<rect class="fig-box-hi" x="30" y="80" width="120" height="60" rx="6"/>
+<text class="fig-label" x="90" y="106" text-anchor="middle">One</text>
+<text class="fig-label-sm" x="90" y="124" text-anchor="middle">small line</text>
+<path class="fig-box" d="M210 200 L340 200 L330 260 L200 260 Z"/>
+<text class="fig-label" x="270" y="235" text-anchor="middle">Two</text>
+<rect class="fig-box" x="390" y="215" width="60" height="60" rx="30"/>
+<text class="fig-label" x="420" y="250" text-anchor="middle">Go</text>
+<path class="fig-arrow" d="M137.5 141.66 L215.02 193.34"/>
+<path class="fig-arrow-head" d="M222.5 198.34 L212.52 197.09 L217.51 189.6 Z"/>
+<text class="fig-label-sm" x="193.11" y="154.33" text-anchor="middle">leads to</text>
+<path class="fig-arrow" d="M60 280 L60 209"/>
+<path class="fig-arrow-head" d="M60 200 L64.5 209 L55.5 209 Z"/>
+<text class="fig-label-sm" x="70.6" y="244" text-anchor="middle">up</text>
+<path class="fig-arrow-hi" d="M180 40 L109 40"/>
+<path class="fig-arrow-hi-head" d="M100 40 L109 35.5 L109 44.5 Z"/>
+<text class="fig-label-sm" x="140" y="34" text-anchor="middle">back</text>
+<rect class="fig-region" x="360" y="185" width="120" height="100" rx="10"/>
+<text class="fig-label-sm" x="372" y="205" text-anchor="start">Frame</text>
+<rect class="fig-ink" x="330" y="150" width="150" height="10" rx="0"/>
+<path class="fig-outline" d="M330 150 C360 60 450 60 480 150"/>
+<path class="fig-guide" d="M330 160 L480 160"/>
+<path class="fig-comb" d="M330 150 L321 147"/>
+<path class="fig-comb" d="M338.68 129.37 L328.03 123.82"/>
+<path class="fig-comb" d="M349.44 112.5 L337.58 103.27"/>
+<path class="fig-comb" d="M361.88 99.38 L349.92 85.42"/>
+<path class="fig-comb" d="M375.56 90 L365.44 70.89"/>
+<path class="fig-comb" d="M390.07 84.37 L384.15 61.04"/>
+<path class="fig-comb" d="M405 82.5 L405 57.5"/>
+<path class="fig-comb" d="M419.93 84.38 L425.85 61.04"/>
+<path class="fig-comb" d="M434.44 90 L444.56 70.89"/>
+<path class="fig-comb" d="M448.12 99.38 L460.08 85.42"/>
+<path class="fig-comb" d="M460.56 112.5 L472.42 103.27"/>
+<path class="fig-comb" d="M471.32 129.38 L481.97 123.82"/>
+<path class="fig-comb" d="M480 150 L489 147"/>
+<path class="fig-ghost" d="M330 170 L480 170"/>
+<path class="fig-outline" d="M330 175 L480 175"/>
+<circle class="fig-anchor" cx="330" cy="150" r="4.5"/>
+<circle class="fig-control" cx="360" cy="60" r="3.25"/>
+<circle class="fig-mark" cx="480" cy="150" r="4.5"/>
+<circle class="fig-guide" cx="450" cy="60" r="6"/>
+<text class="fig-label" x="30" y="30" text-anchor="start">under</text>
+<text class="fig-label" x="40" y="32" text-anchor="start">over</text>
+</svg>

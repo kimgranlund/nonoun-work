@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "bb6c6edb798fe8cefdea6b2cf2a122808c910d6db52f2f197697178d8d8e805f"
+      "sha256": "4a8bf21eab9c5eefc14f3e1323b64f99df28bfc03852a6fa40c25a702454d164"
     },
     {
       "id": "vocabulary-guide",
@@ -83,7 +83,7 @@
       "kind": "guide",
       "summary": "Fresh-agent route trials for authors and consumers",
       "revision": "1",
-      "sha256": "b39f42075b4f1ef2812c7f288392a44fd8e97946a3da4f9e00dca29c78971b3a"
+      "sha256": "d8ef7b6482780bb4ae25476d1e22933489f5159e277344cae36ac00d4f184d42"
     },
     {
       "id": "review-repeat-trials",
@@ -92,6 +92,19 @@
       "summary": "Real tasks repeated with fresh agents, scored and compared",
       "revision": "1",
       "sha256": "fbc7c7ddb1c014f48d990a6c8fd1e347728b081d84f0990bf7a22652d247da00",
+      "relationships": {
+        "governed_by": [
+          "review-guide"
+        ]
+      }
+    },
+    {
+      "id": "review-after-a-decision",
+      "location": "references/review/after-a-decision.md",
+      "kind": "reference",
+      "summary": "Old sentences after a changed decision, and what holds each rule",
+      "revision": "1",
+      "sha256": "56e1cc0d1c6bd2d420e3685be5e52bdbd2dce97cba665939123a2180b0663c30",
       "relationships": {
         "governed_by": [
           "review-guide"
@@ -156,6 +169,14 @@
     {
       "intent": "repeat-real-tasks",
       "target": "review-repeat-trials"
+    },
+    {
+      "intent": "find-old-sentences",
+      "target": "review-after-a-decision"
+    },
+    {
+      "intent": "list-what-holds-each-rule",
+      "target": "review-after-a-decision"
     },
     {
       "intent": "phrase-a-statement",

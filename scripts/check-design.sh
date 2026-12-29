@@ -51,6 +51,7 @@ done
 # The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments. The skill @repo is
 # the repository root: its command runs there (about 70 s, stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
+brand-system|.|node --test scripts/brand-system.test.mjs
 ui-design-system|.|node --test
 ui-design-system|.|node scripts/check-packages.mjs fixture
 ui-design-system|.|node scripts/check-packages.mjs pair
@@ -88,6 +89,7 @@ wireframe-review|.|node scripts/check-review-patterns.mjs
 component-variants|.|node scripts/check-build.mjs
 fill-worksheet|.|node --test scripts/reconcile.test.mjs
 ship-digest|.|node scripts/check.mjs
+svg-figure-authoring|.|node --test
 make-figma-agent-connector|.|node --test scripts/bridge.test.mjs
 @repo|.|bash scripts/test-design-browser.sh
 @page-kit|.|node plugins/design/shared/page-kit/sync.mjs --check

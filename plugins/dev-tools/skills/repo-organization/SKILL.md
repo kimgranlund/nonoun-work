@@ -65,9 +65,10 @@ Assess navigation and onboarding, ownership and coupling, duplication, shared ve
 In review mode **propose** the following checks. In execution mode establish them before any moves.
 
 1. Pin the agreed reference revision, toolchain, inputs and commands. Use isolated, disposable output locations in the assigned checkout. Keep the reference manifest outside regenerated directories. Never clean a shared tree or run a publishing command to obtain a baseline.
-2. For deterministic builds compare three consecutive fresh builds where feasible. Compare the union of relative paths first, then content hashes for shared paths. Report added, missing and changed files separately. A missing file fails even if the count stays constant. Investigate unexplained drift before proceeding. Record any limits on repeatability.
-3. For variable output name the volatile fields and justify each exclusion. Compare stable properties such as exports, route sets or rendered links. For a project without build artifacts use representative calls, exit codes, API contracts or test collection. Never invent a build requirement.
+2. Compare what is delivered, not only what the checks say. Start with the project's own list or check of its output, if it has one: run it, and note what it covers. For the rest use `scripts/compare_outputs.py` as described in [before and after a move](references/before-and-after.md). Store three consecutive fresh builds before the move where feasible, two at the least, so that files which change with each build are known. A missing file fails even if the count stays constant. Investigate unexplained drift before proceeding. Record any limits on repeatability.
+3. For variable output name the volatile fields and justify each exclusion. Compare stable properties such as exports, route sets or rendered links. For a project without build artifacts the same script compares the files, the links in documents and the collected tests. Add representative calls, exit codes or API contracts. Never invent a build requirement.
 4. Map each material risk to the cheapest check that detects it. Identify a negative control, such as removing a path from a disposable manifest. During execution run the control on a disposable copy and confirm the check rejects the intended defect. If unsafe, report the gap. Reuse a build only when inputs match. Preserve distinct coverage and specify when the full suite is needed.
+5. List the uses that no build covers, by hand or from the list of mentions, and say for each: tried, not tried or cannot try. Open moved files that people open in the program that shows them. The steps are in the same reference.
 
 ## Return a decision
 
@@ -77,6 +78,6 @@ Rank alternatives by impact, effort and risk. Order phases after 1 by dependency
 
 ## Carry out approved moves
 
-Change one boundary and its consumers together. Check behavior against the original baseline and any explicitly accepted differences. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
+Change one boundary and its consumers together. Store a fresh build and compare it with the original baseline and any explicitly accepted differences. Name the uses that were not tried in your report. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
 
 After each phase report the revision, paths changed, baseline location, accepted differences, checks and results, remaining risks and next authorized step. On resume repeat only checks whose evidence is missing or invalidated by changed inputs. Finish with the resulting tree and any outstanding decisions.

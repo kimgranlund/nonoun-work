@@ -6,8 +6,8 @@ buy, a yes or no with consequences.
 | | |
 |---|---|
 | Specimen | The plan on one screen: its first three moves in order, what each costs, what each makes possible next, and what is true at the end if it works. A pitch for the plan is not the plan. |
-| Fixture | The same market, budget, people and dates for every variant, stated once at the top of the page. |
-| Stress | Named scenarios as a button group marked `data-fb-control-group`: a competitor answers, money is late, a key person leaves, the main assumption is false. Each variant restates its moves and its outcome for each scenario. |
+| Fixture | The same market, budget, people and dates for every variant, stated once at the top of the page: the expected course of things as well as the hard one. |
+| Stress | Named scenarios as a button group marked `data-fb-control-group`: all goes as expected (the starting one), a competitor answers, money is late, a key person leaves, the main assumption is false. Each variant restates its moves and its outcome for each scenario. |
 
 ## Choosing variants
 

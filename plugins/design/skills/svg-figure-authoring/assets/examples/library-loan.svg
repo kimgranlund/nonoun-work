@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 910" role="img">
+<title>Borrowing a book</title>
+<desc>A reader searches the catalogue and asks at the desk. The librarian looks for a copy. When one is on the shelf, the loan is recorded and the reader takes the book home. When none is there, the reader chooses another title and searches again.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="640" height="910"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">Borrowing a book</text>
+<rect class="fig-lane" x="30" y="70" width="300" height="810" rx="0"/>
+<rect class="fig-lane-head" x="34" y="74" width="292" height="28" rx="4"/>
+<text class="fig-label-sm" x="180" y="93" text-anchor="middle">Reader</text>
+<rect class="fig-lane" x="330" y="70" width="280" height="810" rx="0"/>
+<rect class="fig-lane-head" x="334" y="74" width="272" height="28" rx="4"/>
+<text class="fig-label-sm" x="470" y="93" text-anchor="middle">Desk</text>
+<rect class="fig-box" x="110" y="130" width="140" height="60" rx="30"/>
+<text class="fig-label" x="180" y="165" text-anchor="middle">Wants a book</text>
+<rect class="fig-box" x="80" y="250" width="200" height="60" rx="6"/>
+<text class="fig-label" x="180" y="285" text-anchor="middle">Search the catalogue</text>
+<path class="fig-box" d="M410 370 L540 370 L530 450 L400 450 Z"/>
+<text class="fig-label" x="470" y="406" text-anchor="middle">Shelf mark</text>
+<text class="fig-label-sm" x="470" y="424" text-anchor="middle">on a slip</text>
+<path class="fig-box" d="M470 510 L560 560 L470 610 L380 560 Z"/>
+<text class="fig-label" x="470" y="565" text-anchor="middle">Copy there?</text>
+<rect class="fig-box" x="80" y="670" width="200" height="60" rx="6"/>
+<text class="fig-label" x="180" y="705" text-anchor="middle">Choose another title</text>
+<rect class="fig-box-hi" x="390" y="670" width="160" height="60" rx="6"/>
+<text class="fig-label" x="470" y="705" text-anchor="middle">Record the loan</text>
+<rect class="fig-box" x="110" y="790" width="140" height="60" rx="30"/>
+<text class="fig-label" x="180" y="825" text-anchor="middle">Takes it home</text>
+<path class="fig-arrow" d="M180 190 L180 239"/>
+<path class="fig-arrow-head" d="M180 248 L175.5 239 L184.5 239 Z"/>
+<path class="fig-arrow" d="M180 310 L180 350 L470 350 L470 359"/>
+<path class="fig-arrow-head" d="M470 368 L465.5 359 L474.5 359 Z"/>
+<path class="fig-arrow" d="M470 450 L470 499"/>
+<path class="fig-arrow-head" d="M470 508 L465.5 499 L474.5 499 Z"/>
+<path class="fig-arrow" d="M380 560 L180 560 L180 659"/>
+<path class="fig-arrow-head" d="M180 668 L175.5 659 L184.5 659 Z"/>
+<path class="fig-arrow" d="M80 700 L60 700 L60 280 L69 280"/>
+<path class="fig-arrow-head" d="M78 280 L69 284.5 L69 275.5 Z"/>
+<path class="fig-arrow" d="M470 730 L470 770 L180 770 L180 779"/>
+<path class="fig-arrow-head" d="M180 788 L175.5 779 L184.5 779 Z"/>
+<path class="fig-arrow-hi" d="M470 610 L470 659"/>
+<path class="fig-arrow-hi-head" d="M470 668 L465.5 659 L474.5 659 Z"/>
+<rect class="fig-label-bg" x="349.8" y="540" width="19.2" height="16" rx="3"/>
+<text class="fig-label-sm" x="359.4" y="552" text-anchor="middle">no</text>
+<rect class="fig-label-bg" x="65" y="482" width="39" height="16" rx="3"/>
+<text class="fig-label-sm" x="68" y="494" text-anchor="start">again</text>
+<rect class="fig-label-bg" x="475" y="622" width="25.8" height="16" rx="3"/>
+<text class="fig-label-sm" x="478" y="634" text-anchor="start">yes</text>
+</svg>

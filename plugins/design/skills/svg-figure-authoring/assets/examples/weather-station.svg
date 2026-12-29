@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 540" role="img">
+<title>A small weather station</title>
+<desc>Two sensors in the garden, for rain and temperature, send their readings to a logger in the shed. The logger stores every reading in an archive, and the display in the hall and the monthly report both read the archive. No screen talks to a sensor.</desc>
+<style>svg{font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}.fig-bg{fill:#0f1115}.fig-panel{fill:#161a21}.fig-ink{fill:#36383c}.fig-outline{fill:none;stroke:#e6e8ee;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.fig-ghost{fill:none;stroke:#8a93a6;stroke-width:1.25;stroke-dasharray:4 4}.fig-guide{fill:none;stroke:#f5a524;stroke-width:1.25;stroke-dasharray:5 4}.fig-handle{fill:none;stroke:#8a93a6;stroke-width:1.25}.fig-comb{fill:none;stroke:#7aa2ff;stroke-width:1}.fig-anchor{fill:#0f1115;stroke:#e6e8ee;stroke-width:1.75}.fig-control{fill:#8a93a6}.fig-mark{fill:#f5a524}.fig-box{fill:#161a21;stroke:#8a93a6;stroke-width:1.25}.fig-box-hi{fill:#161a21;stroke:#7aa2ff;stroke-width:2}.fig-region{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:6 4}.fig-lane{fill:none;stroke:#8a93a6;stroke-width:1;stroke-dasharray:2 4}.fig-lane-head{fill:#161a21}.fig-arrow{fill:none;stroke:#8a93a6;stroke-width:1.5}.fig-arrow-head{fill:#8a93a6}.fig-arrow-hi{fill:none;stroke:#7aa2ff;stroke-width:2}.fig-arrow-hi-head{fill:#7aa2ff}.fig-label{fill:#e6e8ee;font-size:14px}.fig-label-sm{fill:#8a93a6;font-size:12px}.fig-title{fill:#e6e8ee;font-size:17px;font-weight:600}.fig-label-bg{fill:#0f1115}@media (prefers-color-scheme: light){.fig-bg{fill:#ffffff}.fig-panel{fill:#f4f5f8}.fig-ink{fill:#d5d5d6}.fig-outline{stroke:#16181d}.fig-ghost{stroke:#5d6577}.fig-guide{stroke:#b86e00}.fig-handle{stroke:#5d6577}.fig-comb{stroke:#2f5bd3}.fig-anchor{fill:#ffffff;stroke:#16181d}.fig-control{fill:#5d6577}.fig-mark{fill:#b86e00}.fig-box{fill:#f4f5f8;stroke:#5d6577}.fig-box-hi{fill:#f4f5f8;stroke:#2f5bd3}.fig-region{stroke:#5d6577}.fig-lane{stroke:#5d6577}.fig-lane-head{fill:#f4f5f8}.fig-arrow{stroke:#5d6577}.fig-arrow-head{fill:#5d6577}.fig-arrow-hi{stroke:#2f5bd3}.fig-arrow-hi-head{fill:#2f5bd3}.fig-label{fill:#16181d}.fig-label-sm{fill:#5d6577}.fig-title{fill:#16181d}.fig-label-bg{fill:#ffffff}}</style>
+<rect class="fig-bg" width="840" height="540"/>
+<text class="fig-title" x="30" y="40" text-anchor="start">A small weather station</text>
+<text class="fig-label-sm" x="30" y="62" text-anchor="start">Two sensors, one box in the shed, two ways to read the weather</text>
+<rect class="fig-lane-head" x="30" y="90" width="780" height="120" rx="8"/>
+<text class="fig-label-sm" x="42" y="154" text-anchor="start">Garden</text>
+<rect class="fig-lane-head" x="30" y="220" width="780" height="120" rx="8"/>
+<text class="fig-label-sm" x="42" y="284" text-anchor="start">Shed</text>
+<rect class="fig-lane-head" x="30" y="350" width="780" height="120" rx="8"/>
+<text class="fig-label-sm" x="42" y="414" text-anchor="start">House</text>
+<rect class="fig-box" x="170" y="110" width="160" height="80" rx="6"/>
+<text class="fig-label" x="250" y="146" text-anchor="middle">Rain gauge</text>
+<text class="fig-label-sm" x="250" y="164" text-anchor="middle">tips every 0.2 mm</text>
+<rect class="fig-box" x="410" y="110" width="140" height="80" rx="6"/>
+<text class="fig-label" x="480" y="146" text-anchor="middle">Thermometer</text>
+<text class="fig-label-sm" x="480" y="164" text-anchor="middle">every minute</text>
+<rect class="fig-box-hi" x="170" y="240" width="380" height="80" rx="6"/>
+<text class="fig-label" x="360" y="276" text-anchor="middle">Logger</text>
+<text class="fig-label-sm" x="360" y="294" text-anchor="middle">checks and averages</text>
+<rect class="fig-box" x="630" y="240" width="160" height="80" rx="6"/>
+<text class="fig-label" x="710" y="267" text-anchor="middle">Archive</text>
+<text class="fig-label-sm" x="710" y="285" text-anchor="middle">one file a day</text>
+<text class="fig-label-sm" x="710" y="303" text-anchor="middle">kept for ten years</text>
+<rect class="fig-box" x="410" y="370" width="140" height="80" rx="6"/>
+<text class="fig-label" x="480" y="406" text-anchor="middle">Hall display</text>
+<text class="fig-label-sm" x="480" y="424" text-anchor="middle">the last hour</text>
+<rect class="fig-box" x="630" y="380" width="160" height="60" rx="6"/>
+<text class="fig-label" x="710" y="415" text-anchor="middle">Monthly report</text>
+<path class="fig-arrow" d="M250 190 L250 229"/>
+<path class="fig-arrow-head" d="M250 238 L245.5 229 L254.5 229 Z"/>
+<path class="fig-arrow" d="M480 190 L480 229"/>
+<path class="fig-arrow-head" d="M480 238 L475.5 229 L484.5 229 Z"/>
+<path class="fig-arrow" d="M690 320 L690 350 L480 350 L480 359"/>
+<path class="fig-arrow-head" d="M480 368 L475.5 359 L484.5 359 Z"/>
+<path class="fig-arrow" d="M730 320 L730 360 L710 360 L710 369"/>
+<path class="fig-arrow-head" d="M710 378 L705.5 369 L714.5 369 Z"/>
+<path class="fig-arrow-hi" d="M550 280 L619 280"/>
+<path class="fig-arrow-hi-head" d="M628 280 L619 284.5 L619 275.5 Z"/>
+<rect class="fig-label-bg" x="566.2" y="260" width="45.6" height="16" rx="3"/>
+<text class="fig-label-sm" x="589" y="272" text-anchor="middle">stores</text>
+<text class="fig-label-sm" x="30" y="518" text-anchor="start">The archive is the only thing a screen reads.</text>
+</svg>

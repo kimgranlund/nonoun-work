@@ -3,12 +3,15 @@ id: T-1380
 issue: 760
 title: "release: each release carries the worksheet builder as one file with a checksum"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1379]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: [749]    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
+claimed_by: nonoun-author 2026-12-28
+branch: lane/T-1380-t1380
+worktree: .worktrees/T-1380-t1380
 ---
 
 ## Goal
@@ -32,5 +35,5 @@ Plan: `docs/planning/skill-improvements.md`, accepted on 2026-12-27. Source: #74
 - The skill works beside what a project already has: it reads the project's own list or check where there is one, and it says what it did not look at.
 - No upload and no release from this ticket.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/design/skills/fill-worksheet/**`, `docs/references/release.md`, `scripts/worksheet-bundle.mjs`, `scripts/check-design.sh`
-- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+- Files: `plugins/design/skills/fill-worksheet/**`, `docs/references/release.md`, `scripts/worksheet-bundle.mjs`
+- Shared: `changelog.d/**`, `plugins/design/AGENTS.md`, `scripts/check-design.sh`

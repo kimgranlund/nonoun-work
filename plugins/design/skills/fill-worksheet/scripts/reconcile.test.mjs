@@ -15,6 +15,7 @@ import { fingerprintOf, revisionOf } from './marks.mjs'
 import { reconcile, table } from './reconcile.mjs'
 import { validate } from './schema.mjs'
 import './places-cases.mjs' // the gate runs this file: the places of a value (T-1378)
+import './assumption-cases.mjs' // and what agents assumed, and the chat (T-1379)
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const read = (...p) => JSON.parse(readFileSync(path.join(here, '..', ...p), 'utf8'))

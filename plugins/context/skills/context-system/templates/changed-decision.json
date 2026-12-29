@@ -1,0 +1,17 @@
+{
+  "kind": "changed-decision",
+  "old": "A release may go out without asking.",
+  "new": "A release goes out only when the owner asked for it.",
+  "about": ["release", "publish"],
+  "oldWords": ["without asking", "on its own"],
+  "newWords": ["only when asked", "only when the owner asked"],
+  "history": ["docs/minutes/*"],
+  "counts": [
+    {"file": "docs/icons.md", "sentence": "38 icons", "folder": "icons", "match": "*.svg"},
+    {"file": "docs/icons.md", "list": "The icons for arrows:", "folder": "icons", "match": "arrow-*.svg"}
+  ],
+  "outside": ["the release page in the team wiki"],
+  "known": [
+    {"file": "docs/start.md", "text": "Once the tests are green, ship it; nobody has to agree."}
+  ]
+}

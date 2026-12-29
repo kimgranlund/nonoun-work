@@ -2542,3 +2542,68 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/skills/ask/SKILL.md:5, whether `Bash(git hash-object -- :*)`, with a space before `:*`, matches the command in a permission check was not verified; `selftest ask` only compares the text.
 - note: plugins/sdlc/scripts/task_paths.py:337, a ticket with no branch is versioned as `HEAD`, so any later commit in the checkout drops its yes; the live run showed `May T-1352 be closed?` bound to this lane's HEAD.
 - note: plugins/sdlc/scripts/task_paths.py:361, a `##  Deferred` heading with two spaces is still not read, as the builder states.
+
+## T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28)
+
+- decide: plugins/dev-tools/AGENTS.md:18 names the first project (again at :19), whose source repository is private, in a public repository; older than this lane (see #5).
+- decide: docs/work/1365-offline-media-verification/handoff.md, "Done when" bullet 3: the maintainer still has to accept the six unverified items (1365-solo-L2.md:62-69) before the ticket closes.
+- note: .sdlc/runtime/tasks/1365-offline-media-verification/1365-solo-L2.md:75-93 names runner scripts (`run.mjs`, `mut*.mjs`) that I did not find in the trial folders; the printed block was enough to rerun the trials.
+- note: plugins/dev-tools/skills/closed-loop-run/updates-log/20261228-media-deliverable/changelog.md:12 still says `verification: pending`, as does the new row in updates-log/CHANGELOG.md.
+- note: plugins/dev-tools/skills/closed-loop-run/references/media-deliverable.md:38 recommends Playwright; its WebKit with an offline context (`newContext({ offline: true })`) failed every `file:` navigation with an internal error here, which the page does not mention.
+- note: not rerun by me: the 136 full-size images, the deck slide counts, the five storyboards' shot counts and play control, the film cut to 40 percent, the fragmented-clip row of the fault table, and the 0 cues Chromium loads from a linked caption file.
+
+## T-1386: context: context-system finds the old sentence after a decision and shows what holds each rule (2026-12-28)
+
+- decide: plugins/context/skills/context-system/SKILL.md:3 the skill description and the trigger suite do not name the two new routes.
+- note: plugins/context/skills/context-system/scripts/old_sentences.py:285 a sentence in quite different words is listed by name only when the person gives it under `known`; otherwise only the generic line stands there.
+- note: .sdlc/runtime/tasks/1386-context-old-sentences/removals.txt the list the solo report cites is in the main checkout, not in the lane's artifacts dir.
+- note: the builder's "868 removals, 0 survive" was not repeated in full; six rules were removed here.
+- note: ../../../.local/state/sdlc/gate-lock/receipts/4bef69a77e22018359a194807c68ac52.json `check.sh --changed 5c02e980e` has rc 0 on tree 5e2878e6, the review commit's tree. `check.py --strict` on the skill: 0 layers failed, 13 of 13 routes. `redck.py deviations` printed nothing.
+
+## T-1375: design: ui-geometry checks a length against its neighbour (2026-12-28)
+
+- fix-now: plugins/design/skills/ui-geometry/scripts/neighbours.mjs:198 run through a symlinked path, `main` never runs: the command prints nothing and exits 0, which reads as "every pair holds" (observed). The guard is the same as conditions.mjs:260, which predates this change; derive.mjs and fit.mjs compare with `realpathSync`.
+- note: plugins/design/skills/ui-geometry/scripts/neighbours.mjs:84 the same two parts cannot be named for `left-edge` with both `"read": "text"` and `"read": "box"`; the second is refused as "named twice".
+- note: plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs the case "without its rule a relation finds nothing" drops the rule from the `relations` argument, which gates only the collecting of faults, not `judgePair`.
+- note: plugins/design/skills/ui-geometry/references/neighbours.md the constraint to take pairs and tolerances from a project's own list or check is carried by instructions only; the command reads just its pairs file and the conditions project file.
+
+## T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28)
+
+- decide: plugins/design/skills/explore-variants/references/review.md:14 work already done is now shown before and after even when one side is believed wrong; this narrows the "leave out what you believe is wrong" rule to proposed answers (builder's own choice).
+- decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in wording or styling" stands beside the one-sentence exception that is only in references/short.md:11, read after the way is chosen; both fresh runs of the new text raised it.
+- decide: plugins/design/skills/explore-variants/references/short.md:42 `handover.round-1.md` "beside the picture" has no folder when the picture is a published page.
+- decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break.
+- note: plugins/design/skills/explore-variants/SKILL.md:130 the triggers for reading form.md leave out "a control that redraws", which references/form.md:3 names.
+- note: plugins/design/skills/explore-variants/assets/template.html:94 the Needs placeholder leaves out "Not checked".
+- note: plugins/design/skills/explore-variants/references/form.md:14 "Each variant also carries" now follows the Colours section, so "also" points at nothing.
+- note: plugins/design/skills/explore-variants/scripts/check.mjs:2 says it checks what SKILL.md says; part of that text now stands in references/form.md.
+- note: the reader runs sit in the main checkout's runtime folder, not the lane's artifacts dir, and the prompt's "when the user answers A" hints at a letter answer for question 2 (the Base reader still took the page).
+
+## T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28)
+
+- decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same.
+- note: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `compare()`: the AFTER header counts the last build only ("4 in site") while COUNT counts all after builds ("5 after").
+- decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it.
+
+## T-1379: design: fill-worksheet asks 'is this right?' and has a short way in the chat (2026-12-28)
+
+- note: plugins/design/AGENTS.md:25 two existing lines of a shared path were extended, not only added to, as the builder reported.
+- note: plugins/design/skills/fill-worksheet/SKILL.md the handoff's 15,337 characters is out of date; `wc -m` gives 17,412 of 18,000 now.
+- note: plugins/design/skills/fill-worksheet/assets/worksheet.js a Wrong question with no reason is not copied; only the "left" count and the reason hint show it.
+- note: plugins/design/skills/fill-worksheet/scripts/check.mjs Firefox was not run, and whether agents follow the written steps was not tried.
+- note: `scripts/check-design.sh --changed 1ecdacc72` gave 8 checks, 0 failed; `check-packaging.py` passed; `git diff --check` exit 0. `check.sh` was not run, as no criterion names it.
+
+## T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28)
+
+- fix-now: plugins/design/skills/svg-figure-authoring/scripts/figure.mjs:55 `write` takes the folder of a link whose target does not exist yet, so `render -o <project>/dangle.svg`, with `dangle.svg` a link to `<skill>/assets/new.svg`, exits 0 and creates the file inside the skill; links to existing files and folders are refused. `SKILL.md:45` says the command refuses to write there. No test has this case.
+- decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so.
+- decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing.
+- note: .sdlc/runtime/tasks/1356-svg-figure-authoring/1356-solo-L3.md names Node v22.23.5; this machine has v22.23.3 and v22.11.0, and all checks of criterion 1 pass on both.
+
+## T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28)
+
+- decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first.
+- decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted.
+- fix-now: plugins/sdlc/scripts/settings_check.py:155 masks only commit ids that hold a digit, so an all-letter id (the builder saw `dadeeca`) turns `settings_check` red; the builder's full gate run is red on that job alone, and I did not run the full gate.
+- note: plugins/sdlc/scripts/messages.py:579 refuses Cc, Cs, Zl and Zp but not Cf, so a form value may hold bidi override characters that reorder how a line looks in a terminal.
+- note: checks run here besides the selftest, all exit 0: check.py, scripts/check-packaging.py, docs_check.py (0 errors), prompt_lint.py (0 errors), changelog.py check, `git diff --check`; redck.py printed no process deviation.

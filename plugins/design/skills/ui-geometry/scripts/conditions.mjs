@@ -187,7 +187,7 @@ export async function tryPage(open, url, project = readProject('{}'), rules) {
 }
 
 // ---- The report
-const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+export const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const NEVER = ['colours', 'menus, dialogs and panels that are closed when the page opens', 'what an inner scroll area or a fixed bar covers', 'two conditions at once', 'a fault that shows only at sizes between two that were read', 'browsers other than Chromium', 'a login with no password field and no login word, which is not recognised']
 export const sizes = (name, had) => `${had.width} × ${had.height}, text ${had.text === null ? 'none' : `${had.text}px`}${name === 'large-text' && had.scale ? ` (${had.scale[0]} %)` : ''}${name === 'narrow-container' ? `, container ${had.container}px` : ''}${name === 'long-labels' ? `, labels ${had.labels} characters` : ''}`
 export function report(pages, project, notes = []) {
@@ -232,14 +232,16 @@ export const openWith = (browser, wait) => async (url, container) => {
         return more && { ...size, ...more }
       },
       read: (selectors, inBox) => page.evaluate((a) => uiGeometryConditions.read(...a), [selectors, inBox]),
+      run: (what, given) => page.evaluate(what, given), // for neighbours.mjs, which reads more on the same page
     }
   } catch (e) { await close(); return { arrival: { error: String(e.message).split('\n')[0] } } }
 }
 
-async function main(argv) {
-  const cannot = (why) => { console.error(`cannot try: ${why}`); process.exit(2) }
-  const flag = (k) => { const i = argv.indexOf(`--${k}`); if (i < 0) return undefined; const v = argv.splice(i, 2)[1]; return v === undefined || v.startsWith('--') ? cannot(`--${k} needs a value`) : v }
-  const file = flag('project') ?? (existsSync(PROJECT_FILE) ? PROJECT_FILE : null), folder = flag('playwright'), wait = Number(flag('wait') ?? 500)
+export const cannot = (why) => { console.error(`cannot try: ${why}`); process.exit(2) }
+export const flag = (argv, k) => { const i = argv.indexOf(`--${k}`); if (i < 0) return undefined; const v = argv.splice(i, 2)[1]; return v === undefined || v.startsWith('--') ? cannot(`--${k} needs a value`) : v }
+/** Reads the options that conditions.mjs and neighbours.mjs share, and starts the browser. Ends with exit 2 when it cannot. */
+export async function begin(argv) {
+  const file = flag(argv, 'project') ?? (existsSync(PROJECT_FILE) ? PROJECT_FILE : null), folder = flag(argv, 'playwright'), wait = Number(flag(argv, 'wait') ?? 500)
   const json = argv.includes('--json'), given = argv.filter((a) => a !== '--json'), stray = given.find((a) => a.startsWith('--'))
   if (stray) cannot(`unknown option ${stray}`)
   if (!(wait >= 0)) cannot('--wait takes milliseconds')
@@ -250,10 +252,14 @@ async function main(argv) {
   try { playwright = findPlaywright([folder, process.cwd()].filter(Boolean)) } catch (e) { cannot(`playwright failed to load: ${e.message}`) }
   if (!playwright) cannot(`playwright does not resolve from ${folder ?? process.cwd()}; run this from a project that has it installed, or name one with --playwright`)
   try { browser = await playwright.chromium.launch() } catch (e) { cannot(`the browser did not start: ${String(e.message).split('\n')[0]}`) }
-  const pages = [], open = openWith(browser, wait)
+  const notes = [file ? `project file: ${file}` : `no project file (${PROJECT_FILE}) in ${process.cwd()}`, ...(given.length && project.pages.length ? [`the ${project.pages.length} pages of the project file, because pages were given`] : [])]
+  return { project, targets, browser, open: openWith(browser, wait), json, notes }
+}
+
+async function main(argv) {
+  const { project, targets, browser, open, json, notes } = await begin(argv), pages = []
   for (const t of targets) pages.push(await tryPage(open, t, project))
   await browser.close()
-  const notes = [file ? `project file: ${file}` : `no project file (${PROJECT_FILE}) in ${process.cwd()}`, ...(given.length && project.pages.length ? [`the ${project.pages.length} pages of the project file, because pages were given`] : [])]
   console.log(json ? JSON.stringify({ pages, exceptions: project.exceptions, notLooked: [...NEVER, ...notes] }, null, 1) : report(pages, project, notes))
   process.exitCode = pages.every((p) => p.fine) ? 0 : 1
 }

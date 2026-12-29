@@ -5,7 +5,7 @@ Read before step 3 of the procedure when the question is how something should so
 | | |
 |---|---|
 | Specimen | The same piece made in each direction: the paragraph written, the name in use on three surfaces, the screen or mark drawn. Never a description of a tone in place of the tone. |
-| Fixture | One brief and one set of pieces, the same for every variant, including the awkward ones (the error message, the legal line, the very short label, the long explanation). |
+| Fixture | One brief and one set of pieces, the same for every variant: the ordinary ones people meet most, and the awkward ones (the error message, the legal line, the very short label, the long explanation). |
 | Stress | Named cases as a button group marked `data-fb-control-group`: short form and long form, another medium, a cold reader who knows nothing, the piece beside its competitors. |
 
 ## Choosing variants
