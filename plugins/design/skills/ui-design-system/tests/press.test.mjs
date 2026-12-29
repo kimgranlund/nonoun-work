@@ -7,6 +7,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createServer, request as send } from 'node:http';
+import { connect, createServer as createTcpServer } from 'node:net';
+import { openProxy } from '../scripts/press-proxy.mjs';
 import { attempts, exitCode, moved, reaction, report, shape, verdict } from '../scripts/press-core.mjs';
 
 const command = fileURLToPath(new URL('../scripts/press.mjs', import.meta.url));
@@ -172,4 +175,163 @@ test('a crash is shown whole, with exit code 2', (t) => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /^TypeError: .+\n +at /);
   assert.doesNotMatch(r.stderr, /usage/);
+});
+
+/** A proxy before a web server and a server that sends back what it gets. */
+async function net(work) {
+  const told = [];
+  const got = [];
+  const left = [];
+  const web = createServer((request, response) => {
+    got.push(`${request.method} ${request.url} ${request.headers.host} ${request.headers.mine}`);
+    if (request.url === '/slow') return void response.on('close', () => left.push('request'));
+    response.writeHead(201, 'Made', { 'set-cookie': ['a=1', 'b=2'] });
+    response.write('one ');
+    request.on('data', (data) => response.write(data)).on('end', () => response.end('two'));
+  });
+  const echo = createTcpServer((socket) => socket.on('error', () => {}).on('close', () => left.push('connection')).on('data', (data) => (got.push(String(data)), socket.write(data))));
+  for (const server of [web, echo]) await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+  const proxy = await openProxy((...request) => told.push(request.join(' ')), (host) => told.push(host));
+  const at = new URL(proxy.address);
+  const ask = (url, how = {}, body) =>
+    new Promise((done, failed) => {
+      const request = send({ host: at.hostname, port: at.port, path: url, agent: false, headers: { host: new URL(url).host, mine: 'yes' }, ...how }, (answer) => {
+        let text = '';
+        answer.on('data', (data) => (text += data)).on('end', () => done({ status: answer.statusCode, message: answer.statusMessage, cookies: answer.headers['set-cookie'], text }));
+      }).on('error', failed);
+      if (body) request.write(body);
+      request.end();
+    });
+  /** A connection to the proxy: what came back so far, and whether it was closed. */
+  const line = (first) => {
+    const socket = connect(at.port, at.hostname, () => socket.write(first));
+    const state = { text: '', closed: false, send: (data) => socket.write(data), end: () => socket.destroy() };
+    socket.on('data', (data) => (state.text += data)).on('close', () => (state.closed = true)).on('error', () => {});
+    return state;
+  };
+  try {
+    await work({ proxy, told, got, left, ask, line, web: `127.0.0.1:${web.address().port}`, echo: `127.0.0.1:${echo.address().port}` });
+  } finally {
+    proxy.close();
+    web.closeAllConnections();
+    web.close();
+    echo.close();
+  }
+}
+const until = async (holds) => {
+  for (let left = 200; left && !holds(); left--) await new Promise((done) => setTimeout(done, 10));
+  assert(holds(), String(holds));
+};
+const moment = () => new Promise((done) => setTimeout(done, 100));
+
+test('the proxy passes a request on until the block, and refuses it then', () =>
+  net(async ({ proxy, told, got, ask, web }) => {
+    const url = `http://${web}/a?b=1`;
+    assert.deepEqual(await ask(url, { method: 'POST' }, 'body '), { status: 201, message: 'Made', cookies: ['a=1', 'b=2'], text: 'one body two' });
+    assert.deepEqual(got, [`POST /a?b=1 ${web} yes`]);
+    await assert.rejects(ask('http://127.0.0.1:1/'), { code: 'ECONNRESET' });
+    assert.equal(proxy.held(url), false);
+    proxy.block();
+    assert.equal((await ask(url)).status, 204);
+    assert.equal(got.length, 1);
+    assert.deepEqual(told, [`POST ${url}`, 'GET http://127.0.0.1:1/', `GET ${url}`]);
+    assert.equal(proxy.held(`http://${web}/other`), false);
+    assert.equal(proxy.held(`${url}#part`), true);
+    assert.equal(proxy.held(url), false, 'a refusal counts once');
+  }));
+
+test('the proxy joins an open connection, and closes only an encrypted one after the block', () =>
+  net(async ({ proxy, told, got, line, echo }) => {
+    const hello = `CONNECT ${echo} HTTP/1.1\r\nHost: ${echo}\r\n\r\n`;
+    const [plain, secret] = [line(hello), line(hello)];
+    await until(() => [plain, secret].every(({ text }) => text.startsWith('HTTP/1.1 200')));
+    plain.send('plain');
+    secret.send('\x16secret');
+    await until(() => plain.text.endsWith('plain') && secret.text.endsWith('secret'));
+    proxy.block();
+    await moment();
+    assert(!plain.closed && !secret.closed);
+    plain.send('more');
+    secret.send('more');
+    await until(() => secret.closed);
+    await moment();
+    assert.equal(plain.closed, false);
+    assert.deepEqual(got.sort(), ['\x16secret', 'plain']);
+    const late = line(hello);
+    await until(() => late.closed);
+    assert.equal(late.text, '');
+    assert.deepEqual(told, [echo, echo, echo]);
+    assert.equal(proxy.held(`https://${echo}/file`), true);
+    proxy.close();
+    await until(() => plain.closed);
+  }));
+
+test('the proxy passes on what comes with the request for a connection, and that either side has left', () =>
+  net(async ({ got, left, line, web, echo }) => {
+    const both = line(`CONNECT ${echo} HTTP/1.1\r\nHost: ${echo}\r\n\r\nearly`);
+    await until(() => both.text.endsWith('early'));
+    both.end();
+    await until(() => left.includes('connection'));
+    const slow = line(`GET http://${web}/slow HTTP/1.1\r\nHost: ${web}\r\n\r\n`);
+    await until(() => got.some((text) => text.startsWith('GET /slow')));
+    slow.end();
+    await until(() => left.includes('request'));
+    // An address leaves out port 80.
+    for (const none of ['127.0.0.1:1', 'nobody.invalid:80']) {
+      const nobody = line(`CONNECT ${none} HTTP/1.1\r\nHost: x\r\n\r\n`);
+      await until(() => nobody.closed);
+    }
+  }));
+
+test('the proxy reaches a server at an IPv6 address', async (t) => {
+  const server = createTcpServer((socket) => socket.on('error', () => {}).end('six'));
+  const there = await new Promise((done) => server.on('error', () => done(false)).listen(0, '::1', () => done(true)));
+  if (!there) return t.skip('no IPv6 here');
+  await net(async ({ line }) => {
+    const six = line(`CONNECT [::1]:${server.address().port} HTTP/1.1\r\nHost: x\r\n\r\n`);
+    await until(() => six.text.endsWith('six'));
+  }).finally(() => server.close());
+});
+
+test('the proxy names a connection without the port of https', () =>
+  net(async ({ proxy, told, line }) => {
+    proxy.block();
+    const late = line('CONNECT example.org:443 HTTP/1.1\r\nHost: example.org\r\n\r\n');
+    await until(() => late.closed);
+    assert.deepEqual(told, ['example.org']);
+    assert.equal(proxy.held('https://example.org/file'), true);
+  }));
+
+test('the proxy passes on a WebSocket that is asked for without CONNECT', () =>
+  net(async ({ proxy, told, got, line, echo }) => {
+    const hello = `GET ws://${echo}/a?b HTTP/1.1\r\nHost: ${echo}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`;
+    const first = line(hello);
+    await until(() => first.text);
+    assert.equal(got[0], `GET /a?b HTTP/1.1\r\nHost: ${echo}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`);
+    proxy.block();
+    const late = line(hello);
+    await until(() => late.closed);
+    assert.equal(got.length, 1);
+    assert.deepEqual(told, [echo, echo]);
+    first.end();
+  }));
+
+test('a browser that crashed is replaced', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'press-'));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const fake = join(folder, 'node_modules', 'playwright');
+  mkdirSync(fake, { recursive: true });
+  // Each browser dies with its first page.
+  writeFileSync(
+    join(fake, 'index.js'),
+    `let made = 0;
+    exports.chromium = { async launch() {
+      const name = ++made;
+      let alive = true;
+      return { isConnected: () => alive, version: () => '1', close: async () => {}, browserType: () => ({ name: () => 'chromium' }),
+        async newContext() { alive = false; throw Error('browser ' + name + ' died'); } };
+    } };`,
+  );
+  const { stdout } = spawnSync(process.execPath, [command, 'http://a.test/', 'http://b.test/', '--playwright', folder], { encoding: 'utf8' });
+  assert.match(stdout, /a\.test\/\n.*browser 1 died\nhttp:\/\/b\.test\/\n.*browser 5 died/);
 });

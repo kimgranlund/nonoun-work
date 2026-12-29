@@ -21,6 +21,7 @@ import { launch, one, steps, within } from './drift-browser.mjs';
 import { plan, Refused } from './drift-core.mjs';
 import { attempts, elementAt, exitCode, moved, reaction, report, shape, verdict } from './press-core.mjs';
 import { inPage } from './press-page.mjs';
+import { openProxy } from './press-proxy.mjs';
 
 const USAGE =
   'usage: node press.mjs <address or list.json> [...] [--playwright <folder>] [--engine chromium|firefox|webkit]\n' +
@@ -29,10 +30,14 @@ const refuse = (why) => {
   throw new Refused(why);
 };
 const OUT = 'NOT blocked, the server was asked';
+const LOCAL = 'WebKit does not hold back everything on a local address: a download, or what a worker sends, may reach the server. Chromium and Firefox stop it.';
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Firefox does not let a request for a file be stopped. So a file is served under a name that only this browser knows.
 const FILES = 'http://guide.localhost';
+// WebKit sends some requests to these past every proxy, in a form that a server may not understand. So there it gets none.
+const LOCALS = ['localhost', '127.0.0.1', '[::1]'];
+const isBare = (engine, { url }) => engine === 'webkit' && LOCALS.includes(new URL(url).hostname);
 const served = (url) => (url.startsWith('file:') ? FILES + url.slice('file://'.length) : url);
 
 /** The pages to open: { address, url, before, selectors }. A list gives the guide's pages and its controls there. */
@@ -81,19 +86,32 @@ async function settled(page, noise, timeout) {
 
 /** Opens the page afresh and hands it to `work`. After `block()` nothing leaves the page, and each try is an event. */
 async function visit(browser, place, noise, { width, mark, timeout }, work) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
+  const events = [];
+  const asked = [];
+  const open = { events, asked, hosts: [] };
+  let blocked = false;
+  const event = (text, end = ' (blocked)') => blocked && events.push(text + end);
+  const ask = (request) => {
+    asked.push(request);
+    if (blocked && !noise.requests.includes(request)) event(`asks for ${request}`);
+  };
+  const request = (method, url) => ask(`${method} ${url.split('?')[0]}`);
+  const reach = (host) => {
+    const connection = `a connection to ${host}`;
+    if (!blocked) asked.push(connection);
+    // A request to an http address comes with its address, and is never one of these.
+    else if (noise.requests.some((known) => known.includes(host) && !known.includes(' http:'))) open.unsure = `or a request to ${host}, which cannot be told from those that the page makes by itself`;
+    else open.hosts.push(`asks for ${connection} (blocked)`);
+  };
+  const proxy = await openProxy(request, reach);
+  const engine = browser.browserType().name();
+  const bypass = isBare(engine, place) ? LOCALS.join() : undefined;
+  let context;
   try {
-    const events = [];
-    const asked = [];
-    let blocked = false;
-    const event = (text, end = ' (blocked)') => blocked && events.push(text + end);
-    const ask = (request) => {
-      asked.push(request);
-      if (blocked && !noise.requests.includes(request)) event(`asks for ${request}`);
-    };
+    context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', proxy: { server: proxy.address, bypass } });
     await context.route('**/*', async (route) => {
       const url = route.request().url();
-      ask(`${route.request().method()} ${url.split('?')[0]}`);
+      request(route.request().method(), url);
       if (blocked) return route.abort('aborted');
       if (!url.startsWith(FILES)) return route.continue();
       return route.fulfill({ path: fileURLToPath(url.replace(FILES, 'file://').split(/[?#]/)[0]) }).catch(() => route.fulfill({ status: 404, body: 'no such file' }));
@@ -104,15 +122,19 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
       const server = socket.connectToServer();
       socket.onMessage((message) => (blocked ? event('sends a message') : server.send(message)));
     });
-    await context.addInitScript(inPage, mark);
+    await context.addInitScript(inPage, { mark, engine });
+    context.on('page', (opened) => {
+      event('opens a window', '');
+      // The browser tells this too late to stop it, and also when the request was refused. What the page made itself was asked of nobody.
+      opened.on('download', (download) => {
+        const made = download.url().startsWith('blob:');
+        if (made) event(`downloads ${download.suggestedFilename()}`, ', which the page made itself');
+        else event(`downloads ${download.url()}`, proxy.held(download.url()) ? undefined : ` (${OUT})`);
+      });
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(timeout);
-    context.on('page', () => event('opens a window', ''));
-    // The browser tells this when the answer is there: too late to stop it. What the page made itself was asked of nobody.
-    page.on('download', (download) => {
-      const made = download.url().startsWith('blob:');
-      event(`downloads ${made ? download.suggestedFilename() : download.url()}`, made ? ', which the page made itself' : ` (${OUT})`);
-    });
+    page.on('close', () => event('closes the page', ''));
     page.on('filechooser', () => event('opens a file dialog'));
     page.on('dialog', async (dialog) => {
       await dialog.dismiss();
@@ -129,12 +151,14 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
         const block = async () => {
           await page.evaluate(() => window.__press.arm());
           blocked = true;
+          proxy.block();
         };
-        return await work({ page, events, asked, block });
+        return await work(Object.assign(open, { page, block }));
       })(),
     );
   } finally {
-    await context.close();
+    await context?.close();
+    proxy.close();
   }
 }
 
@@ -172,12 +196,13 @@ async function survey({ page, asked }, { selectors }) {
 }
 
 /** Watches the page after one attempt until something happens or the time is up. */
-async function watch({ page, events }, before, noise, attempt, wait) {
+async function watch({ page, events, hosts }, before, noise, attempt, wait) {
   for (const end = Date.now() + wait; ; await pause(50)) {
     if (events.length) return events[0];
     const now = await read(page);
     const what = now.events[0] ?? reaction(before, now, noise, attempt);
-    if (what || Date.now() > end) return what;
+    // The request behind a connection may still be reported by its full address, so the host alone comes last.
+    if (what || Date.now() > end) return what ?? hosts[0];
   }
 }
 
@@ -196,14 +221,18 @@ async function press(open, control, how, noise, { wait, timeout }) {
   if (over) return { why: `the pointer meets ${over}` };
   await block();
   for (const attempt of attempts(control, how)) {
-    if (how === 'keyboard') await page.keyboard.press(attempt);
+    // Firefox lets a page close itself.
+    const closed = (error) => {
+      if (!page.isClosed()) throw error;
+    };
+    if (how === 'keyboard') await page.keyboard.press(attempt).catch(closed);
     else {
       await page.mouse.move(spot.x, spot.y);
       await page.mouse.down();
       if (attempt !== 'click') await page.mouse.move(spot.x + (attempt === 'drag right' ? 40 : -40), spot.y);
       await page.mouse.up();
     }
-    const what = await watch(open, before, noise, attempt, wait);
+    const what = (await watch(open, before, noise, attempt, wait).catch(closed)) ?? open.events[0];
     if (what) {
       // Something may have got out as well. That is never left unsaid.
       await pause(300);
@@ -211,28 +240,30 @@ async function press(open, control, how, noise, { wait, timeout }) {
       return { reacted: how === 'keyboard' ? `${attempt}: ${all}` : all };
     }
   }
-  return {};
+  return { why: open.unsure };
 }
 
 const said = (error) => error.message.split('\n')[0];
 async function tryPage(browsers, place, options) {
+  // One that crashed would take every control that is left.
+  const alive = async (i) => (browsers[i].isConnected() ? browsers[i] : (browsers[i] = await options.start()));
   let page;
   try {
-    page = await visit(browsers[0], place, {}, options, (open) => survey(open, place));
+    page = await visit(await alive(0), place, {}, options, (open) => survey(open, place));
   } catch (error) {
     return { address: place.address, results: [{ control: 'the page', class: 'not tried', why: said(error) }] };
   }
   const { noise } = page;
   const results = page.missing.map((why) => ({ control: 'a control of the list', class: 'not tried', why }));
   if (!page.controls.length) results.push({ control: 'the page', class: 'not tried', why: 'no control found' });
-  const trial = (browser, work) => visit(browser, place, noise, options, work).catch((error) => ({ failed: said(error) }));
-  const tryOne = async (browser, control, i) => {
+  const trial = async (lane, work) => visit(await alive(lane), place, noise, options, work).catch((error) => ({ failed: said(error) }));
+  const tryOne = async (lane, control, i) => {
     const tries = {};
-    for (const how of ['pointer', 'keyboard']) tries[how] = await trial(browser, (open) => press(open, control, how, noise, options));
+    for (const how of ['pointer', 'keyboard']) tries[how] = await trial(lane, (open) => press(open, control, how, noise, options));
     // On a page of its own, where neither the pointer nor the focus is on the control.
     const look =
       control.says &&
-      (await trial(browser, async ({ page: fresh }) => {
+      (await trial(lane, async ({ page: fresh }) => {
         await fresh.evaluate((same) => window.__press.take(same), control);
         return { looksSame: await fresh.evaluate(() => window.__press.looksSame()) };
       }));
@@ -243,10 +274,10 @@ async function tryPage(browsers, place, options) {
   };
   const tried = [];
   const waiting = page.controls.entries();
-  const lane = async (browser) => {
-    for (const [i, control] of waiting) tried[i] = await tryOne(browser, control, i);
+  const run = async (_, lane) => {
+    for (const [i, control] of waiting) tried[i] = await tryOne(lane, control, i);
   };
-  await Promise.all(browsers.map(lane));
+  await Promise.all(browsers.map(run));
   results.push(...tried.flat());
   return { address: place.address, results, hidden: page.hidden, frames: page.frames, noise: page.words, tree: page.tree };
 }
@@ -273,14 +304,16 @@ async function main() {
   for (const name of ['width', 'wait', 'timeout']) if (!(values[name] > 0)) refuse(`--${name} "${values[name]}" is no number above 0`);
   if (!['chromium', 'firefox', 'webkit'].includes(values.engine)) refuse(`no engine "${values.engine}"`);
   const pages = await pagesOf(positionals);
-  const options = { mark: values.mark, width: Number(values.width), wait: Number(values.wait), timeout: Number(values.timeout) };
+  const options = { mark: values.mark, width: Number(values.width), wait: Number(values.wait), timeout: Number(values.timeout), start: () => launch(values.playwright, values.engine) };
   // Four at once, each in a browser of its own: Firefox gives the focus to one page at a time.
   const browsers = [];
   try {
-    while (browsers.length < 4) browsers.push(await launch(values.playwright, values.engine));
+    while (browsers.length < 4) browsers.push(await options.start());
     const tried = [];
     for (const place of pages) tried.push(await tryPage(browsers, place, options));
-    console.log([`${values.engine} ${browsers[0].version()}`, ...report(tried, options)].join('\n').replaceAll(FILES, 'file://'));
+    const head = [`${values.engine} ${browsers[0].version()}`];
+    if (pages.some((place) => isBare(values.engine, place))) head.push(LOCAL);
+    console.log([...head, ...report(tried, options)].join('\n').replaceAll(FILES, 'file://'));
     return exitCode(tried);
   } finally {
     await Promise.all(browsers.map((browser) => browser.close()));

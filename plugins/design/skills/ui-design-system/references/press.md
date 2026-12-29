@@ -51,7 +51,7 @@ Each control has a result for each input. A control that works by pointer and no
 
 | Line | Meaning |
 |---|---|
-| `nothing changed` | The control was pressed, and nothing followed. A reason is given if the press could not reach it: something lies over it, or it does not take the focus |
+| `nothing changed` | The control was pressed, and nothing followed. A reason is given if the press could not reach it: something lies over it, or it does not take the focus. `or a request to` a host means: the page keeps asking that host by itself, over connections that the command cannot read, so try this control by hand |
 | `refuses` | It looks available but refuses: it says that it is disabled, read-only or inert, and looks the same without that |
 | `not tried` | The page or the control could not be opened, and why |
 | `no verdict` | Nothing followed, and that can be right: it says that it is disabled and it shows, it is chosen already, or it is out of sight until it has the focus |
@@ -88,11 +88,23 @@ If the project has a mark of its own, name it with `--mark`. Tell the reader as 
 
 ## What is blocked
 
-From the press on, the command stops every way out of the page that it knows: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, and writing to the clipboard. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Where the end is missing, nothing was blocked: in Firefox that is so for [a script that sets the address](#what-it-does-not-see) to `mailto:` or `tel:`.
+Two things block. Inside the page, the command stops what it knows. Below it, everything that the page sends goes through a proxy of the command's own, which refuses it from the press on, whatever started it.
 
-A line with `NOT blocked` tells where something got out: the browser reports a download that the page did not stop, and the server was asked for it. The same is said behind another reaction. One case is known: in Chromium and WebKit, a download link in a closed shadow root that stands in the markup.
+| Browser | From the press on |
+|---|---|
+| Chromium, Firefox | No request reaches a server |
+| WebKit, a file or another address | The same |
+| WebKit, a local address (`localhost`, `127.0.0.1`, `[::1]`) | WebKit does not keep to a proxy here, so only the blocks inside the page hold. A download can reach the server when a script clicks a link with an event that does not bubble or cannot be prevented, and from a closed shadow root in the markup. So can what a worker sends over an open WebSocket. The report says so at its top |
 
-A window, a message box and a file that the page makes itself are reported without `(blocked)`: they did happen, and sent nothing. Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
+WebRTC and WebTransport were not looked at.
+
+These are stopped: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, writing to the clipboard, and going back in the history. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Of an encrypted connection, and of a WebSocket that a worker opens, only the host is known.
+
+Where that end is missing, nothing was blocked. In Firefox and WebKit that is so for `mailto:` and `tel:` when a script clicks the link with an event that does not bubble or cannot be prevented, and in Firefox when [a script sets the address](#what-it-does-not-see). No server is asked for these.
+
+A line with `NOT blocked` tells of a download that got out: the browser reports it, and nothing refused it. The same is said behind another reaction. It is known only in WebKit on a local address.
+
+A window, a message box, a full screen, a page that closes itself and a file that the page makes itself are reported without `(blocked)`: they did happen, and sent nothing. Connections that are open at the press stay open, so that the page does not react to their end; what it sends over them is dropped. Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
 
 ## What it does not see
 
@@ -102,11 +114,13 @@ A window, a message box and a file that the page makes itself are reported witho
 - Controls in an `iframe`: open that page by its own address. Closed shadow roots.
 - A control with no native element, no role, no `onclick` and no hand cursor, unless a list names it.
 - Whether the Tab key reaches a control. It is given the focus directly. An option whose list keeps the focus is reported as not taking it.
+- A page that is reached only through a proxy of your network. The command connects to the address directly.
+- What only the browser shows: a sheet to share something, or a dialog to save a file. It reads as `nothing changed`. So does `window.close()` in Chromium and WebKit, which do not let the page do it.
 - Touch, a long press, a double click, a right click, and keys other than those above.
 - Other themes and widths.
 - In Firefox, where a script leads that sets the address to `mailto:` or `tel:`. The report says only that the page is about to be left, and it is not stopped there.
 - A handler that stops a click or a submit on its way and then ends with `return false`. If the link or form leads to a download or to `mailto:`, the report says that it leads there, although the page prevented it.
-- A download that gets past the block, if the server answers later than `--wait`, or later than 0.3 s after another reaction.
+- In WebKit on a local address, a download that gets past the block, if the server answers later than `--wait`, or later than 0.3 s after another reaction.
 - An `area` of an image map as a control of its own, in Chromium and WebKit.
 - A change drawn on a `canvas`, in a video or as sound only. It reads as `nothing changed`.
 - A change inside `head` only, such as a new style sheet or title. It reads as `nothing changed`.

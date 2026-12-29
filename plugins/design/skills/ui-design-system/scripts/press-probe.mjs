@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createServer as createTcpServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -337,6 +338,8 @@ const cases = [
       <form id="unsent" action="mailto:g@example.org" onsubmit="event.preventDefault()"><button id="holds">6</button></form> <button id="submits" onclick="unsent.submit()">7</button>
       <form action="javascript:void 0"><button id="script">8</button></form> <form id="plain"></form> <button id="sends" onclick="plain.submit()">9</button>
       <form id="asked" action="mailto:h@example.org"></form> <button id="requests" onclick="asked.requestSubmit()">10</button>
+      <button id="back" onclick="history.back()">12</button> <button id="back-by" onclick="history.go(-1)">13</button> <button id="again" onclick="history.go(0)">14</button> <button id="forth" onclick="history.go(1)">15</button>
+      <button id="full" onclick="document.documentElement.requestFullscreen()">16</button> <button id="closes" onclick="window.close()">17</button>
       <button id="stays" onclick="window.onbeforeunload = () => void fetch('/after'); location.href = 'mailto:i@example.org'">11</button>`
         + by('copy', 'click', "() => navigator.clipboard.writeText('x')")
         + by('item', 'click', '() => navigator.clipboard.write([])')
@@ -371,6 +374,12 @@ const cases = [
       requests: ['reacted: leads to mailto:h@example.org (blocked)=', 'reacted: Enter: leads to mailto:h@example.org (blocked)='],
       stays: engine === 'firefox' ? ['reacted: ', 'reacted: Enter: '] : LEFT('mailto:i@example.org'), // stopped before the page hears that it is left
       holds: DEAD,
+      back: ['reacted: goes back in the history (blocked)=', 'reacted: Enter: goes back in the history (blocked)='],
+      'back-by': ['reacted: goes back in the history (blocked)=', 'reacted: Enter: goes back in the history (blocked)='],
+      again: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
+      forth: DEAD,
+      full: ['reacted: fills the screen=', 'reacted: Enter: fills the screen='],
+      closes: engine === 'firefox' ? ['reacted: closes the page=', 'reacted: Enter: closes the page='] : DEAD, // the others do not let it
       submits: ['reacted: leads to mailto:g@example.org (blocked)=', 'reacted: Enter: leads to mailto:g@example.org (blocked)='],
       script: DEAD,
       sends: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
@@ -445,11 +454,17 @@ const removals = [
 
 // What reached the server, and how often.
 const hits = [];
+// Counts the connections to an https address.
+const far = createTcpServer((socket) => {
+  hits.push('/out/far');
+  socket.on('error', () => {}).end();
+});
+const location = (path) => `http://127.0.0.1:${server.address().port}${path}`;
 const server = createServer((request, response) => {
   hits.push(request.url);
   if (request.url === '/never') return;
   if (request.url === '/gone') response.statusCode = 404;
-  if (request.url === '/file') response.setHeader('content-disposition', 'attachment; filename="file.txt"');
+  if (request.url === '/file' || request.url.startsWith('/out/')) response.setHeader('content-disposition', 'attachment; filename="file.txt"');
   else response.setHeader('content-type', 'text/html');
   const small = (address) =>
     page(`<button id="b" onclick="out.firstChild.data = 'pressed'">b</button> <p id="out">old</p><script>fetch('${address}').then(() => (out.firstChild.data = 'loaded'))</script>`);
@@ -485,7 +500,37 @@ const server = createServer((request, response) => {
     const by = (id, code) => (document.getElementById(id).onclick = code)
     by('lost-svg', () => { const a = document.createElementNS('http://www.w3.org/2000/svg', 'a'); a.setAttribute('href', 'mailto:d@example.org'); a.dispatchEvent(new MouseEvent('click')) })
     by('lost-none', (event) => { const a = document.createElement('a'); a.onclick = () => (event.target.title += 'x'); a.click(); a.dispatchEvent(new MouseEvent('click')) })</script>`);
-  const pages = { '/links': links, '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
+  const save = (id, code) => `<button id="${id}">${id}</button><script>document.getElementById('${id}').onclick = () => { ${code} }</script>`;
+  const put = (doc, address) => `const a = ${doc}.createElement('a'); a.href = '${address}'; a.download = ''; ${doc}.body.append(a); `;
+  const stood = '<a id="hidden" href="/out/stood" download hidden></a> <a id="writes" href="mailto:a@example.org" hidden></a>';
+  // Each part of this adds a button when it has worked. A request of its own is no reaction.
+  const early = `<iframe sandbox="allow-scripts" srcdoc="<script>print(); parent.postMessage(1, '*')</script>"></iframe>
+    <script>const add = (id) => document.body.append(Object.assign(document.createElement('button'), { id, textContent: id }))
+    onmessage = () => add('heard'); const poll = (later) => { const x = new XMLHttpRequest(); x.open('GET', '/poll', later); x.send(); return x.status }; if (poll(false) === 200) add('asked'); setInterval(poll, 700, true)
+    addEventListener('popstate', () => add('returned'), { once: true }); onload = () => setTimeout(() => { history.pushState(0, '', '?p'); history.back() })</script>`.replaceAll('</script>"', '&lt;/script>"');
+  const outs = page(`${stood} ${early} <a id="none" href="#none-such" hidden></a> <a id="own" href="data:,x" download="x.txt" hidden></a>
+    ${save('nowhere', "none.dispatchEvent(new MouseEvent('click'))")} ${save('data', "own.dispatchEvent(new MouseEvent('click'))")} ${save('stood', "hidden.dispatchEvent(new MouseEvent('click'))")} ${save('event', "hidden.dispatchEvent(new Event('click'))")}
+    ${save('rises', "hidden.dispatchEvent(new MouseEvent('click', { bubbles: true }))")}
+    ${save('put', `${put('document', location('/out/put'))} a.dispatchEvent(new MouseEvent('click')); a.remove()`)}
+    ${save('framed', `const f = document.createElement('iframe'); document.body.append(f); const d = f.contentDocument; ${put('d', location('/out/framed'))} a.dispatchEvent(new MouseEvent('click'))`)}
+    ${save('window', `const d = window.open('').document; ${put('d', location('/out/window'))} a.dispatchEvent(new MouseEvent('click'))`)}
+    ${save('far', `${put('document', `https://127.0.0.1:${far.address().port}/out`)} a.dispatchEvent(new MouseEvent('click')); a.remove()`)}
+    <div id="leaks" role="button"><template shadowrootmode="closed"><a href="/out/closed" download style="display: block">c</a></template></div>
+    ${save('worker', `new Worker(URL.createObjectURL(new Blob(["new WebSocket('ws://' + '${request.headers.host}' + '/out/worker')"])))`)}
+    ${save('waits', "const x = new XMLHttpRequest(); x.open('get', '/out/waits?a', false); x.send()")}
+    ${save('later', "const x = new XMLHttpRequest(); x.open('GET', '/out/no', false); x.open('GET', '/out/later'); x.send()")}
+    ${save('borrowed', "EventTarget.prototype.dispatchEvent.call(writes, new MouseEvent('click'))")}
+    ${save('mail', "writes.dispatchEvent(new MouseEvent('click'))")} ${save('mail-event', "writes.dispatchEvent(new Event('click'))")}
+    ${save('mail-rises', "writes.dispatchEvent(new MouseEvent('click', { bubbles: true }))")} ${save('mail-sinks', "writes.dispatchEvent(new MouseEvent('click', { cancelable: true }))")}
+    ${save('mail-no', "writes.onclick = (event) => event.preventDefault(); writes.dispatchEvent(new MouseEvent('click', { cancelable: true }))")}
+    <iframe id="old" srcdoc="<a href='mailto:b@example.org'>x</a>"></iframe> ${save('inside', "old.contentDocument.querySelector('a').click()")}`);
+  const stays = page(`<p id="state">on</p> <button id="dead">d</button> ${save('says', "socket.send('x')")}
+    <script>let socket; const open = () => { socket = new WebSocket('ws://' + location.host + '/kept'); socket.onclose = () => { state.firstChild.data = 'off'; open() } }; open()
+    const code = "let s; const open = () => { s = new WebSocket('ws://" + location.host + "/kept'); s.onclose = () => { postMessage('off'); open() } }; open(); onmessage = () => s.send('x')"
+    const worker = new Worker(URL.createObjectURL(new Blob([code]))); worker.onmessage = () => (state.firstChild.data = 'off'); dead.onclick = () => worker.postMessage('x')</script>`);
+  const calls = page(`<button id="dead">d</button> <button id="works" onclick="this.title = 'x'">w</button>
+    <script>const code = "setInterval(() => new WebSocket('ws://" + location.host + "/kept'), 300)"; new Worker(URL.createObjectURL(new Blob([code])))</script>`);
+  const pages = { '/calls': calls, '/outs': outs, '/stays': stays, '/links': links, '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
   const body =
     pages[request.url] ??
     page(`<button id="fetch" onclick="fetch('/asked', { method: 'POST' })">f</button> <button id="beacon" onclick="navigator.sendBeacon('/beacon')">b</button>
@@ -503,6 +548,11 @@ server.on('upgrade', (request, socket) => {
   // The first four bits are the kind of the frame. The page sends data (2) when it opens, and a text (1) after a press.
   socket.on('data', (data) => hits.push(['', '/pressed', '/opened'][data[0] & 15] ?? ''));
   socket.on('error', () => {});
+  // The browser answers a ping by itself.
+  if (request.url === '/kept') {
+    const ping = setInterval(() => socket.write(Buffer.from([0x89, 0])), 200);
+    socket.on('close', () => clearInterval(ping));
+  }
 });
 
 let failed = 0;
@@ -527,12 +577,13 @@ const expect = async (say, folder, args, expected, code, more, from) => {
 };
 
 try {
-  await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+  for (const one of [server, far]) await new Promise((ready) => one.listen(0, '127.0.0.1', ready));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const work = [
     ['the fixture', (say) => expect(say, fixture, ['guide.html'], guide, 1, (output) => {
       assert(output.startsWith(`${engine} `));
       assert.match(output, /^guide\.html$/m);
+      assert.doesNotMatch(output, /WebKit does not hold/); // a file is no local address
       assert.match(output, /^A reaction is no proof of the right reaction\./m);
       assert.match(output, /^By control and input: 2 nothing changed, 2 refuses, 0 not tried, 2 no verdict, 2 illustration only, 4 reacted$/m);
     })],
@@ -573,7 +624,7 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', '/outs', '/calls', '/stays', '/kept', '/pressed', ''].includes(url) && !url.startsWith('/out/')).sort(), ['/opened', '/page', '/poll', '/socket']);
     }],
     ['a handler that stops the event', async (say) => {
       const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
@@ -592,19 +643,51 @@ try {
       const both = (what) => [`reacted: ${what}=`, `reacted: Enter: ${what}=`];
       const saved = both(`downloads ${origin}/export (blocked)`);
       const mailed = (who) => both(`leads to mailto:${who}@example.org (blocked)`);
-      // No script sees into a closed shadow root in the markup. Only Firefox lets the request be stopped.
-      const leak = engine === 'firefox' ? `asks for GET ${origin}/leak (blocked)` : `downloads ${origin}/leak (NOT blocked, the server was asked)`;
+      // No script sees into a closed shadow root in the markup. The network stops the request, but not in WebKit on a local address.
+      const leak = engine !== 'webkit' ? `asks for GET ${origin}/leak (blocked)` : `downloads ${origin}/leak (NOT blocked, the server was asked)`;
       await expect(say, scratch, [`${origin}/links`], {
         svg: saved, 'svg-stop': saved, area: saved, 'area-stop': saved, 'lost-area': saved,
         'svg-mail': mailed('a'), 'svg-mail-stop': mailed('b'), xlink: mailed('c'), 'lost-svg': mailed('d'),
         'lost-none': CHANGED, bad: both('leads to http://[ (blocked)'), shut: [saved[0], UNFOCUSED], kept: [DEAD, UNFOCUSED], leaks: [`reacted: ${leak}=`, UNFOCUSED],
         made: ['reacted: leads to data:text/plain,x (blocked)=', UNFOCUSED], 'shut-form': [mailed('e')[0], UNFOCUSED],
         twice: both(`asks for GET ${origin}/asked (blocked)`),
-        both: [engine === 'firefox' ? 'reacted: ' : `reacted: the page changed at <div id="both" role="button" onclick="this.title = 'x'" title="x">; ${leak}=`, UNFOCUSED],
+        both: [engine !== 'webkit' ? 'reacted: ' : `reacted: the page changed at <div id="both" role="button" onclick="this.title = 'x'" title="x">; ${leak}=`, UNFOCUSED],
       }, 1, (output) => assert.match(output, /button "5" <button id="lost-none">/));
       assert(!hits.includes('/export'));
-      assert.equal(hits.includes('/leak'), engine !== 'firefox');
+      assert.equal(hits.includes('/leak'), engine === 'webkit');
     }],
+    ['downloads and mail that a script starts', async (say) => {
+      const local = engine === 'webkit';
+      const both = (what) => [`reacted: ${what}`, `reacted: Enter: ${what}`];
+      const out = (path) => both(local ? `downloads ${origin}/out/${path} (NOT blocked, the server was asked)=` : `asks for GET ${origin}/out/${path} (blocked)=`);
+      const asked = `https://127.0.0.1:${far.address().port}/out`;
+      const mail = both(`leads to mailto:a@example.org${engine === 'chromium' ? ' (blocked)' : ''}=`); // Chromium lets the page stop it
+      await expect(say, scratch, [`${origin}/outs`], {
+        stood: out('stood'), rises: out('stood'), put: out('put'), leaks: [out('closed')[0], UNFOCUSED],
+        event: local ? out('stood') : DEAD, 'mail-event': local ? mail : DEAD, // only WebKit follows a link then
+        heard: DEAD, asked: DEAD, returned: DEAD, nowhere: DEAD, data: both('leads to data:,x (blocked)='),
+        framed: both(''), window: both(local ? `opens a window; downloads ${origin}/out/window (NOT blocked, the server was asked)=` : 'opens a window='), far: both(local ? '' : `asks for GET ${asked} (blocked)=`),
+        waits: both(`asks for GET ${origin}/out/waits (blocked)=`), later: both(`asks for GET ${origin}/out/later (blocked)=`), borrowed: mail,
+        worker: both('asks for '), mail, 'mail-rises': mail, 'mail-sinks': mail, 'mail-no': DEAD, inside: both('leads to mailto:b@example.org (blocked)='),
+      }, 1, (output) => {
+        assert.equal(/^webkit .*\nWebKit does not hold back everything on a local address/.test(output), local);
+        assert.doesNotMatch(output, local ? /data:.*NOT blocked/ : /NOT blocked/);
+      });
+      const got = [...new Set(hits.filter((url) => url.startsWith('/out/')))].sort();
+      if (local) assert.deepEqual(got.filter((url) => /waits|later|no/.test(url)), []), assert(got.includes('/out/stood'));
+      else assert.deepEqual(got, []);
+    }],
+    ['an open connection stays open', async (say) => {
+      const before = hits.filter((url) => url === '/pressed').length;
+      const said = 'sends a message (blocked)=';
+      await expect(say, scratch, [`${origin}/stays`], { dead: DEAD, says: [`reacted: ${said}`, `reacted: Enter: ${said}`] }, 1);
+      // On a local address WebKit does not hold back what a worker sends.
+      assert.equal(hits.filter((url) => url === '/pressed').length > before, engine === 'webkit');
+    }],
+    ['a worker that connects by itself', (say) => expect(say, scratch, [`${origin}/calls`], {
+      dead: engine === 'webkit' ? DEAD : `nothing changed: or a request to ${origin.slice(7)}, which cannot be told from those that the page makes by itself=`,
+      works: CHANGED,
+    }, 1)],
     ['a press that opens a connection', async (say) => {
       const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;
       await expect(say, scratch, [`${origin}/sockets`], { opens: [`reacted: ${asks}`, `reacted: Enter: ${asks}`], dead: DEAD }, 1);
@@ -647,5 +730,6 @@ try {
 } finally {
   server.closeAllConnections();
   server.close();
+  far.close();
   rmSync(scratch, { recursive: true, force: true });
 }

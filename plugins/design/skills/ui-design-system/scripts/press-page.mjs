@@ -1,5 +1,5 @@
 // Runs in the page, before its own scripts: finds the controls, reads the page, and notes what leaves no trace in it.
-export function inPage(mark) {
+export function inPage({ mark, engine }) {
   const NATIVE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [contenteditable]:not([contenteditable=false]), [onclick]';
   const ROLES =
     'button link checkbox switch radio tab menuitem menuitemcheckbox menuitemradio option treeitem combobox textbox searchbox slider spinbutton'.split(' ');
@@ -52,7 +52,13 @@ export function inPage(mark) {
   let control;
   let armed = false;
   const events = [];
-  const note = (text) => armed && events.push(text);
+  const note = (text) => {
+    if (armed) events.push(text);
+    else if (parent !== window)
+      try {
+        parent.__press.note(text); // from a frame
+      } catch {} // of another origin
+  };
 
   function read() {
     const places = {};
@@ -108,6 +114,7 @@ export function inPage(mark) {
 
   window.__press = {
     read,
+    note,
     list(extra) {
       const found = find(extra);
       return {
@@ -163,12 +170,12 @@ export function inPage(mark) {
     },
   };
 
-  // Playwright cannot stop these: a download in Chromium, and mailto:, tel: and data:, which make no request.
+  // Nothing outside the page can stop these: a download from a local address in WebKit, and mailto:, tel: and data:, which make no request.
   const SEEN = ['http:', 'https:', 'javascript:'];
-  const leads = (address, how = 'leads to') => note(`${how} ${short(address)} (blocked)`);
+  const leads = (address, how = 'leads to', held = true) => note(`${how} ${short(address)}${held ? ' (blocked)' : ''}`);
   // The elements that follow a link, and no others: a and area in HTML, a in SVG.
   const LINKS = [HTMLAnchorElement, HTMLAreaElement, SVGAElement];
-  /** Where a link leads, as { away, follow }, or undefined for anything else. `away`: no request shows it. */
+  /** Where a link leads, as { away, follow }, or undefined for anything else. `away`: no request shows it. A download that is not held is reported by the browser. */
   const linkOf = (el) => {
     if (!LINKS.some((kind) => el instanceof kind)) return;
     const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
@@ -176,24 +183,29 @@ export function inPage(mark) {
     // Chromium leaves the page for an address that cannot be read.
     const { href: address, protocol } = URL.canParse(href, document.baseURI) ? new URL(href, document.baseURI) : { href };
     const saves = el.hasAttribute('download');
-    return { away: saves || !SEEN.includes(protocol), follow: () => leads(address, saves ? 'downloads' : undefined) };
+    return { away: saves || !SEEN.includes(protocol), follow: (held) => (held || !saves) && leads(address, saves ? 'downloads' : undefined, held) };
   };
-  // A link that is not in the page sends its click to nobody.
-  for (const { prototype } of LINKS) {
-    const { click, dispatchEvent } = prototype;
-    const lost = (el) => !el.isConnected && linkOf(el);
-    prototype.dispatchEvent = function (event) {
-      const link = event.type === 'click' && lost(this);
-      if (!link) return dispatchEvent.call(this, event);
-      link.follow();
+  // WebKit follows a link after any event of this name.
+  const clicks = (event) => event.type === 'click' && (event instanceof MouseEvent || engine === 'webkit');
+  // A link that is not in the page sends its click to nobody. One in the page may get a click that does not rise from it, or that nobody can prevent.
+  const lost = (el) => !el.isConnected && linkOf(el);
+  const { dispatchEvent } = EventTarget.prototype;
+  EventTarget.prototype.dispatchEvent = function (event) {
+    const link = clicks(event) && lost(this);
+    if (link) {
+      link.follow(true);
       return true;
-    };
-    prototype.click = function () {
-      const link = lost(this);
-      if (link) link.follow();
-      else click.call(this);
-    };
-  }
+    }
+    const allowed = dispatchEvent.call(this, event);
+    if (clicks(event) && !event.defaultPrevented && linkOf(this)?.away) linkOf(this).follow(false);
+    return allowed;
+  };
+  const { click } = HTMLElement.prototype;
+  HTMLElement.prototype.click = function () {
+    const link = lost(this);
+    if (link) link.follow(true);
+    else click.call(this);
+  };
   // The same without a link: a script that sets the address or opens a window, and a form.
   const outside = (address) => ![...SEEN, 'blob:', 'about:'].includes(new URL(address, document.baseURI).protocol);
   window.navigation?.addEventListener('navigate', (event) => {
@@ -223,7 +235,9 @@ export function inPage(mark) {
     const write = exits[event.type]?.(event);
     if (!write) return;
     event.preventDefault();
-    return write;
+    const held = event.defaultPrevented;
+    // Chromium may still stop it, and then says so first.
+    return () => (held ? write(true) : setTimeout(write, 0, false));
   };
   for (const type of ['click', 'submit']) addEventListener(type, (event) => stop(event)?.());
   // An event that the page stops on its way never gets here. The page may still prevent it afterwards: then it leads nowhere.
@@ -261,6 +275,30 @@ export function inPage(mark) {
     if (outside(action)) leads(action);
     else submit.call(this);
   };
+  // On a fresh page nothing lies before it but an empty one.
+  const { back, go } = History.prototype;
+  const returns = (real, by) => (armed && by < 0 ? note('goes back in the history (blocked)') : real());
+  History.prototype.back = function () {
+    returns(() => back.call(this), -1);
+  };
+  History.prototype.go = function (by) {
+    returns(() => go.call(this, by), by);
+  };
+  // WebKit asks for these where nothing outside the page sees it.
+  if (engine === 'webkit') {
+    const { open: prepare, send } = XMLHttpRequest.prototype;
+    const waits = new WeakMap();
+    XMLHttpRequest.prototype.open = function (method, address, later = true, ...rest) {
+      if (later) waits.delete(this);
+      else waits.set(this, `${method.toUpperCase()} ${new URL(address, document.baseURI).href.split('?')[0]}`);
+      prepare.call(this, method, address, later, ...rest);
+    };
+    XMLHttpRequest.prototype.send = function (body) {
+      if (!armed || !waits.has(this)) return send.call(this, body);
+      note(`asks for ${waits.get(this)} (blocked)`);
+    };
+  }
+  addEventListener('fullscreenchange', () => note('fills the screen'));
   // The clipboard belongs to the person at this machine.
   const copied = async () => note('writes to the clipboard (blocked)');
   if (window.Clipboard) Object.assign(Clipboard.prototype, { writeText: copied, write: copied }); // not on an insecure address
