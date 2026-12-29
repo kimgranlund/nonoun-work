@@ -28,3 +28,25 @@ Verify title, short description, formatted About, supported editors, category, t
 ## Confirm availability
 
 After an authorized submission, preserve item, receipt, timestamp, release identifier, hashes and observed state. A plugin can appear in a Published section with an In review badge. Confirm a public listing and fresh installation before updating linked stores, videos, guides and release notes. Keep a companion product's state separate. Do not announce staged features as live.
+
+## What unlocks each link and claim
+
+The [publishing guide](https://help.figma.com/hc/en-us/articles/360042293394-Publish-plugins-to-the-Figma-Community) puts a new plugin into the Published section with an In review badge. That is the publisher's own list, not the public page. While it says In review, every install claim stays blocked. Content that does not depend on the plugin may go live at any time.
+
+| Item | Unlocked by | Until then |
+| --- | --- | --- |
+| Install link or button, on the site or in a README | The plugin's own Community page, opened signed out, offers it, and a fresh install works | "Coming to Figma Community", without a link |
+| The same claim in another product's listing | The same page. The other product's approval does not count | The other listing says that the plugin is separate and not out yet |
+| Release note "Published" | The public page, on or after that day | "Submitted for review", with the day |
+| Artwork or video that says or shows "available", or ends on an install link | The public page | Leave the claim out, or keep the artwork back |
+| Artwork that names a version or shows a screen | The public release has that version and that screen | Show the public release |
+| Artwork that shows the workflow without an install claim | Nothing. Label a simulation as one | It may go live |
+| Reviewer fallback, such as a bundled sample | It works in the exact submitted build, without a login or a companion | Do not submit. It does not wait for any approval |
+| Support page: contact, privacy, terms, reading a file format | Nothing | It may go live, and the reviewer needs it |
+| Support page: steps that begin with installing the plugin | The public page | Say at the top that the plugin is not out yet |
+
+A page that tells people to run the plugin, and does not say that it is not out yet, makes an install claim.
+
+When the public page is confirmed, look again at exactly the items that still say "coming" and at the artwork that shows another version. Example: a site has a line "coming to Community", a cover picture with that badge, a help section with the same words, a sample file and a web demo. With the listing confirmed, look again at the line, the cover and the help section. The sample and the demo stay as they are. If one item also needs a companion that is still in review, it waits.
+
+`dev-tools:release-reconciliation` makes this list from a record of the pages, if it is installed. Without it, go through the table once for each item.

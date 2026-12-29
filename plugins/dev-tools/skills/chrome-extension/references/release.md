@@ -24,3 +24,27 @@ For example, Element Capture processed page content locally and described Websit
 Use the [publishing workflow](https://developer.chrome.com/docs/webstore/publish/) for the selected item. Record draft, submitted, approved and publicly installable separately with version and observation time. Check whether approval publishes automatically. Preserve work already under review. Recheck item, account, version and artifact before any authorized write. If a submission outcome is unclear, read it back before retrying.
 
 Confirm the signed-out listing and a fresh install before announcing availability. Update downstream links, formats, guides, media, metadata and changelog only when the corresponding feature is live. Track companion products independently. An automation should compare desired and observed state, skip completed writes, read back changes, report authentication blockers and keep unresolved tasks pending.
+
+## Compare the records of one release
+
+This is a read-only comparison: no build, upload, submission or edit of the listing. Note for each value where it was read and on which day.
+
+| Source | Version it can establish | What to compare |
+| --- | --- | --- |
+| Source revision and its manifest | The version the next build would carry. Never a submitted or public one | Tag or commit against the revision that the build was made from |
+| Kept archive | The version in the manifest inside that ZIP | Its SHA-256 against the receipt or the note made at upload |
+| Receipt | The version that was submitted, on that day | Item ID, version, day and ZIP hash |
+| Item ID | None. It says which item a record is about | The same ID in receipt, dashboard and listing address |
+| Dashboard, from a dated note | The version and state the store showed on that day | Draft, in review, staged (approved and not released), published, and the rollout percentage |
+| Signed-out listing | The version that is public on that day | The version and "Updated" under Details, and whether it offers the install |
+| Installed copy | The version one browser has | `chrome://extensions`, after a fresh install |
+
+- **A newer source never stands in for the submitted bytes.** The same version can be built twice from different files. Without the archive, its hash is "unverified". The step that settles it is to find the kept ZIP and hash it. A new build does not settle it.
+- **The served file is not your ZIP.** The store adds a signed header and a `_metadata/` folder, so the hashes differ even when nothing is wrong. Unpack both and compare file by file without `_metadata/`.
+- **An update in review changes nothing in public.** [The published version stays available](https://developer.chrome.com/docs/webstore/update) until the new one is released. An approved version that is set to be published by hand waits too: after 30 days [it becomes a draft again](https://developer.chrome.com/docs/webstore/publish).
+- **Staged rollout.** The percentage is offered only to [items with more than 10,000 seven-day active users](https://developer.chrome.com/docs/webstore/update). Below 100, two versions are in use. Name both with the percentage and its day, and do not write that everybody has the new one.
+- **Old evidence.** A receipt keeps its value as a record of that day. A dashboard note or a listing read last week does not say what is there today. Read it again, or call it "unverified" with its day.
+- **A receipt for an older version is stale.** If the listing names 1.5.0 and the newest receipt 1.4.0, nothing ties the public version to an archive. Look for the missing receipt. A receipt for a newer version than the public one is a submission that still waits. In both cases, do not submit again.
+- **A companion product is its own release.** Its approval changes nothing here, and this approval changes nothing there.
+
+`dev-tools:release-reconciliation` makes this comparison from one record for several stores, if it is installed. Without it, fill in the release record of the [review sheet](../templates/review.md).
