@@ -17,9 +17,9 @@ if (!project) { console.error('usage: node tests/verify-consent.mjs <folder with
 const library = path.join(here, 'fixtures/library.js')
 const COLLECT = 'https://www.google-analytics.com/g/collect?v=2&tid=G-EXAMPLE123'
 
-function run(folder, args = []) {
+function run(folder, args = [], wait = ['--wait', '300']) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [path.join(here, '../scripts/consent.mjs'), path.join(folder, 'plan.json'), '--playwright', project, '--library', library, '--wait', '300', ...args])
+    const child = spawn(process.execPath, [path.join(here, '../scripts/consent.mjs'), path.join(folder, 'plan.json'), '--playwright', project, '--library', library, ...wait, ...args])
     let out = '', err = ''
     child.stdout.on('data', (d) => { out += d })
     child.stderr.on('data', (d) => { err += d })
@@ -167,6 +167,11 @@ const cases = {
     assert.ok(Date.now() - start < 75000, 'it waits too long for a control that is not there')
   },
   'events: a click that leads to another host': async () => hasOnly(await copy([js("track('demo_start'))", "{ location.href = 'https://shop.example/'; setTimeout(() => track('demo_start'), 300) })")])),
+  'events: a click that leads to a host of Google': async () => {
+    const result = await copy([js("track('demo_start'))", "{ location.href = 'https://analytics.google.com/'; setTimeout(() => track('demo_start'), 300) })")])
+    has(result, 'first load: 1 measuring request(s) before any choice')
+    assert.ok(result.out.includes('| demo_start | ./ | 1 | none |'), result.out)
+  },
   'a folder: kinds of file, a folder of its own, and what is not there': async () => {
     const page = [['index.html', '<h1>', `<link rel="stylesheet" href="more/a.css"><img src="more/a.svg" onload="window.drawn = true"><script type="module" src="more/a.mjs"></script><script type="module" src="more/b.js"></script><script>document.cookie = 'theme=dark'
       fetch('/').then((r) => { if (r.status !== 404) fetch('${COLLECT}&en=root', { mode: 'no-cors' }) }); fetch('gone.txt').then((r) => { if (r.status !== 404) fetch('${COLLECT}&en=gone', { mode: 'no-cors' }) })
@@ -199,6 +204,16 @@ const cases = {
     hasOnly(result, 'first load: 8 measuring request(s) before any choice: the tag itself is loaded', 'decline: 6 measuring request(s) after declining: the tag itself is loaded',
       'reload: 2 measuring request(s) after declining and reloading: the tag itself is loaded', 'withdrawal: 10 measuring request(s) after withdrawing: the tag itself is loaded')
     assert.ok(result.out.includes('- https://www.googletagmanager.com/gtag/js?id=AW-1: a container') && result.out.includes('| First load, no choice | the tag only |'), result.out)
+  },
+  'without --wait it listens long enough for a library that collects for 5 seconds': async () => {
+    const start = [js("if (saved() === 'yes') start()\n  else if (saved() !== 'no') panel.hidden = false", 'start()')]
+    const result = await site(start, (folder) => {
+      const late = path.join(folder, 'late.js'), text = readFileSync(library, 'utf8')
+      writeFileSync(late, text.replace('(() => {', '(() => {\n  const fetch = (...request) => setTimeout(() => window.fetch(...request), 5000)'))
+      return run(folder, ['--from', folder, '--library', late], [])
+    }, (p) => { p.consent = null; p.pages = ['./']; p.events = []; p.questions = [] })
+    hasOnly(result, 'first load: the site measures (page_view) and the plan says that it asks nothing')
+    assert.ok(result.out.includes('| Reload | page_view 1 |'), result.out)
   },
   'a container: said to be unknown': async () => {
     const result = await copy([js("script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`", "script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-ABC123'")])
@@ -257,6 +272,7 @@ const cases = {
     let reached = 0
     const outside = net.createServer((socket) => { reached++; socket.destroy() })
     await new Promise((ready) => outside.listen(0, '127.0.0.1', ready))
+    outside.unref() // a case that fails must still let the run end
     const page = [['index.html', '<h1>', `<script>new WebSocket('ws://127.0.0.1:${outside.address().port}/')</script><h1>`]]
     hasOnly(await copy(page))
     assert.equal(reached, 0)
