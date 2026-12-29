@@ -211,7 +211,12 @@ put() { # <file> <lines>: write atomically
   printf '%s\nend=1\n' "$2" >"$dir/.tmp.$base" && mv -f "$dir/.tmp.$base" "$1"
 }
 field() { sed -n "s/^$1=//p" "$2" | head -n 1; }
-sha() { shasum -a 256 | cut -c1-64; }
+# Avoid starting Perl for each digest on the way to the first check.
+if command -v sha256sum >/dev/null 2>&1; then
+  sha() { sha256sum | cut -c1-64; }
+else
+  sha() { shasum -a 256 | cut -c1-64; }
+fi
 version() { sed -n 's/^  "version": "\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -n 1; }
 # The inputs a result stands for: the effective skills tree (every file, committed or not), this script, the inventory,
 # Node, the Playwright packages and their browser revisions. A change to any one makes earlier records stale.
@@ -602,6 +607,7 @@ done
 left=${left#,}
 echo "design browser gate: $n checks, $failed failed, $((SECONDS - start))s${left:+, $(printf '%s\n' "$left" | tr ',' '\n' | wc -l | tr -d ' ') left for the next call}"
 if [ -n "$left" ]; then
+  [ "$pos" != 0 ] || echo "deferred: startup used the launch window"
   echo "left: $left"
   [ -z "$results" ] || echo "next: $(retry_cmd pending)"
 fi
