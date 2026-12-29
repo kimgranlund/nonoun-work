@@ -25,7 +25,7 @@ The comment starts with this block. Free text may follow after it; the reader do
 | `wanted` | what is wanted next; `nothing` when nothing is | all |
 | `wanted-from` | from whom: a project, a tool or a person; `nobody` when nothing is wanted | all |
 
-Each line is `key: value`, on one line of at most 200 characters, in any order, each key once. One comment holds one form.
+Each line is `key: value`, on one line of at most 200 characters, in any order, each key once. Values must contain no invisible Unicode direction controls. One comment holds one form.
 
 ## What counts
 
