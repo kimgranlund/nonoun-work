@@ -3,7 +3,7 @@ id: T-1443
 issue: 881
 title: "sdlc: one removal that never ends does not use up the time of all the others"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The script removes one rule at a time and runs the tests. `test()` waits until t
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/rule_proofs.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #890, checked by nonoun-author at 6e5f8f5ae, merged with 987eb7017. The selftest passes three times on this Mac. My own try with an endless loop, a test that ignores the stop signal and a child that ignores it too: stopped after 2 seconds, the later removals ran, and nothing of the stopped run was left. One thing I saw beside it: a run that fails by itself leaves its children alone, as before. That is a ticket of its own if it ever hurts.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

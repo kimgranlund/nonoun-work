@@ -3,7 +3,7 @@ id: T-1444
 issue: 885
 title: "repository: run the release checks on Linux before 1.0.97"
 type: spike           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P1         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Two tests passed on a Mac and failed on GitHub's Linux on 29 December: `google-a
 - Do not start a workflow on GitHub.
 - Files: `scripts/release-check-local.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Codex ran the three release commands on Debian 13 at 5e95ab854: packaging passed, 133 of 135 fast jobs and 40 of 48 design checks. All ten red jobs were its own machine (two time limits, a Playwright on NODE_PATH, a system Chromium that cannot dump a page); each has its repeat on issue 885. No fault of a plugin and no Mac-only test found. GitHub's own run of the same commit was green (52594358015).) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
