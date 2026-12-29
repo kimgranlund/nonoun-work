@@ -31,5 +31,5 @@ A change to one landing function picks all six `lanes` jobs. In a cloud session 
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/scripts/shards.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/__init__.py`
+- Files: `plugins/sdlc/scripts/shards.py`, `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lanes_tests/__init__.py`, `plugins/sdlc/scripts/fanout.py` (the selftest arguments and its last line only)
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
