@@ -357,9 +357,9 @@ const cases = [
       drawing: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
       print: ['reacted: prints (blocked)=', 'reacted: Enter: prints (blocked)='],
       bold: DEAD,
-      alert: ['reacted: shows a message: hello (blocked)=', 'reacted: Enter: shows a message: hello (blocked)='],
+      alert: ['reacted: shows a message: hello=', 'reacted: Enter: shows a message: hello='],
       file: ['reacted: opens a file dialog (blocked)=', 'reacted: Enter: opens a file dialog (blocked)='],
-      window: ['reacted: opens a window (blocked)=', 'reacted: Enter: opens a window (blocked)='],
+      window: ['reacted: opens a window=', 'reacted: Enter: opens a window='],
       made: ['reacted: downloads data:,x (blocked)=', 'reacted: Enter: downloads data:,x (blocked)='],
       saved: ['reacted: downloads data:,x (blocked)=', 'reacted: Enter: downloads data:,x (blocked)='],
       blob: engine === 'chromium' ? ['reacted: downloads ', 'reacted: Enter: downloads '] : ['reacted: ', 'reacted: Enter: '], // a request in WebKit
@@ -378,6 +378,8 @@ const cases = [
       send: ['reacted: asks for GET file:///', 'reacted: Enter: asks for GET file:///'],
     },
     1,
+    [],
+    (output) => engine === 'chromium' && assert.match(output, /pointer: downloads \S+, which the page made itself$/m),
   ],
   [
     'a page that changes by itself',
@@ -463,11 +465,27 @@ const server = createServer((request, response) => {
     <button id="told">10</button> <button id="own" onclick="document.dispatchEvent(new Event('submit'))">11</button>
     <a id="stays" href="/left" onclick="event.stopPropagation(); event.preventDefault()">12</a> <a id="returns" href="mailto:e@example.org" onclick="event.cancelBubble = false; return false">13</a>
     <button id="passes" onclick="first.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))">14</button>
-    <button id="other" onclick="document.dispatchEvent(new Event('other'))">15</button> <button id="reads" onclick="if (event.cancelBubble === false) this.title = 'x'">16</button>
+    <button id="other" onclick="document.dispatchEvent(new Event('other'))">15</button> <button id="goes" onclick="event.stopPropagation(); this.title = 'x'">19</button> <button id="reads" onclick="if (event.cancelBubble === false) this.title = 'x'">16</button>
     <p id="row" onclick="this.title = 'x'"><button id="inside" onclick="event.stopPropagation()">17</button> <button id="within" onclick="event.cancelBubble = true">18</button></p>
-    <script>document.addEventListener('other', (event) => { event.stopPropagation(); other.title = 'x' }); told.onclick = () => { const a = document.createElement('a'); a.addEventListener('told', () => (told.title = 'x')); a.dispatchEvent(new Event('told')) }
+    <script>document.addEventListener('other', (event) => { event.stopPropagation(); other.title = 'x' }); told.onclick = () => { const a = Object.assign(document.createElement('a'), { href: '/export' }); a.addEventListener('told', () => (told.title = 'x')); a.dispatchEvent(new Event('told')) }
     document.addEventListener('submit', (event) => { if (event.target !== document) return; event.stopPropagation(); own.title = 'x' })</script>`);
-  const pages = { '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
+  const svg = (id, rest) => `<svg width="40" height="20"><a id="${id}" ${rest}><rect width="40" height="20" /></a></svg>`;
+  const links = page(`${svg('svg', 'href="/export" download')} ${svg('svg-stop', 'href="/export" download onclick="event.stopPropagation()"')}
+    ${svg('svg-mail', 'href="mailto:a@example.org"')} ${svg('svg-mail-stop', 'href="mailto:b@example.org" onclick="event.stopPropagation()"')} ${svg('xlink', 'xlink:href="mailto:c@example.org"')}
+    <map name="m" hidden><area class="saves" href="/export" download> <area class="stops" href="/export" download onclick="event.stopPropagation()"></map>
+    <button id="area" onclick="document.querySelector('.saves').click()">1</button> <button id="area-stop" onclick="document.querySelector('.stops').click()">2</button>
+    <button id="lost-area" onclick="Object.assign(document.createElement('area'), { href: '/export', download: '' }).click()">3</button> <button id="lost-svg">4</button> <button id="lost-none">5</button>
+    <a id="bad" href="http://[">6</a> <div id="shut" role="button"></div> <div id="kept" role="button" onclick="event.preventDefault()"></div>
+    <div id="leaks" role="button"><template shadowrootmode="closed"><a href="/leak" download style="display: block">7</a></template></div>
+    <div id="both" role="button" onclick="this.title = 'x'"><template shadowrootmode="closed"><a href="/leak" download style="display: block">8</a></template></div>
+    <div id="made" role="button"><template shadowrootmode="closed"><a href="data:text/plain,x" download="x.txt" style="display: block">10</a></template></div>
+    <div id="shut-form" role="button"></div> <button id="twice" onclick="fetch('/asked'); fetch('/again')">11</button>
+    <script>document.getElementById('shut-form').attachShadow({ mode: 'closed' }).innerHTML = '<form action="mailto:e@example.org"><button style="display: block; width: 100%">12</button></form>'
+    for (const id of ['shut', 'kept']) document.getElementById(id).attachShadow({ mode: 'closed' }).innerHTML = '<a href="/export" download style="display: block">9</a>'
+    const by = (id, code) => (document.getElementById(id).onclick = code)
+    by('lost-svg', () => { const a = document.createElementNS('http://www.w3.org/2000/svg', 'a'); a.setAttribute('href', 'mailto:d@example.org'); a.dispatchEvent(new MouseEvent('click')) })
+    by('lost-none', (event) => { const a = document.createElement('a'); a.onclick = () => (event.target.title += 'x'); a.click(); a.dispatchEvent(new MouseEvent('click')) })</script>`);
+  const pages = { '/links': links, '/stops': stops, '/sockets': sockets, '/once': once, '/draws': small('/slow'), '/hangs': small('/never') };
   const body =
     pages[request.url] ??
     page(`<button id="fetch" onclick="fetch('/asked', { method: 'POST' })">f</button> <button id="beacon" onclick="navigator.sendBeacon('/beacon')">b</button>
@@ -476,7 +494,7 @@ const server = createServer((request, response) => {
       <script>const socket = new WebSocket('ws://' + location.host + '/socket'); socket.onopen = () => socket.send(new Blob(['x'])); document.getElementById('socket').onclick = () => socket.send('x')
       navigator.serviceWorker.register('/worker')
       setInterval(() => fetch('/poll?' + Math.random()), 700)</script>`);
-  setTimeout(() => response.end(body), request.url === '/slow' ? 1200 : 0);
+  setTimeout(() => response.end(body), { '/slow': 1200, '/leak': 100 }[request.url] ?? 0);
 });
 server.on('upgrade', (request, socket) => {
   hits.push(request.url);
@@ -555,7 +573,7 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
     }],
     ['a handler that stops the event', async (say) => {
       const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
@@ -566,9 +584,26 @@ try {
         sends: both('leads to mailto:b@example.org'),
         keeps: DEAD, first: DEAD, stays: DEAD, returns: DEAD, passes: DEAD, inside: DEAD, within: DEAD,
         row: ['reacted: the page changed at ', UNFOCUSED],
-        told: CHANGED, own: CHANGED, other: CHANGED, reads: CHANGED,
+        told: CHANGED, own: CHANGED, other: CHANGED, goes: CHANGED, reads: CHANGED,
       }, 1);
       assert(!hits.includes('/export'));
+    }],
+    ['every kind of link', async (say) => {
+      const both = (what) => [`reacted: ${what}=`, `reacted: Enter: ${what}=`];
+      const saved = both(`downloads ${origin}/export (blocked)`);
+      const mailed = (who) => both(`leads to mailto:${who}@example.org (blocked)`);
+      // No script sees into a closed shadow root in the markup. Only Firefox lets the request be stopped.
+      const leak = engine === 'firefox' ? `asks for GET ${origin}/leak (blocked)` : `downloads ${origin}/leak (NOT blocked, the server was asked)`;
+      await expect(say, scratch, [`${origin}/links`], {
+        svg: saved, 'svg-stop': saved, area: saved, 'area-stop': saved, 'lost-area': saved,
+        'svg-mail': mailed('a'), 'svg-mail-stop': mailed('b'), xlink: mailed('c'), 'lost-svg': mailed('d'),
+        'lost-none': CHANGED, bad: both('leads to http://[ (blocked)'), shut: [saved[0], UNFOCUSED], kept: [DEAD, UNFOCUSED], leaks: [`reacted: ${leak}=`, UNFOCUSED],
+        made: ['reacted: leads to data:text/plain,x (blocked)=', UNFOCUSED], 'shut-form': [mailed('e')[0], UNFOCUSED],
+        twice: both(`asks for GET ${origin}/asked (blocked)`),
+        both: [engine === 'firefox' ? 'reacted: ' : `reacted: the page changed at <div id="both" role="button" onclick="this.title = 'x'" title="x">; ${leak}=`, UNFOCUSED],
+      }, 1, (output) => assert.match(output, /button "5" <button id="lost-none">/));
+      assert(!hits.includes('/export'));
+      assert.equal(hits.includes('/leak'), engine !== 'firefox');
     }],
     ['a press that opens a connection', async (say) => {
       const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;

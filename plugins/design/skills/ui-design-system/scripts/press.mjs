@@ -28,6 +28,7 @@ const USAGE =
 const refuse = (why) => {
   throw new Refused(why);
 };
+const OUT = 'NOT blocked, the server was asked';
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Firefox does not let a request for a file be stopped. So a file is served under a name that only this browser knows.
@@ -85,7 +86,7 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
     const events = [];
     const asked = [];
     let blocked = false;
-    const event = (text) => blocked && events.push(`${text} (blocked)`);
+    const event = (text, end = ' (blocked)') => blocked && events.push(text + end);
     const ask = (request) => {
       asked.push(request);
       if (blocked && !noise.requests.includes(request)) event(`asks for ${request}`);
@@ -106,12 +107,16 @@ async function visit(browser, place, noise, { width, mark, timeout }, work) {
     await context.addInitScript(inPage, mark);
     const page = await context.newPage();
     page.setDefaultTimeout(timeout);
-    context.on('page', () => event('opens a window'));
-    page.on('download', (download) => event(`downloads ${download.suggestedFilename()}`));
+    context.on('page', () => event('opens a window', ''));
+    // The browser tells this when the answer is there: too late to stop it. What the page made itself was asked of nobody.
+    page.on('download', (download) => {
+      const made = download.url().startsWith('blob:');
+      event(`downloads ${made ? download.suggestedFilename() : download.url()}`, made ? ', which the page made itself' : ` (${OUT})`);
+    });
     page.on('filechooser', () => event('opens a file dialog'));
     page.on('dialog', async (dialog) => {
       await dialog.dismiss();
-      event(`shows a message: ${dialog.message()}`);
+      event(`shows a message: ${dialog.message()}`, '');
     });
     const response = await page.goto(served(place.url), { timeout: timeout * 10 });
     if (response?.status() >= 400) throw Error(`HTTP ${response.status()}`);
@@ -199,7 +204,12 @@ async function press(open, control, how, noise, { wait, timeout }) {
       await page.mouse.up();
     }
     const what = await watch(open, before, noise, attempt, wait);
-    if (what) return { reacted: how === 'keyboard' ? `${attempt}: ${what}` : what };
+    if (what) {
+      // Something may have got out as well. That is never left unsaid.
+      await pause(300);
+      const all = [...new Set([what, ...open.events.filter((text) => text.includes(OUT))])].join('; ');
+      return { reacted: how === 'keyboard' ? `${attempt}: ${all}` : all };
+    }
   }
   return {};
 }

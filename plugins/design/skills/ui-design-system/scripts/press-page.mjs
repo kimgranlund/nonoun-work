@@ -165,20 +165,35 @@ export function inPage(mark) {
 
   // Playwright cannot stop these: a download in Chromium, and mailto:, tel: and data:, which make no request.
   const SEEN = ['http:', 'https:', 'javascript:'];
-  const away = (link) => link.hasAttribute('download') || !SEEN.includes(link.protocol);
   const leads = (address, how = 'leads to') => note(`${how} ${short(address)} (blocked)`);
-  const follow = (link) => leads(link.href, link.hasAttribute('download') ? 'downloads' : undefined);
+  // The elements that follow a link, and no others: a and area in HTML, a in SVG.
+  const LINKS = [HTMLAnchorElement, HTMLAreaElement, SVGAElement];
+  /** Where a link leads, as { away, follow }, or undefined for anything else. `away`: no request shows it. */
+  const linkOf = (el) => {
+    if (!LINKS.some((kind) => el instanceof kind)) return;
+    const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    if (href === null) return;
+    // Chromium leaves the page for an address that cannot be read.
+    const { href: address, protocol } = URL.canParse(href, document.baseURI) ? new URL(href, document.baseURI) : { href };
+    const saves = el.hasAttribute('download');
+    return { away: saves || !SEEN.includes(protocol), follow: () => leads(address, saves ? 'downloads' : undefined) };
+  };
   // A link that is not in the page sends its click to nobody.
-  const { click, dispatchEvent } = HTMLAnchorElement.prototype;
-  HTMLAnchorElement.prototype.click = function () {
-    if (this.isConnected) click.call(this);
-    else follow(this);
-  };
-  HTMLAnchorElement.prototype.dispatchEvent = function (event) {
-    if (this.isConnected || event.type !== 'click') return dispatchEvent.call(this, event);
-    follow(this);
-    return true;
-  };
+  for (const { prototype } of LINKS) {
+    const { click, dispatchEvent } = prototype;
+    const lost = (el) => !el.isConnected && linkOf(el);
+    prototype.dispatchEvent = function (event) {
+      const link = event.type === 'click' && lost(this);
+      if (!link) return dispatchEvent.call(this, event);
+      link.follow();
+      return true;
+    };
+    prototype.click = function () {
+      const link = lost(this);
+      if (link) link.follow();
+      else click.call(this);
+    };
+  }
   // The same without a link: a script that sets the address or opens a window, and a form.
   const outside = (address) => ![...SEEN, 'blob:', 'about:'].includes(new URL(address, document.baseURI).protocol);
   window.navigation?.addEventListener('navigate', (event) => {
@@ -196,8 +211,7 @@ export function inPage(mark) {
   // What a click or a submit leads to, as the note to write.
   const exits = {
     click(event) {
-      const link = event.composedPath().find((el) => el instanceof HTMLAnchorElement && el.hasAttribute('href') && away(el));
-      return link && (() => follow(link));
+      return event.composedPath().map(linkOf).find((link) => link?.away)?.follow;
     },
     submit(event) {
       const action = event.submitter?.getAttribute('formaction') ?? event.target.getAttribute?.('action');
@@ -227,6 +241,13 @@ export function inPage(mark) {
       halted(this);
     };
   }
+  // From outside, a closed shadow root does not show what was pressed in it. One that stands in the markup is never seen.
+  const { attachShadow } = Element.prototype;
+  Element.prototype.attachShadow = function (options) {
+    const root = attachShadow.call(this, options);
+    for (const type of ['click', 'submit']) root.addEventListener(type, halted);
+    return root;
+  };
   const { set: cancel } = Object.getOwnPropertyDescriptor(Event.prototype, 'cancelBubble');
   Object.defineProperty(Event.prototype, 'cancelBubble', {
     set(value) {

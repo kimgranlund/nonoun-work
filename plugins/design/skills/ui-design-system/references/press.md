@@ -88,7 +88,11 @@ If the project has a mark of its own, name it with `--mark`. Tell the reader as 
 
 ## What is blocked
 
-From the press on, nothing leaves the page: a link to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, and writing to the clipboard. Each is reported as a reaction, with its address if it has one. Firefox is [an exception for scripts](#what-it-does-not-see). Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
+From the press on, the command stops every way out of the page that it knows: a link in HTML or SVG to another page, a form, a request, a new WebSocket or a message over an open one, a download, `mailto:` or `tel:` from a link, a form or a script, printing, and writing to the clipboard. Each is reported as a reaction, with its address if it has one, and ends with `(blocked)`. Where the end is missing, nothing was blocked: in Firefox that is so for [a script that sets the address](#what-it-does-not-see) to `mailto:` or `tel:`.
+
+A line with `NOT blocked` tells where something got out: the browser reports a download that the page did not stop, and the server was asked for it. The same is said behind another reaction. One case is known: in Chromium and WebKit, a download link in a closed shadow root that stands in the markup.
+
+A window, a message box and a file that the page makes itself are reported without `(blocked)`: they did happen, and sent nothing. Every try starts from a fresh page with empty storage, so no control changes the next one. Loading the page is not blocked, so do not point the command at a page where opening it already does something.
 
 ## What it does not see
 
@@ -102,6 +106,8 @@ From the press on, nothing leaves the page: a link to another page, a form, a re
 - Other themes and widths.
 - In Firefox, where a script leads that sets the address to `mailto:` or `tel:`. The report says only that the page is about to be left, and it is not stopped there.
 - A handler that stops a click or a submit on its way and then ends with `return false`. If the link or form leads to a download or to `mailto:`, the report says that it leads there, although the page prevented it.
+- A download that gets past the block, if the server answers later than `--wait`, or later than 0.3 s after another reaction.
+- An `area` of an image map as a control of its own, in Chromium and WebKit.
 - A change drawn on a `canvas`, in a video or as sound only. It reads as `nothing changed`.
 - A change inside `head` only, such as a new style sheet or title. It reads as `nothing changed`.
 - A change that is over within 50 ms, or that comes later than `--wait`.
