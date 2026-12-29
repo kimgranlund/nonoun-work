@@ -204,7 +204,7 @@ def bullets(text, where=str, unread=None):
             if mark.startswith(fence) and not mark.strip(fence[0]):
                 fence = ''
             continue
-        start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})', line)
+        start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})', line)
         if start:
             fence, opened, gap = start.group(1), n, True
             continue
@@ -815,6 +815,10 @@ def waits_cases(c, tmp):
     plain = handoff.read_text()
     yes = lambda more, day='2026-12-26': plain + f'## Answers\n\n- answer: {day}, asked "May T-0003 land?", said "Yes, "now""{more}\n'
     lands = lambda: ask(top, '--no-issues', '--scope', f'{work}/three')
+    handoff.write_text(plain + '- ```x``` is the mark\n- waits for you: after inline?\n')
+    rc, got, text = lands()
+    c.expect('waits: inline backticks on a list line open no fence',
+             rc == 0 and 'after inline?' in got['Waits for you'], text)
     handoff.write_text(plain + '- ```python\n- decide: example?\n  ```\n- decide: keep both?\n')
     rc, got, text = lands()
     c.expect('waits: a list fence hides the example and keeps the next decision at its line',
