@@ -2131,15 +2131,20 @@ def keep_earlier_fails(d, result, transcript):
     return kept
 
 
-def refused_verdict_text(body):
-    """Keep the first verdict line for review, even when the layout was refused. Never validates a report."""
+def refused_verdict(body):
+    """Record evidence only. Never use this permissive scan to validate a report."""
     lines = [line.strip() for line in body.splitlines() if line.strip()]
+    first = None
+    failed = False
     for i, line in enumerate(lines):
-        m = re.fullmatch(r'(?:#{1,6}\s*)?[*_]*Verdict[*_]*\s*(?::\s*(.*))?', line, re.I)
-        if m:
-            value = m.group(1) or (lines[i + 1] if i + 1 < len(lines) else '')
-            return (value or line)[:500]
-    return lines[0][:500] if lines else ''
+        if not re.search(r'\bverdict\b', line, re.I):
+            continue
+        following = lines[i + 1] if i + 1 < len(lines) else ''
+        if first is None:
+            first = following if line == '## Verdict' and following else line
+        if re.search(r'\bfail', line, re.I) or re.search(r'\bfail', following, re.I):
+            failed = True
+    return (first or (lines[0] if lines else ''))[:500], failed
 
 
 def corrected(attempt, result):
@@ -2387,9 +2392,9 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
         report_strays(found)
         attempt.setdefault('first_refusal', reason)
         if role == 'verifier':
-            text = refused_verdict_text(body)
+            text, failed = refused_verdict(body)
             attempt.setdefault('first_verdict_text', text)
-            if results.key_value(result, role) == 'fail' or re.match(r'fail\b', text.lstrip(' *_`'), re.I):
+            if failed:
                 attempt['refused_verdict'] = 'fail'
         close('failed', 3, result_sha256=result_sha)
         deliver_quietly(dispatch_file)
@@ -4782,17 +4787,21 @@ def selftest(spec=None, listing=False):
         case('T-1415: the prompt names the recorder checkout validator',
              'python3 %s validate' % shlex.quote(str(HERE / 'results.py')) in cx['prompt'])
         for k, layout in enumerate(('## Notes\nlayout\n## Verdict\nfail', '## Verdict\n**fail**', '## Verdict\nfail.',
-                                    '## Verdict\nfail: criterion 2', '## Verdict: fail', 'Verdict: fail', '### Verdict\nfail')):
+                                    '## Verdict\nfail: criterion 2', '## Verdict: fail', 'Verdict: fail', '### Verdict\nfail',
+                                    '## Verdict - fail', '## Verdict (fail)', 'Verdict fail', '## Final verdict\nfail',
+                                    'Verdict: unclear\n\n## Verdict\n\nFAILED', '## Verdict\npass, no fail',
+                                    *(f'## Verdict\n{word}' for word in ('FAILED', 'failed', '- fail', '> fail', '"fail"',
+                                                                         '[fail]', '❌ fail', 'verdict: fail', 'The verdict is fail')))):
             rel = f'.sdlc/cx-fail-{k}/handoff.md'
             put(rb / rel)
             bad, failed, _, _ = go(rb, 'verifier', 'L1', rel, body=layout + '\n')
             changed, why = again(failed, BODY['verifier'])
             case(f'T-1415: a refused fail cannot become a pass for {layout!r}',
                  bad == 3 and changed == 2 and 'new attempt' in why and attempt_of(failed)['status'] == 'failed')
-        for k, value in enumerate(('**pass**', 'unclear')):
+        for k, value in enumerate(('**pass**', 'unclear', 'pass.')):
             rel = f'.sdlc/cx-other-{k}/handoff.md'
             put(rb / rel)
-            bad, other_report, _, _ = go(rb, 'verifier', 'L1', rel, body=f'## Verdict\n{value}\n')
+            bad, other_report, _, _ = go(rb, 'verifier', 'L1', rel, body=f'## Verdict\n{value}\n\n## Criteria\n- #1 a: fail. Evidence: x\n')
             changed, _ = again(other_report, BODY['verifier'])
             case(f'T-1415: a correction keeps the refused text {value!r}',
                  bad == 3 and changed == 0 and attempt_of(other_report).get('first_verdict_text') == value)
