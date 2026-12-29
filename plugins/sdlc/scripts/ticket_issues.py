@@ -861,6 +861,14 @@ LABEL_MUTANTS = [
 ]
 
 
+def case_env(parent, tmp):
+    # A newer install adds a warning even with SDLC_ALLOW_STALE_PLUGIN. Keep that real warning out of fixture stderr.
+    env = {k: v for k, v in parent.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
+    env.update(PATH=f"{tmp / 'bin'}{os.pathsep}{parent.get('PATH', '')}", FAKE_GH_DIR=str(tmp / 'gh'),
+               SDLC_ALLOW_STALE_PLUGIN='1', SDLC_PLUGIN_CACHE=str(tmp / 'empty-cache'))
+    return env
+
+
 def run_cases(here, emit, only=None, catalog=None):
     """Run every case (or those in only) against the tickets.py and proposals.py in here; return the failure lines."""
     fails = []
@@ -872,9 +880,7 @@ def run_cases(here, emit, only=None, catalog=None):
         gh = bindir / 'gh'
         gh.write_text(FAKE_GH)
         gh.chmod(0o755)
-        env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
-        env.update(PATH=f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", FAKE_GH_DIR=str(data),
-                   SDLC_ALLOW_STALE_PLUGIN='1')
+        env = case_env(os.environ, tmp)
 
         def new_root(name, store=True):
             if catalog is not None:
@@ -1409,6 +1415,25 @@ def run_cases(here, emit, only=None, catalog=None):
             text = (K / 'roadmap.md').read_text()
             need('Closed: 1 done, 0 dropped' in text and '| T-0001 | [' not in text, text)
         case('hand-closed', c_hand_closed)
+
+        def c_plugin_cache():
+            import plugin_min
+            root = new_root('cache-check', store=False)
+            installed = tmp / 'installed'
+            manifest = installed / '9999' / plugin_min.MANIFEST['claude']
+            manifest.parent.mkdir(parents=True)
+            shutil.copyfile(here.parent / plugin_min.MANIFEST['claude'], manifest)
+            parent = dict(env, SDLC_PLUGIN_CACHE=str(installed))
+
+            def listing(environment):
+                return subprocess.run([sys.executable, str(here / 'tickets.py'), '--root', str(root), 'list'],
+                                      cwd=root.parent, env=environment, capture_output=True, text=True)
+
+            direct = listing(parent)
+            need(direct.returncode == 0 and '9999 installed' in direct.stderr, 'the planted install did not warn')
+            isolated = listing(case_env(parent, tmp))
+            need((isolated.returncode, isolated.stdout, isolated.stderr) == (0, direct.stdout, ''), isolated.stderr)
+        case('plugin-cache', c_plugin_cache)
 
         def c_cloud_refuse():  # T-1013: the cloud proxy answers reads and refuses writes; push refuses in one line
             (C, _), tc, _, crows, cdir = side('cl', numbered=True)
