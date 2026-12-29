@@ -267,7 +267,7 @@ test('the proxy joins an open connection, and closes only an encrypted one after
   }));
 
 test('the proxy passes on what comes with the request for a connection, and that either side has left', () =>
-  net(async ({ got, left, line, web, echo }) => {
+  net(async ({ told, got, left, line, web, echo }) => {
     const both = line(`CONNECT ${echo} HTTP/1.1\r\nHost: ${echo}\r\n\r\nearly`);
     await until(() => both.text.endsWith('early'));
     both.end();
@@ -276,11 +276,12 @@ test('the proxy passes on what comes with the request for a connection, and that
     await until(() => got.some((text) => text.startsWith('GET /slow')));
     slow.end();
     await until(() => left.includes('request'));
-    // An address leaves out port 80.
-    for (const none of ['127.0.0.1:1', 'nobody.invalid:80']) {
-      const nobody = line(`CONNECT ${none} HTTP/1.1\r\nHost: x\r\n\r\n`);
-      await until(() => nobody.closed);
-    }
+    const nobody = line('CONNECT 127.0.0.1:1 HTTP/1.1\r\nHost: x\r\n\r\n');
+    await until(() => nobody.closed);
+    // An address leaves out port 80. Whether anybody is there does not matter.
+    line('CONNECT 127.0.0.1:80 HTTP/1.1\r\nHost: x\r\n\r\n');
+    await until(() => told.includes('127.0.0.1:80'));
+    await moment();
   }));
 
 test('the proxy reaches a server at an IPv6 address', async (t) => {
