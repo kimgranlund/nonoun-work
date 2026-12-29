@@ -41,6 +41,10 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 - **Document or extract** — Read existing authorities first. Generate the reference and agent index from them. Mark conflicting evidence. Preserve deliberate differences between hosts.
 - **Audit or migrate** — Compare the spec, computed appearance, actual behaviour, downloads and shipped build at named revisions. For a read-only request, report the smallest upstream fix and the verification steps. For a migration, retain aliases and document removals.
 
+Create and audit also [ask what is missing](references/outside-list.md) against a list from outside, because a project's own checks see only what it already has. Ask once whether the project has a list of its own. If not, offer the Radix primitives as the list of parts and the twelve Radix colour steps as the jobs of a palette. For a small project say that this is probably too much, and stop at the parts the product uses. Answer with a table (part, present, missing on purpose with a reason, open), and create nothing without a yes.
+
+In create, put the scales in order before any component: raw values with the sizes first, then roles, then parts. Each layer reads only the one below. To calculate the sizes use `ui-geometry` if it is installed; [the order of work](references/outside-list.md#order-of-work-when-you-create) says what to do without it.
+
 ## Read selectively
 
 | Need | Read |
@@ -66,6 +70,7 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 | Checking the guide as packaged, below its real path | [Packaged guide](references/verification.md#check-the-packaged-guide) |
 | Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
+| Finding which parts and colour jobs are missing, and the order to build them in | [Ask what is missing](references/outside-list.md) |
 | Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
 Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
