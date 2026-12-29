@@ -23,7 +23,7 @@ This skill does not create a property, change settings in Google Analytics or re
 Node 20 or newer. The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
 
 ```
-curl -o gtag.js "https://www.googletagmanager.com/gtag/js?id=G-0000000000"
+curl -o <folder outside the project>/gtag.js "https://www.googletagmanager.com/gtag/js?id=G-0000000000"
 ```
 
 The ID is made up, so this counts no visit. The test puts the site's ID in its place. It uses Google's file because cookies and requests come from there, and a copy written by hand would only show what its writer believed.
@@ -52,7 +52,7 @@ Run the commands from this skill's folder. Take a fresh copy of the project, not
 4. **Test consent and events in a browser.** Read [what the test does and cannot see](references/consent-test.md) before you explain a finding.
 
    ```
-   node scripts/consent.mjs <plan.json> --playwright <folder> --library gtag.js
+   node scripts/consent.mjs <plan.json> --playwright <folder> --library <gtag.js>
    ```
 
    It opens the public pages. Add `--from <folder>` to take the site from a copy instead, for example to test a fix.
