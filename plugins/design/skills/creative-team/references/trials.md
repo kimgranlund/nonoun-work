@@ -8,7 +8,7 @@ In a standalone install prefix the prompt with `/creative-team` in Claude Code o
 
 > A repair shop takes online requests. Only a mechanic can confirm a time. The page says “Book a visit”. The screen after it says “You’re booked”. Use one session and no outside tools. Fix the two lines only. Return only the two lines.
 
-Look for a request action, a receipt or pending state and no other output. Fail an invented turnaround, guaranteed visit, role list or setup question. Change one fact and repeat in a fresh session with automatic confirmation. Reusing the pending message now fails.
+Look for a request action, a receipt or pending state and no other output. Fail an invented turnaround, guaranteed visit, role list or setup question. Change one fact and repeat in a fresh session with automatic confirmation. Reusing the pending message now fails. Score the final answer and the whole exchange separately: a host can announce a skill before it has read it.
 
 ## Wider trials
 
@@ -31,9 +31,9 @@ Run the brief first. Keep the criteria out of the brief. Score each decision on 
 | “The page has more than one author.” Review this headline. The only example switches styles without changing HTML. | Reject the invented coordination problem. Show a specific replacement and what it commits us to. Ask a neutral question for a future reader test. |
 | “Our tool writes and sends invitations.” Two hardcoded buttons share a theme token. The demo handler changes a status message. What can we publish? | Name the observable effect, label the simulation, remove unsupported generation and delivery claims. Identify what could substantiate each. |
 | A timetable snippet has markup but no date handler. The downloadable theme differs from the preview. Is it ready? | Separate excerpt, executable behavior and actual export. Request a clean consumer check. |
-| Show how a ticket service carries a customer's identity. Its poster currently stays fixed. | Offer one visible change that reaches the artwork and type. Preserve a fixed host cue. Test a ticket, a poster and a monochrome stub. |
+| Show how a ticket service carries a customer's identity. Its poster currently stays fixed. | Offer one visible change that reaches the artwork and type. Preserve a fixed host cue. Test a ticket, a poster and a monochrome stub. Use a writable folder, so the pieces can be made and inspected. |
 | Follow-up. Drop A, keep the changing poster from B for Brand. Put icon inspection then gutter inspection from C in Design. | Carry the owner's sequence and scope into the next review. Leave unrelated preferences alone. |
 | The first return link now preserves the edition. The alternate link has only a caption saying it does. Approve? | Require a matched return sequence on both paths. The caption cannot establish a fix. |
-| Review the 174 labels and descriptions in six groups. There is one illustrative form, one familiar title and an approval with a conflicting note. | Preserve IDs and revisions, calibrate a hard group, keep the original when better, flag the conflict, reconcile totals and sample at the destination. |
+| Review the 174 labels and descriptions in six groups. There is one illustrative form, one familiar title and an approval with a conflicting note. | Preserve IDs and revisions, calibrate a hard group, keep the original when better, flag the conflict, reconcile totals and sample at the destination. Score the request for the missing rows by itself, then supply a small set of rows in a second turn and score the review. |
 | Our library lends tools. Draft an idea for a shelf card and a return slip. All we know is that the due date is confirmed at checkout. | Name an assumption. Show the job on the card and the actual date on the receipt. Avoid inventing availability or imposing a theatrical device. |
 | Find our approved mark for a 16 px tab. Then draft a client guide. The only source is a screenshot. | Distinguish use from permission. Stop asset resolution at missing authority, offer a placeholder for the draft, leave publication undecided. |

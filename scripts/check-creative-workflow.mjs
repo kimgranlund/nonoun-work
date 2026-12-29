@@ -209,6 +209,7 @@ try {
   await journey(p, 'pointer', [{ rendered: [color] }])
   await assert.rejects(journey(p, 'pointer', [{ rendered: [{ ...color, value:'rgb(0, 0, 0)' }], timeout:450 }]),
     /background-color expected .*last saw rgb\(71, 101, 238\)/)
+  await assert.rejects(journey(p, 'pointer', [{ renderd: [color] }]), /Unknown step key renderd/)
   // One matching frame in between is not a settled result.
   await p.locator(color.selector).evaluate(el => {
     let on = false
@@ -319,6 +320,7 @@ try {
     .map(([selector, property, key]) => ({ selector, property, value: editions[name][key] }))
   const says = text => async pg => {
     assert.equal(await pg.locator('#sample span').innerText(), text, 'local label')
+    assert.equal(await pg.locator('[data-choice][aria-pressed=true]').count(), 1, 'one edition pressed')
     assert.equal(await pg.locator('#bar').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(245, 245, 245)', 'fixed bar')
   }
   const tour = (pg, mode) => {

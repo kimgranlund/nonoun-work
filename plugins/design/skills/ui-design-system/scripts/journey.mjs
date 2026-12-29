@@ -1,9 +1,13 @@
 // Use with an existing Playwright page. Callers own navigation, permissions and test data.
 import assert from 'node:assert/strict'
 
+const known = ['name', 'action', 'key', 'ready', 'path', 'query', 'hash', 'pressed', 'rendered', 'timeout', 'check']
+
 export async function journey(page, mode, steps) {
   assert.ok(['pointer', 'keyboard'].includes(mode))
   for (const step of steps) {
+    const extra = Object.keys(step).filter(key => !known.includes(key))
+    assert.equal(extra.length, 0, 'Unknown step key ' + extra.join(', '))
     const { action, path, query, hash, pressed, check } = step
     try {
       if (action === 'reload') await page.reload()
