@@ -101,6 +101,65 @@ class Command(unittest.TestCase):
         self.assertIn('nothing to check', self.invoke('HEAD'))
         self.assertIn('1 passed', self.invoke())
 
+    def docs(self, *args, status=0):
+        checker = handover.ROOT / 'plugins/sdlc/scripts/docs_check.py'
+        result = subprocess.run([sys.executable, checker, '--root', '.', '--only', 'D-10,D-11', *args],
+                                cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'change')
+
+    def test_warning_comparison(self):
+        path = 'docs/work/1234-example/handoff.md'
+        self.write(path, '[old](old.md)\n')
+        self.write('docs/guides/long.md', 'line\n' * 401)
+        self.write('docs/guides/a.md', '[one](1.md) [two](2.md)\n')
+        self.write('plugins/sdlc/scripts/docs_check.py', 'raise RuntimeError("base code ran")')
+        self.commit()
+        (self.root / path).parent.rename(self.root / 'docs/work/.1234-example')
+        self.write('docs/guides/long.md', 'line\n' * 402)
+        self.write('docs/guides/a.md', '[one](1.md) [one](1.md) [three](3.md)\n')
+        self.write('docs/guides/b.md', '[two](2.md)\n')
+        before = (self.root / '.git/index').read_bytes()
+        plain = self.docs()
+        self.assertIn('402 lines', plain)
+        self.assertIn('0 errors, 6 warnings (D-10 5, D-11 1)', plain)
+        self.assertNotIn('older warnings', plain)
+        output = self.docs('--base', 'HEAD')
+        self.assertEqual(output.splitlines(), [
+            'warning D-10 docs/guides/a.md: link does not resolve: 1.md',
+            'warning D-10 docs/guides/a.md: link does not resolve: 3.md',
+            'warning D-10 docs/guides/b.md: link does not resolve: 2.md',
+            'docs_check: 3 older warnings',
+            'docs_check: 0 errors, 3 warnings (D-10 3)'])
+        self.assertEqual((self.root / '.git/index').read_bytes(), before)
+        self.assertFalse((self.root / path).exists())
+        self.assertEqual(self.docs(), plain)
+
+    def test_warning_base(self):
+        self.assertIn('does not exist', self.docs('--base', 'no-such-ref', status=2))
+        self.git('checkout', '-qb', 'side')
+        self.write('side', 'different')
+        self.commit()
+        self.git('checkout', '-q', '--detach', 'origin/main')
+        self.assertIn('not an ancestor', self.docs('--base', 'side', status=2))
+        self.write('docs/work/1234-example/handoff.md', '[new](missing.md)\n')
+        for script in ('docs_check', 'onboard', 'roots'):
+            path = 'plugins/sdlc/scripts/' + script + '.py'
+            self.write(path, (handover.ROOT / path).read_text())
+        out = self.invoke('side')
+        self.assertIn('common ancestor of side and HEAD', out)
+        self.assertIn('warning D-10 docs/work/1234-example/handoff.md: link does not resolve: missing.md', out)
+        self.assertIn('0 older warnings', out)
+        self.write('docs/unknown/oops.md', 'unexpected')
+        self.assertIn('error D-1 docs/unknown/', self.invoke(status=1))
+        self.git('checkout', '-q', '--orphan', 'unrelated')
+        self.commit()
+        self.assertIn('cannot find a common ancestor', self.invoke('side', status=2))
+
     def test_temp_probe_outside_checkout(self):
         local = self.root / 'tmp'
         local.mkdir()
@@ -157,7 +216,7 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
             return [c.command for c in handover.select(handover.ROOT, {path})]
         self.assertIn('python3 scripts/check_spelling.py', commands('plugins/brand-design/new'))
         self.assertIn('python3 plugins/sdlc/scripts/changelog.py check', commands('changelog.d/T-1509.md'))
-        self.assertIn('python3 plugins/sdlc/scripts/docs_check.py', commands('docs/guide.md'))
+        self.assertIn('python3 plugins/sdlc/scripts/docs_check.py --base HEAD', commands('docs/guide.md'))
         geometry = commands('plugins/design/skills/ui-geometry/new')
         self.assertIn('node --test', geometry)
         self.assertFalse(handover.CHROME.intersection(geometry))

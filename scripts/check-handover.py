@@ -16,6 +16,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCS = 'python3 plugins/sdlc/scripts/docs_check.py --base '
 SKILLS = 'plugins/design/skills/'
 PEERS = 'node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs'
 BROWSER_LIST = 'bash scripts/check-design-browser.sh --list'
@@ -86,7 +87,7 @@ class Check:
         return f'(cd {shlex.quote(self.folder)} && {self.command})'
 
 
-def select(root, changed):
+def select(root, changed, base='HEAD'):
     if not changed:
         return
     # Packaging looks for conflict markers across the entire tree.
@@ -94,7 +95,7 @@ def select(root, changed):
                 'fix the named file; shorten oversized guides by moving detail into references/')
     if any(p.endswith('.md') or p.startswith(('docs/', '.sdlc/')) or
            p == 'plugins/sdlc/scripts/docs_check.py' for p in changed):
-        yield Check('python3 plugins/sdlc/scripts/docs_check.py', 'correct the named document or link')
+        yield Check(DOCS + base, 'correct the named document or link')
     if any('/changelog.d/' in '/' + p or Path(p).name in ('CHANGELOG.md', 'changelog.py') for p in changed):
         yield Check('python3 plugins/sdlc/scripts/changelog.py check', 'correct the named changelog entry')
     spelling = json.loads((root / 'scripts/spelling.json').read_text())
@@ -164,11 +165,14 @@ def run(root, check, slow):
     if skipped and not child.returncode:
         return 2, 'not checked (' + skipped[0] + ')'
     if not child.returncode:
+        if check.command.startswith(DOCS):
+            details = [line for line in output.splitlines() if line.startswith('warning ') or ' older warnings' in line]
+            return 0, '\n'.join(['ok', *details])
         return 0, 'ok'
     lines = output.strip().splitlines()
     if check.command == BROWSER_LIST:
         lines = [line for line in lines if line.startswith('FAIL')] or lines
-    elif len(lines) > 15 and not check.command.startswith(('python3 scripts/check-', PEERS)):
+    elif len(lines) > 15 and not check.command.startswith(('python3 scripts/check-', PEERS, DOCS)):
         lines = lines[:5] + ['...'] + lines[-10:]
     return 1, f'FAIL {" | ".join(lines)}; repair: {check.repair}'
 
@@ -189,9 +193,17 @@ def main():
     if args.request_keys:
         return request_keys()
     try:
-        changed = paths(ROOT, 'diff', '--name-only', '-z', '--no-renames', args.base, '--')
+        # The disposable clone need not have the caller's remote refs.
+        base = git(ROOT, 'rev-parse', '--verify', '--end-of-options', args.base + '^{commit}').decode().strip()
+        changed = paths(ROOT, 'diff', '--name-only', '-z', '--no-renames', base, '--')
         changed |= paths(ROOT, 'ls-files', '-z', '--others', '--exclude-standard')
-        checks = list(select(ROOT, changed))
+        try:
+            ancestor = git(ROOT, 'merge-base', base, 'HEAD').decode().strip()
+        except subprocess.CalledProcessError:
+            raise ValueError(f'cannot find a common ancestor of {args.base} and HEAD')
+        if ancestor != base:
+            print(f'document warning base: common ancestor of {args.base} and HEAD at {ancestor}', flush=True)
+        checks = list(select(ROOT, changed, ancestor))
         if not checks:
             print('nothing to check')
             return 0

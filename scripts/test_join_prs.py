@@ -31,7 +31,7 @@ else:
 QUICK = {
     "scripts/check-packaging.py": [],
     "scripts/check_spelling.py": [],
-    "plugins/sdlc/scripts/docs_check.py": ["--root", "."],
+    "plugins/sdlc/scripts/docs_check.py": ["--root", ".", "--base", "main"],
     "plugins/sdlc/scripts/changelog.py": ["check"],
     "plugins/sdlc/scripts/loosened.py": ["signs", "main", "HEAD"],
 }
@@ -67,6 +67,9 @@ assert sys.argv[1:] == {args!r}
 assert Path.cwd().name == 'trial'
 if Path('fault').exists() and Path(__file__).name == 'docs_check.py':
     sys.exit('bad document')
+if Path(__file__).name == 'docs_check.py':
+    print('warning D-10 docs/example.md: link does not resolve: bad.md')
+    print('docs_check: 3 older warnings')
 print('verbose check output')
 """)
         self.write("plugins/design/CHANGELOG.md", "history")
@@ -334,6 +337,8 @@ print(f'check: {len(jobs)} jobs ok in 1s')
         retry = self.command("--continue")
         self.assertEqual(tip, self.git("rev-parse", "HEAD", tree=self.tree))
         self.assertTrue(retry.rstrip().endswith(CHECKS))
+        self.assertIn("warning D-10 docs/example.md: link does not resolve: bad.md", retry)
+        self.assertIn("3 older warnings", retry)
         for result in (out, retry):
             self.assertNotIn("verbose check output", result)
             lines = [line for line in result.splitlines() if line.startswith("quick ")]

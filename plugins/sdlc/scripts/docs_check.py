@@ -2,7 +2,7 @@
 """Deterministic checks for the docs/ folder schema (docs/planning/docs-schema/design.md, Enforcement).
 
 Usage:
-  docs_check.py [--root DIR] [--only GROUP_OR_ID[,..]] [--today YYYY-MM-DD]
+  docs_check.py [--root DIR] [--base COMMIT] [--only GROUP_OR_ID[,..]] [--today YYYY-MM-DD]
   docs_check.py next docs/<home>
   docs_check.py grandfather [--write]
   docs_check.py selftest
@@ -11,6 +11,9 @@ The check is read-only: it reads the target, writes nothing, calls no model. Pri
 `<error|warning> <rule> <path>: <message>`, then a summary; exits 1 when any error was found.
 `--only` takes rule ids (D-3) or the groups `docs` (D-*), `goals` (G-*), `boundary` (B-*) and
 `standards` (S-*).
+
+With --base, run this checker on an ancestor in a disposable copy. Show only added warnings,
+count older warnings separately and keep all current errors.
 
 The document standards rules S-1 to S-8 have their home in docs/specs/doc-standards/README.md, the
 registry. S-2, S-4, S-5 and S-6 apply only to a file that opts in with a `doc-type:` front matter key
@@ -74,6 +77,8 @@ disk under .sdlc/ (.sdlc/runtime/ excluded) or docs/; a typed repo keeps them at
 switch DOCS_CHECK_SELFTEST_NO_TYPED=1 turns all four off (the selftest's negative controls).
 """
 import argparse
+from collections import Counter
+from pathlib import Path
 import datetime
 import os
 import re
@@ -82,6 +87,8 @@ import subprocess
 import sys
 import tempfile
 
+if __name__ == '__main__':
+    sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import onboard  # noqa: E402
 import roots  # noqa: E402
@@ -172,8 +179,9 @@ def front_matter(text):
 class Repo(object):
     """The files under docs/ (and, for the boundary rules, .sdlc/) of one repository root."""
 
-    def __init__(self, root):
+    def __init__(self, root, git_env=None):
         self.root = root
+        self.git_env = git_env
         self.files = self._list()
         self._text = {}
 
@@ -181,7 +189,7 @@ class Repo(object):
         paths = []
         if os.path.isdir(os.path.join(self.root, '.git')) or os.path.isfile(os.path.join(self.root, '.git')):
             try:
-                r = subprocess.run(['git', '-C', self.root, 'ls-files', '-z', '-c', '-o', '--exclude-standard'],
+                r = subprocess.run(['git', '-C', self.root, 'ls-files', '-z', '-c', '-o', '--exclude-standard'], env=self.git_env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 if r.returncode == 0:
                     paths = [p.decode('utf-8', 'surrogateescape') for p in r.stdout.split(b'\0') if p]
@@ -295,9 +303,9 @@ def _entry_target(rel):
     return ENTRY_TARGET_DOCS if rel in ('AGENTS.md', CONTEXT) else ENTRY_TARGET_NESTED
 
 
-def run(root, only=None, today=None, disable=()):
+def run(root, only=None, today=None, disable=(), git_env=None):
     """All findings for the repository at root. `disable` is for the selftest's defective variants."""
-    repo = Repo(root)
+    repo = Repo(root, git_env)
     layout = load_layout(root)
     kinds, custom = home_kinds(layout)
     files = repo.docs()
@@ -901,9 +909,9 @@ def checked_aliases(text):
     return out
 
 
-def tracked_markdown(root):
+def tracked_markdown(root, git_env=None):
     """The Markdown files git tracks and the work tree holds; none outside a git repository."""
-    r = subprocess.run(['git', '-C', root, 'ls-files', '-z'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = subprocess.run(['git', '-C', root, 'ls-files', '-z'], env=git_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     return [p for p in map(os.fsdecode, r.stdout.split(b'\0')) if p.lower().endswith('.md')]
 
 
@@ -944,7 +952,7 @@ def alias_rule(repo, disable):
                for a, term in checked_aliases(repo.text(GLOSSARY))]
     skips = [d for d in ALIAS_SKIP_DIRS if use(d)]
     out = []
-    for rel in tracked_markdown(repo.root) if aliases else ():  # speed only: no alias finds nothing
+    for rel in tracked_markdown(repo.root, repo.git_env) if aliases else ():  # speed only: no alias finds nothing
         if (use('glossary') and rel == GLOSSARY) or rel.startswith(tuple(skips)) or (use('changelog') and CHANGELOG_PARTS & set(rel.split('/'))):
             continue
         for n, line in enumerate(alias_lines(repo.text(rel), use), 1):
@@ -976,11 +984,71 @@ def retry_counts(root):
     return sdlc, docs
 
 
-def report(findings, out):
+def warning_key(finding, kinds):
+    path = finding.path.split('/')
+    if len(path) >= 4 and path[0] == 'docs' and kinds.get(path[1]) == 'work' and TICKET_DIR.match(path[2]):
+        path[2] = path[2].lstrip('.')
+    message = finding.message
+    if finding.rule == 'D-11':
+        message = re.sub(r' has \d+ lines,', ' has N lines,', message)
+    return finding.rule, '/'.join(path), message
+
+
+def base_warnings(root, base, only, today):
+    """Use the current rules on a separate Git index and files, including tracked prose for S-8."""
+    root = Path(root).resolve()
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+
+    def git(folder, *args):
+        return subprocess.run(['git', '-C', folder, *args], env=env, capture_output=True, text=True)
+
+    rev = git(root, 'rev-parse', '--verify', '--end-of-options', base + '^{commit}')
+    if rev.returncode:
+        raise ValueError('base %s does not exist or is not a commit' % base)
+    sha = rev.stdout.strip()
+    ancestor = git(root, 'merge-base', '--is-ancestor', sha, 'HEAD')
+    if ancestor.returncode == 1:
+        raise ValueError('base %s is not an ancestor of HEAD' % base)
+    if ancestor.returncode:
+        raise ValueError(ancestor.stderr.strip())
+
+    # tempfile's default probe itself creates a file. Keep even that out of the checkout.
+    for candidate in [os.getenv(k) for k in ('TMPDIR', 'TEMP', 'TMP')] + ['/tmp', '/var/tmp']:
+        if candidate:
+            parent = Path(candidate).resolve()
+            if not parent.is_relative_to(root) and parent.is_dir() and os.access(parent, os.W_OK | os.X_OK):
+                break
+    else:
+        raise ValueError('set TMPDIR to a writable folder outside the checkout')
+    with tempfile.TemporaryDirectory(dir=parent) as tmp:
+        copy = git(root, 'clone', '-q', '--shared', '--no-checkout', '--template=', str(root), tmp)
+        if copy.returncode:
+            raise ValueError(copy.stderr.strip())
+        checkout = git(tmp, 'read-tree', '--reset', '-u', sha)
+        if checkout.returncode:
+            raise ValueError(checkout.stderr.strip())
+        kinds, _ = home_kinds(load_layout(tmp))
+        return Counter(warning_key(f, kinds) for f in run(tmp, only, today, git_env=env) if f.level == 'warning')
+
+
+def report(findings, out, previous=None, kinds=None):
+    if previous is not None:
+        visible = []
+        older = 0
+        for f in findings:
+            if f.level == 'warning' and previous[key := warning_key(f, kinds)]:
+                previous[key] -= 1
+                older += 1
+            else:
+                visible.append(f)
+        findings = visible
     errors = [f for f in findings if f.level == 'error']
     warnings = [f for f in findings if f.level == 'warning']
     for f in findings:
         out.write(f.line() + '\n')
+    if previous is not None:
+        out.write('docs_check: %d older warnings\n' % older)
     counts = {}
     for f in findings:
         if f.level != 'info':
@@ -1746,9 +1814,12 @@ def main(argv=None):
     ap.add_argument('folder', nargs='?', help='next: the numbered home, e.g. docs/decisions')
     ap.add_argument('--write', action='store_true', help='grandfather: append the list to docs/layout.md')
     ap.add_argument('--root', default=None)
+    ap.add_argument('--base', help='list only warnings added since this ancestor commit')
     ap.add_argument('--only', default=None, help='comma list of rule ids or the groups docs, goals, boundary and standards')
     ap.add_argument('--today', default=None)
     args = ap.parse_args(argv)
+    if args.cmd and args.base is not None:
+        ap.error('--base is only for checking documents')
     if args.cmd == 'selftest':
         return selftest()
     root = args.root or onboard.repo_root() or os.getcwd()
@@ -1771,16 +1842,21 @@ def main(argv=None):
         return 2
     only = set(args.only.split(',')) if args.only else None
     today = _dates(args.today) if args.today else None
+    previous = kinds = None
     try:
+        if args.base is not None:
+            today = today or datetime.date.today()
+            previous = base_warnings(root, args.base, only, today)
+            kinds, _ = home_kinds(load_layout(root))
         findings = run(root, only=only, today=today)
-    except onboard.LayoutError as e:
+    except (onboard.LayoutError, OSError, ValueError) as e:
         sys.stderr.write('docs_check.py: %s\n' % e)
         return 2
     if only is None or 'boundary' in only or 'B-1a' in only:
         sd, dc = retry_counts(root)
         sys.stdout.write('info B-1a: %d role-result retry files under .sdlc/ or a docs work home (they belong there, not flagged), '
                          '%d elsewhere under docs/ (flagged above)\n' % (sd, dc))
-    return report(findings, sys.stdout)
+    return report(findings, sys.stdout, previous, kinds)
 
 
 if __name__ == '__main__':
