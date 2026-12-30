@@ -43,6 +43,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1543 | [1543-missing-report-line-is-a-note](https://github.com/kimgranlund/nonoun-work/issues/1087) | sdlc: a rule that is only missing in the report is a note, not a failed check | feature | L1 | P2 | none | 🔵 ready |
+| T-1544 | [1544-term-cleanup-left-over](https://github.com/kimgranlund/nonoun-work/issues/1090) | sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -67,7 +68,7 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 16
+- ready: 17
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -84,6 +85,7 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1540 design: ui-anatomy tells an old way of naming a table from no name (1540-grid-name-warning)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1543 sdlc: a rule that is only missing in the report is a note, not a failed check (1543-missing-report-line-is-a-note)
+  - T-1544 sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine (1544-term-cleanup-left-over)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
