@@ -3,7 +3,7 @@ id: T-1539
 issue: 1059
 title: "sdlc: lanes.py list says when an area line cannot be used"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Found by codex in the review of the old notes on 2026-12-30 (#1039, `docs/report
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/lane_view.py`, `plugins/sdlc/scripts/lanes_tests/claims.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1539: Read in full. In batch 3 the long check (46 jobs) and the design check passed on the joined commit. Commit 5ab285b24e8d24a4a122a66f44c8d2f6632eb775 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
