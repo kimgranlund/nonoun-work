@@ -27,7 +27,7 @@ Keep the [release version check](../references/release.md) with every option. Fo
 
 ## Disposable trials on 2026-12-30
 
-[V] `claude --version` reported 2.1.358 and `codex --version` reported 0.172.0-alpha.2. Each case used empty home and configuration directories. Git's [insteadOf](https://git-scm.com/docs/git-config#Documentation/git-config.txt-urlltbasegtinsteadOf) mapped a test HTTPS URL to a local repository. No session loaded a plugin.
+[V] `claude --version` reported 2.1.358 and `codex --version` reported 0.172.0-alpha.2. Each case used empty home and configuration directories. Git's [insteadOf](https://git-scm.com/docs/git-config#Documentation/git-config.txt-urlltbasegtinsteadOf) mapped a test HTTPS URL to a local repository. No session loaded a plugin. The table records CLI installation results. For a relative entry in a local directory marketplace, [Claude Code loads files in place](https://code.claude.com/docs/en/plugins/loading). The checkout determines what runs after a new session or `/reload-plugins`.
 
 [V] To repeat, put a plugin named `sample` in both catalogs of marketplace `probe`. Commit marker A with version `1.0.0` in both manifests. Point `stable` there. Commit marker B on `main` without changing the version. Register the source shown below. Run `claude plugin install sample@probe` and `codex plugin add sample@probe`. Read the marker in both plugin caches. Commit C with version `2.0.0`, advance `stable`, then run the refresh commands above with the test names. Read the markers again before any reinstall.
 
