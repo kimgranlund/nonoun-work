@@ -93,6 +93,8 @@ Every test command of `context`, `dev-tools`, `brand-design`, `rsi` and `code-pr
 
 ## Validation proportional to the change
 
+For one guide, run `python3 scripts/check-packaging.py --sizes plugins/sdlc/skills/onboard/SKILL.md` with the path you edited. The guide must stay below the printed limit. The full packaging check warns when fewer than 300 characters remain, so leave room for changes on other branches.
+
 Run commands from the repository root. Select checks for the affected behavior; passing a structural validator alone does not establish runtime correctness.
 
 | Change | Required validation |
