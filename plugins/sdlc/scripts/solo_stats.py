@@ -50,6 +50,8 @@ USAGE = ('usage: solo_stats.py stats <repo> [<repo> ...] [--since DATE] [--until
          '       solo_stats.py selftest')
 COUNTS = ('tickets', 'closed', 'open', 'open_done', 'verified', 'first_pass', 'ended_pass', 'multi_round', 'closed_no_pass',
           'gate_tests_only', 'gate_verifier')
+# T-1252 shipped on this date. Solo rows date the runs, not the verifier files or the user's upgrade.
+STRICT_FROM = fc.parse_ts('2026-12-21')
 TESTS_GATE_SKIP = 'reason: tests-gate diff against'
 
 
@@ -167,6 +169,9 @@ def repo_stats(repo, window, round_key=None, dedupe=True, main_only=True, closed
         rounds = round_verdicts(folder, round_key, records)
         if not rounds:
             continue
+        times = (fc.parse_ts(row.get('ts')) for row in rows)
+        if any(ts and ts < STRICT_FROM for ts in times):
+            out['historical'] = True
         out['verified'] += 1
         out['gate_verifier'] += 1
         out['first_pass'] += rounds[0][1] == 'pass'
@@ -199,8 +204,11 @@ def render(total, per_repo, since, until=None):
              % (total['closed'], total['open'], total['open_done']),
              'verified          %d (%d without a verifier)' % (v, total['tickets'] - v),
              'first round pass  %d of %d (%s)' % (total['first_pass'], v, pct(total['first_pass'], v)),
-             'ended in a pass   %d of %d (%s)' % (total['ended_pass'], v, pct(total['ended_pass'], v)),
-             'multi-round       %d' % total['multi_round'],
+             'ended in a pass   %d of %d (%s)' % (total['ended_pass'], v, pct(total['ended_pass'], v))]
+    if total.get('historical'):
+        lines.append(f'Includes solo runs before {STRICT_FROM.date()}. Stricter checks can lower historical pass counts. '
+                     'A report with a role header loses its pass if its criteria contradict it or cannot be read.')
+    lines += ['multi-round       %d' % total['multi_round'],
              'closed, no pass   %d' % total['closed_no_pass'],
              'gate: tests-only  %d' % total['gate_tests_only'],
              'gate: verifier    %d' % total['gate_verifier'],
@@ -255,6 +263,8 @@ def main(argv):
             print('solo_stats: no such repo directory: %s' % repo, file=sys.stderr)
             return 2
         r = repo_stats(repo, window)
+        if r.pop('historical', False) and not as_json:
+            total['historical'] = True
         per_repo.append((os.path.basename(os.path.realpath(repo)), r))
         add_counts(total, r)
     if as_json:
@@ -365,6 +375,10 @@ def selftest():
         write(os.path.join(sd, '.0002-b', 'verifier-L3.md'), verdict('pass').replace('a: pass', 'a: fail'))
         bad = repo_stats(repo, window)
         case('contradicted pass not counted', (bad['verified'], bad['first_pass'], bad['ended_pass'], bad['closed_no_pass']), (4, 1, 1, 2))
+        case('historical pass note', 'Stricter' in render(bad, [], None), True)
+        write(os.path.join(sd, '0001-a', 'runs.jsonl'), row('new', '2026-12-23T00:00:00Z'))
+        recent = repo_stats(repo, fc.Window('2026-12-22'))
+        case('no historical note for recent runs', (recent['verified'], 'Stricter' in render(recent, [], '2026-12-22')), (1, False))
         case('cli no arguments', main([]), 2)
         case('cli missing repo', main(['stats', os.path.join(tmp, 'nope')]), 2)
         case('cli bad date', main(['stats', repo, '--since', 'soon']), 2)
