@@ -17,6 +17,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 MAX_FILE = 2_000_000
@@ -25,11 +26,18 @@ ANSWERS = ('found', 'absent', 'unclear')
 SHOWS = ('practice', 'rule', 'check', 'history')
 VERDICTS = ('deliberate', 'harmless', 'harmful', 'contradictory')
 ADVICE = ('keep', 'default', 'change')
-HOME_PATH = re.compile(r'(?:/Users|/home)/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[^\\\s]+')
+HOME_PATH = re.compile(r'(?:/Users|/home|/Volumes)/[\w.-]+|/root/|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+', re.I)
+HOSTS = {'github.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org'}
+PROBES = ('', 'q', '7', '_', 'q z', '7 7', '- -')
 
 
 class Unreadable(Exception):
     pass
+
+
+def plain(text):
+    """One form for letters with accents, which a Mac may store in two parts."""
+    return unicodedata.normalize('NFC', text)
 
 
 def load(path):
@@ -65,7 +73,9 @@ class Repo:
         if inside is None:
             return f'{self.name}: {self.path} is no git repository'
         top = os.path.realpath(inside.decode().rstrip('\n'))
-        return None if top == os.path.realpath(self.path) else f'{self.name}: {self.path} is a folder inside {top}, not a repository'
+        # A folder of worktrees around a bare repository has a .git file and no files of its own.
+        around_bare = (git(self.path, 'rev-parse', '--is-bare-repository') or b'').strip() == b'true' and (Path(self.path) / '.git').exists()
+        return None if around_bare or os.path.samefile(top, self.path) else f'{self.name}: {self.path} is a folder inside {top}, not a repository'
 
     def problem(self):
         if self.place_problem():
@@ -84,7 +94,7 @@ class Repo:
                 if row:
                     meta, name = row.split(b'\t', 1)
                     mode, kind, blob = meta.split()
-                    self._files[name.decode('utf-8', 'replace')] = blob.decode() if kind == b'blob' and mode != b'120000' else None
+                    self._files[name.decode('utf-8', 'backslashreplace')] = blob.decode() if kind == b'blob' and mode != b'120000' else None
         return self._files
 
     def texts(self, paths):
@@ -104,7 +114,7 @@ class Repo:
                 text = None if b'\0' in raw or size > MAX_FILE else raw.decode('utf-8-sig')
             except UnicodeDecodeError:
                 text = None
-            self._texts[p] = text and text.replace('\r\n', '\n').replace('\r', '\n')
+            self._texts[p] = text and plain(text).replace('\r\n', '\n').replace('\r', '\n')
         return {p: self._texts[p] for p in paths}
 
     def under(self, scope):
@@ -115,7 +125,7 @@ class Repo:
     def search(self, pattern, scope, names=False):
         """First hit as path:line or None, and the files that were not searched. With names, only the paths are searched."""
         if names:
-            return next((p for p in self.under(scope) if pattern.search(p)), None), []
+            return next((p for p in self.under(scope) if pattern.search(plain(p))), None), []
         skipped = []
         for path, text in self.texts(self.under(scope)).items():
             if text is None:
@@ -165,7 +175,7 @@ REPO = {'name': (str, True, None), 'path': (str, True, None), 'visibility': (str
 
 def quote_problem(repo, item):
     """Why the quote does not stand where it is said to stand; '' when it does; None when it cannot be checked here."""
-    ref, quote = item['ref'], item['quote']
+    ref, quote = item['ref'], plain(item['quote'])
     if '\n' in quote:
         return 'a quote must stand on one line'
     if len(quote.strip()) < 8:
@@ -193,16 +203,26 @@ def quote_problem(repo, item):
     return f'the quote is at line {at[0]} of {path}, not {line}' if at else f'the quote is not in {path}'
 
 
+def place_of(repo, item):
+    """Where the quote really stands, so that one line cited twice stays one place."""
+    place = re.fullmatch(r'(.+):(\d+)', item['ref'])
+    if place and not item['ref'].startswith(('http', 'commit:')) and quote_problem(repo, item) == '':
+        rows = repo.texts([place[1]])[place[1]].split('\n')
+        near = [n for n, row in enumerate(rows, 1) if plain(item['quote']) in row and abs(n - int(place[2])) <= NEAR]
+        return repo.name, place[1], near[0]
+    return repo.name, item['ref']
+
+
 def search_problems(repo, item):
     out, compiled = [], {}
     for part in ('pattern', 'control'):
         try:
-            compiled[part] = re.compile(item[part], re.I | re.M)
+            compiled[part] = re.compile(plain(item[part]), re.I | re.M)
         except (re.error, OverflowError, RecursionError) as error:
             out.append(f'search {part} "{item[part]}": {error}')
     if out:
         return out, []
-    if compiled['control'].search('') or not re.search(r'\w\w', re.sub(r'\\.', ' ', item['control'])):
+    if any(compiled['control'].search(p) for p in PROBES) or not re.search(r'\w\w', re.sub(r'\\.', ' ', item['control'])):
         return [f'the control "{item["control"]}" fits almost anything, so it proves nothing: use a real word'], []
     if not all(isinstance(p, str) for p in item['paths']):
         return ['search paths must be text'], []
@@ -239,8 +259,12 @@ class Review:
         for repo in self.repos.values():
             if repo.place_problem():
                 raise Unreadable(repo.place_problem())
-            if Path(os.path.realpath(repo.path)) in [Path(os.path.realpath(self.dir)), *Path(os.path.realpath(self.dir)).parents]:
-                raise Unreadable(f'the review folder is inside {repo.name}, which must stay unchanged: move it out')
+            here = Path(os.path.realpath(self.dir))
+            if any(os.path.samefile(repo.path, p) for p in [here, *here.parents]) and git(repo.path, 'check-ignore', '-q', str(here)) is None:
+                raise Unreadable(f'the review folder is inside {repo.name}, which must stay unchanged: move it out, or to a folder that Git ignores')
+        real = [os.path.realpath(e['path']) for e in self.data['repos']]
+        if len(set(real)) != len(real):
+            raise Unreadable('review.json: two entries have the same path')
         self.questions = {}
         for name in self.data['packs']:
             pack = load(self.dir / name)
@@ -335,7 +359,7 @@ class Review:
                 if item['repo'] not in self.repos:
                     out.append(f'{where}: {item["repo"]} is not in review.json')
                     continue
-                places.add((item['repo'], item['ref']))
+                places.add(place_of(self.repos[item['repo']], item))
                 self.cite(self.repos[item['repo']], item, where, out, notes)
             least = {'deliberate': (1, 'the recorded decision'), 'harmful': (1, 'the failure somebody saw'),
                      'contradictory': (2, 'both rules, from two places'), 'harmless': (1, 'the difference')}[f['verdict']]
@@ -377,7 +401,7 @@ def check(review, only=None):
             if not path.exists():
                 problems.append(f'{path.name}: no capture yet')
                 continue
-            bad, good = review.check_capture(path, notes, None if only else name)
+            bad, good = review.check_capture(path, notes, Path(only).stem if only else name)
             problems.extend(bad)
             records[name] = good
         if not only:
@@ -408,20 +432,32 @@ def table(review):
     return 0
 
 
-def remote_parts(repo):
-    """Owner and name in the address of origin, without a user or a token."""
-    remote = (git(repo.path, 'remote', 'get-url', 'origin') or b'').decode('utf-8', 'replace').strip()
-    parts = [p for p in re.sub(r'\.git/?$', '', re.sub(r'^\w+://[^/]*', '', remote).replace(':', '/')).split('/') if p]
-    return (parts[-2] if len(parts) > 1 and not remote.startswith(('/', '.')) else ''), (parts[-1] if parts else '')
+def remote_names(repo):
+    """Hosts, owners and names in the addresses of all remotes, without a user or a token."""
+    found = set()
+    for remote in (git(repo.path, 'remote') or b'').decode('utf-8', 'replace').split():
+        url = (git(repo.path, 'remote', 'get-url', remote) or b'').decode('utf-8', 'replace').strip()
+        if url.startswith(('/', '.', 'file:')):
+            found.add(re.sub(r'\.git/?$', '', url).rstrip('/').rsplit('/', 1)[-1])
+            continue
+        address = re.sub(r'\.git/?$', '', re.sub(r'^\w[\w+.-]*://', '', url))
+        host, _, path = re.sub(r'^[^/]*@', '', address).replace(':', '/', 1).partition('/')
+        found |= {x for x in [host.split(':')[0], *path.split('/')] if x and not x.isdigit()}
+    return {x for x in found if x.lower() not in HOSTS}
 
 
 def term_hits(term, text):
-    """Where a name stands in the text, also written as blue-whale, BlueWhale or over two lines."""
-    words = [re.escape(w) for w in re.split(r'[\W_]+', term) if w]
-    for hit in re.finditer(r'[\W_]{0,4}'.join(words), text, re.I) if words else ():
+    """Where a name stands in the text, also written as blue-whale, BlueWhale, BLUEWHALE or over two lines."""
+    words = [re.escape(w) for w in re.split(r'[\W_]+', plain(term)) if w]
+    if max(map(len, words), default=0) < 2:
+        yield from re.finditer(r'(?<!\w)' + re.escape(term) + r'(?!\w)', text, re.I)
+        return
+    for hit in re.finditer(r'(?:&nbsp;|[\W_]){0,12}'.join(words), text, re.I):
         before, after = text[:hit.start()][-1:], text[hit.end():][:1]
-        first, last = hit[0][0], hit[0][-1]
-        if (not before.isalpha() or before.islower() and first.isupper()) and (not after.isalpha() or last.islower() and after.isupper()):
+        first, last, capitals = hit[0][0], hit[0][-1], hit[0].isupper()
+        starts = before.lower() == before.upper() or first.isupper()
+        ends = after.lower() == after.upper() or capitals or last.islower() and after.isupper()
+        if starts and ends:
             yield hit
 
 
@@ -432,7 +468,10 @@ def private_quotes(review, problems):
         if repo.private:
             path = review.captures()[name]
             if path.exists():
-                sources += [(name, r) for r in load(path).get('records', [])]
+                bad, records = review.check_capture(path, [], name)
+                if repo.problem() or bad:
+                    raise Unreadable(f'{path.name} has problems, such as: {repo.problem() or bad[0]}\nRun check first.')
+                sources += [(name, r) for r in records]
             else:
                 problems.append(f'{name}: no capture, so its quotes cannot be compared')
     path = review.dir / 'findings.json'
@@ -451,13 +490,11 @@ def private_quotes(review, problems):
 def names(review, files):
     """Names, commits and quotes of the private repositories, and home folders, in texts for the public."""
     problems, notes = [], []
-    terms, commits = set(review.data.get('private_terms', [])), []
-    shared = {remote_parts(r)[0].lower() for r in review.repos.values() if not r.private}
-    for name, repo in review.repos.items():
-        if repo.private:
-            owner, project = remote_parts(repo)
-            terms |= {name, Path(repo.path).name, project} | ({owner} if owner.lower() not in shared else set())
-            commits += [repo.commit] if repo.commit else []
+    terms = set(review.data.get('private_terms', []))
+    private = [r for r in review.repos.values() if r.private]
+    shared = {x.lower() for r in review.repos.values() if not r.private for x in remote_names(r)}
+    for repo in private:
+        terms |= {repo.name, Path(repo.path).name} | {x for x in remote_names(repo) if x.lower() not in shared}
     terms = sorted(t for t in terms if t.strip())
     try:
         quotes = private_quotes(review, problems)
@@ -465,19 +502,19 @@ def names(review, files):
         raise Unreadable('a capture or findings.json has the wrong form: run check first')
     for file in files:
         try:
-            text = Path(file).read_text(encoding='utf-8')
+            text = plain(Path(file).read_text(encoding='utf-8'))
         except (OSError, ValueError) as error:
             raise Unreadable(f'{file}: {error}')
         hits = [(h.start(), f'names "{t}"') for t in terms for h in term_hits(t, text)]
         hits += [(h.start(), f'has the home folder {h[0]}') for h in HOME_PATH.finditer(text)]
-        hits += [(h.start(), 'has a commit of a private repository') for h in re.finditer(r'\b[0-9a-f]{7,64}\b', text, re.I)
-                 if any(c.startswith(h[0].lower()) for c in commits)]
+        hits += [(h.start(), 'has a commit of a private repository') for h in re.finditer(r'(?<![0-9a-z])[0-9a-f]{7,64}(?![0-9a-z])', text, re.I)
+                 if any(git(r.path, 'cat-file', '-e', h[0].lower() + '^{commit}') is not None for r in private)]
         def say(at, why):
             return f'{file}:{text.count(chr(10), 0, at) + 1}: {why}'
         problems += [say(at, why) for at, why in sorted(hits)]
         for quote, ref in quotes.items():
             # A quote may be wrapped, and each line of it may start with a mark such as "> ".
-            for h in re.finditer(r'\s+(?:[>*#/|-]+\s+)*'.join(map(re.escape, quote.split())), text, re.I):
+            for h in re.finditer(r'\s+(?:[>*#/|-]+\s+)*'.join(map(re.escape, plain(quote).split())), text, re.I):
                 (problems if len(quote) >= 20 else notes).append(say(h.start(), f'quotes a private repository, {ref}: "{quote}"'))
     for line in problems:
         print('problem: ' + line)

@@ -115,7 +115,7 @@ class ReviewTest(unittest.TestCase):
     def test_searches(self):
         cases = [({'pattern': r'\bshall\b'}, 'said to be absent, but "\\bshall\\b" is at docs/api.md:3'),
                  ({'control': 'nothinglikeit'}, 'the search proves nothing'), ({'pattern': '('}, 'search pattern "("'), ({'pattern': 'a{99999999999}'}, 'search pattern'),
-                 ({'control': 'x*'}, 'fits almost anything'), ({'control': '.'}, 'fits almost anything'), ({'control': r'\w+'}, 'fits almost anything')]
+                 ({'control': 'x*'}, 'fits almost anything'), ({'control': '.'}, 'fits almost anything'), ({'control': r'\w+'}, 'fits almost anything'), ({'control': '[a-zA-Z]'}, 'fits almost anything'), ({'control': '(?:one|.)'}, 'fits almost anything')]
         good = dict(self.record(1)['searches'][0])
         for change, reason in cases:
             with self.subTest(reason):
@@ -156,7 +156,7 @@ class ReviewTest(unittest.TestCase):
 
     def test_findings(self):
         cases = [({'evidence': self.finding['evidence'][:1]}, 'contradictory needs evidence of both rules'),
-                 ({'evidence': [self.finding['evidence'][0]] * 2}, 'contradictory needs evidence of both rules'),
+                 ({'evidence': [self.finding['evidence'][0], {**self.finding['evidence'][0], 'ref': 'docs/rules.md:4'}]}, 'contradictory needs evidence of both rules'),
                  ({'verdict': 'harmless', 'advice': 'keep', 'evidence': []}, 'harmless needs evidence of the difference'), ({'questions': []}, 'names no question'),
                  ({'verdict': 'harmful', 'evidence': []}, 'harmful needs evidence of the failure'),
                  ({'verdict': 'deliberate', 'evidence': [], 'advice': 'keep'}, 'deliberate needs evidence of the recorded decision'),
@@ -209,12 +209,13 @@ class ReviewTest(unittest.TestCase):
     def test_names(self):
         text = self.dir / 'public.md'
         self.captures['harbor']['records'][0]['evidence'].append({'ref': 'docs/rules.md:3', 'quote': 'A command MUST have a dotted name, area first.'})
-        self.review['private_terms'] = ['Blue Whale']
+        self.review['private_terms'] = ['Blue Whale', 'C++']
         cases = [('Two projects differ. Meadow uses shall.', None), ('As in Harbor, use dots.', 'names "harbor"'), ('The blue whale app does.', 'names "Blue Whale"'),
                  ('It says: A command MUST have a dotted name, area first.', 'quotes a private repository, harbor docs/rules.md:3'),
                  ('It says: A rule MUST use the word MUST.', None), ('See /Users/someone/work.', 'has the home folder /Users/someone'),
                  ('The HarborClient class.', 'names "harbor"'), ('call harbor_api now', 'names "harbor"'), ('let myHarbor = 1', 'names "harbor"'), ('A blue-whale app.', 'names "Blue Whale"'),
-                 ('A Blue\nWhale app.', 'names "Blue Whale"'), ('It harbors doubts.', None), ('At ' + self.heads['harbor'][:9] + '.', 'has a commit'),
+                 ('A Blue\n        Whale app.', 'names "Blue Whale"'), ('const HARBORAPI', 'names "harbor"'), ('HTTPHarbor', 'names "harbor"'),
+                 ('In C:\\\\Users\\\\someone\\\\x.', 'has the home folder'), ('Only plain C here.', None), ('It uses C++ a lot.', 'names "C++"'), ('It harbors doubts.', None), ('At ' + self.heads['harbor'][:9] + '.', 'has a commit'),
                  ('> a command must have a\n> dotted name, area first.', 'quotes a private repository')]
         for words, reason in cases:
             with self.subTest(words):
@@ -232,13 +233,23 @@ class ReviewTest(unittest.TestCase):
 
     def test_names_finds_the_owner_but_never_prints_a_token(self):
         repo = self.make({'a.md': 'text'}, 'owned')
-        self.git(repo, 'remote', 'add', 'origin', 'https://user:TOK123@example.com/acme-secret/owned-app.git')
-        self.review['repos'][0]['path'] = str(repo)
+        self.git(repo, 'remote', 'add', 'origin', 'https://user:TOK123@example.com/top-group/acme-secret/owned-app.git')
+        self.captures['harbor'] = {'repo': 'harbor', 'commit': self.git(repo, 'rev-parse', 'HEAD'), 'records': [
+            {'question': q['id'], 'answer': 'unclear', 'label': 'x', 'claim': 'x', 'needs': 'x'} for q in PACK['questions']]}
+        self.review['repos'][0].update(path=str(repo), commit=self.captures['harbor']['commit'])
         (self.dir / 'public.md').write_text('See example.com/acme-secret/x.')
         code, out = self.run_tool('names', self.dir / 'public.md')
         self.assertEqual(code, 1, out)
         self.assertIn('names "acme-secret"', out)
+        self.assertIn('names "example.com"', out)
         self.assertNotIn('TOK123', out)
+
+    def test_names_does_not_trust_a_faulty_capture(self):
+        self.captures['harbor'] = {'repo': 'meadow', 'commit': self.heads['meadow'], 'records': []}
+        (self.dir / 'public.md').write_text('Text.')
+        code, out = self.run_tool('names', self.dir / 'public.md')
+        self.assertEqual(code, 2, out)
+        self.assertIn('holds the answers of meadow', out)
 
     def test_names_with_broken_evidence_is_unreadable(self):
         self.captures['harbor']['records'][0]['evidence'] = [{'ref': 'a:1'}]
@@ -322,6 +333,28 @@ class ReviewTest(unittest.TestCase):
         self.git(self.dir, 'init', '-q')
         self.review['repos'][1]['path'] = str(self.dir)
         self.fails('the review folder is inside meadow', code=2)
+
+    def test_review_folder_in_an_ignored_place(self):
+        repo, outer = self.make({'.gitignore': 'drafts/\n', 'a.md': 'ordinary'}), self.dir
+        self.dir = repo / 'drafts/review'
+        self.addCleanup(setattr, self, 'dir', outer)
+        self.dir.mkdir(parents=True)
+        self.review['repos'][1].update(path=str(repo))
+        self.review['repos'][1].pop('commit')
+        self.assertEqual(self.run_tool('pin')[0], 0)
+
+    def test_one_folder_under_two_names(self):
+        self.review['repos'][1]['path'] = self.review['repos'][0]['path']
+        self.fails('two entries have the same path', code=2)
+
+    def test_folder_of_worktrees_and_accents(self):
+        repo, home = self.make({'a.md': 'ordinary cafe\u0301\n'}), self.dir / 'home'
+        home.mkdir()
+        self.git(self.dir, 'clone', '-q', '--bare', str(repo), str(home / '.bare'))
+        (home / '.git').write_text('gitdir: ./.bare\n')
+        self.assertIn('said to be absent', self.search(home, pattern='caf\u00e9')[0][0])
+        one = tool.Repo({'name': 'x', 'path': str(home), 'visibility': 'public', 'commit': self.git(repo, 'rev-parse', 'HEAD')})
+        self.assertIsNone(one.problem())
 
     def test_broken_forms_are_problems_not_crashes(self):
         good = self.finding

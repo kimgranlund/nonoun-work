@@ -1,6 +1,6 @@
 # The files of a review
 
-One folder for each review, outside any public folder, because captures quote private code. The script refuses a folder inside a repository of the review.
+One folder for each review, outside any public folder, because captures quote private code. The script refuses a folder inside a repository of the review, unless Git ignores it there.
 
 | File | Written by |
 |---|---|
