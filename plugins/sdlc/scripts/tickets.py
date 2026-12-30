@@ -2769,7 +2769,8 @@ def issue_release(root, ref, numbered=False):
     publish(root, it, path, name, tid)
     status = (parse(path.read_text(encoding='utf-8')) or {}).get('status')
     release_ref(root, name, tid, n, f'the local handoff is released and issue #{n} reads status:{status}')
-    return f'{out}; issue #{n}'
+    first, newline, warnings = out.partition('\n')
+    return f'{first}; issue #{n}' + newline + warnings
 
 
 def cmd_push(root, ref, numbered=False):
@@ -2873,7 +2874,13 @@ def label_sources(root, m, cmd):
         held = ''
         try:
             if not on:
-                others = claimed_sources(root, m) if others is None else others  # each write drops the list the store kept
+                if others is None:
+                    try:
+                        others = claimed_sources(root, m)
+                    except Fail as error:
+                        warns.append(f'warning: source issue #{n}: cannot check other tickets: {" ".join(str(error).split())}; '
+                                     f'{ti.CLAIMED_LABEL} unchanged')
+                        continue
                 held = ', '.join(others.get(n, ()))
             it = issue_store(root).get(n)
             closed = it.get('state') != 'open'
@@ -4374,7 +4381,9 @@ def drafts_dir(root):
 def write_draft(root, kind, slug, title=''):
     """T-1048: write <drafts_dir>/<slug>.md for a `new` the cloud proxy refused: front matter type, slug, title and the
     template's size (no id, no issue), then the template body from `## Goal` on. Returns (path, DRAFT_NOTE). Refuses,
-    writing nothing, when that draft exists."""
+    writing nothing, when that draft exists or its name would turn the drafts folder into a ticket."""
+    if slug == 'handoff':
+        raise Fail('handoff.md would make the drafts folder a ticket; choose another slug; nothing written')
     text = template(root, kind).read_text(encoding='utf-8')
     head = re.match(r'---\r?\n.*?^---[ \t]*(?:\r?\n|\Z)', text, re.S | re.M)
     size = (parse(normalize_size_text(text)[0]) or {}).get('size') or 'L2'
@@ -11043,6 +11052,30 @@ def selftest():
                 return subprocess.run(['git', 'for-each-ref', 'refs/sdlc/ids'], cwd=str(repo), env=denv,
                                       capture_output=True, text=True).stdout.strip()
 
+            # T-1469: a failed list is different from a successful list with no other claim.
+            from unittest.mock import patch
+            root = repo / '.sdlc'
+
+            def unavailable(*args):
+                raise Fail('list unavailable')
+
+            with patch.dict(globals(), ticket_set=unavailable):
+                for action in ('release', 'close'):
+                    warning = label_sources(root, {'source_issues': ['43']}, action)
+                    expect(f'(T-1469) {action} cannot tell who holds #43: {warning!r}',
+                           '#43' in warning and 'list unavailable' in warning and 'other tickets' in warning
+                           and 'mark 43 free' not in warning)
+
+            # Only the flat layout keeps drafts at the top. A sibling really is loose.
+            with tempfile.TemporaryDirectory() as flat:
+                state = pathlib.Path(flat) / '.sdlc'
+                (state / 'drafts').mkdir(parents=True)
+                (state / 'extra').mkdir()
+                expect('(T-1469) flat check warns only for extra beside drafts', top_level_strays(state) == ['extra'])
+                with patch.dict(globals(), TOP_ALLOWED=tuple(x for x in TOP_ALLOWED if x != 'drafts')):
+                    expect('(T-1469) removing the flat exception must expose drafts',
+                           top_level_strays(state) == ['drafts', 'extra'])
+
             (ghd / 'cloud').write_text('')
             p = tk(here, 'new', 'feature', 'cloud-idea', 'Cloud idea')
             d = drafts / 'cloud-idea.md'
@@ -11059,6 +11092,9 @@ def selftest():
                    any('draft' in ln and 'commit and push' in ln and 'claude/' in ln for ln in p.stderr.splitlines()))
             expect(f'(T-1048) cloud new leaves no id ref, issue or numbered folder: {id_refs()!r} {remote()!r} '
                    f'{numbered()!r}', not id_refs() and not remote() and not numbered())
+            reserved = tk(here, 'new', 'feature', 'handoff', 'Reserved')
+            expect(f'(T-1469) refuse a draft named handoff before check and apply: {reserved!r}',
+                   reserved.returncode == 1 and 'handoff.md' in reserved.stderr and not (drafts / 'handoff.md').exists())
             p = tk(here, 'check')
             expect(f'(T-1048) check reports nothing for docs/work/drafts/: rc={p.returncode} {p.stdout!r} {p.stderr!r}',
                    p.returncode == 0 and 'drafts' not in p.stdout + p.stderr)
@@ -11106,6 +11142,19 @@ def selftest():
                    and (drafts / 'bad.md').read_text(encoding='utf-8') == bad)
             expect(f'(T-1048) drafts --apply refreshes the roadmap with both tickets: {rm!r}',
                    '| T-0001 |' in rm and '| T-0002 |' in rm)
+
+            # A local third ticket with an unknown dependency makes release print a warning.
+            claimed = tk(here, 'claim', 'T-0001', '--by', 'tester')
+            other = drafts.parent / '0003-other'
+            other.mkdir()
+            (other / 'handoff.md').write_text(h1.replace('T-0001', 'T-0003').replace('cloud-idea', 'other')
+                                              .replace('depends: []', 'depends: [T-9999]').replace('issue: 1\n', ''), encoding='utf-8')
+            released = tk(here, 'release', 'T-0001')
+            lines = released.stdout.splitlines()
+            expect(f'(T-1469) release names its issue before the other ticket warning: {claimed!r} {released!r}',
+                   claimed.returncode == released.returncode == 0 and len(lines) > 1 and lines[0].endswith('; issue #1')
+                   and any('warning:' in line and 'T-9999' in line for line in lines[1:])
+                   and all('issue #1' not in line for line in lines[1:]))
 
     # T-0877: tickets.py and lanes.py run from an older install folder in the plugin cache, beside a newer one, refuse a
     # state-changing command with exit 2 naming the restart; a read-only one (check, list) warns and runs, and
