@@ -209,7 +209,12 @@ def main(argv=None):
         return 1
     text = yaml.safe_dump(result, sort_keys=False, allow_unicode=True, width=100)
     if args.out:
-        Path(args.out).write_text(text, encoding='utf-8')
+        target = Path(args.out)
+        if target.exists():
+            for source in (args.vocabulary, args.template, args.run):
+                if source and target.samefile(source):
+                    parser.error(f'--out {target} would overwrite input {source}')
+        target.write_text(text, encoding='utf-8')
     else:
         sys.stdout.write(text)
     return 0
