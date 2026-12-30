@@ -50,7 +50,8 @@ fi
 broken=0  # 1 when a job is missing from the list, which turns a green run red
 list="$(mktemp -d "${TMPDIR:-/tmp}/sdlc-check.XXXXXX")" || exit 2
 results="$(mktemp "${TMPDIR:-/tmp}/sdlc-check-results.XXXXXX")" || exit 2
-trap 'rm -rf "$list" "$results"' EXIT
+trace=""
+trap 'rm -rf "$list" "$results" ${trace:+"$trace"}' EXIT
 n=0
 job() { # job <fast|full> <name> <command...>: queue one job; --fast leaves out the full ones
   local t=$1
@@ -200,32 +201,42 @@ else
   echo "skip: shellcheck not installed"
 fi
 job fast plugin-validate claude plugin validate "$root"
+# T-1455: observe skill jobs in this checkout only, never installed copies.
+audit="$root/../../scripts/check-skill-tests.py"
+if [ -f "$audit" ] && [ -e "$root/../../.git" ]; then
+  trace="$(mktemp -d "${TMPDIR:-/tmp}/skill-tests.XXXXXX")" || exit 2
+fi
 if [ -n "$changed" ] && [ -z "$rerun" ]; then
   base_sha=$(git -C "$root" rev-parse --verify --end-of-options "$changed^{commit}" 2>/dev/null)
   landing=""
   [ "$tier" = fast ] && landing=--landing
-  python3 "$root/scripts/check_select.py" prune "$list" "$changed" ${landing:+"$landing"}
+  SKILL_SELECTION=${trace:+"$trace/selected"} python3 "$root/scripts/check_select.py" prune "$list" "$changed" ${landing:+"$landing"}
   rc=$?
   [ "$rc" = 3 ] && exit "$broken"
   if [ "$rc" != 0 ]; then
     echo "changed: selecting the jobs failed (exit $rc), so every fast job runs"
-    rm -rf "$list" "$results"
+    rm -rf "$list" "$results" ${trace:+"$trace"}
     export SDLC_CHECK_FALLBACK=1
     exec bash "$root/scripts/check.sh" --fast ${jobs:+--jobs "$jobs"}
   fi
 fi
 if [ -n "$rerun" ]; then
-  python3 "$root/scripts/check_select.py" rerun "$list" "$results" "$changed"
+  SKILL_SELECTION=${trace:+"$trace/selected"} python3 "$root/scripts/check_select.py" rerun "$list" "$results" "$changed"
   rc=$?
   # Pin the scope before running: a simultaneous whole run must never receive partial results.
   if grep -qx changed "$results"; then tier=changed; fi
   [ "$rc" = 3 ] && exit "$broken"
   [ "$rc" = 0 ] || exit "$rc"
 fi
+if [ -n "$trace" ]; then
+  python3 "$audit" prepare "$trace" --queue "$list" || exit 2
+fi
 state=""
 [ -z "$fallback" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
 python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} --results "$results"
 rc=$?
+# Do not save a green run record for a tree with an unobserved test.
+if [ -n "$trace" ]; then python3 "$audit" report "$trace" || exit 1; fi
 if [ -n "$state" ] && [ -s "$results" ]; then
   set --
   if [ -n "$changed" ] && [ -z "$rerun" ]; then
