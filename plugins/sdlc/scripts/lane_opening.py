@@ -168,7 +168,7 @@ def claim_tickets(ids, root='.sdlc', by=None, cwd='.'):
     if done:
         msg = 'claim ' + ' '.join(done)
         upstream = pr_upstream(ctx)
-        sha = None if upstream else commit_new(top, pre, msg)
+        sha = None if upstream else commit_new(top, pre, msg, done, root)
         lines.append(f'claim: committed {sha} {msg}' if sha else
                      f'claim: not committed: {ctx.main} tracks {upstream}' if upstream else f'claim: not committed: commit it as `{msg}`')
     return result(0, '\n'.join(lines), claimed=done)
@@ -187,7 +187,7 @@ def unclaim_tickets(ids, root='.sdlc', cwd='.'):
         done += [] if r.returncode else [t]
     if done and not pr_upstream(ctx):
         msg = 'release ' + ' '.join(done)
-        sha = commit_new(ctx.top, pre, msg)
+        sha = commit_new(ctx.top, pre, msg, done, root)
         lines.append(f'claim: committed {sha} {msg}' if sha else f'claim: not committed: commit it as `{msg}`')
     return lines
 
@@ -819,9 +819,8 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         if written:  # T-0599: commit what the writes changed, or main stays dirty and a fast-forward settle refuses
             msg = f'{", ".join(written)}: record lane {leaf}'
             # compared by path: a staged edit turns `M ` into `MM`, a line commit_new would count as new
-            pre_paths = {l[3:].split(' -> ')[-1].strip('"') for l in pre}
-            held = {l for l in porcelain(rtop) if l[3:].split(' -> ')[-1].strip('"') in pre_paths}
-            sha = commit_new(rtop, pre | held, msg)
+            pre_paths = {l[3:] for l in pre}
+            sha = commit_new(rtop, pre, msg, written, root)
             where = 'main' if rtop == top else os.path.relpath(os.path.realpath(str(rtop)), os.path.realpath(str(top)))
             if sha:
                 lines.append(f'committed: {sha} {msg}')
