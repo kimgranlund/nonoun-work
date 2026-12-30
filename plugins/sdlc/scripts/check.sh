@@ -196,6 +196,7 @@ if [ -f "$root/../../scripts/release-check-local.py" ] && [ -e "$root/../../.git
 if [ -f "$root/../../scripts/test_prepare_release.py" ] && [ -e "$root/../../.git" ]; then job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"; fi
 if [ -f "$root/../../scripts/test_join_prs.py" ] && [ -e "$root/../../.git" ]; then job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"; fi
 if [ -f "$root/../../scripts/test_read_release_back.py" ] && [ -e "$root/../../.git" ]; then job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"; fi
+if [ -f "$root/../../scripts/test_fill_release_report.py" ] && [ -e "$root/../../.git" ]; then job fast fill-release-report python3 -B "$root/../../scripts/test_fill_release_report.py"; fi
 if [ -f "$root/../../scripts/check_spelling.py" ] && [ -e "$root/../../.git" ]; then job fast spelling python3 "$root/../../scripts/check_spelling.py"; fi
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
