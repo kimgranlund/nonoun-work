@@ -117,8 +117,46 @@ def check(root):
     errors += check_routing_probes(root)
     errors += check_skill_independence.check(root)  # each skill works from its own folder (T-1289)
     errors += check_agent_access.check(root)  # each agent is declared a reader or a writer (T-1299)
+    errors += check_histories(root)
     errors += check_conflict_markers(root)
     return errors
+
+
+# T-1416: existing omissions only, by plugin and exact version. The first
+# two design releases predate its own history. No version range is exempt.
+HISTORY_GAPS = {
+    'design': {'0.1.0', '0.2.0', '0.10.3', '0.10.4', '0.10.5'},
+    'context': {'0.16.0', '0.17.0'},
+    'code-projects': {'0.4.0', '0.4.1', '0.4.2', '0.4.3', '0.4.4'},
+}
+
+
+def history_errors(reports, histories):
+    """Compare the release overview (including unchanged plugins) and old version tables with section headings."""
+    headings = {name: set(re.findall(r'^## \[(\d+\.\d+\.\d+)\](?=\s|$)', text, re.M))
+                for name, text in histories.items()}
+    missing = {}
+    for report, text in reports:
+        overview = text.partition('\n## ')[0]
+        pairs = re.findall(r'`([\w-]+)`\s+(\d+\.\d+\.\d+)\b', overview)
+        pairs += re.findall(r'^\|\s*`([\w-]+)`\s*\|\s*(\d+\.\d+\.\d+)\s*\|', text, re.M)
+        # Release 0.38.0 also records the last version under the old name.
+        pairs += [('context', v) for v in re.findall(r'renamed from `progressive-context` \((\d+\.\d+\.\d+)', text)]
+        for name, version in pairs:
+            if name in headings and version not in headings[name] and version not in HISTORY_GAPS.get(name, ()):
+                missing.setdefault((name, version), report)
+    return [f'plugins/{name}/CHANGELOG.md: missing [{version}] from {report}'
+            for (name, version), report in sorted(missing.items())]
+
+
+def check_histories(root):
+    # As in prepare-release.py, only plugins with their own history get sections.
+    histories = {path.parent.name: path.read_text() for path in (root / 'plugins').glob('*/CHANGELOG.md')}
+    reports = sorted((root / 'docs/reports').glob('*release-[0-9]*.md'))
+    if not reports:
+        return ['docs/reports: no release reports found']
+    errors = [f'plugins/{name}/CHANGELOG.md: missing history' for name in sorted(HISTORY_GAPS.keys() - histories.keys())]
+    return errors + history_errors(((path.name, path.read_text()) for path in reports), histories)
 
 
 def check_wired(root):
@@ -360,11 +398,22 @@ def selftest():
             expected = [] if target is None else [f'{path}: broken link {target}']
             if errors != expected:
                 failures.append(f'{name} {body!r}: expected {expected}, got {errors}')
+    reports = [('old.md', '| `example` | 0.1.0 | renamed from `progressive-context` (0.2.0, earlier) |'),
+               ('new.md', 'Marketplace release: `example` 0.2.0 and `design` 0.10.3; `other` 0.10.3 unchanged.')]
+    histories = {'example': '## [0.1.0]\n## [0.2.0] - date', 'design': '', 'context': '## [0.2.0]', 'other': '## [0.10.3]'}
+    if history_errors(reports, histories):
+        failures.append('complete histories and the exact recorded exception must pass')
+    for name, version, source in [('example', '0.1.0', 'old.md'), ('example', '0.2.0', 'new.md'),
+                                  ('context', '0.2.0', 'old.md'), ('other', '0.10.3', 'new.md')]:
+        changed = histories[name].replace(f'## [{version}]', f'mention [{version}]')
+        if history_errors(reports, {**histories, name: changed}) != [
+                f'plugins/{name}/CHANGELOG.md: missing [{version}] from {source}']:
+            failures.append(f'missing {name} {version} must fail even with a mention in prose')
     markers = marker_failures()
     for failure in failures + markers:
         print('FAIL:', failure, file=sys.stderr)
     if not failures and not markers:
-        print(f'PASS: {len(cases)} design link cases, four guide sizes and the conflict marker cases')
+        print(f'PASS: {len(cases)} design link cases, four guide sizes and the history and conflict marker cases')
     return not failures and not markers
 
 
@@ -417,7 +466,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--selftest', action='store_true', help='test sizes, links and conflict markers on scratch files')
+    mode.add_argument('--selftest', action='store_true', help='test sizes, links, histories and conflict markers on scratch files')
     mode.add_argument('--sizes', type=Path, metavar='PATH', help='check just one skill guide')
     args = parser.parse_args()
     if args.selftest:
@@ -432,4 +481,4 @@ if __name__ == '__main__':
         print('FAIL:', error, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence, agent access, no conflict marker')
+    print('PASS: catalog parity, identity, skill routes, sizes and descriptions, Claude hooks outside Codex discovery (sdlc, rsi), context, brand-design, rsi, code-projects and design links and CI triggers, no script run from a personal skills folder, routing probes, skill independence, agent access, plugin histories, no conflict marker')
