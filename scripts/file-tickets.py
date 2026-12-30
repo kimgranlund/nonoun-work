@@ -69,13 +69,17 @@ def read_batch(path):
     return rows
 
 
+def line_endings(text):
+    return text.replace('\r\n', '\n').replace('\r', '\n')
+
+
 def draft(row):
     criteria = '\n'.join(f'- [ ] {n}. {s}' for n, s in enumerate(row['criteria'], 1))
 
     def paths(key):
         return ', '.join(f'`{p}`' for p in row[key]) or 'none'
 
-    return dict(size=row['size'], body=f"""
+    body = f"""
 ## Goal
 {row['goal']}
 
@@ -93,7 +97,8 @@ def draft(row):
 ## Constraints
 - Files: {paths('files')}
 - Shared: {paths('shared')}
-""")
+"""
+    return dict(size=row['size'], body=line_endings(body))
 
 
 def overlaps(row, issues):
@@ -110,7 +115,7 @@ def overlaps(row, issues):
 
 def resume(row, issue):
     """Only reuse an exact match. Never redirect a ticket already handed over."""
-    text = ti.local_text(issue['body'].replace('\r\n', '\n'), issue['number'])
+    text = ti.local_text(line_endings(issue['body']), issue['number'])
     meta = tickets.parse(text) or {}
     tid = meta.get('id')
     title = ' '.join(row['title'].replace('"', "'").split())
@@ -214,10 +219,10 @@ def file_one(root, row, issue):
     labels = ti.merge_labels(issue, wanted)
     labels = [x for x in labels if x in wanted or not x.startswith(('agent:', 'next:'))]
     body = ti.body_from_local(text, slug)
-    if set(ti.label_names(issue)) != set(labels) or issue['body'].replace('\r\n', '\n') != body:
+    if set(ti.label_names(issue)) != set(labels) or line_endings(issue['body']) != body:
         store.patch(number, {'body': body, 'labels': labels})
         issue = store.get(number)
-        if set(ti.label_names(issue)) != set(labels) or issue['body'].replace('\r\n', '\n') != body:
+        if set(ti.label_names(issue)) != set(labels) or line_endings(issue['body']) != body:
             raise ValueError(f'{tid}: GitHub did not keep the body and labels')
     tickets.record_issue_base(root, tid, text)
     print(f'{tid} #{number} {slug}')

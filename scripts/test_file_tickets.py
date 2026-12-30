@@ -107,6 +107,18 @@ ticket_store: github
         self.assertIn('scripts/report.py on #2', out)
         self.assertNotIn('on #1', out)
 
+    def test_resume_mixed_line_endings(self):
+        row = dict(self.row, context='First line\r\nSecond line.', goal='One\rTwo',
+                   do='Do\r\nthis', non_goals='Leave\rthat', criteria=['Keep\r\nboth.'])
+        for _ in range(2):
+            self.assertIn('T-0001 #1', self.file(row, go=True))
+        issue, = json.loads(self.issues.read_text())
+        self.assertNotIn('\r', issue['body'])
+        self.assertIn('First line\nSecond line.', issue['body'])
+        self.assertIn('One\nTwo', issue['body'])
+        path, = self.work.glob('*/handoff.md')
+        self.assertEqual(path.read_bytes(), ti.local_text(issue['body'], 1).encode())
+
     def test_failed_checks_prevent_writes(self):
         self.file(self.row, dict(self.other, context='Read .sdlc/absent.md.'), go=True, error='steps.py failed')
         (self.repo / 'docs/stray.md').write_text('# Documents\n[broken](missing.md)\n')
