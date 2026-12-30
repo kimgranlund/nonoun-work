@@ -46,9 +46,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1468 | [1468-reconcile-says-what-is-wrong](https://github.com/kimgranlund/nonoun-work/issues/929) | design: the label script of creative-team says what is wrong with its input | bug | L1 | P2 | none | 🟡 claimed |
 | T-1469 | [1469-ticket-store-four-gaps](https://github.com/kimgranlund/nonoun-work/issues/935) | sdlc: four small gaps in the ticket script | bug | L2 | P2 | none | 🟡 claimed |
 | T-1470 | [1470-help-says-what-runs](https://github.com/kimgranlund/nonoun-work/issues/937) | sdlc: a help text, a link rule and a lane test say what really happens | bug | L2 | P2 | none | 🟡 claimed |
-| T-1471 | [1471-route-trials-one-word](https://github.com/kimgranlund/nonoun-work/issues/938) | context: the route trial compares one-word conclusions, and the skill names its two newest routes | bug | L1 | P2 | none | 🔵 ready |
-| T-1472 | [1472-linux-check-before-tag](https://github.com/kimgranlund/nonoun-work/issues/941) | repository: the release steps ask for a check on Linux before the tag | chore | L1 | P2 | none | 🔵 ready |
+| T-1471 | [1471-route-trials-one-word](https://github.com/kimgranlund/nonoun-work/issues/938) | context: the route trial compares one-word conclusions, and the skill names its two newest routes | bug | L1 | P2 | none | 🟡 claimed |
+| T-1472 | [1472-linux-check-before-tag](https://github.com/kimgranlund/nonoun-work/issues/941) | repository: the release steps ask for a check on Linux before the tag | chore | L1 | P2 | none | 🟡 claimed |
 | T-1473 | [1473-limit-proof-runs](https://github.com/kimgranlund/nonoun-work/issues/942) | sdlc: a builder proves each rule once, and the guides close four small gaps | chore | L2 | P2 | none | 🔵 ready |
+| T-1474 | [1474-codex-verdict-names-commit](https://github.com/kimgranlund/nonoun-work/issues/945) | sdlc: a verdict from Codex names the commit it judged | bug | L2 | P2 | none | 🔵 ready |
+| T-1475 | [1475-ordered-answers-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/946) | design: an explore-variants page says why Copy waits, and shows earlier answers as they were written | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -84,10 +86,10 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1471 context: the route trial compares one-word conclusions, and the skill names its two newest routes (1471-route-trials-one-word)
-  - T-1472 repository: the release steps ask for a check on Linux before the tag (1472-linux-check-before-tag)
   - T-1473 sdlc: a builder proves each rule once, and the guides close four small gaps (1473-limit-proof-runs)
-- claimed: 13
+  - T-1474 sdlc: a verdict from Codex names the commit it judged (1474-codex-verdict-names-commit)
+  - T-1475 design: an explore-variants page says why Copy waits, and shows earlier answers as they were written (1475-ordered-answers-small-gaps)
+- claimed: 15
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
@@ -101,6 +103,8 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1468 design: the label script of creative-team says what is wrong with its input (1468-reconcile-says-what-is-wrong), claimed by codex 2026-12-29
   - T-1469 sdlc: four small gaps in the ticket script (1469-ticket-store-four-gaps), claimed by codex 2026-12-29
   - T-1470 sdlc: a help text, a link rule and a lane test say what really happens (1470-help-says-what-runs), claimed by codex 2026-12-29
+  - T-1471 context: the route trial compares one-word conclusions, and the skill names its two newest routes (1471-route-trials-one-word), claimed by codex 2026-12-29
+  - T-1472 repository: the release steps ask for a check on Linux before the tag (1472-linux-check-before-tag), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
