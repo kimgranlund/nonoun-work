@@ -81,7 +81,8 @@
         const [, own, plain] = doc.querySelectorAll('style');
         fonts = doc.fonts; own.textContent = template.css;
         t = measured(doc, frame.contentWindow, body, text, [{ left: 0, right: place.width, top: 0, bottom: TALL }], plain);
-        inside.querySelector('[data-value]')?.replaceChildren(text);
+        const slot = inside.querySelector('[data-value]');
+        if (slot) Element.prototype.replaceChildren.call(slot, text);
         body.append(inside);
         watch();
       });
