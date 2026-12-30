@@ -29,7 +29,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
-| T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | 🔵 ready |
+| T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | 🟡 claimed |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
@@ -48,9 +48,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1470 | [1470-help-says-what-runs](https://github.com/kimgranlund/nonoun-work/issues/937) | sdlc: a help text, a link rule and a lane test say what really happens | bug | L2 | P2 | none | 🟡 claimed |
 | T-1471 | [1471-route-trials-one-word](https://github.com/kimgranlund/nonoun-work/issues/938) | context: the route trial compares one-word conclusions, and the skill names its two newest routes | bug | L1 | P2 | none | 🟡 claimed |
 | T-1472 | [1472-linux-check-before-tag](https://github.com/kimgranlund/nonoun-work/issues/941) | repository: the release steps ask for a check on Linux before the tag | chore | L1 | P2 | none | 🟡 claimed |
-| T-1473 | [1473-limit-proof-runs](https://github.com/kimgranlund/nonoun-work/issues/942) | sdlc: a builder proves each rule once, and the guides close four small gaps | chore | L2 | P2 | none | 🔵 ready |
+| T-1473 | [1473-limit-proof-runs](https://github.com/kimgranlund/nonoun-work/issues/942) | sdlc: a builder proves each rule once, and the guides close four small gaps | chore | L2 | P2 | none | 🟡 claimed |
 | T-1474 | [1474-codex-verdict-names-commit](https://github.com/kimgranlund/nonoun-work/issues/945) | sdlc: a verdict from Codex names the commit it judged | bug | L2 | P2 | none | 🔵 ready |
 | T-1475 | [1475-ordered-answers-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/946) | design: an explore-variants page says why Copy waits, and shows earlier answers as they were written | bug | L2 | P2 | none | 🔵 ready |
+| T-1476 | [1476-brand-system-linked-folder](https://github.com/kimgranlund/nonoun-work/issues/949) | design: brand-system answers through a linked folder, and two design checks say what they cover | bug | L1 | P2 | none | 🔵 ready |
+| T-1477 | [1477-ticket-commit-own-files](https://github.com/kimgranlund/nonoun-work/issues/950) | sdlc: a ticket commit takes only the files of the ticket | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -81,16 +83,17 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
-  - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1473 sdlc: a builder proves each rule once, and the guides close four small gaps (1473-limit-proof-runs)
   - T-1474 sdlc: a verdict from Codex names the commit it judged (1474-codex-verdict-names-commit)
   - T-1475 design: an explore-variants page says why Copy waits, and shows earlier answers as they were written (1475-ordered-answers-small-gaps)
-- claimed: 15
+  - T-1476 design: brand-system answers through a linked folder, and two design checks say what they cover (1476-brand-system-linked-folder)
+  - T-1477 sdlc: a ticket commit takes only the files of the ticket (1477-ticket-commit-own-files)
+- claimed: 17
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
   - T-1461 sdlc: the clean-up of a run never removes a checkout of someone else (1461-cleanup-respects-others), claimed by codex 2026-12-29
@@ -105,6 +108,7 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1470 sdlc: a help text, a link rule and a lane test say what really happens (1470-help-says-what-runs), claimed by codex 2026-12-29
   - T-1471 context: the route trial compares one-word conclusions, and the skill names its two newest routes (1471-route-trials-one-word), claimed by codex 2026-12-29
   - T-1472 repository: the release steps ask for a check on Linux before the tag (1472-linux-check-before-tag), claimed by codex 2026-12-29
+  - T-1473 sdlc: a builder proves each rule once, and the guides close four small gaps (1473-limit-proof-runs), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
