@@ -14,7 +14,8 @@ fields in [Blind inputs](codex.md#blind-inputs), plus each critic's `report`. Fo
 |---|---|---|---|
 | 3, 5 | `outcomes` | The packet | `outcomes`, `retry` (re-dispatch only these, once), `counted`, `meets_minimum` |
 | 6 | `outcomes` | The packet with `"contested": ["<handle>", "<handle>"]` | Also `third_voters`. An empty list means hung |
-| 9 | `claims` | The packet without UNMEASURED seats | `claims` for every critic, and `ownership`. Keep `ownership` to yourself and the Chair, and tell each critic only its own ids |
+| 9 | `claims` | The packet without UNMEASURED seats | `claims` for every critic, and `ownership`. Keep `ownership` private and tell each critic only its own ids |
+| 10 | `chair` | `participants`, the same `claims` list and `replies` by handle (null for UNMEASURED) | Anonymous claims and replies by slot for the Chair |
 | 11 | `joints` | `participants`, that `ownership`, and `replies` by handle, without UNMEASURED replies. Add `"scope": "advisory"` in an advisory run | The state of each proposal, and `corroborated` with both conclusions side by side for you to confirm |
 
 ```sh
@@ -22,6 +23,23 @@ python3 -I "$BRAND_DESIGN/scripts/council_check.py" outcomes < "$PACKET"
 ```
 
 `$BRAND_DESIGN` is the plugin root (`${CLAUDE_PLUGIN_ROOT}` in Claude Code).
+
+## Prepare the Claude Code Chair dispatch
+
+Keep the participant order fixed privately. The first participant is `s01`, then `s02`,
+and so on. Include the persona for project display names that differ from the handle
+(use a first line of the form `# Display Name — lens`). Run:
+
+```sh
+python3 -I "$BRAND_DESIGN/scripts/council_check.py" chair < "$ROUND"
+```
+
+The command replaces signatures and masks handles and display names inside replies.
+It checks the finished JSON and Chair agent text for remaining names and attribution fields.
+Use stdout alone, unchanged, as the unnamed Chair's prompt. Never forward the input packet
+or the output of `claims`. On failure or without the checker, report that anonymous delivery
+was unavailable and leave phase 2 UNMEASURED. Only after the Chair ends, use the saved
+order and originals to attribute the report and run `joints`.
 
 ## Check a project's own collector
 

@@ -79,10 +79,9 @@ step reads; summarizing it down before synthesis loses exactly the cited evidenc
 to resolve contested findings (`severity-and-voting.md`) and name convergence
 (`synthesis-shapes.md`).
 
-## Why this stays host-side (or chair-side) rather than a further-nested orchestrator
+## Why dispatch stays host-side
 
-A council's fan-out runs directly inside the procedure that owns it (the domain action-twin for
-phase 1; the Chair for phase 2 — `two-phase-model.md`) rather than through an intermediate
+The convening procedure routes both rounds directly (see `two-phase-model.md`), without a
 coordinating agent that itself dispatches the critics. Introducing a coordinator layer between the
 orchestrating procedure and the critic dispatches adds exactly the nesting depth that produces the
 stranded-report failure above, for no compensating benefit — the fan-out is not so large or so

@@ -812,6 +812,25 @@ class Host(unittest.TestCase):
         self.assertIn("chair failed: Chair failed or skipped dispatch", err.getvalue())
         self.assertNotIn("canary", out.getvalue() + err.getvalue())
 
+    def test_only_the_host_can_attribute_the_round(self):
+        self.scenario = "joint"
+        self.packet["participants"]["ink"] = participant("ink", "I, @ink, see no title")
+        run(self.packet, RUNNER.parents[1], self.root)
+        folder = self.root / "chair"
+        for name in ("prompt", "roster.json", "start.reply", "chair.md"):
+            text = (folder / name).read_text()
+            self.assertNotRegex(text, r"(?i)\b(ink|scale|ownership|participants_by_handle|persona)\b")
+        self.assertIn("[redacted]", (folder / "prompt").read_text())
+        self.assertIn("[redacted] sees no order", (folder / "start.reply").read_text())
+        self.assertIn("ink sees no order", (self.root / "chair.md").read_text())
+
+    def test_finished_chair_prompt_checked_before_dispatch(self):
+        for leak in ("INK", 'ownership: {"s01": ["F001"]}'):
+            (self.root / "agents/council-chair-agent.md").write_text("Synthetic role " + leak)
+            with self.assertRaisesRegex(ValueError, "cannot anonymize"):
+                run(self.packet, self.root, self.root)
+            self.assertFalse((self.root / "chair").exists())
+
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
@@ -926,9 +945,12 @@ def stub(args):
         elif scenario == "plant-second":
             plant("../replacement")
             sys.exit(1)
+        Path("prompt").write_text(prompt)
         panel("start")
         panel("collect")
         if scenario == "joint":
+            if Path("../manifest.json").exists() or list(Path("..").glob("start-*.jsonl")):
+                raise ValueError("private records published before the Chair finished")
             Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=[])))
             panel("rollup")
             print(json.dumps(dict(type="turn.completed")))

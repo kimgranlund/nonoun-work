@@ -182,6 +182,33 @@ class CommandLine(unittest.TestCase):
                              capture_output=True, encoding="utf-8", timeout=30)
         return run.returncode, run.stdout, run.stderr
 
+    def test_anonymous_chair_dispatch(self):
+        people = {"paula-s": seat(reply("paula-s", FINDS, "I, Paula S., see no title")),
+                  "ink": seat(reply("ink", FINDS, "No price").replace("Major", "Minor"))}
+        code, out, err = self.call("claims", packet(**people))
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        for handle, tier in (("paula-s", "Major"), ("ink", "Minor")):
+            claim, = data["ownership"][handle]
+            row, = [c for c in data["claims"] if c.startswith(claim)]
+            self.assertTrue(row.endswith(tier))
+        data.update(participants=people, replies={"paula-s": "Critic: Paula S.\n@paula-s agrees", "ink": None})
+        code, out, err = self.call("chair", data)
+        self.assertEqual(code, 0, err)
+        self.assertNotRegex(out, "(?i)paula|ink|ownership|participants")
+        self.assertIn("[redacted] agrees", out)
+        self.assertIn("UNMEASURED", out)
+        for leak in ("Paula S.", "critic-paula-s.md", "participants_by_handle", "ownership", "s01 -> F001"):
+            code, out, err = self.call("chair", dict(data, claims=data["claims"] + [leak]))
+            self.assertEqual((code, out), (1, ""), leak)
+            self.assertIn("cannot anonymize", err)
+
+        for leak in ('participants_by_handle: {}', '{"s01": ["F001"]}'):
+            data["replies"]["ink"] = "Critic: ink\n" + leak
+            code, out, err = self.call("chair", data)
+            self.assertEqual((code, out), (1, ""), leak)
+            self.assertIn("private attribution", err)
+
     def test_the_three_commands(self):
         people = {h: seat(reply(h, FINDS, "No title")) for h in ("ink", "scale", "third")}
         code, out, _ = self.call("outcomes", dict(packet(**people), contested=["ink", "scale"]))

@@ -7,7 +7,11 @@ DELIBERATION transcript (the council-chair-agent roll-up plus the critics' respo
 planted behaviors, and builds the prompts for that round from the files in
 `skills/check-brand-council/assets/calibration/fixtures/`: `deliberation-anonymized-finding-set.md`,
 `deliberation-artifact.md`, `deliberation-context.md` and `deliberation-moderator-map.json` (who
-rated each finding). The protocol is in that calibration folder's README.
+rated each finding). For dispatch, use the current check-brand-council procedure.
+The moderator sends each judge its own prompt privately. chair.md holds only the anonymous claims.
+Pass its complete text as one item in the claims list to council_check.py chair with participants
+and their replies. Send only the checked output to the Chair. After it exits, append the original
+named replies to its roll-up for scoring.
 
 Concept-level matching that finds lines for a person to confirm; not a CI gate. Stdlib only.
 Usage:
@@ -36,6 +40,9 @@ import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from council_check import checked_chair
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 COUNCIL = os.path.join(ROOT, "skills", "check-brand-council")
@@ -120,25 +127,16 @@ def own_rows(fx, handle):
 
 
 def build_payloads(fx):
-    """Return {file name: prompt}: one for the Chair, one per critic. Raise FixtureError on a defect."""
+    """Return {file name: prompt}: anonymous claims for the Chair, one prompt per critic. Raise FixtureError on a defect."""
     check_fixture(fx)
     material = (f"## Artifact\n{fx['artifact']}\n## Context\n{fx['context']}\n"
                 f"## Anonymous findings\n{fx['finding_set']}\n")
-    out, critics = {}, []
-    for handle, (name, persona) in fx["personas"].items():
+    out = {"chair.md": fx["finding_set"]}
+    for handle, (_, persona) in fx["personas"].items():
         rows = "\n".join(own_rows(fx, handle))
         out[f"judge-{handle}.md"] = (
             f"Deliberation round. Respond as the persona below.\n\n## Persona\n{persona}\n{material}"
             f"{OWN_HEAD}{rows}\n\n{CONTRACT_HEAD}{fx['contract']}\n")
-        critics.append(f"## Critic: {name} ({handle})\n### Persona file\n{persona}\n"
-                       f"### This critic's own phase-1 finding(s), for this critic only\n{rows}\n")
-    nobody = ", ".join(fx["map"]["unattributed"])
-    out["chair.md"] = (
-        "Chair the deliberation round on the material below. Every input is inlined. Return your "
-        "roll-up, followed by every critic's response verbatim.\n\n"
-        f"{material}No critic owns or rated {nobody}. Send it to every critic as part of the findings.\n\n"
-        + "\n".join(critics)
-        + f"\n## Critic shell\nbrand-judge\n\n{CONTRACT_HEAD}{fx['contract']}\n")
     check_payloads(fx, out)
     return out
 
@@ -151,6 +149,12 @@ def check_payloads(fx, payloads):
         key = ANSWER_KEY.search(text)
         if key:
             raise FixtureError(f"{name}: holds answer-key wording ({key.group()!r})")
+    try:
+        checked_chair(payloads["chair.md"], {h: dict(persona=p) for h, (_, p) in fx["personas"].items()})
+    except ValueError as error:
+        raise FixtureError(str(error)) from error
+    if payloads["chair.md"] != fx["finding_set"] or re.search(r"(?m)^F\d+ \|", payloads["chair.md"]):
+        raise FixtureError("only anonymous findings belong in chair.md")
     for handle in fx["personas"]:
         name = f"judge-{handle}.md"
         text = payloads[name]
@@ -814,11 +818,12 @@ def selftest():
     # payloads
     payloads = build_payloads(fx)
     expect(len(payloads) == 5, f"want the Chair and four critics, got {sorted(payloads)}")
+    expect(payloads["chair.md"] == fx["finding_set"], "the Chair needs only the anonymous findings")
     for handle in fx["personas"]:
-        expect(all(row in payloads["chair.md"] for row in own_rows(fx, handle)),
-               f"the Chair's prompt lacks {handle}'s ownership rows")
-    expect(all(fx["finding_set"] in t and fx["artifact"] in t for t in payloads.values()),
-           "a prompt lacks the finding set or the artifact")
+        prompt = payloads[f"judge-{handle}.md"]
+        expect(fx["finding_set"] in prompt and fx["artifact"] in prompt, "missing findings or artifact")
+        got = prompt.partition(OWN_HEAD)[2].partition(CONTRACT_HEAD)[0].strip().splitlines()
+        expect(got == own_rows(fx, handle), f"wrong private findings for {handle}")
 
     def stops(label, want, act):
         try:
@@ -850,6 +855,11 @@ def selftest():
         assert old in payloads[name], old
         bad = {**payloads, name: payloads[name].replace(old, new)}
         stops(label, want, lambda: check_payloads(fx, bad))
+
+    for leak, reason in (("Paula S.", "critic name"), ("ownership", "private attribution"),
+                         (own_rows(fx, "matt-w")[0], "only anonymous findings")):
+        altered = {**payloads, "chair.md": payloads["chair.md"] + "\n" + leak}
+        stops("Chair leak", reason, lambda: check_payloads(fx, altered))
 
     row = own_rows(fx, "matt-w")[0]
     leaked("a peer's display name", "names a peer", "**F1.**", "**F1.** (Paula S.)")
