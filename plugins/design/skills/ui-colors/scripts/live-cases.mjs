@@ -20,7 +20,8 @@ export function seededCase(tmp, checkGenerated) {
   const report = JSON.parse(read(join(out, 'seed-report.json')));
   assert.deepEqual(report, fitSeeds(system));
   assert.deepEqual(Object.keys(report.modes),Object.keys(system.modes));
-  const expected = { light:3, dark:5, 'light-contrast':6, 'dark-contrast':13, dim:3 };
+  const edited = fitSeeds(system, {indigo:[.99,.001,270]});
+  const expected = { light:3, dark:5, 'light-contrast':0, 'dark-contrast':0, dim:3 };
   for (const [id,count] of Object.entries(expected)) {
     const {lost,families} = report.modes[id];
     assert.equal(lost.srgb,count,id);
@@ -29,7 +30,22 @@ export function seededCase(tmp, checkGenerated) {
       const unique = new Set(pairs.filter(p => p.gamut === gamut).map(p => [p.fg,p.bg,p.intent].join('|')));
       assert.equal(unique.size,n,id + ' ' + gamut);
     }
-    assert(output.split('\n').includes('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + count + ', Display P3 ' + lost['display-p3']));
+    if (system.modes[id].contrastMode) {
+      const {method,largest,median,unmeasured} = report.modes[id];
+      assert.match(method,/OKLab offsets/);
+      const trial = edited.modes[id];
+      for (const gamut of ['srgb','display-p3']) {
+        assert(trial.families.indigo.missed.some(p => p.fg === 'primary-fg' && p.bg === 'primary-subtle'
+          && p.gamut === gamut && p.lc < p.threshold));
+      }
+      assert(largest <= .000001 && median <= largest);
+      assert.deepEqual(unmeasured,[]);
+      assert.equal(lost['display-p3'],0);
+      assert(!output.includes('WARNING seeded ' + id + ' '));
+    } else {
+      assert(output.split('\n').includes('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + count + ', Display P3 ' + lost['display-p3']));
+      assert(output.includes(id + ' srgb ' + pairs[0].fg + ' on ' + pairs[0].bg));
+    }
   }
   assert.deepEqual(names(live), new Set([...names(css), ...system.families.accents.map(f => '--colors-' + f + '-seed')]));
   assert(live.includes('color-mix(in oklab,') && live.includes('oklch(from var('));
@@ -57,16 +73,20 @@ async function verify(page, {system, live}) {
       return [...ctx.getImageData(0,0,1,1).data].slice(0,3);
     }
     const samples = [];
-    for (const mode of ['light','dark']) {
+    for (const mode of ['light','dark','light contrast-more','dark contrast-more']) {
       root.className = mode;
       for (const family of families) {
         const steps = () => Array.from({length:12}, (_,i) => color(family + '-' + (i+1)));
         const before = steps();
+        if (mode.includes('contrast-more') && !before.every(c => c.startsWith('oklab('))) {
+          throw Error(mode + ' did not resolve relative OKLab colors for ' + family);
+        }
         root.style.setProperty('--colors-' + family + '-seed','oklch(0.43 0.13 40)');
         const after = steps();
         for (let i=0;i<12;i++) if (before[i] === after[i]) throw Error(mode + ' ' + family + ' step ' + (i+1));
         root.style.removeProperty('--colors-' + family + '-seed');
       }
+      if (mode.includes('contrast-more')) continue;
       for (const l of [.93,.58,.25]) {
         root.style.setProperty('--colors-indigo-seed','oklch(' + l + ' 0.04 255)');
         samples.push({mode,l,label:pixel('primary-on-solid'),solid:pixel('primary-solid')});

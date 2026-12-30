@@ -60,7 +60,7 @@ function losses(mode, ramps) {
     ramp.forEach((color,i) => values.set('--colors-' + family + '-' + (i+1), { family, color }));
   }
   for (const [role,family] of Object.entries(mode.roles)) {
-    if (ramps[family]) values.set('--colors-' + role + '-on-solid',
+    if (!mode.contrastMode && ramps[family]) values.set('--colors-' + role + '-on-solid',
       { family, color: [ramps[family][8][0] >= .65 ? 0 : 1, 0, 0] });
   }
   function resolve(key, seen = new Set()) {
@@ -92,7 +92,7 @@ export function fitSeeds(system, overrides = {}) {
     if (!system.families.accents.includes(family) || !Array.isArray(seed) || seed.length !== 3 ||
         !seed.every(Number.isFinite) || seed[0] < 0 || seed[0] > 1 || seed[1] < 0) throw Error('Invalid OKLCH seed for ' + family);
   }
-  // Extra modes use the same table, but must never influence its fit.
+  // Extra modes must never influence the shared fit.
   const all = samples(system);
   const rows = all.filter(row => schemes.includes(row.mode));
   const table = Array.from({length:12}, (_,i) => fit(rows,i));
@@ -105,9 +105,15 @@ export function fitSeeds(system, overrides = {}) {
     const group = all.filter(row => row.mode === id);
     const ramps = {}, families = {};
     for (const {family,neutral,target} of group) {
-      const source = overrides[family] ?? system.modes.light.ramps[family][8].oklch;
+      // Some CSS seeds have fewer decimal places than the source ramp.
+      const solid = system.modes.light.ramps[family][8];
+      const base = mode.contrastMode ? solid.css.slice(6,-1).split(/\s+/).map(Number) : solid.oklch;
+      const source = overrides[family] ?? base;
       const chosen = lab(source);
-      const ramp = table.map(row => mix(chosen,neutral[row.neutral-1],row.share));
+      // The CSS uses these same per-step offsets from the original light seed.
+      const offsets = mode.contrastMode && target.map(color => minus(color,lab(base)).map(round));
+      const ramp = offsets ? offsets.map(delta => chosen.map((x,i) =>
+        i ? x + delta[i] : Math.max(0,Math.min(1,x + delta[i])))) : table.map(row => mix(chosen,neutral[row.neutral-1],row.share));
       ramps[family] = ramp;
       const distances = ramp.map((x,i) => distance(x,target[i])).sort((a,b) => a-b);
       const outOfOrder = [], reasons = [];
@@ -119,7 +125,7 @@ export function fitSeeds(system, overrides = {}) {
       if (chosen[0] < .2) reasons.push('very dark seed leaves little room for dark shades');
       if (outOfOrder.length) reasons.push('lightness reverses or repeats');
       if (distances[11] > .1) reasons.push('largest OKLab distance exceeds 0.1');
-      families[family] = {seed:source,largest:round(distances[11]),median:round((distances[5]+distances[6])/2),
+      families[family] = {seed:source,...(offsets ? {offsets} : {}),largest:round(distances[11]),median:round((distances[5]+distances[6])/2),
         outOfOrder, reasons, chroma:ramp.slice(0,8).map((x,i) => ({generated:round(chroma(target[i])),mixed:round(chroma(x))}))};
     }
     const {missed,unmeasured} = losses(system.modes[id],ramps);
@@ -131,6 +137,12 @@ export function fitSeeds(system, overrides = {}) {
     const lost = { srgb:0, 'display-p3':0 };
     for (const pair of missed) lost[pair.gamut]++;
     modes[id] = {families,unmeasured,lost};
+    if (mode.contrastMode) {
+      const errors = group.flatMap(({family,target}) => target.map((x,i) => distance(x,ramps[family][i]))).sort((a,b) => a-b);
+      const mid = errors.length/2;
+      Object.assign(modes[id], {method:'OKLab offsets from light step 9, with generated solid labels',
+        largest:round(errors.at(-1)), median:round((errors[mid-1]+errors[mid])/2)});
+    }
   }
   return { metric:'OKLab Euclidean distance (0–1 lightness)',table,examples,modes };
 }
