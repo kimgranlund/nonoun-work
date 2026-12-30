@@ -184,6 +184,7 @@ if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; 
 # an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
 if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
   job fast packaging python3 "$root/../../scripts/check-packaging.py"
+  job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
   job fast packaging-selftest python3 "$root/../../scripts/check-packaging.py" --selftest
 else
   echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
