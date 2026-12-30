@@ -485,6 +485,9 @@ def selftest():
         # A single record call can have equal exit codes with different verdicts.
         cases = [('./no-such-command.sh; false', 1, 'not-run'),
                  ('./no-such-command.sh && : || exit 1', 1, 'not-run'),
+                 ('bash scripts/typo.sh', 127, 'not-run'),
+                 ('X=1 ./typo.sh', 127, 'not-run'),
+                 ('env ./typo.sh', 127, 'not-run'),
                  ('grep -q x < new.md', 1, 'red'),
                  ('while read l; do :; done < new.md; false', 1, 'red'),
                  ('cd newdir && ls', 1, 'red'),

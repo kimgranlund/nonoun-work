@@ -1402,15 +1402,19 @@ CANNOT_RUN = (126, 127)  # the shell's exits for a command it found but could no
 
 # A check can return Bash's own error codes. Look for a diagnostic from
 # the invoking shell, including one hidden by the status of a later command.
-LAUNCH_ERROR = re.compile(r'^bash: (?:line [0-9]+: )?(?:exec: )?(.+): (?:command not found|No such file or directory|'
+LAUNCH_ERROR = re.compile(r'^(?:bash|env): (?:line [0-9]+: )?(?:exec: )?(.+): (?:command not found|No such file or directory|'
                           r'Permission denied|Is a directory|cannot execute: required file not found|'
                           r'cannot execute binary file.*|bad interpreter: .+)$')
 
 
-def launch_error(span, line):
+def launch_error(span, line, rc):
     """Bash also names missing inputs. Only trust a path diagnostic for a literal command word."""
     match = LAUNCH_ERROR.match(line)
     if not match:
+        return False
+    if rc in CANNOT_RUN:
+        return True  # a launcher such as bash or env can name its argument here
+    if line.startswith('env: '):
         return False
     if line.endswith(': command not found'):
         return True
@@ -1439,7 +1443,7 @@ def red_probe(span, cwd, timeout, base, tmp):
     rc, _ = run_guard(span, cwd, timeout, base, tmp, diagnostics=diagnostics)
     if not rc:
         return rc, None
-    error = next((line for line in diagnostics if launch_error(span, line)), None)
+    error = next((line for line in diagnostics if launch_error(span, line, rc)), None)
     # A literal missing or non-executable path can silence its own diagnostic
     # with 2>/dev/null. Do not treat a real program's silent exit 127 as proof.
     if not error and rc in CANNOT_RUN:
@@ -6365,6 +6369,10 @@ def selftest():
             got = red_first([(1, span, 10)], None, str(d), None, tmp=str(d))
             check(f'(red) T-1460: the last status cannot hide {span}',
                   len(got) == 1 and 'could not run' in got[0] and './no-such-command.sh:' in got[0])
+        for span in ('bash scripts/typo.sh', 'X=1 ./typo.sh', 'env ./typo.sh'):
+            got = red_first([(1, span, 10)], None, str(d), None, tmp=str(d))
+            check(f'(red) T-1460: launch diagnostic and status for {span}',
+                  len(got) == 1 and 'could not run' in got[0] and 'typo.sh' in got[0])
         for span in ('grep -q x < new.md', 'while read l; do :; done < new.md; false', 'cd newdir && ls', 'source ./new.sh'):
             got = red_first([(1, span, 10)], None, str(d), None, tmp=str(d))
             check(f'(red) T-1460: a missing input counts as red for {span}', not got)
