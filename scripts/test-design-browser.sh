@@ -31,6 +31,13 @@ import fs from 'node:fs';
 const id = process.env.DESIGN_BROWSER_CHECK, ctl = process.env.STUB_CTL;
 fs.appendFileSync(`${ctl}/exec.log`, `${id}\n`);
 fs.appendFileSync(`${ctl}/starts`, `${Date.now()} ${id}\n`);
+if (fs.existsSync(`${ctl}/children`)) {
+  const { spawn } = await import('node:child_process');
+  const child = spawn('sleep', ['60']);
+  fs.appendFileSync(`${ctl}/children`, child.pid + '\n');
+}
+fs.appendFileSync(`${ctl}/events`, `begin ${id} ${process.pid}\n`);
+process.on('exit', () => fs.appendFileSync(`${ctl}/events`, `end ${id} ${process.pid}\n`));
 const url = process.argv.find((a) => a.startsWith('http://'));
 if (url) {
   fs.appendFileSync(`${ctl}/urls`, `${url}\n`);
@@ -406,6 +413,48 @@ printf '%s sleep 0.4\n%s sleep 0.4\n%s sleep 20\n' "$d" "$e" "$z" >"$STUB_CTL/pl
 echo "$z" >>"$STUB_CTL/exec.log"; echo 3 >"$STUB_CTL/progress-$(printf '%s' "$z" | tr '/:' '__')"
 host 0.2 "$T/h.out" --results "$T/r5" --only "$d,$e"; rc=$?
 check "a gate that exits during host's wait: 124, named, an earlier call's stub ignored" '[ $rc = 124 ] && [ "$HOST_END" = "gate exited during the wait" ] && grep -q "^host: the gate exited with 0 after" "$T/h.out"' "$T/h.out"
+
+# T-1459. Compare stable fields only: run ids, clocks and call ids differ.
+for width in 1 2 3; do
+  reset_ctl
+  printf '%s sleep 1\n%s fail\n%s sleep 1\n' "$a" "$b" "$c" >"$STUB_CTL/plan"
+  gate --jobs "$width" --results "$T/p$width" --only "$a,$b,$c,ui-interaction-dev/check-inputs,ui-iconographer/check-type-specimen" >"$T/p.out" 2>&1; rc=$?
+  check "$width at once: only the planned failure" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[$b\]" "$T/p.out" && [ "$(grep -c "^ok   " "$T/p.out")" = 4 ]' "$T/p.out"
+  for rec in "$T/p$width/records/"*.rec; do grep -E '^(id|exit|status|position)=' "$rec"; done >"$T/records$width"
+  check "$width at once: same records as serial" 'cmp -s "$T/records1" "$T/records$width"'
+  check "$width at once: input check alone" 'awk '\''$1=="begin"{n++} $2=="ui-interaction-dev/check-inputs" && n!=1{bad=1} $1=="end"{n--} END{exit bad || n!=0}'\'' "$STUB_CTL/events"'
+done
+for width in 2 3; do
+  reset_ctl
+  : >"$STUB_CTL/children"
+  for i in "$a" "$b" "$c"; do echo "$i sleep 60" >>"$STUB_CTL/plan"; done
+  bash "$gate" "$T/scratch" --skills "$S" --jobs "$width" --results "$T/kill$width" --only "$a,$b,$c" >"$T/kill.out" 2>&1 &
+  parent=$!
+  for _ in $(seq 1 300); do
+    [ "$(grep -c '^begin ' "$STUB_CTL/events" 2>/dev/null)" = "$width" ] && break
+    sleep 0.1
+  done
+  kill -TERM "$parent" 2>/dev/null
+  wait "$parent"; rc=$?
+  live=0
+  while read -r event name pid; do
+    if [ "$event" = begin ]; then
+      if kill -0 "$pid" 2>/dev/null || ! grep -qF "$name" "$T/kill.out"; then live=1; fi
+    fi
+  done <"$STUB_CTL/events"
+  while read -r pid; do
+    if kill -0 "$pid" 2>/dev/null; then live=1; fi
+  done <"$STUB_CTL/children"
+  check "stop $width live checks: every id named, every pid gone" '[ "$rc" = 143 ] && [ "$live" = 0 ] && [ "$(wc -l <"$STUB_CTL/events")" -eq "$width" ] && [ ! -e "$T/kill$width/lock" ]' "$T/kill.out"
+  gate --results "$T/kill$width" --summary >"$T/after.out" 2>&1
+  check "summary names $width interrupted checks" '[ "$(grep -c "^interrupted " "$T/after.out")" = "$width" ]' "$T/after.out"
+done
+reset_ctl
+printf '%s sleep 60\n%s sleep 60\n' "$a" "$b" >"$STUB_CTL/plan"
+gate --jobs 2 --results "$T/window2" --only "$a,$b,$c" --window 12 >"$T/window2.out" 2>&1; rc=$?
+check "a parallel deadline names the first failure, the interruption and the deferred check" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[$a\]" "$T/window2.out" && grep -q "^stop .*\[$b\]" "$T/window2.out" && grep -q "^left: $b,$c" "$T/window2.out"' "$T/window2.out"
+gate --jobs 4 --only "$a" >"$T/bad.out" 2>&1; rc=$?
+check "a fourth worker is refused" '[ "$rc" = 2 ]'
 
 echo "test-design-browser: $fails failed"
 [ "$fails" = 0 ]
