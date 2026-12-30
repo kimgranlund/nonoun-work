@@ -3,3 +3,22 @@
 Detail for the handoff-format skill's `## Layout` section: what a role run writes in the records dir.
 
 `prepare` also writes `<role>-<level>.attempt.json` and `<role>-<level>.dispatch.json` (the brief and paths the spawn gate matches), and `record` writes the header line, validates the result, and appends the `runs.jsonl` line with `transport: subagent`. A rerun of the same role and level writes `<role>-<level>-<k>.md` (k = 2, 3, ...); the first result is never overwritten, and the newest is decided by `scripts/order.py`: latest runs.jsonl record (both writers record `file`), else level then rerun index then name; never mtime. runs.jsonl keeps the history.
+
+## Local files
+
+If the project commits the `.sdlc/` trail, ignore these instead so `/board` and role runs don't dirty the tree:
+
+```
+.sdlc/**/.run.lock
+.sdlc/runtime/
+.sdlc/messages/
+.sdlc/supervisor/hosts.local.json
+.sdlc/supervisor/status.json
+.sdlc/supervisor/state.json
+.sdlc/supervisor/lock
+.sdlc/supervisor/STOP
+.sdlc/supervisor/wakes/
+```
+
+- Board cache: lives in `${XDG_CACHE_HOME:-~/.cache}/sdlc/board-state/`, outside the repo, so `/board` writes nothing into the tree. Ignoring `.sdlc/.board-state.json` only matters for older versions that wrote it there.
+- `.sdlc/messages/`: the local mailbox written by `scripts/messages.py`; never committed, even when the trail is.
