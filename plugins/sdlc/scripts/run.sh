@@ -52,7 +52,7 @@
 # recreate files and the handler ends well inside run_lifecycle.py's 5 s grace before its SIGKILL.
 # Reaper: a run SIGKILLed anyway skips that cleanup, so a real run also calls
 # scripts/reap-tmp-worktrees.sh on <main checkout> at the start (before the stray snapshot) and again
-# after removing its own prefix. It removes prefixes under <worktree root>/tmp (and the legacy .claude/worktrees/tmp and .worktrees/tmp)
+# after removing its own prefix on uninterrupted exits. It removes prefixes under <worktree root>/tmp (and the legacy .claude/worktrees/tmp and .worktrees/tmp)
 # whose <pid> names no live
 # process, never this run's own, and never changes the exit code. A prefix it keeps, for a checkout that is foreign,
 # locked, in use or unsaved, is named on stderr at the start (T-1283).
@@ -590,8 +590,12 @@ cleanup_worktrees() {
     python3 "$plugin_root/scripts/wtroot.py" finish-run "$wt_tmp" --cwd "$toplevel" >&2 ||
       echo "run.sh: kept $wt_tmp: checkout inspection failed" >&2
   fi
-  reap_tmp 2>/dev/null  # what it keeps was named at the start
-  rmdir "$wt_root/tmp" >/dev/null 2>&1
+  # On a signal the lifecycle owner kills the group after 5 s. Leave the second
+  # sweep to the next run so it cannot use up that deadline (T-1544).
+  if [[ "$1" != 129 && "$1" != 130 && "$1" != 143 ]]; then
+    reap_tmp 2>/dev/null  # what it keeps was named at the start
+  fi
+  rmdir "$wt_root/tmp" 2>/dev/null
   return 0
 }
 reap_tmp
@@ -662,10 +666,20 @@ report_strays() {
 }
 # Stops a role still running (TERM, up to 2 s, then KILL) so it cannot recreate files during cleanup.
 stop_role() {
-  local i
   [[ -n "$role_pid" ]] && kill -0 "$role_pid" 2>/dev/null || return 0
   kill -TERM "$role_pid" 2>/dev/null
-  for (( i = 0; i < 20; i++ )); do kill -0 "$role_pid" 2>/dev/null || break; sleep 0.1; done
+  # Twenty separate sleep processes can take well over 2 s under load.
+  python3 -S - "$role_pid" <<'PYWAIT'
+import os, sys, time
+pid = int(sys.argv[1])
+deadline = time.monotonic() + 2
+while time.monotonic() < deadline:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        break
+    time.sleep(min(.1, max(0, deadline - time.monotonic())))
+PYWAIT
   kill -0 "$role_pid" 2>/dev/null && kill -KILL "$role_pid" 2>/dev/null
   wait "$role_pid" 2>/dev/null
   role_pid=""
@@ -676,7 +690,7 @@ on_exit() {
   set +e
   stop_role
   rm -f "$running" ${skill_file:+"$skill_file"}
-  cleanup_worktrees
+  cleanup_worktrees "$rc"
   detect_strays || :
   report_strays
   exit "$rc"
