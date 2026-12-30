@@ -6215,6 +6215,9 @@ def batch_cases(expect):
 
 
 def selftest():
+    from functools import lru_cache
+    from unittest.mock import patch
+
     misses = []
     cli_run = globals()['run']
 
@@ -6226,7 +6229,11 @@ def selftest():
         keep = kw.pop('keep_template', False)
         if cmd == 'new':
             kw.setdefault('auto_root', False)  # these cases predate T-0814; its own cases call cli_run
-        rc, out, err = cli_run(root, cmd, args, **kw)
+        # Fixtures can initialize Git between commands. Within one command the repository
+        # boundary stays fixed, so discover it once per root. Still read settings on every call.
+        with patch.object(sys.modules[__name__], 'file_base', lru_cache(None)(file_base)), \
+                patch.object(roots, 'agents_file', lru_cache(None)(roots.agents_file)):
+            rc, out, err = cli_run(root, cmd, args, **kw)
         if cmd == 'new' and rc == 0 and not keep:  # a lane fills the handoff in before close (T-0529 gate)
             h = pathlib.Path(out)
             fill(h.parent.parent, h.parent.name)
