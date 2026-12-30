@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Join checked PR heads in an isolated trial worktree, without publishing."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+GENERATED = {
+    "codex": re.compile(r"plugins/sdlc/adapters/codex/agents/sdlc-[a-z0-9-]+\.toml"),
+    "claude": re.compile(r"plugins/sdlc/agents/[a-z]+(?:-[a-z]+)*-(?:L\d|S|M|L)\.md"),
+}
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", *args], cwd=root, text=True).rstrip("\n")
+
+
+def ancestor(root, a, b):
+    rc = subprocess.call(["git", "merge-base", "--is-ancestor", a, b], cwd=root)
+    if rc not in (0, 1):
+        raise ValueError(f"cannot compare {a} and {b}")
+    return rc == 0
+
+
+def heads(root, specs):
+    result = {}
+    for spec in specs:
+        match = re.fullmatch(r"([1-9]\d*)@([0-9a-f]{7,40})", spec)
+        if not match:
+            raise ValueError(f"expected number@commit, got {spec}")
+        number, pin = match.groups()
+        ref = f"refs/pull/{number}/head"
+        remote = git(root, "ls-remote", "--refs", "origin", ref).split()
+        if not remote or not remote[0].startswith(pin):
+            raise ValueError(f"#{number} expected {pin}, found {remote[0] if remote else 'no head'}")
+        sha = remote[0]
+        if number in result or sha in result.values():
+            raise ValueError(f"duplicate head #{number}")
+        git(root, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", sha)
+        if ancestor(root, sha, "refs/heads/main"):
+            raise ValueError(f"#{number} already in main")
+        result[number] = sha
+    return result
+
+
+def ordered(root, requested):
+    left, out = dict(requested), []
+    while left:
+        first = next(iter(left))
+        number = first
+        while True:
+            parent = next((n for n in left if n != number and ancestor(root, left[n], left[number])), None)
+            if parent is None:
+                break
+            print(f"#{number} contains #{parent}, joining #{parent} first")
+            number = parent
+        out.append((number, left.pop(number)))
+    return out
+
+
+def conflicts(root):
+    return set(git(root, "diff", "--name-only", "--diff-filter=U", "-z").split("\0")) - {""}
+
+
+def generators(root, files):
+    hosts = {host for host, pattern in GENERATED.items() if any(pattern.fullmatch(p) for p in files)}
+    if any(not any(pattern.fullmatch(p) for pattern in GENERATED.values()) for p in files):
+        raise ValueError("resolve and stage the conflicts, then use --continue: " + ", ".join(sorted(files)))
+    for host in sorted(hosts):
+        tool = f"plugins/sdlc/scripts/{host}_roles.py"
+        subprocess.run([sys.executable, tool, "generate"], cwd=root, check=True)
+        folder = "plugins/sdlc/" + ("adapters/codex/agents" if host == "codex" else "agents")
+        changed = git(root, "ls-files", "-z", "-m", "-o", "--exclude-standard", "--", folder)
+        paths = files | {p for p in changed.split("\0") if GENERATED[host].fullmatch(p)}
+        git(root, "add", "-A", "--", *sorted(p for p in paths if GENERATED[host].fullmatch(p)))
+    for host in GENERATED:
+        subprocess.run([sys.executable, f"plugins/sdlc/scripts/{host}_roles.py", "generate", "--check"],
+                       cwd=root, check=True)
+
+
+def entries(root, move):
+    changed = git(root, "diff", "--cached", "--name-only", "-z", "HEAD").split("\0")
+    plugins = {p.split("/")[1] for p in changed if p.startswith("plugins/")}
+    homes = {p.parent.name for p in root.glob("plugins/*/CHANGELOG.md")}
+    for path in changed:
+        src = root / path
+        if not re.fullmatch(r"changelog\.d/[^/]+\.md", path) or not src.is_file() or src.is_symlink():
+            continue
+        text = src.read_text()
+        named = {n for n in homes if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)}
+        choices = plugins if len(plugins) == 1 else named
+        if len(choices) != 1 or not choices <= homes:
+            continue
+        dest = Path("plugins") / next(iter(choices)) / path
+        if (root / dest).resolve() != root / dest or (root / dest).exists():
+            raise ValueError(f"unsafe or occupied destination {dest}")
+        print(f"misplaced {path}: mkdir -p {shlex.quote(str(dest.parent))} && "
+              + shlex.join(["git", "mv", "--", path, str(dest)]))
+        if move:
+            (root / dest.parent).mkdir(exist_ok=True)
+            git(root, "mv", "--", path, str(dest))
+
+
+def state_file(root):
+    return Path(git(root, "rev-parse", "--absolute-git-dir")) / "join-prs.json"
+
+
+def save(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
+
+
+def trial(root, name, specs, resume, move):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name) or name == "main":
+        raise ValueError("choose a new simple trial name")
+    trial_dir = root / ".worktrees" / name
+    if trial_dir.resolve() != trial_dir:
+        raise ValueError("trial path contains a symlink")
+    if resume:
+        if specs or not (trial_dir / ".git").is_file():
+            raise ValueError("use --continue with the original name only")
+        path = state_file(trial_dir)
+        state = json.loads(path.read_text())
+        if state["path"] != str(trial_dir) or git(trial_dir, "symbolic-ref", "HEAD") != "refs/heads/" + name:
+            raise ValueError("trial worktree or branch changed")
+        move = move or state["move"]
+        heads(root, [f"{n}@{s}" for n, s in state["remaining"]])
+    else:
+        if not specs or trial_dir.exists():
+            raise ValueError("provide PR heads and an unused trial name")
+        queue = ordered(root, heads(root, specs))
+        git(root, "worktree", "add", "-b", name, str(trial_dir), "refs/heads/main")
+        path = state_file(trial_dir)
+        state = dict(path=str(trial_dir), move=move, remaining=queue, joined=[], tip=git(trial_dir, "rev-parse", "HEAD"))
+        save(path, state)
+    print("Trial:", trial_dir)
+    while state["remaining"]:
+        number, sha = state["remaining"][0]
+        if git(trial_dir, "rev-parse", "HEAD") != state["tip"]:
+            raise ValueError("unexpected trial HEAD. Stage the resolution without committing")
+        merging = path.parent / "MERGE_HEAD"
+        if not merging.exists():
+            if git(trial_dir, "status", "--porcelain"):
+                raise ValueError("trial has unrelated changes")
+            try:
+                git(trial_dir, "-c", "merge.autoStash=false", "-c", "rerere.enabled=false",
+                    "merge", "--no-commit", "--no-ff", sha)
+            except subprocess.CalledProcessError:
+                if not conflicts(trial_dir):
+                    raise
+        if not merging.exists() or merging.read_text().strip() != sha:
+            raise ValueError(f"expected pending merge of #{number} at {sha}")
+        generators(trial_dir, conflicts(trial_dir))
+        entries(trial_dir, move)
+        git(trial_dir, "commit", "-m", f"Join #{number} at {sha}")
+        state["tip"] = git(trial_dir, "rev-parse", "HEAD")
+        state["joined"].append(state["remaining"].pop(0))
+        save(path, state)
+    print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
+    print("Run in the trial: bash plugins/sdlc/scripts/check.sh && bash scripts/check-design.sh")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name")
+    parser.add_argument("heads", nargs="*")
+    parser.add_argument("--continue", dest="resume", action="store_true")
+    parser.add_argument("--move-entries", action="store_true")
+    args = parser.parse_intermixed_args()
+    try:
+        trial(Path(git(Path.cwd(), "rev-parse", "--show-toplevel")), args.name, args.heads, args.resume, args.move_entries)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"join-prs: {exc}\n")
