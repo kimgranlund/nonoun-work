@@ -133,7 +133,21 @@ export function guide(m, from = FILE) {
 }
 
 // Markdown without what is not prose: front matter, code, comments and link targets. Lines keep their numbers.
-export const prose = (t) => [/^\uFEFF?---\n[\s\S]*?\n---(?=\n|$)/, /^(```|~~~)[\s\S]*?^\1/gm, /<!--[\s\S]*?-->/g, /`[^`\n]+`/g, /(?<=\])\([^)\n]*\)/g, /https?:\/\/[^\s)>]+/g].reduce((s, re) => s.replace(re, (x) => x.replace(/[^\n]/g, '\uFFFC')), t)
+const mask = (text) => text.replace(/[^\n]/g, '\uFFFC')
+export function prose(t) {
+  let fence = ''
+  const text = t.replace(/^\uFEFF?---\n[\s\S]*?\n---(?=\n|$)/, mask).split('\n').map((line) => {
+    const run = /^ {0,3}(`{3,}|~{3,})/.exec(line)
+    if (fence) {
+      if (run && run[1].startsWith(fence) && /^[ \t\r]*$/.test(line.slice(run[0].length))) fence = ''
+    } else {
+      if (!run || (run[1][0] === '`' && line.slice(run[0].length).includes('`'))) return line
+      fence = run[1]
+    }
+    return mask(line)
+  }).join('\n')
+  return [/<!--[\s\S]*?-->/g, /`[^`\n]+`/g, /(?<=\])\([^)\n]*\)/g, /https?:\/\/[^\s)>]+/g].reduce((s, re) => s.replace(re, mask), text)
+}
 
 const note = { type: 'string', pattern: '\\S' }, READING = { type: 'object', additionalProperties: false, required: ['reader', 'kind', 'said', 'subject', 'point'], properties: { reader: note, kind: { enum: ['person', 'model'] }, said: note, subject: { type: 'boolean' }, point: { type: 'boolean' } } }
 const RECORD = { type: 'object', additionalProperties: false, required: ['title', 'subject', 'point', 'readings'], properties: { title: note, subject: note, point: note, readings: { type: 'array', items: READING } } }
