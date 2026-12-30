@@ -1458,7 +1458,81 @@ def spending_line(ticket):
     return lines[0][2:] if lines[0] != '- Spending limit: $0.00' else deny
 
 
-def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree=''):
+def judged_sections(path):
+    """Keep repeated sections and literal examples. A lane's build base and verifier pin are routing metadata."""
+    sections = {}
+    current = fence = None
+    text = re.sub(r'\A---\n.*?^---[ \t]*$', '', path.read_text(encoding='utf-8'), count=1, flags=re.S | re.M)
+    for line in text.splitlines():
+        if fence:
+            if line.strip().startswith(fence) and not line.strip().rstrip(fence[0]):
+                fence = None
+        elif marker := re.match(r' {0,3}(`{3,}|~{3,})', line):
+            fence = marker[1]
+        elif heading := re.match(r'^##[ \t]+(.+)', line):
+            name = heading[1].strip().lower()
+            current = None
+            if name in ('goal', 'intent', 'context', 'acceptance criteria', 'constraints', 'answers'):
+                current = []
+                sections.setdefault(name.capitalize(), []).append(current)
+            continue
+        elif re.fullmatch(r'(?:base: [0-9a-f]{40,64}|verifier: L3)\s*', line):
+            continue
+        if current is not None:
+            current.append(line)
+    return {name: ['\n'.join(lines).strip('\n') for lines in bodies] for name, bodies in sections.items()}
+
+
+def ticket_age(main, lane, rel):
+    """Order the commits that touched the ticket, never the checkout tips or their wall clocks."""
+    commits = []
+    for root in (main, lane):
+        if git('diff', '--quiet', 'HEAD', '--', rel, cwd=root).returncode:
+            return 'newer copy unknown'
+        sha = git('log', '-1', '--format=%H', '--', rel, cwd=root).stdout.strip()
+        if not sha:
+            return 'newer copy unknown'
+        commits.append(sha)
+    a, b = commits
+    if a != b:
+        for older, newer, label in ((a, b, 'workspace'), (b, a, 'main')):
+            if git('merge-base', '--is-ancestor', older, newer, cwd=main).returncode == 0:
+                return '%s is newer (commit %s)' % (label, newer[:12])
+    return 'newer copy unknown'
+
+
+def verifier_workspace(handoff, tree):
+    """T-1551: find both copies even when advance already selected the lane handoff."""
+    top = git('rev-parse', '--show-toplevel', cwd=handoff.parent).stdout.strip()
+    if not top:
+        return
+    lane = git('rev-parse', '--show-toplevel', cwd=tree).stdout.strip()
+    listed = worktrees(top)
+    if not listed or lane not in {p for p, _ in listed[1:]}:
+        return
+    main, branch = listed[0]
+    if not branch and wtroot.bare_parent(top):
+        # A bare repository has no primary checkout. Only the sender can supply one.
+        if top == lane:
+            return lane
+        main, branch = top, dict(listed)[top]
+    rel = handoff.relative_to(top)
+    if re.fullmatch(r'step-\d+', rel.parent.name):
+        rel = rel.parent.parent / 'handoff.md'
+    paths = Path(main) / rel, Path(lane) / rel
+    if all(p.is_file() for p in paths):
+        left, right = map(judged_sections, paths)
+        changed = sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k))
+        if changed:
+            ref = branch or git('rev-parse', 'HEAD', cwd=main).stdout.strip()
+            raise Refuse(2, 'dispatch.py: %s differs between main and workspace in %s. %s.' %
+                         (rel, ', '.join(changed), ticket_age(main, lane, rel)),
+                         'Reconcile both copies before verification. To bring main into the workspace: ' +
+                         shlex.join(['git', '-C', lane, 'merge', ref]))
+    return lane
+
+
+def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree='', sender=None):
     """Run the gates and write the records; returns the dispatch dict. skip names gates to disable (selftest only);
     solo is the model of a solo ticket whose runs.jsonl record is not in this tree (--solo-model); prune overrides the
     role's default prune flag (True, False, or None for the default); notify names the mailbox receiver that gets the
@@ -1498,6 +1572,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
             raise Refuse(2, 'dispatch.py: --tree %s is not a worktree of this repository' % tree)
     # The execution tree, settled once: Tree, the tmp prefix, the worktree and branch snapshot, and the Base sha all follow it.
     run_tree = os.path.realpath(tree) if tree else exec_tree(directory)
+    if role == 'verifier':
+        verifier_workspace((sender or handoff).resolve(), run_tree)
     definition = plugin / 'agents' / ('%s-%s.md' % (role, level))
     if not definition.is_file():
         raise Refuse(2, 'no generated definition %s; run: python3 %s generate' % (definition, HERE / 'claude_roles.py'))
@@ -3018,6 +3094,7 @@ def advance_solo(d, agent_id=None, dispatch_file=None, reviewed=False):
     if failed:
         level, reason = failed, 'the newest ticket verifier failed at %s' % failed
     os.environ.setdefault('SDLC_ROUTING_REASON', 'dispatch.py advance: solo %s done; ticket verifier %s: %s' % (d.get('tier') or d.get('level'), level, reason))
+    sender = handoff
     if lane is not None and lane.is_file():
         handoff = lane
     if not reviewed and not unrun and dispatch_file is not None:
@@ -3033,7 +3110,7 @@ def advance_solo(d, agent_id=None, dispatch_file=None, reviewed=False):
                                                    agent_id=agent_id, fingerprint=fp), indent=2))
                 return 0
     model = d.get('model') if d.get('model') in ('sonnet', 'opus', 'fable', 'haiku') else ''
-    print(json.dumps(prepare('verifier', level, str(handoff), solo=model, tree=tree), indent=2))
+    print(json.dumps(prepare('verifier', level, str(handoff), solo=model, tree=tree, sender=sender), indent=2))
     return 0
 
 
@@ -6709,6 +6786,68 @@ def selftest(spec=None, listing=False):
         case('T-1530 span refuses an added base', span == now and refused(err.getvalue(), now))
         later, err = run()
         case('T-1530 dispatch refuses an added base', later['base_sha'] == now and refused(err, now))
+
+    @cases(2)
+    def ticket_copies():
+        import solo_run
+        root, lane = tmp / 'copies', tmp / 'linked tree'
+        init_repo(root)
+        rel = Path('docs/work/1551/handoff.md')
+        hand, copy = root / rel, lane / rel
+        headings = ('Goal', 'Intent', 'Context', 'Acceptance criteria', 'Constraints', 'Answers')
+        body = '---\nid: T-1551\nstatus: ready\n---\n' + ''.join('## %s\noriginal\n' % h for h in headings)
+        put(hand, body)
+        gt(root, 'add', str(rel))
+        gt(root, 'commit', '-qm', 'ticket')
+        gt(root, 'worktree', 'add', '-q', '-b', 'copies-lane', str(lane))
+
+        def verify():
+            return prep(root, 'verifier', 'L2', str(hand), '--tree', str(lane), '--dry-run')
+
+        put(copy, body.replace('ready', 'claimed') + '## Outcome\ndone\n')
+        case('T-1551 status and outcome can differ', verify()[0] == 0)
+        with clean_env(), cwd(root):
+            _, solo = solo_run.dispatch_json(hand.parent, 'L2', 'build', worktree=str(lane))
+        put(copy, body.replace('original', 'changed'))
+        rc, _, err = verify()
+        case('T-1551 compare every judged section before writing a verifier record',
+             rc == 2 and all(h in err for h in headings) and 'unknown' in err and 'git -C' in err and ' merge ' in err)
+        case('T-1551 no workspace ignores the other copy', prep(root, 'verifier', 'L2', str(hand), '--dry-run')[0] == 0)
+        gt(lane, 'commit', '-qam', 'change the workspace ticket')
+        rc, _, err = verify()
+        case('T-1551 newer workspace ticket', rc == 2 and 'workspace is newer' in err)
+        with clean_env(), cwd(root), contextlib.redirect_stderr(io.StringIO()) as errors:
+            rc = main(shlex.split(solo['verifier'])[2:] + ['--dry-run'])
+            case('T-1551 solo command rechecks the workspace after the build', rc == 2 and 'Answers' in errors.getvalue())
+            try:
+                solo_run.dispatch_json(hand.parent, 'L2', 'build', tree=str(lane))
+            except solo_run.Refuse as e:
+                case('T-1551 solo refuses a different ticket', 'workspace is newer' in str(e))
+            else:
+                case('T-1551 solo accepted a different ticket', False)
+            Path(solo['result']).write_text('## Report\ndone\n')
+            errors.seek(0)
+            errors.truncate()
+            rc = main(['advance', str(Path(solo['result']).with_suffix('.dispatch.json'))])
+            case('T-1551 advance checks even when it passes the lane handoff', rc == 2 and 'workspace is newer' in errors.getvalue())
+        gt(root, 'merge', '--ff-only', 'copies-lane')
+        put(hand, copy.read_text() + 'new answer\n')
+        gt(root, 'commit', '-qam', 'answer on main')
+        rc, _, err = verify()
+        case('T-1551 main decision since fork', rc == 2 and 'main is newer' in err and 'Answers' in err and 'Goal' not in err)
+        step = hand.parent / 'step-1' / 'handoff.md'
+        put(step, '## Task goal\nx\n')
+        rc, _, err = prep(root, 'verifier', 'L2', str(step), '--tree', str(lane), '--dry-run')
+        case('T-1551 a step verifier checks the parent ticket', rc == 2 and 'Answers' in err)
+        copy.unlink()
+        case('T-1551 no workspace copy still prepares', verify()[0] == 0)
+
+        bare, source, target = tmp / 'bare.git', tmp / 'source', tmp / 'target'
+        gt(root, 'clone', '-q', '--bare', str(root), str(bare))
+        gt(bare, 'worktree', 'add', '-q', '-b', 'source', str(source), 'HEAD')
+        gt(bare, 'worktree', 'add', '-q', '-b', 'target', str(target), 'copies-lane')
+        rc, _, err = prep(source, 'verifier', 'L2', str(source / rel), '--tree', str(target), '--dry-run')
+        case('T-1551 bare clone compares the sending checkout', rc == 2 and 'Answers' in err and 'merge source' in err)
 
     @cases(12)
     def case_verdict_pin():
