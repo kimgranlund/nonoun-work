@@ -21,8 +21,7 @@ S-8 (T-1321) warns where a checked glossary alias stands as a whole word, in any
 tracks. An alias is checked when it is in backticks in the last column of a docs/references/glossary.md table whose
 heading there names aliases; one without backticks is advice. It skips fenced blocks, inline code spans, link targets
 (inline, reference definition, bare URL), the glossary, docs/work/, docs/reports/, docs/archive/, CHANGELOG.md files and
-changelog.d/ folders. It reads line by line, so it also warns inside an indented code block and inside a code span that
-wraps over two lines. A legacy or frozen path is not exempt.
+changelog.d/ folders. It skips indented code blocks and code spans that wrap within a paragraph. A legacy or frozen path is not exempt.
 
 The layout comes from docs/layout.md (parsed by onboard.parse_layout). Without that file the
 thirteen default homes apply. A `## Legacy` glob exempts a path from D-1, D-2, D-3, D-4, D-9, D-10,
@@ -908,6 +907,35 @@ def tracked_markdown(root):
     return [p for p in map(os.fsdecode, r.stdout.split(b'\0')) if p.lower().endswith('.md')]
 
 
+def alias_lines(text, use):
+    """Keep source line numbers while masking code spans within each prose block."""
+    def flush():
+        if block:
+            body = '\n'.join(block)
+            if use('span'):
+                body = re.sub(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)', lambda m: ' ' + '\n' * m[0].count('\n') + ' ', body, flags=re.S)
+            yield from body.split('\n')
+            block.clear()
+
+    block = []
+    for line, fenced in onboard.scan_lines(text):
+        expanded = line.expandtabs(4)
+        item = re.match(r'^ *(?:[-+*]|\d+[.)])\s+', expanded)
+        if not line.strip() or (fenced and use('fence')):
+            yield from flush()
+            yield ''
+        elif use('indent') and not block and expanded.startswith('    ') and not item:
+            yield ''
+        else:
+            heading = re.match(r'^ {0,3}#{1,6}\s', line)
+            if item or heading:
+                yield from flush()
+            block.append(line)
+            if heading:
+                yield from flush()
+    yield from flush()
+
+
 def alias_rule(repo, disable):
     """S-8: a checked glossary alias in the prose of a tracked Markdown file. `disable` is for the selftest."""
     use = lambda key: 'S-8-' + key not in disable  # noqa: E731
@@ -919,10 +947,8 @@ def alias_rule(repo, disable):
     for rel in tracked_markdown(repo.root) if aliases else ():  # speed only: no alias finds nothing
         if (use('glossary') and rel == GLOSSARY) or rel.startswith(tuple(skips)) or (use('changelog') and CHANGELOG_PARTS & set(rel.split('/'))):
             continue
-        for n, (line, fenced) in enumerate(onboard.scan_lines(repo.text(rel)), 1):
-            if fenced and use('fence'):
-                continue
-            for key, pattern in (('span', CODE_SPAN), ('target', LINK_TARGET), ('definition', LINK_DEFINITION), ('url', BARE_URL)):
+        for n, line in enumerate(alias_lines(repo.text(rel), use), 1):
+            for key, pattern in (('target', LINK_TARGET), ('definition', LINK_DEFINITION), ('url', BARE_URL)):
                 if use(key):
                     line = pattern.sub(' ', line)
             for alias, term, word in aliases:
@@ -1556,6 +1582,11 @@ def gate_glossary(runner):
         'docs/workshop.md': ('A work card.\n', 1),
         'docs/specs/changelog.md': ('A work card.\n', 1),
         'docs/specs/upper.MD': ('A work card.\n', 1),
+        'docs/specs/wrapped.md': ('See ``one ` chit\nwork card`` and a chit.\n', 2),
+        'docs/specs/indented.md': ('# Example\n    work card\n    chit\n\nAnother chit.\n', 5),
+        'docs/specs/list.md': ('    - A work card.\n', 1),
+        'docs/specs/numbered.md': ('    1. A work card.\n', 1),
+        'docs/specs/unclosed.md': ('An unmatched `\n\nA work card.\n', 3),
         'docs/specs/after-span.md': ('A re`x`work card.\n', 1),
         'docs/specs/after-link.md': ('See [it](api.md), a work card (old).\n', 1),
         'docs/specs/after-url.md': ('See https://example.com for the work card.\n', 1),
@@ -1674,7 +1705,7 @@ def selftest():
                                                ('ignores CONTEXT.md for D-13', _without('context-D-13'))]),
              ('glossary', gate_glossary, _real, [('drops S-8', _without('S-8'))]
               + [('drops the %s rule' % k, _without('S-8-' + k)) for k in (
-                  'left', 'right', 'glossary', 'docs/work/', 'docs/reports/', 'docs/archive/', 'changelog', 'fence', 'span',
+                  'left', 'right', 'glossary', 'docs/work/', 'docs/reports/', 'docs/archive/', 'changelog', 'fence', 'span', 'indent',
                   'target', 'definition', 'url')]),
              ('grandfather', gate_grandfather, grandfather, [('writes nothing', lambda root, write: grandfather(root, False))]),
              ('next', gate_next, next_number, [('reserves no ref', lambda root, folder: next_number(root, folder, reserve=False))]),
