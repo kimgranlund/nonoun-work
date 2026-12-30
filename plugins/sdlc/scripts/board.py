@@ -239,6 +239,38 @@ def orphaned_attempts(task: pathlib.Path):
         return []
 
 
+PERSON = 'waiting for the maintainer'
+
+
+def waiting_for_person(task):
+    """Use the ticket's lane and the exact question and version /ask uses."""
+    import task_paths
+    try:
+        handoff = task / 'handoff.md'
+        text = task_paths.read(handoff)
+        if 'maintainer' not in text:
+            return False
+        meta = tickets.parse(text) or {}
+        state = tickets.roots.state_of(task.resolve())
+        top = state.parent if state else task.parent
+        tree = pathlib.Path(task_paths.wtroot.main_top(top) or top, meta.get('worktree') or '.')
+        lane = tree / os.path.relpath(task, top)
+        current = task_paths.named_results(lane) or task_paths.named_results(task)
+        rd = order.records_dir(lane)
+        if any(rd.glob('*.running')) or any(rd.glob('step-*/*.running')):
+            return False
+        if any(role == 'builder' and value != 'done' for role, _, value in current):
+            return False
+        if any(role == 'verifier' and results.checked_verdict(path) != 'pass' and
+               steps.held_note(path) != 'maintainer' for role, path, _ in current):
+            return False
+        items = task_paths.bullets(text)
+        rows = task_paths.maintainer_rows(items, handoff, meta, task_paths.build_reports(current))
+        return bool(task_paths.unsettled(rows, task_paths.answers_of(items, str, []), top))
+    except (OSError, ValueError, tickets.Fail):
+        return False
+
+
 def task_rows(task: pathlib.Path):
     rows = []
     rd = order.records_dir(task)
@@ -259,6 +291,8 @@ def task_rows(task: pathlib.Path):
     for n, title, lvl in steps:
         glyph, status, pct = step_row(rd / f'step-{n}', title, lvl)
         rows.append((task.name, f'{n}. {title}', glyph, status, pct))
+    if front and not running and all(row[2] == '🟢' for row in rows if row[1] != 'task') and waiting_for_person(task):
+        rows = [(task.name, 'task', '⏳', PERSON, 0)] + (rows if steps else [])
     grade = task / 'grade.md'
     if grade.exists():
         hidden = re.search(r'hidden_check:\s*(\w+)', grade.read_text())
@@ -304,6 +338,8 @@ def summary(root: pathlib.Path) -> str:
         return max((p.stat().st_mtime for x in dirs if x.is_dir() for p in x.rglob('*')), default=0)
     t = max(tasks, key=newest)
     rows, steps = task_rows(t)
+    if any(r[3] == PERSON for r in rows):
+        return f'{t.name} {PERSON}'
     step_rows = [r for r in rows if r[1] not in ('task', 'hidden check')]
     if not step_rows:
         if any(order.records_dir(t).glob('*.running')):
@@ -774,6 +810,18 @@ def selftest() -> int:
         task_dir(solo, 'ticketed', front)
         got = summary(solo)
         expect(f'summary unchanged by front matter, got {got!r}', got == 'ticketed not planned')
+
+        wait = tmp / 'wait' / '.sdlc'
+        task = task_dir(wait, 'gaps', front + '## Acceptance criteria\n- [ ] Gaps [owner: maintainer]\n')
+        rd = order.records_dir(task, create=True)
+        (rd / 'builder-L1.md').write_text('## Status\ndone\n')
+        (rd / 'verifier-L1.md').write_text('## Verdict\npass\n')
+        expect('the board and lane summary show the maintainer wait', PERSON in render(wait, [task]) and summary(wait) == f'gaps {PERSON}')
+        (rd / 'verifier-L1.running').touch()
+        expect('an active check still shows', PERSON not in render(wait, [task]))
+        (rd / 'verifier-L1.running').unlink()
+        (rd / 'verifier-L1.md').write_text('## Verdict\nfail\n')
+        expect('a failed check is not just a maintainer wait', PERSON not in render(wait, [task]))
 
         # 5. Dropped/done filter: dropped is hidden regardless of steps; done is hidden only
         # without step work; other statuses (e.g. proposed) stay visible without over-filtering.

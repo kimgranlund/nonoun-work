@@ -2515,11 +2515,33 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     report_strays(found)
     close('completed', 0, result_sha256=result_sha, **({'legacy_format': legacy} if legacy else {}))
     print(result)
+    if role == 'builder':
+        ask_maintainer(handoff, result, role, tree)
     if role == 'ui-designer' and handoff.is_file() and re.search(r'^mode:\s*review\b', handoff.read_text(encoding='utf-8', errors='replace'), re.M):
         print(review_record_line(result, tree))
     deliver_quietly(dispatch_file)
     queue_prune(d, attempt, agent_id)
     return 0
+
+
+def ask_maintainer(handoff, result, role, tree):
+    """The first output line stays the result path. A missing ticket cannot undo a recorded run."""
+    import task_paths
+    try:
+        task = order.task_dir(Path(handoff).parent)
+        if not task or not (task / 'handoff.md').is_file():
+            return
+        ticket = task / 'handoff.md'
+        text = task_paths.read(ticket)
+        if 'maintainer' not in text:
+            return
+        items = task_paths.bullets(text)
+        reports = task_paths.build_reports([(role, result, results.key_value(result, role))])
+        rows = task_paths.maintainer_rows(items, ticket, task_paths.tickets.parse(text) or {}, reports)
+        for question in task_paths.unsettled(rows, task_paths.answers_of(items, str, []), tree):
+            print(f'Ask now: {question["question"]} {question["evidence"]} ({question["version"]})')
+    except (OSError, ValueError, task_paths.Fail) as e:
+        say(f'cannot read maintainer questions: {e}')
 
 
 def write_header(d, result, text):
@@ -3381,6 +3403,8 @@ def main(argv):
                                          agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
                                          first=lambda: remove_solo_scratch(sd))
                 print('solo recorded%s; live marker cleared' % ('' if cost is None else ', cost_usd %s' % cost))
+                if sd.get('result') and sd.get('handoff'):
+                    ask_maintainer(sd['handoff'], sd['result'], 'solo', sd.get('tree') or sd['artifacts_dir'])
                 return 0
             return record(args.dispatch, stdin=read_stdin, agent_id=args.agent_id, usage=used or None, duration_ms=args.duration_ms,
                           resolved_model=cost_estimate.transcript_model(args.transcript) if args.transcript else None,
@@ -4792,6 +4816,25 @@ def selftest(spec=None, listing=False):
         p = subprocess.run([sys.executable, str(HERE / 'dispatch.py'), 'prepare', 'planner', 'L1', '.sdlc/ls/handoff.md'],
                            cwd=str(repo), capture_output=True, text=True, env=env)
         case('CLI exits 5 for the lane gate with the JSON absent from stdout', p.returncode == 5 and p.stdout == '')
+
+    @cases(2)
+    def maintainer_questions():
+        trial = tmp / 'ask-early'
+        init_repo(trial)
+        for name, note, marker in [('list', '- Untested: Safari', ':12 (Notes)'), ('none', 'None', 'has no list')]:
+            put(trial / '.sdlc' / name / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n')
+            rc, got, err, out = go(trial, 'builder', 'L1', f'.sdlc/{name}/handoff.md', body=BODY['builder'] + '\n## Notes\n' + note + '\n')
+            case('T-1552 ask at record: ' + name, rc == 0 and 'Ask now:' in out and 'Browser gaps' in out and marker in out)
+
+        import solo_run
+        solo = trial / '.sdlc' / 'solo'
+        put(solo / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Risks [owner: maintainer]\n')
+        _, sd = solo_run.dispatch_json(solo, 'L1', 'Build')
+        put(Path(sd['result']), '## Untested\n- Safari\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = main(['record', str(Path(sd['result']).with_suffix('.dispatch.json'))])
+        case('T-1552 solo asks at record', rc == 0 and 'Ask now:' in out.getvalue() and ':2 (Untested)' in out.getvalue())
 
     @cases(167)
     def case_9_record():

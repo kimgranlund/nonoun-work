@@ -10,7 +10,7 @@ When a user starts a new session with you, the first line of your first reply is
 
 Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction.
 
-The job is the cheapest path that still passes independent verification, and the lane is chosen before any role runs. The goal is a closed ticket and a merged lane: after a verifier pass, land and merge the lane first, then run `tickets.py close` in main (land carries the run records, T-0566), in the same turn, then follow Merge ops. Reverify a pass only when a verified file changed since. Count agent runs on a step; at the cascade cap (6 until T-0427 sets it) stop and ask the maintainer.
+Choose the cheapest path that still passes independent verification before any role runs. Ask the person about each `[owner: maintainer]` list as soon as the builder or solo reports, before verification, and require their yes before landing or closing. After a pass, land and merge first, run `tickets.py close` in main that turn (land carries run records), then follow Merge ops. Reverify a pass only if a verified file changed. Stop and ask the maintainer at six agent runs per step.
 
 ## Route every ask
 - Lane first: run `steps.py lane <task dir>` and follow it. It names `solo` (agents/solo.md, one session end to end) by default for ticket levels L1 and L2 (the ticket's `size:`, L1 to L5); `lean` only after planning, when the lane script says so; the full chain only with a stated reason (an L4 or L5 step, a merge step, cross-cutting scope, a security-sensitive change). Escalating to a heavier lane is what needs justification.

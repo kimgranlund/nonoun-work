@@ -55,6 +55,16 @@ def case_tickets_csv(script, base):
     return fails
 
 
+def case_maintainer(script, base):
+    t = Fixture(base, script, 'maintainer')
+    t.write({'.sdlc/0041-owner/handoff.md': ticket_file('T-0041', claimed=True) +
+             '## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n- [x] Finished [owner: maintainer]\n',
+             '.sdlc/0042-other/handoff.md': ticket_file('T-0042', claimed=True)})
+    rc, out = t.lanes('open', 'a', '--ticket', 'T-0041', '--ticket', 'T-0042')
+    expected = 'T-0041: the maintainer will be asked after the build: Browser gaps [owner: maintainer]'
+    return [] if rc == 0 and [s for s in out.splitlines() if 'will be asked' in s] == [expected] else [out]
+
+
 def case_plugin_min(script, base):
     """T-0593: a plugin_min: line above the running manifest refuses open with exit 2 naming both versions and the
     host's update command, leaving no tree and no branch; an equal version opens."""
@@ -1061,6 +1071,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('C9', case_c9(script, base), 'clashing names and a missing ticket refuse with nothing left; lane/T-1-a opens')
         need('tickets csv', case_tickets_csv(script, base),
              '--tickets T-1,T-2 equals two --ticket, mixed forms drop duplicates, and the second id is claim-checked (T-0691)')
+        need('maintainer', case_maintainer(script, base), 'only open maintainer criteria are announced')
         need('plugin_min', case_plugin_min(script, base),
              'plugin_min above the manifest refuses open with exit 2 and the host command, nothing left; equal opens')
         need('lane_setup', case_lane_setup(script, base),
