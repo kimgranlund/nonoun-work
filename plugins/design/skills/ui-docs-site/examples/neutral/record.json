@@ -1,0 +1,650 @@
+{
+ "kit": {
+  "name": "Sample kit",
+  "version": "1.0.0",
+  "home": "https://example.com/",
+  "llms": "https://example.com/llms.txt"
+ },
+ "page": {
+  "id": "button",
+  "title": "Button",
+  "kind": "Component",
+  "group": "Actions",
+  "status": "stable",
+  "since": "1.0.0",
+  "summary": "Starts an action on this page.",
+  "previousIds": [
+   "alternatives"
+  ]
+ },
+ "links": [
+  {
+   "label": "Contract",
+   "href": "contract.json"
+  }
+ ],
+ "nav": [
+  {
+   "group": "Actions",
+   "items": [
+    {
+     "label": "Button",
+     "current": true
+    },
+    {
+     "label": "Link",
+     "href": "https://example.com/link"
+    }
+   ]
+  },
+  {
+   "group": "Forms",
+   "items": [
+    {
+     "label": "Text field",
+     "href": "https://example.com/text-field"
+    }
+   ]
+  }
+ ],
+ "next": {
+  "label": "Link",
+  "href": "https://example.com/link"
+ },
+ "options": [
+  {
+   "id": "tone",
+   "label": "Tone",
+   "default": "plain",
+   "values": [
+    {
+     "value": "plain",
+     "label": "plain",
+     "use": "Any action beside the main one."
+    },
+    {
+     "value": "brand",
+     "label": "brand",
+     "use": "The one main action of a form or dialog."
+    },
+    {
+     "value": "line",
+     "label": "line",
+     "use": "An action that should stay in the background."
+    }
+   ]
+  },
+  {
+   "id": "size",
+   "label": "Size",
+   "default": "medium",
+   "values": [
+    {
+     "value": "medium",
+     "label": "medium",
+     "use": "On its own, or beside a field."
+    },
+    {
+     "value": "small",
+     "label": "small",
+     "use": "Inside a toolbar or a table row."
+    }
+   ]
+  },
+  {
+   "id": "state",
+   "label": "State",
+   "default": "default",
+   "values": [
+    {
+     "value": "default",
+     "label": "Default"
+    },
+    {
+     "value": "disabled",
+     "label": "Disabled",
+     "use": "Takes no press and no focus."
+    }
+   ]
+  }
+ ],
+ "renderings": {
+  "plain/medium/default": {
+   "preview": "<button class=\"button\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\"})"
+   }
+  },
+  "plain/medium/disabled": {
+   "preview": "<button class=\"button\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"disabled\":true})"
+   }
+  },
+  "plain/small/default": {
+   "preview": "<button class=\"button button-small\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-small\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"size\":\"small\"})"
+   }
+  },
+  "plain/small/disabled": {
+   "preview": "<button class=\"button button-small\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-small\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"size\":\"small\",\"disabled\":true})"
+   }
+  },
+  "brand/medium/default": {
+   "preview": "<button class=\"button button-brand\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-brand\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"brand\"})"
+   }
+  },
+  "brand/medium/disabled": {
+   "preview": "<button class=\"button button-brand\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-brand\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"brand\",\"disabled\":true})"
+   }
+  },
+  "brand/small/default": {
+   "preview": "<button class=\"button button-brand button-small\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-brand button-small\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"brand\",\"size\":\"small\"})"
+   }
+  },
+  "brand/small/disabled": {
+   "preview": "<button class=\"button button-brand button-small\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-brand button-small\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"brand\",\"size\":\"small\",\"disabled\":true})"
+   }
+  },
+  "line/medium/default": {
+   "preview": "<button class=\"button button-line\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-line\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"line\"})"
+   }
+  },
+  "line/medium/disabled": {
+   "preview": "<button class=\"button button-line\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-line\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"line\",\"disabled\":true})"
+   }
+  },
+  "line/small/default": {
+   "preview": "<button class=\"button button-line button-small\" type=\"button\">Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-line button-small\" type=\"button\">Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"line\",\"size\":\"small\"})"
+   }
+  },
+  "line/small/disabled": {
+   "preview": "<button class=\"button button-line button-small\" type=\"button\" disabled>Save changes</button>",
+   "code": {
+    "html": "<button class=\"button button-line button-small\" type=\"button\" disabled>Save changes</button>",
+    "template": "button({\"label\":\"Save changes\",\"tone\":\"line\",\"size\":\"small\",\"disabled\":true})"
+   }
+  }
+ },
+ "forms": [
+  {
+   "id": "html",
+   "label": "HTML",
+   "lang": "html",
+   "note": "Works in any page that links `kit.css`."
+  },
+  {
+   "id": "template",
+   "label": "Template",
+   "lang": "js",
+   "note": "Returns the same HTML from a build script."
+  }
+ ],
+ "sections": [
+  {
+   "id": "example",
+   "title": "Example",
+   "source": "contract props",
+   "blocks": [
+    {
+     "type": "playground"
+    },
+    {
+     "type": "details",
+     "summary": "Setup",
+     "blocks": [
+      {
+       "type": "code",
+       "label": "HTML",
+       "lang": "html",
+       "code": "<link rel=\"stylesheet\" href=\"kit.css\">"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "variants",
+   "title": "Variants",
+   "source": "contract props",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Press a cell to load it into the example."
+    },
+    {
+     "type": "matrix",
+     "rows": "tone",
+     "columns": "size",
+     "fixed": {
+      "state": "default"
+     }
+    }
+   ]
+  },
+  {
+   "id": "geometry",
+   "title": "Geometry",
+   "source": "contract lengths",
+   "blocks": [
+    {
+     "type": "geometry",
+     "text": "Every length but the border follows the text size.",
+     "root": ".button",
+     "axis": "x",
+     "parts": [
+      {
+       "name": "icon",
+       "select": ".button svg"
+      },
+      {
+       "name": "label",
+       "select": "text(.button span)"
+      }
+     ],
+     "scale": {
+      "label": "Text size",
+      "unit": "px",
+      "min": 12,
+      "max": 24,
+      "default": 16,
+      "show": [
+       16,
+       20
+      ]
+     },
+     "contexts": [
+      {
+       "id": "medium",
+       "label": "medium",
+       "html": "<button class=\"button button-line\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg><span>Add</span></button>"
+      },
+      {
+       "id": "small",
+       "label": "small",
+       "html": "<button class=\"button button-line button-small\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg><span>Add</span></button>"
+      }
+     ],
+     "lengths": [
+      {
+       "name": "Height",
+       "measure": "height",
+       "values": {
+        "medium": {
+         "12": 27,
+         "13": 29.25,
+         "14": 31.5,
+         "15": 33.75,
+         "16": 36,
+         "17": 38.25,
+         "18": 40.5,
+         "19": 42.75,
+         "20": 45,
+         "21": 47.25,
+         "22": 49.5,
+         "23": 51.75,
+         "24": 54
+        },
+        "small": {
+         "12": 21,
+         "13": 22.75,
+         "14": 24.5,
+         "15": 26.25,
+         "16": 28,
+         "17": 29.75,
+         "18": 31.5,
+         "19": 33.25,
+         "20": 35,
+         "21": 36.75,
+         "22": 38.5,
+         "23": 40.25,
+         "24": 42
+        }
+       }
+      },
+      {
+       "name": "Side padding",
+       "how": "The border is outside it.",
+       "measure": "start space",
+       "values": {
+        "medium": {
+         "12": 10.5,
+         "13": 11.375,
+         "14": 12.25,
+         "15": 13.125,
+         "16": 14,
+         "17": 14.875,
+         "18": 15.75,
+         "19": 16.625,
+         "20": 17.5,
+         "21": 18.375,
+         "22": 19.25,
+         "23": 20.125,
+         "24": 21
+        },
+        "small": {
+         "12": 7.5,
+         "13": 8.125,
+         "14": 8.75,
+         "15": 9.375,
+         "16": 10,
+         "17": 10.625,
+         "18": 11.25,
+         "19": 11.875,
+         "20": 12.5,
+         "21": 13.125,
+         "22": 13.75,
+         "23": 14.375,
+         "24": 15
+        }
+       }
+      },
+      {
+       "name": "Gap",
+       "measure": "space after icon",
+       "values": {
+        "medium": {
+         "12": 6,
+         "13": 6.5,
+         "14": 7,
+         "15": 7.5,
+         "16": 8,
+         "17": 8.5,
+         "18": 9,
+         "19": 9.5,
+         "20": 10,
+         "21": 10.5,
+         "22": 11,
+         "23": 11.5,
+         "24": 12
+        },
+        "small": {
+         "12": 6,
+         "13": 6.5,
+         "14": 7,
+         "15": 7.5,
+         "16": 8,
+         "17": 8.5,
+         "18": 9,
+         "19": 9.5,
+         "20": 10,
+         "21": 10.5,
+         "22": 11,
+         "23": 11.5,
+         "24": 12
+        }
+       }
+      },
+      {
+       "name": "Icon",
+       "measure": "icon width",
+       "values": {
+        "medium": {
+         "12": 13.5,
+         "13": 14.625,
+         "14": 15.75,
+         "15": 16.875,
+         "16": 18,
+         "17": 19.125,
+         "18": 20.25,
+         "19": 21.375,
+         "20": 22.5,
+         "21": 23.625,
+         "22": 24.75,
+         "23": 25.875,
+         "24": 27
+        },
+        "small": {
+         "12": 13.5,
+         "13": 14.625,
+         "14": 15.75,
+         "15": 16.875,
+         "16": 18,
+         "17": 19.125,
+         "18": 20.25,
+         "19": 21.375,
+         "20": 22.5,
+         "21": 23.625,
+         "22": 24.75,
+         "23": 25.875,
+         "24": 27
+        }
+       }
+      },
+      {
+       "name": "Corner",
+       "measure": "corner",
+       "values": {
+        "medium": {
+         "12": 6,
+         "13": 6.5,
+         "14": 7,
+         "15": 7.5,
+         "16": 8,
+         "17": 8.5,
+         "18": 9,
+         "19": 9.5,
+         "20": 10,
+         "21": 10.5,
+         "22": 11,
+         "23": 11.5,
+         "24": 12
+        },
+        "small": {
+         "12": 6,
+         "13": 6.5,
+         "14": 7,
+         "15": 7.5,
+         "16": 8,
+         "17": 8.5,
+         "18": 9,
+         "19": 9.5,
+         "20": 10,
+         "21": 10.5,
+         "22": 11,
+         "23": 11.5,
+         "24": 12
+        }
+       }
+      },
+      {
+       "name": "Border",
+       "measure": "border",
+       "values": {
+        "medium": {
+         "12": 1,
+         "13": 1,
+         "14": 1,
+         "15": 1,
+         "16": 1,
+         "17": 1,
+         "18": 1,
+         "19": 1,
+         "20": 1,
+         "21": 1,
+         "22": 1,
+         "23": 1,
+         "24": 1
+        },
+        "small": {
+         "12": 1,
+         "13": 1,
+         "14": 1,
+         "15": 1,
+         "16": 1,
+         "17": 1,
+         "18": 1,
+         "19": 1,
+         "20": 1,
+         "21": 1,
+         "22": 1,
+         "23": 1,
+         "24": 1
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "usage",
+   "title": "Usage",
+   "source": "contract use, avoid, mistakes",
+   "aliases": [
+    "alternatives"
+   ],
+   "blocks": [
+    {
+     "type": "usage",
+     "use": [
+      "To save, send, open or delete something on this page."
+     ],
+     "avoid": [
+      "To go to another page. Use a link."
+     ]
+    },
+    {
+     "type": "pairs",
+     "items": [
+      {
+       "title": "An icon with no name",
+       "why": "A screen reader says only “button”.",
+       "bad": "<button class=\"button\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg></button>",
+       "good": "<button class=\"button\" aria-label=\"Add\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg></button>",
+       "show": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "props",
+   "title": "Props",
+   "source": "contract props",
+   "blocks": [
+    {
+     "type": "rows",
+     "items": [
+      {
+       "name": "tone",
+       "meta": [
+        "plain · brand · line",
+        "Default plain"
+       ],
+       "text": "How much the button stands out."
+      },
+      {
+       "name": "size",
+       "meta": [
+        "medium · small",
+        "Default medium"
+       ],
+       "text": "How tall the button is."
+      },
+      {
+       "name": "disabled",
+       "meta": [
+        "boolean",
+        "Default false"
+       ],
+       "text": "Takes no press and no focus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "states",
+   "title": "States and events",
+   "source": "contract states, events",
+   "blocks": [
+    {
+     "type": "rows",
+     "items": [
+      {
+       "name": "hover",
+       "meta": [
+        "State"
+       ],
+       "text": "The pointer is over it."
+      },
+      {
+       "name": "focus",
+       "meta": [
+        "State"
+       ],
+       "text": "The keyboard is on it."
+      },
+      {
+       "name": "disabled",
+       "meta": [
+        "State"
+       ],
+       "text": "The disabled attribute is set."
+      },
+      {
+       "name": "click",
+       "meta": [
+        "Event"
+       ],
+       "text": "A press, Enter or Space."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "keyboard",
+   "title": "Keyboard",
+   "source": "contract keyboard",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Key",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "Enter",
+       "Presses the button."
+      ],
+      [
+       "Space",
+       "Presses the button."
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

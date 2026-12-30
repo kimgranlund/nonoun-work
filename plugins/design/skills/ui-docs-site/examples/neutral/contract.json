@@ -1,0 +1,14 @@
+{
+  "name": "Button", "since": "1.0.0", "status": "stable", "description": "Starts an action on this page.",
+  "props": {
+    "tone": { "values": { "plain": "Any action beside the main one.", "brand": "The one main action of a form or dialog.", "line": "An action that should stay in the background." }, "default": "plain", "classes": { "plain": "", "brand": "button-brand", "line": "button-line" }, "description": "How much the button stands out." },
+    "size": { "values": { "medium": "On its own, or beside a field.", "small": "Inside a toolbar or a table row." }, "default": "medium", "classes": { "medium": "", "small": "button-small" }, "description": "How tall the button is." },
+    "disabled": { "type": "boolean", "default": "false", "description": "Takes no press and no focus." }
+  },
+  "lengths": { "medium": { "height": 2.25, "side": 0.875, "gap": 0.5, "icon": 1.125, "corner": 0.5 }, "small": { "height": 1.75, "side": 0.625, "gap": 0.5, "icon": 1.125, "corner": 0.5 } },
+  "states": { "hover": "The pointer is over it.", "focus": "The keyboard is on it.", "disabled": "The disabled attribute is set." },
+  "events": { "click": "A press, Enter or Space." },
+  "keyboard": [["Enter", "Presses the button."], ["Space", "Presses the button."]],
+  "use": ["To save, send, open or delete something on this page."], "avoid": ["To go to another page. Use a link."],
+  "mistakes": [{ "title": "An icon with no name", "why": "A screen reader says only “button”.", "bad": "<button class=\"button\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg></button>", "good": "<button class=\"button\" aria-label=\"Add\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M7 2h2v5h5v2H9v5H7V9H2V7h5z\"/></svg></button>" }]
+}

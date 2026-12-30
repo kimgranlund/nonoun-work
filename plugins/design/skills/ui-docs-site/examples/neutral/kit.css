@@ -1,0 +1,7 @@
+/* A tiny made-up kit, so the skill can be tried and tested with no network. Every length is a multiple of the text size. */
+:root { --kit-ink: light-dark(#1c1c1a, #f1f0ec); --kit-ground: light-dark(#ffffff, #1a1a18); --kit-line: light-dark(#d5d3cc, #45443f); --kit-soft: light-dark(#f0eee8, #2a2926); --kit-brand: light-dark(#0b6e4f, #6fd3ae); --kit-on-brand: light-dark(#ffffff, #06251a); --kit-radius: 0.5em; }
+.button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; height: 2.25em; padding: 0 0.875em; border: 1px solid transparent; border-radius: var(--kit-radius); font: 600 1em/1 system-ui, sans-serif; background: var(--kit-soft); color: var(--kit-ink); cursor: pointer; }
+.button-brand { background: var(--kit-brand); color: var(--kit-on-brand); } .button-line { background: none; border-color: var(--kit-line); }
+.button-small { height: 1.75em; padding: 0 0.625em; }
+.button:hover { filter: brightness(0.95); } .button:focus-visible { outline: 2px solid var(--kit-brand); outline-offset: 2px; } .button:disabled { opacity: 0.45; cursor: default; }
+.button svg { width: 1.125em; height: 1.125em; fill: currentColor; }

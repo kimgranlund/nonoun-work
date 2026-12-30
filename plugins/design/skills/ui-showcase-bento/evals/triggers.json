@@ -11,6 +11,7 @@
   { "prompt": "Generate a dark mode palette with APCA contrast", "owner": "ui-colors" },
   { "prompt": "How should a frosted glass menu be painted?", "owner": "ui-materials" },
   { "prompt": "Give me a tweak panel to tune our spacing constants live", "owner": "ui-kit-inspector" },
+  { "prompt": "Build the documentation page for our Button, with its props, code samples and a Markdown version", "owner": "ui-docs-site" },
   { "prompt": "Show me three alternative implementations of this button to compare", "owner": "component-variants" },
   { "prompt": "Wireframe the onboarding flow with annotations", "owner": "wireframe-review" },
   { "prompt": "Make a one-page specimen sheet of just our colour system", "owner": "ui-colors" },
