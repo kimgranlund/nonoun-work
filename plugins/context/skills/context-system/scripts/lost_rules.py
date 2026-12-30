@@ -24,6 +24,16 @@ def signature(sentence):
     return (NUMBER.findall(text), bool(BAN.search(text)), duty), tokens
 
 
+def missing_parts(match, tokens):
+    """A shorter substitution can swallow a condition next to a reworded phrase."""
+    for op, i, j, a, b in match.get_opcodes():
+        part = tokens[i:j]
+        if op == "delete" and set(part) - {"a", "an", "the"}:
+            yield " ".join(part)
+        elif op == "replace" and len(part) > b - a and set(part) & {"unless", "if", "not", "only", "except", "and"}:
+            yield " ".join(part)
+
+
 def guide(text):
     # Blank marker-only lines before joining paragraphs, retaining source line numbers.
     return sentences(re.sub(r"(?m)^[ \t]*\d+[.)][ \t]*$", "", text))
@@ -63,13 +73,30 @@ def main(argv=None):
         key, tokens = signature(text)
         if not tokens:
             continue
+        best, missing_words = 0, []
         for path, target, candidate, other in places:
-            if candidate == key and SequenceMatcher(None, tokens, other, autojunk=False).ratio() >= 0.9:
+            if candidate != key:
+                continue
+            match = SequenceMatcher(None, tokens, other, autojunk=False)
+            # quick_ratio counts words including repeats, regardless of their order.
+            if match.quick_ratio() == 1:
+                kept = True
+            else:
+                score = match.ratio()
+                if score < 0.9:
+                    continue
+                dropped = list(missing_parts(match, tokens))
+                kept = not dropped
+                if dropped and score > best:
+                    best, missing_words = score, dropped
+            if kept:
                 if path != new:
                     print(f"kept {args.old}:{line} -> {path}:{target} {text}")
                 break
         else:
             hint = f"hint {args.old}:{line} {text}"
+            if missing_words:
+                hint += " (missing: " + " / ".join(missing_words) + ")"
             if any(key):
                 print(hint)
                 missing += 1
