@@ -36,6 +36,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1507 | [1507-room-in-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1012) | sdlc: two guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 | T-1508 | [1508-room-in-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1013) | design, brand-design: four guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
+| T-1509 | [1509-check-before-hand-over](https://github.com/kimgranlund/nonoun-work/issues/1015) | repository: one command checks a change before the hand over | feature | L2 | P2 | none | 🔵 ready |
+| T-1510 | [1510-join-prs-entries-and-quick-checks](https://github.com/kimgranlund/nonoun-work/issues/1016) | repository: joining pull requests names the right place of an entry and shows faults at once | bug | L1 | P2 | none | 🔵 ready |
+| T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
+| T-1512 | [1512-landing-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/1018) | repository: a landing runs its browser checks side by side | feature | L1 | P2 | none | 🔵 ready |
+| T-1513 | [1513-coordination-look-command](https://github.com/kimgranlund/nonoun-work/issues/1019) | repository: one command shows what is new between the agent sessions | feature | L1 | P2 | none | 🔵 ready |
+| T-1514 | [1514-file-tickets-command](https://github.com/kimgranlund/nonoun-work/issues/1020) | repository: one command files several tickets from a data file | feature | L2 | P2 | none | 🔵 ready |
+| T-1515 | [1515-landing-gaps-with-proof](https://github.com/kimgranlund/nonoun-work/issues/1021) | sdlc: find out whether six suspected gaps in the landing are real | spike | L2 | P2 | none | 🔵 ready |
+| T-1516 | [1516-quiet-design-gate-output](https://github.com/kimgranlund/nonoun-work/issues/1022) | repository: the design gate says its result in a few lines | chore | L1 | P2 | none | 🔵 ready |
 
 Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -60,7 +68,7 @@ Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 10
+- ready: 18
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -71,6 +79,14 @@ Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
   - T-1507 sdlc: two guides that are full get room for the next rule (1507-room-in-sdlc-guides)
   - T-1508 design, brand-design: four guides that are full get room for the next rule (1508-room-in-design-guides)
+  - T-1509 repository: one command checks a change before the hand over (1509-check-before-hand-over)
+  - T-1510 repository: joining pull requests names the right place of an entry and shows faults at once (1510-join-prs-entries-and-quick-checks)
+  - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
+  - T-1512 repository: a landing runs its browser checks side by side (1512-landing-browser-checks-side-by-side)
+  - T-1513 repository: one command shows what is new between the agent sessions (1513-coordination-look-command)
+  - T-1514 repository: one command files several tickets from a data file (1514-file-tickets-command)
+  - T-1515 sdlc: find out whether six suspected gaps in the landing are real (1515-landing-gaps-with-proof)
+  - T-1516 repository: the design gate says its result in a few lines (1516-quiet-design-gate-output)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
