@@ -32,13 +32,37 @@ test('panel layouts: the shipped page has no fault and loads nothing', () => {
   assert.equal(loads(broken('</main>', '<img src="a.png"></main>')), true, 'negative control')
 })
 
+test('panel layouts: a moved gap or column keeps the sum but breaks both joins', () => {
+  faults(broken('x1="190" y1="160" x2="200"', 'x1="240" y1="160" x2="250"'), [
+    'ledger: columns measure 3 starts at 240px, expected 190px', 'ledger: columns measure 4 starts at 200px, expected 250px'])
+  let page = broken('x1="120" y1="160" x2="190"', 'x1="125" y1="160" x2="195"')
+  for (const id of ['ledger-name-a', 'ledger-name-b']) page = tag(`id="${id}"`, 'x="120"', 'x="125"', page)
+  faults(page, ['ledger: columns measure 2 starts at 125px, expected 120px', 'ledger: columns measure 3 starts at 190px, expected 195px'])
+})
+
+test('panel layouts: a vertical chain begins and ends on the edge', () => {
+  faults(broken('data-chain="hand" x1="96" y1="50" x2="96" y2="55"', 'data-chain="hand" x1="50" y1="96" x2="55" y2="96"'),
+    ['strips: hand measure 3 changes axis'])
+  faults(broken('data-chain="hand" x1="96" y1="20" x2="96" y2="30"', 'data-chain="hand" x1="96" y1="21" x2="96" y2="31"'), [
+    'strips: hand measure 1 starts at 21px, expected 20px', 'strips: hand measure 2 starts at 30px, expected 31px'])
+  faults(broken('data-chain="hand" x1="96" y1="270" x2="96" y2="280"', 'data-chain="hand" x1="96" y1="269" x2="96" y2="279"'), [
+    'strips: hand measure 9 starts at 269px, expected 270px', 'strips: hand ends at 279px, expected 280px'])
+})
+
+test('panel layouts: both directions of zero mark use the table', () => {
+  faults(broken('M515 62v16', 'M515 62v15'), ['ledger: zero mark is 15px, expected 16px for p3'])
+  faults(broken('M387 155h16', 'M387 155h18'), ['strips: zero mark is 18px, expected 16px for p3'])
+  assert.match(PAGE, /<tr data-len="p3">.*class="kind">proposed<.*class="from">[^<]+</)
+  assert.equal(check(broken('data-len="p3"><td>p3', 'data-len="unused"><td>p3')).length, 4)
+})
+
 test('panel layouts: one wrong width is a fault in either layout', () => {
   faults(tag('id="ledger-edge"', 'width="650"', 'width="660"'), [
     'ledger: "650 c3" does not end at the x ends of ledger-edge',
-    'ledger: columns adds up to 650px, the outer edge is 660px', 'ledger: width adds up to 650px, the outer edge is 660px'])
+    'ledger: columns adds up to 650px, the outer edge is 660px', 'ledger: columns ends at 760px, expected 770px', 'ledger: width adds up to 650px, the outer edge is 660px', 'ledger: width ends at 760px, expected 770px'])
   faults(tag('id="strips-edge"', 'height="260"', 'height="250"'), [
     'strips: "260 c6" does not end at the y ends of strips-edge',
-    'strips: hand adds up to 260px, the outer edge is 250px', 'strips: eye adds up to 260px, the outer edge is 250px', 'strips: height adds up to 260px, the outer edge is 250px'])
+    'strips: hand adds up to 260px, the outer edge is 250px', 'strips: hand ends at 280px, expected 270px', 'strips: eye adds up to 260px, the outer edge is 250px', 'strips: eye ends at 280px, expected 270px', 'strips: height adds up to 260px, the outer edge is 250px', 'strips: height ends at 280px, expected 270px'])
   faults(tag('id="ledger-level-a"', 'width="150"', 'width="140"'), ['ledger: "150 p2" does not end at the x ends of ledger-level-a'])
   faults(tag('id="strips-level-a"', 'x="200"', 'x="195" data-was="200"').replace('width="70" height="190"', 'width="75" height="190"'), ['strips: "70 p1" does not end at the x ends of strips-level-a'])
 })

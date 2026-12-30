@@ -52,12 +52,22 @@ export function check(html) {
     const edge = rects.find((r) => has(r, 'edge')), parts = rects.filter((r) => has(r, 'part')), touches = rects.filter((r) => has(r, 'touch'))
     if (!edge) { fault('no outer edge'); continue }
 
-    const chains = {}, measured = new Set()
+    for (const [path] of svg.matchAll(/<path class="zero"[^>]*>/g)) {
+      const a = attrs(path), key = a['data-len']
+      const length = +a.d?.match(/^M[-.\d]+ [-.\d]+[hv]([.\d]+)$/)?.[1]
+      if (!near(length, px[key])) fault(`zero mark is ${length}px, expected ${px[key]}px for ${key}`)
+    }
+    const chains = Object.create(null), measured = new Set()
     for (const [, line, label] of svg.matchAll(/(<line class="dim"[^>]*>)<text class="px"[^>]*>(.*?)<\/text>/g)) {
       const a = attrs(line), axis = a.x1 === a.x2 ? 'y' : 'x', from = +a[`${axis}1`], to = +a[`${axis}2`], [n, key] = label.split(' ')
       if (!near(+n, to - from)) fault(`"${label}" is drawn ${to - from}px long`)
       if (!near(+n, px[key])) fault(`"${label}", but the table has ${px[key]}px for ${key}`)
-      const chain = chains[a['data-chain']] ??= { axis, total: 0 }
+      const name = a['data-chain']
+      const chain = chains[name] ??= { axis, total: 0, end: edge[axis][0], count: 0 }
+      chain.count++
+      if (axis !== chain.axis) fault(`${name} measure ${chain.count} changes axis`)
+      if (!near(from, chain.end)) fault(`${name} measure ${chain.count} starts at ${from}px, expected ${chain.end}px`)
+      chain.end = to
       chain.total += +n
       for (const of of (a['data-of'] ?? '').split(' ').filter(Boolean)) {
         const r = rects.find((x) => x.id === of)
@@ -65,7 +75,10 @@ export function check(html) {
         measured.add(`${axis} ${of}`)
       }
     }
-    for (const [name, c] of Object.entries(chains)) if (!near(c.total, size(edge, c.axis))) fault(`${name} adds up to ${c.total}px, the outer edge is ${size(edge, c.axis)}px`)
+    for (const [name, c] of Object.entries(chains)) {
+      if (!near(c.total, size(edge, c.axis))) fault(`${name} adds up to ${c.total}px, the outer edge is ${size(edge, c.axis)}px`)
+      if (!near(c.end, edge[c.axis][1])) fault(`${name} ends at ${c.end}px, expected ${edge[c.axis][1]}px`)
+    }
     for (const r of [edge, ...parts]) for (const axis of ['x', 'y']) if (!measured.has(`${axis} ${r.id}`)) fault(`${r.id} has no measure along ${axis}`)
 
     for (const r of parts) if (has(r, 'control') && !touches.some((t) => t['data-fn'] === r['data-fn'] && inside(r, t))) fault(`${r.id} has no touch area around it`)
