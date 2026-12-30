@@ -34,8 +34,12 @@ EXAMPLE = dict(type='bug', slug='keep-report', title='Preserve an existing repor
 class FilingStore(ti.Store):
     """Keep the normal preflight and readbacks. Reuse history only within one filing."""
 
-    history = None
-    head = None
+    def __init__(self, store, rows):
+        super().__init__(store.base, store.cwd)
+        self.rows = {row['slug']: row for row in rows}
+        self.history = None
+        self.head = None
+        self.page_count = 1
 
     def head_sha(self):
         # All create-only ID refs can point at the same commit in this batch.
@@ -57,21 +61,28 @@ class FilingStore(ti.Store):
                 raise ti.GhError(f'gh api {self.base}/issues printed no list')
             return data
 
-        # Keep small repositories at one request. Consume larger windows in page order.
+        # Use the previous scan only to schedule reads. Always follow full pages,
+        # even when the history grew. Consume responses in page order.
         out = []
-        width = 5
+        width = 6
         with ThreadPoolExecutor(max_workers=width) as pool:
-            pages = [page(1)]
-            start = 2
+            start = 1
             while True:
-                for data in pages:
+                count = min(width, self.page_count - start + 1) if start <= self.page_count else width
+                for data in pool.map(page, range(start, start + count)):
                     out.extend(i for i in data if isinstance(i, dict) and not i.get('pull_request'))
                     if len(data) < ti.PAGE:
+                        self.page_count = start
                         return out
-                pages = pool.map(page, range(start, start + width))
-                start += width
+                    start += 1
 
     def create(self, title, body, labels):
+        # GitHub holds slug, not issue number. Check the complete payload before
+        # making it ready. file_one still reads it back with the actual number.
+        body = ti.set_value(body, 'status', 'ready')
+        row = self.rows[ti.slug_of(body)]
+        labels = ready_labels(body, row)
+        resume(row, dict(number='pending', title=title, body=body, labels=labels, state='open'))
         issue = super().create(title, body, labels)
         # cmd_new writes an intermediate roadmap before file_one reads the issue back.
         if self.history is not None and issue:
@@ -191,7 +202,7 @@ def check(top, *args):
         raise ValueError(f"{args[0]} failed\n{result.stdout}{result.stderr}")
 
 
-def preview(root, rows, top):
+def preview(root, rows, top, go=False):
     # Copy current working bytes. No shared refs, links or Git index.
     names = subprocess.check_output(['git', 'ls-files', '-z', '-co', '--exclude-standard'])
     for name in filter(None, names.split(b'\0')):
@@ -231,19 +242,32 @@ def preview(root, rows, top):
         ts = [(s, m) for s, m in ts if s != name] + [(name, tickets.parse(text))]
         plan.append((row, matches[0] if matches else None, path))
     tickets.write_roadmap(scratch, ts, merged=(ts, links))
-    for row, issue, path in plan:
-        # A ticket folder alone selects plan lint. Step lint checks the handoff's citations.
-        with tempfile.TemporaryDirectory(dir=top) as tmp:
-            step = Path(tmp) / 'step-1'
-            step.mkdir()
-            shutil.copyfile(path, step / 'handoff.md')
-            check(top, 'steps.py', 'lint', step)
-        print(f"{'resume' if issue else 'file'} {row['slug']} ({row['owner']}): {row['title']}, steps.py lint passed")
-        overlaps(row, issues)
-    subprocess.run(['git', 'add', '-A'], cwd=top, check=True)
-    check(top, 'docs_check.py')
-    print('docs_check.py passed')
+    # A reservation needs only the default branch head. Look it up while
+    # lint runs, but surface any check failures first and never write here.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        head = None
+        if go and any(issue is None for _, issue, _ in plan):
+            head = pool.submit(tickets.issue_store(root).head_sha)
+        for row, issue, path in plan:
+            # A ticket folder alone selects plan lint. Step lint checks the handoff's citations.
+            with tempfile.TemporaryDirectory(dir=top) as tmp:
+                step = Path(tmp) / 'step-1'
+                step.mkdir()
+                shutil.copyfile(path, step / 'handoff.md')
+                check(top, 'steps.py', 'lint', step)
+            print(f"{'resume' if issue else 'file'} {row['slug']} ({row['owner']}): {row['title']}, steps.py lint passed")
+            overlaps(row, issues)
+        subprocess.run(['git', 'add', '-A'], cwd=top, check=True)
+        check(top, 'docs_check.py')
+        print('docs_check.py passed')
+        if head is not None:
+            head.result()
     return [(row, issue) for row, issue, _ in plan]
+
+
+def ready_labels(text, row):
+    meta = tickets.parse(text)
+    return ti.labels_for(meta, meta['id']) + ['agent:' + row['owner'], 'next:' + row['owner']]
 
 
 def file_one(root, row, issue):
@@ -252,9 +276,16 @@ def file_one(root, row, issue):
     if issue is None:
         result = tickets.cmd_new(root, row['type'], slug, row['title'], draft=draft(row))
         number = tickets.parse(Path(result.splitlines()[-1]).read_text())['issue']
+        # Both reads follow creation. Keep the refreshed list for the next
+        # preflight or final roadmap, unless a repair changes the issue again.
+        store.history = None
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            readback = pool.submit(store.get, number)
+            store.issues('all')
+            issue = readback.result()
     else:
         number = issue['number']
-    issue = store.get(number)
+        issue = store.get(number)
     tid, text = resume(row, issue)
     path = tickets.ticket_dir(root) / tickets.folder_name(slug, tid, True) / 'handoff.md'
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,12 +295,13 @@ def file_one(root, row, issue):
         with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as tmp:
             tmp.write(text)
         os.replace(tmp.name, path)
-    wanted = ti.labels_for(tickets.parse(text), tid) + ['agent:' + row['owner'], 'next:' + row['owner']]
+    wanted = ready_labels(text, row)
     labels = ti.merge_labels(issue, wanted)
     labels = [x for x in labels if x in wanted or not x.startswith(('agent:', 'next:'))]
     body = ti.body_from_local(text, slug)
     if set(ti.label_names(issue)) != set(labels) or line_endings(issue['body']) != body:
         store.patch(number, {'body': body, 'labels': labels})
+        store.history = None
         issue = store.get(number)
         if set(ti.label_names(issue)) != set(labels) or line_endings(issue['body']) != body:
             raise ValueError(f'{tid}: GitHub did not keep the body and labels')
@@ -297,16 +329,11 @@ def main():
             or tickets.config_ticket_store(root) != 'github'):
         raise ValueError('run at the root of a numbered GitHub ticket repository')
     # tickets.cmd_new and cmd_roadmap look up the process store by root.
-    original = tickets.issue_store(root)
-    store = FilingStore(original.base, original.cwd)
-    tickets._STORES[str(root.resolve())] = store
+    tickets._STORES[str(root.resolve())] = FilingStore(tickets.issue_store(root), rows)
     with tempfile.TemporaryDirectory() as tmp:
-        plan = preview(root, rows, Path(tmp))
+        plan = preview(root, rows, Path(tmp), args.go)
     if args.go:
-        paths = []
-        for entry in plan:
-            paths.append(file_one(root, *entry))
-            store.history = None  # Fresh preflight for the next ticket or the final roadmap.
+        paths = [file_one(root, *entry) for entry in plan]
         tickets.cmd_roadmap(root)
         paths.append(tickets.layout_paths(root).roadmap)
         files = shlex.join([str(p) for p in paths])

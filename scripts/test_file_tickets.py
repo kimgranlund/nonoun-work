@@ -115,16 +115,26 @@ ticket_store: github
         self.assertEqual(sum('/issues?labels=ticket' in c[3] for c in calls), 4)
         self.assertEqual(sum(c[3].endswith('/git/ref/heads/main') for c in calls), 1)
         for n in range(1, 4):
-            self.assertEqual([c[2] for c in calls if c[3].endswith(f'/issues/{n}')], ['GET', 'PATCH', 'GET'])
+            self.assertEqual([c[2] for c in calls if c[3].endswith(f'/issues/{n}')], ['GET'])
 
     def test_resume_after_first(self):
         rows = [self.row, self.other, dict(self.row, slug='third')]
-        self.file(*rows, go=True, stop='PATCH /issues/1')
-        self.assertEqual(len(json.loads(self.issues.read_text())), 1)
+        self.file(*rows, go=True, stop='GET /issues/1')
+        issue, = json.loads(self.issues.read_text())
+        self.assertIn('status:ready', ti.label_names(issue))
+        self.assertNotIn('\nissue:', issue['body'])
+        self.file(dict(self.row, owner='claude'), go=True, error='already assigned')
         self.file(*rows, go=True)
         issues = json.loads(self.issues.read_text())
         self.assertEqual([ti.slug_of(i['body']) for i in issues], [r['slug'] for r in rows])
         self.assertTrue(all('status:ready' in ti.label_names(i) for i in issues))
+
+    def test_failed_head_prevents_writes(self):
+        (self.base / 'fail-head').touch()
+        self.file(self.row, go=True, error='Bad Gateway')
+        self.assertFalse(self.issues.exists())
+        self.assertFalse((self.base / 'refs.json').exists())
+        self.assertEqual(list(self.work.iterdir()), [])
 
     def test_last_page_conflict(self):
         self.file(self.row, go=True)
