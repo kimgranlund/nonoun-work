@@ -122,13 +122,14 @@ class Offline(unittest.TestCase):
             self.write('stack', n)
         return ''
 
-    def invoke(self, go=True):
+    def invoke(self, go=True, real_roadmap=False):
         self.file.write_text(json.dumps(self.rows))
         output = io.StringIO()
         argv = ['settle-prs.py',str(self.file)] + (['--go'] if go else [])
+        refresh = app.tickets.write_roadmap if real_roadmap else None
         with patch.object(app, 'ROOT', self.root), patch.object(app, 'run', self.run_command), \
                 patch.object(app.tickets, 'cmd_close', self.close), \
-                patch.object(app.tickets, 'write_roadmap') as self.roadmap, \
+                patch.object(app.tickets, 'write_roadmap', wraps=refresh) as self.roadmap, \
                 patch.object(sys, 'argv', argv), contextlib.redirect_stdout(output):
             code = app.main()
         self.assertEqual(len(output.getvalue().splitlines()), len(self.rows))
@@ -252,7 +253,8 @@ class Offline(unittest.TestCase):
             self.assertEqual(store.get(11), (11, 3))
             store._lists.clear()  # The real store invalidates its lists on every write.
 
-        def refresh(*args):
+        def refresh(root, local, merged):
+            self.assertIsNotNone(merged)
             self.assertEqual(store.issues('all')[0]['version'], 3)
 
         with patch.object(app, 'ROOT', self.root), \
@@ -274,6 +276,45 @@ class Offline(unittest.TestCase):
             command.assert_called_once()
         self.assertNotIn('api', vars(store))
         roadmap.assert_called_once()
+
+    def test_retry_roadmap_after_failure(self):
+        self.rows = self.rows[:1]
+        self.items['pulls/1']['title'] = 'Plain title'
+        work = self.root / 'docs/work'
+        roadmap = work / 'ROADMAP.md'
+        roadmap.write_text('| T-1001 | still open |\n')
+        close = self.close
+
+        def archive(root, folder, **kwargs):
+            close(root, folder, **kwargs)
+            handoff = work / folder / 'handoff.md'
+            handoff.write_text(handoff.read_text().replace('status: ready', 'status: done'))
+            handoff.parent.rename(work / ('.' + folder))
+            store._lists.clear()
+
+        self.close = archive
+        store = app.ticket_issues.Store('repos/test/repo', str(self.root))
+        store._lists[app.ticket_issues.TICKET_LABEL, 'all'] = []
+        with patch.object(app.tickets, 'config_ticket_store', return_value='github'), \
+                patch.object(app.tickets, 'issue_store', return_value=store), \
+                patch.object(app.tickets, 'ticket_set', side_effect=lambda root, td: app.tickets.load(td)), \
+                patch.object(store, 'api', side_effect=app.ticket_issues.GhError('offline')), \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exit:
+            self.invoke(real_roadmap=True)
+        self.assertEqual(exit.exception.code, 1)
+        self.roadmap.assert_not_called()
+        writes = list(self.writes)
+        code, text = self.invoke(real_roadmap=True)
+        self.assertEqual(code, 0, text)
+        self.assertIn('refresh roadmap', text)
+        self.roadmap.assert_called_once()
+        roadmap.unlink()
+        self.assertEqual(self.invoke(real_roadmap=True)[0], 0)
+        self.roadmap.assert_called_once()
+        self.assertIn('Closed: 1 done', roadmap.read_text())
+        self.assertEqual(self.invoke(real_roadmap=True)[0], 0)
+        self.roadmap.assert_not_called()
+        self.assertEqual(self.writes, writes)
 
     def test_stop_after_close_before_stack(self):
         self.rows = self.rows[:1]

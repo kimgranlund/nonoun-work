@@ -116,7 +116,7 @@ def ticket_writer():
         count = len(store.issues('all')) // page + 1 if store else 0
         pages = [f'/issues?labels={ticket_issues.TICKET_LABEL}&state=all&per_page={page}&page={i}'
                  for i in range(1, count + 1)]
-        changed = busy = stopped = False
+        changed = repair = busy = stopped = False
         interrupted = 'settlement interrupted. Repeat the command to finish.'
 
         def stop(number, frame):
@@ -126,8 +126,14 @@ def ticket_writer():
                 raise SystemExit(interrupted)
 
         def close(folder, reason, issue, check_head):
-            nonlocal busy, changed
+            nonlocal busy, changed, repair
             _, meta = tickets.find_ticket(records, folder)
+            if folder.startswith('.'):
+                if meta['status'] != 'done':
+                    raise ValueError('expected an archived, completed ticket')
+                check_head('refresh roadmap')
+                repair = True
+                return
             with read_ahead(store, [f'/issues/{issue}']):
                 check_head('close ticket')
                 busy = True
@@ -148,9 +154,13 @@ def ticket_writer():
                 yield close
             finally:
                 busy = True
-                if changed:
-                    with read_ahead(store, pages):
-                        tickets.write_roadmap(root, tickets.load(td))
+                if changed or repair:
+                    # Fetch here so a failed read fails settlement. write_roadmap
+                    # alone would warn and skip the update on a GitHub error.
+                    with read_ahead(store, pages if changed else []):
+                        local = tickets.load(td)
+                        merged = tickets.merged_set(root, td, local) if store else None
+                        tickets.write_roadmap(root, local, merged)
                 if stopped:
                     raise SystemExit(interrupted)
 
@@ -200,6 +210,11 @@ def settle(row, go, login):
         return False, status + ', left: malformed verdict fields', None
     if answer and answer['comment']['body'].strip() != body:
         return False, status + ', left: previous verdict differs', None
+    repair = False
+    if answer and not keep and item['state'] == 'closed' and folder.startswith('.'):
+        roadmap = tickets.layout_paths(ROOT / '.sdlc').roadmap
+        repair = not roadmap.exists() or any(line.startswith(f'| {ticket} |')
+                                              for line in roadmap.read_text().splitlines())
     stacked = detail['state'] == 'open' and detail['base']['ref'] != 'main'
     actions = []
     if not answer:
@@ -217,7 +232,7 @@ def settle(row, go, login):
             action()
 
     def finish(close):
-        if close_ticket:
+        if close_ticket or repair:
             close(folder, note.replace('\n\n', ' '), int(issue), check_head)
         if stacked:
             check_head('close stacked PR')
@@ -226,6 +241,8 @@ def settle(row, go, login):
     names = [name for name, _ in actions]
     if close_ticket:
         names.append('close ticket')
+    elif repair:
+        names.append('refresh roadmap')
     if stacked:
         names.append('close stacked PR')
     plan = ', '.join(names) or 'already settled'
