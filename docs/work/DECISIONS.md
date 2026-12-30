@@ -32,6 +32,19 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - After 1.0.97 a release holds 3 or 4 finished tickets; a slow ticket moves to the next one. Each tag still needs its own yes (maintainer, 2026-12-29).
 - A release may reuse a browser check that passed when nothing it reads has changed; every fifth release runs all of them (maintainer, 2026-12-29; T-1428, built after 1.0.97).
 
+## Decisions (maintainer, 2026-12-30, the open choices of the notes)
+
+The questions, their choices and the evidence are in `docs/reports/2026-12-30-open-choices.md` (T-1518). The answers:
+
+1. "Separate the roles": the base is fixed before the work (T-1530), and the chair of a council judges without names (T-1534).
+2. "Extend the checks": a check lost inside a test is named (T-1531), and `ship-digest` is tried in the browser with a real day (T-1535).
+3. "Clear handover": reserved files stay reserved until the workspace is closed (T-1532).
+4. "Warn and go on": a failed clean-up after a finished ticket stays a warning. No change.
+5. "Only who booked it": booked time belongs to the session that booked, with today's limits (T-1533).
+6. "Whoever starts it": the model of a design review stays the caller's. No change.
+7. "Keep today's safeguards": for brand material from outside the project. No change.
+8. "Only when you ask": the assistant does not suggest an input request by itself. No change.
+
 ## Live caveats and open decisions
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.

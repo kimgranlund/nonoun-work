@@ -56,6 +56,17 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1527 | [1527-hand-merge-passes-checks](https://github.com/kimgranlund/nonoun-work/issues/1041) | sdlc: a conflict solved by hand passes the same checks as every landing | bug | L2 | P2 | none | 🔵 ready |
 | T-1528 | [1528-landing-resume-after-interrupt](https://github.com/kimgranlund/nonoun-work/issues/1042) | sdlc: an interrupted landing goes on, and the first check never uses an old result | bug | L2 | P2 | none | 🔵 ready |
 | T-1529 | [1529-three-small-hints](https://github.com/kimgranlund/nonoun-work/issues/1043) | sdlc: three outputs say what they leave out | chore | L1 | P2 | none | 🔵 ready |
+| T-1530 | [1530-base-fixed-at-start](https://github.com/kimgranlund/nonoun-work/issues/1047) | sdlc: the starting point of a comparison is fixed before the work begins | feature | L2 | P2 | none | 🔵 ready |
+| T-1531 | [1531-loosened-inner-assertions](https://github.com/kimgranlund/nonoun-work/issues/1048) | sdlc: a check that disappears inside a test is named | feature | L3 | P2 | none | 🔵 ready |
+| T-1532 | [1532-claims-until-close](https://github.com/kimgranlund/nonoun-work/issues/1050) | sdlc: files stay reserved until the workspace is closed | feature | L2 | P2 | none | 🔵 ready |
+| T-1533 | [1533-booking-for-one-session](https://github.com/kimgranlund/nonoun-work/issues/1051) | sdlc: booked quiet time belongs to the session that booked it | feature | L2 | P2 | none | 🔵 ready |
+| T-1534 | [1534-council-chair-without-names](https://github.com/kimgranlund/nonoun-work/issues/1052) | brand-design: the chair of a council does not learn who said what | feature | L2 | P2 | none | 🔵 ready |
+| T-1535 | [1535-digest-real-day-in-browser](https://github.com/kimgranlund/nonoun-work/issues/1053) | design: ship-digest is checked in the browser with a real day | chore | L1 | P2 | none | 🔵 ready |
+| T-1536 | [1536-bare-clone-lane-target](https://github.com/kimgranlund/nonoun-work/issues/1055) | sdlc: a lane in a bare clone always goes to main | bug | L2 | P2 | none | 🔵 ready |
+| T-1537 | [1537-digest-names-needed-version](https://github.com/kimgranlund/nonoun-work/issues/1056) | sdlc, design: a digest that is too new for the page builder says so | bug | L1 | P2 | none | 🔵 ready |
+| T-1538 | [1538-worksheet-field-names](https://github.com/kimgranlund/nonoun-work/issues/1057) | design: fill-worksheet works with a field named like a method of the browser | bug | L1 | P2 | none | 🔵 ready |
+| T-1539 | [1539-list-shows-bad-area](https://github.com/kimgranlund/nonoun-work/issues/1059) | sdlc: lanes.py list says when an area line cannot be used | bug | L1 | P2 | none | 🔵 ready |
+| T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -80,7 +91,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 30
+- ready: 41
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
@@ -111,6 +122,17 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1527 sdlc: a conflict solved by hand passes the same checks as every landing (1527-hand-merge-passes-checks)
   - T-1528 sdlc: an interrupted landing goes on, and the first check never uses an old result (1528-landing-resume-after-interrupt)
   - T-1529 sdlc: three outputs say what they leave out (1529-three-small-hints)
+  - T-1530 sdlc: the starting point of a comparison is fixed before the work begins (1530-base-fixed-at-start)
+  - T-1531 sdlc: a check that disappears inside a test is named (1531-loosened-inner-assertions)
+  - T-1532 sdlc: files stay reserved until the workspace is closed (1532-claims-until-close)
+  - T-1533 sdlc: booked quiet time belongs to the session that booked it (1533-booking-for-one-session)
+  - T-1534 brand-design: the chair of a council does not learn who said what (1534-council-chair-without-names)
+  - T-1535 design: ship-digest is checked in the browser with a real day (1535-digest-real-day-in-browser)
+  - T-1536 sdlc: a lane in a bare clone always goes to main (1536-bare-clone-lane-target)
+  - T-1537 sdlc, design: a digest that is too new for the page builder says so (1537-digest-names-needed-version)
+  - T-1538 design: fill-worksheet works with a field named like a method of the browser (1538-worksheet-field-names)
+  - T-1539 sdlc: lanes.py list says when an area line cannot be used (1539-list-shows-bad-area)
+  - T-1540 design: ui-anatomy tells an old way of naming a table from no name (1540-grid-name-warning)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
