@@ -193,6 +193,7 @@ fi
 if [ -f "$root/../../scripts/check_skill_independence.py" ] && [ -e "$root/../../.git" ]; then job fast skill-independence python3 "$root/../../scripts/check_skill_independence.py" selftest; fi
 # The local release check (T-1352): its selftest runs stand-ins, never this script or the design gate. This repository only, as above.
 if [ -f "$root/../../scripts/release-check-local.py" ] && [ -e "$root/../../.git" ]; then job fast release-check-local python3 "$root/../../scripts/release-check-local.py" selftest; fi
+if [ -f "$root/../../scripts/test_prepare_release.py" ] && [ -e "$root/../../.git" ]; then job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"; fi
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then
