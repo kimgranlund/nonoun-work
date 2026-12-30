@@ -5,6 +5,7 @@ Use a unique slug for each ticket. Keep the input unchanged until filing finishe
 GitHub's issue body holds the supplied text even if creation loses its response.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,54 @@ EXAMPLE = dict(type='bug', slug='keep-report', title='Preserve an existing repor
                context='A missing input leaves an empty report.',
                criteria=['A missing input leaves the old report intact.', 'A valid input updates it.'],
                files=['scripts/report.py'], shared=['changelog.d/**'])
+
+
+class FilingStore(ti.Store):
+    """Keep the normal preflight and readbacks. Reuse history only within one filing."""
+
+    history = None
+    head = None
+
+    def head_sha(self):
+        # All create-only ID refs can point at the same commit in this batch.
+        if self.head is None:
+            self.head = super().head_sha()
+        return self.head
+
+    def issues(self, state='open'):
+        if state != 'all':
+            return super().issues(state)
+        if self.history is None:
+            self.history = self.read_history()
+        return self.history
+
+    def read_history(self):
+        def page(n):
+            data = self.api('GET', f'/issues?labels={ti.TICKET_LABEL}&state=all&per_page={ti.PAGE}&page={n}')
+            if not isinstance(data, list):
+                raise ti.GhError(f'gh api {self.base}/issues printed no list')
+            return data
+
+        # Keep small repositories at one request. Consume larger windows in page order.
+        out = []
+        width = 5
+        with ThreadPoolExecutor(max_workers=width) as pool:
+            pages = [page(1)]
+            start = 2
+            while True:
+                for data in pages:
+                    out.extend(i for i in data if isinstance(i, dict) and not i.get('pull_request'))
+                    if len(data) < ti.PAGE:
+                        return out
+                pages = pool.map(page, range(start, start + width))
+                start += width
+
+    def create(self, title, body, labels):
+        issue = super().create(title, body, labels)
+        # cmd_new writes an intermediate roadmap before file_one reads the issue back.
+        if self.history is not None and issue:
+            self.history.append(issue)
+        return issue
 
 
 def unique(pairs):
@@ -247,10 +296,17 @@ def main():
     if (tickets.file_base(root) != Path.cwd() or not tickets.config_numbered(root)
             or tickets.config_ticket_store(root) != 'github'):
         raise ValueError('run at the root of a numbered GitHub ticket repository')
+    # tickets.cmd_new and cmd_roadmap look up the process store by root.
+    original = tickets.issue_store(root)
+    store = FilingStore(original.base, original.cwd)
+    tickets._STORES[str(root.resolve())] = store
     with tempfile.TemporaryDirectory() as tmp:
         plan = preview(root, rows, Path(tmp))
     if args.go:
-        paths = [file_one(root, *entry) for entry in plan]
+        paths = []
+        for entry in plan:
+            paths.append(file_one(root, *entry))
+            store.history = None  # Fresh preflight for the next ticket or the final roadmap.
         tickets.cmd_roadmap(root)
         paths.append(tickets.layout_paths(root).roadmap)
         files = shlex.join([str(p) for p in paths])
