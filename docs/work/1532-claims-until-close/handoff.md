@@ -31,5 +31,5 @@ Decided by the maintainer on 2026-12-30, on the review of the open choices (#103
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/scripts/lane_closing.py`, `plugins/sdlc/scripts/lane_claims.py`, `plugins/sdlc/scripts/lanes_tests/closing.py`
+- Files: `plugins/sdlc/scripts/lane_closing.py`, `plugins/sdlc/scripts/lane_claims.py`, `plugins/sdlc/scripts/lane_opening.py`, `plugins/sdlc/scripts/lanes_tests/closing.py`, `plugins/sdlc/scripts/lanes_tests/claims.py`, `plugins/sdlc/AGENTS.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`

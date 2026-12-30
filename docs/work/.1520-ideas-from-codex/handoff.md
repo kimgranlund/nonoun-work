@@ -3,7 +3,7 @@ id: T-1520
 issue: 1026
 title: "repository: codex proposes its own next tickets"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Until now nonoun-author has written every ticket. Good sources are: the reports 
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `docs/reports/` (one new report)
 - Shared: `docs/README.md`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1520: The proposed tickets were read, sorted and filed. The joined batch passed all 169 selected checks on the Mac. Commit 0baa7911d1fc194946786802fd7c44ad9ac5751d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

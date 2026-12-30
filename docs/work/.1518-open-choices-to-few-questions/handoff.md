@@ -3,7 +3,7 @@ id: T-1518
 issue: 1024
 title: "repository: 55 open choices become a few questions for the maintainer"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The three reports `docs/reports/2026-12-30-open-notes-sdlc.md`, `-design.md` and
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `docs/reports/` (one new report)
 - Shared: `docs/README.md`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1518: The open choices became eight questions, and the maintainer answered all of them on 2026-12-30. The joined batch passed all 169 selected checks on the Mac. Commit 02fa36c43c39be52924ea5d052c20472f7c08e07 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

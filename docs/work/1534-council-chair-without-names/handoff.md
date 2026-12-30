@@ -31,5 +31,5 @@ Decided by the maintainer on 2026-12-30, on the review of the open choices (#103
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/brand-design/agents/council-chair-agent.md`, `plugins/brand-design/scripts/council_codex.py`, `plugins/brand-design/scripts/council_check.py`, `plugins/brand-design/skills/council-rules/**`, `plugins/brand-design/skills/check-brand-council/**`
+- Files: `plugins/brand-design/agents/council-chair-agent.md`, `plugins/brand-design/scripts/council_codex.py`, `plugins/brand-design/scripts/council_check.py`, `plugins/brand-design/skills/council-rules/**`, `plugins/brand-design/skills/check-brand-council/**`, `plugins/brand-design/scripts/calibration_check_deliberation.py`, `plugins/brand-design/AGENTS.md`, `plugins/brand-design/scripts/_council/test.py`, `plugins/brand-design/scripts/_council/test_check.py`, `plugins/brand-design/agents/brand-judge.md`
 - Shared: `changelog.d/**`

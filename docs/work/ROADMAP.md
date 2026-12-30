@@ -33,20 +33,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
-| T-1507 | [1507-room-in-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1012) | sdlc: two guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 | T-1508 | [1508-room-in-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1013) | design, brand-design: four guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
-| T-1509 | [1509-check-before-hand-over](https://github.com/kimgranlund/nonoun-work/issues/1015) | repository: one command checks a change before the hand over | feature | L2 | P2 | none | 🔵 ready |
 | T-1510 | [1510-join-prs-entries-and-quick-checks](https://github.com/kimgranlund/nonoun-work/issues/1016) | repository: joining pull requests names the right place of an entry and shows faults at once | bug | L1 | P2 | none | 🔵 ready |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
 | T-1512 | [1512-landing-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/1018) | repository: a landing runs its browser checks side by side | feature | L1 | P2 | none | 🔵 ready |
 | T-1513 | [1513-coordination-look-command](https://github.com/kimgranlund/nonoun-work/issues/1019) | repository: one command shows what is new between the agent sessions | feature | L1 | P2 | none | 🔵 ready |
 | T-1514 | [1514-file-tickets-command](https://github.com/kimgranlund/nonoun-work/issues/1020) | repository: one command files several tickets from a data file | feature | L2 | P2 | none | 🔵 ready |
-| T-1515 | [1515-landing-gaps-with-proof](https://github.com/kimgranlund/nonoun-work/issues/1021) | sdlc: find out whether six suspected gaps in the landing are real | spike | L2 | P2 | none | 🔵 ready |
 | T-1516 | [1516-quiet-design-gate-output](https://github.com/kimgranlund/nonoun-work/issues/1022) | repository: the design gate says its result in a few lines | chore | L1 | P2 | none | 🔵 ready |
 | T-1517 | [1517-ticket-cost-table](https://github.com/kimgranlund/nonoun-work/issues/1023) | repository: a script counts the checks and the cost of each ticket | feature | L2 | P2 | none | 🔵 ready |
-| T-1518 | [1518-open-choices-to-few-questions](https://github.com/kimgranlund/nonoun-work/issues/1024) | repository: 55 open choices become a few questions for the maintainer | spike | L2 | P2 | none | 🔵 ready |
 | T-1519 | [1519-notes-without-verdict](https://github.com/kimgranlund/nonoun-work/issues/1025) | repository: the notes without a verdict get one | spike | L2 | P2 | none | 🔵 ready |
-| T-1520 | [1520-ideas-from-codex](https://github.com/kimgranlund/nonoun-work/issues/1026) | repository: codex proposes its own next tickets | spike | L1 | P2 | none | 🔵 ready |
 | T-1521 | [1521-context-scripts-keep-inputs](https://github.com/kimgranlund/nonoun-work/issues/1032) | context: two scripts never write over the file they read | bug | L1 | P2 | none | 🔵 ready |
 | T-1522 | [1522-design-builds-keep-inputs](https://github.com/kimgranlund/nonoun-work/issues/1033) | design: two page builders never write over the file they read | bug | L1 | P2 | none | 🔵 ready |
 | T-1523 | [1523-requests-without-comments-field](https://github.com/kimgranlund/nonoun-work/issues/1034) | dev-tools: a saved request without its comments is not called unanswered | bug | L1 | P2 | none | 🔵 ready |
@@ -69,7 +64,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1440 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -92,7 +87,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 41
+- ready: 36
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
@@ -100,20 +95,15 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
-  - T-1507 sdlc: two guides that are full get room for the next rule (1507-room-in-sdlc-guides)
   - T-1508 design, brand-design: four guides that are full get room for the next rule (1508-room-in-design-guides)
-  - T-1509 repository: one command checks a change before the hand over (1509-check-before-hand-over)
   - T-1510 repository: joining pull requests names the right place of an entry and shows faults at once (1510-join-prs-entries-and-quick-checks)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
   - T-1512 repository: a landing runs its browser checks side by side (1512-landing-browser-checks-side-by-side)
   - T-1513 repository: one command shows what is new between the agent sessions (1513-coordination-look-command)
   - T-1514 repository: one command files several tickets from a data file (1514-file-tickets-command)
-  - T-1515 sdlc: find out whether six suspected gaps in the landing are real (1515-landing-gaps-with-proof)
   - T-1516 repository: the design gate says its result in a few lines (1516-quiet-design-gate-output)
   - T-1517 repository: a script counts the checks and the cost of each ticket (1517-ticket-cost-table)
-  - T-1518 repository: 55 open choices become a few questions for the maintainer (1518-open-choices-to-few-questions)
   - T-1519 repository: the notes without a verdict get one (1519-notes-without-verdict)
-  - T-1520 repository: codex proposes its own next tickets (1520-ideas-from-codex)
   - T-1521 context: two scripts never write over the file they read (1521-context-scripts-keep-inputs)
   - T-1522 design: two page builders never write over the file they read (1522-design-builds-keep-inputs)
   - T-1523 dev-tools: a saved request without its comments is not called unanswered (1523-requests-without-comments-field)
@@ -141,7 +131,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1435
+- done: 1440
 - dropped: 35
 
 ## Open follow-ups

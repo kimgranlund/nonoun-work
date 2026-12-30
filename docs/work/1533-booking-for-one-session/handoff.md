@@ -31,5 +31,5 @@ Decided by the maintainer on 2026-12-30, on the review of the open choices (#103
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/scripts/gate_lock.py`
-- Shared: `changelog.d/**`, `plugins/sdlc/references/while-work-runs.md`
+- Files: `plugins/sdlc/scripts/gate_lock.py`, `docs/specs/sdlc/gate-lock-admission.md`
+- Shared: `changelog.d/**`, `plugins/sdlc/references/while-work-runs.md`, `docs/references/sdlc-internals.md`
