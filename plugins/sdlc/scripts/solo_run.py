@@ -197,10 +197,18 @@ def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
     attempt = uuid.uuid4().hex
     import dispatch  # same scripts/ dir: the names and first prompt lines follow docs/references/subagent-list-style.md (T-0363)
     tdir = pathlib.Path(task_dir).resolve()
+    verifier = None
+    if tier != 'L1':
+        try:
+            lane = dispatch.verifier_workspace(handoff.resolve(), worktree or tree or dispatch.exec_tree(tdir))
+        except (dispatch.Refuse, OSError, ValueError) as exc:
+            raise Refuse(str(exc)) from exc
+        args = ['python3', str(SCRIPTS / 'dispatch.py'), 'prepare', 'verifier', vlevel, str(handoff.resolve())]
+        verifier = shlex.join(args + (['--tree', lane] if lane else []))
     d = dict(subagent_type=f'sdlc:solo-{tier}', name=dispatch.agent_name('solo', tier, tdir, 1), description=dispatch.list_description(tdir, 'solo', tier),
              model=model, effort=effort, prompt=brief, run_in_background=os.environ.get('SDLC_HEADLESS') != '1',
              role='solo', level=level, tier=tier, prune=False, handoff=str(handoff.resolve()), artifacts_dir=str(records(tdir)),
-             attempt_id=attempt, base_sha=head_sha(worktree or tree or task_dir), verifier='python3 %s prepare verifier %s %s' % (SCRIPTS / 'dispatch.py', vlevel, handoff.resolve()) if tier != 'L1' else None)
+             attempt_id=attempt, base_sha=head_sha(worktree or tree or task_dir), verifier=verifier)
     # Line 1 is the list title; the spawn gate (hooks/block-role-spawn.sh) finds the dispatch record from the Handoff line on line 2.
     d['result'] = str(records(tdir) / f'{d["name"]}.md')  # T-0682: the solo's report file, which dispatch.py record reads
     # T-0753: a sub-agent's shell has no SDLC_BASE_SHA; the base and the export sentence match dispatch.py prepare (T-0735)
