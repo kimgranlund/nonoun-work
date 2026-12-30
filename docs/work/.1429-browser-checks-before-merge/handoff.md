@@ -3,7 +3,7 @@ id: T-1429
 issue: 820
 title: "design: a ticket runs the browser checks of its skill before it merges"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ T-1428 (#913) gave the suite `--reuse`, and T-1459 (#923) gives it `--jobs`. Bui
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `scripts/check-design-browser.sh`, `scripts/check-design.sh`, `scripts/test-design-browser.sh`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (Criteria 1 to 3: cases in scripts/test-design-browser.sh, green in the design gate of 1.0.99. Criterion 4: added time 226 s (T-1488), 902 s (T-1485), 618 s (T-1500), measured on 2026-12-30) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
