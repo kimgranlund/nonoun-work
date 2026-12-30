@@ -5492,6 +5492,49 @@ def run_main(argv):
     return rc, out.getvalue(), err.getvalue()
 
 
+def check_lane_guides(check):
+    """Compare the documented first line with every return path, including rare branches."""
+    import ast
+    import inspect
+
+    tree = ast.parse(inspect.getsource(lane_action))
+    values = {target.id: node.value for node in ast.walk(tree) if isinstance(node, ast.Assign)
+              for target in node.targets if isinstance(target, ast.Name)}
+
+    def answers(expr):
+        if isinstance(expr, ast.Name):
+            return answers(values[expr.id])
+        if isinstance(expr, ast.IfExp):
+            return answers(expr.body) | answers(expr.orelse)
+        return {ast.literal_eval(expr)}
+
+    lanes = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Return):
+            lanes.update(answers(node.value.elts[0]))
+
+    plugin = pathlib.Path(__file__).resolve().parents[1]
+    guides = [plugin / path for path in ('AGENTS.md', 'agents/factory.md', 'skills/fix/SKILL.md',
+                                         'skills/ticket/references/procedures.md', 'scripts/onboard.py')]
+    repo = plugin.parent.parent
+    if plugin == repo / 'plugins/sdlc' and (repo / 'docs').is_dir():
+        guides.extend(repo / path for path in ('AGENTS.md', 'docs/references/maintainer-guide.md',
+                                              'docs/specs/repo-onboarding/design.md'))
+    for path in guides:
+        text = path.read_text(encoding='utf-8')
+        lists = re.findall(r'steps\.py lane [^\n]*?prints ([^.\n]+)\.', text)
+        count = 2 if path.name == 'onboard.py' else 1
+        check(f'{path.relative_to(repo)} lists {sorted(lanes)} from lane_action',
+              len(lists) == count and all(set(re.split(r', (?:or )?', line.replace('`', ''))) == lanes
+                                          for line in lists))
+        check(f'{path.relative_to(repo)} reserves /fix for user requests',
+              text.count('only when the user asks.') + text.count('only when the user asks for it.') >= count)
+    for path in ('skills/fix/SKILL.md', 'skills/fix/agents/openai.yaml'):
+        text = (plugin / path).read_text(encoding='utf-8')
+        check(f'{path} description requires a user request', 'only when the user asks for /fix.' in text)
+
+
+
 def selftest():
     misses = []
 
@@ -5501,6 +5544,7 @@ def selftest():
         else:
             misses.append(name)
 
+    check_lane_guides(check)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         os.environ['SDLC_PLUGIN_CACHE'] = str(tmp / 'no-plugin-cache')  # T-0877: no stale warning in the stderr cases
