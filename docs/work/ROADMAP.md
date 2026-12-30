@@ -45,6 +45,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1551 | [1551-check-reads-the-newest-ticket](https://github.com/kimgranlund/nonoun-work/issues/1104) | sdlc: an independent check never starts on an older copy of the ticket | bug | L1 | P2 | none | 🔵 ready |
 | T-1552 | [1552-ask-the-person-early](https://github.com/kimgranlund/nonoun-work/issues/1105) | sdlc: a yes that only the person can give is asked for as soon as the builder is done | feature | L2 | P2 | none | 🔵 ready |
 | T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
+| T-1554 | [1554-join-reviewed-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/1110) | repository: one command joins the reviewed pull requests of a batch | feature | L2 | P2 | none | 🔵 ready |
+| T-1555 | [1555-long-check-of-a-batch](https://github.com/kimgranlund/nonoun-work/issues/1111) | repository: the long check of a batch is one command in the repository | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -69,7 +71,7 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 18
+- ready: 20
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -88,6 +90,8 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1551 sdlc: an independent check never starts on an older copy of the ticket (1551-check-reads-the-newest-ticket)
   - T-1552 sdlc: a yes that only the person can give is asked for as soon as the builder is done (1552-ask-the-person-early)
   - T-1553 sdlc: a test run leaves no dead processes behind in a container (1553-tests-leave-no-dead-processes)
+  - T-1554 repository: one command joins the reviewed pull requests of a batch (1554-join-reviewed-pull-requests)
+  - T-1555 repository: the long check of a batch is one command in the repository (1555-long-check-of-a-batch)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
