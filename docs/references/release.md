@@ -5,13 +5,11 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 ## Before the commit
 
 1. Pick N: one above the newest `git tag --sort=-v:refname | head -1`.
-2. Bump the version in both manifests of every plugin that changed: `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/.codex-plugin/plugin.json`. The two stay equal. A plugin with no change keeps its version.
-3. Put the heading `## [1.0.N] - <date>` straight under `## [Unreleased]` in the root `CHANGELOG.md`, so entries written there fall into the release. Above its groups write a `Report:` link and one `Marketplace release:` line naming each changed plugin and version (and the unchanged ones). Do the same with the plugin's own version in the `CHANGELOG.md` of each changed plugin that has one; a `context` section ends with `Released in marketplace 1.0.N.`
-4. Join the pending `changelog.d/` entries, naming every changelog that has some: `python3 plugins/sdlc/scripts/changelog.py join CHANGELOG.md=1.0.N plugins/<name>/CHANGELOG.md=<version>`. It prints each entry it joined and removes the files; read that list against the tickets of the release. Then `python3 plugins/sdlc/scripts/changelog.py check` must exit 0 with `0 pending entries`; it fails on a file left over from the release.
-5. Copy the previous report in `docs/reports/` to `docs/reports/<date>-release-1-0-N.md`. Replace its header, the Contents table (ticket, source, change, verifier), the upgrade notes and the Still UNVERIFIED list. Set every row of the Verification table to `PENDING`, and keep a `design browser suite (local)` row in it (T-1175): earlier reports carry the browser result inside their `Release CI on the tag` row, which no longer includes it.
-6. Add a line for the report to `docs/README.md`, above the previous release line.
-7. When `sdlc` changed, run `python3 plugins/sdlc/scripts/codex_roles.py generate`, then `python3 plugins/sdlc/scripts/codex_roles.py generate --check`. The generated Codex agent files carry the plugin version, so a bump rewrites them.
-8. Run `python3 scripts/check-packaging.py` and `python3 plugins/sdlc/scripts/docs_check.py`. Run `claude plugin validate .` when a manifest or skill frontmatter changed.
+2. Prepare steps 2 through 8 in a clean checkout. Write the input outside the checkout with `python3 scripts/prepare-release.py --example > ../data.json`. Replace the example with this release's number, date, plugin versions, one-line summary, Contents rows (ticket, source or plugin, change, verifier), upgrade notes, untested points and cost. Run `python3 scripts/prepare-release.py ../data.json`. The command stops before the commit. Check the joined entries against the tickets, the diff and the new report in `git status`.
+
+    The command compares the plugins with the last release tag. Each changed plugin needs a higher version in both manifests, and each unchanged plugin keeps its version. The command puts dated headings under Unreleased, links the report, names the changed and unchanged versions and records the marketplace number in each affected plugin changelog. It joins the fragments and checks for leftovers so no entry is lost.
+
+    The report and its index entry go together. Every Verification result starts as `PENDING`, including Linux before the tag and the local design browser suite. Release CI no longer runs that suite (T-1175). A change to SDLC regenerates and checks its Codex agents because they carry the plugin version. Packaging, documentation and Claude plugin validation run in the scratch checkout before any result is installed.
 9. Commit as `release 1.0.N: <summary>`. This is the release sha.
 
 ## Check on the release sha
