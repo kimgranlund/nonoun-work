@@ -189,7 +189,7 @@ def preview(root, rows, top):
             step.mkdir()
             shutil.copyfile(path, step / 'handoff.md')
             check(top, 'steps.py', 'lint', step)
-        print(f"{'resume' if issue else 'file'} {row['slug']} ({row['owner']}): {row['title']} — steps.py lint passed")
+        print(f"{'resume' if issue else 'file'} {row['slug']} ({row['owner']}): {row['title']}, steps.py lint passed")
         overlaps(row, issues)
     subprocess.run(['git', 'add', '-A'], cwd=top, check=True)
     check(top, 'docs_check.py')
