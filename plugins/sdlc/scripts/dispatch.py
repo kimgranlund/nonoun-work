@@ -578,7 +578,7 @@ def host_fork(tree):
 
 
 def build_base(directory, records=None, tree=None, role=None):
-    """The build-start commit run.sh stores in base-sha (T-0381), in this order: (1) a base the handoff names (a line
+    """The build-start commit run.sh stores in base-sha (T-0381), in this order: (1) a base named at first dispatch (a line
     `base: <sha>`), else (2) the sha recorded at the step's first dispatch, kept valid, else (3) HEAD of the execution
     tree, never the main checkout's HEAD. A supplied SDLC_BASE_SHA that resolves to another commit is refused and the
     pick kept; a named base that is not an ancestor of HEAD raises Refuse. Git runs in the execution tree (tree when
@@ -643,7 +643,14 @@ def build_base(directory, records=None, tree=None, role=None):
                 if m:
                     hf = tf
                     break
-    if m:
+    import steps
+    fixed = steps.named_at_start(records)
+    if fixed:
+        if not ancestor(fixed):
+            raise Refuse(2, 'dispatch.py: SDLC_BASE_SHA refused: first dispatch base %s is not an ancestor of HEAD in %s'
+                         % (fixed, cwd))
+        base, why = fixed, 'named in the handoff'
+    elif m and fixed is None:
         if not ancestor(m.group(1)):
             raise Refuse(2, 'dispatch.py: SDLC_BASE_SHA refused: %s names base %s, which is not a commit that is an ancestor of HEAD in %s'
                          % (hf, m.group(1), cwd))
@@ -672,9 +679,11 @@ def build_base(directory, records=None, tree=None, role=None):
                 say('nothing recorded for this step: Base sha is the lane start %s, not its HEAD %s; name another with a line \'base: <sha>\''
                     % (start[:12], base[:12]))
             base, why = commit(start), 'the lane start (nothing named or recorded)'
+    if m and fixed is not None and (not fixed or commit(m.group(1)) != fixed):
+        steps.refuse_late_base('dispatch.py', m.group(1), base)
     supplied = re.sub(r'\s', '', os.environ.get('SDLC_BASE_SHA', ''))
     if supplied and commit(supplied) != base:
-        say("SDLC_BASE_SHA refused: %s (supplied) differs from the step base %s (%s); name it in the handoff with a line 'base: <sha>' to use it"
+        say("SDLC_BASE_SHA refused: %s (supplied) differs from the step base %s (%s); name a base before first dispatch"
             % (supplied, base[:12], why))
     return stored, base, why == 'named in the handoff'
 
@@ -1712,6 +1721,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                         routing_reason=reason or 'Caller selected this role and level; no task-specific rationale supplied.',
                         attempt_file=str(records / (stem + '.attempt.json')), plugin_version=plugin_min.running(PLUGIN, 'claude')[0],
                         dispatch_file=str(records / (stem + '.dispatch.json')), dry_run=dry_run)
+        if base:
+            dispatch['base_named'] = named
         if role == 'ui-designer':  # T-1301: what hooks/block-role-write.sh holds the run to
             dispatch['mode'] = handoff_mode(handoff.read_text(encoding='utf-8', errors='replace'))
         if notify:
@@ -6604,6 +6615,77 @@ def selftest(spec=None, listing=False):
              len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
         case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
 
+    @cases(4)
+    def first_base():
+        import steps
+        main, lane = tmp / 'base-main', tmp / 'base-lane'
+        init_repo(main)
+
+        def g(repo, *args):
+            return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                                   '-c', 'commit.gpgsign=false', *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        g(main, 'branch', '-M', 'main')
+        old = g(main, 'rev-parse', 'HEAD')
+        g(main, 'commit', '-q', '--allow-empty', '-m', 'start')
+        start = g(main, 'rev-parse', 'HEAD')
+        g(main, 'worktree', 'add', '-q', '-b', 'lane', str(lane))
+        g(lane, 'commit', '-q', '--allow-empty', '-m', 'before build')
+        tip = g(lane, 'rev-parse', 'HEAD')
+        hand = lane / '.sdlc' / 'fixed' / 'handoff.md'
+
+        def name(sha):
+            put(hand, '## Goal\nx\n' + ('base: ' + sha + '\n' if sha else ''))
+
+        def run(role='builder', level='L1', *flags):
+            rc, d, err = prep(lane, role, level, str(hand), *flags, SDLC_DISPATCH_PARENT_PID='99999999')
+            if rc:
+                raise AssertionError(err)
+            return d, err
+
+        def refused(err, kept):
+            return old in err and kept in err and 'lane owner' in err and 'new step' in err
+
+        name(old)
+        legacy = R(hand.parent) / 'builder-L1.dispatch.json'
+        legacy.write_text(json.dumps(dict(role='builder', base_sha=tip)))
+        case('T-1530 a legacy result still allows a named base in a dry run',
+             run('builder', 'L1', '--dry-run')[0]['base_sha'] == old and steps.base_sha(str(lane), hand.parent) == old)
+        name(start[:12])
+        first, _ = run()
+        case('T-1530 first real dispatch records the full named commit',
+             json.loads(Path(first['dispatch_file']).read_text())['base_sha'] == start != tip)
+        name(old)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            span = steps.base_sha(str(lane), hand.parent)
+        case('T-1530 span refuses an older ancestor before another prepare', span == start and refused(err.getvalue(), start))
+        repeat, err = run()
+        case('T-1530 repeat rejects a changed base and explains recovery',
+             repeat['base_sha'] == start and refused(err, start) and 'Base sha: ' + start in repeat['prompt'])
+        name('')
+        second, _ = run('builder', 'L2')
+        case('T-1530 second builder keeps the base when the line disappears', second['base_sha'] == start)
+        g(main, 'commit', '-q', '--allow-empty', '-m', 'main moved')
+        g(lane, 'merge', '-q', '--no-edit', 'main')
+        case('T-1530 main merge leaves the first comparison intact', run('verifier')[0]['base_sha'] == start)
+        (R(hand.parent) / 'base-sha').write_text(old + '\n')
+        resumed, err = run()
+        case('T-1530 resumed after interruption uses the dispatch even with a rewritten base-sha',
+             'recovered stale' in err and resumed['base_sha'] == start and steps.base_sha(str(lane), hand.parent) == start)
+        hand = lane / '.sdlc' / 'automatic' / 'handoff.md'
+        name('')
+        auto, _ = run()
+        now = g(lane, 'rev-parse', 'HEAD')
+        case('T-1530 a new step without a name uses its own HEAD', auto['base_sha'] == now != start)
+        name(old)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            span = steps.base_sha(str(lane), hand.parent)
+        case('T-1530 span refuses an added base', span == now and refused(err.getvalue(), now))
+        later, err = run()
+        case('T-1530 dispatch refuses an added base', later['base_sha'] == now and refused(err, now))
+
     @cases(12)
     def case_verdict_pin():
         # T-1287: with write_areas: on a prepared verifier's lane is pinned as it stands; off, or in a dry run, nothing is
@@ -6669,6 +6751,11 @@ def selftest(spec=None, listing=False):
              rc == 0 and g(pr, 'show', '%s:open.txt' % d['review_sha']) == 'three' and d['base_sha'] == start and 'is stale' not in err)
         first = g(pr, 'rev-parse', start + '~1')
         (pr / rel).write_text((pr / rel).read_text() + '\nbase: %s\n' % first)
+        rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
+        case('T-1530 a late base cannot change a pinned review', rc == 0 and d['base_sha'] == start and first in err)
+        # T-1287: a fresh step may still name a different base before its first review.
+        rel = '.sdlc/pn/step-1/handoff.md'
+        put(pr / rel, '## Step 1\nbase: %s\n' % first)
         rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
         case('T-1287 a base the handoff names wins over the lane start: %s' % err[-200:], rc == 0 and d['base_sha'] == first != start)
 

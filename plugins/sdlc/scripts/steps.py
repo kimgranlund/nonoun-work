@@ -1145,11 +1145,28 @@ def skips_read_path(task):
     return own if not p.is_file() and own.is_file() else p
 
 
+def named_at_start(records):
+    """T-1530: every builder/verifier dispatch repeats the same choice. Empty means automatic,
+    None means no dispatch with this field yet (including results from older versions)."""
+    for path in pathlib.Path(records).glob('*.dispatch.json'):
+        with contextlib.suppress(OSError, ValueError):
+            row = json.loads(path.read_text(encoding='utf-8'))
+            if (isinstance(row, dict) and row.get('role') in ('builder', 'verifier')
+                    and isinstance(row.get('base_named'), bool) and re.fullmatch('[0-9a-f]{40}', str(row.get('base_sha')))):
+                return row['base_sha'] if row['base_named'] else ''
+    return None
+
+
+def refuse_late_base(source, proposed, kept):
+    print(f'{source}: SDLC_BASE_SHA refused: handoff names {proposed}, keeping {kept}. '
+          'The lane owner can start a new step with a base: line before its first dispatch.', file=sys.stderr)
+
+
 def base_sha(top, step_dir=None):
-    """SDLC_BASE_SHA for a span (T-0381), in this order: a base the step handoff names (a line `base: <sha>`), else the
+    """SDLC_BASE_SHA for a span (T-0381), a name fixed at dispatch (before dispatch, the handoff line), else the
     first line of <step dir>/base-sha recorded at the first dispatch, else HEAD at top; None outside git. top is the
-    execution tree (exec_toplevel), never the main checkout of a lane. A value that is not a commit that is an
-    ancestor of HEAD is skipped, with a stderr line for a named one."""
+    execution tree (exec_toplevel), never the main checkout of a lane. Before dispatch a named commit must be
+    an ancestor of HEAD. An already recorded commit stays fixed even in a stale checkout."""
     if not top:
         return None
 
@@ -1165,21 +1182,30 @@ def base_sha(top, step_dir=None):
         # the task folder), else the records-side step handoff
         given, step_dir = pathlib.Path(step_dir), records_of(step_dir)
         named = given / 'handoff.md' if (given / 'handoff.md').is_file() else pathlib.Path(step_dir) / 'handoff.md'
-        with contextlib.suppress(OSError, UnicodeDecodeError, subprocess.SubprocessError):
+        fixed = named_at_start(step_dir)
+        m = None
+        with contextlib.suppress(OSError, UnicodeDecodeError):
             m = NAMED_BASE_RE.search(named.read_text(encoding='utf-8'))
-            if m:
+        if fixed:
+            if m and rev_commit(top, m.group(1)) != fixed:
+                refuse_late_base('steps.py', m.group(1), fixed)
+            return fixed
+        with contextlib.suppress(subprocess.SubprocessError):
+            if m and fixed is None:
                 if usable(m.group(1)):
                     return usable(m.group(1))
                 print(f'steps.py: SDLC_BASE_SHA refused: {named} names base '
                       f'{m.group(1)}, which is not a commit that is an ancestor of HEAD in {top}', file=sys.stderr)
         with contextlib.suppress(OSError, UnicodeDecodeError, subprocess.SubprocessError):
             first = ((owned('base-sha', step_dir) / 'base-sha').read_text(encoding='utf-8').splitlines() or [''])[0].strip()
-            if usable(first):
-                return usable(first)
-            # a recorded commit that is not an ancestor of HEAD (a stale tree vs the lane base) stays the base, so
-            # the span is red as before instead of silently going green against HEAD (T-0382)
-            if rev_commit(top, first):
-                return rev_commit(top, first)
+            # Even a non-ancestor stays the base so a stale tree cannot silently go green against HEAD (T-0382).
+            stored = rev_commit(top, first)
+            if stored:
+                if m and fixed == '':
+                    refuse_late_base('steps.py', m.group(1), stored)
+                return stored
+        if m and fixed == '':
+            refuse_late_base('steps.py', m.group(1), rev_commit(top, 'HEAD'))
     return rev_commit(top, 'HEAD')
 
 
@@ -9267,7 +9293,7 @@ def main(argv):
     p.add_argument('step_dir', help='a step dir (step-<n>/) holding handoff.md and builder/verifier results')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
                    help='per-span timeout for the new criterion (default 300); a timeout refuses. Spans run with '
-                        'SDLC_BASE_SHA from the handoff\'s `base:` line, else <step dir>/base-sha, else HEAD of the execution tree')
+                        'SDLC_BASE_SHA from the base named at first dispatch, else <step dir>/base-sha, else HEAD of the execution tree')
     p = sub.add_parser('amend', help="apply the newest blocked builder's one criterion amend to a step handoff")
     p.add_argument('step_dir', help='a step dir (step-<n>/) holding handoff.md and builder results')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
@@ -9277,7 +9303,7 @@ def main(argv):
     p.add_argument('paths', nargs='*', metavar='path', help='repo-relative paths to allow (one or more)')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
                    help='timeout for the widened span (default 300); a timeout refuses. It runs with '
-                        'SDLC_BASE_SHA from the handoff\'s `base:` line, else <step dir>/base-sha, else HEAD of the execution tree')
+                        'SDLC_BASE_SHA from the base named at first dispatch, else <step dir>/base-sha, else HEAD of the execution tree')
     p.add_argument('--tree', default=None, metavar='PATH',
                    help='the work tree the widened span runs in (default: the git toplevel of the step dir, or the '
                         'current work tree when that is another worktree of the same repository); it must belong '
