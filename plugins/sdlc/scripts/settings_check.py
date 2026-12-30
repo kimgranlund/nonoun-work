@@ -638,18 +638,46 @@ def turned_back(src, dest, name, reader, spans):
     return dest
 
 
-def python_job(script, *args):
-    """A new interpreter with the script's own imports and argv. Load the entry
-    point as a module so Python can reuse its compiled code, as for its imports."""
-    launch = ('import os, runpy, sys; sys.argv.pop(0); '
-              'sys.path[0], name = os.path.split(sys.argv[0]); '
-              'runpy.run_module(name[:-3], run_name="__main__", alter_sys=True)')
-    return [sys.executable, '-c', launch, script, *args]
+def python_job(script, *args, cache=None):
+    """A fresh process for every command. Only reuse bytecode in this run's
+    private cache, keyed by the source contents as well as the script path."""
+    if cache is None:
+        return [sys.executable, script, *args]
+    launch = """
+def start():
+    import os, sys
+    from importlib.machinery import SourceFileLoader
+    from importlib.util import source_hash
+    prefix, cache = sys.pycache_prefix, sys.argv.pop(1)
+    sys.argv.pop(0)
+    script = sys.argv[0]
+    sys.path[0] = os.path.dirname(script)
+    loader = SourceFileLoader('__main__', script)
+    sys.pycache_prefix = os.path.join(cache, source_hash(loader.get_data(script)).hex())
+    code = loader.get_code('__main__')
+    sys.pycache_prefix = prefix
+    del globals()['start']
+    globals().update(__file__=script, __loader__=loader, __cached__=None)
+    exec(code, globals())
+start()
+"""
+    return [sys.executable, '-c', launch, cache, script, *args]
 
 
-class TestBox(Box):
-    def py(self, name, *a, **kw):
-        return self.run(*python_job(self.scripts / name, *a), **kw)
+def fresh_script(td):
+    """A same-size save in the same second must override even a primed timestamp cache."""
+    import py_compile
+    script = td / 'reader ü.py'
+    script.write_text('print("old")')
+    stamp = script.stat().st_mtime_ns
+    py_compile.compile(str(script), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    for word in ('old', 'new'):
+        script.write_text(f'print("{word}")')
+        os.utime(script, ns=(stamp, stamp))
+        got = subprocess.run(python_job(script, cache=td), cwd=td, capture_output=True, text=True, timeout=30)
+        if got.returncode or got.stdout.strip() != word:
+            return [f'entry point after same-size save: expected {word}, got {got.stdout!r} {got.stderr!r}']
+    return []
 
 
 def follows(td, pool):
@@ -666,6 +694,10 @@ def follows(td, pool):
                 if key:
                     rows.setdefault(key, (node.lineno - 1, node.end_lineno))
         return rows
+
+    class TestBox(Box):
+        def py(self, name, *a, **kw):
+            return self.run(*python_job(self.scripts / name, *a, cache=td), **kw)
 
     away, bad = moved(td / 'moved'), []
     runs = {case: [pool.submit(said, td, plugin, place, case, settings, state, TestBox) for plugin, place, state in (
@@ -715,7 +747,7 @@ def refusals(td, fault):
     """What is wrong with the commands that start, check or land work in a repository with this row of FAULTS: each must refuse in one line and
     leave nothing behind, or do its work when there is no fault."""
     what, agents, config, want = fault
-    b = TestBox(td / re.sub(r'\W', '-', what), PLUGIN, PLACE, '', 'set')
+    b = Box(td / re.sub(r'\W', '-', what), PLUGIN, PLACE, '', 'set')
     for n in (1, 2):
         b.ticket(n, f'- Files: `src/{n}.py`')
     b.commit('tickets')
@@ -734,7 +766,7 @@ def refusals(td, fault):
             return b.git('log', '--all', '--oneline'), b.git('worktree', 'list'), b.git('status', '--short', '--ignored')
         before = state()
         if cmd[0] == sys.executable:
-            cmd = python_job(*cmd[1:])
+            cmd = python_job(*cmd[1:], cache=td)
         r = subprocess.run([str(x) for x in cmd], cwd=b.top, env=run_sh if name == 'run.sh' else b.env, capture_output=True, text=True, timeout=300)
         text = (r.stdout + r.stderr).replace(str(b.top), '<top>')
         said = re.sub(r'^(?:lanes\.py|run\.sh): |^claim: T-0002 already claimed\n', '', text)  # open says so before it asks for the version
@@ -1038,7 +1070,7 @@ def folder(td):
         return subprocess.run([str(x) for x in cmd], cwd=top, env=env, capture_output=True, text=True, timeout=300)
 
     def py(top, name, *a):
-        r = run(top, *python_job(HERE / name, *a))
+        r = run(top, *python_job(HERE / name, *a, cache=td))
         return r.returncode, r.stdout + r.stderr
 
     def git(top, *a):
@@ -1416,7 +1448,7 @@ def commit_ids(td):
 def selftest():
     with tempfile.TemporaryDirectory(prefix='settings-check-') as td, concurrent.futures.ThreadPoolExecutor(8) as pool:
         td = pathlib.Path(os.path.realpath(td))
-        bad = commit_ids(td) + searches(td) + follows(td, pool)
+        bad = fresh_script(td) + commit_ids(td) + searches(td) + follows(td, pool)
         bad += [x for got in pool.map(lambda fault: refusals(td, fault), FAULTS) for x in got]
         bad += [x for got in pool.map(lambda i: versions(td, i), range(len(VERSIONS))) for x in got]
         bad += unusable(td) + places(td) + folder(td)
