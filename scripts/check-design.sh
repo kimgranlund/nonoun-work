@@ -3,7 +3,7 @@
 # design browser runner (T-1140). check.sh is the sdlc plugin's suite and selects nothing under plugins/design, so a design
 # change runs this instead.
 #
-# Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]
+# Usage: scripts/check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N] [--verbose]
 #   (no flag)          every check below, in parallel
 #   --changed [<base>] only the skills with a path in `git diff --name-only --no-renames <base>` (a rename counts
 #                      its old and new path) or an untracked file
@@ -29,6 +29,7 @@
 #                      copies in it and the dev-tools ones in the repository);
 #                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
 #                      out with a printed line, not run against the real repository
+#   --verbose          show individual exclusions, reader selection, launch lines and script coverage
 #   --jobs N           checks at once (default 4)
 # Local --changed also runs the selected design skills’ browser checks when DESIGN_PLAYWRIGHT points to a
 # Playwright project or Playwright is installed in the root. GitHub Actions leaves these to the local gate.
@@ -45,12 +46,14 @@ skills="$repo/plugins/design/skills"
 scratch=""
 changed=""
 jobs=4
+verbose=0
 while [ $# -gt 0 ]; do
   case $1 in
     --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
     --skills) skills=$(cd "${2:?--skills takes a directory}" && pwd) || exit 2; scratch=1; shift ;;
+    --verbose) verbose=1 ;;
     --jobs) jobs=${2:?--jobs takes a number}; shift ;;
-    *) echo "usage: check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N]" >&2; exit 2 ;;
+    *) echo "usage: check-design.sh [--changed [<base>]] [--skills <dir>] [--jobs N] [--verbose]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -125,8 +128,19 @@ ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a pa
 ui-kit-inspector/scripts/check-token-inventory.mjs|checks a token reference page in Chromium: needs a page and Playwright
 ui-materials/scripts/check-paint.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)'
 
+logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
+trap 'rm -rf "$logs"' EXIT
+faults=$logs/faults
+# Keep the first diagnostics for each failed job together, even across the browser gate.
+show_faults() {
+  if [ -s "$faults" ]; then
+    echo "Design failures:"
+    cat "$faults"
+  fi
+}
+
 # Every check script git knows is run or skipped with a reason; a new one fails the gate until it is listed.
-# Skips print one line per SKIPS entry, with the number of files it matched.
+# Count matched files, not glob patterns. Verbose mode shows the reason for each group.
 unlisted=0; skipped=""
 while IFS= read -r path; do
   rel=${path#plugins/design/skills/}; skill=${rel%%/*}; inner=${rel#*/}; covered=""
@@ -146,16 +160,18 @@ EOF
 $SKIPS
 EOF
   fi
-  [ -n "$covered" ] || { echo "FAIL $rel: a check script the gate neither runs nor skips; list it in scripts/check-design.sh"; unlisted=1; }
+  [ -n "$covered" ] || { echo "FAIL $rel: a check script the gate neither runs nor skips; list it in scripts/check-design.sh" | tee -a "$faults"; unlisted=1; }
 done < <(git -C "$repo" ls-files 'plugins/design/skills/*/scripts/check*.mjs' 'plugins/design/skills/*.test.mjs')
-k=0
+left_out=0; k=0
 while IFS='|' read -r glob reason; do
   k=$((k + 1)); c=0
   for x in $skipped; do [ "$x" = "$k" ] && c=$((c + 1)); done
-  [ "$c" = 0 ] || echo "skip $glob ($c): $reason"
+  left_out=$((left_out + c))
+  [ "$verbose" = 0 ] || [ "$c" = 0 ] || echo "skip $glob ($c): $reason"
 done <<EOF
 $SKIPS
 EOF
+[ "$verbose" = 1 ] || echo "design: $left_out scripts left out of headless checks (--verbose lists reasons)"
 
 # A lexical comparison silently skips the CLI through a symlink to the skill.
 python3 - "$skills" <<'PY' || exit 1
@@ -192,7 +208,7 @@ if [ -n "$changed" ]; then
     [ -n "$top" ] || continue
     readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
     for reader in $readers; do
-      [ "$reader" = "$a" ] || echo "selected $reader: code reads $a"
+      [ "$verbose" = 0 ] || [ "$reader" = "$a" ] || echo "selected $reader: code reads $a"
     done
     browser_skills=$(printf '%s\n%s\n' "$browser_skills" "$readers" | sed '/^$/d' | sort -u)
   done
@@ -240,8 +256,6 @@ fi
 # The companion skill of ui-design-system's paired check: another plugin, so not in a --skills copy.
 export AGENT_CONTRACTS="${AGENT_CONTRACTS:-$repo/plugins/context/skills/agent-contracts}"
 
-logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
-trap 'rm -rf "$logs"' EXIT
 start=$(date +%s)
 # T-1455: keep the trace beside each job log. A --skills copy is not the
 # checkout whose files the inventory lists.
@@ -294,16 +308,36 @@ while [ "$i" -le "$n" ]; do
   elif [ "$rc" = 0 ]; then
     echo "ok   $where: $cmd (${secs}s)"
   else
-    echo "FAIL $where: $cmd (exit $rc, ${secs}s)"
-    # The failing lines when the check marks them, else its last lines.
-    { grep -E '^ *(FAIL|fail|not ok|✖)|Error' "$logs/$i.log" || tail -n 15 "$logs/$i.log"; } | head -n 15 | sed 's/^/     | /'
+    echo "FAIL $where: $cmd (exit $rc, ${secs}s)" | tee -a "$faults"
+    if [ "$verbose" = 1 ]; then
+      { grep -E '^ *(FAIL|fail|not ok|✖)|Error' "$logs/$i.log" || tail -n 15 "$logs/$i.log"; } | head -n 15 | sed 's/^/     | /'
+    fi
+    {
+      { grep -E '^ *(FAIL|fail|not ok|✖)|Error' "$logs/$i.log" || cat "$logs/$i.log"; } | head -n 5 | sed 's/^/     | /'
+      case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
+      printf 'retry: (cd %q && ' "$here"
+      case "$skill:$cmd" in
+        @linked-commands:*) printf 'DESIGN_LINK_SKILLS=%q ' "$skills" ;;
+        "ui-design-system:node scripts/check-packages.mjs pair") printf 'AGENT_CONTRACTS=%q ' "$AGENT_CONTRACTS" ;;
+      esac
+      read -r -a words <<<"$cmd"
+      printf '%q ' "${words[@]}"
+      echo ')'
+    } >>"$faults"
     failed=$((failed + 1))
   fi
   i=$((i + 1))
 done
 
 if [ -n "$audit" ]; then
-  python3 "$audit" report "$logs" --design || unlisted=1
+  python3 "$audit" report "$logs" --design >"$logs/report" || unlisted=1
+  if [ "$verbose" = 1 ]; then
+    cat "$logs/report"
+  else
+    # Drop only the path-to-job rows and timing. Never truncate an audit failure.
+    awk '!(/^plugins\/design\/skills\// && /\t/) && !/^skill-tests: .* added work /' "$logs/report"
+  fi
+  grep '^FAIL ' "$logs/report" >>"$faults" || :
 fi
 # Only changed design skills and their code readers, before adding headless
 # checks for shared files. Releases exercise the full browser suite separately.
@@ -315,7 +349,7 @@ if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
     if [ "${DESIGN_BROWSER_JOBS+x}" = x ]; then
       case $DESIGN_BROWSER_JOBS in
         1|2|3) browser_jobs=$DESIGN_BROWSER_JOBS; reason=DESIGN_BROWSER_JOBS ;;
-        *) echo "DESIGN_BROWSER_JOBS must be 1, 2 or 3" >&2; exit 2 ;;
+        *) echo "DESIGN_BROWSER_JOBS must be 1, 2 or 3" >&2; show_faults; exit 2 ;;
       esac
     else
       cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || cores=""
@@ -328,9 +362,38 @@ if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
       fi
     fi
     echo "design browser jobs: $browser_jobs ($reason)"
-    bash "$repo/scripts/check-design-browser.sh" "$pw" --jobs "$browser_jobs" --skills "$skills" --changed-skills "$browser_skills" --direct-skills "$direct_skills" || exit 1
+    browser="$repo/scripts/check-design-browser.sh"
+    bash "$browser" "$pw" --skills "$skills" --changed-skills "$browser_skills" --direct-skills "$direct_skills" --jobs "$browser_jobs" 2>&1 | tee "$logs/browser" |
+      while IFS= read -r line; do
+        case $line in
+          "start "*|"selected "*|"     | "*) [ "$verbose" = 1 ] || continue ;;
+        esac
+        echo "$line"
+      done
+    if [ "${PIPESTATUS[0]}" != 0 ]; then
+      # Each browser failure ends in the inventory id understood by --only.
+      while IFS= read -r line; do
+        case $line in
+          "FAIL "*)
+            echo "$line"
+            id=${line##*\[}
+            if [ "$id" != "$line" ]; then
+              printf 'retry: bash %q %q --skills %q --only %q\n' "$browser" "$pw" "$skills" "${id%\]}"
+            fi ;;
+          "     | "*) echo "$line" ;;
+        esac
+      done <"$logs/browser" >>"$faults"
+      # The browser gate used to exit here without a result line. Count
+      # its failing checks, or the gate itself for a launch error.
+      browser_failed=$(grep -c '^FAIL ' "$logs/browser")
+      [ "$browser_failed" -gt 0 ] || browser_failed=1
+      failed=$((failed + browser_failed))
+      n=$((n + browser_failed))
+    fi
+    n=$((n + $(grep -c '^ok   ' "$logs/browser")))
   fi
 fi
 
+show_faults
 echo "design gate: $n checks, $failed failed, $(( $(date +%s) - start ))s"
 [ "$failed" = 0 ] && [ "$unlisted" = 0 ]
