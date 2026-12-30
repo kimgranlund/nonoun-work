@@ -108,7 +108,7 @@ Each row gives the evidence location [V] and why I would keep the behavior [U].
 | R971 | `plugins/context/skills/system-atlas/references/capability-maturity.md` (worked example) | The example teaches how to revise a claim when evidence disappears. It makes no runnable guarantee. |
 | R977 | `plugins/dev-tools/skills/app-as-cli/SKILL.md` and `plugins/dev-tools/skills/claude-code-projects/SKILL.md` (descriptions) | Both name their tasks directly. Exact quotation adds no new task. |
 | R1022 | `plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py` (line 70) | The example already closes the listener explicitly. Testing the released socket measures the effect users need. |
-| R1508 | `plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py` (line 276) | Process numbers and command hints help users identify targets before acting. No live sweep ran. |
+| R1508 | `plugins/dev-tools/skills/port-zombie-sweep/scripts/sweep.py` (lines 137–138) | Process numbers and command hints help users identify targets before acting. No live sweep ran. |
 | R1977 | `scripts/skill-independence.json` (council) | Critic creation shares the council rules and ships with them under the recorded T-1289 decision. |
 | R2429 | `plugins/sdlc/scripts/gate_lock.py` (QUIET_BINDS) | Listing only scheduled jobs states what the reservation can actually control. |
 | R2471 | `plugins/dev-tools/skills/model-gateway/kit/ours.ts` (line 47) | Optional cancellation lets users stop a call without changing existing callers. |
