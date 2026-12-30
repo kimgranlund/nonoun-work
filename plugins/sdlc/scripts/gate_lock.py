@@ -593,6 +593,11 @@ def outside_cpu(gate, n=3):
         return []
 
 
+def public_command(cmd):
+    """Hide booking arguments before displaying any part of a process command line."""
+    return re.sub(r'(\bquiet\s+release\b|--booking\b).*', r'\1 [private]', cmd)  # QUIET-ARGS
+
+
 def _outside_cpu(gate, n):
     """The n busiest processes by CPU that are not the gate's: not a wrapper in the ledger, not in an admitted
     command's group or under one of those, not this process or its ps. Each is {'pid', 'cpu', 'command'}; [] when ps
@@ -612,7 +617,7 @@ def _outside_cpu(gate, n):
         parts = line.split(None, 4)
         try:
             if len(parts) == 5:
-                rows[int(parts[0])] = (int(parts[1]), int(parts[2]), float(parts[3]), parts[4].strip())
+                rows[int(parts[0])] = (int(parts[1]), int(parts[2]), float(parts[3]), public_command(parts[4].strip()))  # QUIET-CPU
         except ValueError:
             continue
 
@@ -1635,7 +1640,7 @@ def cmd_reap(argv):
         ap.error(f'--match: {e}')
     orphans, live = leftovers(a.older_than, only)
     for pid, ppid, age, cmd in sorted(orphans):
-        print(f'pid {pid}  age {fmt_age(age)}  parent {ppid}  {cmd[:200]}')
+        print(f'pid {pid}  age {fmt_age(age)}  parent {ppid}  {public_command(cmd)[:200]}')  # QUIET-REAP
     if live:
         print(f'{live} matching process(es) with a live parent skipped')
     if not orphans:
@@ -2722,6 +2727,23 @@ def case_quiet(py, base, label):
         return want([r[0] for r in messages] == [0, 0, 0, 0, 3, 0, 2] and bid not in str(messages) + note
                     and receipt[1].count(bid) == 1, 'missing or repeated private ID')
     check('private ID printed once and absent from other output', private)
+
+    def diagnostics():
+        bid = 'abcdef12'
+        save(ledger([booking(session='', id=bid)], [other], [job('g3', '', booking=bid)]))
+        load, ps = root / 'load', root / 'ps'
+        load.write_text('40')
+        commands = [f'python3 /path/gate_lock.py quiet release {bid}', f'run --booking={bid}', f'run --booking {bid}']
+        ps.write_text(''.join(f'{pid} 1 {pid} 98.0 {cmd}\n' for pid, cmd in enumerate(commands, 900020)))
+        cli('policy', 'set', 'max_load=24')
+        opts = dict(SDLC_GATE_LOAD_FILE=str(load), SDLC_GATE_PS_FILE=str(ps))
+        text, data = cli('status', **opts)[1], cli('status', '--json', **opts)[1]
+        top = json.loads(data)['stall']['top_cpu']
+        with mock.patch.object(mod, 'leftovers', return_value=([(i, 1, 3000, c) for i, c in enumerate(commands)], 0)):
+            listing = cli('reap')[1]
+        return want(len(top) == 3 and 'quiet release [private]' in text and listing.count('[private]') == 3
+                    and bid not in text + data + mod.top_cpu_text(top) + listing, 'missing or exposed process argument')
+    check('process diagnostics hide private IDs', diagnostics)
     for args in [('quiet',), ('quiet', 'book'), ('run',)]:
         help_text = ' '.join(cli(*args, '--help')[1].split())
         check(f'{args} help describes the private ID', lambda: want('without a session id' in help_text
@@ -2795,6 +2817,9 @@ QUIET_RULES = (
     ('END', "b['start']", "-b['start']", 'book, list, status'), ('START', " if b['start'] <= time.time()", '', 'that has not started'),
     ('SESSION', None, 'pass', 'only the own job starts'), ('SESSION', "if b['session']:", "if True:", 'not one session'),
     ('SESSION', "if b['session']:", "if b['session'] and not e.get('booking'):", 'another session naming'),
+    ('ARGS', None, 'return cmd', 'process diagnostics hide'),
+    ('CPU', 'public_command(parts[4].strip())', 'parts[4].strip()', 'process diagnostics hide'),
+    ('REAP', 'public_command(cmd)', 'cmd', 'process diagnostics hide'),
     ('MESSAGE', 'only the session that booked', 'any session', 'another job'),
     ('PUBLIC', "if b['session'] else '[private]'", '', 'private ID printed once'),
     ('VIEW', 'id=quiet_id(b), ', '', 'private ID printed once'),
