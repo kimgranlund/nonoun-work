@@ -9,7 +9,7 @@ import wtroot  # same scripts/ dir: the worktree root, owner markers and the cra
 from lane_shared import (
     AGENTS, blank, Ctx, discover, git, has_ref, HERE, LaneError, local_tickets, out, Path, plain_under, read_json, RECORD, resolve_into, run, samepath,
     tmp_dirs, under)
-from lane_claims import area_refused, globs_meet, held_claims, lane_areas, lane_claims_of, lane_paths, open_writers, read_claims, write_area
+from lane_claims import area_refused, config_areas, globs_meet, held_claims, lane_areas, lane_claims_of, lane_paths, open_writers, read_claims, write_area
 from lane_closing import evaluate, gh_pulls, landed, PROOF, tip_age
 
 USAGE = {'list': """\
@@ -87,6 +87,10 @@ def ticket_verdict(top, metas, d):
 
 def list_lanes(all_=False, stale=False, cwd='.'):
     ctx = Ctx(cwd)
+    try:
+        config_areas(ctx)  # LIST-FAULT
+    except LaneError as e:
+        print(f'lanes.py: {e}', file=sys.stderr)  # LIST-STDERR
     rows = []
     metas = local_tickets(ctx.top)
     held = read_claims(ctx) if ctx.cfg['areas'] else None  # LIST-AREAS
