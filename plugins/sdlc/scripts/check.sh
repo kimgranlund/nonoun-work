@@ -90,7 +90,6 @@ job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
 # skill's own plugin-tests.json name them, so a new one needs no line here. This repository only, as below. Either file
 # is enough to queue the check, which then fails on the missing one; it also fails on a list that cannot be read.
 if { [ -f "$root/../../scripts/plugin-tests.py" ] || [ -f "$root/../../scripts/plugin-tests.json" ]; } && [ -e "$root/../../.git" ]; then
-  job fast spelling python3 "$root/../../scripts/check_spelling.py"
   job fast plugin-tests python3 "$root/../../scripts/plugin-tests.py" check
   job fast plugin-tests-selftest python3 "$root/../../scripts/plugin-tests.py" selftest
   queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued)) || {
@@ -186,7 +185,6 @@ if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; 
 # an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
 if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
   job fast packaging python3 "$root/../../scripts/check-packaging.py"
-  job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
   job fast packaging-selftest python3 "$root/../../scripts/check-packaging.py" --selftest
 else
   echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
@@ -197,6 +195,8 @@ if [ -f "$root/../../scripts/check_skill_independence.py" ] && [ -e "$root/../..
 if [ -f "$root/../../scripts/release-check-local.py" ] && [ -e "$root/../../.git" ]; then job fast release-check-local python3 "$root/../../scripts/release-check-local.py" selftest; fi
 if [ -f "$root/../../scripts/test_prepare_release.py" ] && [ -e "$root/../../.git" ]; then job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"; fi
 if [ -f "$root/../../scripts/test_join_prs.py" ] && [ -e "$root/../../.git" ]; then job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"; fi
+if [ -f "$root/../../scripts/test_read_release_back.py" ] && [ -e "$root/../../.git" ]; then job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"; fi
+if [ -f "$root/../../scripts/check_spelling.py" ] && [ -e "$root/../../.git" ]; then job fast spelling python3 "$root/../../scripts/check_spelling.py"; fi
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then
