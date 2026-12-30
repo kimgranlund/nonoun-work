@@ -154,6 +154,19 @@ PY
   head -1 "$T/retries" | bash >"$T/first" 2>&1
   tail -1 "$T/retries" | bash >"$T/second" 2>&1
   check "pasted commands reproduce one failure each, including a path with spaces" '[ "$(wc -l <"$T/retries")" -eq 2 ] && grep -q "input detail" "$T/first" && ! grep -q "peer detail" "$T/first" && grep -q "peer detail" "$T/second" && ! grep -q "input detail" "$T/second"' "$T/output"
+  # The gate supplies this path. A pasted pair command runs in a fresh shell.
+  unset AGENT_CONTRACTS
+  mkdir -p "$tree/ui-design-system/scripts"
+  touch "$tree/ui-design-system/input.txt"
+  cat >"$tree/ui-design-system/scripts/check-packages.mjs" <<'JS'
+if (process.argv[2] === 'pair') {
+  console.error('FAIL pair: ' + process.env.AGENT_CONTRACTS);
+  process.exit(1);
+}
+JS
+  output_gate
+  sed -n '/^retry: .*check-packages.mjs pair/s/^retry: //p' "$T/output" | bash >"$T/pair" 2>&1; rc=$?
+  check "pasted pair command keeps the default companion path" '[ "$rc" = 1 ] && grep -qxF "FAIL pair: $landing/plugins/context/skills/agent-contracts" "$T/pair"' "$T/output"
   exit "$fails"
 )
 output_cases; fails=$?

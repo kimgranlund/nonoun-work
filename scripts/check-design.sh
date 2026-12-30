@@ -316,7 +316,10 @@ while [ "$i" -le "$n" ]; do
       { grep -E '^ *(FAIL|fail|not ok|✖)|Error' "$logs/$i.log" || cat "$logs/$i.log"; } | head -n 5 | sed 's/^/     | /'
       case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
       printf 'retry: (cd %q && ' "$here"
-      if [ "$skill" = @linked-commands ]; then printf 'DESIGN_LINK_SKILLS=%q ' "$skills"; fi
+      case "$skill:$cmd" in
+        @linked-commands:*) printf 'DESIGN_LINK_SKILLS=%q ' "$skills" ;;
+        "ui-design-system:node scripts/check-packages.mjs pair") printf 'AGENT_CONTRACTS=%q ' "$AGENT_CONTRACTS" ;;
+      esac
       read -r -a words <<<"$cmd"
       printf '%q ' "${words[@]}"
       echo ')'
