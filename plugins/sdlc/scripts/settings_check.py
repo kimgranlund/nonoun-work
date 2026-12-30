@@ -565,10 +565,10 @@ def _own_copy_config(state, other):
 """
 
 
-def said(base, plugin, place, case, settings, state='set'):
+def said(base, plugin, place, case, settings, state='set', box=Box):
     """What a case prints and leaves with a plugin, the settings file at place in the state given."""
     with tempfile.TemporaryDirectory(dir=base) as td:
-        b = Box(pathlib.Path(os.path.realpath(td)) / 'b', plugin, place, settings, state)
+        b = box(pathlib.Path(os.path.realpath(td)) / 'b', plugin, place, settings, state)
         try:
             case(b)
         except (OSError, subprocess.SubprocessError) as e:
@@ -607,6 +607,9 @@ def copy(src, dest, how=os.link):
 
 
 def rewrite(path, text):
+    if path.suffix == '.py':
+        import importlib.util
+        pathlib.Path(importlib.util.cache_from_source(str(path))).unlink(missing_ok=True)
     path.unlink()  # a hard link would change the other copies too
     path.write_text(text, encoding='utf-8')
 
@@ -620,7 +623,7 @@ def moved(dest):
     return dest
 
 
-def turned_back(src, dest, name, reader):
+def turned_back(src, dest, name, reader, spans):
     """A copy of plugin src in which one reader (a row of READERS) names the settings file itself. One that does not use roots stays as it is."""
     path = copy(src, dest) / name
     text = path.read_text(encoding='utf-8')
@@ -628,18 +631,44 @@ def turned_back(src, dest, name, reader):
         rewrite(path, text.replace(*reader))
         return dest
     lines = text.splitlines(keepends=True)
-    node = next(n for n in ast.parse(text).body if getattr(n, 'name', None) == reader or reader in [getattr(t, 'id', '') for t in getattr(n, 'targets', ())])
-    part = CALL.sub(r'_own_\1(', ''.join(lines[node.lineno - 1:node.end_lineno]))
+    start, end = spans(text)[reader]
+    part = CALL.sub(r'_own_\1(', ''.join(lines[start:end]))
     at = next(i for i, x in enumerate(lines) if re.match(r'import roots\b', x)) + 1
-    rewrite(path, ''.join(lines[:at]) + OWN + ''.join(lines[at:node.lineno - 1]) + part + ''.join(lines[node.end_lineno:]))
+    rewrite(path, ''.join(lines[:at]) + OWN + ''.join(lines[at:start]) + part + ''.join(lines[end:]))
     return dest
+
+
+def python_job(script, *args):
+    """A new interpreter with the script's own imports and argv. Load the entry
+    point as a module so Python can reuse its compiled code, as for its imports."""
+    launch = ('import os, runpy, sys; sys.argv.pop(0); '
+              'sys.path[0], name = os.path.split(sys.argv[0]); '
+              'runpy.run_module(name[:-3], run_name="__main__", alter_sys=True)')
+    return [sys.executable, '-c', launch, script, *args]
+
+
+class TestBox(Box):
+    def py(self, name, *a, **kw):
+        return self.run(*python_job(self.scripts / name, *a), **kw)
 
 
 def follows(td, pool):
     """What is wrong with the readers: a case that does not depend on the settings, one that does not follow them to another file, and a reader
     whose own path no case sees."""
+    from functools import cache
+
+    @cache
+    def spans(text):
+        # Reuse only source locations for identical source text, never a changed script.
+        rows = {}
+        for node in ast.parse(text).body:
+            for key in [getattr(node, 'name', None), *(getattr(t, 'id', None) for t in getattr(node, 'targets', ()))]:
+                if key:
+                    rows.setdefault(key, (node.lineno - 1, node.end_lineno))
+        return rows
+
     away, bad = moved(td / 'moved'), []
-    runs = {case: [pool.submit(said, td, plugin, place, case, settings, state) for plugin, place, state in (
+    runs = {case: [pool.submit(said, td, plugin, place, case, settings, state, TestBox) for plugin, place, state in (
         (PLUGIN, PLACE, 'set'), (PLUGIN, PLACE, 'missing'), (away, MOVED, 'set'), (PLUGIN, BLOCK, 'set')) if (case, place) != NO_BLOCK] for case, settings in CASES}
     for case, got in runs.items():
         here, none, there, block = (*(x.result() for x in got), got[0].result())[:4]
@@ -650,7 +679,7 @@ def follows(td, pool):
     def back(i):
         name, reader, case = READERS[i]
         label = f'{name} {reader if isinstance(reader, str) else "with its own path"}, {case.__name__}'
-        d = differs(runs[case][0].result(), said(td, turned_back(away, td / f'back{i}', name, reader), MOVED, case, dict(CASES)[case]))
+        d = differs(runs[case][0].result(), said(td, turned_back(away, td / f'back{i}', name, reader, spans), MOVED, case, dict(CASES)[case], box=TestBox))
         return label, d
     for label, d in pool.map(back, range(len(READERS))):
         if d:
@@ -686,7 +715,7 @@ def refusals(td, fault):
     """What is wrong with the commands that start, check or land work in a repository with this row of FAULTS: each must refuse in one line and
     leave nothing behind, or do its work when there is no fault."""
     what, agents, config, want = fault
-    b = Box(td / re.sub(r'\W', '-', what), PLUGIN, PLACE, '', 'set')
+    b = TestBox(td / re.sub(r'\W', '-', what), PLUGIN, PLACE, '', 'set')
     for n in (1, 2):
         b.ticket(n, f'- Files: `src/{n}.py`')
     b.commit('tickets')
@@ -704,6 +733,8 @@ def refusals(td, fault):
         def state():
             return b.git('log', '--all', '--oneline'), b.git('worktree', 'list'), b.git('status', '--short', '--ignored')
         before = state()
+        if cmd[0] == sys.executable:
+            cmd = python_job(*cmd[1:])
         r = subprocess.run([str(x) for x in cmd], cwd=b.top, env=run_sh if name == 'run.sh' else b.env, capture_output=True, text=True, timeout=300)
         text = (r.stdout + r.stderr).replace(str(b.top), '<top>')
         said = re.sub(r'^(?:lanes\.py|run\.sh): |^claim: T-0002 already claimed\n', '', text)  # open says so before it asks for the version
@@ -1007,7 +1038,7 @@ def folder(td):
         return subprocess.run([str(x) for x in cmd], cwd=top, env=env, capture_output=True, text=True, timeout=300)
 
     def py(top, name, *a):
-        r = run(top, sys.executable, HERE / name, *a)
+        r = run(top, *python_job(HERE / name, *a))
         return r.returncode, r.stdout + r.stderr
 
     def git(top, *a):
@@ -1166,6 +1197,10 @@ def folder(td):
 
     # a checkout with settings and tickets and no folder counts as one that uses SDLC
     main, wt = clone('main'), td / 'lane'
+    # A clone can give both tickets the same timestamp. The summary shows
+    # the ticket with the newest file, which must be the open one here.
+    for name, stamp in (('one', 1000000000), ('two', 1000000010)):
+        os.utime(main / 'docs/tickets' / name / 'handoff.md', (stamp, stamp))
     git(main, 'worktree', 'add', '-q', '-b', 'integration', str(wt))
     text = wt / 'docs/tickets/two/handoff.md'
     text.write_text(text.read_text().replace('\ncreated: ', '\nbranch: feat\nworktree: x\ncreated: ', 1))
