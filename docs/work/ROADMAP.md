@@ -51,8 +51,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1500 | [1500-seeded-contrast-modes](https://github.com/kimgranlund/nonoun-work/issues/997) | design: ui-colors keeps the contrast modes strong in the stylesheet with seeds | feature | L2 | P2 | none | 🟡 claimed |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1502 | [1502-resume-release-check](https://github.com/kimgranlund/nonoun-work/issues/1001) | repository: the local release check continues after a repair | feature | L2 | P2 | none | 🟡 claimed |
-| T-1503 | [1503-release-results-into-report](https://github.com/kimgranlund/nonoun-work/issues/1004) | repository: one command puts the check results into the release report | feature | L2 | P2 | none | 🔵 ready |
+| T-1503 | [1503-release-results-into-report](https://github.com/kimgranlund/nonoun-work/issues/1004) | repository: one command puts the check results into the release report | feature | L2 | P2 | none | 🟡 claimed |
 | T-1504 | [1504-read-back-before-the-bundle](https://github.com/kimgranlund/nonoun-work/issues/1005) | repository: reading a release back says what is still missing | bug | L1 | P2 | none | 🔵 ready |
+| T-1505 | [1505-one-release-check-command](https://github.com/kimgranlund/nonoun-work/issues/1009) | repository: a release check that is green at once ends like a continued one | feature | L1 | P2 | none | 🔵 ready |
 
 Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -86,9 +87,9 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
-  - T-1503 repository: one command puts the check results into the release report (1503-release-results-into-report)
   - T-1504 repository: reading a release back says what is still missing (1504-read-back-before-the-bundle)
-- claimed: 20
+  - T-1505 repository: a release check that is green at once ends like a continued one (1505-one-release-check-command)
+- claimed: 21
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap), claimed by codex 2026-12-30
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
@@ -109,6 +110,7 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1500 design: ui-colors keeps the contrast modes strong in the stylesheet with seeds (1500-seeded-contrast-modes), claimed by codex 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
   - T-1502 repository: the local release check continues after a repair (1502-resume-release-check), claimed by codex 2026-12-30
+  - T-1503 repository: one command puts the check results into the release report (1503-release-results-into-report), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
 - done: 1413
