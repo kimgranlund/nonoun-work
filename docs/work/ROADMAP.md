@@ -50,6 +50,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1556 | [1556-handoff-example-session-move](https://github.com/kimgranlund/nonoun-work/issues/1115) | sdlc: an example handoff for work that moves to another session or account | feature | L2 | P2 | none | 🔵 ready |
 | T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
 | T-1558 | [1558-cross-repo-review-skill](https://github.com/kimgranlund/nonoun-work/issues/1117) | context: the new skill cross-repo-review compares several repositories on one topic | feature | L2 | P2 | none | 🔵 ready |
+| T-1559 | [1559-shell-imports-select-jobs](https://github.com/kimgranlund/nonoun-work/issues/1120) | sdlc: a changed script also starts the tests of the shell scripts that use it | bug | L1 | P2 | none | 🔵 ready |
+| T-1560 | [1560-own-setup-check-clean](https://github.com/kimgranlund/nonoun-work/issues/1121) | repository: our own setup check has nothing left to report about the folder indexes | chore | L1 | P2 | none | 🔵 ready |
 
 Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -74,7 +76,7 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 23
+- ready: 25
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -98,6 +100,8 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1556 sdlc: an example handoff for work that moves to another session or account (1556-handoff-example-session-move)
   - T-1557 sdlc: the document check shows which warnings a change adds (1557-docs-check-shows-new-warnings)
   - T-1558 context: the new skill cross-repo-review compares several repositories on one topic (1558-cross-repo-review-skill)
+  - T-1559 sdlc: a changed script also starts the tests of the shell scripts that use it (1559-shell-imports-select-jobs)
+  - T-1560 repository: our own setup check has nothing left to report about the folder indexes (1560-own-setup-check-clean)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
