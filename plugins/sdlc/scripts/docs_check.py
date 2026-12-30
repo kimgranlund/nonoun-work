@@ -1595,7 +1595,7 @@ def gate_glossary(runner):
     good = {
         'docs/specs/advice.md': 'A story.\n',
         'docs/specs/span.md': 'Not `work card` here.\n',
-        'docs/specs/fence.md': '```\nwork card\n```\n',
+        'docs/specs/fence.md': '```\nwork card\n\nwork card\n```\n',  # the empty line keeps the fence from reading as one code span
         'docs/specs/target.md': 'See [it](<work card.md>).\n',
         'docs/specs/definition.md': '[it]: <work card.md>\n  [at]: <work card.md>\n',
         'docs/specs/url.md': 'See https://example.com/chit for it.\nOr http://example.com/chit here.\n',

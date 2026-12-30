@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { readFileSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 class InputError extends Error {}
 
@@ -33,7 +33,9 @@ export function reconcile(source, decisions) {
   return { total, groups: Object.fromEntries(groups), unresolved, cleared }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+// The real path: through a link to the skill folder the two would differ and the command would do nothing.
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const [, , source, decisions] = process.argv
   if (!source || !decisions) {
     console.error('usage: node scripts/reconcile.mjs source.json decisions.json')

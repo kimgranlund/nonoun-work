@@ -1,6 +1,6 @@
 // node --test scripts/reconcile.test.mjs: a synthetic inventory of 174 rows, and every way one is refused.
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -99,4 +99,15 @@ test('a BOM on either list preserves the complete report', t => {
   const { status, stdout } = run('source.json', 'decisions.json')
   assert.equal(status, 0)
   assert.deepEqual(JSON.parse(stdout), reconcile(rows, answers))
+})
+
+test('the command answers through a linked skill folder', t => {
+  const { run } = files(t)
+  const dir = mkdtempSync(join(tmpdir(), 'labels-link-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const link = join(dir, 'linked skill')
+  symlinkSync(fileURLToPath(new URL('..', import.meta.url)), link, 'dir')
+  const linked = spawnSync(process.execPath, [join(link, 'scripts', 'reconcile.mjs')], { encoding: 'utf8' })
+  assert.equal(linked.status, 2)
+  assert.equal(linked.stderr, run().stderr)
 })
