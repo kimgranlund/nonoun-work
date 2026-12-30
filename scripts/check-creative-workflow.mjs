@@ -290,7 +290,7 @@ workflow: try {
     c2:{ verdict:'retired', revision:'row-1' }, b1:{ verdict:'pursue', note:'Old', revision:'17p26to-b1' } } })))
   await draft.reload()
   assert.deepEqual((await json(draft)).variants.map(v => v.verdict || null), [null,null,null,null])
-  assert.match(await draft.locator('[data-variant=b1] .fb-held').innerText(), /changed since.*Old/)
+  assert.match(await draft.locator('[data-variant=b1] .fb-held').innerText(), /changed since[^]*\nOld/)
   assert.match(await draft.locator('[data-variant=c2] .fb-held').innerText(), /no longer offers.*retired/)
   await draft.locator('[data-variant=c2] .fb-held-apply').click()
   const late = (await json(draft)).variants[2]
