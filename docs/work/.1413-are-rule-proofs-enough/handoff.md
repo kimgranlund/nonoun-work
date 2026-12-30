@@ -3,7 +3,7 @@ id: T-1413
 issue: 804
 title: "sdlc: find out whether rule proofs reduced the number of checks"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ The maintainer chose "Ticket it" for learning 41 on the What shipped page on 202
 ## Constraints
 - Files: `docs/reports/`
 - Shared: `docs/README.md`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (docs/reports/2026-12-30-checks-per-ticket.md: table before and since 1.0.84 (1.12 against 1.70 checks), the reason of each of the 38 failed first checks, one recommendation) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
