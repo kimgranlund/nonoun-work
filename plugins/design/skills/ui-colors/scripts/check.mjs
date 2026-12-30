@@ -23,7 +23,17 @@ import { ROLE_NAMES } from './system/roles.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const keep = process.argv.includes('--keep');
+// Catch a stop even during setup, before the scratch directory becomes visible.
+const headless = !['--packs', '--browser-seeded'].includes(process.argv[2]) && !process.argv.includes('--browser-modes');
+let interrupted = false;
+if (headless) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => {
+    interrupted = true;
+    systems.stop(new Error('interrupted by ' + signal));
+  });
+}
 const tmp = mkdtempSync(join(tmpdir(), 'hct-check-'));
+const systems = systemCases(tmp);
 const results = [];
 const record = (name, failures) => { results.push({ name, failures }); console.log(`${failures.length ? 'FAIL' : 'pass'}  ${name}${failures.length ? '\n      ' + failures.slice(0, 5).join('\n      ') + (failures.length > 5 ? `\n      … ${failures.length - 5} more` : '') : ''}`); };
 
@@ -1356,12 +1366,7 @@ if (process.argv.includes('--browser-modes')) {
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────────────────
-let failed = false, interrupted = false;
-const systems = systemCases(tmp);
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => {
-  interrupted = true;
-  systems.stop(new Error('interrupted by ' + signal));
-});
+let failed = false;
 try {
   const LD = { brightHues: false, lightDark: true, split: true, figma: true, tonalRoles: true, showcase: true, extraModes: [{ id: 'dim', scheme: 'dark', settings: { darkTone: 14 } }, { id: 'light-contrast', scheme: 'light', contrast: true }, { id: 'dark-contrast', scheme: 'dark', contrast: true }] };
   // Showcase runs: the default system, and a scoped attribute-selector sRGB system with an out-of-order and a clipped anchor.
