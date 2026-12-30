@@ -61,9 +61,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1483 | [1483-prepare-release-command](https://github.com/kimgranlund/nonoun-work/issues/964) | repository: one command prepares a release commit from a short data file | feature | L2 | P2 | none | 🟡 claimed |
 | T-1484 | [1484-join-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/965) | repository: one command joins several checked pull requests in a trial tree | feature | L2 | P2 | none | 🟡 claimed |
 | T-1485 | [1485-american-english-design](https://github.com/kimgranlund/nonoun-work/issues/966) | design: American English in brand-system and ui-design-system | chore | L2 | P2 | none | 🔵 ready |
-| T-1486 | [1486-read-release-back](https://github.com/kimgranlund/nonoun-work/issues/970) | repository: one command reads a pushed release back from GitHub | feature | L2 | P2 | none | 🔵 ready |
-| T-1487 | [1487-size-room](https://github.com/kimgranlund/nonoun-work/issues/971) | repository: the checks say when a guide has almost no room left | chore | L1 | P2 | none | 🔵 ready |
-| T-1488 | [1488-open-notes-1097](https://github.com/kimgranlund/nonoun-work/issues/973) | repository: small gaps noted while building four features of 1.0.97 | bug | L2 | P2 | none | 🔵 ready |
+| T-1486 | [1486-read-release-back](https://github.com/kimgranlund/nonoun-work/issues/970) | repository: one command reads a pushed release back from GitHub | feature | L2 | P2 | none | 🟡 claimed |
+| T-1487 | [1487-size-room](https://github.com/kimgranlund/nonoun-work/issues/971) | repository: the checks say when a guide has almost no room left | chore | L1 | P2 | none | 🟡 claimed |
+| T-1488 | [1488-open-notes-1097](https://github.com/kimgranlund/nonoun-work/issues/973) | repository: small gaps noted while building four features of 1.0.97 | bug | L2 | P2 | none | 🟡 claimed |
+| T-1489 | [1489-palette-packs](https://github.com/kimgranlund/nonoun-work/issues/976) | design: ui-colors writes palette files that a class turns on in place of a role palette | feature | L2 | P2 | none | 🔵 ready |
+| T-1490 | [1490-seeded-fit](https://github.com/kimgranlund/nonoun-work/issues/977) | design: ui-colors finds the mix that comes closest to its own palettes | feature | L2 | P2 | none | 🔵 ready |
+| T-1491 | [1491-seeded-stylesheet](https://github.com/kimgranlund/nonoun-work/issues/978) | design: ui-colors writes a stylesheet where one seed makes the whole palette | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -99,10 +102,10 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
   - T-1485 design: American English in brand-system and ui-design-system (1485-american-english-design)
-  - T-1486 repository: one command reads a pushed release back from GitHub (1486-read-release-back)
-  - T-1487 repository: the checks say when a guide has almost no room left (1487-size-room)
-  - T-1488 repository: small gaps noted while building four features of 1.0.97 (1488-open-notes-1097)
-- claimed: 28
+  - T-1489 design: ui-colors writes palette files that a class turns on in place of a role palette (1489-palette-packs)
+  - T-1490 design: ui-colors finds the mix that comes closest to its own palettes (1490-seeded-fit)
+  - T-1491 design: ui-colors writes a stylesheet where one seed makes the whole palette (1491-seeded-stylesheet)
+- claimed: 31
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
@@ -131,6 +134,9 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1482 brand-design: American English in the skills and in what they write (1482-american-english-brand-design), claimed by codex 2026-12-29
   - T-1483 repository: one command prepares a release commit from a short data file (1483-prepare-release-command), claimed by codex 2026-12-29
   - T-1484 repository: one command joins several checked pull requests in a trial tree (1484-join-pull-requests), claimed by codex 2026-12-29
+  - T-1486 repository: one command reads a pushed release back from GitHub (1486-read-release-back), claimed by codex 2026-12-29
+  - T-1487 repository: the checks say when a guide has almost no room left (1487-size-room), claimed by codex 2026-12-29
+  - T-1488 repository: small gaps noted while building four features of 1.0.97 (1488-open-notes-1097), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
