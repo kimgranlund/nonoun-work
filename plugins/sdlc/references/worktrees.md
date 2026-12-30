@@ -176,6 +176,8 @@ When the merge itself stops on a conflict, merge main into the lane and have the
 land: stopped: /work/app.wt/finish/T-0042-parser/integration holds a merge whose conflicts are resolved: commit it there with `git -C /work/app.wt/finish/T-0042-parser/integration commit --no-edit`; ...
 ```
 
+Before main moves, `finish` checks the committed resolution, including later edits in the finish tree (T-1527). A conflict marker stops it with the file and line. With `write_areas: on`, `loosened.py` compares the result with both main and the lane. A weaker check needs the usual approval. With `gate_files:`, main's protected checks run on the resolution before the normal gate. Approval of a refusal by main's checks still leaves the normal gate to pass.
+
 No verifier sees a commit made in the finish tree, so with `write_areas: on` `finish` prints each file it changes beyond what git makes of the merge, and stops before main moves on one the lane did not claim:
 
 ```text
