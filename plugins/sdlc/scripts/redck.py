@@ -8,7 +8,7 @@ Usage: redck.py {record <handoff.md | dir> [--attempt-id ID] [--timeout S] | aud
             JSON line per span is appended to <records dir>/red-checkpoint.jsonl: type control, ts, attempt_id,
             handoff_sha256 (provenance), criterion_sha256 (sha256 of the criterion line, a newline, and the span: the
             key an audit matches on, T-0425), base_sha (the dir's base-sha, else HEAD), criterion (the exact line), span, exit,
-            result (red, green, timeout, or not-run: exit 126 or 127, the command could not run, T-1313), phase, dirty, at_sha (HEAD at record time, None outside git). phase is
+            result (red, green, timeout, or not-run: the shell could not parse or launch the check, T-1460), phase, dirty, at_sha (HEAD at record time, None outside git). phase is
             read against the working tree at HEAD, not base_sha (T-0473): pre-edit only when no source path differs
             from HEAD (git diff against HEAD plus untracked files, paths under .sdlc/, the handoff dir and its ticket folder left out, T-0658),
             so a resumed builder on a branch that already holds earlier commits records pre-edit; otherwise
@@ -208,8 +208,7 @@ def cmd_record(target, attempt_id='', timeout=steps.DEFAULT_GUARD_TIMEOUT):
     got = []
     with steps.span_tmp(top) as tmp:
         refusals = steps.red_first([(None, span, timeout) for _, span in items], top, top or str(d), base, got, tmp)
-    for (crit, span), (_, _, rc) in zip(items, got):
-        result = 'timeout' if rc is None else 'green' if rc == 0 else 'not-run' if rc in steps.CANNOT_RUN else 'red'
+    for (crit, span), (_, _, rc, result, _) in zip(items, got):
         append(d, dict(type='control', ts=now(), attempt_id=aid, handoff_sha256=sha, criterion_sha256=criterion_hash(crit, span), base_sha=base, at_sha=at, tree=top, criterion=crit, span=span,
                        exit=rc, result=result, phase=phase, dirty=dirty or [], prelude=prelude))
     if not aid:
@@ -482,6 +481,17 @@ def selftest():
         (d / CHECKPOINT).write_text(json.dumps(dict(entries(d)[0], result='red')) + '\n')
         _, out2, _ = run_main(['audit', str(d), '--attempt-id', 'A1'])
         check('T-1313: an old record of exit 126 that says red reads as before', out2.rstrip().endswith('audit: ok'))
+
+        # A single record call can have equal exit codes with different verdicts.
+        cases = [('./no-such-command.sh; false', 1, 'not-run'),
+                 ('./no-such-command.sh && : || exit 1', 1, 'not-run'),
+                 ('if then fi', 2, 'not-run'), ('sh -c "exit 2"', 2, 'red'),
+                 ('sh -c "exit 127"', 127, 'red'), ('sh -c "echo not found; exit 1"', 1, 'red')]
+        d = task(*(f'- (red) `{span}`' for span, _, _ in cases))
+        rc, _, err = run_main(['record', str(d), '--attempt-id', 'A1'])
+        check('T-1460: record keeps each actual exit and red_first verdict, even on a mixed refusal',
+              rc == 1 and 'syntax error' in err and './no-such-command.sh' in err
+              and [(e['span'], e['exit'], e['result']) for e in entries(d)] == cases)
 
         # post-edit retrospective control
         d = task(red)
