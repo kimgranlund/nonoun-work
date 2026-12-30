@@ -663,6 +663,44 @@ def case_areas_cross(script, base):
     return fails
 
 
+def case_list_bad_area(script, base):
+    """T-1539: list keeps stdout for the rows, including JSON, and gives open's diagnostic even without a row."""
+    t, fails = area_fixture(script, base, 'list-bad-area'), []
+    cfg = t.top / '.sdlc' / 'config'
+
+    def run(*args):
+        r = subprocess.run([sys.executable, str(script), *args], cwd=t.top, capture_output=True, timeout=30)
+        return r.returncode, r.stdout, r.stderr
+
+    bad = 'area: src alone\n'
+    cfg.write_text('write_areas: on\n' + bad)
+    rc, _, error = run('open', 'talk', '--kind', 'live')
+    if rc != 1 or b'it names no path' not in error:
+        return [f'list bad area: expected open to refuse the missing path, got {rc}: {error!r}']
+    for args, out in (((), b''), (('--json',), b'[]\n')):
+        got = run('list', *args)
+        if got != (0, out, error):
+            fails.append(f'list bad area empty {args}: expected only the warning {error!r}, got {got}')
+
+    good = 'write_areas: on\narea: app src/**\n'
+    cfg.write_text(good)
+    area_ticket(t, 1, '- Files: `src/a.py`')
+    if area_open(t, 1)[0]:
+        return fails + ['list bad area: valid area did not open']
+    for mode, settings, warning in (('on', good, error), ('off', 'write_areas: off\n', b'')):
+        cfg.write_text(settings)
+        for args in ((), ('--json',)):
+            rc, out, err = run('list', *args)
+            if rc or err or b'T-0001-n1' not in out:
+                fails.append(f'list valid area {mode} {args}: got {rc}, {out!r}, {err!r}')
+            cfg.write_text(settings + bad)
+            got = run('list', *args)
+            if got != (0, out, warning):
+                fails.append(f'list bad area {mode} {args}: expected unchanged rows and {warning!r}, got {got}')
+            cfg.write_text(settings)
+    return fails
+
+
 def case_areas_bad(script, base):
     """T-1320: a bad area: line stops open, probe and claim with the line and changes nothing; with write_areas: off, or without an
     area: line, no command says a word of areas."""
@@ -895,6 +933,19 @@ def register_selftest(script, base, cases, need, each_mutant):
              'after a fast-forward the reflog tells a lane with commits of its own from one that only took main in; without one it holds on (T-1320)')
         need('areas cross', case_areas_cross(script, base), 'a ticket that crosses areas opens with one line, with a split from L3 up (T-1320)')
         need('areas bad', case_areas_bad(script, base), 'a bad line opens nothing; without the setting or a line nothing is said of areas (T-1320)')
+
+    @cases(4)
+    def list_bad_area():
+        need('list bad area', case_list_bad_area(script, base), 'list reports bad area lines on stderr and keeps the rows (T-1539)')
+
+    @cases(8)
+    def list_bad_area_mutants():
+        each_mutant((
+            ('LIST-FAULT', 'config_areas(ctx)  # LIST-FAULT', 'pass', case_list_bad_area,
+             'list bad area empty', 'without the reader list hides bad settings (T-1539)'),
+            ('LIST-STDERR', 'file=sys.stderr)  # LIST-STDERR', 'file=sys.stdout)', case_list_bad_area,
+             "list bad area empty ('--json',)", 'on stdout the warning breaks JSON (T-1539)'),
+        ))
 
     @cases(410)
     def areas_mutants():
