@@ -304,7 +304,7 @@ def case_finish_stray_root(script, base):
     if (t.g('rev-parse', 'main'), t.g('rev-parse', f'refs/heads/{b}')) != (main0, tip0) or t.ok('cat-file', '-e', 'main:.mcp.json'):
         fails.append('stray root: main or the lane branch moved')
     h = tree / '.sdlc' / '0001-fin' / 'handoff.md'
-    h.write_text(h.read_text() + '\n## Intent\n- Do:\n  - write `.mcp.json` and the root AGENTS.md\n- Non-goals: none\n')  # T-0983: a Do line names them
+    h.write_text(h.read_text() + '\n## Constraints\n- Files: `.mcp.json`\n- Shared: AGENTS.md\n')
     rc, o = t.lanes('finish', leaf, env=FIN_ENV)
     if rc or f'finish: {leaf} done' not in o or not (t.ok('cat-file', '-e', 'main:.mcp.json') and t.ok('cat-file', '-e', 'main:AGENTS.md')):
         fails.append(f'stray root: once the handoff names them want finish to land .mcp.json and AGENTS.md, got {rc}: {o}')
@@ -312,21 +312,35 @@ def case_finish_stray_root(script, base):
 
 
 def case_finish_stray_root_context(script, base):
-    """T-0983: a handoff that quotes .mcp.json only in Context (an example, not a scope line) still stops finish at scope
-    naming it; a Do line that lists it lets the lane land."""
+    """T-1462: examples and intent cannot authorize a host file. A matching Shared glob under Constraints can."""
     t, leaf, tree, b = finish_fixture(script, base, 'finish-stray-ctx')
     t.write({'.mcp.json': '{}\n'}, cwd=tree)
     h = tree / '.sdlc' / '0001-fin' / 'handoff.md'
-    h.write_text(h.read_text() + '\n## Context\n- a role may generate `.mcp.json`, quoted here as an example\n')
+    h.write_text(h.read_text() + """
+## Goal
+Discuss .mcp.json
+## Intent
+- Do: document .mcp.json
+## Context
+- Files: .mcp.json
+## Constraints
+- Files: docs/*.md
+~~~
+- Shared: .mcp.json
+~~~
+## Repro
+- Files: .mcp.json
+""")
     rc, o = t.lanes('finish', leaf, env=FIN_ENV)
-    fails = [] if rc == 1 and 'scope: stopped: host-loaded root files the T-0001 handoff does not name: .mcp.json;' in o \
+    fails = [] if rc == 1 and '## Constraints' in o and 'Files: or Shared:' in o \
+        and 'scope: stopped: host-loaded root files the T-0001 handoff does not name: .mcp.json;' in o \
         else [f'stray root context: want exit 1 and a scope stop naming .mcp.json, got {rc}: {o}']
     if fails:
         return fails
-    h.write_text(h.read_text() + '\n## Intent\n- Do:\n  - add `.mcp.json`\n')
+    h.write_text(h.read_text().replace('## Repro', '- Shared: .mcp.*\n## Repro'))
     rc, o = t.lanes('finish', leaf, env=FIN_ENV)
     if rc or f'finish: {leaf} done' not in o or not t.ok('cat-file', '-e', 'main:.mcp.json'):
-        fails.append(f'stray root context: once a Do line lists it want finish to land .mcp.json, got {rc}: {o}')
+        fails.append(f'stray root context: once a Shared glob matches it want finish to land .mcp.json, got {rc}: {o}')
     return fails
 
 
@@ -2394,7 +2408,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'an unnamed host-loaded root file (.mcp.json uncommitted, AGENTS.md committed) stops finish at scope naming '
              'each, nothing committed or merged; named in the handoff, the lane lands (T-0938)')
         need('finish stray root context', case_finish_stray_root_context(script, base),
-             'a handoff that quotes .mcp.json only in Context still stops finish at scope; a Do line listing it lands (T-0983)')
+             'only a matching Files or Shared entry under Constraints lets the host file land (T-1462)')
         need('finish ignored', case_finish_ignored(script, base),
              'a skipped close still commits the lane close, an ignored tracked path included, and main is clean')
         need('finish moved', case_finish_moved(script, base),

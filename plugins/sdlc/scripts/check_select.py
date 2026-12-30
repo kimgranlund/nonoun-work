@@ -254,6 +254,8 @@ class Selector:
             tests = TESTS_RE.match(rel)
             base = tests.group(1) if tests else base
             sel = set(own)
+            if rel == 'scripts/dispatch.py':  # the hook calls dispatch.py ui-mode
+                sel.add('hook-selftest')
             if ext == '.py':
                 for imp in self.importers.get(base, []):
                     imp = 'scripts/lanes.py' if fnmatch.fnmatch(imp, 'scripts/lane_*.py') else imp
@@ -1028,6 +1030,8 @@ def selftest():
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: the standalone selftest', proofs == sel('rule_proofs'), proofs)
+    dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
+    check('dispatch.py alone exercises the hook', 'hook-selftest' in dispatch and len(dispatch) < n_all, dispatch)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
     check('leaf script: its job and check.py', leaf == sel('check.py', 'cite_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])

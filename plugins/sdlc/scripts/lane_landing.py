@@ -10,9 +10,9 @@ import gate_receipt  # same scripts/ dir: a green run that covers the merged tre
 import loosened  # same scripts/ dir: the signs of a loosened check (T-1297)
 import roots  # same scripts/ dir: where the project settings are (T-1337)
 from lane_shared import (
-    commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, scope_text, script_run,
+    claim_path, commit_new, Ctx, discover, err, find, git, has_ref, HERE, LaneError, LOCAL_ID, out, Path, porcelain, read_json, samepath, script_run,
     script_why, short_branch, snapshot, ticket_notes, under, worktrees)
-from lane_claims import claim_lines, unclaimed
+from lane_claims import claim_lines, covers, FILES_LABEL, listed, SHARED_LABEL, unclaimed
 from lane_ready import changed_since, moved_since
 from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
 
@@ -63,8 +63,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               --approved or not. Not in finish --no-ticket, which has no verdict and no Outcome.
   3. commit   a dirty lane tree is committed as `<id>: <title>` (logs and lock files left out); else `commit: clean`.
               First, a new or changed host-loaded root path (.mcp.json, .claude/**, .agents/**, .codex/**, AGENTS.md,
-              CLAUDE.md) in the lane, committed or not, that no scope line of the ticket's handoff (Do, Scope, Files) names (the path or a folder
-              of it below the top one) stops it: `scope: stopped: host-loaded root files ...` naming each (T-0938).
+              CLAUDE.md) in the lane, committed or not, that no Files: or Shared: line under ## Constraints names
+              (an exact path or matching glob) stops it: `scope: stopped: host-loaded root files ...` naming each (T-1462).
               The marker guard (below) covers a ticketed lane too (T-1186): a conflict marker in the staged change stops
               here, `commit: stopped: conflict marker in <path> (staged): <line>; nothing committed`.
   gate files  (T-1298, main_checks) only with gate_files: when the lane changes, deletes or renames a file it matches, land_gate: first runs on
@@ -223,13 +223,25 @@ HOST_ROOT = re.compile(r'(\.mcp\.json|AGENTS\.md|CLAUDE\.md|\.(claude|agents|cod
 
 
 def named_in(text, path):
-    """True when text names path, or a folder of it below the top one (`.claude/skills/x` names .claude/skills/x/SKILL.md),
-    as a whole path: not a part of a longer one."""
-    parts = path.split('/')
-    for i in range(len(parts), 1 if len(parts) > 2 else len(parts) - 1, -1):
-        p = '/'.join(parts[:i])
-        if re.search(r'(?<![\w./-])' + re.escape(p) + r'(?![\w-]|/[\w.-]|\.\w)', text):
-            return True
+    """T-1462: only a direct Files or Shared line in Constraints can allow a host file."""
+    text = re.sub(r'<!--.*?(?:-->|\Z)', '', text, flags=re.S)
+    fence = None
+    constraints = False
+    for line in text.splitlines():
+        if fence:
+            if re.fullmatch(r'\s*' + fence + fence[0] + r'*\s*', line):
+                fence = None
+            continue
+        mark = re.match(r'\s*(`{3,}|~{3,})', line)
+        if mark:
+            fence = mark[1]
+        elif re.match(r'\s*#{1,6}\s', line):
+            constraints = line.strip().lower() == '## constraints'
+        elif constraints and line == line.lstrip():
+            for label in (FILES_LABEL, SHARED_LABEL):
+                for glob in map(claim_path, listed(line, label)):
+                    if glob and covers(glob.split('/'), path.split('/')):
+                        return True
     return False
 
 
@@ -246,7 +258,6 @@ def stray_root(tree, into, handoff):
         text = Path(handoff).read_text() if handoff else ''
     except OSError:
         text = ''
-    text = scope_text(text)  # T-0983: only a scope line names a root path
     return sorted(p for p in paths if HOST_ROOT.fullmatch(p) and not named_in(text, p))
 
 
@@ -590,7 +601,7 @@ def rule_scope(run):
     """A host-loaded root file lands only when the ticket's handoff names it (T-0938), or with no ticket on purpose, with --allow-root (T-0942)."""
     stray = [] if run.allow_root else stray_root(run.tree, run.into, run.handoff)  # STRAY-ROOT
     if stray:
-        unnamed, how = (f'the {run.tid} handoff does not name', 'name each in the handoff') if run.tid else \
+        unnamed, how = (f'the {run.tid} handoff does not name', 'name each under ## Constraints on a Files: or Shared: line') if run.tid else \
             ('with no ticket handoff to name them', 'land them on purpose with --allow-root')
         return run.stop('scope', f'host-loaded root files {unnamed}: {", ".join(stray)}; remove them from the lane, or {how}; nothing committed or merged')
 
