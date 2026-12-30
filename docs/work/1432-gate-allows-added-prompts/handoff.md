@@ -32,5 +32,5 @@ A new skill's own test prompts land without a second round of checks and an appr
 ## Constraints
 - This loosens a check. The landing needs the maintainer or the advisor, as for any loosened check.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/lanes_tests/landing.py`, `AGENTS.md`
+- Files: `plugins/sdlc/scripts/roots.py`, `plugins/sdlc/scripts/lane_shared.py`, `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/lanes_tests/landing.py`, `AGENTS.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
