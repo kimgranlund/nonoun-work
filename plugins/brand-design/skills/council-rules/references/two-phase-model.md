@@ -80,7 +80,7 @@ calls, retries a failed slot once and then dispatches the isolated Chair. In the
 by slot and the host privately handles dispatch, validation and the same bounded retry.
 
 On both hosts strip signatures, handles and display names even inside prose. Check the
-finished Chair input including role text and any mailbox replies for critic names and
+finished round data including any mailbox replies for critic names and
 assignment lists before delivery. Never send the roster, personas, private maps or raw
 logs. If the check fails or is unavailable, disclose that anonymity could not be ensured
 and leave phase 2 UNMEASURED. After the Chair exits, restore names from private records

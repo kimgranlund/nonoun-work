@@ -826,14 +826,28 @@ class Host(unittest.TestCase):
         self.assertIn("[redacted] sees no order", (folder / "start.reply").read_text())
         self.assertIn("ink sees no order", (self.root / "chair.md").read_text())
 
+    def test_project_display_names_do_not_collide_with_the_chair_guide(self):
+        self.scenario = "joint"
+        for n, display in enumerate(("The Skeptic", "Host", "Critic One", "A Guest", "Claims Lawyer")):
+            with self.subTest(display=display):
+                dest = self.root / str(n)
+                dest.mkdir()
+                self.packet["participants"]["ink"]["persona"] = f"# {display} — Design\nPrivate lens for ink"
+                run(self.packet, RUNNER.parents[1], dest)
+                self.assertIn("Missing title", (dest / "chair/prompt").read_text())
+
     def test_finished_chair_prompt_checked_before_dispatch(self):
-        self.packet["participants"]["ink"]["persona"] = "# Paula S. — Design"
-        for leak in ("INK", "I, Paula, found the text blurry.", "My assignments: s01 owns F001, s02 owns F002.",
-                     'ownership: {"s01": ["F001"]}'):
-            (self.root / "agents/council-chair-agent.md").write_text("Synthetic role " + leak)
-            with self.assertRaisesRegex(ValueError, "cannot anonymize"):
-                run(self.packet, self.root, self.root)
-            self.assertFalse((self.root / "chair").exists())
+        # Inject the leak after preparation into the actual data handed to the Chair.
+        for display in ("The Skeptic", "Host", "Critic One", "A Guest", "Claims Lawyer", "Paula S."):
+            self.packet["participants"]["ink"]["persona"] = f"# {display} — Design"
+            for leak in ("INK", display, "My assignments: s01 owns F001, s02 owns F002.",
+                         'ownership: {"s01": ["F001"]}'):
+                sealed, messages = prepare(self.packet, "Judge instructions")
+                sealed["anonymous_claims"] += "\n" + leak
+                with patch("council_codex.prepare", return_value=(sealed, messages)):
+                    with self.assertRaisesRegex(ValueError, "cannot anonymize"):
+                        run(self.packet, self.root, self.root)
+                self.assertFalse((self.root / "chair").exists())
 
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)

@@ -125,7 +125,7 @@ For a medium exclusion, phase 2 requires an empty table, a single `Abstention: `
 explaining the mismatch and the exact footer `Joint finding proposed: none`. A malformed
 reply gets one retry, then UNMEASURED. Check the reason against the persona during review.
 The [Chair](../../../agents/council-chair-agent.md) receives only claims and slot IDs.
-The host checks the complete prompt, slot roster and replies for names and assignment fields
+The host checks the round data, slot roster and replies for names and assignment fields
 before delivery. It strips signatures and in-text names, withholds malformed text and keeps
 the map and raw critic logs off the mailbox and its parent until the Chair finishes.
 If anonymity fails, report the gap and leave phase 2 UNMEASURED.

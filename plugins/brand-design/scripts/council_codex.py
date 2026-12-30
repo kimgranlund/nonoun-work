@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _council import panel
 from council_check import (ABSTAINED, FAILED, JOINT, TIERS, anonymize, anonymous_reply, blind_rows,
-                           check_people, checked_chair, check_reason, check_table, countable, fields,
+                           chair_json, check_people, check_reason, check_table, countable, fields,
                            match_joints, read_blind, read_proposal, require, tally)
 
 CRITIC_SECONDS, CHAIR_SECONDS, POLL_SECONDS = 240, 900, 0.1
@@ -482,8 +482,7 @@ def run(packet, plugin, dest):
     dest = Results(dest)
     seats = dict(zip(messages, sealed['participants_by_handle']))
     public = dict(claims=sealed['anonymous_claims'].splitlines(), slots=list(seats))
-    prompt = checked_chair(role(plugin, 'council-chair-agent') + PROTOCOL +
-                           json.dumps(public, ensure_ascii=False), packet['participants'])
+    prompt = role(plugin, 'council-chair-agent') + PROTOCOL + chair_json(public, packet['participants'])
     ownership = {h: [r.split(' ')[0] for r in p['own']] for h, p in sealed['participants_by_handle'].items()}
     manifest = dict(seats=seats, chair_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
                     claims=sealed['anonymous_claims'], ownership=ownership)
@@ -535,7 +534,7 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err, logs):
     dest.write(f'{attempt}/panel.py', Path(panel.__file__).read_bytes())
     public = {slot: slot for slot in seats}
     people = sealed['participants_by_handle']
-    dest.write(f'{attempt}/roster.json', checked_chair(json.dumps(public), people))
+    dest.write(f'{attempt}/roster.json', chair_json(public, people))
     batches = {}
     requests = {}
 
@@ -559,7 +558,7 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err, logs):
                 slot: dict(status=result['status'],
                            text=anonymous_reply(result['text'], slot, people) if result['status'] == 'ok' else '')
                 for slot, result in cache[batch].items()}
-            reply = checked_chair(json.dumps(batches[batch], ensure_ascii=False), people)
+            reply = chair_json(batches[batch], people)
             dest.publish(batch + '.ready', attempt, batch + '.reply', reply)
 
     with dest.create(f'{attempt}.jsonl') as out:

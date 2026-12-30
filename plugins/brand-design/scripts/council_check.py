@@ -139,13 +139,12 @@ def third_voters(packet, contested):
 
 def critic_names(people):
     """Match handles, roster display names and short signatures, longest forms first."""
-    aliases = []
+    aliases, signatures = [], []
     for handle, person in people.items():
         aliases.append(re.escape(handle))
         first, _, initial = handle.rpartition('-')
         if first and len(initial) == 1:
             aliases.append(re.escape(first) + r'\s+' + re.escape(initial) + r'\.?')
-            aliases.append(re.escape(first))
         # A project persona can have a display name unrelated to its handle.
         persona = person.get('persona', '')
         require(isinstance(persona, str), 'invalid persona')
@@ -153,12 +152,22 @@ def critic_names(people):
         if heading:
             display = heading[1].strip().rstrip('.')
             require(display, 'invalid persona heading')
-            aliases.extend((re.escape(display), re.escape(display.split()[0])))
-    return re.compile(r'(?<![^\W_])(?:' + '|'.join(sorted(aliases, key=len, reverse=True)) + r')(?![^\W_])', re.I)
+            aliases.append(re.escape(display))
+        elif first and len(initial) == 1:
+            # A packet without the optional persona uses the roster's First I. convention.
+            display = first.capitalize() + ' ' + initial.upper()
+        else:
+            continue
+        short = re.fullmatch(r'(\S+)\s+([^\W\d_])', display)
+        if short and short[1][0].isupper() and short[2].isupper():
+            # Keep lowercase brand vocabulary such as "mark" and "art" intact.
+            signatures.append('(?-i:' + re.escape(short[1]) + ')')
+    forms = sorted(aliases, key=len, reverse=True) + signatures
+    return re.compile(r'(?<![^\W_])(?:' + '|'.join(forms) + r')(?![^\W_])', re.I)
 
 
 def checked_chair(text, people):
-    """Check the final rendering, including role instructions and any quoted or embedded fields."""
+    """Check a finished round value, including any quoted or embedded fields."""
     require(not critic_names(people).search(text), 'cannot anonymize Chair input: critic name')
     # A slot may label a reply, but no slot may be assigned a claim in the supplied prose.
     require(not re.search(r'\b(?:s\d+\s+(?:owns?|wrote|reported|raised|authored|was assigned)\b|'
@@ -169,6 +178,25 @@ def checked_chair(text, people):
                           r's\d+["\'\s]*[:=→>\-]+["\'\s\[]*F\d+)\b|\b(?:own|owner)["\'\\\s]*[:=]', text, re.I),
             'cannot anonymize Chair input: private attribution')
     return text
+
+
+def chair_json(data, people, *, indent=None):
+    """Check the delivered values, not fixed field labels or the static Chair instructions."""
+    payload = json.dumps(data, ensure_ascii=False, indent=indent)
+    pending = [json.loads(payload)]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            for key, field in value.items():
+                require(key in ('claims', 'slots', 'replies', 'status', 'text') or re.fullmatch(r's\d+', key),
+                        'cannot anonymize Chair input: unexpected field')
+                pending.append(field)
+        elif isinstance(value, list):
+            pending.extend(value)
+        else:
+            require(isinstance(value, str), 'invalid Chair input')
+            checked_chair(value, people)
+    return payload
 
 
 def check_unrouted(text):
@@ -196,13 +224,8 @@ def chair_input(data):
         slot, text = f's{n:02}', replies[handle]
         require(text is None or isinstance(text, str) and text.strip(), 'invalid reply')
         slots[slot] = 'UNMEASURED' if text is None else anonymous_reply(text, slot, people)
-    # Check raw fields too, before JSON escapes tabs or line breaks in a display name.
     check_unrouted('\n'.join(claims))
-    checked_chair('\n'.join(claims), people)
-    payload = json.dumps(dict(claims=claims, replies=slots), ensure_ascii=False, indent=2)
-    role = Path(__file__).resolve().parents[1] / 'agents' / 'council-chair-agent.md'
-    checked_chair(role.read_text(encoding='utf-8') + '\n' + payload, people)
-    return payload
+    return chair_json(dict(claims=claims, replies=slots), people, indent=2)
 
 
 def anonymize(packet):

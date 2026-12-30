@@ -35,10 +35,12 @@ python3 -I "$BRAND_DESIGN/scripts/council_check.py" chair < "$ROUND"
 ```
 
 The command replaces signatures and masks handles and display names inside replies.
-Short signatures include the first name from a first-name/initial handle or a persona
-heading. A common word that matches a name can also be masked. Critics never receive mailbox
+Only a display name of the form `First I.` supplies a short signature. Match that first
+name with its exact capitalization. Without a persona, a first-name/initial handle supplies
+the conventional capitalized form. Handles and full names ignore case. Critics never receive mailbox
 IDs, so the check refuses a slot ID in a finding or raw reply, including assignment prose.
-It checks the finished JSON and Chair agent text for remaining names and attribution fields.
+It checks the finished round values for names and private assignments and rejects unknown
+fields. Fixed JSON labels and static Chair instructions are outside the name check.
 Use stdout alone, unchanged, as the unnamed Chair's prompt. Never forward the input packet
 or the output of `claims`. On failure or without the checker, report that anonymous delivery
 was unavailable and leave phase 2 UNMEASURED. Only after the Chair ends, use the saved

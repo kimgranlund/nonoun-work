@@ -164,7 +164,7 @@ It supersedes the calibration README's deliberation dispatch and recipient table
    Apply step 3 to failures and save the originals privately. Codex handles this routing
    inside `deliberate` when the Chair requests a batch.
 10. **Dispatch `council-chair-agent` once, unnamed and isolated.** In Claude Code send only the complete
-    output of [`chair`](references/council-check.md). Codex checks the assembled prompt and
+    output of [`chair`](references/council-check.md). Codex checks the finished round data and
     each mailbox delivery. Both check for names and assignment lists. If the check fails
     or cannot run, disclose why and leave phase 2 UNMEASURED.
 11. **After the Chair ends**, restore names from the private records for the final report.
