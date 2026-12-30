@@ -3,7 +3,7 @@ id: T-1544
 issue: 1090
 title: "sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ On 2026-12-30 the long check of a batch had one red job of 172: `run-selftest`, 
 ## Constraints
 - Files: `plugins/sdlc/scripts/run.sh`, `plugins/sdlc/scripts/run-selftest.sh`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1544: Read in full. In batch 4 the long check (173 jobs) and the design check (56 checks) passed on the joined commit. Commit b307171670b46acca27a2f0517fea9d03fcdf0ed is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

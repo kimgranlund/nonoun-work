@@ -3,7 +3,7 @@ id: T-1547
 issue: 1098
 title: "dev-tools: app-as-cli names three shapes for the tool list and how to make one smaller"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ Read issue #1082 first: it holds the five changes and their sources. Today `regi
 ## Constraints
 - Files: `plugins/dev-tools/skills/app-as-cli/references/registry.md`, `plugins/dev-tools/skills/app-as-cli/references/the-doors.md`, `plugins/dev-tools/skills/app-as-cli/scripts/test_tool_list.py`, `scripts/plugin-tests.json`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1547: Read in full. In batch 4 the long check (173 jobs) and the design check (56 checks) passed on the joined commit. Commit f562e6c489459a1baabd0dbc36a81a9bef605677 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

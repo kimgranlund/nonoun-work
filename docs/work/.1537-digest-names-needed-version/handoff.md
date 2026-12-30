@@ -3,7 +3,7 @@ id: T-1537
 issue: 1056
 title: "sdlc, design: a digest that is too new for the page builder says so"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Found by codex in the review of the old notes on 2026-12-30 (#1039, `docs/report
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/digest.py`, `plugins/design/skills/ship-digest/scripts/build.mjs`, `plugins/design/skills/ship-digest/SKILL.md`, `plugins/design/skills/ship-digest/scripts/check.mjs`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1537: Read in full. In batch 4 the long check (173 jobs) and the design check (56 checks) passed on the joined commit. Commit bd9ec4c230612df32f34196b952a8805257c6637 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
