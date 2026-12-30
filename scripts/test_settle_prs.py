@@ -62,13 +62,10 @@ class Offline(unittest.TestCase):
             self.items[f'issues/{n+10}'] = dict(title=ticket + ': task', state='open', labels=[])
             self.threads[n] = [request(10, head), request(11, head), request(12, self.head),
                                dict(request(13, head), updated_at='2026-12-02T01:00:00Z')]
-        self.real_run = app.run
 
     def run_command(self, *args):
         if args[0] == 'gh':
             return self.gh(*args[1:])
-        if args[2] == app.SDLC / 'messages.py':
-            return self.real_run(*args)
         self.fail(f'unexpected command: {args}')
 
     def close(self, root, folder, *, reason, batch):
@@ -220,6 +217,90 @@ class Offline(unittest.TestCase):
         self.assertEqual(text.count('broken ticket'), 3)
         self.assertFalse(any(kind == 'ticket' for kind, _ in self.writes))
         self.roadmap.assert_not_called()
+
+    def test_guard_read_is_fresh_and_used_once(self):
+        ready = threading.Event()
+        pages = threading.Barrier(2, timeout=5)
+
+        class Store(app.ticket_issues.Store):
+            version = 1
+
+            def api(self, method, path, body=None):
+                if path.startswith('/issues?'):
+                    if self.version > 1:
+                        pages.wait()
+                    if path.endswith('page=1'):
+                        return [dict(version=self.version)] * app.ticket_issues.PAGE
+                    return []
+                if threading.current_thread() is not threading.main_thread():
+                    ready.set()
+                return int(path.split('/')[-1]), self.version
+
+        store = Store('repos/test/repo', str(self.root))
+        records = app.tickets.load(self.root / 'docs/work')
+
+        def checked(name):
+            self.assertEqual(name, 'close ticket')
+            self.assertTrue(ready.wait(5))
+
+        def issue_reads(*args, **kwargs):
+            self.assertEqual(store.get(12), (12, 1))
+            self.assertEqual(store.get(11), (11, 1))
+            store.version = 2
+            self.assertEqual(store.get(11), (11, 2))
+            store.version = 3
+            self.assertEqual(store.get(11), (11, 3))
+            store._lists.clear()  # The real store invalidates its lists on every write.
+
+        def refresh(*args):
+            self.assertEqual(store.issues('all')[0]['version'], 3)
+
+        with patch.object(app, 'ROOT', self.root), \
+                patch.object(app.tickets, 'config_ticket_store', return_value='github'), \
+                patch.object(app.tickets, 'issue_store', return_value=store), \
+                patch.object(app.tickets, 'ticket_set', return_value=records), \
+                patch.object(app.tickets, 'cmd_close', side_effect=issue_reads) as command, \
+                patch.object(app.tickets, 'write_roadmap', side_effect=refresh) as roadmap, \
+                app.ticket_writer() as close:
+            close('1001-case', 'checked', 11, checked)
+            self.assertNotIn('api', vars(store))
+
+            def moved(name):
+                raise ValueError('moved')
+
+            with self.assertRaisesRegex(ValueError, 'moved'):
+                close('1002-case', 'checked', 12, moved)
+            self.assertNotIn('api', vars(store))
+            command.assert_called_once()
+        self.assertNotIn('api', vars(store))
+        roadmap.assert_called_once()
+
+    def test_stop_after_close_before_stack(self):
+        self.rows = self.rows[:1]
+        self.items['pulls/1'].update(title='Plain title', state='open', base={'ref':'topic'})
+        gh = self.gh
+
+        def stop_after_close(command, path, *args):
+            if path.endswith('/pulls/1') and not args and ('ticket', 1) in self.writes:
+                signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+            return gh(command, path, *args)
+
+        with patch.object(self, 'gh', stop_after_close), self.assertRaisesRegex(SystemExit, 'interrupted'):
+            self.invoke()
+        self.roadmap.assert_called_once()
+        self.assertNotIn(('stack', 1), self.writes)
+        self.assertEqual(self.invoke()[0], 0)
+        self.assertEqual(self.writes, [('comment', 1), ('remove next:claude', 1), ('ticket', 1), ('stack', 1)])
+
+    def test_verdict_matches_messages_cli(self):
+        self.rows = self.rows[:1]
+        self.assertEqual(self.invoke()[0], 0)
+        head = self.rows[0]['head']
+        form = app.run(sys.executable, '-B', app.SDLC / 'messages.py', 'form', '--kind', 'verdict',
+                       '--project', 'nonoun-work', '--tool', 'nonoun-author', '--commit', head,
+                       '--answers', '11', '--verdict', 'pass', '--wanted', 'nothing', '--wanted-from', 'nobody')
+        self.assertEqual(self.threads[1][-1]['body'],
+                         form.rstrip() + f'\n\nT-1001: Checked the full file.\n\nCommit {head} is in main.')
 
     def test_batch_restart(self):
         self.items['pulls/2'].update(title='No number', state='open', base={'ref':'topic'})
