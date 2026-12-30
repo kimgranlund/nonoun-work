@@ -47,6 +47,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
 | T-1554 | [1554-join-reviewed-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/1110) | repository: a joined batch takes a later pull request and writes the list for its verdicts | feature | L1 | P2 | none | 🔵 ready |
 | T-1555 | [1555-long-check-of-a-batch](https://github.com/kimgranlund/nonoun-work/issues/1111) | repository: the long check of a batch is one command in the repository | feature | L2 | P2 | none | 🔵 ready |
+| T-1556 | [1556-handoff-example-session-move](https://github.com/kimgranlund/nonoun-work/issues/1115) | sdlc: an example handoff for work that moves to another session or account | feature | L2 | P2 | none | 🔵 ready |
+| T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
 
 Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -71,7 +73,7 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 20
+- ready: 22
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -92,6 +94,8 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1553 sdlc: a test run leaves no dead processes behind in a container (1553-tests-leave-no-dead-processes)
   - T-1554 repository: a joined batch takes a later pull request and writes the list for its verdicts (1554-join-reviewed-pull-requests)
   - T-1555 repository: the long check of a batch is one command in the repository (1555-long-check-of-a-batch)
+  - T-1556 sdlc: an example handoff for work that moves to another session or account (1556-handoff-example-session-move)
+  - T-1557 sdlc: the document check shows which warnings a change adds (1557-docs-check-shows-new-warnings)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
