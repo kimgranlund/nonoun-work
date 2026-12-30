@@ -1,11 +1,13 @@
 # What was never tried live
 
-As of 2026-12-27. No provider was called and no key was used while this skill was made. The tests prove that the code does what its author read. They do not prove that a provider accepts it. Strike a line out in your copy when you have tried it, with the day and the model.
+As of 2026-12-30. No provider was called and no key was used while this skill was made. The tests prove that the code does what its author read. They do not prove that a provider accepts it. Strike a line out in your copy when you have tried it, with the day and the model.
 
 **Requests and answers**
 
 - Every adapter, with every model. The recorded answers in `kit/recorded/` are written from the documentation.
 - The smaller schemas: whether all three providers accept them in strict mode, also large ones.
+- Schemas expanded from local `$defs`, especially when many tools reuse a large definition.
+- Tool search and its effect on caching at Anthropic and OpenAI. The adapters send plain lists only.
 - Images. The adapters build them, and only tests have seen them.
 - Limits under load: 429, 529 and the waits come from a fake server.
 - The words by which the Anthropic adapter knows that old reasoning was refused.
@@ -19,6 +21,7 @@ As of 2026-12-27. No provider was called and no key was used while this skill wa
 
 **Cost**
 
+- Reservations against a shared spending counter under real load or during an outage. The tests use one process and simulated calls.
 - Whether the five numbers match a bill, and whether the cache is hit as planned.
 - The second cache mark at Anthropic, for short talks with one long prompt. The adapter does not set it.
 - Cache writes at Google after 2027-01-12.

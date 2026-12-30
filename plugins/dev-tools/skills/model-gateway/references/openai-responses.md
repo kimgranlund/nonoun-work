@@ -1,6 +1,6 @@
 # OpenAI, Responses API
 
-Read on **2026-12-27**, on the pages named in each row. Never tried live. **Read the official pages again before you build**: they change within weeks, and where they disagree with this page or with [the adapter](../adapters/openai-responses.ts), they win. Adding `.md` to an address gives the page as text.
+Read on **2026-12-27** except where dated separately, on the pages named in each row. Never tried live. **Read the official pages again before you build**: they change within weeks, and where they disagree with this page or with [the adapter](../adapters/openai-responses.ts), they win. Adding `.md` to an address gives the page as text.
 
 Start here: [reference](https://developers.openai.com/api/reference/resources/responses/methods/create) and [streaming events](https://developers.openai.com/api/reference/resources/responses/streaming-events). The head of the adapter lists every page it was written from.
 
@@ -17,6 +17,7 @@ Start here: [reference](https://developers.openai.com/api/reference/resources/re
 | Refusal | a content part `refusal`. The adapter looks for it also when the status is `completed` | [reference](https://developers.openai.com/api/reference/resources/responses/methods/create) |
 | `phase` | an assistant message can carry it. Send it back, because answers can get worse without it. It is in `raw` | [reference](https://developers.openai.com/api/reference/resources/responses/methods/create) |
 | Storage | `store` is on by default, for at least 30 days. The adapter sends `false` | [reference](https://developers.openai.com/api/reference/resources/responses/methods/create) |
+| [Long tool lists](tools.md#long-tool-lists) | `tool_search` loads deferred functions on `gpt-5.4` and later. The adapter here sends plain lists only | [tool search](https://developers.openai.com/api/docs/guides/tools-tool-search), read 2026-12-30 |
 | Model list | says whether a model exists and when it will be shut down. Nothing on limits or abilities | [models](https://developers.openai.com/api/reference/resources/models/methods/retrieve) |
 
 ## When reasoning is lost

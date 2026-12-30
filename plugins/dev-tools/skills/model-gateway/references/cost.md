@@ -24,6 +24,8 @@ Checked only afterwards, ten parallel calls pass the limit together.
 
 Useful limits: calls in one turn, turns per person and day, calls per day for all. Several processes need one shared counter that adds and checks in one step.
 
+See `budgeted` in [the retry tests](../tests/retry.test.ts) for an example to copy into your project. Make the reservation inside the callback of `withRetry`. Check its abort signal after waiting for the counter, so even a late yes cannot start a call. The example uses a single process and keeps the full reservation. For multiple processes, use one conditional update in a shared store and test it with the same concurrent calls.
+
 ## Caching
 
 - A cache matches from the beginning. Put first what never changes: tools, prompt, then the history. Dates and ids go into the newest message.

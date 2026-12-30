@@ -2,6 +2,8 @@
 // and the arguments are checked here against the full one. This is a small part of JSON Schema, and everything else is refused.
 
 export type Schema = {
+  $defs?: Record<string, Schema>;
+  $ref?: string;
   $schema?: string;
   title?: string;
   description?: string;
@@ -62,8 +64,55 @@ const STRUCTURE: Record<string, string[]> = {
 /** Say nothing about the value. Taken out and reported like a limit. */
 const LABELS = ['$schema', 'title'];
 
+/** Resolve before both reduction and checking so they see exactly the same constraints. */
+function expand({ $defs = {}, ...root }: Schema): Schema {
+  if (!$defs || typeof $defs !== 'object' || Array.isArray($defs)) throw new Error('#: $defs must be an object');
+  const active = new Set<string>();
+  const used = new Set<string>();
+  let copies = 0;
+
+  function visit(schema: Schema, path: string): Schema {
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new Error(`${path}: expected a schema object`);
+    // A short chain with two uses at each level can otherwise fill memory.
+    if (active.size && ++copies > 10_000) throw new Error(`${path}: too many expanded schema nodes`);
+    const { $ref, ...local } = schema;
+    if (local.properties) {
+      local.properties = Object.fromEntries(Object.entries(local.properties).map(([name, part]) =>
+        [name, visit(part, `${path}/properties/${name}`)]));
+    }
+    if (local.items) local.items = visit(local.items, `${path}/items`);
+    if (local.anyOf) local.anyOf = local.anyOf.map((form, i) => visit(form, `${path}/anyOf/${i}`));
+    if (!Object.hasOwn(schema, '$ref')) return local;
+    if (typeof $ref !== 'string' || !/^#\/\$defs\/[A-Za-z0-9_.-]+$/.test($ref)) {
+      throw new Error(`${path}: $ref must be local, of the form #/$defs/name`);
+    }
+    const name = $ref.slice('#/$defs/'.length);
+    if (!Object.hasOwn($defs, name)) throw new Error(`${path}: missing definition ${$ref}`);
+    if (active.has(name)) throw new Error(`${path}: cyclic reference to ${$ref}`);
+    if (active.size >= 128) throw new Error(`${path}: too many nested references`);
+    active.add(name);
+    used.add(name);
+    const part = visit($defs[name], $ref);
+    active.delete(name);
+    for (const key of Object.keys(local)) {
+      if (Object.hasOwn(part, key) && key !== 'description' && !LABELS.includes(key)) {
+        throw new Error(`${path}: ${key} also occurs in ${$ref}, cannot overwrite it`);
+      }
+    }
+    return { ...part, ...local };
+  }
+
+  const full = visit(root, '#');
+  // Refuse broken references even in unused definitions.
+  for (const name of Object.keys($defs)) {
+    if (!used.has(name)) visit($defs[name], `#/$defs/${name}`);
+  }
+  return full;
+}
+
 /** Fails at once when the schema has a part this file does not know. `check` returns no problems when the arguments are fine. */
-export function prepareSchema(full: Schema): { sent: Schema; removed: Removed[]; check: (args: unknown) => Problem[] } {
+export function prepareSchema(schema: Schema): { sent: Schema; removed: Removed[]; check: (args: unknown) => Problem[] } {
+  const full = expand(schema);
   if (full.type !== 'object') throw new Error('#: the root must be of type object');
   const removed: Removed[] = [];
   const sent = reduce(full, '#', removed);

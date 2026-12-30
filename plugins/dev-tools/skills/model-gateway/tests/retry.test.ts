@@ -162,3 +162,44 @@ for (const what of ['output was shown', 'a tool ran']) {
     assert.deepEqual(done, [what]);
   });
 }
+
+// Project example for references/cost.md. Reserve inside withRetry, before every attempt.
+function budgeted(reserve: () => Promise<boolean>, send: (attempt: Attempt<string>) => Promise<string>) {
+  return async (attempt: Attempt<string>) => {
+    if (!await reserve()) throw new GatewayError('own_limit', 'no room left');
+    // The counter may have answered after withRetry gave up.
+    attempt.signal.throwIfAborted();
+    return send(attempt);
+  };
+}
+
+test('concurrent calls share the last two reservations, including a retry', async () => {
+  let spent = 96;
+  const reserve = async () => {
+    // In one process, keep the check and addition together, without an await.
+    if (spent + 2 > 100) return false;
+    spent += 2;
+    return true;
+  };
+  const { run, calls } = failing(overloaded());
+  const start = () => withRetry(['a', 'b'], budgeted(reserve, run), limits, fakeTiming());
+  const results = await Promise.allSettled(Array.from({ length: 8 }, start));
+  assert.equal(spent, 100);
+  assert.equal(calls.length, 2);
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+  for (const result of results) {
+    if (result.status === 'rejected') assert.equal(result.reason.kind, 'own_limit');
+  }
+});
+
+test('a silent counter stops the call, even if permission comes after the deadline', async () => {
+  const { run, calls } = failing();
+  let allow!: (ok: boolean) => void;
+  const pending = new Promise<boolean>((resolve) => { allow = resolve; });
+  const attempt = budgeted(() => pending, run);
+  await assert.rejects(withRetry(['a', 'b'], attempt, { tries: 3, deadlineMs: 20 }), { kind: 'own_limit' });
+  assert.equal(calls.length, 0);
+  allow(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.length, 0);
+});

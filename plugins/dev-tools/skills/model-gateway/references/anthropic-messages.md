@@ -1,6 +1,6 @@
 # Anthropic, Messages API
 
-Read on **2026-12-27**, on the pages named in each row, for API version 2026-10-21. Never tried live. **Read the official pages again before you build**: they change within weeks, and where they disagree with this page or with [the adapter](../adapters/anthropic-messages.ts), they win. Adding `.md` to an address gives the page as text.
+Read on **2026-12-27** except where dated separately, on the pages named in each row, for API version 2026-10-21. Never tried live. **Read the official pages again before you build**: they change within weeks, and where they disagree with this page or with [the adapter](../adapters/anthropic-messages.ts), they win. Adding `.md` to an address gives the page as text.
 
 Start here: [reference](https://platform.claude.com/docs/en/api/messages/create) and [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming). The head of the adapter lists every page it was written from.
 
@@ -16,6 +16,7 @@ Start here: [reference](https://platform.claude.com/docs/en/api/messages/create)
 | Other ends | `max_tokens`, `model_context_window_exceeded`, `refusal`, `pause_turn`, `server_timeout`, `schema_enforcement_failed` | [stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) |
 | Errors in a stream | an `error` event can follow a status of 200. `ping` events can come at any time, and new event types too | [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) |
 | Sampling | `temperature`, `top_p` and `top_k` are a 400 on every model in this version | [versions](https://platform.claude.com/docs/en/api/versioning) |
+| [Long tool lists](tools.md#long-tool-lists) | The tool search tool discovers tools marked `defer_loading: true` on Claude 4.5 and later. The adapter here sends plain lists only | [tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool), read 2026-12-30 |
 | Model list | says limits and abilities | [models](https://platform.claude.com/docs/en/api/models/retrieve) |
 
 ## When reasoning is lost
