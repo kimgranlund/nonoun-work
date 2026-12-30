@@ -4,6 +4,9 @@
 //   node scripts/check.mjs                                     the Node checks only (the design gate's row)
 //   node scripts/check.mjs [--input <digest.json>] <project-with-playwright> [chromium,webkit]   the Node checks, then the page in each engine
 //
+//   node scripts/check.mjs --fixture-only --input <digest.json> <project-with-playwright> [chromium,webkit]
+//     Only the browser cases that take the supplied digest. The ordinary run covers the constructed inputs.
+//
 // Inputs: assets/sample.digest.json (three releases, four learnings), assets/one-release.digest.json (one release, no
 // learnings), with --input <digest.json> one more digest (the design gate's @digest-day row passes sdlc's plugins/sdlc/scripts/fixtures/
 // digest-2026-12-19.json, the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
@@ -25,6 +28,11 @@ const skill = path.join(here, '..')
 const args = process.argv.slice(2)
 const inputAt = args.indexOf('--input'), input = inputAt < 0 ? null : args.splice(inputAt, 2)[1]
 if (inputAt >= 0 && !input) { console.error('--input takes a digest JSON'); process.exit(2) }
+const fixtureOnly = args[0] === '--fixture-only'
+if (fixtureOnly) {
+  args.shift()
+  if (!input || !args[0]) { console.error('--fixture-only needs --input and a Playwright project'); process.exit(2) }
+}
 const load = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const INPUTS = { sample: path.join(skill, 'assets/sample.digest.json'), 'one-release': path.join(skill, 'assets/one-release.digest.json') }
 if (input) INPUTS.fixture = path.resolve(input)
@@ -398,7 +406,7 @@ const NODE = [
       const b = page(big), at = b.indexOf('<summary>3 more changes</summary>')
       return sum === 7 && /7 tickets in all/.test(partOf(html, 'trend')) && /3 releases, 7 tickets,/.test(partOf(page(shared), 'head')) && at > 0 && b.indexOf('T-4007') < at && b.indexOf('T-4008') > at && b.indexOf('T-4010') < b.indexOf('The two releases before') } },
 ]
-for (const c of NODE) for (const [run, edits] of [['module', {}], ...Object.entries(c.controls || {})]) {
+if (!fixtureOnly) for (const c of NODE) for (const [run, edits] of [['module', {}], ...Object.entries(c.controls || {})]) {
   const want = run === 'module', line = `${c.name}${want ? '' : ` (control: ${run})`}`
   let dir
   try { dir = skillCopy(edits) } catch (e) { say(false, `node     control        ${line} (${e.message.slice(0, 120)})`); continue }
@@ -441,7 +449,7 @@ if (!args[0]) {
   const stored = (p, k) => p.evaluate((k) => localStorage.getItem(k), k)
   const store = (p, k, v) => p.evaluate(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)), [k, v])
   const J = 'assets/feedback.js', P = 'assets/page.js', C = 'assets/digest.css'
-  const inputs = [...Object.keys(DATA), reported, () => grown(38)]
+  const inputs = fixtureOnly ? ['fixture'] : [...Object.keys(DATA), reported, () => grown(38)]
   const openAll = (p) => p.evaluate(() => document.querySelectorAll('details').forEach((x) => { x.open = true }))
   const width = (p) => p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))
 
@@ -492,7 +500,7 @@ if (!args[0]) {
         await p.evaluate(() => { document.addEventListener('click', (e) => e.preventDefault()); scrollTo(0, 0) }) // a host that keeps the address
         await link.click(); if (!await there(id)) return false
         await p.evaluate(() => { location.hash = 'release-9-9-9' }); await p.waitForTimeout(50); return cx.errors.length === 0 } },
-    { name: 'every link inside the page leads to an entry it can show', only: ['sample', reported, () => grown(13)],
+    { name: 'every link inside the page leads to an entry it can show', only: fixtureOnly ? inputs : ['sample', reported, () => grown(13)],
       controls: { target: cut('<a href="#${relId.get(r)}">${esc(r.version)}</a>: ${esc(headline(r))}', '<a href="#gone">${esc(r.version)}</a>: ${esc(headline(r))}') },
       fn: async (p) => { const hs = await p.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => [a.hash, !!document.getElementById(a.hash.slice(1))])); return hs.length > 3 && hs.every((h) => h[1]) } },
     { name: 'answers in place survive a reload; No answer yet takes one back; a note alone stays, is not copied and the page says so; the copy names each learning and says that nothing is filed', only: [four],
@@ -588,7 +596,8 @@ if (!args[0]) {
   const nameOf = (i) => (typeof i === 'string' ? i : 'made')
   for (const name of engines) {
     const browser = await pw[name].launch()
-    for (const c of CHECKS) for (const [run, edits] of [['module', null], ...Object.entries(c.controls || {})]) {
+    const cases = fixtureOnly ? CHECKS.filter((c) => !c.only || c.only.includes('fixture')) : CHECKS
+    for (const c of cases) for (const [run, edits] of [['module', null], ...Object.entries(c.controls || {})]) {
       const results = []
       for (const input of c.only || inputs) for (const width of c.widths || [1100]) for (const scheme of c.schemes || ['light']) {
         let built
