@@ -125,8 +125,8 @@ def beside(ctx, lanes, claims, wants, others, t):
     refuse it, [] when it can open. wants is {ticket: write_area(...)}."""
     claims = dict(claims)
     for o in others:
-        d = blank(ctx.root / '.planned' / o, True)
-        d.update(lane=o, owner='record', kind='solo', tickets=[o], into='refs/sdlc/planned')  # into names no commit, so it has not landed
+        d = blank(ctx.root / '.planned' / o, True, branch=o)
+        d.update(lane=o, owner='record', kind='solo', tickets=[o], into='refs/sdlc/planned')  # TOGETHER-INTO: a planned lane has not landed
         lanes = lanes + [d]
         for g, mode in wants[o]['want'].items():
             claims[g] = claims.get(g, []) + [dict(lane=o, path=d['path'], mode=mode)]
@@ -136,7 +136,8 @@ def beside(ctx, lanes, claims, wants, others, t):
 def together(names, cwd='.'):
     """T-1390: the lines of list --together. A group holds tickets that open would let in one after the other; the first group starts beside
     the open lanes, and each later one when what stands before it has landed. Reads only, and takes no lock."""
-    ctx, rootp = Ctx(cwd), Path(cwd, '.sdlc')
+    ctx = Ctx(cwd)
+    rootp = Path(ctx.top, '.sdlc')  # TOGETHER-ROOT
     wrong = [x for x in names if not re.fullmatch(r'(T-)?\d+', x)]
     if wrong:  # TOGETHER-NUMBER
         raise LaneError(f'{", ".join(wrong)}: no ticket number, such as T-0042 or 42')
@@ -161,7 +162,7 @@ def together(names, cwd='.'):
     if off:  # TOGETHER-SAY
         unseen.append('area: lines, because write_areas: is not on; open claims and refuses nothing here')
     wants = {t: write_area(ctx, 'solo', [t], rootp, ctx.main) for t in ids}
-    status = {m.get('id'): m.get('status') for _, m in local_tickets(ctx.cwd)}
+    status = {m.get('id'): m.get('status') for _, m in local_tickets(ctx.top)}  # TOGETHER-STATUS
     needs = {}
     for t in ids:
         entries = tickets.deps_of(tickets.parse(tickets.handoff_text(rootp, t) or '') or {})
@@ -181,19 +182,31 @@ def together(names, cwd='.'):
             lines.append(f'not known: {wants[t]["gaps"][0]}, so it may meet any other and starts only alone')
         else:
             known.append(t)
-    groups, left = [], known
+    groups, left, capacity = [], known, set()
     while len(groups) < 2 or groups[-1]:  # the first group can be empty: every ticket waits for an open lane
         n, group = len(groups) + 1, []
         for t in left:
             ready = all(at.get(x, n) < n for x in needs[t])  # TOGETHER-DEPENDS
-            if ready and not beside(ctx, lanes if n == 1 else [], claims if n == 1 else {}, wants, group, t):  # TOGETHER-GROUP
+            if not ready:
+                continue
+            reasons = beside(ctx, lanes if n == 1 else [], claims if n == 1 else {}, wants, group, t)
+            if not reasons:  # TOGETHER-GROUP
                 group.append(t)
+            elif n == 1 and len(reasons) == 1 and reasons[0].startswith('max_writers:'):  # TOGETHER-LIMIT
+                capacity.add(t)
         at.update(dict.fromkeys(group, n))
         left = [t for t in left if t not in group]
         groups.append(group)
     first = ' and '.join((['group 1'] if groups[0] else []) + (['the open lanes'] if writers else []))  # TOGETHER-FIRST
-    say = [f'group {n}, {"can start now" if n == 1 else "after " + (first if n == 2 else f"group {n - 1}")}: {", ".join(group) or "none"}'
-           for n, group in enumerate(groups, 1) if group or n == 1]
+    say = []
+    for n, group in enumerate(groups, 1):
+        waiting = [t for t in group if n == 2 and t in capacity]
+        rest = [t for t in group if t not in waiting]
+        if rest or n == 1:
+            when = 'can start now' if n == 1 else 'after ' + (first if n == 2 else f'group {n - 1}')
+            say.append(f'group {n}, {when}: {", ".join(rest) or "none"}')
+        if waiting:
+            say.append(f'group {n}, max_writers reached, one landing frees a place: {", ".join(waiting)}')
     lines = say + lines
     wide = copy.copy(ctx)
     wide.cfg = {**ctx.cfg, 'max_writers': float('inf')}  # TOGETHER-WIDE: the limit parts no pair, it only sizes a group

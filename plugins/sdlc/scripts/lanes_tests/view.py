@@ -271,7 +271,8 @@ def case_together(script, base):
     area = 'area refused: contracts takes one writer at a time, and lane T-0005 writes there: wait until it lands'
     together_is(t, fails, 'all', ['2', 'T-0003', '4', 'T-0004', '5', '6', '7', '8', '9', '10', '11', '12', '1'], [
         'group 1, can start now: T-0002, T-0004',
-        'group 2, after group 1 and the open lanes: T-0003, T-0005, T-0007',
+        'group 2, after group 1 and the open lanes: T-0003, T-0007',
+        'group 2, max_writers reached, one landing frees a place: T-0005',
         'group 3, after group 2: T-0006, T-0009',
         'not known: T-0008 has no `Files:` line that names a path, so it may meet any other and starts only alone',
         'cannot open: T-0010 lists ../out.py, which is outside the repository: list paths relative to its root',
@@ -307,12 +308,12 @@ def case_together(script, base):
     if rc:
         return fails + [f'together: no live lane opened: {o}']
     together_is(t, fails, 'silent lane', ['2', '4'], [
-        'group 1, can start now: T-0002', 'group 2, after group 1 and the open lanes: T-0004', f'shared: notes.md: T-0002, {lane}',
+        'group 1, can start now: T-0002', 'group 2, max_writers reached, one landing frees a place: T-0004', f'shared: notes.md: T-0002, {lane}',
         'Shared files keep nobody apart: one agent joins them at the end.', 'limit: max_writers: 3; open now: T-0001-n1, talk',
         'not looked at: what open lane talk writes: it holds no claim', *LAST])
     t.lanes('open', 'more', '--kind', 'live', '--agent', 'claude')
     together_is(t, fails, 'full', ['4'], [
-        'group 1, can start now: none', 'group 2, after the open lanes: T-0004', 'limit: max_writers: 3; open now: T-0001-n1, more, talk',
+        'group 1, can start now: none', 'group 2, max_writers reached, one landing frees a place: T-0004', 'limit: max_writers: 3; open now: T-0001-n1, more, talk',
         'not looked at: what open lane more writes: it holds no claim', 'not looked at: what open lane talk writes: it holds no claim', *LAST])
     t.lanes('close', 'more')
     t.lanes('close', 'talk')
@@ -322,6 +323,49 @@ def case_together(script, base):
         f'waits for an open lane: T-0004: lane {lane} holds no claim, so it may write anything and no other writer lane opens beside it: '
         f'add a `Files:` line to T-0001 and run lanes.py claim {lane} <path>...', open_now, *LAST])
     return fails
+
+
+def case_together_locations(script, base):
+    """T-1479: the main ticket store is absent in a lane, and a subfolder can have its own files."""
+    t = area_fixture(script, base, 'together-locations', 'max_writers: 1')
+    area_ticket(t, 1, '- Files: `lib/a.py`')
+    area_ticket(t, 2, '- Files: `src/b.py`')
+    together_ticket(t, 3, '- Files: `docs/b.md`', status='done')
+    rc, o = area_open(t, 1)
+    if rc:
+        return [f'no writer opened: {o}']
+    fails = []
+    for cmd, line in ((('list', '--together', '2', '3'), 'group 2, max_writers reached, one landing frees a place: T-0002'),
+                      (('open', 'n2', '--ticket', 'T-0002', '--kind', 'solo', '--dry-run'), 'max_writers: 1 writer lanes are open')):
+        want = t.lanes(*cmd)
+        if want[0] != int(cmd[0] == 'open') or 'Traceback' in want[1]:
+            return [f'command failed: {want}']
+        if line not in want[1] or cmd[0] == 'list' and 'closed: T-0003 is done' not in want[1]:
+            fails.append(f'together limit: {want}')
+        for cwd in (t.top / 'plugins/p', t.tree('T-0001-n1')):
+            got = t.lanes(*cmd, cwd=cwd)
+            if 'Traceback' in got[1] or not got[1]:
+                return [f'command failed: {got}']
+            if got != want:
+                fails.append(f'together {cmd[0]} location: {got} instead of {want}')
+    return fails
+
+
+def case_together_planned(script, base):
+    """An earlier clean, landed branch of the same name must not make a planned writer disappear."""
+    t = area_fixture(script, base, 'together-planned', 'max_writers: 3', 'area: contracts alone db/**')
+    t.g('switch', '-q', '-c', 'T-0002')
+    t.commit('old work', {'done': 'earlier'})
+    t.g('switch', '-q', '-C', 'main')
+    t.g('worktree', 'add', '-q', str(t.tree('.planned/T-0002')), 'T-0002')
+    area_ticket(t, 2, '- Files: `db/a.sql`')
+    area_ticket(t, 3, '- Files: `db/b.sql`')
+    rc, out = t.lanes('list', '--together', '2', '3')
+    if rc:
+        return [f'list failed: {out}']
+    if 'apart: T-0002 and T-0003: area refused: contracts' not in out:
+        return [f'together planned: missing area conflict: {out}']
+    return []
 
 
 def case_together_open(script, base):
@@ -384,11 +428,21 @@ def together_row(marker, line, repl, case, tell, why):
     return f'TOGETHER-{marker}', f'{line}  # TOGETHER-{marker}', f'{repl}  # TOGETHER-{marker}', case, f'together {tell}', why
 
 
+LOCATION_MUTANTS = (
+    together_row('ROOT', "rootp = Path(ctx.top, '.sdlc')", "rootp = Path(cwd, '.sdlc')", case_together_locations, 'list location', 'the list depends on the folder'),
+    together_row('STATUS', 'local_tickets(ctx.top)}', 'local_tickets(ctx.cwd)}', case_together_locations, 'list location', 'a closed ticket becomes open'),
+    together_row('LIMIT', "elif n == 1 and len(reasons) == 1 and reasons[0].startswith('max_writers:'):", 'elif False:', case_together_locations, 'limit', 'one free place is enough'),
+    together_row('INTO', ", into='refs/sdlc/planned')", ')', case_together_planned, 'planned', 'a planned writer already looks landed'),
+    ('OPEN-TICKET-ROOT', 'Path(cwd if explicit_root else top, root)  # OPEN-TICKET-ROOT', 'Path(cwd, root)  # OPEN-TICKET-ROOT',
+     case_together_locations, 'together open location', 'the dry run depends on the folder'),
+)
+
+
 TOGETHER_MUTANTS = tuple(together_row(*x) for x in (  # T-1390
     ('PAIR', 'for o in known[:i] for x in beside(wide, [], {}, wants, [o], t)]', 'for o in known[:0] for x in ()]', case_together, 'all',
      'without it nothing says which file or area keeps two tickets apart'),
     ('LANE', 'for x in beside(wide, lanes, claims, wants, [], t)]', 'for x in ()]', case_together_open, 'open', 'without it an open lane is no reason'),
-    ('GROUP', 'if ready and not beside(ctx, lanes if n == 1 else [], claims if n == 1 else {}, wants, group, t):', 'if ready:', case_together_open, 'open',
+    ('GROUP', 'if not reasons:', 'if True:', case_together_open, 'open',
      'without it a ticket that open refuses stands in the first group'),
     ('GAPS', "elif wants[t]['gaps']:", 'elif False:', case_together, 'all', 'without it a ticket with no Files: path counts as free'),
     ('DEPENDS', 'ready = all(at.get(x, n) < n for x in needs[t])', 'ready = True', case_together, 'all', 'without it a ticket starts before the one it depends on'),
@@ -409,11 +463,20 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(10)
+    def together_locations():
+        need('together locations', case_together_locations(script, base), 'same ticket store and reasons from every checkout')
+        need('together planned', case_together_planned(script, base), 'a planned writer has not landed')
+
     @cases(40)
     def together_view():
         need('together', case_together(script, base), 'list --together prints the groups, what keeps tickets apart, the order, the shared files and what it cannot know (T-1390)')
         need('together open', case_together_open(script, base), 'open lets in what the first group holds and refuses the others with the same lines (T-1390)')
         need('together off', case_together_off(script, base), 'without write_areas: on the lists are compared all the same (T-1390)')
+
+    @cases(25)
+    def together_location_mutants():
+        each_mutant(LOCATION_MUTANTS)
 
     @cases(97)
     def together_mutants():

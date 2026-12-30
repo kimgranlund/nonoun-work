@@ -695,7 +695,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         return result(2, refused)
     explicit_root = root is not None  # T-0680: the CLI passes None when --root was not given
     root = root or '.sdlc'
-    rootp = Path(cwd, root)
+    rootp = Path(cwd if explicit_root else top, root)  # OPEN-TICKET-ROOT
     titles = {}
     for t in ids:
         if not check_claim and LOCAL_ID.fullmatch(t) and roots.in_use(rootp):
