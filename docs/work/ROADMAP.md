@@ -46,6 +46,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1544 | [1544-term-cleanup-left-over](https://github.com/kimgranlund/nonoun-work/issues/1090) | sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine | bug | L1 | P2 | none | 🔵 ready |
 | T-1545 | [1545-look-tells-new-from-open](https://github.com/kimgranlund/nonoun-work/issues/1091) | repository: a coordination look says news only when something changed | bug | L1 | P2 | none | 🔵 ready |
 | T-1546 | [1546-settle-names-who-is-next](https://github.com/kimgranlund/nonoun-work/issues/1092) | repository: a ticket that stays open after its pull request says who is next | bug | L1 | P2 | none | 🔵 ready |
+| T-1547 | [1547-app-as-cli-tool-list-shapes](https://github.com/kimgranlund/nonoun-work/issues/1098) | dev-tools: app-as-cli names three shapes for the tool list and how to make one smaller | feature | L2 | P2 | none | 🔵 ready |
+| T-1548 | [1548-model-gateway-long-tool-lists](https://github.com/kimgranlund/nonoun-work/issues/1099) | dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -70,7 +72,7 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 19
+- ready: 21
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -90,6 +92,8 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1544 sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine (1544-term-cleanup-left-over)
   - T-1545 repository: a coordination look says news only when something changed (1545-look-tells-new-from-open)
   - T-1546 repository: a ticket that stays open after its pull request says who is next (1546-settle-names-who-is-next)
+  - T-1547 dev-tools: app-as-cli names three shapes for the tool list and how to make one smaller (1547-app-as-cli-tool-list-shapes)
+  - T-1548 dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once (1548-model-gateway-long-tool-lists)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
