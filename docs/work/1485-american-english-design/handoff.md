@@ -31,5 +31,5 @@ The maintainer asked for this in #794 and lists there what to keep. It counted 1
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/design/skills/brand-system/**`, `plugins/design/skills/ui-design-system/**`, `scripts/check-packaging.py`
+- Files: `plugins/design/skills/brand-system/**`, `plugins/design/skills/ui-design-system/**`, `scripts/spelling.json`
 - Shared: `changelog.d/**`

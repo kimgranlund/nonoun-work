@@ -29,6 +29,7 @@ Notes of the check of T-1399 in `docs/work/NOTES.md`. `cells()` in `plugins/sdlc
 - [ ] 3. The words `independent check not recorded` appear only when the report does not say who checked.
 - [ ] 4. When open learnings from before the period exist, `collect` says how many and which `--since` includes them. `SKILL.md` says what the page holds.
 - [ ] 5. Each rule has a case that is red without it. `digest.schema.json` stays as it is, or both copies change together.
+- [ ] 6. On this repository `collect --since` with a date three days back takes at most twice the time it took before the change, and what it says about older open learnings is short and useful: a line of a notes file that nobody called a learning is not counted. The time and the printed line of a run on the real history stand in the report.
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.

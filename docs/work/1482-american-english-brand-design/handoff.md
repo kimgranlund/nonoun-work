@@ -26,10 +26,10 @@ The maintainer asked for this in #794 and lists there what to keep. On the commi
 - [ ] 1. The report lists each candidate of the search with its decision: changed, or kept with the reason (a quote, a name, a field, right as it is).
 - [ ] 2. No quote, title, identifier or field name changed. A file name changes only together with every reference to it.
 - [ ] 3. The skill that writes text for a brand says which spelling it uses without a wish of the user, and that the language and the spelling of the brand or the user go first.
-- [ ] 4. A check finds a British spelling in a new line of the plugin and names file and line. Its list of words is short and comes from this search. A kept place is listed with its reason. The check has a case that is red.
+- [ ] 4. A check finds a British spelling in a new line of the plugin and names file and line. Its list of words is short and comes from this search. A kept place is listed with its reason. The check has a case that is red. It is a new script, `scripts/check_spelling.py`, with its words, its plugins and its kept places in a data file beside it, so T-1485 only adds data. One line in `plugins/sdlc/scripts/check.sh` starts it in the fast tier.
 - [ ] 5. The checks for packaging, links and skill routing pass.
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/brand-design/**`, `scripts/check-packaging.py`
+- Files: `plugins/brand-design/**`, `scripts/check_spelling.py`, `scripts/spelling.json`, `plugins/sdlc/scripts/check.sh`
 - Shared: `changelog.d/**`
