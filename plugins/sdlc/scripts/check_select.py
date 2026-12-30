@@ -189,17 +189,20 @@ def imported_names(path):
 
 
 # The Python invocations in scripts/: plain, in a substitution, or after a pipe.
-PYTHON_COMMAND = (r'^[ \t]*(?:\w+=\$\(|done < <\(|printf [^|\n]+\|[ \t]*)?'
+PYTHON_COMMAND = (r'^[ \t]*(?:(?:if|elif|while|until)[ \t]+|\w+=\$\(|done < <\(|printf [^|\n]+\|[ \t]*)?'
                   r'(?:\w+=\S+[ \t]+)*python3?[ \t]+(?:-\w+[ \t]+)*?')
-# Consume other here documents too, so commands printed as help are only text.
+# Skip shell comments, quoted text and other here documents, including example commands.
 SHELL_INPUT = re.compile(
     PYTHON_COMMAND + r"""-c\s+(?P<quote>['"])(?P<code>.*?)(?P=quote)"""
-    r"""|^(?P<command>[^#\n]*?)(?<!<)<<-?\s*['"]?(?P<tag>\w+)['"]?[^\n]*\n(?P<body>.*?)^\t*(?P=tag)$""",
+    r"""|^(?P<command>[^#\n]*?)(?<!<)<<-?\s*['"]?(?P<tag>\w+)['"]?[^\n]*\n(?P<body>.*?)^\t*(?P=tag)$"""
+    r"""|(?P<text>\#[^\n]*|'[^']*'|"(?:\\.|[^"\\])*")""",
     re.MULTILINE | re.DOTALL)
 
 
 def shell_imports(text):
     for match in SHELL_INPUT.finditer(text):
+        if match['text'] is not None:
+            continue
         code = match['code']
         if code is None:
             if not re.match(PYTHON_COMMAND, match['command']):
@@ -1144,6 +1147,9 @@ def selftest():
     del s.shell_jobs['unmapped']
     sample = """# python3 -c 'import comment'
 echo 'import message'
+echo "Example:
+python3 -c 'import order'
+"
 cat <<'TEXT'
 import example
 python3 -c 'import printed'
@@ -1156,6 +1162,7 @@ import literal
 from actual import something
 PYTHON
 """
+    check('a conditional runs Python', set(shell_imports('if python3 -c "import order"; then true; fi')) == {'order'})
     check('shell comments and text are not imports', set(shell_imports(sample)) == {'actual'})
     got = s.select([PREFIX + 'scripts/lanes.py'])
     check('lanes.py: no job of a shell script that does not import lanes', 'run-selftest' not in got, got)
