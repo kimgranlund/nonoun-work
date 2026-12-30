@@ -50,6 +50,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1548 | [1548-model-gateway-long-tool-lists](https://github.com/kimgranlund/nonoun-work/issues/1099) | dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once | feature | L2 | P2 | none | 🔵 ready |
 | T-1549 | [1549-lane-script-never-prints-fix](https://github.com/kimgranlund/nonoun-work/issues/1102) | sdlc: no guide waits for an answer that the lane script never gives | bug | L1 | P2 | none | 🔵 ready |
 | T-1550 | [1550-unknown-setting-names-the-update](https://github.com/kimgranlund/nonoun-work/issues/1103) | sdlc: a setting that is newer than the installed plugin says that an update helps | bug | L2 | P2 | none | 🔵 ready |
+| T-1551 | [1551-check-reads-the-newest-ticket](https://github.com/kimgranlund/nonoun-work/issues/1104) | sdlc: an independent check never starts on an older copy of the ticket | bug | L1 | P2 | none | 🔵 ready |
+| T-1552 | [1552-ask-the-person-early](https://github.com/kimgranlund/nonoun-work/issues/1105) | sdlc: a yes that only the person can give is asked for as soon as the builder is done | feature | L2 | P2 | none | 🔵 ready |
+| T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -74,7 +77,7 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 23
+- ready: 26
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -98,6 +101,9 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1548 dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once (1548-model-gateway-long-tool-lists)
   - T-1549 sdlc: no guide waits for an answer that the lane script never gives (1549-lane-script-never-prints-fix)
   - T-1550 sdlc: a setting that is newer than the installed plugin says that an update helps (1550-unknown-setting-names-the-update)
+  - T-1551 sdlc: an independent check never starts on an older copy of the ticket (1551-check-reads-the-newest-ticket)
+  - T-1552 sdlc: a yes that only the person can give is asked for as soon as the builder is done (1552-ask-the-person-early)
+  - T-1553 sdlc: a test run leaves no dead processes behind in a container (1553-tests-leave-no-dead-processes)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
