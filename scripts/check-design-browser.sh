@@ -209,6 +209,52 @@ LIST
     echo "FAIL wireframe-review: $f loads Playwright but is neither run nor left out; add it to WR_RUN or WR_LEFT_OUT in scripts/check-design-browser.sh"
     audit_failed=$((audit_failed + 1))
   done
+  # Other skills also have browser probes whose names do not start with check-.
+  # Match entry files in the actual commands, not an id guessed from a filename.
+  python3 - "$skills" "$inv" <<'PY' || audit_failed=$((audit_failed + 1))
+from pathlib import Path
+import re, sys
+
+skills = Path(sys.argv[1])
+run = set()
+for row in sys.argv[2].splitlines():
+    _, folder, command = row.split('|', 2)
+    for name in re.findall(r'\bscripts/([\w.-]+\.[cm]?js)\b', command):
+        run.add((folder, name))
+
+manual = {
+    'guide-probe.mjs': 'manual search and state-link regression with a trusted Playwright entry and a chosen engine',
+    'package-probe.mjs': 'manual package checks from a disposable commit and server, one engine at a time',
+    'probe.mjs': 'measurement helpers shared by the probes and manual browser exercises',
+    'style-proof.mjs': 'browser mode needs agent-contracts and ui-frameworks roots and a Playwright project',
+}
+# Helpers, artifact commands and headless tests which mention the browser.
+support = {
+    'ui-anatomy': 'check-arguments check-page compare-record draft-record page-check page-rules parts-page',
+    'ui-content': 'check',
+    'ui-design-system': 'drift-browser drift package press-page press',
+    'ui-frameworks': 'verify-kit-browser',
+    'ui-geometry': 'check-emit-browser conditions conditions.test neighbours neighbours.test observe peer-copies',
+    'ui-kit-inspector': 'browser',
+    'ui-showcase-bento': 'check-fixtures',
+    'ui-style-frames': 'export-tile',
+    'wireframe-review': 'attach-sheet-evidence build-sheets catalog eval-submit generate lint-artifact observe-token-fonts resolve-browser select-checks verify-acceptance verify-rendered',
+}
+failed = False
+for path in sorted(skills.glob('*/scripts/*')):
+    if path.suffix not in ('.js', '.mjs', '.cjs') or not path.is_file():
+        continue
+    skill, name = path.parent.parent.name, path.name
+    if (skill, name) in run or (skill == 'wireframe-review' and name.startswith('check-') and path.suffix == '.mjs'):
+        continue  # wireframe-review has its own audit above
+    if skill == 'ui-design-system' and name in manual:
+        print(f'left out {skill}: {name}: {manual[name]}')
+    elif name not in {s + '.mjs' for s in support.get(skill, '').split()} and re.search(
+            r'playwright|\.launch\s*\(|createRequire\(import\.meta\.url\)\(', path.read_text(), re.I):
+        print(f'FAIL {skill}: {name} is an unclassified browser script')
+        failed = True
+sys.exit(failed)
+PY
   for d in $(printf '%s\n' "$all_ids" | sort | uniq -d); do
     echo "FAIL inventory: the id $d is registered twice"; audit_failed=$((audit_failed + 1))
   done

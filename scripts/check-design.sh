@@ -152,6 +152,26 @@ done <<EOF
 $SKIPS
 EOF
 
+# A lexical comparison silently skips the CLI through a symlink to the skill.
+python3 - "$skills" <<'PY' || exit 1
+from pathlib import Path
+import os, re, sys
+
+bad = re.compile(r'\b(?:resolve|pathToFileURL)\s*\(\s*process\.argv\s*\[\s*1\s*\]\s*\)')
+failed = False
+for folder, dirs, files in os.walk(sys.argv[1]):
+    dirs[:] = [d for d in dirs if d not in ('node_modules', '.git')]
+    for name in files:
+        if not name.endswith(('.js', '.mjs', '.cjs')):
+            continue
+        path = Path(folder, name)
+        source = path.read_text()
+        if 'import.meta.url' in source and bad.search(source):
+            print(f'FAIL {path}: resolve the real entry path before comparing it with the module URL')
+            failed = True
+sys.exit(failed)
+PY
+
 # The skills to run.
 want=""
 browser_skills=""

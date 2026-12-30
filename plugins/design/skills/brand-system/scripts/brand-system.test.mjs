@@ -194,3 +194,26 @@ test('discovery never traverses a directory symlink outside the explicit root',t
   fs.symlinkSync(external,path.join(root,'brand-system'),'dir');
   assert.equal(invoke('discover',root).code,3);
 });
+
+test('commands through a linked skill match direct runs and imports are silent',t=>{
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'brand-links-'));
+  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+  const run=args=>{
+    const r=spawnSync(process.execPath,args,{encoding:'utf8'});
+    assert.equal(r.signal,null,r.stderr);
+    return [r.status,r.stdout,r.stderr];
+  };
+  const commands=[['validate',path.join(tmp,'missing')],['discover',base],
+    ['lookup',base,JSON.stringify(request(scope('toolbar',16,2)))]];
+  const direct=commands.map(args=>run([cli,...args]));
+  assert.deepEqual(direct.map(([code])=>code),[3,0,0]);
+  for (const link of ['linked','linked skill']) {
+    const dir=path.join(tmp,link);
+    fs.symlinkSync(path.dirname(path.dirname(cli)),dir,'dir');
+    const script=path.join(dir,'scripts','brand-system.mjs');
+    for (const [i,args] of commands.entries()) assert.deepEqual(run([script,...args]),direct[i]);
+    const importer=path.join(tmp,'import.mjs');
+    fs.writeFileSync(importer,`import ${JSON.stringify('./'+link+'/scripts/brand-system.mjs')};`);
+    assert.deepEqual(run([importer,'validate',base]),[0,'','']);
+  }
+});
