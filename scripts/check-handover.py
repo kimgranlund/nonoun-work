@@ -107,6 +107,11 @@ def select(root, changed, base='HEAD'):
         yield Check(DOCS + base, 'correct the named document or link')
     if any('/changelog.d/' in '/' + p or Path(p).name in ('CHANGELOG.md', 'changelog.py') for p in changed):
         yield Check('python3 plugins/sdlc/scripts/changelog.py check', 'correct the named changelog entry')
+    if 'plugins/sdlc/scripts/onboard.py' in changed:
+        yield Check('python3 plugins/sdlc/scripts/onboard.py selftest --gate legacy-bytes '
+                    '--gate legacy-docs-contract --gate legacy-hint',
+                    'restore the frozen 1.0.21 ROOT_AGENTS_TEMPLATE and edit WORK_RECORDS '
+                    'for typed projects only. Keep LEGACY_BYTES unchanged')
     spelling = json.loads((root / 'scripts/spelling.json').read_text())
     prefixes = tuple(folder + '/' for folder in spelling['roots'])
     if changed & {'scripts/check_spelling.py', 'scripts/spelling.json'} or any(
