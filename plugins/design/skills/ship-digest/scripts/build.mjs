@@ -75,7 +75,9 @@ const ciResult = (c) => { const [kind, word] = c === null ? ['waiting', 'still r
 // A check's result as a report writes it, which is prose: "27 checks, 0 failed", "PASS", "red twice, then passed alone".
 // A result that says both is mixed, and one that says neither is shown as reported: neither is counted as passed.
 export function outcome(text) {
-  const t = String(text).replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ' ')
+  // A code span may be the entire verdict. Ignore inline examples in prose as before.
+  const verdict = /^`+([^`]+)`+$/.exec(String(text).trim())
+  const t = verdict ? verdict[1] : String(text).replace(/`[^`]*`/g, ' ').replace(/\]\([^)]*\)/g, ' ')
   if (/^\W*(?:pending|running|in progress|waiting|not finished)\b/i.test(t)) return { kind: 'waiting', word: 'not finished' }
   if (/^\W*(?:not (?:yet )?(?:run|tested|checked|verified)|unverified|skipped)\b/i.test(t)) return { kind: 'other', word: 'not run' }
   const FAIL = '(?:fail(?:s|ed|ing|ures?)?|errors?|red|broken|crash(?:ed)?|timed out|cancelled)'
@@ -85,7 +87,7 @@ export function outcome(text) {
   const good = /\b(?:pass(?:e[sd])?|ok|success(?:ful)?|green|verified)\b|[✓✅]/i.test(clean.replace(new RegExp(not, 'gi'), ' '))
   const short = [...clean.matchAll(/\b(\d+)\s*(?:of|\/)\s*(\d+)\b/g)].some((m) => Number(m[1]) < Number(m[2]))
   // a failure that a later run settled, or one seen on purpose to prove a check, is not this release's failure
-  const settled = /\bthen (?:pass|ok|green)|\bpass(?:ed)? (?:on|after)\b/i.test(clean), proof = /\b(?:observed|reverted|controls?)\b/i.test(clean)
+  const settled = /\bbefore and (?:0|zero) after\b|\bthen (?:pass|ok|green)|\bpass(?:ed)? (?:on|after)\b/i.test(clean), proof = /\b(?:observed|reverted|controls?)\b/i.test(clean)
   if (bad && !settled && (new RegExp(`^\\W*${FAIL}\\b`, 'i').test(clean) || (!good && !proof))) return { kind: 'bad', word: 'failed' }
   if (bad || (good && short)) return { kind: 'mixed', word: 'mixed result' }
   return good ? { kind: 'passed', word: 'passed' } : { kind: 'other', word: 'as reported' }
@@ -93,7 +95,9 @@ export function outcome(text) {
 // The report's own row about the release CI: the same run the digest reads from GitHub.
 const RELEASE_CI = /^\W*release ci\b/i
 // Who checked a change: the verifier cell of its Contents row, null when the row has none.
+const UNREAD = 'this row of the report has too few or too many cells'
 function independent(check) {
+  if (check === UNREAD) return { unread: true, word: 'Contents row not readable' }
   if (check === null) return { word: 'independent check not recorded' }
   if (/^\W*(?:(?:none|no (?:independent )?(?:check|verifier|review)|n\/a|not checked)\b.*)?$/is.test(check)) return { word: NO_CHECK }
   const { kind, word } = outcome(check), bad = kind === 'bad'
@@ -183,6 +187,11 @@ export function render(d) {
     const failed = [...(ci?.kind === 'bad' ? [`release CI ${ci.word}${badJobs.length ? ` in ${list(badJobs)}` : ''}`] : badJobs.length ? [`CI job ${list(badJobs)} failed`] : []),
       ...local.filter((c) => c.kind === 'bad' && !((ci?.kind === 'bad' || badJobs.length) && RELEASE_CI.test(c.name))).map((c) => `${plain(c.name)} failed`),
       ...changesOf(r).filter((c) => c.who?.bad).map((c) => `independent check of ${c.ids.join(', ') || plain(c.text)} failed`)]
+    const unread = [
+      ...changesOf(r).filter((c) => c.who?.unread).map((c) => `Contents row for ${c.ids.join(', ') || plain(c.text)} not readable`),
+      ...local.filter((c) => c.text === UNREAD).map((c) => `Verification row for ${plain(c.name)} not readable`),
+    ]
+    if (unread.length) return [...failed, ...unread].join('; ')
     if (failed.length) return failed.slice(0, 3).join('; ') + (failed.length > 3 ? ` and ${failed.length - 3} more failed` : '')
     // Each result by its own word, the passed ones first: "5 of 6 passed" would read as if the sixth had failed.
     const words = local.map((c) => c.word).sort((x, y) => (y === 'passed') - (x === 'passed')), told = [...new Set(words)].map((w, i) => { const n = words.filter((x) => x === w).length

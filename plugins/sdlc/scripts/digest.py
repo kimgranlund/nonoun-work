@@ -5,6 +5,7 @@ Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--re
        digest.py selftest [FIXTURE]
 
 `collect` prints the object of the contract table in docs/specs/ship-digest.md ("The JSON contract").
+The JSON covers the requested window. On stderr collect counts older open learning bullets explicitly marked in NOTES.md and gives the --since that includes them.
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
 current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
@@ -19,7 +20,7 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    `Known limitations`) sections, [] for one that says none, null for a section the report lacks
   releases[].changes
                    one {tickets, text, check} per Contents row, a row without a ticket too: its Change cell and
-                   its Verifier cell as written
+                   its Verifier or Checked by cell as written
   releases[].ci    `gh run list --branch <tag>` picks the run, `gh run view <id> --json` fills it; job seconds
                    are completedAt - startedAt, finished_at the last job's completedAt; a job with no completedAt
                    (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null;
@@ -136,7 +137,7 @@ def table(text, heading):
         row = cells(s)
         if head is None:
             head = row
-        elif all(re.fullmatch(r':?-+:?', c) for c in row if c):
+        elif row and all(re.fullmatch(r':?-+:?', c) for c in row):
             continue
         else:
             rows.append(dict(zip(head, row)) if len(row) == len(head) else {head[0]: row[0], None: row})
@@ -169,10 +170,18 @@ def items(text, *headings):
 
 def changes(rows):
     """One {tickets, text, check} per Contents row that has a Change cell, a row without a ticket too. A row that could not
-    be read keeps its whole text and has no check."""
-    rows = [dict(row, Change=' | '.join(row[None][1:])) if None in row else row for row in rows]
-    return [{'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
-             'text': HOME.sub('~', row['Change']), 'check': row.get('Verifier') or None} for row in rows if row.get('Change')]
+    be read keeps its text and carries the same marker as an unreadable Verification row."""
+    out = []
+    for row in rows:
+        text = row.get('Change')
+        check = row.get('Verifier') or row.get('Checked by') or None
+        if None in row:
+            raw = row[None][1:] if 'Ticket' in row else row[None]
+            text, check = ' | '.join(raw) or row[None][0] or UNREAD, UNREAD
+        if text or check:
+            out.append({'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
+                        'text': HOME.sub('~', text or 'Change not recorded'), 'check': check})
+    return out
 
 
 def marketplace(text):
@@ -621,7 +630,7 @@ def blame_times(repo, path, lines):
     return times
 
 
-def from_notes(repo, since, until, plugins, unknown):
+def from_notes(repo, since, until, plugins, unknown, *, marked_only=False):
     """Bullets under `## ... (YYYY-MM-DD)` headings of the work root's NOTES.md dated in the window; `at` is the
     line's commit time (git blame), else the heading date. A bullet whose first sentence records a criterion or gate
     as met (`<gate>: met`) is a pass, not a learning, and is skipped; `: partly met` and `: not met` stay."""
@@ -641,8 +650,10 @@ def from_notes(repo, since, until, plugins, unknown):
             m = re.search(r'\((\d{4}-\d{2}-\d{2})\)\s*$', line)
             date = m.group(1) if m and since.isoformat() <= m.group(1) <= until.isoformat() else None
         elif date and line.startswith('- ') and not MET.search(sentence(line[2:])):
+            if marked_only and not re.match(r'^- (?:note: )?(?:open )?learning:\s+\S', line, re.I):
+                continue
             picked.append((k + 1, date, line[2:].strip()))
-    times = blame_times(repo, rp, [n for n, _, _ in picked])
+    times = {} if marked_only else blame_times(repo, rp, [n for n, _, _ in picked])
     out = []
     for n, date, item in picked:
         fixed = re.search(r'\bfixed by (T-\d{3,5}|[0-9a-f]{7,40})\b', item)
@@ -832,6 +843,21 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
     out['links'] = link_out
     out['unknown'] = unknown
     return out
+
+
+def older_notice(repo, since, until=None):
+    """Read only marked learnings in the local notes. Never replay old tags, GitHub or blame."""
+    if since == datetime.date.min:
+        return ''
+    unknown = []
+    notes = from_notes(repo, datetime.date.min, since - datetime.timedelta(days=1), (), unknown, marked_only=True)
+    if unknown:
+        return ''
+    dates = [n['at'] for n in notes if n['status'] == 'open']
+    if not dates:
+        return 'Older open learnings marked in NOTES.md: 0.'
+    return 'Left out %d older open learning%s marked in NOTES.md. Include with --since %s --until %s.' % (
+        len(dates), '' if len(dates) == 1 else 's', min(dates), until or since)
 
 
 def day(s):
@@ -1047,6 +1073,11 @@ NOTES = """# Notes
 ## T-0000: older (2026-01-01)
 
 - note: a line from an earlier day
+- note: learning: the importer skipped a row
+- learning: fixed by T-0042
+- learning: no action needed
+- decide: settle the default
+- fix-now: update a guide
 """
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -1182,10 +1213,10 @@ def selftest(fixture=None):
         rows = lambda *lines: table('\n'.join(('## T', '', '| Ticket | Change | Verifier |', '|---|---|:-:|') + lines), 'T')
         got = changes(rows(r'| T-0001 | takes `--only <a\|b>` | fail |', '| T-0002 | takes `a|b` and ``c`|d`` | fail |', r'| T-0003 | a path C:\\| and \| | pass |', '| T-0004 | empty ||', r'| T-0005 | no last `edge` | `ends` \|'))
         check('(f6) a backslash protects a pipe, but code spans alone cannot protect it',
-              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a | b` and ``c` | d`` | fail', None), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
+              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a | b` and ``c` | d`` | fail', UNREAD), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
         got = changes(rows('| T-0001 | one | too many | pass |', '| T-0002 | pass |', '| T-0003 | an open ` tick | no ` pass |', '| T-0004 | fits | pass |'))
-        check('(f7) a row with too few or too many cells keeps its ticket and its text and never has a check',
-              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick', 'no ` pass'), (['T-0004'], 'fits', 'pass')], got)
+        check('(f7) a row with too few or too many cells keeps its ticket and its text and marks the unreadable check',
+              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', UNREAD), (['T-0002'], 'pass', UNREAD), (['T-0003'], 'an open ` tick', 'no ` pass'), (['T-0004'], 'fits', 'pass')], got)
         got = [local_check(x) for x in table('## V\n| Check | Result |\n|---|---|\n| a | b | PASS in 3 s |\n| `x|y` | PASS in 3 s |\n| PASS |\n', 'V')]
         check('(f8) a local check in a row that does not fit is not a pass: its result says so, its text is kept',
               [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x | y` | PASS in 3 s', UNREAD, None), ('PASS', UNREAD, None)], got)
@@ -1193,6 +1224,21 @@ def selftest(fixture=None):
         check('(f9) a stray backtick leaves the failure visible and an escaped pipe stays in its cell',
               got == [{'tickets': ['T-1163'], 'text': 'an open ` tick', 'check': '`fail`'},
                       {'tickets': ['T-1164'], 'text': '`a|b`', 'check': 'pass'}], got)
+        got = changes(rows('| T-0007 |', '| T-0008 | text | |'))
+        check('(f10) even a one-cell row is visible, unlike a readable row with no verifier',
+              [c['check'] for c in got] == [UNREAD, None] and got[0]['tickets'] == ['T-0007'], got)
+        got = changes([{'Change': 'a', 'Checked by': 'maintainer'}, {'Ticket': 'T-0002', 'Change': '', 'Verifier': 'fail'}])
+        check('(f10b) Checked by and the verifier of a change with no description are not lost',
+              [c['check'] for c in got] == ['maintainer', 'fail'], got)
+        check('(f10c) one to four backslashes each protect the next table pipe, including in a code span',
+              all(cells('| a | `x' + '\\' * n + '|y` | fail |') == ['a', '`x' + '\\' * (n - 1) + '|y`', 'fail']
+                  for n in range(1, 5)))
+        notice = older_notice(top, day('2026-01-03'))
+        check('(f11) count only explicitly marked older open learning bullets by heading date',
+              '1 older open learning marked' in notice and '--since 2026-01-01 --until 2026-01-03' in notice
+              and older_notice(top, day('2026-01-01')).endswith(': 0.'), notice)
+        check('(f11b) ordinary follow-ups and resolved learnings do not trigger an earlier start',
+              len(from_notes(top, day('2026-01-01'), day('2026-01-05'), (), [], marked_only=True)) == 3)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
@@ -1383,6 +1429,9 @@ def main(argv):
     top = (git(a.repo, 'rev-parse', '--show-toplevel') or '').strip()
     if not top:
         ap.error('not a git checkout: %s' % a.repo)
+    notice = older_notice(top, a.since, until)
+    if notice:
+        print(notice, file=sys.stderr)
     json.dump(collect(top, a.since, until, a.link), sys.stdout, indent=2)
     sys.stdout.write('\n')
     return 0

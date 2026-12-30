@@ -42,7 +42,9 @@ Without sdlc, write the JSON yourself from the release tags and notes, in the sh
 cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
 
 The page shows every open learning in the JSON, whatever its date, but the collector gathers only those of its window.
-To see older open ones, give `--since` an earlier day.
+The stderr count covers older open bullets marked `learning:` or `open learning:` (optionally after `note:`) in dated
+NOTES.md sections. It gives the dates to include them. It skips ordinary follow-ups and does not search old releases,
+CI or issues. The JSON stays within the requested dates.
 
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
 collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design
@@ -63,7 +65,7 @@ and `change` (or `none`), and optionally `next` (the next step, one sentence) an
 (`.sdlc/runtime/...`), which no reader of the repository can open; the page marks it "not public".
 
 A release may also carry four keys from its report: `upgrade_notes`, `not_tested` and `known_limits` (lists of lines),
-and `changes` (`{tickets, text, check}`, `check` being the verifier cell of its Contents row). All five new keys are
+and `changes` (`{tickets, text, check}`, `check` being the Verifier or Checked by cell of its Contents row, or `this row of the report has too few or too many cells` when the row does not fit). All five new keys are
 optional, so an older JSON still builds. A missing key or null reads "Not recorded for this release."; an empty list
 says that the report lists none. The contract grows by addition only: never rename, remove or require a key.
 
@@ -79,7 +81,8 @@ release, how many learnings are open, and how many fields are unknown.
 
 The page, top to bottom (decided in `docs/specs/ship-digest.md`):
 
-1. The newest release. The headline names each failed check, or says what passed. Then the checks, what to do, what is
+1. The newest release. The headline names failed checks and any Contents or Verification rows it could not read,
+   with ticket numbers when present. Only when there are none does it say what passed. Then the checks, what to do, what is
    not tested yet, known limits, what changed (with who checked it), and one line each for the two releases before.
 2. Open learnings, newest first, each with its cause, next step, age, evidence and three answers. Ten are in view, the
    older ones open on a click. The button that copies the answers comes after the last one.
@@ -115,7 +118,7 @@ One word per state, on the page and in your reply. The JSON keeps its own values
 |---|---|---|
 | not tested yet | nobody has tried it | unverified |
 | no independent check | nobody but its author checked the change | unverified |
-| independent check not recorded | the report does not say who checked the change | no independent check, passed |
+| independent check not recorded | a readable row does not say who checked the change | no independent check, passed |
 | not confirmed | a learning's evidence was not opened (`mark: unverified`) | unverified |
 | partly fixed | a workaround without a check (`status: mitigated`) | mitigated |
 | no action needed | it works as intended (`status: accepted`) | accepted |
