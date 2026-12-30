@@ -14,7 +14,7 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 
 ## Check on the release sha
 
-A landing runs only the fast jobs known to read what it changed ([what it leaves out](maintainer-guide.md#what-a-landing-leaves-to-the-release)), so steps 10 and 11 are the first run of everything else on this tree. Run both whole, never with `--changed`.
+A [joined batch](maintainer-guide.md#join-checked-pull-requests-for-one-trial) uses `release-check-local.py --changed main` for selected jobs and design checks. A single-ticket landing runs only the fast jobs known to read what it changed ([what it leaves out](maintainer-guide.md#what-a-landing-leaves-to-the-release)), so steps 10 and 11 are the first run of everything else on this tree. Run both whole, never with `--changed`.
 
 10. After the last merge, start the Linux check on GitHub alongside the local check. Start no other heavy work on the local machine until the release check finishes. Wait for both checks before tagging.
 

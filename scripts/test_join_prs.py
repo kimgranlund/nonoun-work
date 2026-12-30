@@ -10,8 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-CHECKS = '''bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main'''
+CHECKS = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main"
 SCRIPT = Path(__file__).with_name("join-prs.py").resolve()
 spec = importlib.util.spec_from_file_location("join", SCRIPT)
 join = importlib.util.module_from_spec(spec)
@@ -196,44 +195,56 @@ print('verbose check output')
             self.write(path, (base / path).read_text())
         self.write(scripts + "check_pool.py", """
 import pathlib, sys
-for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
+jobs = sorted(pathlib.Path(sys.argv[2]).iterdir())
+for job in jobs:
     print('queued', job.read_bytes().split(b'\\0')[0].decode())
+print(f'check: {len(jobs)} jobs ok in 1s')
 """)
+
+        # With check-design.sh present the queue requires repository scripts.
+        # Keep their names, but no real jobs or audit in this fixture.
+        shell = (base / scripts / "check.sh").read_text()
+        for path in re.findall(r'\$root/\.\./\.\./(scripts/[^"]+)', shell):
+            (self.root / path).touch()
+        self.write("scripts/plugin-tests.py", "def names(top): return []\ndef pick(top, paths): return set()\n")
+        for path in ("scripts/release-check-local.py", "scripts/check-design.sh"):
+            self.write(path, (base / path).read_text())
+        self.write(".github/workflows/release-check.yml", "node-version: 22\n")
+        self.write(".gitignore", ".worktrees/\n__pycache__/\n")
+        self.write("plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
+        self.write("scripts/check-design-browser.sh", 'printf "browser %s %s %s\\n" "$1" "$4" "$5"\n')
         self.write(scripts + "tickets.py", "# original\n")
         self.write("plugins/sdlc/skills/example/SKILL.md", "example")
         self.base = self.record()
-        head = self.head(1, {scripts + "tickets.py": "# edited\n"})
-        commands = self.command(head).splitlines()[-2:]
-        self.assertEqual(commands, CHECKS.splitlines())
+        head = self.head(1, {scripts + "tickets.py": "# edited\n", "plugins/design/skills/example/SKILL.md": "changed"})
+        command = self.command(head).splitlines()[-1]
+        self.assertEqual(command, CHECKS)
+        # Leave the machine-wide queue alone. Run the command it would admit.
+        wrapper = command.split(" -- ")[1].split()
         guide = (base / "docs/references/maintainer-guide.md").read_text()
         self.assertEqual(guide.count(CHECKS), 1)
 
-        def check(*args, cwd=self.tree):
-            return subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  text=True, check=True).stdout
+        def check(*args):
+            run = subprocess.run(args, cwd=self.tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout)
+            return run.stdout
 
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GITHUB_ACTIONS="false")
-        full = check(*commands[0].split())
+        self.write("bin/node", '#!/bin/sh\necho v22.0.0\n')
+        (self.root / "bin/node").chmod(0o755)
+        env["PATH"] = str(self.root / "bin") + os.pathsep + env["PATH"]
+        pw = self.root / "browser project"
+        for name in ("playwright/package.json", "playwright-core/index.mjs"):
+            self.write(pw / "node_modules" / name, "")
+        env["DESIGN_PLAYWRIGHT"] = str(pw)
+        full = check(*wrapper)
         fast = check("bash", "plugins/sdlc/scripts/check.sh", "--fast", "--changed", "main")
         shards = re.findall(r"^job full (ticket_issues-\d+) ", (base / scripts / "check.sh").read_text(), re.M)
         self.assertTrue(shards)
         self.assertEqual(re.findall(r"^queued (ticket_issues-\d+)$", full, re.M), shards)
         self.assertNotIn("queued ticket_issues-", fast)
         self.assertIn("queued check.py", fast)
-        # Exercise the design parser in its own repository. check-design.sh marks a full SDLC checkout.
-        design = self.root / "design"
-        self.git("init", "-q", "-b", "main", str(design))
-        self.write(design / "plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
-        self.write(design / "scripts/check-design-browser.sh", 'printf "browser %s %s %s\\n" "$1" "$4" "$5"\n')
-        self.write(design / "scripts/check-design.sh", (base / "scripts/check-design.sh").read_text())
-        self.git("add", ".", tree=design)
-        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "design", tree=design)
-        pw = self.root / "browser project"
-        for name in ("playwright/package.json", "playwright-core/index.mjs"):
-            self.write(pw / "node_modules" / name, "")
-        env["DESIGN_PLAYWRIGHT"] = str(pw)
-        self.write(design / "plugins/design/skills/example/SKILL.md", "changed")
-        self.assertIn(f"browser {pw} --changed-skills example", check("bash", "-c", commands[1], cwd=design))
+        self.assertIn(f"browser {pw} --changed-skills example", full)
 
     def test_generated(self):
         # Both heads edit one generated output.
