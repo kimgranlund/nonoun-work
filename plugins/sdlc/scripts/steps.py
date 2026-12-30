@@ -1047,7 +1047,7 @@ def exec_toplevel(task_dir):
     return cwd_top if cd and cd[0] != cd[1] and cd[1] == hd[1] else top
 
 
-NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,40})[ \t]*(?:#.*)?$', re.M)
+NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,64})[ \t]*(?:#.*)?$', re.M)
 NAMED_TESTS_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?tests:[ \t]*(.*?)[ \t]*$', re.M)
 
 
@@ -1145,11 +1145,28 @@ def skips_read_path(task):
     return own if not p.is_file() and own.is_file() else p
 
 
+def named_at_start(records):
+    """T-1530: every builder/verifier dispatch repeats the same choice. Empty means automatic,
+    None means no dispatch with this field yet (including results from older versions)."""
+    for path in pathlib.Path(records).glob('*.dispatch.json'):
+        with contextlib.suppress(OSError, ValueError):
+            row = json.loads(path.read_text(encoding='utf-8'))
+            if (isinstance(row, dict) and row.get('role') in ('builder', 'verifier')
+                    and isinstance(row.get('base_named'), bool) and re.fullmatch('[0-9a-f]{40}(?:[0-9a-f]{24})?', str(row.get('base_sha')))):
+                return row['base_sha'] if row['base_named'] else ''
+    return None
+
+
+def refuse_late_base(source, proposed, kept):
+    print(f'{source}: SDLC_BASE_SHA refused: handoff names {proposed}, keeping {kept}. '
+          'The lane owner can start a new step with a base: line before its first dispatch.', file=sys.stderr)
+
+
 def base_sha(top, step_dir=None):
-    """SDLC_BASE_SHA for a span (T-0381), in this order: a base the step handoff names (a line `base: <sha>`), else the
+    """SDLC_BASE_SHA for a span (T-0381), a name fixed at dispatch (before dispatch, the handoff line), else the
     first line of <step dir>/base-sha recorded at the first dispatch, else HEAD at top; None outside git. top is the
-    execution tree (exec_toplevel), never the main checkout of a lane. A value that is not a commit that is an
-    ancestor of HEAD is skipped, with a stderr line for a named one."""
+    execution tree (exec_toplevel), never the main checkout of a lane. Before dispatch a named commit must be
+    an ancestor of HEAD. An already recorded commit stays fixed even in a stale checkout."""
     if not top:
         return None
 
@@ -1165,21 +1182,30 @@ def base_sha(top, step_dir=None):
         # the task folder), else the records-side step handoff
         given, step_dir = pathlib.Path(step_dir), records_of(step_dir)
         named = given / 'handoff.md' if (given / 'handoff.md').is_file() else pathlib.Path(step_dir) / 'handoff.md'
-        with contextlib.suppress(OSError, UnicodeDecodeError, subprocess.SubprocessError):
+        fixed = named_at_start(step_dir)
+        m = None
+        with contextlib.suppress(OSError, UnicodeDecodeError):
             m = NAMED_BASE_RE.search(named.read_text(encoding='utf-8'))
-            if m:
+        if fixed:
+            if m and rev_commit(top, m.group(1)) != fixed:
+                refuse_late_base('steps.py', m.group(1), fixed)
+            return fixed
+        with contextlib.suppress(subprocess.SubprocessError):
+            if m and fixed is None:
                 if usable(m.group(1)):
                     return usable(m.group(1))
                 print(f'steps.py: SDLC_BASE_SHA refused: {named} names base '
                       f'{m.group(1)}, which is not a commit that is an ancestor of HEAD in {top}', file=sys.stderr)
         with contextlib.suppress(OSError, UnicodeDecodeError, subprocess.SubprocessError):
             first = ((owned('base-sha', step_dir) / 'base-sha').read_text(encoding='utf-8').splitlines() or [''])[0].strip()
-            if usable(first):
-                return usable(first)
-            # a recorded commit that is not an ancestor of HEAD (a stale tree vs the lane base) stays the base, so
-            # the span is red as before instead of silently going green against HEAD (T-0382)
-            if rev_commit(top, first):
-                return rev_commit(top, first)
+            # Even a non-ancestor stays the base so a stale tree cannot silently go green against HEAD (T-0382).
+            stored = rev_commit(top, first)
+            if stored:
+                if m and fixed == '':
+                    refuse_late_base('steps.py', m.group(1), stored)
+                return stored
+        if m and fixed == '':
+            refuse_late_base('steps.py', m.group(1), rev_commit(top, 'HEAD'))
     return rev_commit(top, 'HEAD')
 
 
@@ -5466,6 +5492,75 @@ def run_main(argv):
     return rc, out.getvalue(), err.getvalue()
 
 
+def lane_answers(source):
+    """Collect first values from all returns and all branches assigning a returned name."""
+    import ast
+
+    tree = ast.parse(source)
+    values = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    values.setdefault(target.id, []).append(node.value)
+
+    def answers(expr):
+        if isinstance(expr, ast.Name):
+            return set().union(*(answers(value) for value in values[expr.id]))
+        if isinstance(expr, ast.IfExp):
+            return answers(expr.body) | answers(expr.orelse)
+        return {ast.literal_eval(expr)}
+
+    lanes = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Return):
+            lanes.update(answers(node.value.elts[0]))
+    return lanes
+
+
+def check_lane_guides(check):
+    """Compare the documented first line with every return path, including rare branches."""
+    import inspect
+
+    lanes = lane_answers(inspect.getsource(lane_action))
+
+    def claims_match(text, allowed=lanes):
+        claims = re.findall(r'(?:lane script|steps\.py lane|that command)[^.\n]*?'
+                            r'\b(?:prints|returns)\s+`([^`\n]+)`', text, re.I)
+        return set(claims) <= allowed
+
+    check('a conditional assignment cannot hide an extra lane',
+          lane_answers("if test:\n    lane = 'extra'\nelse:\n    lane = 'solo'\nreturn lane, point")
+          == {'extra', 'solo'})
+    check('a separate claim cannot add a lane to a correct list',
+          not claims_match('steps.py lane prints `solo`, `lean`, or `full`. The lane script sometimes prints `extra`.',
+                           {'solo', 'lean', 'full'}))
+
+    plugin = pathlib.Path(__file__).resolve().parents[1]
+    guides = [plugin / path for path in ('AGENTS.md', 'agents/factory.md', 'skills/fix/SKILL.md',
+                                         'skills/ticket/references/procedures.md', 'scripts/onboard.py')]
+    repo = plugin.parent.parent
+    if plugin == repo / 'plugins/sdlc' and (repo / 'docs').is_dir():
+        guides.extend(repo / path for path in ('AGENTS.md', 'docs/references/maintainer-guide.md',
+                                              'docs/specs/repo-onboarding/design.md'))
+    for path in guides:
+        text = path.read_text(encoding='utf-8')
+        if path.name == 'onboard.py':  # the 1.0.21 text for old repos is frozen, and gate_legacy_bytes holds it
+            text, frozen = re.subn(r'(?ms)^ROOT_AGENTS_TEMPLATE = \"\"\".*?^\"\"\"', '', text)
+            check('the frozen template is left out of the lane guides once', frozen == 1)
+        lists = re.findall(r'steps\.py lane [^\n]*?prints ([^.\n]+)\.', text)
+        check(f'{path.relative_to(repo)} lists {sorted(lanes)} from lane_action',
+              claims_match(text) and len(lists) == 1
+              and all(set(re.split(r', (?:or )?', line.replace('`', ''))) == lanes
+                      for line in lists))
+        check(f'{path.relative_to(repo)} reserves /fix for user requests',
+              text.count('only when the user asks.') + text.count('only when the user asks for it.') >= 1)
+    for path in ('skills/fix/SKILL.md', 'skills/fix/agents/openai.yaml'):
+        text = (plugin / path).read_text(encoding='utf-8')
+        check(f'{path} description requires a user request',
+              'only when the user asks for /fix.' in text and claims_match(text))
+
+
 def selftest():
     misses = []
 
@@ -5475,6 +5570,7 @@ def selftest():
         else:
             misses.append(name)
 
+    check_lane_guides(check)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         os.environ['SDLC_PLUGIN_CACHE'] = str(tmp / 'no-plugin-cache')  # T-0877: no stale warning in the stderr cases
@@ -9267,7 +9363,7 @@ def main(argv):
     p.add_argument('step_dir', help='a step dir (step-<n>/) holding handoff.md and builder/verifier results')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
                    help='per-span timeout for the new criterion (default 300); a timeout refuses. Spans run with '
-                        'SDLC_BASE_SHA from the handoff\'s `base:` line, else <step dir>/base-sha, else HEAD of the execution tree')
+                        'SDLC_BASE_SHA from the base named at first dispatch, else <step dir>/base-sha, else HEAD of the execution tree')
     p = sub.add_parser('amend', help="apply the newest blocked builder's one criterion amend to a step handoff")
     p.add_argument('step_dir', help='a step dir (step-<n>/) holding handoff.md and builder results')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
@@ -9277,7 +9373,7 @@ def main(argv):
     p.add_argument('paths', nargs='*', metavar='path', help='repo-relative paths to allow (one or more)')
     p.add_argument('--timeout', type=float, default=300, metavar='SECONDS',
                    help='timeout for the widened span (default 300); a timeout refuses. It runs with '
-                        'SDLC_BASE_SHA from the handoff\'s `base:` line, else <step dir>/base-sha, else HEAD of the execution tree')
+                        'SDLC_BASE_SHA from the base named at first dispatch, else <step dir>/base-sha, else HEAD of the execution tree')
     p.add_argument('--tree', default=None, metavar='PATH',
                    help='the work tree the widened span runs in (default: the git toplevel of the step dir, or the '
                         'current work tree when that is another worktree of the same repository); it must belong '

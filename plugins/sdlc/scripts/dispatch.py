@@ -535,9 +535,6 @@ def fork_floor(directory):
     return git('merge-base', 'HEAD', ref, cwd=directory).stdout.strip() if ref else ''
 
 
-NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,40})[ \t]*(?:#.*)?$', re.M)
-
-
 def lane_record_base(tree):
     """base_sha of a lane worktree's fanout record (.lane.json at its top, else its host record under the lanes root,
     wtroot.lane_record: T-0745, T-0750), else ''."""
@@ -578,7 +575,7 @@ def host_fork(tree):
 
 
 def build_base(directory, records=None, tree=None, role=None):
-    """The build-start commit run.sh stores in base-sha (T-0381), in this order: (1) a base the handoff names (a line
+    """The build-start commit run.sh stores in base-sha (T-0381), in this order: (1) a base named at first dispatch (a line
     `base: <sha>`), else (2) the sha recorded at the step's first dispatch, kept valid, else (3) HEAD of the execution
     tree, never the main checkout's HEAD. A supplied SDLC_BASE_SHA that resolves to another commit is refused and the
     pick kept; a named base that is not an ancestor of HEAD raises Refuse. Git runs in the execution tree (tree when
@@ -628,9 +625,10 @@ def build_base(directory, records=None, tree=None, role=None):
     def ancestor(sha):
         return bool(commit(sha)) and git('merge-base', '--is-ancestor', sha, 'HEAD', cwd=cwd).returncode == 0
 
+    import steps
     base, why = '', ''
     hf = Path(directory) / 'handoff.md'
-    m = NAMED_BASE_RE.search(hf.read_text(encoding='utf-8', errors='replace')) if hf.is_file() else None
+    m = steps.NAMED_BASE_RE.search(hf.read_text(encoding='utf-8', errors='replace')) if hf.is_file() else None
     if not m:  # a step handoff in the records dir names none: the task handoff may, then the twin's handoff and task handoff
         task = order.task_dir(records)
         cands = [task / 'handoff.md' if task is not None else None]
@@ -639,11 +637,17 @@ def build_base(directory, records=None, tree=None, role=None):
             cands += [twin / 'handoff.md', ttask / 'handoff.md' if ttask is not None else None]
         for tf in cands:
             if tf is not None and tf.is_file() and tf.resolve() != hf.resolve():
-                m = NAMED_BASE_RE.search(tf.read_text(encoding='utf-8', errors='replace'))
+                m = steps.NAMED_BASE_RE.search(tf.read_text(encoding='utf-8', errors='replace'))
                 if m:
                     hf = tf
                     break
-    if m:
+    fixed = steps.named_at_start(records)
+    if fixed:
+        if not ancestor(fixed):
+            raise Refuse(2, 'dispatch.py: SDLC_BASE_SHA refused: first dispatch base %s is not an ancestor of HEAD in %s'
+                         % (fixed, cwd))
+        base, why = fixed, 'named in the handoff'
+    elif m and fixed is None:
         if not ancestor(m.group(1)):
             raise Refuse(2, 'dispatch.py: SDLC_BASE_SHA refused: %s names base %s, which is not a commit that is an ancestor of HEAD in %s'
                          % (hf, m.group(1), cwd))
@@ -672,9 +676,11 @@ def build_base(directory, records=None, tree=None, role=None):
                 say('nothing recorded for this step: Base sha is the lane start %s, not its HEAD %s; name another with a line \'base: <sha>\''
                     % (start[:12], base[:12]))
             base, why = commit(start), 'the lane start (nothing named or recorded)'
+    if m and fixed is not None and (not fixed or commit(m.group(1)) != fixed):
+        steps.refuse_late_base('dispatch.py', m.group(1), base)
     supplied = re.sub(r'\s', '', os.environ.get('SDLC_BASE_SHA', ''))
     if supplied and commit(supplied) != base:
-        say("SDLC_BASE_SHA refused: %s (supplied) differs from the step base %s (%s); name it in the handoff with a line 'base: <sha>' to use it"
+        say("SDLC_BASE_SHA refused: %s (supplied) differs from the step base %s (%s); name a base before first dispatch"
             % (supplied, base[:12], why))
     return stored, base, why == 'named in the handoff'
 
@@ -689,7 +695,7 @@ def base_export(base):
 
 SEARCH_SCOPE = ('Search only inside Tree (the checkout you run in when the brief has no Tree line) and the Artifacts dir; never '
                 'search /, a home folder, or the whole disk (find /, bfs /, mdfind without -onlyin), which can run for hours.')
-LANE_BASE_RE = re.compile(r'^Lane-Base: ([0-9a-f]{40})$', re.M)
+LANE_BASE_RE = re.compile(r'^Lane-Base: ([0-9a-f]{40}(?:[0-9a-f]{24})?)$', re.M)
 
 
 def ready_review(directory, tree, base, named=False, pin=False):
@@ -1291,6 +1297,7 @@ def status(directory, orphans_only=False):
     if not found and not orphans_only:
         where = order.records_dir(base)
         lines.append('no attempts in %s' % directory + ('; try %s' % where if where != Path(os.path.abspath(directory)) else ''))
+        lines.append('status lists only *.attempt.json files. For run history, including solo runs, see %s' % (where / 'runs.jsonl'))
     return lines
 
 
@@ -1451,7 +1458,81 @@ def spending_line(ticket):
     return lines[0][2:] if lines[0] != '- Spending limit: $0.00' else deny
 
 
-def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree=''):
+def judged_sections(path):
+    """Keep repeated sections and literal examples. A lane's build base and verifier pin are routing metadata."""
+    sections = {}
+    current = fence = None
+    text = re.sub(r'\A---\n.*?^---[ \t]*$', '', path.read_text(encoding='utf-8'), count=1, flags=re.S | re.M)
+    for line in text.splitlines():
+        if fence:
+            if line.strip().startswith(fence) and not line.strip().rstrip(fence[0]):
+                fence = None
+        elif marker := re.match(r' {0,3}(`{3,}|~{3,})', line):
+            fence = marker[1]
+        elif heading := re.match(r'^##[ \t]+(.+)', line):
+            name = heading[1].strip().lower()
+            current = None
+            if name in ('goal', 'intent', 'context', 'acceptance criteria', 'constraints', 'answers'):
+                current = []
+                sections.setdefault(name.capitalize(), []).append(current)
+            continue
+        elif re.fullmatch(r'(?:base: [0-9a-f]{40,64}|verifier: L3)\s*', line):
+            continue
+        if current is not None:
+            current.append(line)
+    return {name: ['\n'.join(lines).strip('\n') for lines in bodies] for name, bodies in sections.items()}
+
+
+def ticket_age(main, lane, rel):
+    """Order the commits that touched the ticket, never the checkout tips or their wall clocks."""
+    commits = []
+    for root in (main, lane):
+        if git('diff', '--quiet', 'HEAD', '--', rel, cwd=root).returncode:
+            return 'newer copy unknown'
+        sha = git('log', '-1', '--format=%H', '--', rel, cwd=root).stdout.strip()
+        if not sha:
+            return 'newer copy unknown'
+        commits.append(sha)
+    a, b = commits
+    if a != b:
+        for older, newer, label in ((a, b, 'workspace'), (b, a, 'main')):
+            if git('merge-base', '--is-ancestor', older, newer, cwd=main).returncode == 0:
+                return '%s is newer (commit %s)' % (label, newer[:12])
+    return 'newer copy unknown'
+
+
+def verifier_workspace(handoff, tree):
+    """T-1551: find both copies even when advance already selected the lane handoff."""
+    top = git('rev-parse', '--show-toplevel', cwd=handoff.parent).stdout.strip()
+    if not top:
+        return
+    lane = git('rev-parse', '--show-toplevel', cwd=tree).stdout.strip()
+    listed = worktrees(top)
+    if not listed or lane not in {p for p, _ in listed[1:]}:
+        return
+    main, branch = listed[0]
+    if not branch and wtroot.bare_parent(top):
+        # A bare repository has no primary checkout. Only the sender can supply one.
+        if top == lane:
+            return lane
+        main, branch = top, dict(listed)[top]
+    rel = handoff.relative_to(top)
+    if re.fullmatch(r'step-\d+', rel.parent.name):
+        rel = rel.parent.parent / 'handoff.md'
+    paths = Path(main) / rel, Path(lane) / rel
+    if all(p.is_file() for p in paths):
+        left, right = map(judged_sections, paths)
+        changed = sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k))
+        if changed:
+            ref = branch or git('rev-parse', 'HEAD', cwd=main).stdout.strip()
+            raise Refuse(2, 'dispatch.py: %s differs between main and workspace in %s. %s.' %
+                         (rel, ', '.join(changed), ticket_age(main, lane, rel)),
+                         'Reconcile both copies before verification. To bring main into the workspace: ' +
+                         shlex.join(['git', '-C', lane, 'merge', ref]))
+    return lane
+
+
+def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo='', prune=None, notify='', notify_re='', tree='', sender=None):
     """Run the gates and write the records; returns the dispatch dict. skip names gates to disable (selftest only);
     solo is the model of a solo ticket whose runs.jsonl record is not in this tree (--solo-model); prune overrides the
     role's default prune flag (True, False, or None for the default); notify names the mailbox receiver that gets the
@@ -1491,6 +1572,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
             raise Refuse(2, 'dispatch.py: --tree %s is not a worktree of this repository' % tree)
     # The execution tree, settled once: Tree, the tmp prefix, the worktree and branch snapshot, and the Base sha all follow it.
     run_tree = os.path.realpath(tree) if tree else exec_tree(directory)
+    if role == 'verifier':
+        verifier_workspace((sender or handoff).resolve(), run_tree)
     definition = plugin / 'agents' / ('%s-%s.md' % (role, level))
     if not definition.is_file():
         raise Refuse(2, 'no generated definition %s; run: python3 %s generate' % (definition, HERE / 'claude_roles.py'))
@@ -1711,6 +1794,8 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
                         routing_reason=reason or 'Caller selected this role and level; no task-specific rationale supplied.',
                         attempt_file=str(records / (stem + '.attempt.json')), plugin_version=plugin_min.running(PLUGIN, 'claude')[0],
                         dispatch_file=str(records / (stem + '.dispatch.json')), dry_run=dry_run)
+        if base:
+            dispatch['base_named'] = named
         if role == 'ui-designer':  # T-1301: what hooks/block-role-write.sh holds the run to
             dispatch['mode'] = handoff_mode(handoff.read_text(encoding='utf-8', errors='replace'))
         if notify:
@@ -2430,11 +2515,33 @@ def record(dispatch_file, stdin=None, agent_id=None, usage=None, duration_ms=Non
     report_strays(found)
     close('completed', 0, result_sha256=result_sha, **({'legacy_format': legacy} if legacy else {}))
     print(result)
+    if role == 'builder':
+        ask_maintainer(handoff, result, role, tree)
     if role == 'ui-designer' and handoff.is_file() and re.search(r'^mode:\s*review\b', handoff.read_text(encoding='utf-8', errors='replace'), re.M):
         print(review_record_line(result, tree))
     deliver_quietly(dispatch_file)
     queue_prune(d, attempt, agent_id)
     return 0
+
+
+def ask_maintainer(handoff, result, role, tree):
+    """The first output line stays the result path. A missing ticket cannot undo a recorded run."""
+    import task_paths
+    try:
+        task = order.task_dir(Path(handoff).parent)
+        if not task or not (task / 'handoff.md').is_file():
+            return
+        ticket = task / 'handoff.md'
+        text = task_paths.read(ticket)
+        if 'maintainer' not in text:
+            return
+        items = task_paths.bullets(text)
+        reports = task_paths.build_reports([(role, result, results.key_value(result, role))])
+        rows = task_paths.maintainer_rows(items, ticket, task_paths.tickets.parse(text) or {}, reports)
+        for question in task_paths.unsettled(rows, task_paths.answers_of(items, str, []), tree):
+            print(f'Ask now: {question["question"]} {question["evidence"]} ({question["version"]})')
+    except (OSError, ValueError, task_paths.Fail) as e:
+        say(f'cannot read maintainer questions: {e}')
 
 
 def write_header(d, result, text):
@@ -3009,6 +3116,7 @@ def advance_solo(d, agent_id=None, dispatch_file=None, reviewed=False):
     if failed:
         level, reason = failed, 'the newest ticket verifier failed at %s' % failed
     os.environ.setdefault('SDLC_ROUTING_REASON', 'dispatch.py advance: solo %s done; ticket verifier %s: %s' % (d.get('tier') or d.get('level'), level, reason))
+    sender = handoff
     if lane is not None and lane.is_file():
         handoff = lane
     if not reviewed and not unrun and dispatch_file is not None:
@@ -3024,7 +3132,7 @@ def advance_solo(d, agent_id=None, dispatch_file=None, reviewed=False):
                                                    agent_id=agent_id, fingerprint=fp), indent=2))
                 return 0
     model = d.get('model') if d.get('model') in ('sonnet', 'opus', 'fable', 'haiku') else ''
-    print(json.dumps(prepare('verifier', level, str(handoff), solo=model, tree=tree), indent=2))
+    print(json.dumps(prepare('verifier', level, str(handoff), solo=model, tree=tree, sender=sender), indent=2))
     return 0
 
 
@@ -3095,6 +3203,9 @@ def main(argv):
     ap = argparse.ArgumentParser(prog='dispatch.py', description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd')
     sub.required = True
+    ask = sub.add_parser('builder-questions', help='show the maintainer questions after run.sh records a build')
+    for key in ('handoff', 'result', 'tree'):
+        ask.add_argument(key)
     p = sub.add_parser('prepare', help='run the pre-launch gates and print the dispatch JSON')
     p.add_argument('--dry-run', action='store_true', help='print the JSON; write no record, take no lock')
     p.add_argument('--solo-model', default='', choices=('', 'sonnet', 'opus', 'fable', 'haiku'),
@@ -3174,6 +3285,9 @@ def main(argv):
         return 0
     if plugin_min.check_stale():  # T-0679 warning; T-0808: exit 2 from an older install folder beside a newer one
         return 2
+    if args.cmd == 'builder-questions':
+        ask_maintainer(args.handoff, args.result, 'builder', args.tree)
+        return 0
     if args.cmd == 'settle-held':
         try:
             add = settle_held(args.result, args.by, args.evidence, args.ref)
@@ -3295,6 +3409,8 @@ def main(argv):
                                          agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
                                          first=lambda: remove_solo_scratch(sd))
                 print('solo recorded%s; live marker cleared' % ('' if cost is None else ', cost_usd %s' % cost))
+                if sd.get('result') and sd.get('handoff'):
+                    ask_maintainer(sd['handoff'], sd['result'], 'solo', sd.get('tree') or sd['artifacts_dir'])
                 return 0
             return record(args.dispatch, stdin=read_stdin, agent_id=args.agent_id, usage=used or None, duration_ms=args.duration_ms,
                           resolved_model=cost_estimate.transcript_model(args.transcript) if args.transcript else None,
@@ -3942,6 +4058,14 @@ def selftest(spec=None, listing=False):
         case('status: a dir with no attempts prints no attempts in <dir> and names the records dir',
              rc == 0 and out.getvalue().startswith('no attempts in %s; try %s' % (tr / '.sdlc' / 'none', R(tr / '.sdlc' / 'none'))))
         case('negative control: status --orphans on a dir with no attempts prints no such line', status(str(tr / '.sdlc' / 'none'), True) == [])
+
+        solo_dir = tr / '.sdlc' / 'solo-history'
+        put(solo_dir / 'handoff.md')
+        put(R(solo_dir) / 'runs.jsonl', '{"role":"solo","exit_code":0}\n')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = main(['status', str(solo_dir)])
+        case('status: a solo run without an attempt points to run history',
+             rc == 0 and '*.attempt.json' in out.getvalue() and str(R(solo_dir) / 'runs.jsonl') in out.getvalue())
 
         # preflight: handoff, row, git work tree, commit, generated definition, skills.
         case('preflight: a missing handoff exits 2 like run.sh', prep(repo, 'builder', 'L1', '.sdlc/none/handoff.md')[0] == 2
@@ -4698,6 +4822,31 @@ def selftest(spec=None, listing=False):
         p = subprocess.run([sys.executable, str(HERE / 'dispatch.py'), 'prepare', 'planner', 'L1', '.sdlc/ls/handoff.md'],
                            cwd=str(repo), capture_output=True, text=True, env=env)
         case('CLI exits 5 for the lane gate with the JSON absent from stdout', p.returncode == 5 and p.stdout == '')
+
+    @cases(2)
+    def maintainer_questions():
+        trial = tmp / 'ask-early'
+        init_repo(trial)
+        for name, note, marker in [('list', '- Untested: Safari', ':12 (Notes)'), ('none', 'None', 'has no list'),
+                                  ('label', 'Untested:\n- Safari\n- Chrome', ':13 (Notes)'),
+                                  ('other', '- Refactored helper for readability.', 'has no list')]:
+            put(trial / '.sdlc' / name / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n')
+            rc, got, err, out = go(trial, 'builder', 'L1', f'.sdlc/{name}/handoff.md', body=BODY['builder'] + '\n## Notes\n' + note + '\n')
+            case('T-1552 ask at record: ' + name, rc == 0 and 'Ask now:' in out and 'Browser gaps' in out and marker in out)
+
+        import solo_run
+        rc, stdout, stderr = via_runsh(trial, 'builder', 'L1', '.sdlc/list/handoff.md')
+        case('T-1552 run.sh gives only the path on stdout and the question on stderr',
+             rc == 0 and len(stdout.splitlines()) == 1 and Path(stdout).is_file()
+             and 'Ask now:' in stderr and 'Browser gaps' in stderr)
+        solo = trial / '.sdlc' / 'solo'
+        put(solo / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Risks [owner: maintainer]\n')
+        _, sd = solo_run.dispatch_json(solo, 'L1', 'Build')
+        put(Path(sd['result']), '## Untested\n- Safari\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = main(['record', str(Path(sd['result']).with_suffix('.dispatch.json'))])
+        case('T-1552 solo asks at record', rc == 0 and 'Ask now:' in out.getvalue() and ':2 (Untested)' in out.getvalue())
 
     @cases(167)
     def case_9_record():
@@ -6595,6 +6744,166 @@ def selftest(spec=None, listing=False):
              len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
         case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
 
+    @cases(3)
+    def first_base_sha256():
+        import steps
+        repo = tmp / 'long-ids'
+        subprocess.run(['git', 'init', '-q', '--object-format=sha256', str(repo)], check=True)
+        ids = []
+        for message in ('old', 'middle', 'tip'):
+            subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                            '-c', 'commit.gpgsign=false', 'commit', '-qm', message, '--allow-empty'], check=True)
+            ids.append(git('rev-parse', 'HEAD', cwd=repo).stdout.strip())
+        old, middle, tip = ids
+        for length in (10, 64):
+            hand = repo / '.sdlc' / ('step%s' % length) / 'handoff.md'
+            put(hand, '## Goal\nx\n- Base: %s # initial\n' % middle[:length])
+            case('T-1530 span reads a %d-character SHA-256 name' % length, steps.base_sha(str(repo), hand.parent) == middle)
+            rc, first, err = prep(repo, 'verifier', 'L1', str(hand), SDLC_DISPATCH_PARENT_PID='99999999')
+            case('T-1530 verifier resolves %d characters to the full SHA-256 commit' % length,
+                 rc == 0 and first['base_sha'] == middle != tip and len(middle) == 64)
+            put(hand, '## Goal\nx\nbase: %s\n' % old[:length])
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                span = steps.base_sha(str(repo), hand.parent)
+            rc, later, err = prep(repo, 'builder', 'L1', str(hand), SDLC_DISPATCH_PARENT_PID='99999999')
+            case('T-1530 SHA-256 span and builder reject a late %d-character name' % length,
+                 rc == 0 and span == later['base_sha'] == middle
+                 and all(old[:length] in line and middle in line for line in (stderr.getvalue(), err)))
+
+    @cases(4)
+    def first_base():
+        import steps
+        main, lane = tmp / 'base-main', tmp / 'base-lane'
+        init_repo(main)
+
+        def g(repo, *args):
+            return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                                   '-c', 'commit.gpgsign=false', *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        g(main, 'branch', '-M', 'main')
+        old = g(main, 'rev-parse', 'HEAD')
+        g(main, 'commit', '-q', '--allow-empty', '-m', 'start')
+        start = g(main, 'rev-parse', 'HEAD')
+        g(main, 'worktree', 'add', '-q', '-b', 'lane', str(lane))
+        g(lane, 'commit', '-q', '--allow-empty', '-m', 'before build')
+        tip = g(lane, 'rev-parse', 'HEAD')
+        hand = lane / '.sdlc' / 'fixed' / 'handoff.md'
+
+        def name(sha):
+            put(hand, '## Goal\nx\n' + ('base: ' + sha + '\n' if sha else ''))
+
+        def run(role='builder', level='L1', *flags):
+            rc, d, err = prep(lane, role, level, str(hand), *flags, SDLC_DISPATCH_PARENT_PID='99999999')
+            if rc:
+                raise AssertionError(err)
+            return d, err
+
+        def refused(err, kept):
+            return old in err and kept in err and 'lane owner' in err and 'new step' in err
+
+        name(old)
+        legacy = R(hand.parent) / 'builder-L1.dispatch.json'
+        legacy.write_text(json.dumps(dict(role='builder', base_sha=tip)))
+        case('T-1530 a legacy result still allows a named base in a dry run',
+             run('builder', 'L1', '--dry-run')[0]['base_sha'] == old and steps.base_sha(str(lane), hand.parent) == old)
+        name(start[:12])
+        first, _ = run()
+        case('T-1530 first real dispatch records the full named commit',
+             json.loads(Path(first['dispatch_file']).read_text())['base_sha'] == start != tip)
+        name(old)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            span = steps.base_sha(str(lane), hand.parent)
+        case('T-1530 span refuses an older ancestor before another prepare', span == start and refused(err.getvalue(), start))
+        repeat, err = run()
+        case('T-1530 repeat rejects a changed base and explains recovery',
+             repeat['base_sha'] == start and refused(err, start) and 'Base sha: ' + start in repeat['prompt'])
+        name('')
+        second, _ = run('builder', 'L2')
+        case('T-1530 second builder keeps the base when the line disappears', second['base_sha'] == start)
+        g(main, 'commit', '-q', '--allow-empty', '-m', 'main moved')
+        g(lane, 'merge', '-q', '--no-edit', 'main')
+        case('T-1530 main merge leaves the first comparison intact', run('verifier')[0]['base_sha'] == start)
+        (R(hand.parent) / 'base-sha').write_text(old + '\n')
+        resumed, err = run()
+        case('T-1530 resumed after interruption uses the dispatch even with a rewritten base-sha',
+             'recovered stale' in err and resumed['base_sha'] == start and steps.base_sha(str(lane), hand.parent) == start)
+        hand = lane / '.sdlc' / 'automatic' / 'handoff.md'
+        name('')
+        auto, _ = run()
+        now = g(lane, 'rev-parse', 'HEAD')
+        case('T-1530 a new step without a name uses its own HEAD', auto['base_sha'] == now != start)
+        name(old)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            span = steps.base_sha(str(lane), hand.parent)
+        case('T-1530 span refuses an added base', span == now and refused(err.getvalue(), now))
+        later, err = run()
+        case('T-1530 dispatch refuses an added base', later['base_sha'] == now and refused(err, now))
+
+    @cases(2)
+    def ticket_copies():
+        import solo_run
+        root, lane = tmp / 'copies', tmp / 'linked tree'
+        init_repo(root)
+        rel = Path('docs/work/1551/handoff.md')
+        hand, copy = root / rel, lane / rel
+        headings = ('Goal', 'Intent', 'Context', 'Acceptance criteria', 'Constraints', 'Answers')
+        body = '---\nid: T-1551\nstatus: ready\n---\n' + ''.join('## %s\noriginal\n' % h for h in headings)
+        put(hand, body)
+        gt(root, 'add', str(rel))
+        gt(root, 'commit', '-qm', 'ticket')
+        gt(root, 'worktree', 'add', '-q', '-b', 'copies-lane', str(lane))
+
+        def verify():
+            return prep(root, 'verifier', 'L2', str(hand), '--tree', str(lane), '--dry-run')
+
+        put(copy, body.replace('ready', 'claimed') + '## Outcome\ndone\n')
+        case('T-1551 status and outcome can differ', verify()[0] == 0)
+        with clean_env(), cwd(root):
+            _, solo = solo_run.dispatch_json(hand.parent, 'L2', 'build', worktree=str(lane))
+        put(copy, body.replace('original', 'changed'))
+        rc, _, err = verify()
+        case('T-1551 compare every judged section before writing a verifier record',
+             rc == 2 and all(h in err for h in headings) and 'unknown' in err and 'git -C' in err and ' merge ' in err)
+        case('T-1551 no workspace ignores the other copy', prep(root, 'verifier', 'L2', str(hand), '--dry-run')[0] == 0)
+        gt(lane, 'commit', '-qam', 'change the workspace ticket')
+        rc, _, err = verify()
+        case('T-1551 newer workspace ticket', rc == 2 and 'workspace is newer' in err)
+        with clean_env(), cwd(root), contextlib.redirect_stderr(io.StringIO()) as errors:
+            rc = main(shlex.split(solo['verifier'])[2:] + ['--dry-run'])
+            case('T-1551 solo command rechecks the workspace after the build', rc == 2 and 'Answers' in errors.getvalue())
+            try:
+                solo_run.dispatch_json(hand.parent, 'L2', 'build', tree=str(lane))
+            except solo_run.Refuse as e:
+                case('T-1551 solo refuses a different ticket', 'workspace is newer' in str(e))
+            else:
+                case('T-1551 solo accepted a different ticket', False)
+            Path(solo['result']).write_text('## Report\ndone\n')
+            errors.seek(0)
+            errors.truncate()
+            rc = main(['advance', str(Path(solo['result']).with_suffix('.dispatch.json'))])
+            case('T-1551 advance checks even when it passes the lane handoff', rc == 2 and 'workspace is newer' in errors.getvalue())
+        gt(root, 'merge', '--ff-only', 'copies-lane')
+        put(hand, copy.read_text() + 'new answer\n')
+        gt(root, 'commit', '-qam', 'answer on main')
+        rc, _, err = verify()
+        case('T-1551 main decision since fork', rc == 2 and 'main is newer' in err and 'Answers' in err and 'Goal' not in err)
+        step = hand.parent / 'step-1' / 'handoff.md'
+        put(step, '## Task goal\nx\n')
+        rc, _, err = prep(root, 'verifier', 'L2', str(step), '--tree', str(lane), '--dry-run')
+        case('T-1551 a step verifier checks the parent ticket', rc == 2 and 'Answers' in err)
+        copy.unlink()
+        case('T-1551 no workspace copy still prepares', verify()[0] == 0)
+
+        bare, source, target = tmp / 'bare.git', tmp / 'source', tmp / 'target'
+        gt(root, 'clone', '-q', '--bare', str(root), str(bare))
+        gt(bare, 'worktree', 'add', '-q', '-b', 'source', str(source), 'HEAD')
+        gt(bare, 'worktree', 'add', '-q', '-b', 'target', str(target), 'copies-lane')
+        rc, _, err = prep(source, 'verifier', 'L2', str(source / rel), '--tree', str(target), '--dry-run')
+        case('T-1551 bare clone compares the sending checkout', rc == 2 and 'Answers' in err and 'merge source' in err)
+
     @cases(12)
     def case_verdict_pin():
         # T-1287: with write_areas: on a prepared verifier's lane is pinned as it stands; off, or in a dry run, nothing is
@@ -6660,6 +6969,11 @@ def selftest(spec=None, listing=False):
              rc == 0 and g(pr, 'show', '%s:open.txt' % d['review_sha']) == 'three' and d['base_sha'] == start and 'is stale' not in err)
         first = g(pr, 'rev-parse', start + '~1')
         (pr / rel).write_text((pr / rel).read_text() + '\nbase: %s\n' % first)
+        rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
+        case('T-1530 a late base cannot change a pinned review', rc == 0 and d['base_sha'] == start and first in err)
+        # T-1287: a fresh step may still name a different base before its first review.
+        rel = '.sdlc/pn/step-1/handoff.md'
+        put(pr / rel, '## Step 1\nbase: %s\n' % first)
         rc, d, err = prep(pr, 'verifier', 'L1', rel, **who)
         case('T-1287 a base the handoff names wins over the lane start: %s' % err[-200:], rc == 0 and d['base_sha'] == first != start)
 

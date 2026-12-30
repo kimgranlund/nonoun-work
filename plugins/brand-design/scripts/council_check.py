@@ -2,12 +2,14 @@
 
   council_check.py outcomes < packet.json  # each blind reply's outcome, retries, the count, third voters
   council_check.py claims < packet.json    # anonymous claims with opaque ids, and the ownership map
+  council_check.py chair < round.json      # checked anonymous Chair input for Claude Code
   council_check.py joints < round.json     # the state of each joint proposal
   council_check.py collector -- <command>  # does a project's own collector agree with `outcomes`?
   council_check.py selftest
 
 A packet is the blind input of check-brand-council/references/codex.md with each critic's verbatim
-`report`. Add `contested`, two handles, to list who may cast the third verdict. A round is
+`report`. Add `contested`, two handles, to list who may cast the third verdict. For `chair`, provide participants, claims and replies by handle (null for UNMEASURED).
+A joint round is
 {"participants": ..., "ownership": ..., "replies": {handle: deliberation reply}}, with an optional
 `scope`. `collector` sends synthetic packets to a project's command, as described in
 check-brand-council/references/council-check.md. The rules live in council-rules:
@@ -135,23 +137,111 @@ def third_voters(packet, contested):
     return [h for h in counted if h not in contested and panels[h] & shared]
 
 
+def critic_names(people):
+    """Match handles, roster display names and short signatures, longest forms first."""
+    aliases, signatures = [], []
+    for handle, person in people.items():
+        aliases.append(re.escape(handle))
+        first, _, initial = handle.rpartition('-')
+        if first and len(initial) == 1:
+            aliases.append(re.escape(first) + r'\s+' + re.escape(initial) + r'\.?')
+        # A project persona can have a display name unrelated to its handle.
+        persona = person.get('persona', '')
+        require(isinstance(persona, str), 'invalid persona')
+        heading = re.match(r'# (.+?) — ', persona)
+        if heading:
+            display = heading[1].strip().rstrip('.')
+            require(display, 'invalid persona heading')
+            aliases.append(re.escape(display))
+        elif first and len(initial) == 1:
+            # A packet without the optional persona uses the roster's First I. convention.
+            display = first.capitalize() + ' ' + initial.upper()
+        else:
+            continue
+        short = re.fullmatch(r'(\S+)\s+([^\W\d_])', display)
+        if short and short[1][0].isupper() and short[2].isupper():
+            # Keep lowercase brand vocabulary such as "mark" and "art" intact.
+            signatures.append('(?-i:' + re.escape(short[1]) + ')')
+    forms = sorted(aliases, key=len, reverse=True) + signatures
+    return re.compile(r'(?<![^\W_])(?:' + '|'.join(forms) + r')(?![^\W_])', re.I)
+
+
+def checked_chair(text, people):
+    """Check a finished round value, including any quoted or embedded fields."""
+    require(not critic_names(people).search(text), 'cannot anonymize Chair input: critic name')
+    # A slot may label a reply, but no slot may be assigned a claim in the supplied prose.
+    require(not re.search(r'\b(?:s\d+\s+(?:owns?|wrote|reported|raised|authored|was assigned)\b|'
+                          r'F\d+\s+(?:belongs to|(?:is |was )?(?:owned by|assigned to|from|by))\s+s\d+\b|'
+                          r'assignments?\s*[:=])', text, re.I), 'cannot anonymize Chair input: private attribution')
+    require(not re.search(r'\b(?:participants_by_handle|ownership|owners|owner_map|original_ratings|'
+                          r'own_claims|own_findings|own_ids|F\d+["\'\s]*[:=→>\-]+["\'\s\[]*s\d+|'
+                          r's\d+["\'\s]*[:=→>\-]+["\'\s\[]*F\d+)\b|\b(?:own|owner)["\'\\\s]*[:=]', text, re.I),
+            'cannot anonymize Chair input: private attribution')
+    return text
+
+
+def chair_json(data, people, *, indent=None):
+    """Check the delivered values, not fixed field labels or the static Chair instructions."""
+    payload = json.dumps(data, ensure_ascii=False, indent=indent)
+    pending = [json.loads(payload)]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            for key, field in value.items():
+                require(key in ('claims', 'slots', 'replies', 'status', 'text') or re.fullmatch(r's\d+', key),
+                        'cannot anonymize Chair input: unexpected field')
+                pending.append(field)
+        elif isinstance(value, list):
+            pending.extend(value)
+        else:
+            require(isinstance(value, str), 'invalid Chair input')
+            checked_chair(value, people)
+    return payload
+
+
+def check_unrouted(text):
+    # Critics never receive mailbox IDs. Refuse references even in an unfamiliar assignment format.
+    require(not re.search(r'\bs\d+\b', text, re.I), 'cannot anonymize Chair input: private attribution')
+
+
+def anonymous_reply(text, slot, people):
+    """Keep the original for synthesis. The Chair sees a slot in place of the signed header."""
+    check_unrouted(text)
+    unsigned = re.sub(r'\A\s*Critic:[^\r\n]*', f'Critic: {slot} · Deliberation round', text)
+    # JSON escaping turns a line break before a field into a literal n, hiding the word boundary.
+    return checked_chair(critic_names(people).sub('[redacted]', unsigned), people)
+
+
+def chair_input(data):
+    """The convening procedure keeps the slot order, original replies and claim assignments."""
+    people = check_people(data.get('participants'))
+    claims, replies = data.get('claims'), data.get('replies')
+    require(isinstance(claims, list) and claims and all(isinstance(c, str) and c.strip() for c in claims),
+            'need anonymous claims')
+    require(isinstance(replies, dict) and replies.keys() == people.keys(), 'need one reply per slot')
+    slots = {}
+    for n, handle in enumerate(people, 1):
+        slot, text = f's{n:02}', replies[handle]
+        require(text is None or isinstance(text, str) and text.strip(), 'invalid reply')
+        slots[slot] = 'UNMEASURED' if text is None else anonymous_reply(text, slot, people)
+    check_unrouted('\n'.join(claims))
+    return chair_json(dict(claims=claims, replies=slots), people, indent=2)
+
+
 def anonymize(packet):
-    """Return (claims, ownership). Critics get the claims; only the moderator keeps the ownership map."""
+    """Return (claims, ownership). Only the convening procedure keeps the map."""
     rows = [row for handle, person in packet['participants'].items()
             for row in blind_rows(person.get('report'), handle, packet)]
     require(rows, 'no findings for deliberation')
     people = packet['participants']
-    aliases = [re.escape(handle) for handle in people]
-    # The roster displays first-name/initial handles as "First I.".
-    for handle in people:
-        first, _, initial = handle.rpartition('-')
-        if first and len(initial) == 1:
-            aliases.append(re.escape(first) + r'\s+' + re.escape(initial) + r'\.?')
-    names = re.compile(r'(?<![\w-])(?:' + '|'.join(aliases) + r')(?![\w-])', re.I)
+    names = critic_names(people)
     random.SystemRandom().shuffle(rows)
     claims, ownership = [], {handle: [] for handle in people}
     for n, (handle, row) in enumerate(rows, 1):
-        claims.append(f'F{n:03} | ' + names.sub('[redacted]', row))
+        content, tier = row.rsplit('|', 1)
+        claim = f'F{n:03} | ' + names.sub('[redacted]', content) + '|' + tier
+        check_unrouted(claim)
+        claims.append(checked_chair(claim, people))
         ownership[handle].append(f'F{n:03}')
     return claims, ownership
 
@@ -230,7 +320,7 @@ def match_joints(people, ownership, replies, advisory=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('outcomes', 'claims', 'joints', 'collector', 'selftest'))
+    parser.add_argument('command', choices=('outcomes', 'claims', 'chair', 'joints', 'collector', 'selftest'))
     parser.add_argument('project_command', nargs=argparse.REMAINDER, help='only for collector, after --')
     args = parser.parse_args()
     command = args.command
@@ -246,6 +336,9 @@ def main():
         return subprocess.call([sys.executable, '-I', str(tests)])
     data = json.load(sys.stdin)
     require(isinstance(data, dict), 'expected object')
+    if command == 'chair':
+        print(chair_input(data))
+        return 0
     if command == 'outcomes':
         result = tally(data)
         if 'contested' in data:

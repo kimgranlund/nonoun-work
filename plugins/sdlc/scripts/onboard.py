@@ -805,7 +805,7 @@ WORK_RECORDS = """\
 `.sdlc/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`). A closed ticket keeps only its `handoff.md` with its `## Outcome`; run records stay on the machine, outside git.
 
 - Tickets are created, claimed, closed, and archived through the `sdlc:ticket` skill. Handoff files follow the `sdlc:handoff-format` skill.
-- Pick the lane first with `steps.py lane <task dir>`: `solo` is the default for ticket levels L1 and L2, `/sdlc:fix` runs only when asked or when the lane script prints `fix`, and the full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
+- Pick the lane first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. L1 and L2 default to `solo`. Run `/sdlc:fix` only when the user asks. The full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
 - Worktrees: lanes live in `../<repo>.wt/`. """ + PROBE_RULE + """Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done.
 - `.sdlc/roadmap.md` is generated. Do not edit it by hand.

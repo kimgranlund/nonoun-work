@@ -26,6 +26,12 @@ The limits:
 - Run at most one preparing agent at a time. (all)
 - Waiting gives no new authority. A paid call, a push, a tag, a new ticket or a widened ticket needs the same approval as at any other time. (all)
 
+## Quiet time
+
+For a release or measurement, `gate_lock.py quiet book --name WHO --reason WHY --until +1h` reserves the queue. Only the session that booked and its helpers can start queued jobs during that time. They share `CLAUDE_CODE_SESSION_ID` or, if unset, `CODEX_THREAD_ID`. Other sessions wait even with the booking ID. Jobs already running finish normally, including jobs admitted by an older version. (all)
+
+When booking without either session ID, save the private ID printed once by `quiet book`. Use it for `run --booking ID -- <command>` and `quiet release ID`. Neither `quiet list` nor `status` can recover it. Quiet time applies only to jobs queued through `gate_lock.py run`. (all)
+
 ## Readers and writers
 
 - One writer per lane, and at most `max_writers:` of the project settings (the settings block of the root `AGENTS.md`, else `.sdlc/config`) at once, 4 without that line. `lanes.py open` holds this limit only with `write_areas: on`; without it, count them yourself. (factory, hybrid)
@@ -49,6 +55,17 @@ Do steps 1 to 3 at session start and after the last landing of a group. (factory
    ```sh
    python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py sweep
    ```
+
+   In this preview both lanes have landed (temporary paths shortened):
+
+   ```text
+   kept first: locked: codex
+     keep: path …/demo.wt/first | branch codex/first | tip 9971733374ef | target main | owner codex | reason locked: codex
+   would close second (ancestor)
+     remove: path …/demo.wt/second | branch codex/second | tip df4a842c87fc | target main | owner codex | reason complete, clean and unused; the tip is in main
+   ```
+
+   Only `second` is on the removal list. A finished lane still under its own lock stays on `keep:`. If `first` is yours and its work has ended, run `lanes.py close first` from the main checkout. Leave another session's lock alone.
 
 2. Then remove what the preview named:
 

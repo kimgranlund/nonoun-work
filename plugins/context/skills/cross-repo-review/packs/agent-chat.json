@@ -1,0 +1,23 @@
+{
+  "id": "agent-chat",
+  "title": "Chats with an agent, and the gateway behind them",
+  "version": 1,
+  "questions": [
+    {"id": "CHAT-01", "ask": "What can the person do while an answer is running: send, queue, stop, steer?", "look": "the send handler and what a stop reaches"},
+    {"id": "CHAT-02", "ask": "What happens to a message that could not be sent?", "look": "error paths of the send handler, stored drafts"},
+    {"id": "CHAT-03", "ask": "What survives a reload, a closed tab or a second window, and where is it kept?", "look": "storage code"},
+    {"id": "CHAT-04", "ask": "How does each ending look: done, stopped, cut off, refused, limit reached?", "look": "stop reasons in the client and in the gateway"},
+    {"id": "VIEW-01", "ask": "How do partial text, steps and tool calls appear while they arrive?", "look": "the stream reader and the renderer"},
+    {"id": "VIEW-02", "ask": "Which formats may an answer hold, and what stops unsafe markup?", "look": "the renderer and its list of allowed elements"},
+    {"id": "VIEW-03", "ask": "How does somebody who uses a screen reader or only a keyboard follow a conversation?", "look": "live regions, focus, composition of characters, key handlers"},
+    {"id": "TOOL-01", "ask": "How do commands become tools for the model, how many are sent, and what limits the list?", "look": "the registry, the code that builds the list, size tests"},
+    {"id": "TOOL-02", "ask": "Which actions need the person's yes, and what decides that?", "look": "approval code and tool annotations"},
+    {"id": "TOOL-03", "ask": "How does the agent learn what the person changed since its last turn?", "look": "revision numbers, change notes in the prompt"},
+    {"id": "TOOL-04", "ask": "Does the app report what changed from what really ran, or from the model's words?", "look": "receipts, results of commands"},
+    {"id": "GATE-01", "ask": "Where do the keys live, and who can use the gateway?", "look": "the server that adds the key, origin and login checks"},
+    {"id": "GATE-02", "ask": "What picks the model and effort, and does the person see which model answered?", "look": "routing code, settings, message footer"},
+    {"id": "GATE-03", "ask": "What happens on silence, an overloaded provider or a broken stream?", "look": "timeouts, retries, fallbacks"},
+    {"id": "GATE-04", "ask": "How are use and cost counted and limited?", "look": "counters, daily limits, and what happens when the counter fails"},
+    {"id": "GATE-05", "ask": "How is a change of prompt, tool or model tested before people get it?", "look": "recorded runs, evaluations, live tests"}
+  ]
+}

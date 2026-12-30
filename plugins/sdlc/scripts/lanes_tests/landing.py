@@ -847,6 +847,63 @@ def case_checks_no_ticket(script, base, only=None):
     return fails
 
 
+def case_prompts(script, base, only=None):
+    """T-1432: main's list cannot test the new skill. The normal gate can, and must still run."""
+    beside(script)
+    fails = []
+    a, b, new, extra = [dict(id=f'p.{skill}.{n}', skill=f'p:{skill}', request=n, expected=[f'p:{skill}'], set='positive')
+                        for skill, n in [('old', 'a'), ('old', 'b'), ('new', 'c'), ('old', 'd')]]
+    old = json.dumps(dict(probes=[a, b]))
+    good = json.dumps(dict(probes=[a, new, b]))
+    for label, before, after in (
+            ('added', old, good), ('unset', old, good), ('second', old, good), ('red', old, good),
+            ('changed', old, json.dumps(dict(probes=[dict(a, request='different'), new, b]))),
+            ('removed', old, json.dumps(dict(probes=[new, b]))),
+            ('moved', old, json.dumps(dict(probes=[b, new, a]))),
+            ('existing', old, json.dumps(dict(probes=[a, new, b, extra]))),
+            ('missing', old, json.dumps(dict(probes=[a, new, b, dict(extra, skill='p:absent')]))),
+            ('metadata', old, json.dumps(dict(probes=[a, new, b], rules='changed'))),
+            ('duplicate', old, json.dumps(dict(probes=[a, new, b, b]))),
+            ('nbsp', old, '\u00a0' + good), ('bad-base', '{', good), ('bad-merge', old, '{"probes": {}}')):
+        if only and label != only:
+            continue
+        t = Fixture(base, script, 'prompts-' + label)
+        note = t.dir / 'runs'
+        config = 'land_gate: bash test.sh\ngate_files: test.sh prompts.json\n'
+        if label != 'unset':
+            config += 'gate_prompts: prompts.json\n'
+        gate = f'echo ran >> {shlex.quote(str(note))}\ngrep -q p:new prompts.json\n'
+        t.commit('settings', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n', '.sdlc/config': config,
+                              'plugins/p/skills/old/SKILL.md': 'old\n', 'prompts.json': before,
+                              'test.sh': gate if label != 'red' else gate + 'exit 1\n'})
+        leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+        changes = {'plugins/p/skills/new/SKILL.md': 'new\n', 'prompts.json': after}
+        if label == 'second':
+            changes['test.sh'] = gate + '# changed\n'
+        t.work(tree, changes)
+        main = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        reason = 'prompts.json only adds prompts for new skills'
+        if label == 'added':
+            ok = rc == 0 and reason in o and t.g('show', 'main:prompts.json') == good
+        else:
+            stop = 'land: stopped: land gate red' if label == 'red' else "gate files: stopped: main's own checks refused"
+            ok = rc == 1 and stop in o and t.g('rev-parse', 'main') == main
+        if not ok or not note.exists() or note.read_text().splitlines() != ['ran']:
+            fails.append(f'prompts {label}: wrong finish or gate count, got {rc}: {o}')
+    return fails
+
+
+PROMPT_MUTANTS = (
+    ('changed', 'any(old[k] != new[k] for k in new if k in old)', 'False'),
+    ('removed', 'not old.keys() <= new.keys()', 'False'),
+    ('moved', '[k for k in new if k in old] != [k for k in old if k in new]', 'False'),
+    ('existing', "out(tree, 'ls-tree', base, '--', guide) != ''", 'False'),
+    ('missing', "not (out(tree, 'ls-tree', 'HEAD', '--', guide) or '').startswith('100644 blob ')", 'False'),
+    ('second', "len(files) == 1 and files[0] in ctx.cfg['gate_prompts']", "files and files[0] in ctx.cfg['gate_prompts']"),
+)
+
+
 def killed_finish(t, leaf, hold):
     """Start finish on lane leaf, whose gate writes its pid to hold and sleeps, and stop this whole run in the middle of that gate."""
     p = subprocess.Popen([sys.executable, str(t.script), 'finish', leaf], cwd=str(t.top), env=dict(os.environ, **FIN_ENV), stdout=subprocess.DEVNULL,
@@ -1182,6 +1239,162 @@ def case_hand_own(script, base, only=None):
     return fails
 
 
+def case_interrupted_land(script, base, only=None):
+    """T-1528: interrupt a private copy after fanout returns but before noted records the merge and close."""
+    beside(script)
+    crash = base / ('interrupt-' + Path(script).parent.name)
+    crash.mkdir()
+    shutil.copyfile(script, crash / 'lanes.py')
+    module = Path(script).with_name('lane_landing.py')
+    (crash / module.name).write_text(module.read_text().replace('    got = step()\n', '    got = step()\n    if got.returncode == 0: os._exit(71)\n'))
+    beside(crash / 'lanes.py')
+    fails = []
+    for label, edit in [('same', None), ('roadmap', '.sdlc/roadmap.md'), ('extra', 'd.txt')]:
+        if only and label != only:
+            continue
+        t, leaf, branch, finish, at = hand_fixture(script, base, 'interrupt-' + label, HAND_ON, 'merge_union: c.txt')
+        t.commit('stale roadmap', {'c.txt': 'main\n', '.sdlc/roadmap.md': 'stale\n'})
+        main = t.g('rev-parse', 'main')
+        t.script = crash / 'lanes.py'
+        rc, o = finish()
+        t.script = script
+        if rc != 71 or (at.parent / 'commits').exists() or t.g('rev-parse', 'main') != main:
+            return [f'interrupt fixture {label}: want exit before the note, got {rc}: {o}']
+        merge = t.g('rev-list', '-1', '--merges', 'HEAD', cwd=at)
+        if t.g('show', f'{merge}:.sdlc/roadmap.md') == 'stale' or t.g('show', f'{merge}:c.txt') != 'main\nlane':
+            return [f'interrupt fixture {label}: missing union or roadmap regeneration']
+        if edit:
+            # Keep the merge parents and message, but change the committed result.
+            t.g('switch', '--detach', merge, cwd=at)
+            t.write({edit: 'hand edit\n'}, cwd=at)
+            t.g('commit', '--amend', '-am', t.g('show', '-s', '--format=%s', merge), cwd=at)
+            t.g('switch', '-C', f'finish/{leaf}', cwd=at)
+        rc, o = finish()
+        if edit:
+            if rc != 1 or 'also changes' not in o or edit not in o or t.g('rev-parse', 'main') != main:
+                fails.append(f'interrupt {label}: expected refusal, got {rc}: {o}')
+        elif rc or finish_state(t, branch, leaf) != ('done', False, False, False) or not t.ok('merge-base', '--is-ancestor', merge, 'main'):
+            fails.append(f'interrupt same: expected the original merge to land, got {rc}: {o}')
+    return fails
+
+
+def case_first_check(script, base):
+    """T-1528: seed exactly the first check's tree, including the lane's new file, before the outside state turns red."""
+    beside(script)
+    t = Fixture(base, script, 'first-check')
+    flag = t.dir / 'stop'
+    t.commit('gate', {'.gitignore': '.sdlc/runtime/\n', '.sdlc/config': 'land_gate: bash gate.sh\ngate_files: gate.sh\n',
+                      'gate.sh': f'echo checking\ntest ! -f {shlex.quote(str(flag))}\n'})
+    leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+    t.work(tree, {'more.txt': 'new\n'})
+    seed = [sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', str(t.dir / 'copy.json'),
+            '--', 'bash', '-c', 'bash gate.sh']
+    subprocess.run(seed, cwd=tree, capture_output=True, timeout=60, check=True)
+    flag.touch()
+    t.work(tree, {'gate.sh': 'echo lane\n'})
+    main = t.g('rev-parse', 'main')
+    rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    if rc != 1 or "main's own checks refused" not in o or t.g('rev-parse', 'main') != main:
+        return [f'first check: expected a fresh refusal, got {rc}: {o}']
+    flag.unlink()
+    subprocess.run(seed, cwd=tree, capture_output=True, timeout=60, check=True)
+    rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    if rc or 'land: gate reused: bash gate.sh' not in o:
+        return [f'later check: expected the normal gate to reuse its own receipt, got {rc}: {o}']
+    return []
+
+
+RESUME_MUTANTS = (
+    ('RESUME', 'and repeats_land(run, c):', 'and False:', lambda s, b: case_interrupted_land(s, b, 'same'),
+     'interrupt same:', 'without replay the regenerated roadmap stops the retry'),
+    ('RESUME-TREE', "expected == out(top, 'rev-parse', f'{commit}^{{tree}}')", 'True',
+     lambda s, b: case_interrupted_land(s, b, 'roadmap'), 'interrupt roadmap:', 'without the tree comparison a hand edit to the roadmap lands'),
+    ('RESUME-EXTRA', "expected == out(top, 'rev-parse', f'{commit}^{{tree}}')", 'True',
+     lambda s, b: case_interrupted_land(s, b, 'extra'), 'interrupt extra:', 'without the tree comparison a claimed extra file lands'),
+    ('FIRST-REUSE', 'rc, text = run_gate(d, gate, tree, log)', "rc, text = (0, 'green') if gate_receipt.reuse(tree, [gate]) else run_gate(d, gate, tree, log)",
+     case_first_check, 'first check:', 'reusing a green result on exactly this tree hides a new failure outside it'),
+)
+
+
+def case_hand_checks(script, base, only=None):
+    """T-1527: stop on the original conflict, resolve it in finish/<lane> and retry on that commit."""
+    beside(script)
+    fails = []
+    for label in ((only,) if only else ('marker', 'main', 'lane', 'clean', 'protected', 'replacement', 'both', 'moved')):
+        protected = label in ('protected', 'replacement', 'both', 'moved')
+        path = 'gate.sh' if protected else 'test_hand.py'
+        log = base / f'hand-{label}-{Path(script).parent.name}.runs'
+        common = 'def test_it():\n    assert True\n'
+        main, lane = common + '    assert 1\n', common + '    assert 2\n'
+        resolved = main + '    assert 2\n'
+        if label in ('main', 'lane'):
+            resolved = common
+            if label == 'main':
+                lane = common + '    # lane\n'
+            else:
+                main = common + '    # main\n'
+        elif label == 'equal':
+            resolved = main  # same total as either side, but the lane's assertion vanished
+        elif label == 'equal_case':
+            main, lane = common + 'def test_main(): pass\n', common + 'def test_lane(): pass\n'
+            resolved = lane
+        elif label == 'marker':
+            resolved += '<<<<<<< left\n'
+        elif protected:
+            main = f'echo main >> {shlex.quote(str(log))}\n' + ('test ! -f fin.txt\n' if label == 'protected' else 'test -f fin.txt\n')
+            lane = 'echo lane\n'
+            resolved = f'echo resolved >> {shlex.quote(str(log))}\n' + ('exit 1\n' if label == 'replacement' else 'echo ok\n')
+        t, leaf, tree, b = finish_fixture(script, base, f'resolve-{label}', verdict=None, gate='bash gate.sh' if protected else 'true',
+                                          config=(HAND_ON, 'gate_files: gate.sh') if protected else (HAND_ON,), more={path: '# start\n'})
+        t.g('add', '-A', cwd=tree)
+        t.commit('lane', {path: lane}, cwd=tree)
+        judge(t, script, tree, b)('verifier-L2')
+        t.commit('main', {path: main})
+        old = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        if rc != 1 or 'conflict' not in o or t.g('rev-parse', 'main') != old:
+            return fails + [f'resolve {label} setup: expected a conflict, got {rc}: {o}']
+        at = tree.parent / 'finish' / leaf / 'integration'
+        if protected:  # main_checks stops before fanout creates the integration tree
+            t.g('worktree', 'add', '-q', '-b', f'finish/{leaf}', str(at), 'main')
+        hand_merge(t, at, b, {path: resolved}, conflicts=path)
+        if label == 'moved':
+            t.commit('main moved', {'extra.txt': 'newer\n'})
+        if label == 'protected':
+            t.commit('follow-up', {'fin.txt': 'still here\n'}, cwd=at)
+        rc, o = t.lanes('finish', leaf, env=FIN_ENV)
+        want = {'marker': 'test_hand.py:5', 'main': 'fewer test cases', 'lane': 'fewer test cases',
+                'equal': 'lost or changed', 'equal_case': 'lost or changed', 'protected': REFUSED, 'replacement': 'settle: stopped:'}.get(label)
+        runs = log.read_text().splitlines() if log.is_file() else []
+        if want and (rc != 1 or want not in o or t.g('rev-parse', 'main') != old):
+            fails.append(f'resolve {label}: want {want} and main unmoved, got {rc}: {o}')
+            continue
+        if protected and runs != (['main'] if label == 'protected' else ['main', 'resolved']):
+            fails.append(f'resolve {label}: wrong gate order {runs}: {o}')
+        if label in ('main', 'lane', 'protected', 'equal', 'equal_case'):
+            if '--approved' not in o:
+                fails.append(f'resolve {label}: missing approval route: {o}')
+            rc, o = t.lanes('finish', leaf, '--approved', 'fixture: reviewed', env=FIN_ENV)
+            if rc or 'fixture: reviewed' not in outcome_of(t):
+                fails.append(f'resolve {label}: expected a recorded approval, got {rc}: {o}')
+        if label not in ('marker', 'replacement') and (rc or finish_state(t, b, leaf) != ('done', False, False, False)
+                                                       or t.g('show', f'main:{path}') != resolved.strip()):
+            fails.append(f'resolve {label}: expected the resolution to land, got {rc}: {o}')
+    return fails
+
+
+RESOLUTION_MUTANTS = (
+    ('HAND-MARKER', 'hit = diff_markers(diff, numbered=True)' + '  # HAND-MARKER', 'hit = None',
+     lambda s, b: case_hand_checks(s, b, 'marker'), 'resolve marker:', 'without it a conflict marker reaches main'),
+    ('HAND-LOOSE', 'why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip, resolved))' + '  # HAND-LOOSE', 'why = None',
+     lambda s, b: case_hand_checks(s, b, 'lane'), 'resolve lane:', 'without it a resolution loses a lane assertion without approval'),
+    ('HAND-IDENTITY', 'if expected - resolution_tests(ctx.top, tip, path):' + '  # HAND-IDENTITY', 'if False:',
+     lambda s, b: case_hand_checks(s, b, 'equal'), 'resolve equal:', 'without it the same total hides a lost assertion'),
+    ('HAND-GATE', 'why = main_checks(ctx, run.d, start, ref, run.say, run.rfolder, run.approved, target)' + '  # HAND-GATE', 'why = None',
+     lambda s, b: case_hand_checks(s, b, 'protected'), 'resolve protected:', "without it a resolution replaces main's failing gate with echo ok"),
+)
+
+
 HAND_MUTANTS = (  # T-1311
     ('OPEN-RULE', "Rule(rule_open_merge, TICKET, ", "Rule(lambda run: 0, TICKET, ", lambda s, b: case_hand_open(s, b, 'open'), 'hand open unresolved', 'without it finish says to discard a resolved conflict'),
     ('OPEN-MERGE', 'if not theirs:' + '  # OPEN-MERGE', 'if not wt:  # OPEN-MERGE', lambda s, b: case_land_red(s, b, (True,)), 'land red True: want a stop at settle', 'without it another edit in the finish tree reads as an open merge'),
@@ -1194,7 +1407,7 @@ HAND_MUTANTS = (  # T-1311
      lambda s, b: case_hand_open(s, b, 'main'), 'hand main command', 'without it an open merge of main asks for the lane again'),
     ('HAND-RULE', 'Rule(rule_by_hand, TICKET, ', 'Rule(lambda run: 0, TICKET, ', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want', 'without it a commit made by hand lands unseen'),
     ('HAND-SETTING', "if not ctx.cfg['write_areas']:" + '  # HAND-SETTING', 'if False:  # HAND-SETTING', lambda s, b: case_hand_commits(s, b, 'off'), 'hand off', 'without the setting test every repository is held to claims'),
-    ('HAND-MADE', 'for c in [c for c in finish_commits(run) if c not in made]:' + '  # HAND-MADE', 'for c in finish_commits(run):  # HAND-MADE', lambda s, b: case_hand_own(s, b, 'none'),
+    ('HAND-MADE', 'return [c for c in finish_commits(run) if c not in made]' + '  # HAND-MADE', 'return finish_commits(run)  # HAND-MADE', lambda s, b: case_hand_own(s, b, 'none'),
      'hand own none: ', 'without it the link the close rewrote needs a claim'),
     ('HAND-LAND', 'r = noted(run, lambda: script_run(argv, top))' + '  # HAND-LAND', 'r = script_run(argv, top)  # HAND-LAND', lambda s, b: case_hand_own(s, b, 'none'), 'hand own none: ',
      'without it the commits of the land read as made by hand'),
@@ -1234,7 +1447,7 @@ HAND_MUTANTS = (  # T-1311
     ('HAND-CLAIM', 'if loose:' + '  # HAND-CLAIM', 'if False:  # HAND-CLAIM', lambda s, b: case_hand_commits(s, b, 'claim'), 'hand claim: want', 'without it a file nobody claimed lands from the finish tree'),
     ('HAND-LOST', "if w['branch'] == integ and os.path.isdir(w['path'])), None)" + '  # HAND-LOST', "if w['branch'] == integ), None)  # HAND-LOST", lambda s, b: case_hand_commits(s, b, 'lost'), 'hand lost: want',
      'without it finish breaks on a finish tree whose folder is gone'),
-    ('HAND-NO-TREE', "wt, note, loose = finish_tree(run.top, integ) or run.top,", 'wt, note, loose = finish_tree(run.top, integ),', lambda s, b: case_hand_commits(s, b, 'lost'), 'hand lost: want',
+    ('HAND-NO-TREE', "wt, loose = finish_tree(run.top, integ) or run.top,", 'wt, loose = finish_tree(run.top, integ),', lambda s, b: case_hand_commits(s, b, 'lost'), 'hand lost: want',
      'without it the commits of a lost finish tree are not checked'),
     ('HAND-UNSURE', 'except (LaneError, tickets.Fail) as e:' + '  # HAND-UNSURE', 'except LaneError as e:  # HAND-UNSURE', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure config', 'without it a bad config there ends in a traceback'),
     ('HAND-UNSURE-GIT', 'except (LaneError, tickets.Fail) as e:' + '  # HAND-UNSURE', 'except tickets.Fail as e:  # HAND-UNSURE', lambda s, b: case_hand_commits(s, b, 'unsure'), 'hand unsure root', 'without it a commit git cannot compare ends in a traceback'),
@@ -1314,9 +1527,9 @@ LOOSE_MUTANTS = (  # T-1297
 
 
 CHECKS_MUTANTS = (  # T-1298
-    ('CHECKS-FIRST', "if is_in(top, run.tip, integ) and is_in(top, f'refs/heads/{into}', integ):" + '  # CHECKS-AGAIN', 'if True:  # CHECKS-AGAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
+    ('CHECKS-FIRST', "if is_in(top, run.tip, integ) and (is_in(top, f'refs/heads/{into}', integ) or manual_commits(run)):" + '  # CHECKS-AGAIN', 'if True:  # CHECKS-AGAIN', lambda s, b: case_checks_refuse(s, b, ()), 'checks refuse red',
      'without the first run a gutted gate script lands (T-1298)'),
-    ('CHECKS-AGAIN', "if is_in(top, run.tip, integ) and is_in(top, f'refs/heads/{into}', integ):" + '  # CHECKS-AGAIN', 'if False:  # CHECKS-AGAIN', case_checks_pass, 'checks pass',
+    ('CHECKS-AGAIN', "if is_in(top, run.tip, integ) and (is_in(top, f'refs/heads/{into}', integ) or manual_commits(run)):" + '  # CHECKS-AGAIN', 'if False:  # CHECKS-AGAIN', case_checks_pass, 'checks pass',
      'without it a rerun after the land pays for the first run again (T-1298)'),
     ('CHECKS-UNION', ", union=tickets.merge_union_globs(tree / '.sdlc'))" + '  # CHECKS-UNION', ')  # CHECKS-UNION', case_checks_pass, 'checks pass',
      'without it a merge the land can make stops here (T-1298)'),
@@ -2491,6 +2704,31 @@ def register_selftest(script, base, cases, need, each_mutant):
     def land_mutants():
         each_mutant(LAND_MUTANTS)
 
+    @cases(64)
+    def interrupted_land():
+        need('interrupted land', case_interrupted_land(script, base), 'only a reproducible automatic merge resumes after an interrupt (T-1528)')
+
+    @cases(16)
+    def first_check():
+        need('first check', case_first_check(script, base), 'the first check runs even with an exact green receipt (T-1528)')
+
+    @cases(68)
+    def resume_mutants():
+        each_mutant(RESUME_MUTANTS)
+
+    @cases(115)
+    def hand_resolution():
+        need('hand resolution', case_hand_checks(script, base), 'a manual resolution passes marker, loosening and protected checks before settle (T-1527)')
+
+    @cases(36)
+    def hand_equal_counts():
+        need('hand equal counts', case_hand_checks(script, base, 'equal') + case_hand_checks(script, base, 'equal_case'),
+             'keeping only one parent loses a distinct assertion or test even when both sides have the same count (T-1527)')
+
+    @cases(50)
+    def resolution_mutants():
+        each_mutant(RESOLUTION_MUTANTS)
+
     @cases(193)
     def by_hand_checks():
         need('hand open', case_hand_open(script, base),
@@ -2513,6 +2751,14 @@ def register_selftest(script, base, cases, need, each_mutant):
              'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
              'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
         each_mutant(LOOSE_MUTANTS)
+
+    @cases(160)
+    def new_skill_prompts():
+        need('prompts', case_prompts(script, base),
+             "only a new skill's own prompts can skip the extra gate, never the normal gate (T-1432)")
+        for label, line, replacement in PROMPT_MUTANTS:
+            each_mutant([('PROMPTS-' + label, line, replacement, lambda s, b: case_prompts(s, b, label), 'prompts ' + label,
+                          f'without this rule the {label} case skips the extra gate (T-1432)')])
 
     @cases(370)
     def own_checks():

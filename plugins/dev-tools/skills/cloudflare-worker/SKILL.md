@@ -15,6 +15,7 @@ A Worker is a small server on Cloudflare. A project needs one when a public page
 | Set up Cloudflare keys for a project | Steps 1, 2, 4 and 5 of [Set it up](#set-it-up). Say that they do nothing until something there deploys |
 | Say whether it works, or why it does not | [Where it stands](#where-it-stands), then [When it fails](#when-it-fails) |
 | Change a limit, change the key, turn it off | [Later](#later) |
+| Replace or compare tokens, or give a running Worker one more key | [Keys and tokens](references/keys.md) |
 
 **Read the project's own rules first.** They win over this page. Look for a Worker that is already there: `wrangler.toml`, `wrangler.jsonc`, a workflow that runs Wrangler.
 
@@ -22,7 +23,7 @@ A Worker is a small server on Cloudflare. A project needs one when a public page
 
 - **No secret passes through you.** Not in chat, a command, a file, a connector call or a page you read. The user types each one into a prompt that hides it. You list names, never values. If a secret appears in the conversation, say so and ask the user to replace it.
 - **Never create a token or a key**, with a connector or in a browser: the answer or the next page shows it. You may fill in the form. Stop before the button that creates it, and look at that tab again only when the user says it is closed.
-- **Never read a local env file.** When a command that names one is refused, give it to the user; `git status --porcelain --ignored` shows whether git ignores it.
+- **Never open, print or `source` a local env file.** With a space after `=` the shell runs the value as a command and prints it in the error. `scripts/env_keys.py list` tells names and which are the same, never a value ([how](references/keys.md)). When a command that names such a file is refused, give it to the user; `git status --porcelain --ignored` shows whether git ignores it.
 - **Ask before each act that others can see or that costs money:** a new environment, a deploy, a public variable, a real message, turning it off. The user's request may already contain the yes.
 - Do not weaken a limit, the origin list or the branch rule to get past a failure.
 

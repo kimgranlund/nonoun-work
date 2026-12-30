@@ -129,6 +129,15 @@ def manifest_path(root: Path, manifest: dict[str, Any], key: str) -> Path | None
     return root / value.removeprefix("./")
 
 
+def read_manifest(path: Path, report: Report) -> dict[str, Any] | None:
+    manifest = read_json(path, report)
+    if manifest is not None and "version" in manifest:
+        version = manifest["version"]
+        if not isinstance(version, str) or not version:
+            report.error(f"{path}: 'version' must be a non-empty string")
+    return manifest
+
+
 def check_manifest_pair(
     root: Path, claude: dict[str, Any] | None, codex: dict[str, Any] | None, report: Report
 ) -> None:
@@ -532,8 +541,8 @@ def validate(root: Path) -> Report:
     if not root.is_dir():
         report.error(f"plugin root is not a directory: {root}")
         return report
-    claude = read_json(root / ".claude-plugin" / "plugin.json", report)
-    codex = read_json(root / ".codex-plugin" / "plugin.json", report)
+    claude = read_manifest(root / ".claude-plugin" / "plugin.json", report)
+    codex = read_manifest(root / ".codex-plugin" / "plugin.json", report)
     check_manifest_pair(root, claude, codex, report)
     check_skills(root, claude, codex, report)
     check_agents_and_commands(root, claude, report)
@@ -626,6 +635,30 @@ def selftest_policy(root: Path, layout: str, claude_skill: Path, policy_file: Pa
     return ok
 
 
+def selftest_versions(root: Path, manifest: dict[str, Any]) -> bool:
+    paths = [root / folder / "plugin.json" for folder in (".claude-plugin", ".codex-plugin")]
+    for value in ([], 1, {}, None, "", False):
+        for path in paths:
+            path.write_text(json.dumps({**manifest, "version": value}), encoding="utf-8")
+        report = validate(root)
+        if not all(any(str(path) in error and "version" in error for error in report.errors)
+                   for path in paths):
+            print_report(root, report)
+            print(f"selftest: expected a version error for each manifest with {value!r}")
+            return False
+
+    omitted = dict(manifest)
+    del omitted["version"]
+    for case, data in (("omitted", omitted), ("matching text", {**manifest, "version": "preview"})):
+        for path in paths:
+            path.write_text(json.dumps(data), encoding="utf-8")
+        if not expect(root, f"version {case}", None):
+            return False
+    for path in paths:
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+    return True
+
+
 def selftest() -> int:
     with tempfile.TemporaryDirectory(prefix="cross-harness-validator-") as tmp:
         root = Path(tmp) / "demo-plugin"
@@ -657,6 +690,8 @@ def selftest() -> int:
         if clean.errors:
             print_report(root, clean)
             print("selftest: expected clean fixture to pass")
+            return 1
+        if not selftest_versions(root, manifest):
             return 1
         policy_file = skill / "agents" / "openai.yaml"
         if not selftest_policy(root, "shared", skill / "SKILL.md", policy_file):

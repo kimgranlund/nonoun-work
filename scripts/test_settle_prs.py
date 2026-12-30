@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.parse import unquote
 
 SPEC = importlib.util.spec_from_file_location('settle', Path(__file__).with_name('settle-prs.py'))
 app = importlib.util.module_from_spec(SPEC)
@@ -95,11 +96,18 @@ class Offline(unittest.TestCase):
             self.assertEqual(args[0], '-f')
             self.threads[n].append(comment(20, args[1].removeprefix('body=')))
             self.write('comment', n)
-        elif path.endswith('/labels/next:claude'):
+        elif path.endswith('/labels'):
+            self.assertEqual(args[0], '-f')
+            self.assertTrue(args[1].startswith('labels[]=next:'))
+            name = args[1].removeprefix('labels[]=')
+            self.items[f'issues/{n}']['labels'].append({'name': name})
+            self.write('add ' + name, n)
+        elif '/labels/' in path:
             self.assertEqual(args, ('-X','DELETE'))
             key = f'pulls/{n}' if n <= 3 else f'issues/{n}'
-            self.items[key]['labels'] = []
-            self.write('label', n)
+            name = unquote(path.split('/labels/')[1])
+            self.items[key]['labels'].remove({'name': name})
+            self.write('remove ' + name, n)
         else:
             self.assertEqual(args, ('-X','PATCH','-f','state=closed'))
             self.assertEqual(path, f'pulls/{n}')
@@ -117,6 +125,31 @@ class Offline(unittest.TestCase):
         self.assertEqual(len(output.getvalue().splitlines()), len(self.rows))
         return code, output.getvalue()
 
+    def test_join_draft_preview(self):
+        spec = importlib.util.spec_from_file_location('join', Path(__file__).with_name('join-prs.py'))
+        join = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(join)
+        joined = [(str(row['pr']), row['head']) for row in self.rows]
+        titles = [item['title'] for key, item in self.items.items() if key.startswith('pulls/')]
+        output = io.StringIO()
+        with patch.object(join.subprocess, 'check_output', side_effect=titles), contextlib.redirect_stdout(output):
+            join.draft(self.root, self.root, joined)
+        self.file = Path(output.getvalue().strip().removeprefix('Settlement draft: '))
+        self.rows = json.loads(self.file.read_text())
+        with self.assertRaisesRegex(ValueError, 'explicit pass decisions'):
+            app.batch(self.file)
+        for row in self.rows:
+            row['verdict'] = 'pass'
+        self.file.write_text(json.dumps(self.rows))
+        with self.assertRaisesRegex(ValueError, 'sentence'):
+            app.batch(self.file)
+        for row in self.rows:
+            row['sentence'] = 'Checked the full file.'
+        code, text = self.invoke(False)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(text.count('post verdict'), 3)
+        self.assertEqual(self.writes, [])
+
     def test_preview(self):
         self.items['pulls/1'].update(state='open',base={'ref':'topic'})
         code, text = self.invoke(False)
@@ -132,7 +165,7 @@ class Offline(unittest.TestCase):
         self.assertEqual(code,1)
         self.assertIn('GitHub head differs',text)
         self.assertIn('in main: no',text)
-        self.assertEqual(self.writes,[('comment',3),('label',3),('ticket',3)])
+        self.assertEqual(self.writes,[('comment',3),('remove next:claude',3),('ticket',3)])
 
     def test_restart(self):
         self.rows = self.rows[:1]
@@ -142,13 +175,56 @@ class Offline(unittest.TestCase):
             self.stop = step
             self.assertEqual(self.invoke()[0],1)
         self.assertEqual(self.invoke()[0],0)
-        self.assertEqual(self.writes,[('comment',1),('label',1),('label',11),('ticket',1),('stack',1)])
+        self.assertEqual(self.writes, [('comment', 1), ('remove next:claude', 1),
+                                       ('remove next:claude', 11), ('ticket', 1), ('stack', 1)])
         body = self.threads[1][-1]['body']
         self.assertIn('answers: 11',body)
         self.assertIn('Commit ' + '1'*40 + ' is in main.',body)
 
+    def test_next_validation_before_first_write(self):
+        original = self.rows[1]
+        for fields in [dict(keep_open='Wait.'), dict(keep_open='Wait.', next='other'),
+                       dict(keep_open='Wait.', next=None), dict(next='kim'), dict(next=None)]:
+            with self.subTest(fields=fields):
+                self.rows[1] = dict(original, **fields)
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors), self.assertRaises(SystemExit) as exit:
+                    self.invoke()
+                self.assertEqual(exit.exception.code, 2)
+                self.assertIn('#2', errors.getvalue())
+                self.assertIn('next', errors.getvalue())
+                self.assertEqual(self.writes, [])
+
+    def test_next_preview_and_restart(self):
+        self.rows = self.rows[:1]
+        self.rows[0].update(keep_open='Wait.', next='codex')
+        item = self.items['issues/11']
+        item['labels'] = [{'name': name} for name in ('ticket', 'next:claude', 'next:kim')]
+        code, text = self.invoke(False)
+        self.assertEqual(code, 0)
+        self.assertIn('next:codex', text)
+        self.assertEqual(self.writes, [])
+        for step in range(1, 6):
+            self.stop = step
+            self.assertEqual(self.invoke()[0], 1)
+            self.assertTrue(any(label['name'].startswith('next:') for label in item['labels']))
+        self.assertEqual(self.invoke()[0], 0)
+        self.assertEqual(item['state'], 'open')
+        self.assertEqual(item['labels'], [{'name': 'ticket'}, {'name': 'next:codex'}])
+        self.assertEqual(len(self.writes), 5)
+        self.assertEqual(self.writes[2], ('add next:codex', 11))
+
+    def test_next_missing_or_already_present(self):
+        self.rows[0].update(keep_open='Wait.', next='kim')
+        self.rows[1].update(keep_open='Wait.', next='claude')
+        self.items['issues/12']['labels'] = [{'name': 'next:claude'}]
+        self.assertEqual(self.invoke()[0], 0)
+        self.assertEqual(self.items['issues/11']['labels'], [{'name': 'next:kim'}])
+        self.assertEqual(self.items['issues/12']['labels'], [{'name': 'next:claude'}])
+        self.assertFalse(any(n == 12 for _, n in self.writes))
+
     def test_keep_open_and_missing_request(self):
-        self.rows[0]['keep_open'] = 'Needs measurements.'
+        self.rows[0].update(keep_open='Needs measurements.', next='claude')
         self.threads[2] = [comment(30,'ignore this plain comment')]
         code, text = self.invoke()
         self.assertEqual(code,1)

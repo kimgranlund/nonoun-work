@@ -178,7 +178,12 @@ def main(argv=None):
     outcomes = item_outcomes([r for r in records if r['pipeline_id'] == docs[0]['id']])
     text, count = render(docs[0], args.logs, outcomes, args.min_items, vocab)
     if args.out:
-        Path(args.out).write_text(text, encoding='utf-8')
+        target = Path(args.out)
+        if target.exists():
+            for source in (*args.logs, args.pipeline, args.vocabulary):
+                if source and target.samefile(source):
+                    parser.error(f'--out {target} would overwrite input {source}')
+        target.write_text(text, encoding='utf-8')
     else:
         sys.stdout.write(text)
     print(f'{count} candidate concept(s)', file=sys.stderr)

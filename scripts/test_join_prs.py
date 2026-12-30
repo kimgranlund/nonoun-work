@@ -1,5 +1,6 @@
 """Offline trial cases. All refs, files, generator stubs and commits live in a temporary repository."""
 import importlib.util
+import json
 import os
 import re
 from pathlib import Path
@@ -9,8 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-CHECKS = '''bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main'''
+CHECKS = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main"
 SCRIPT = Path(__file__).with_name("join-prs.py").resolve()
 spec = importlib.util.spec_from_file_location("join", SCRIPT)
 join = importlib.util.module_from_spec(spec)
@@ -28,6 +28,15 @@ else:
 """
 
 
+QUICK = {
+    "scripts/check-packaging.py": [],
+    "scripts/check_spelling.py": [],
+    "plugins/sdlc/scripts/docs_check.py": ["--root", "."],
+    "plugins/sdlc/scripts/changelog.py": ["check"],
+    "plugins/sdlc/scripts/loosened.py": ["signs", "main", "HEAD"],
+}
+
+
 class Trial(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -38,9 +47,28 @@ class Trial(unittest.TestCase):
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "Test")
         self.git("remote", "add", "origin", str(self.root))
+        self.write(".git/gh", """#!/usr/bin/env python3
+import sys
+command, endpoint, *options = sys.argv[1:]
+assert command == 'api' and options == ['--jq', '.title']
+assert endpoint.startswith('repos/{owner}/{repo}/pulls/')
+number = int(endpoint.split('/')[-1])
+print({2: 'no ticket', 3: 'T-0001 or T-0002'}.get(number, f'Work (T-{number+1000})'))
+""")
+        (self.root / ".git/gh").chmod(0o700)
         self.write(AGENT, "generated")
         for host in ("codex", "claude"):
             self.write(f"plugins/sdlc/scripts/{host}_roles.py", STUB % AGENT)
+        for script, args in QUICK.items():
+            self.write(script, f"""
+import sys
+from pathlib import Path
+assert sys.argv[1:] == {args!r}
+assert Path.cwd().name == 'trial'
+if Path('fault').exists() and Path(__file__).name == 'docs_check.py':
+    sys.exit('bad document')
+print('verbose check output')
+""")
         self.write("plugins/design/CHANGELOG.md", "history")
         self.write("ordinary", "base")
         self.write(".gitignore", ".worktrees/\n")
@@ -73,6 +101,7 @@ class Trial(unittest.TestCase):
 
     def command(self, *args, ok=True):
         result = subprocess.run([sys.executable, SCRIPT, "trial", *args], cwd=self.root,
+                                env=dict(os.environ, PATH=str(self.root / ".git") + os.pathsep + os.environ["PATH"]),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.assertEqual(result.returncode == 0, ok, result.stdout)
         return result.stdout
@@ -87,6 +116,64 @@ class Trial(unittest.TestCase):
         self.head(1, {"one": "1"})
         self.assertIn("#1", self.command("1@" + self.base, ok=False))
         self.assertFalse(self.tree.exists())
+
+    def draft(self, output):
+        path = Path(re.search(r"^Settlement draft: (.+)$", output, re.M)[1])
+        self.assertEqual(path.parent, join.state_file(self.tree).parent)
+        return json.loads(path.read_text())
+
+    def test_add(self):
+        one = self.head(1, {"one": "1"})
+        two = self.head(2, {"two": "2"})
+        three = self.head(3, {"three": "3"}, two.split("@")[1])
+        rows = [dict(pr=1, ticket="T-1001", head=one.split("@")[1])]
+        self.assertEqual(self.draft(self.command(one[:10])), rows)
+        tip = self.git("rev-parse", "trial")
+        self.write("latest", "new main")
+        self.base = self.record()
+        out = self.command("--add", three, two)
+        self.assertIn("Bringing local main at " + self.base, out)
+        self.assertIn("Joined: #" + one + " #" + two + " #" + three, out)
+        self.assertEqual(self.git("rev-parse", "trial~3"), tip)
+        self.assertEqual(self.git("rev-parse", "trial~2^2"), self.base)
+        for n, spec in enumerate((two, three), 2):
+            self.assertIn(f"#{n}: expected one ticket", out)
+            rows.append(dict(pr=n, ticket="", head=spec.split("@")[1]))
+        self.assertEqual(self.draft(out), rows)
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+
+    def test_add_refusals(self):
+        one = self.head(1, {"one": "1"})
+        two = self.head(2, {"two": "2"})
+        self.command(one)
+        tip = self.git("rev-parse", "trial")
+        self.assertIn("expected number@commit", self.command("--add", "wrong", ok=False))
+        self.assertIn("#2 expected", self.command("--add", "2@" + self.base, ok=False))
+        self.assertIn("already joined", self.command("--add", one, ok=False))
+        self.git("update-ref", "refs/pull/4/head", one.split("@")[1])
+        self.assertIn("already joined", self.command("--add", "4@" + one.split("@")[1], ok=False))
+        (self.tree / "extra").write_text("keep")
+        self.assertIn("unrelated changes", self.command("--add", two, ok=False))
+        self.assertEqual(self.git("rev-parse", "trial"), tip)
+        self.assertEqual((self.tree / "extra").read_text(), "keep")
+
+    def test_add_main_conflict(self):
+        self.command(self.head(1, {"ordinary": "trial"}))
+        two = self.head(2, {"two": "2"})
+        self.write("ordinary", "main")
+        self.base = self.record()
+        self.assertIn("ordinary", self.command("--add", two, ok=False))
+        (self.tree / "ordinary").write_text("trial")
+        self.git("add", "ordinary", tree=self.tree)
+        self.assertIn("unfinished join", self.command("--add", two, ok=False))
+        self.assertFalse((self.tree / "two").exists())
+        self.assertEqual([row["pr"] for row in self.draft(self.command("--continue"))], [1, 2])
+        self.assertEqual((self.tree / "two").read_text(), "2")
+
+    def test_spelling(self):
+        out = self.command(self.head(1, {"scripts/check_spelling.py": "raise SystemExit(1)"}), ok=False)
+        self.assertIn("quick scripts/check_spelling.py FAIL", out)
+        self.assertNotIn(CHECKS, out)
 
     def test_stack(self):
         one = self.head(1, {"one": "1"})
@@ -108,44 +195,56 @@ class Trial(unittest.TestCase):
             self.write(path, (base / path).read_text())
         self.write(scripts + "check_pool.py", """
 import pathlib, sys
-for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
+jobs = sorted(pathlib.Path(sys.argv[2]).iterdir())
+for job in jobs:
     print('queued', job.read_bytes().split(b'\\0')[0].decode())
+print(f'check: {len(jobs)} jobs ok in 1s')
 """)
+
+        # With check-design.sh present the queue requires repository scripts.
+        # Keep their names, but no real jobs or audit in this fixture.
+        shell = (base / scripts / "check.sh").read_text()
+        for path in re.findall(r'\$root/\.\./\.\./(scripts/[^"]+)', shell):
+            (self.root / path).touch()
+        self.write("scripts/plugin-tests.py", "def names(top): return []\ndef pick(top, paths): return set()\n")
+        for path in ("scripts/release-check-local.py", "scripts/check-design.sh"):
+            self.write(path, (base / path).read_text())
+        self.write(".github/workflows/release-check.yml", "node-version: 22\n")
+        self.write(".gitignore", ".worktrees/\n__pycache__/\n")
+        self.write("plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
+        self.write("scripts/check-design-browser.sh", 'printf "browser %s %s %s\\n" "$1" "$4" "$5"\n')
         self.write(scripts + "tickets.py", "# original\n")
         self.write("plugins/sdlc/skills/example/SKILL.md", "example")
         self.base = self.record()
-        head = self.head(1, {scripts + "tickets.py": "# edited\n"})
-        commands = self.command(head).splitlines()[-2:]
-        self.assertEqual(commands, CHECKS.splitlines())
+        head = self.head(1, {scripts + "tickets.py": "# edited\n", "plugins/design/skills/example/SKILL.md": "changed"})
+        command = self.command(head).splitlines()[-1]
+        self.assertEqual(command, CHECKS)
+        # Leave the machine-wide queue alone. Run the command it would admit.
+        wrapper = command.split(" -- ")[1].split()
         guide = (base / "docs/references/maintainer-guide.md").read_text()
         self.assertEqual(guide.count(CHECKS), 1)
 
-        def check(*args, cwd=self.tree):
-            return subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  text=True, check=True).stdout
+        def check(*args):
+            run = subprocess.run(args, cwd=self.tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout)
+            return run.stdout
 
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GITHUB_ACTIONS="false")
-        full = check(*commands[0].split())
+        self.write("bin/node", '#!/bin/sh\necho v22.0.0\n')
+        (self.root / "bin/node").chmod(0o755)
+        env["PATH"] = str(self.root / "bin") + os.pathsep + env["PATH"]
+        pw = self.root / "browser project"
+        for name in ("playwright/package.json", "playwright-core/index.mjs"):
+            self.write(pw / "node_modules" / name, "")
+        env["DESIGN_PLAYWRIGHT"] = str(pw)
+        full = check(*wrapper)
         fast = check("bash", "plugins/sdlc/scripts/check.sh", "--fast", "--changed", "main")
         shards = re.findall(r"^job full (ticket_issues-\d+) ", (base / scripts / "check.sh").read_text(), re.M)
         self.assertTrue(shards)
         self.assertEqual(re.findall(r"^queued (ticket_issues-\d+)$", full, re.M), shards)
         self.assertNotIn("queued ticket_issues-", fast)
         self.assertIn("queued check.py", fast)
-        # Exercise the design parser in its own repository. check-design.sh marks a full SDLC checkout.
-        design = self.root / "design"
-        self.git("init", "-q", "-b", "main", str(design))
-        self.write(design / "plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
-        self.write(design / "scripts/check-design-browser.sh", 'printf "browser %s %s %s\\n" "$1" "$4" "$5"\n')
-        self.write(design / "scripts/check-design.sh", (base / "scripts/check-design.sh").read_text())
-        self.git("add", ".", tree=design)
-        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "design", tree=design)
-        pw = self.root / "browser project"
-        for name in ("playwright/package.json", "playwright-core/index.mjs"):
-            self.write(pw / "node_modules" / name, "")
-        env["DESIGN_PLAYWRIGHT"] = str(pw)
-        self.write(design / "plugins/design/skills/example/SKILL.md", "changed")
-        self.assertIn(f"browser {pw} --changed-skills example", check("bash", "-c", commands[1], cwd=design))
+        self.assertIn(f"browser {pw} --changed-skills example", full)
 
     def test_generated(self):
         # Both heads edit one generated output.
@@ -179,6 +278,69 @@ for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
             self.assertIn(f"git mv -- changelog.d/{name}.md", out)
             self.assertTrue((self.tree / f"plugins/design/changelog.d/{name}.md").exists())
         self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+
+    def test_repository_entries(self):
+        one = self.head(987, {
+            "changelog.d/T-1492.md": "### Fixed\n\n- The design landing runs repository browser checks that read "
+                                     "a changed skill and explains why they were selected (T-1492)\n",
+            "scripts/check-design-browser.sh": "browser", "scripts/check-design.sh": "gate"})
+        two = self.head(1003, {
+            "changelog.d/T-1502.md": "### Added\n\n- After a repair, the local release check can rerun failed and "
+                                     "affected jobs, verify full coverage and finish the design and browser checks "
+                                     "in one command (T-1502).\n",
+            "docs/references/release.md": "guide", "scripts/release-check-local.py": "check"})
+        three = self.head(3, {"scripts/a": "a", "scripts/b": "b", "plugins/design/example": "fixture",
+                              "changelog.d/c.md": "design check"})
+        out = self.command(one, two, three, "--move-entries")
+        self.assertNotIn("changelog.d/", out)
+        for name in ("T-1492", "T-1502", "c"):
+            self.assertTrue((self.tree / f"changelog.d/{name}.md").exists())
+
+    def test_ambiguous_entries(self):
+        one = self.head(1, {"scripts/check": "gate", "plugins/design/example": "fix",
+                            "changelog.d/a.md": "design checks"})
+        two = self.head(2, {"plugins/context/CHANGELOG.md": "history", "plugins/design/another": "fix",
+                            "changelog.d/b.md": "design and context"})
+        out = self.command(one, two, "--move-entries")
+        self.assertNotIn("git mv", out)
+        for name in ("a", "b"):
+            self.assertRegex(out, rf"changelog.d/{name}.md.*\?")
+            self.assertTrue((self.tree / f"changelog.d/{name}.md").exists())
+
+    def test_signs_need_approval(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('removed test')\nprint('raised limit')\nraise SystemExit(1)\n"})
+        for args in [(head,), ("--continue",)]:
+            out = self.command(*args)
+            self.assertIn("loosened.py signs main HEAD needs approval: removed test raised limit", out)
+            self.assertTrue(out.rstrip().endswith(CHECKS))
+
+    def test_signs_error(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('cannot compare')\nraise SystemExit(2)\n"})
+        out = self.command(head, ok=False)
+        self.assertIn("loosened.py signs main HEAD FAIL (exit 2) cannot compare", out)
+        self.assertNotIn(CHECKS, out)
+
+    def test_quick_checks(self):
+        one = self.head(1, {"first": "one"})
+        two = self.head(2, {"fault": "two"})
+        out = self.command(one, two, ok=False)
+        self.assertIn("bad document", out)
+        self.assertNotIn(CHECKS, out)
+        tip = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.assertIn("bad document", self.command("--continue", ok=False))
+        (self.tree / "fault").unlink()
+        retry = self.command("--continue")
+        self.assertEqual(tip, self.git("rev-parse", "HEAD", tree=self.tree))
+        self.assertTrue(retry.rstrip().endswith(CHECKS))
+        for result in (out, retry):
+            self.assertNotIn("verbose check output", result)
+            lines = [line for line in result.splitlines() if line.startswith("quick ")]
+            self.assertEqual(len(lines), len(QUICK))
+            for line, script in zip(lines, QUICK):
+                self.assertIn(script, line)
+                self.assertIn("FAIL" if result == out and "docs_check" in script else "PASS", line)
 
     def test_refuse_ordinary(self):
         with patch.object(subprocess, "run") as run, self.assertRaisesRegex(ValueError, "ordinary"):

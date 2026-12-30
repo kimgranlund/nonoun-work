@@ -12,7 +12,7 @@ The steps for a ticket, from first to last (T-1338). Run every command from the 
 
 1. Open its `handoff.md`. A `claimed_by:` line means that somebody works on it: pick another ticket or ask the user.
 2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <agent>`. It reserves `refs/sdlc/claims/<id>` first, so a second claim from any worktree is refused and names the holder. To take over a stale claim, add `--handover --reason "<why>"`.
-3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints the way to work it: the solo agent, `/sdlc:fix` or `/sdlc:chain <work>/<folder>`. Progress shows on `/sdlc:board`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints `solo`, `lean`, or `full`. Run `/sdlc:fix` only when the user asks. Progress shows on `/sdlc:board`.
 4. To give it back: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc release <id>`. To pause it: set `status: paused`, add a one-line `paused_reason:`, and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap`.
 
 ## Open a lane
@@ -28,6 +28,10 @@ The steps for a ticket, from first to last (T-1338). Run every command from the 
 3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
 4. Work done elsewhere, with no verdict: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "<why>"`.
 5. Several at once: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close --batch <file>` reads one ticket ID or folder and its reason per line, `-` reads stdin. Each line is a close with `--reason`. Only `--dry-run` goes with it. A ticket that is refused is named, the others close and the exit is not 0. After an interrupt run the same command again: finished tickets are skipped.
+
+## Delivered work
+
+Delivered work is detected, not trusted to memory: `check` warns (exit 0) for each open ticket whose id starts a commit subject (`T-NNNN:`) on the default branch (`origin/HEAD`, else `main`, else `master`; a commit on an unmerged branch never counts) and prints its `close <folder> --reason "delivered in <sha>"` line. Lane records (`<ids>: record lane <leaf>`, `<id>: lane <name> closed`) changing only handoffs, roadmap and router are skipped. An optional `successor: T-NNNN` (or `<repo>:T-NNNN` for another repository) records one ticket superseded, delivered under another, verified by an integration ticket, or fixed elsewhere; when the local successor is `done`, `check` prints the ready-to-run `close <folder> --reason "..."` line, and a cross-repository successor is shown but not resolved. The roadmap Status cell carries `(successor <ref>)`. `check` fails a malformed `successor:` or a local id no ticket has.
 
 ## What lies where
 

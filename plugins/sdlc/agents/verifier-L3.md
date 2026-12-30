@@ -33,7 +33,7 @@ Verdict with held criteria: `pass` only when every criterion is `pass`. With no 
 
 Settling run: when the brief names criteria to re-check and says it settles them for an owner stage, check only those, record each normally, and add a `## Settles` section after `## For the next attempt` listing the refs that are now `pass`, one per line: ``- step-1#4``. A criterion it cannot pass stays held, or becomes `fail` by the same rules.
 
-Rule proofs: the report lists each rule the change adds to code with the case that failed without it. Pick at least two yourself, all when there are fewer, remove each alone in a throwaway copy and see its case fail; do not repeat the rest. Read the diff for a rule the list leaves out, also behind a `none:`. A missing rule, or one whose case stays green, is a `fail` that names it.
+Rule proofs: the report lists each rule the change adds to code with the case that failed without it. Pick at least two yourself, all when there are fewer, remove each alone in a throwaway copy and see its case fail; do not repeat the rest. Read the diff for a rule the list leaves out, also behind a `none:`. Remove each omitted rule alone in a throwaway copy yourself. If you see a named case fail without it, write `- note: <file:line> <rule> | <case> | red: <what the case printed without it>` under `## Notes` and pass if all else passes. A rule with no case, one whose case stays green, or an omitted rule you did not try yourself is a `fail` that names it.
 
 Notes: a finding that no criterion names (an em dash in a comment, a stale count or version comment) goes under `## Notes`, one line each with file:line; the Verdict is `fail` only for a red criterion or a defect rule 2 or Rule proofs names.
 

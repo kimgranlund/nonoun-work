@@ -31,11 +31,11 @@
 # <toplevel>.wt/tmp/builder-<pid of this selftest>/w; after the run both dead owner's prefixes (clean, or with the folder missing) are gone from
 # disk and from git worktree list, and the live owner's worktree is still on disk and listed (then removed by the
 # case). Its failures read "stale prefix: <reason>".
-# Term cleanup: a stub claude adds a worktree under $SDLC_TMP_WORKTREES, ignores TERM (trap ''), writes
+# Term cleanup (--term-cleanup runs just these cases): a stub claude adds a worktree under $SDLC_TMP_WORKTREES, ignores TERM (trap ''), writes
 # a ready marker holding its pid, and execs sleep 30 (which inherits the ignore). run.sh runs in the
 # background; once the marker appears, the run.sh pid (the run_lifecycle.py process) gets TERM and
-# must exit 143 with no worktree under <toplevel>.wt/tmp registered, no <toplevel>.wt/tmp, and the stub no
-# longer alive. Its failures read "term cleanup: <reason>". Both cases drive run.sh only.
+# must exit 143 inside five seconds with the stub and its checkout gone. Delay the exit sweep of
+# other runs. Test both an empty parent and a live sibling that must stay registered and untouched.
 # Bash timeouts: the stub records BASH_DEFAULT_TIMEOUT_MS and BASH_MAX_TIMEOUT_MS; unset or an
 # inherited 120000 must reach it as 3600000, an inherited 7200000 as 7200000 (T-0105).
 # Build base: a stub records ${SDLC_BASE_SHA:-unset}. The first builder run writes base-sha equal
@@ -102,6 +102,113 @@ rdm() { local d; d=$(rd "$1"); mkdir -p "$d"; printf '%s\n' "$d"; }
 
 # T-0288: the Claude branch is legacy; every case below exercises it, so opt in. The refusal cases unset it.
 export SDLC_CLAUDE_EXEC=1
+
+term_only=no
+[[ "${1:-}" != --term-cleanup ]] || term_only=yes
+wrepo="$tmp/termrepo"
+mkdir -p "$wrepo"
+echo x >"$wrepo/h.md"
+wrec="$(rd "$wrepo")"
+git -C "$wrepo" init -q
+git -C "$wrepo" add -A
+git -C "$wrepo" -c user.name=selftest -c user.email=selftest@example.invalid -c commit.gpgsign=false \
+  commit -q -m init
+# Term cleanup: a stub that adds a worktree under its prefix and ignores TERM (sleep inherits the
+# ignore through exec) must still leave nothing behind when the run gets TERM: run.sh stops the
+# stub and cleans up inside run_lifecycle.py's 5 s grace, before its SIGKILL.
+mkdir -p "$tmp/tbin"
+cat >"$tmp/tbin/claude" <<'EOF'
+#!/usr/bin/env bash
+trap '' TERM
+git worktree add -q --detach "$SDLC_TMP_WORKTREES/w" HEAD >/dev/null 2>&1 \
+  || { echo "stub: git worktree add failed" >&2; exit 9; }
+echo "$$ $PPID" >"$STUB_READY.tmp" && mv "$STUB_READY.tmp" "$STUB_READY"
+exec sleep 30
+EOF
+chmod +x "$tmp/tbin/claude"
+# Force the busy-machine ordering. After the role starts, the reaper can outlast
+# the lifecycle deadline before it gets to rmdir. Leave the startup sweep alone.
+cat >"$tmp/tbin/bash" <<'EOF'
+#!/bin/bash
+if [[ "$1" == */reap-tmp-worktrees.sh && -s "$STUB_READY" ]]; then
+  echo 'exit sweep stalled' >"$STUB_READY.sweep"
+  exec sleep 6
+fi
+exec "$REAL_BASH" "$@"
+EOF
+chmod +x "$tmp/tbin/bash"
+term_cleanup() {
+  local peer=$1 before after elapsed total trc stub_pid
+  before=$(git -C "$wrepo" worktree list --porcelain)
+  rm -f "$tmp/term.ready" "$tmp/term.ready.sweep" "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
+  # The outer lifecycle process writes records after the runner exits. Measure
+  # both separately. A forced kill after five seconds also returns 143 outside.
+  REAL_BASH="$BASH" STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH" \
+    python3 - "$wrepo" "$here/run.sh" >"$tmp/term.time" 2>"$tmp/terr" <<'PYTERM' ||
+import os, pathlib, subprocess, sys, time
+ready = pathlib.Path(os.environ["STUB_READY"])
+with subprocess.Popen([sys.argv[2], "builder", "L1", "h.md"], cwd=sys.argv[1],
+                      stdout=subprocess.DEVNULL) as owner:
+    deadline = time.monotonic() + 30
+    while not ready.exists():
+        if owner.poll() is not None or time.monotonic() >= deadline:
+            if owner.poll() is None:
+                owner.terminate()
+            sys.exit("stub never wrote its ready marker")
+        time.sleep(.05)
+    stub, runner = map(int, ready.read_text().split())
+    start = time.monotonic()
+    owner.terminate()
+    while owner.poll() is None:
+        try:
+            os.kill(runner, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(.01)
+    elapsed = time.monotonic() - start
+    rc = owner.wait()
+    print(stub, rc, elapsed, time.monotonic() - start)
+PYTERM
+    fail "term cleanup: $(cat "$tmp/terr")"
+  read -r stub_pid trc elapsed total <"$tmp/term.time"
+  after=$(git -C "$wrepo" worktree list --porcelain)
+  if [[ "$trc" != 143 || "$after" != "$before" ]] ||
+     { [[ -z "$peer" ]] && [[ -e "$wrepo.wt/tmp" ]]; } ||
+     { [[ -n "$peer" ]] && [[ ! -d "$peer/w" || "$(find "$wrepo.wt/tmp" -mindepth 1 -maxdepth 1 -print)" != "$peer" ]]; }; then
+    fail "term cleanup: exit $trc (want 143), worktrees and leftovers after $elapsed s
+  $after
+  $(find "$wrepo.wt/tmp" -ls 2>&1)
+  $(cat "$tmp/terr" "$tmp/term.ready.sweep" 2>/dev/null)"
+  fi
+  [[ "$elapsed" =~ ^[0-4][.][0-9]+$ ]] ||
+    fail "term cleanup: runner took $elapsed s, want under 5 s (wrapper $total s)"
+  [[ "$term_only" != yes ]] || echo "term cleanup: exit $trc, runner $elapsed s, wrapper $total s"
+  if ps -p "$stub_pid" >/dev/null 2>&1; then
+    kill -KILL "$stub_pid" 2>/dev/null || true
+    fail "term cleanup: the stub claude (pid $stub_pid) is still alive"
+  fi
+}
+term_cleanup ""
+(
+  # In the sibling case, force extra scheduling delay on each external poll.
+  cat >"$tmp/tbin/sleep" <<'EOF'
+#!/bin/bash
+if [[ "$1" == 0.1 && -s "$STUB_READY" ]]; then exec /bin/sleep 0.3; fi
+exec /bin/sleep "$@"
+EOF
+  chmod +x "$tmp/tbin/sleep"
+  sleep 60 &
+  sibling=$!
+  trap 'kill "$sibling" 2>/dev/null || true; wait "$sibling" 2>/dev/null || true' EXIT
+  peer="$wrepo.wt/tmp/builder-$sibling"
+  git -C "$wrepo" worktree add -q --detach "$peer/w" HEAD
+  term_cleanup "$peer"
+  kill -0 "$sibling" || fail "term cleanup: stopped sibling $sibling"
+  git -C "$wrepo" worktree remove "$peer/w"
+  rmdir "$peer" "$wrepo.wt/tmp"
+)
+
+if [[ "$term_only" == yes ]]; then echo "term cleanup: PASS"; exit 0; fi
 
 # Stub claude: ignores its args, prints a run.sh-shaped JSON result numbered by a counter file.
 mkdir -p "$tmp/bin"
@@ -561,45 +668,6 @@ git -C "$wrepo" worktree remove --force --force "$wrepo.wt/tmp/builder-$$/w" >/d
 rm -rf "$legacy" "$wrepo.wt"
 git -C "$wrepo" worktree prune >/dev/null 2>&1 || true
 [[ "$(git -C "$wrepo" worktree list | wc -l | tr -d ' ')" == 1 ]] || fail "stale prefix: cleanup left a worktree"
-
-# Term cleanup: a stub that adds a worktree under its prefix and ignores TERM (sleep inherits the
-# ignore through exec) must still leave nothing behind when the run gets TERM: run.sh stops the
-# stub and cleans up inside run_lifecycle.py's 5 s grace, before its SIGKILL.
-mkdir -p "$tmp/tbin"
-cat >"$tmp/tbin/claude" <<'EOF'
-#!/usr/bin/env bash
-trap '' TERM
-git worktree add -q --detach "$SDLC_TMP_WORKTREES/w" HEAD >/dev/null 2>&1 \
-  || { echo "stub: git worktree add failed" >&2; exit 9; }
-echo "$$" >"$STUB_READY.tmp" && mv "$STUB_READY.tmp" "$STUB_READY"
-exec sleep 30
-EOF
-chmod +x "$tmp/tbin/claude"
-rm -f "$tmp/term.ready" "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
-(cd "$wrepo" || exit 1; export STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH"
-  exec "$here/run.sh" builder L1 h.md) >/dev/null 2>"$tmp/terr" &
-tpid=$!
-for (( i = 0; i < 300; i++ )); do
-  [[ -s "$tmp/term.ready" ]] && break
-  kill -0 "$tpid" 2>/dev/null || break
-  sleep 0.1
-done
-if [[ ! -s "$tmp/term.ready" ]]; then
-  kill -KILL "$tpid" 2>/dev/null || true
-  fail "term cleanup: the stub never wrote its ready marker ($(cat "$tmp/terr"))"
-fi
-stub_pid=$(cat "$tmp/term.ready")
-kill -TERM "$tpid"
-trc=0
-wait "$tpid" || trc=$?
-[[ "$trc" == 143 ]] || fail "term cleanup: run.sh exited $trc after TERM, want 143 ($(cat "$tmp/terr"))"
-left=$(git -C "$wrepo" worktree list --porcelain | sed -n 's/^worktree //p' | grep -F '.worktrees/tmp/' || true)
-[[ -z "$left" ]] || fail "term cleanup: a worktree under $wrepo.wt/tmp is still registered: $(tr '\n' ' ' <<<"$left")"
-[[ ! -e "$wrepo.wt/tmp" ]] || fail "term cleanup: $wrepo.wt/tmp is left over"
-if ps -p "$stub_pid" >/dev/null 2>&1; then
-  kill -KILL "$stub_pid" 2>/dev/null || true
-  fail "term cleanup: the stub claude (pid $stub_pid) is still alive"
-fi
 
 # Build base: a third stub records ${SDLC_BASE_SHA:-unset}. Builder and verifier runs resolve and
 # store <step dir>/base-sha; other roles see unset and write none; a dry run writes none.

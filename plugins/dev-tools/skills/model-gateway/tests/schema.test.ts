@@ -204,3 +204,82 @@ test('enum and anyOf are checked', () => {
   assert.deepEqual([problems(forms, 1), problems(forms, { y: 'a' })], [[], []]);
   assert.deepEqual(problems(forms, { y: 1 }), ['arguments.x fits none of the allowed forms: arguments.x must be of type integer; or arguments.x.y must be of type string']);
 });
+
+test('a nested definition expands at both uses, with local descriptions and limits', () => {
+  const full: Schema = {
+    $defs: {
+      word: { type: 'string', minLength: 2, description: 'Name.' },
+      place: tool({ $ref: '#/$defs/word', maxLength: 5, description: 'City.' }),
+    },
+    type: 'object',
+    properties: {
+      start: { $ref: '#/$defs/place' },
+      stops: { type: 'array', items: { anyOf: [{ $ref: '#/$defs/place' }, { type: 'null' }] } },
+    },
+    required: ['start', 'stops'],
+  };
+  const before = structuredClone(full);
+  const { sent, removed, check } = prepareSchema(full);
+  const place = prepareSchema(tool({ type: 'string', description: 'City.', minLength: 2, maxLength: 5 })).sent;
+  assert.deepEqual(sent, {
+    type: 'object', additionalProperties: false, required: ['start', 'stops'],
+    properties: { start: place, stops: { type: 'array', items: { anyOf: [place, { type: 'null' }] } } },
+  });
+  assert.deepEqual(removed.map(({ path, keyword }) => [path, keyword]), [
+    ['#/properties/start/properties/x', 'minLength'], ['#/properties/start/properties/x', 'maxLength'],
+    ['#/properties/stops/items/anyOf/0/properties/x', 'minLength'], ['#/properties/stops/items/anyOf/0/properties/x', 'maxLength'],
+  ]);
+  assert.deepEqual(check({ start: { x: 'Oslo' }, stops: [null, { x: 'Paris' }] }), []);
+  assert.deepEqual(check({ start: { x: 'A' }, stops: [{ x: 'London' }] }).map(({ path }) => path), ['arguments.start.x', 'arguments.stops[0]']);
+  assert.deepEqual(full, before);
+});
+
+test('the root can name an object and a nullable reference stays nullable', () => {
+  const { sent, check } = prepareSchema({
+    $defs: { request: { type: 'object', properties: { x: { $ref: '#/$defs/item' } } }, item: { type: ['string', 'null'] } },
+    $ref: '#/$defs/request',
+  });
+  assert.deepEqual(sent.properties?.x, { type: ['string', 'null'] });
+  assert.deepEqual(check({ x: null }), []);
+  assert.equal(check({ x: 1 }).length, 1);
+});
+
+test('a sibling cannot overwrite a constraint', () => {
+  assert.throws(() => prepareSchema({ ...tool({ $ref: '#/$defs/n', minimum: 0 }), $defs: { n: { type: 'integer', minimum: 1 } } }),
+    /#\/properties\/x:.*minimum/);
+});
+
+test('a reference cannot read another file or address', () => {
+  for (const $ref of ['other.json#/$defs/n', 'https://example.invalid/schema', '#/properties/x']) {
+    assert.throws(() => sentX({ $ref }), /#\/properties\/x:.*\$ref.*local/);
+  }
+});
+
+test('a missing definition names the reference site, even for an inherited name', () => {
+  for (const name of ['absent', 'constructor']) {
+    assert.throws(() => sentX({ $ref: '#/$defs/' + name }), /#\/properties\/x:.*missing.*(absent|constructor)/);
+  }
+});
+
+test('a direct or indirect cycle names the reference that closes it', () => {
+  const a = { $ref: '#/$defs/a' };
+  assert.throws(() => prepareSchema({ ...tool(a), $defs: { a } }), /#\/\$defs\/a:.*cyclic.*a/);
+  assert.throws(() => prepareSchema({ ...tool(a), $defs: { a: { $ref: '#/$defs/b' }, b: tool(a) } }),
+    /#\/\$defs\/b\/properties\/x:.*cyclic.*a/);
+});
+
+test('unused definitions cannot hide a missing reference', () => {
+  assert.throws(() => prepareSchema({ ...tool({ type: 'string' }), $defs: { bad: { $ref: '#/$defs/gone' } } }),
+    /#\/\$defs\/bad:.*missing/);
+});
+
+test('small schemas cannot expand without bound', () => {
+  const $defs: Record<string, Schema> = { n0: { type: 'string' } };
+  for (let i = 1; i <= 129; i++) $defs['n' + i] = { $ref: '#/$defs/n' + (i - 1) };
+  assert.throws(() => prepareSchema({ ...tool({ $ref: '#/$defs/n129' }), $defs }), /too many nested references/);
+  for (let i = 1; i <= 14; i++) {
+    const previous = { $ref: '#/$defs/n' + (i - 1) };
+    $defs['n' + i] = { anyOf: [previous, previous] };
+  }
+  assert.throws(() => prepareSchema({ ...tool({ $ref: '#/$defs/n14' }), $defs }), /too many expanded schema nodes/);
+});

@@ -26,7 +26,7 @@ two-phase model are `council-rules`' machinery, cited throughout rather than res
 `council-rules` first for the mechanism; this file states only what's brand-specific.
 
 **Choose the host before dispatch.** The orchestrator runs phase 1 directly. One isolated
-Chair runs phase 2 when requested. In Codex read [the CLI collection protocol](references/codex.md)
+Chair rolls up anonymous replies when requested. In Codex read [the CLI collection protocol](references/codex.md)
 before convening. It implements the dispatches below for both phases, one critic and scoped
 votes. In Claude Code use unnamed synchronous `Agent` calls. The `Agent` syntax and
 unnamed-dispatch requirement below apply to Claude Code. The input, voting, retry and
@@ -153,21 +153,22 @@ least two critics; name a sub-council or group") and stop before dispatching.
 
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
-9. **Anonymize the phase-1 finding set, but keep the per-critic self-attributed map alongside
-   it.** Give every claim an opaque id and strip critic names from the shared set, so
-   deliberation is about substance, not reputation (`council-rules`'
-   `references/two-phase-model.md`). Separately retain which ids are each critic's own: without
-   them it cannot defend or revise its own severity (`agents/brand-judge.md`). That
-   self-attribution is the one exception, never extended to a peer's.
-10. **Dispatch `council-chair-agent` ONCE, unnamed**, sealing its full input contract: the
-    anonymized finding set, artifact/corpus context, every participating critic's persona file
-    inlined, each critic's step-9 self-attributed finding(s), and the critic-shell agent's name
-    (`brand-judge`) plus its deliberation-round output contract — an incomplete seal trips the
-    Chair's missing-field stop branch (`agents/council-chair-agent.md`), so nothing on this list
-    trims. The Chair internally fans `brand-judge` back out (unnamed, same-turn) per critic, collects
-    through a channel that returns to it (`council-rules`'
-    `references/two-phase-model.md`) — and returns ONE roll-up.
-11. **Fold the roll-up into synthesis.** The Chair's roll-up (revisions with stated cause, joint
+For a recorded round, follow [deliberation calibration](references/council-check.md#deliberation-calibration).
+It supersedes the calibration README's deliberation dispatch and recipient table.
+
+9. **Route privately.** Use [`claims`](references/council-check.md) once. Keep the shuffled
+   IDs fixed and retain the assignments yourself. In Claude Code dispatch `brand-judge` as
+   in step 2 with the same material and persona, the shared claims and only that critic's
+   own rows including original severities (empty for a clean pass or abstention). Require
+   the deliberation contract. Check each revision against its author, ID, tier and cause.
+   Apply step 3 to failures and save the originals privately. Codex handles this routing
+   inside `deliberate` when the Chair requests a batch.
+10. **Dispatch `council-chair-agent` once, unnamed and isolated.** In Claude Code send only the complete
+    output of [`chair`](references/council-check.md). Codex checks the finished round data and
+    each mailbox delivery. Both check for names and assignment lists. If the check fails
+    or cannot run, disclose why and leave phase 2 UNMEASURED.
+11. **After the Chair ends**, restore names from the private records for the final report.
+    The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
     re-run B-S1–B-S5 (below) against the COMBINED phase-1 + phase-2 material, never phase-1 alone
     once deliberation ran. Give each joint proposal its state by claim id
@@ -208,15 +209,10 @@ earns a clean pass (citing the standard it meets).
 **Full in Codex** uses the [CLI protocol](references/codex.md). Select the disclosed
 single-context mode before dispatch if isolated CLI sessions are unavailable.
 
-**Full** (Claude Code / Cowork) — the whole procedure above: phase 1's `Agent`-tool fan-out to
-`brand-judge`, and — on `--deliberate` — phase 2's dispatch to `council-chair-agent`, which itself
-fans `brand-judge` back out for the deliberation round. **Project single-context**: no isolated
-transport available: both phases run as **sequential persona simulation** (`council-rules`'
-`references/two-phase-model.md`) — the model embodies each critic in turn, in-context, never
-letting an earlier persona's read leak into a later one's. On `--deliberate` at this rung, the
-Chair is an in-context role, not a dispatched agent — the model narrates routing/collection/roll-up
-itself, disclosed as the degraded substitute, never presented as equivalent. State which rung is
-running explicitly — never inferred from a transient tool-call failure (a failure branch, not a
+**Full** (Claude Code / Cowork) uses unnamed isolated calls for both rounds and the Chair.
+**Project single-context** simulates the blind reads sequentially with disclosed limits.
+It cannot isolate a Chair from the names, so run only phase 1 and disclose the gap.
+State which rung is running explicitly — never inferred from a transient tool-call failure (a failure branch, not a
 mode switch).
 
 **One critic** (either rung): one `brand-judge` dispatch, or one in-context persona read at the
@@ -246,9 +242,7 @@ valid reports outputs only what phase 1 step 5 states.
 - `council-chair-agent`'s roll-up returns malformed (missing the typed roll-up shape) → one
   re-dispatch of the Chair under the same sealed prompt; a second miss → proceed to synthesis on
   phase-1 findings alone, naming phase 2 as UNMEASURED in full, never silently dropped.
-- `--deliberate` requested at the Project single-context rung with no live tool-call path even for
-  the degraded in-context substitute → state the gap and run phase 1 only, disclosed, never a
-  silent downgrade.
+- A single context cannot support anonymous deliberation. Mark it UNMEASURED if requested.
 
 One-critic mode is done when its one report is relayed verbatim (or UNMEASURED) under the label; a
 panel with 0 or 1 valid reports, when step 5's terminal output is given. Otherwise, done when every

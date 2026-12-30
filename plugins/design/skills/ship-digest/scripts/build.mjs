@@ -8,7 +8,7 @@
 // the page needs no script to read; ../assets/feedback.js binds the answers and ../assets/page.js opens an address. The
 // page is ../assets/template.html with ../assets/digest.css, ../assets/feedback.{css,js}, ../assets/page.js and the
 // form's data inlined. Every link that leaves the page is a URL the JSON carries; none is built from parts.
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validate } from './schema.mjs'
@@ -371,9 +371,18 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   try { d = JSON.parse(readFileSync(src, 'utf8')) } catch (e) { console.error(`${src}: ${e.message}`); process.exit(1) }
   const bad = problems(d)
   if (bad.some((line) => line.includes(': unknown key '))) {
-    console.error('Unknown digest fields. Update the design plugin to match the sdlc collector, then rebuild.')
+    console.error('The design plugin may be older than this file. Update the design plugin through your plugin manager to at least the version printed by digest.py collect, then rebuild.')
   }
   if (bad.length) { for (const line of bad) console.error(line); console.error(`${bad.length} problem(s); no page written`); process.exit(1) }
+  // stat follows symlinks; device and inode also catch hard links.
+  const target = statSync(dest, { bigint: true, throwIfNoEntry: false })
+  if (target) {
+    const input = statSync(src, { bigint: true })
+    if (target.dev === input.dev && target.ino === input.ino) {
+      console.error(`Cannot write ${dest} over input ${src}`)
+      process.exit(1)
+    }
+  }
   writeFileSync(dest, page(d))
   console.log(`built ${dest}: ${plural(d.releases.length, 'release')}, ${ticketCount(d.tickets.length, coverage(d).releases.length > 0)}, ${plural(d.learnings.length, 'learning')}`)
 }

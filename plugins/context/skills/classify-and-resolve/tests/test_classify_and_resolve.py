@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -444,6 +445,40 @@ class LogsToCasesTests(unittest.TestCase):
 
 
 class UnclassifiedReportTests(unittest.TestCase):
+    def test_output_preserves_inputs_and_matches_stdout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            first, later = root / 'first.jsonl', root / 'later.jsonl'
+            pipeline, vocab = root / 'pipeline.yaml', root / 'vocabulary.yaml'
+            records = (ROOT / 'fixtures/sample-log.jsonl').read_bytes().splitlines(keepends=True)
+            first.write_bytes(b''.join(records[:2]))
+            later.write_bytes(b''.join(records[2:]))
+            pipeline.write_bytes((ROOT / 'fixtures/sample-pipeline.yaml').read_bytes())
+            vocab.write_bytes((ROOT / 'fixtures/sample-vocabulary.yaml').read_bytes())
+            args = (first, later, '--pipeline', pipeline, '--vocabulary', vocab)
+            command = [sys.executable, '-B', REPORT, *args]
+            screen = subprocess.run(command, capture_output=True)
+            self.assertEqual(screen.returncode, 0, screen.stderr)
+            out = root / 'output'
+            result = run(REPORT, *args, '--out', out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(out.read_bytes(), screen.stdout)
+
+            hard, link = root / 'hard', root / 'link'
+            os.link(later, hard)
+            link.symlink_to(later)
+            nested = root / 'nested'
+            nested.mkdir()
+            originals = {p: p.read_bytes() for p in (first, later, pipeline, vocab)}
+            targets = [(p, p) for p in originals]
+            targets.extend([(later, hard), (later, link), (later, nested / '..' / later.name)])
+            for source, target in targets:
+                with self.subTest(target=target):
+                    result = run(REPORT, *args, '--out', target)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(str(source), result.stderr)
+                    self.assertEqual({p: p.read_bytes() for p in originals}, originals)
+
     def test_sample_log_yields_a_candidate_with_evidence_ids(self):
         result = run(REPORT, *SAMPLE, '--vocabulary', 'fixtures/sample-vocabulary.yaml')
         self.assertEqual(result.returncode, 0, result.stderr)

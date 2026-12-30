@@ -26,7 +26,7 @@
 #   --fresh            use no earlier passes (every fifth release)
 #   --summary          check --results: exactly one passing record per inventory id for this run and these inputs,
 #                      and the inventory audit; prints each id's state, the outstanding ids and a retry command
-# The ids, from the registrations below: explore-variants/check, fill-worksheet/check, ship-digest/check,
+# The ids, from the registrations below: explore-variants/check, fill-worksheet/check, ship-digest/check, ship-digest/day,
 # wireframe-review/review-patterns:<engine>, wireframe-review/<check> for each check in WR_RUN,
 # ui-kit-inspector/inspector-panel, ui-kit-inspector/check-jig, ui-kit-inspector/check-token-inventory and
 # ui-kit-inspector/check-token-inventory:fixtures, then the single-skill browser checks (T-1240):
@@ -63,6 +63,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 self="$repo/scripts/$(basename "$0")"
 # The one check that reads several skills lives in scripts/, not in a skill; the stub test names its own.
 workflow="${DESIGN_WORKFLOW_CHECK:-$repo/scripts/check-creative-workflow.mjs}"
+day=plugins/sdlc/scripts/fixtures/digest-2026-12-19.json
 skills="$repo/plugins/design/skills"
 jobs=1
 direct_skills="" changed_skills="" scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
@@ -160,6 +161,7 @@ examples="$skills/ui-kit-inspector/examples"
 inventory() {
   local s e f
   for s in explore-variants fill-worksheet ship-digest; do echo "$s/check|$s|node scripts/check.mjs <scratch>"; done
+  echo "ship-digest/day|ship-digest|node scripts/check.mjs --fixture-only --input <repo>/$day <scratch>"
   # The four review-pattern families, rendered with the same page and asserts as the design gate's Chrome mode.
   for e in chromium firefox webkit; do
     echo "wireframe-review/review-patterns:$e|wireframe-review|node scripts/check-review-patterns.mjs <scratch> $e"
@@ -361,10 +363,10 @@ c.browsers=$( { [ -f "$bj" ] && sha <"$bj"; } || echo none)
 c.browsers-path=${PLAYWRIGHT_BROWSERS_PATH:-default}
 c.os=$(uname -sm)"
   printf '%s\n' "$inv" >"$tmp/inventory"
-  parts=$(python3 - "$skills" "$tmp/inventory" "$common" <<'PY'
+  parts=$(python3 - "$skills" "$tmp/inventory" "$common" "$repo/$day" <<'PY'
 import hashlib, os, sys
 from pathlib import Path
-root, inventory, common = sys.argv[1:]
+root, inventory, common, day = sys.argv[1:]
 print(common)
 print('c.inventory=' + hashlib.sha256(Path(inventory).read_bytes()).hexdigest())
 skills, unsafe = {}, set()
@@ -386,6 +388,12 @@ for folder, dirs, files in os.walk(root, onerror=fail):
         h = skills.setdefault(skill, hashlib.sha256())
         h.update(os.fsencode(rel) + b'\0' + hashlib.sha256(path.read_bytes()).digest())
 hashes = {key: h.hexdigest() for key, h in skills.items()}
+# The recorded day lives outside the skills tree. Only its own check depends on it.
+day = Path(day)
+if day.is_symlink() or not day.is_file():
+    unsafe.add('digest-day')
+else:
+    hashes['digest-day'] = hashlib.sha256(day.read_bytes()).hexdigest()
 print('c.skills=' + hashlib.sha256(repr((sorted(hashes.items()), sorted(unsafe))).encode()).hexdigest())
 # Reviewed launchers. The Python kit verifier also depends on its host tools.
 # An unclassified launcher must run until its inputs have been established.
@@ -395,7 +403,8 @@ ui-interaction-dev/check-inputs ui-iconographer/check-type-specimen ui-anatomy/c
 ui-anatomy/check-records ui-content/check-examples-browser ui-geometry/check-fit-browser
 ui-geometry/check-conditions-browser component-variants/check-build ui-colors/browser-modes ui-colors/seeded
 ui-design-system/drift-probe ui-design-system/press-probe""".split())
-peers = {'ui-frameworks/probe-hosts': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
+peers = {'ship-digest/day': ['digest-day'],
+         'ui-frameworks/probe-hosts': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
          'ui-frameworks/check-structure': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
          'ui-materials/check-paint': ['ui-colors', 'ui-geometry']}
 if all(line.partition('=')[2] not in ('', 'none') for line in common.splitlines()) and not os.getenv('SKILLS_DIR'):
@@ -627,7 +636,7 @@ if [ -n "$results" ]; then
   else
     run="$(date -u +%Y%m%dT%H%M%SZ)-$$"
     rev=$(git -C "$repo" rev-parse HEAD 2>/dev/null || echo none)
-    dirty=$(git -C "$repo" status --porcelain -- plugins/design/skills scripts/check-design-browser.sh 2>/dev/null | head -n 1)
+    dirty=$(git -C "$repo" status --porcelain -- plugins/design/skills scripts/check-design-browser.sh "$day" 2>/dev/null | head -n 1)
     put "$results/run.env" "run=$run
 input=$input
 revision=$rev
@@ -731,6 +740,9 @@ launch() {
   case $1 in
     explore-variants/check | fill-worksheet/check | ship-digest/check)
       cd "$skills/${1%/check}" || exit 127; exec node scripts/check.mjs "$scratch" ;;
+    ship-digest/day)
+      [ -f "$repo/$day" ] && [ ! -L "$repo/$day" ] || die "expected a regular file at $day"
+      cd "$skills/ship-digest" || exit 127; exec node scripts/check.mjs --fixture-only --input "$repo/$day" "$scratch" ;;
     wireframe-review/review-patterns:*)
       cd "$wrdir" || exit 127; exec node scripts/check-review-patterns.mjs "$scratch" "${1#*:}" ;;
     wireframe-review/*)

@@ -4,6 +4,9 @@
 //   node scripts/check.mjs                                     the Node checks only (the design gate's row)
 //   node scripts/check.mjs [--input <digest.json>] <project-with-playwright> [chromium,webkit]   the Node checks, then the page in each engine
 //
+//   node scripts/check.mjs --fixture-only --input <digest.json> <project-with-playwright> [chromium,webkit]
+//     Only the browser cases that take the supplied digest. The ordinary run covers the constructed inputs.
+//
 // Inputs: assets/sample.digest.json (three releases, four learnings), assets/one-release.digest.json (one release, no
 // learnings), with --input <digest.json> one more digest (the design gate's @digest-day row passes sdlc's plugins/sdlc/scripts/fixtures/
 // digest-2026-12-19.json, the real day: eight releases, 76 tickets, 129 learnings), and long-token, the sample with a
@@ -14,7 +17,7 @@
 // nothing. The project path only supplies Playwright (or playwright-core) and its browsers.
 import { createRequire } from 'node:module'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -25,6 +28,11 @@ const skill = path.join(here, '..')
 const args = process.argv.slice(2)
 const inputAt = args.indexOf('--input'), input = inputAt < 0 ? null : args.splice(inputAt, 2)[1]
 if (inputAt >= 0 && !input) { console.error('--input takes a digest JSON'); process.exit(2) }
+const fixtureOnly = args[0] === '--fixture-only'
+if (fixtureOnly) {
+  args.shift()
+  if (!input || !args[0]) { console.error('--fixture-only needs --input and a Playwright project'); process.exit(2) }
+}
 const load = (f) => JSON.parse(readFileSync(f, 'utf8'))
 const INPUTS = { sample: path.join(skill, 'assets/sample.digest.json'), 'one-release': path.join(skill, 'assets/one-release.digest.json') }
 if (input) INPUTS.fixture = path.resolve(input)
@@ -103,11 +111,17 @@ const B = 'scripts/build.mjs', S = 'references/digest.schema.json'
 const cut = (from, to = '', file = B) => ({ [file]: (t) => edit(t, from, to) })
 const NODE = [
   { name: 'unknown collector fields give one update instruction and no page',
-    controls: { hint: cut('Update the design plugin', 'Check the file') },
+    controls: { hint: cut('Update the design plugin', 'Check the file'), age: cut('may be older than this file'),
+      method: cut('through your plugin manager'), minimum: cut('version printed by digest.py collect') },
     fn: async (dir) => { const src = path.join(dir, 'future.json'), out = path.join(dir, 'future.html')
-      writeFileSync(src, JSON.stringify({ ...DATA.sample, extra: true, new_field: 1 }))
+      const d = clone(DATA.sample)
+      d.extra = true
+      d.releases[0].new_field = 1
+      writeFileSync(src, JSON.stringify(d))
       const r = spawnSync('node', [path.join(dir, 'scripts/build.mjs'), src, out], { encoding: 'utf8' })
-      return r.status === 1 && (r.stderr.match(/Update the design plugin/g) || []).length === 1 && /unknown key extra/.test(r.stderr) && !existsSync(out) } },
+      return r.status === 1 && (r.stderr.match(/Update the design plugin/g) || []).length === 1 && !existsSync(out) &&
+        r.stderr.includes('The design plugin may be older than this file') && r.stderr.includes('through your plugin manager') &&
+        r.stderr.includes('version printed by digest.py collect') && r.stderr.includes('unknown key extra') && r.stderr.includes('unknown key new_field') } },
   { name: 'every input validates; a learning without evidence or with an unknown status, a wrong type in a new key and a repeated learning number or ticket do not',
     controls: { evidence: cut('"required": ["n", "at", "observation", "evidence",', '"required": ["n", "at", "observation",', S), status: cut('"enum": ["open", "mitigated", "fixed", "accepted"]', '"type": "string"', S),
       numbers: cut('for (const n of ns.filter(', 'for (const n of [].filter('), tickets: cut('for (const id of ids.filter(', 'for (const id of [].filter(') },
@@ -344,6 +358,22 @@ const NODE = [
       const usage = [2, '', 'usage: node scripts/build.mjs <digest.json> <page.html>'], b = run(cli, broken, out), c = run(cli, bare, out)
       return same(run(cli), usage) && same(run(cli, INPUTS.sample), usage) && b[0] === 1 && b[2].startsWith(`${broken}: `) && b[2].split('\n').length === 1 && c[0] === 1 && /\d+ problem\(s\); no page written$/.test(c[2]) && !existsSync(out) &&
         same(run(link, INPUTS.sample, out), [0, `built ${out}: 3 releases, 7 tickets, 4 learnings`, '']) && existsSync(out) && same(run('--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(cli).href)})`), [0, '', '']) } },
+  { name: 'the CLI preserves the digest through every output alias and can rebuild a separate page',
+    controls: { 'path only': cut('target.dev === input.dev && target.ino === input.ino', 'dest === src') },
+    fn: async (dir) => {
+      const src = path.join(dir, 'digest.json'), out = path.join(dir, 'page.html')
+      const build = (target) => spawnSync(process.execPath, [path.join(dir, B), src, target], { encoding: 'utf8' })
+      const before = readFileSync(INPUTS.sample)
+      writeFileSync(src, before)
+      linkSync(src, src + '.hard')
+      symlinkSync(src, src + '.sym')
+      for (const target of [src, src + '.hard', src + '.sym', src.replace(dir, dir + '/.')]) {
+        const result = build(target)
+        if (!readFileSync(src).equals(before) || result.status !== 1 || !result.stderr.includes(src)) return false
+      }
+      const { page } = await builder(dir)
+      return build(out).status === 0 && build(out).status === 0 && readFileSync(out, 'utf8') === page(DATA.sample)
+    } },
   { name: 'the CLI writes the page equal to page(), and writes nothing for an input that does not validate',
     fn: async (dir) => { const { page } = await builder(dir)
       const out = path.join(tmp, 'cli.html'), badIn = path.join(tmp, 'bad.json'), badOut = path.join(tmp, 'bad.html')
@@ -382,7 +412,7 @@ const NODE = [
       const b = page(big), at = b.indexOf('<summary>3 more changes</summary>')
       return sum === 7 && /7 tickets in all/.test(partOf(html, 'trend')) && /3 releases, 7 tickets,/.test(partOf(page(shared), 'head')) && at > 0 && b.indexOf('T-4007') < at && b.indexOf('T-4008') > at && b.indexOf('T-4010') < b.indexOf('The two releases before') } },
 ]
-for (const c of NODE) for (const [run, edits] of [['module', {}], ...Object.entries(c.controls || {})]) {
+if (!fixtureOnly) for (const c of NODE) for (const [run, edits] of [['module', {}], ...Object.entries(c.controls || {})]) {
   const want = run === 'module', line = `${c.name}${want ? '' : ` (control: ${run})`}`
   let dir
   try { dir = skillCopy(edits) } catch (e) { say(false, `node     control        ${line} (${e.message.slice(0, 120)})`); continue }
@@ -425,7 +455,7 @@ if (!args[0]) {
   const stored = (p, k) => p.evaluate((k) => localStorage.getItem(k), k)
   const store = (p, k, v) => p.evaluate(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)), [k, v])
   const J = 'assets/feedback.js', P = 'assets/page.js', C = 'assets/digest.css'
-  const inputs = [...Object.keys(DATA), reported, () => grown(38)]
+  const inputs = fixtureOnly ? ['fixture'] : [...Object.keys(DATA), reported, () => grown(38)]
   const openAll = (p) => p.evaluate(() => document.querySelectorAll('details').forEach((x) => { x.open = true }))
   const width = (p) => p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))
 
@@ -476,7 +506,7 @@ if (!args[0]) {
         await p.evaluate(() => { document.addEventListener('click', (e) => e.preventDefault()); scrollTo(0, 0) }) // a host that keeps the address
         await link.click(); if (!await there(id)) return false
         await p.evaluate(() => { location.hash = 'release-9-9-9' }); await p.waitForTimeout(50); return cx.errors.length === 0 } },
-    { name: 'every link inside the page leads to an entry it can show', only: ['sample', reported, () => grown(13)],
+    { name: 'every link inside the page leads to an entry it can show', only: fixtureOnly ? inputs : ['sample', reported, () => grown(13)],
       controls: { target: cut('<a href="#${relId.get(r)}">${esc(r.version)}</a>: ${esc(headline(r))}', '<a href="#gone">${esc(r.version)}</a>: ${esc(headline(r))}') },
       fn: async (p) => { const hs = await p.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => [a.hash, !!document.getElementById(a.hash.slice(1))])); return hs.length > 3 && hs.every((h) => h[1]) } },
     { name: 'answers in place survive a reload; No answer yet takes one back; a note alone stays, is not copied and the page says so; the copy names each learning and says that nothing is filed', only: [four],
@@ -572,7 +602,8 @@ if (!args[0]) {
   const nameOf = (i) => (typeof i === 'string' ? i : 'made')
   for (const name of engines) {
     const browser = await pw[name].launch()
-    for (const c of CHECKS) for (const [run, edits] of [['module', null], ...Object.entries(c.controls || {})]) {
+    const cases = fixtureOnly ? CHECKS.filter((c) => !c.only || c.only.includes('fixture')) : CHECKS
+    for (const c of cases) for (const [run, edits] of [['module', null], ...Object.entries(c.controls || {})]) {
       const results = []
       for (const input of c.only || inputs) for (const width of c.widths || [1100]) for (const scheme of c.schemes || ['light']) {
         let built

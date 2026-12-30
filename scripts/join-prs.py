@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 GENERATED = {
     "codex": re.compile(r"plugins/sdlc/adapters/codex/agents/sdlc-[a-z0-9-]+\.toml"),
@@ -83,7 +84,13 @@ def generators(root, files):
 
 def entries(root, move):
     changed = git(root, "diff", "--cached", "--name-only", "-z", "HEAD").split("\0")
-    plugins = {p.split("/")[1] for p in changed if p.startswith("plugins/")}
+    plugin_files = [p for p in changed if p.startswith("plugins/")]
+    scripts = sum(p.startswith("scripts/") for p in changed)
+    # Repository checks often mention the plugin they check in their entry.
+    if scripts > len(plugin_files):
+        return
+    plugins = {p.split("/")[1] for p in plugin_files}
+    other = any(p and not p.startswith(("plugins/", "changelog.d/")) for p in changed)
     homes = {p.parent.name for p in root.glob("plugins/*/CHANGELOG.md")}
     for path in changed:
         src = root / path
@@ -91,8 +98,11 @@ def entries(root, move):
             continue
         text = src.read_text()
         named = {n for n in homes if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)}
-        choices = plugins if len(plugins) == 1 else named
-        if len(choices) != 1 or not choices <= homes:
+        choices = (plugins & homes) | named
+        if not choices:
+            continue
+        if other or len(plugins | choices) > 1:
+            print(f"{path}: keep in root or move to {', '.join(sorted(choices))}?")
             continue
         dest = Path("plugins") / next(iter(choices)) / path
         if (root / dest).resolve() != root / dest or (root / dest).exists():
@@ -102,6 +112,32 @@ def entries(root, move):
         if move:
             (root / dest.parent).mkdir(exist_ok=True)
             git(root, "mv", "--", path, str(dest))
+
+
+def quick_checks(root):
+    signs = ("plugins/sdlc/scripts/loosened.py", "signs", "main", "HEAD")
+    checks = (
+        ("scripts/check-packaging.py",),
+        ("scripts/check_spelling.py",),
+        ("plugins/sdlc/scripts/docs_check.py", "--root", "."),
+        ("plugins/sdlc/scripts/changelog.py", "check"),
+        signs,
+    )
+    failed = False
+    for command in checks:
+        result = subprocess.run([sys.executable, *command], cwd=root, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace")
+        status = "PASS"
+        if result.returncode:
+            detail = " ".join(result.stdout.splitlines())
+            if command == signs and result.returncode == 1:
+                status = f"needs approval: {detail}"
+            else:
+                failed = True
+                status = f"FAIL (exit {result.returncode}) {detail}"
+        print("quick", shlex.join(command), status, flush=True)
+    if failed:
+        raise ValueError("fix the trial and rerun with --continue")
 
 
 def state_file(root):
@@ -114,21 +150,69 @@ def save(path, data):
     tmp.replace(path)
 
 
-def trial(root, name, specs, resume, move):
+def draft(root, folder, joined):
+    rows = []
+    for number, sha in joined:
+        try:
+            title = subprocess.check_output(
+                ["gh", "api", "repos/{owner}/{repo}/pulls/" + number, "--jq", ".title"], cwd=root, text=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise ValueError(f"cannot read #{number} title with gh, retry with --continue: {exc}") from exc
+        tickets = set(re.findall(r"\bT-[0-9]{4,}\b", title))
+        if len(tickets) != 1:
+            print(f"#{number}: expected one ticket in the PR title, leaving ticket empty")
+        rows.append(dict(pr=int(number), head=sha, ticket=tickets.pop() if len(tickets) == 1 else ""))
+    # Leave earlier drafts alone, including any decisions added by the maintainer.
+    with NamedTemporaryFile("w", dir=folder, prefix="settle-", suffix=".json", delete=False) as output:
+        json.dump(rows, output, indent=2)
+        output.write("\n")
+    print("Settlement draft:", output.name)
+
+
+def extend(root, trial_dir, path, state, specs):
+    if not specs:
+        raise ValueError("--add needs reviewed PR heads")
+    if state["remaining"] or (path.parent / "MERGE_HEAD").exists():
+        raise ValueError("unfinished join, use --continue first")
+    if git(trial_dir, "rev-parse", "HEAD") != state["tip"]:
+        raise ValueError("unexpected trial HEAD")
+    if git(trial_dir, "status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError("trial has unrelated changes")
+    requested = heads(root, specs)
+    joined = dict(state["joined"])
+    for number, sha in requested.items():
+        if number in joined or ancestor(root, sha, state["tip"]):
+            raise ValueError(f"#{number} already joined")
+    queue = ordered(root, requested)
+    main = git(root, "rev-parse", "refs/heads/main")
+    if not ancestor(root, main, state["tip"]):
+        print(f"Bringing local main at {main} into the trial first")
+        queue.insert(0, (None, main))
+    state["remaining"] = queue
+    save(path, state)
+
+
+def trial(root, name, specs, resume, move, add=False):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name) or name == "main":
         raise ValueError("choose a new simple trial name")
     trial_dir = root / ".worktrees" / name
     if trial_dir.resolve() != trial_dir:
         raise ValueError("trial path contains a symlink")
-    if resume:
-        if specs or not (trial_dir / ".git").is_file():
+    if resume or add:
+        if not (trial_dir / ".git").is_file():
+            raise ValueError("expected an existing trial")
+        if resume and specs:
             raise ValueError("use --continue with the original name only")
         path = state_file(trial_dir)
         state = json.loads(path.read_text())
         if state["path"] != str(trial_dir) or git(trial_dir, "symbolic-ref", "HEAD") != "refs/heads/" + name:
             raise ValueError("trial worktree or branch changed")
         move = move or state["move"]
-        heads(root, [f"{n}@{s}" for n, s in state["remaining"]])
+        if add:
+            state["move"] = move
+            extend(root, trial_dir, path, state, specs)
+        else:
+            heads(root, [f"{n}@{s}" for n, s in state["remaining"] if n is not None])
     else:
         if not specs or trial_dir.exists():
             raise ValueError("provide PR heads and an unused trial name")
@@ -152,28 +236,36 @@ def trial(root, name, specs, resume, move):
             except subprocess.CalledProcessError:
                 if not conflicts(trial_dir):
                     raise
+        label = "main" if number is None else f"#{number}"
         if not merging.exists() or merging.read_text().strip() != sha:
-            raise ValueError(f"expected pending merge of #{number} at {sha}")
+            raise ValueError(f"expected pending merge of {label} at {sha}")
         generators(trial_dir, conflicts(trial_dir))
         entries(trial_dir, move)
-        git(trial_dir, "commit", "-m", f"Join #{number} at {sha}")
+        git(trial_dir, "commit", "-m", f"Join {label} at {sha}")
         state["tip"] = git(trial_dir, "rev-parse", "HEAD")
-        state["joined"].append(state["remaining"].pop(0))
+        state["remaining"].pop(0)
+        if number is not None:
+            state["joined"].append((number, sha))
         save(path, state)
     print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
-    print("Run both checks in the trial before landing the batch")
-    print('''bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main''')
+    quick_checks(trial_dir)
+    draft(root, path.parent, state["joined"])
+    print("In the trial, export DESIGN_PLAYWRIGHT for the Playwright project and run before landing")
+    print("python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main")
+
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("heads", nargs="*")
-    parser.add_argument("--continue", dest="resume", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--add", action="store_true", help="append reviewed heads to a clean, finished trial")
+    mode.add_argument("--continue", dest="resume", action="store_true")
     parser.add_argument("--move-entries", action="store_true")
     args = parser.parse_intermixed_args()
     try:
-        trial(Path(git(Path.cwd(), "rev-parse", "--show-toplevel")), args.name, args.heads, args.resume, args.move_entries)
+        trial(Path(git(Path.cwd(), "rev-parse", "--show-toplevel")), args.name, args.heads, args.resume,
+              args.move_entries, args.add)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"join-prs: {exc}\n")

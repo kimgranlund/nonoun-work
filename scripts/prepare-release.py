@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Prepare a marketplace release in a scratch tree. Never stage, commit or tag it."""
 import argparse
+import ast
 import datetime
 import json
 import os
@@ -9,6 +10,10 @@ import re
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugins/sdlc/scripts"))
+import plugin_min
+import roots
 
 EXAMPLE = {
     "release": "1.0.98", "date": "2026-12-30",
@@ -63,6 +68,50 @@ def validate(data):
         raise ValueError("release must be 1.0.N")
 
 
+def released_keys(root, tag):
+    """Read the tagged KEYS table without executing code from the tag."""
+    source = git(root, "show", f"{tag}:plugins/sdlc/scripts/roots.py")
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.Assign) or not any(getattr(t, "id", None) == "KEYS" for t in node.targets):
+            continue
+        if not isinstance(node.value, ast.Dict):
+            break
+        keys = set()
+        for key, value in zip(node.value.keys, node.value.values):
+            if key is not None:
+                keys.add(ast.literal_eval(key))
+            elif isinstance(value, ast.DictComp) and len(value.generators) == 1:
+                # The report thresholds expand as **{'report.' + k: NUMBER for k in (...)}.
+                gen, expr = value.generators[0], value.key
+                if (not gen.ifs and isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add)
+                        and isinstance(expr.right, ast.Name) and expr.right.id == gen.target.id):
+                    keys.update(ast.literal_eval(expr.left) + k for k in ast.literal_eval(gen.iter))
+                    continue
+                raise ValueError(f"cannot read expanded settings in {tag}")
+            else:
+                raise ValueError(f"cannot read expanded settings in {tag}")
+        return keys
+    raise ValueError(f"cannot find settings table in {tag}")
+
+
+def check_settings(root, tag, target):
+    state = root / ".sdlc"
+    try:
+        if roots.settings_path(state) == roots.config_file(state):
+            return
+        block = roots.read_config(state)
+    except roots.Broken as error:
+        raise ValueError(str(error)) from error
+    used = {line.split(":", 1)[0].strip() for line in block.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")}
+    new = used - released_keys(root, tag)
+    if new:
+        file = roots.config_file(state)
+        need, _ = plugin_min.minimum({"block": block, file: file.read_text() if file.is_file() else ""})
+        if not need or not plugin_min.VERSION_RE.fullmatch(need) or plugin_min.below(need, target):
+            raise ValueError(f"{tag} does not know {', '.join(sorted(new))}. Set plugin_min: {target} before preparing the release")
+
+
 def plan(root, data):
     validate(data)
     if git(root, "status", "--porcelain", "--untracked-files=all"):
@@ -86,6 +135,7 @@ def plan(root, data):
     for name, val in versions.items():
         if name not in old or version(val) <= version(old[name]):
             raise ValueError(f"{name} needs a higher version")
+    check_settings(root, tag, versions.get("sdlc", old["sdlc"]))
     return tag[1:], old
 
 

@@ -39,6 +39,7 @@ ignored; every command refuses, with the line, when the block cannot be used, T-
                             and `none` lands without testing the merged code (T-1288)
   gate_files: <glob>...     the files land_gate: runs through (git :(top,glob) pathspecs, a folder with all below it; repeat or list several):
                             a lane that changes one is also judged with main's version (Finish, gate files; T-1298); default none
+  gate_prompts: <path>...   exact gate file paths where only new skills add probes (Finish, T-1432); repeat or list several, default none
   gate_receipts: off        the land gate always runs; default on: a green receipt of the same command on the merged tree
                             stands in for it (gate_receipt.py, T-1269)
   factory: <name>         the mailbox receiver ready sends to; default factory (T-0590)
@@ -63,7 +64,7 @@ LOCAL_ID = re.compile(r'T-\d+')
 CONFIG_KEYS = ('lanes_root', 'lane_into', 'lane_setup', 'lane_ports', 'lane_stale_days', 'lane_min_age_hours',
                'lane_keep', 'lane_names', 'lane_sweep', 'land_gate', 'factory', 'lane_landing', 'lane_generated',
                'lane_regenerate', 'lane_after_land', 'lane_disposable', 'standalone_prefix', 'write_areas', 'max_writers',
-               'shared_paths', 'gate_files', 'area')
+               'shared_paths', 'gate_files', 'gate_prompts', 'area')
 READY_REFS = 'refs/sdlc/ready/'  # T-0590: dispatch.py READY_REFS
 SNAPSHOT_SKIP = (':(exclude,glob)**/*.log', ':(exclude,glob)**/.run.lock', ':(exclude,glob)**/*.running')
 
@@ -166,6 +167,7 @@ def read_areas(values):
 def config(toplevel):
     """The lane keys of the settings of <toplevel> with their defaults (see the docstring)."""
     top = Path(toplevel)
+    prompts = []
     vals, keep, setups, gen, after, disp, shared, own, parts = {}, [], [], [], [], [], [], [], []
     try:
         text = roots.read_config(top / '.sdlc') or ''
@@ -186,6 +188,8 @@ def config(toplevel):
             shared += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'gate_files':  # T-1298: globs on every line, as shared_paths
             own += [x for x in re.split(r'[\s,]+', v) if x]
+        elif k == 'gate_prompts':
+            prompts += [x for x in re.split(r'[\s,]+', v) if x]
         elif k == 'area':  # T-1320: one area per line
             parts.append(v)
         elif k == 'lane_setup':  # T-0692: every line counts, in order
@@ -221,7 +225,7 @@ def config(toplevel):
                 lane_regenerate=vals.get('lane_regenerate') or None, lane_after_land=after, lane_disposable=disp,
                 standalone_prefix=vals.get('standalone_prefix') or None, write_areas=vals.get('write_areas') == 'on',
                 max_writers=int(vals['max_writers']) if re.fullmatch(r'0*[1-9]\d*', vals.get('max_writers', '')) else 4,
-                shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own, areas=areas, area_faults=faults)
+                shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own, gate_prompts=prompts, areas=areas, area_faults=faults)
 
 
 def worktrees(cwd):
@@ -258,8 +262,7 @@ class Ctx:
         self.refresh()
         first = self.wts[0]
         self.top = first['path'] if not first['bare'] else (out(cwd, 'rev-parse', '--show-toplevel') or first['path'])
-        main = next((w for w in self.wts if not w['bare']), first)
-        self.main = main['branch'] or main['head']
+        self.main = first['branch'] or first['head']  # PRIMARY-CHECKOUT
         self.cfg = config(self.top)
         self.root = self.cfg['lanes_root']
         cd = out(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir') or out(cwd, 'rev-parse', '--git-common-dir')
@@ -267,6 +270,24 @@ class Ctx:
         cur = out(cwd, 'rev-parse', '--show-toplevel')
         self.current = os.path.realpath(cur) if cur else None
         self.fetched = {}
+        if first['bare']:
+            self.main = self.bare_main(first['path'])  # BARE-MAIN
+
+    def bare_main(self, repo):
+        """Only the bare repo's own HEAD names its default branch. Linked trees sort by path."""
+        ref = out(repo, 'symbolic-ref', '-q', 'HEAD')
+        if not ref or not ref.startswith('refs/heads/') or not has_ref(repo, ref):
+            return None
+        branch = short_branch(ref)
+        if branch.startswith('lane/'):
+            return None
+        for w in self.wts:
+            if w['bare']:
+                continue
+            lane = lane_of(self, w)
+            if lane['owner'] and branch in (lane['tree_branch'], lane['record_branch']):
+                return None
+        return branch
 
     def refresh(self):
         self.wts = worktrees(self.cwd)
@@ -383,6 +404,8 @@ def find(ctx, lanes, target):
 
 def resolve_into(ctx, into, fetch=True):
     """(full ref or sha, note); the ref is None when into does not resolve. A remote-tracking ref is fetched first."""
+    if not into:
+        return None, 'no target: name a branch with --into'
     top, note = ctx.top, ''
     remotes = (out(top, 'remote') or '').split()
     if into.startswith('refs/'):

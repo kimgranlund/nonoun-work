@@ -25,7 +25,9 @@ Exactly as the factory does (`agents/factory.md`, How you run roles and Merge op
 4. `dispatch.py prepare verifier <level> <handoff.md>` (level from `steps.py verifier-level <task dir>`), spawn with exactly the printed JSON, then `dispatch.py record`.
 5. On a pass, `lanes.py finish <lane> --solo-agent-id <id> --verifier-agent-id <id>` records both, lands, and closes. A fail goes back to solo once; a second fail comes to the user.
 
-Lanes run in the background. Keep working live on the next ask; a finished role re-invokes the session, and you report it only when it changes what the user must do.
+Ask the person about each `[owner: maintainer]` list as soon as the builder or solo reports, before verification, and require their yes before landing or closing.
+
+Keep working live while lanes run. Report a finished role only if the user must act.
 
 ## While work runs
 Read `${CLAUDE_PLUGIN_ROOT}/references/while-work-runs.md` before you first wait on a role, and to clean up. These hold without it:

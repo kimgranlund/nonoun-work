@@ -24,6 +24,8 @@ waits  prints what waits for the person as one list (T-1387): `## Waits for you`
        says that none is stated. It needs no tickets: without a state root it reads the notes alone. Sources:
          tickets   an open ticket with status `blocked` or a `## Deferred` note; the newest results, also those in the ticket's lane:
                    a `fail`, a `blocked`, a first line `blocked: <question>`
+         builders  open Acceptance criteria tagged [owner: maintainer] after a done builder or solo report, for the lane tip or HEAD.
+                   Label review bullets in Notes (for example, Untested: Safari), or use a heading such as For the maintainer.
          landings  a ticket whose newest verifier passed, or whose landing main's own checks refused, and whose branch is not in
                    the branch it goes to; with the loosened checks finish shows a person
          handoffs  `- decide:` lines, `(gap: ...; default: ...)` in `## Intent`, and the two forms below
@@ -135,7 +137,11 @@ def scope_filter(r, scope):
 
 
 def current_results(task):
-    """(path, key value or '-') for the newest result per role in a task's records dir and its live step dirs."""
+    return [(path, value) for _, path, value in named_results(task)]
+
+
+def named_results(task):
+    """(role, path, key value or '-') for the newest result per role in a task's records dir and its live step dirs."""
     records = order.records_dir(task)
     if not records.is_dir():
         return []
@@ -151,7 +157,7 @@ def current_results(task):
             role, name = rec.get('role'), rec.get('file')
             if isinstance(role, str) and isinstance(name, str) and not order.LOOSE.match(name) and (d / name).is_file():
                 newest[role] = str(d / name)
-        out += [(p, results.key_value(p, role) or '-') for role, p in sorted(newest.items()) if p]
+        out += [(role, p, results.key_value(p, role) or '-') for role, p in sorted(newest.items()) if p]
     return out
 
 
@@ -349,6 +355,51 @@ def landing(r, tid, meta, tree, passed, handoff, main_tree, lanes):
                'a later commit, a push or a release', branch or 'HEAD')
 
 
+def maintainer_criteria(items):
+    """Use the same trailing owner clause as steps, ignoring examples and completed criteria."""
+    import steps
+    for n, section, parts in items:
+        if section.lower() == 'acceptance criteria' and not re.match(r'^\[[xX]\]', parts[0]):
+            if steps.criteria_meta(parts[0]).get('owner') == 'maintainer':
+                yield n, parts[0].removeprefix('[ ] ')
+
+
+def list_location(path):
+    """Point to the first review list, never to a list of changed files or rule proofs."""
+    text = read(path)
+    lines = text.splitlines()
+    for n, section, parts in bullets(text):
+        if section.lower() in ('changes', 'rule proofs') or tickets.is_none(parts[0]):
+            continue
+        # A label can introduce the list on its own line, with a blank line before the bullets.
+        before = n - 2
+        while before >= 0 and not lines[before].strip():
+            before -= 1
+        label = lines[before].strip(' *') if before >= 0 else ''
+        context = [section, parts[0]]
+        if label.endswith(':'):
+            context.append(label)
+        if any(re.search(r'\b(untested|not (?:run|tested|checked)|maintainer|unverified)\b', part, re.I) for part in context):
+            return f'{show(path)}:{n} ({section})'
+    return f'{show(path)} has no list for the maintainer'
+
+
+def maintainer_rows(items, handoff, meta, reports):
+    criteria = list(maintainer_criteria(items))
+    if not reports or not criteria:
+        return []
+    tid = meta.get('id') or handoff.parent.name
+    evidence = '; '.join(map(list_location, reports))
+    return [row(f'{tid}: Do you accept "{criterion}"?', f'{show(handoff)}:{n}', evidence,
+                'review the list first', 'landing or closing the ticket', meta.get('branch') or 'HEAD')
+            for n, criterion in criteria]
+
+
+def build_reports(current):
+    return [path for role, path, value in current if (role == 'builder' and value == 'done')
+            or (role == 'solo' and not re.search(r'(?mi)^blocked:', read(path)))]
+
+
 def ticket_rows(r, d, unread, main_tree, lanes):
     """The rows of one open ticket or plain task. main_tree is the main checkout, lanes the folder of the lanes."""
     handoff = d / 'handoff.md'
@@ -359,7 +410,10 @@ def ticket_rows(r, d, unread, main_tree, lanes):
     rows, cover = text_rows(items, where, decide=True), f'the landing of {tid}'
     tree = pathlib.Path(main_tree, meta.get('worktree') or '.')
     passed = None
-    for path, value in current_results(tree / os.path.relpath(d, r.top)) or current_results(d):
+    current = named_results(tree / os.path.relpath(d, r.top)) or named_results(d)
+    if 'maintainer' in text:
+        rows += maintainer_rows(items, handoff, meta, build_reports(current))
+    for _, path, value in current:
         name = os.path.basename(path)
         lines = [x for x in read(path).splitlines() if x and not x.startswith(('<!--', '## '))]
         stopped = STOPPED.match(lines[0]) if lines else None
@@ -815,6 +869,18 @@ def waits_cases(c, tmp):
     plain = handoff.read_text()
     yes = lambda more, day='2026-12-26': plain + f'## Answers\n\n- answer: {day}, asked "May T-0003 land?", said "Yes, "now""{more}\n'
     lands = lambda: ask(top, '--no-issues', '--scope', f'{work}/three')
+    prompt = 'T-0003: Do you accept "Browser gaps [owner: maintainer]"?'
+    criteria = '## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n- [x] Other [owner: maintainer]\n'
+    handoff.write_text(plain + criteria)
+    c.expect('waits: no maintainer question before a build', prompt not in lands()[1]['Waits for you'])
+    report = f'lanes/t3/{runs}/three/step-1/builder-L1.md'
+    c.put(top, report, '## Status\ndone\n## Notes\n- Untested: Safari\n')
+    mine = lands()[1]['Waits for you']
+    c.expect('waits: the open criterion points at the list in the step report',
+             list(mine) == [prompt, 'May T-0003 land?'] and mine[prompt]['evidence'] == f'{report}:4 (Notes)', mine)
+    approved = criteria + f'## Answers\n- answer: 2026-12-26, asked "{prompt}", said "Yes", for {tips[3]}\n'
+    handoff.write_text(plain + approved)
+    c.expect('waits: answering one criterion never settles the landing', list(lands()[1]['Waits for you']) == ['May T-0003 land?'])
     handoff.write_text(plain + '- ```x``` is the mark\n- waits for you: after inline?\n')
     rc, got, text = lands()
     c.expect('waits: inline backticks on a list line open no fence',
@@ -844,6 +910,10 @@ def waits_cases(c, tmp):
     c.put(top, 'lanes/t3/new-3.md', 'y\n')
     sh(top / 'lanes/t3', 'commit', '-qam', 'y')
     now = sh(top, 'rev-parse', 'lane/t3')
+    handoff.write_text(plain + approved)
+    old = lands()[1]['Waits for you'].get(prompt, {})
+    c.expect('waits: a new tip needs a fresh answer for the criterion', old.get('old answer, not used') and old['version'] == f'lane/t3 at {now}', old)
+    handoff.write_text(yes(f', for {tips[3]}'))
     three = lands()[1]['Waits for you'].get('May T-0003 land?', {})
     c.expect('waits: a yes for an earlier version is not used, and the row says so', three.get('version') == f'lane/t3 at {now}' and three.get('old answer, not used')
              == f'2026-12-26 "Yes, "now"": it was for {tips[3]}, and lane/t3 changed since', three)

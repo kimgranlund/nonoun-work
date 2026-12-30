@@ -1,0 +1,36 @@
+{
+  "assets": {
+    "https://lantern.example/card.png": {
+      "file": "card.png",
+      "source": "invented-color-study",
+      "rights": "original synthetic fixture",
+      "approval": "fixture-only",
+      "audience": "public",
+      "mime": "image/png",
+      "width": 1200,
+      "height": 630,
+      "bytes": 6135,
+      "sha256": "8f2a45fb445fefcc727e790e62040bfe78f80cc68c59faa1a83b001a00018434",
+      "alt": "A gold rectangle on a navy background"
+    }
+  },
+  "videos": {
+    "intro": {
+      "duration": "PT42S",
+      "source": "fixture stopwatch"
+    }
+  },
+  "listings": {
+    "lantern": {
+      "url": "https://store.example/item/lantern",
+      "version": "1.2",
+      "observedVersion": "1.2",
+      "evidence": "public-page",
+      "public": true,
+      "verified": true,
+      "source": "invented store observation",
+      "checked": "2026-01-01",
+      "validThrough": "2099-12-31"
+    }
+  }
+}

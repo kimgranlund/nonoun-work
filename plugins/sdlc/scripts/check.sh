@@ -214,10 +214,14 @@ job fast skill-independence python3 "$root/../../scripts/check_skill_independenc
 job fast release-check-local python3 "$root/../../scripts/release-check-local.py" selftest
 job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"
 job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
+job fast check-handover python3 -B "$root/../../scripts/test_check_handover.py"
+job fast coordination-look python3 -B "$root/../../scripts/test_coordination_look.py"
 job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
 job fast fill-release-report python3 -B "$root/../../scripts/test_fill_release_report.py"
 job fast spelling python3 "$root/../../scripts/check_spelling.py"
 job fast settle-prs python3 -B "$root/../../scripts/test_settle_prs.py"
+job fast file-tickets python3 -B "$root/../../scripts/test_file_tickets.py"
+job fast ticket-costs python3 -B "$root/../../scripts/test_ticket_costs.py"
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then

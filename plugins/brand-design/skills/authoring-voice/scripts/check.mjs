@@ -131,6 +131,25 @@ const CHECKS = {
     if (asks(true) || !asks(false)) f.push('warning treated like ordinary prose')
     return f
   },
+  fences(c) {
+    const f = []
+    if (c.prose('Use `<!--` here.\n~~~\nseamless\n~~~').includes('seamless')) f.push('inline code hid a fence')
+    for (const sample of ['<!--\n  ~~~\n-->\nseamless', '~~~\n<!--\n~~~\nseamless']) {
+      if (!c.prose(sample).endsWith('seamless')) f.push('comment and fence confused')
+    }
+    for (const mark of ['~', '`']) {
+      const other = mark === '~' ? '`' : '~'
+      for (let n = 0; n <= 3; n++) {
+        const indent = ' '.repeat(n), fence = mark.repeat(4)
+        const text = [indent + fence + 'js', 'seamless', other.repeat(4), mark.repeat(3),
+          '    ' + fence, fence + ' text', 'seamless', indent + fence + mark + '  ', 'seamless'].join('\n')
+        const lines = c.prose(text).split('\n').flatMap((line, i) => line.includes('seamless') ? [i + 1] : [])
+        if (q(lines) !== '[9]') f.push(`fence ${mark} at indent ${n}: found lines ${q(lines)}`)
+      }
+      if (!c.prose('    ' + mark.repeat(3) + '\nseamless\n' + mark.repeat(3)).includes('seamless')) f.push('four spaces opened a fence')
+    }
+    return f
+  },
   reading: (c) => READING.flatMap(([setting, text, want]) => { const got = reads(c, setting, text); return q(got).toLowerCase() === q(want).toLowerCase() ? [] : [`${q(text)}: found ${q(got)}, not ${q(want)}`] }),
   // Whatever nobody stated is marked, with the count that led to it. An answer nobody gave is asked for, not made up.
   propose(c) {
@@ -153,6 +172,9 @@ const CHECKS = {
     writeFileSync(M, q(PELLWICK)); run(0, 'agrees with itself; 3 cards tested, 1 left to a reader', 'test')
     run(0, 'no fault a script can find', 'check', 'article', '--warning', '--text', 'Do not pay twice.')
     run(1, 'use the contraction', 'check', 'article', '--text', 'Do not pay twice.')
+    writeFileSync(at('fenced.md'), '  ~~~js\nseamless\n  ~~~\nseamless\n')
+    const fenced = c.cli('check', 'article', at('fenced.md'))
+    if (fenced.status !== 1 || !fenced.out.includes('fault line 4: no-hype: "seamless"') || fenced.out.includes('fault line 2:')) f.push('wrong fenced example line')
     writeFileSync(at('bad.json'), q(edit(PELLWICK, (m) => { card(m, 'no-hype').dont = ['The valve is open'] }))); run(1, 'fault rules[0].dont[0] (no-hype)', 'test', at('bad.json'))
     writeFileSync(at('a.md'), '---\nx: seamless\n---\n\nIt is `seamless`.\n\nA seamless bed.\n')
     run(1, 'fault line 7: no-hype: "seamless"', 'check', 'article', at('a.md')); run(0, 'no fault a script can find; 1 question', 'check', 'interface', '--text', 'Edit watering plan'); run(2, 'surfaces: article, title', 'check', 'advert', '--text', 'a')
@@ -191,6 +213,7 @@ const CONTROLS = {
   cards: [[using({ testManifest: (m) => ({ ...author.testManifest(m), faults: [] }) }), /no Don't to catch: \[\]/], [using({ testManifest: (m) => ({ ...author.testManifest(m), reader: [] }) }), /not listed as one/]],
   conflicts: [[using({ testManifest: () => ({ faults: [] }) }), /identical reader examples passed/]],
   advice: [[using({ checkWriting: voice.checkText }), /unsafe advice/], [using({ checkWriting: (m, s, t) => author.checkWriting(m, s, t) }), /warning treated/]],
+  fences: [[using({ prose: (t) => t }), /fence ~ at indent 2/], [using({ prose: () => '' }), /four spaces/]],
   reading: [[using({ checkText: (m, s, t) => voice.checkText(m, s, t).filter((x) => x.write !== 'click') }), /^"Now choose it"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.map((x) => ({ ...x, not: x.not.filter((n) => n.toLowerCase() !== x.write.toLowerCase()) })) }, s, t) }), /Tideline settings, TIDELINE/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.filter((x) => /\p{Lu}/u.test(x.write)) }, s, t) }), /^"tideline settings"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: [] }, s, t) }), /spare plan/], [using({ checkText: (m, s, t) => voice.checkText(m, s, t.replace(/\n/g, '\n\n')) }), /word word word\\nword/]],
   propose: [[using({ propose: (a) => author.propose({ ...a, heard: voice.choices(PELLWICK) }) }), /marks , not/], [using({ propose: (a) => { const r = author.propose(a); return { ...r, manifest: { ...r.manifest, casing: { title: 'sentence' } } } } }), /from two titles/]],
   headline: [[using({ headline: (r) => author.headline({ ...r, readings: r.readings.map((x) => ({ ...x, kind: 'person' })) }) }), /m1 true/], [using({ headline: (r) => { const x = author.headline(r); return { verdict: x.verdict === 'pending' && x.right >= 2 ? 'pass' : x.verdict } } }), /pass, not pending/]],

@@ -21,7 +21,7 @@ Maintainer reference, moved whole from the root [AGENTS.md](../../AGENTS.md), wh
 - Do not read unless asked: closed `.NNNN-*` ticket folders, `docs/reports/` evidence, and `docs/other/`.
 - Standing maintainer rulings (what was decided, declined or deferred) live in [docs/work/DECISIONS.md](../work/DECISIONS.md); read it before reopening a settled question. Per-ticket follow-ups are in `docs/work/NOTES.md`.
 - Philosophy: "Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction." Give each role a clear brief and the files it needs; do not add steps or checks for doubt the evidence does not support. Improvements are judged against [the four pillars](../specs/sdlc/pillars.md): performance, cost, quality, resilience.
-- Pick the route first with `steps.py lane <task dir>`: `solo` is the default for ticket levels L1 and L2 (a ticket's `size:` is its level, L1 to L5), `/fix` runs only when the user asks or that command prints `fix`, and the full chain needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). One independent verifier per ticket.
+- Pick the route first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. Ticket levels L1 and L2 default to `solo` (a ticket's `size:` is its level, L1 to L5). Run `/sdlc:fix` only when the user asks. The full chain needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). One independent verifier per ticket.
 - Worktrees: lanes live in `.worktrees/`, which git ignores (`worktree_root:` in the root `AGENTS.md`; `plugins/sdlc/scripts/wtroot.py root` prints it; the default for other repositories is in the [Lanes section](../../plugins/sdlc/AGENTS.md#lanes)). Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - A new idea becomes a new ticket, not a larger one. Freeze a handoff once a role reads it, replan at most once, then ask.
 
@@ -108,6 +108,12 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | A script or test of `context`, `dev-tools`, `brand-design`, `rsi` or `code-projects` | `bash plugins/sdlc/scripts/check.sh --changed <base>`, which starts its test commands ([rule](#plugin-tests)) |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
 
+### Before handover
+
+As the last step before handing over a trusted change, run `python3 scripts/check-handover.py [<base>]` from the repository root. It compares the working tree, including untracked files, with `origin/main` by default. It runs the relevant quick checks in parallel in a temporary copy, including headless checks for changed design skills. Browser checks and the full gates stay with the maintainer.
+
+Each line gives the time and command. Fix any reported faults and run it again. Exit 1 means a check failed. Exit 2 means the result is incomplete, including when another check failed. Install missing tools or add `--slow` for checks known to take over 60 seconds and for any that hit that limit here. Report any remaining gaps with the handover.
+
 ### What a landing leaves to the release
 
 The single-ticket land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts the fast jobs known to read what the lane changed. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted or renamed file and an error while selecting each start every fast job. So does a new file, except in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`. There it starts its own jobs and those that list the whole repository, unless it is a symbolic link, a skill's `plugin-tests.json` or a file whose name starts with `.git`.
@@ -127,12 +133,17 @@ Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one p
 
 For trusted, reviewed heads only, update local `main` first and run `python3 scripts/join-prs.py trial 123@abcdef0 124@abcdef1` from the repository. Use the reviewed commits, preferably full hashes. The command checks the heads at origin, puts dependencies first and makes branch `trial` in `.worktrees/trial` from local `main`. It runs the trial's agent generators and their checks. It publishes nothing.
 
-For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the trial, run both commands below and require both to pass before landing. A batch includes the full jobs selected by changed files, including ticket issue tests that the single-ticket fast gate skips. Set `DESIGN_PLAYWRIGHT` to a local Playwright project with browsers installed. The design gate also runs browser checks for the affected skills. A browser skip leaves that verification outstanding.
+To append more reviewed heads to a clean, finished trial, run `python3 scripts/join-prs.py trial --add 125@abcdef2`. The command checks the new heads at origin and joins any newer local `main` before them. Finish an interrupted join with `--continue` first.
+
+After the quick checks (including spelling) pass, the command reads the PR titles with `gh` and prints the path of a fresh JSON draft for `settle-prs.py` in the trial's Git directory. It lists all joined PRs and full commits. If a title lacks a unique ticket, the command names the PR and leaves its ticket blank. Copy the draft outside the repository before removing the trial. Check the tickets and supply each verdict and sentence as described below.
+
+For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the clean trial, export `DESIGN_PLAYWRIGHT` with the path of a local Playwright project with browsers installed. Use the [release](release.md#check-on-the-release-sha) Node version on PATH or append `--node <folder>` to this command. Require success before landing.
 
 ```bash
-bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main
+python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main
 ```
+
+The batch runs all jobs selected since local `main`, including ticket issue tests that the single-ticket fast gate skips. Even if a job fails, the design gate follows with browser checks for affected skills. A browser skip leaves the batch incomplete. Read the final report for the commit, base, counts, times and failures.
 
 ### Settle an accepted batch
 

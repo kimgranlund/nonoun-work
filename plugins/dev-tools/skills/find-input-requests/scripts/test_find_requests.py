@@ -116,7 +116,24 @@ maybe, by title or label only:
 
     def test_an_issue_without_text_is_no_error(self):
         self.assertIn('1 open issues, 0 ask', self.find(issue(body=None, labels=None)))
-        self.assertIn('0 comments in all', self.find({**issue(), 'comments': None}))
+
+    def test_incomplete_requests_do_not_hide_later_answers(self):
+        missing = issue(1)
+        del missing['comments']
+        for request in (missing, {**issue(1), 'comments': None}):
+            with self.subTest(comments=request.get('comments', 'missing')):
+                out = self.find(request, issue(2, comments=[answer('Teapot')]), label='Teapot')
+                first, second = out.split('2 | Hats')
+                self.assertIn('1 | Hats', first)
+                self.assertTrue(first.endswith('  questions: 2; answers: unknown, comments unavailable\n'
+                                               '  your answer: unknown\n\n'), first)
+                self.assertNotIn('none yet', first)
+                self.assertNotIn('comments in all', first)
+                self.assertIn('answers: 1 with the form, 1 comments in all\n  your answer: comment-1', second)
+
+    def test_empty_comments_are_known(self):
+        self.assertIn('answers: 0 with the form, 0 comments in all\n  your answer: none yet',
+                      self.find(issue(), label='Teapot'))
 
     def test_missing_sections_are_named(self):
         self.assertEqual(self.find(issue(body=f'```\n{FORM}\n```')).count('(the issue does not say)'), 3)

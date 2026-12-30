@@ -29,9 +29,30 @@ Noun first scales better past a few dozen commands; verb first is simpler for a 
 
 ## How many tools (B1)
 
-Nobody has measured how many tools suit a model best here. "A few dozen" in B1 and "one tool per command" for [WebMCP](protocols.md#webmcp) are advice, not findings. Two browser editors chose differently: one offers 24 tools for 107 operations, the other one tool per command, 96, on purpose. When the choice matters, measure it on your own app: run the same outcome evals (C3) with both lists, on the same model and effort, and compare the passes and the size of the prompt.
+Nobody has measured how many tools suit a model best here. Treat B1's "a few dozen" and the [WebMCP](protocols.md#webmcp) recommendation as starting points.
 
-- *Check:* both runs use the same cases, and the report names the model, the effort and the number of runs.
+| Shape | When it fits | What it costs |
+|---|---|---|
+| A few tools with help on demand | Many commands share a form. Let `edit` take an op name and offer `describe` for details. | The model may need another call to learn the arguments. |
+| One tool per command | A small set of distinct commands benefits from explicit argument schemas. | Every schema takes space in the prompt, even for commands the task never uses. |
+| One tool per command with rare tools deferred | Most tasks use the same small set and the host supports tool search. | A rare command needs a search first. If its description is vague, the model may miss it. |
+
+**Provider advice for choosing a starting list**
+
+- [Anthropic, Tool search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) (read 2026-12-30) suggests tool search from 10 tools and warns that Claude's accuracy in choosing a tool drops past 30 to 50 available tools. For server-side search, `defer_loading: true` shrinks only the model's initial context. Every request still sends every full tool definition, including deferred ones, so the request gets no smaller. A request size limit still applies.
+- [OpenAI, Function calling](https://developers.openai.com/api/docs/guides/function-calling) (read 2026-12-30) suggests fewer than 20 functions available at the start of a turn.
+
+**When the list is too long**
+
+1. Measure descriptions and input schemas separately for each tool. Check the bytes you send as well as the tokens the model sees.
+2. Write repeated parts once in `$defs` inside the same tool's input schema and use local `$ref` entries. Check the gateway first. It may require references to be written out. Try the change on recorded tasks before adopting it because the model may fill in arguments less reliably.
+3. Move long help and examples into `describe`. Keep enough in the summary to tell similar commands apart.
+4. If the list still exceeds its budget, change the shape and compare both lists on the same outcome evals (C3).
+
+**Warning sign.** If a decision record says "no new command, the list is full", the budget is deciding which features ship. Raise it deliberately or change the shape.
+
+- *Schema check:* [test_tool_list.py](../scripts/test_tool_list.py) expands both forms of a tool's input schema and compares them. Drop a field from the shared definition and the comparison fails.
+- *Check:* both runs use the same cases, model and effort. Report these, the number of runs, the passes and the prompt sizes.
 - *Negative control:* take a tool that a case needs out of the list, and that case fails. If it still passes, the cases do not measure the choice of tools.
 
 ## Lock the contract (A2, C2)

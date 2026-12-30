@@ -72,6 +72,18 @@ class Broken(Fail):
     """The settings block cannot be used; the message is `<file>:<line>: <reason>`. Never to be read as "no settings"."""
 
 
+class UnknownSetting(Broken):
+    """Retain the minimum for callers checking a specific plugin or host."""
+
+    def __init__(self, location, key, block, config, file):
+        import plugin_min
+        super().__init__(location, key, plugin_min.unknown_minimum(block, config, file))
+
+    def __str__(self):
+        import plugin_min
+        return plugin_min.unknown_setting(*self.args)
+
+
 AGENTS = 'AGENTS.md'
 SETTINGS_START = '<!-- sdlc:settings:start -->'
 SETTINGS_END = '<!-- sdlc:settings:end -->'
@@ -114,7 +126,7 @@ KEYS = {
     'gate_receipts': f'(?:{SWITCH}){NOTE}', 'plugin_min': r'\d+(?:\.\d+)*' + NOTE,
     'worktree_root': PLAIN, 'lanes_root': PLAIN, 'lane_into': r'[^\s#]+', 'lane_setup': COMMAND, 'lane_ports': _ports,
     'lane_stale_days': NUMBER, 'lane_min_age_hours': NUMBER, 'lane_keep': PLAIN, 'lane_names': PLAIN, 'lane_sweep': SWITCH,
-    'land_gate': COMMAND, 'gate_files': PLAIN, 'factory': r'[^\s#]+', 'lane_landing': 'local', 'lane_generated': PLAIN,
+    'land_gate': COMMAND, 'gate_files': PLAIN, 'gate_prompts': _inside, 'factory': r'[^\s#]+', 'lane_landing': 'local', 'lane_generated': PLAIN,
     'lane_regenerate': COMMAND, 'lane_after_land': COMMAND, 'lane_disposable': PLAIN, 'standalone_prefix': r'[^\s#]+',
     'write_areas': SWITCH, 'max_writers': r'0*[1-9]\d*', 'shared_paths': _inside, 'area': lambda v: _inside(v, name=True),
     **{'report.' + k: NUMBER for k in (  # report.THRESHOLDS
@@ -277,7 +289,7 @@ def settings_text(agents, config, path=AGENTS, file=None):
             raise Broken(f'{path}:{n}: `{line}` is no setting: write `key: value`, one per line')
         key, value = m.groups()
         if key not in KEYS:
-            raise Broken(f'{path}:{n}: `{key}:` is no setting that this plugin version knows')
+            raise UnknownSetting(f'{path}:{n}', key, ''.join(block), config, file)
         takes = KEYS[key]
         if not (takes(value) if callable(takes) else re.fullmatch(takes, value)) or re.search('[\ud800-\udfff]', value):
             raise Broken(f'{path}:{n}: cannot read the value of `{line}`')
@@ -815,6 +827,7 @@ lane_names: x-*, y | x # why
 lane_sweep: off | off # why
 land_gate: bash -c 'x # y' |
 gate_files: check.sh a/** | a # why
+gate_prompts: probes.json other.json | ../outside
 factory: main | the main one
 lane_landing: local | remote
 lane_generated: docs/INDEX.md | a # why

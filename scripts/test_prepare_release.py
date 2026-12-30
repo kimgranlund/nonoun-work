@@ -47,6 +47,34 @@ class Preparation(unittest.TestCase):
                 release.plan(self.root, dict(self.data, versions=versions))
         self.assertEqual(file.read_text(), '{"version":"1.27.0"}')
 
+    def test_settings(self):
+        for host in ("claude", "codex"):
+            file = self.root / f"plugins/sdlc/.{host}-plugin/plugin.json"
+            file.parent.mkdir(parents=True)
+            file.write_text('{"version":"1.27.0"}')
+        config = self.root / ".sdlc/config"
+        config.parent.mkdir()
+        # The released parser knows more keys than its repository used.
+        previous = "KEYS = {'write_areas': SWITCH, **{'report.' + k: NUMBER for k in ('retries',)}}"
+
+        def plan(settings, minimum):
+            (self.root / "AGENTS.md").write_text(
+                f"# Rules\n<!-- sdlc:settings:start -->\n{settings}\n<!-- sdlc:settings:end -->\n")
+            config.write_text(minimum)
+            with patch.object(release, "git", side_effect=["", "v1.0.97", "plugins/sdlc/a\0", previous]) as git:
+                result = release.plan(self.root, self.data)
+                git.assert_called_with(self.root, "show", "v1.0.97:plugins/sdlc/scripts/roots.py")
+                return result[0]
+
+        old = "write_areas: on\n# gate_prompts: ignored\nreport.retries: 3"
+        new = old + "\ngate_prompts: scripts/prompts.json"
+        self.assertEqual(plan(old, "plugin_min: 1.9.0"), "1.0.97")
+        for minimum in ("", "plugin_min: 1.9.0", "plugin_min: 1.x"):
+            with self.assertRaisesRegex(ValueError, "gate_prompts.*plugin_min: 1[.]28[.]0"):
+                plan(new, minimum)
+        self.assertEqual(plan(new, "plugin_min: 1.28.0"), "1.0.97")
+        self.assertEqual(plan(new + "\nplugin_min: 1.29", "plugin_min: 1.27"), "1.0.97")
+
     def test_report(self):
         folder = self.root / "docs/reports"
         folder.mkdir(parents=True)

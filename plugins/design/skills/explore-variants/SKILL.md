@@ -211,11 +211,4 @@ from a page built before the rename; read it the same way. Save it beside the pa
 
 ## Worked example
 
-The UI recipe, on the calendar event problem this skill was written from: a week scheduler whose event titles
-wrapped inside narrow day columns. Round 1: five variants on five axes (a rail with a floating label; dots with one day
-listed below; an agenda list with no grid; a sideways timeline; one day wide with the rest as slivers), nine
-shared events including an overlap and a quarter-hour meeting, a width slider, a ladder as the reading. The user
-picked dots and agenda with a toggle and asked three questions (emphasise the current or next meeting, a
-current-time line, past versus upcoming). Round 2 answered each on the page: the current event's dot grows to
-a bar with its title, the next gets a halo and the time to go, a dashed now line, past events hollow and quiet,
-and a "now" scrubber as the second control so every state could be seen.
+For a UI question that needs a second round, see [how five calendar layouts became two views with a toggle](references/ui.md#calendar-event-layouts).
