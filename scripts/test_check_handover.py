@@ -89,12 +89,33 @@ class Command(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result.stdout
 
+    def test_python_syntax(self):
+        self.write('old.py', 'match old:\n    case _: pass\n')
+        self.write('edited file.py', 'pass\n')
+        self.commit()
+        self.write('edited file.py', '# changed\nif previous[key := value]: pass\n')
+        self.write('new.py', '# new\nmatch x:\n    case _: pass\n')
+        self.git('add', 'new.py')
+        self.write('-except.py', 'try:\n    pass\nexcept* ValueError:\n    pass\n')
+        out = self.invoke('HEAD', status=1)
+        for name in ('edited file.py:2:', 'new.py:2:', '-except.py:3:'):
+            self.assertIn(name, out)
+        self.assertNotIn('old.py:', out)
+        if sys.version_info[:2] == (3, 9) or shutil.which('python3.9'):
+            self.assertIn('Python 3.9 compiler', out)
+        elif sys.platform != 'darwin' and os.path.samefile(sys.executable, shutil.which('python3')):
+            self.assertIn('ast.parse feature_version=(3, 9)', out)
+        for name in ('edited file.py', 'new.py', '-except.py'):
+            self.write(name, 'raise RuntimeError("must not run")\nprevious[(key := value)]\n')
+        self.assertIn('Python 3.9 syntax:', self.invoke('HEAD'))
+
     def test_selection_and_isolation(self):
         self.assertIn('nothing to check', self.invoke())
         self.write('new file', 'new')
         out = self.invoke('HEAD')
         self.assertRegex(out, r'\d+\.\d+s python3 scripts/check-packaging.py')
         self.assertIn('1 passed', out)
+        self.assertNotIn('Python 3.9', out)
         self.assertFalse((self.root / 'generated').exists())
         self.git('add', 'new file')
         self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'next')
@@ -202,7 +223,8 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
             out = self.invoke(TMPDIR=str(local), TMP=str(local), TEMP=str(local))
         finally:
             self.assertEqual(local.stat().st_mtime_ns, before)
-        self.assertIn('1 passed', out)
+        self.assertIn('2 passed', out)
+        self.assertIn('Python 3.9 syntax:', out)
 
     def test_git_hook_environment(self):
         self.write('new file', 'untracked')
