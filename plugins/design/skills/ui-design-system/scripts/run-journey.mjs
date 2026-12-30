@@ -11,8 +11,23 @@ if (!project || !plan || !['chromium', 'firefox', 'webkit'].includes(engine)) {
   console.error('usage: node scripts/run-journey.mjs <project with Playwright> <plan.json> [chromium|firefox|webkit]')
   process.exit(2)
 }
-const { url, widths = [390, 1280], steps } = JSON.parse(readFileSync(plan, 'utf8'))
-if (!url || !steps?.length || !widths.length) { console.error('the plan needs url, steps and at least one width'); process.exit(2) }
+function badPlan(reason) {
+  console.error(plan.replace(/[\r\n]+/g, ' ') + ': ' + reason)
+  process.exit(2)
+}
+let text
+try { text = readFileSync(plan, 'utf8') } catch (error) {
+  if (error.syscall !== 'open' && error.syscall !== 'read') throw error
+  badPlan(error.code === 'ENOENT' ? 'file not found' : 'cannot read file')
+}
+if (!text.trim()) badPlan('empty file')
+let data
+try { data = JSON.parse(text.replace(/^\uFEFF/, '')) } catch (error) {
+  if (!(error instanceof SyntaxError)) throw error
+  badPlan('invalid JSON')
+}
+const { url, widths = [390, 1280], steps } = data ?? {}
+if (!url || !steps?.length || !widths?.length) badPlan('the plan needs url, steps and at least one width')
 const { origin } = new URL(url)
 const browser = await createRequire(resolve(project, 'package.json'))('playwright')[engine].launch()
 let failed = 0
