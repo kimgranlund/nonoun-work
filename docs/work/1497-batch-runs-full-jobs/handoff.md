@@ -20,14 +20,15 @@ A fault that only the full check sees is found while the pull requests are joine
 - Done when: the criteria below hold.
 
 ## Context
-The batch of 1.0.98 went to `main` after `check.sh --fast --changed main` and `check-design.sh --changed main`. Two parts of the ticket tests that run only without `--fast` were red in the release check after 42 minutes. `check.sh --changed main` without `--fast` chooses such jobs too. The browser checks of changed skills run only with `DESIGN_PLAYWRIGHT` set.
+The batch of 1.0.98 went to `main` after `check.sh --fast --changed main` and `check-design.sh --changed main`. Two parts of the ticket tests that run only without `--fast` were red in the release check after 42 minutes. `check.sh --changed main` without `--fast` can choose full jobs, but for a change of `tickets.py` it chooses 30 jobs and none of the seven parts of `ticket_issues`, although their removal tests edit `tickets.py`. `check_select.py` knows these parts only for a change of `ticket_issues.py` (found by codex). The browser checks of changed skills run only with `DESIGN_PLAYWRIGHT` set.
 
 ## Acceptance criteria
 - [ ] 1. After a join `scripts/join-prs.py` prints the exact commands for the check of the batch: the full jobs of the changed files, the design gate and the browser checks of the changed skills. A test compares the printed commands with the options the scripts take.
-- [ ] 2. A case shows that a change of `plugins/sdlc/scripts/tickets.py` chooses the parts of `ticket_issues` with the printed command, and that `--fast` leaves them out.
+- [ ] 2. `check_select.py` chooses the full job of a removal test table for a change of any file that the table edits. A case shows it for `plugins/sdlc/scripts/tickets.py` and the parts of `ticket_issues`, and that `--fast` leaves them out. The files come from the tables, or a check fails when a table names a file that the choice does not know.
 - [ ] 3. The maintainer guide names the same commands in one place, says how they differ from the gate of a single ticket, and has no second list.
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `scripts/join-prs.py`, `scripts/test_join_prs.py`, `docs/references/maintainer-guide.md`
+- Files: `scripts/join-prs.py`, `scripts/test_join_prs.py`, `docs/references/maintainer-guide.md`, `plugins/sdlc/scripts/check_select.py`
+- Build on the branches of T-1494 (#991) and T-1495 (#992), which change `check_select.py` too. T-1495 already reads the tables.
 - Shared: `changelog.d/**`
