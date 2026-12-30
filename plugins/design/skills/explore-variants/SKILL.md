@@ -137,7 +137,7 @@ the picks, Explore further, Build it), an overall note, **Copy feedback JSON**, 
 as a draft in the reader's browser. Where the clipboard is refused, the JSON is selected for copying by hand.
 
 A page that asks another kind of question names its own verdicts: `data-verdicts` on the container, as labels or
-`key:Label` pairs with the positive one first (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
+`key:Label` pairs with the positive one first and the one that rejects last, which cannot keep a placement (a review of what is already built: `data-verdicts="keep:Keep,revert:Go back"`).
 The JSON then carries `verdicts`, the keys offered. Where a moment's variants are alternatives and only one can win
 (a pair of before and after, three candidates for one slot), put `data-pick="one"` on the container, on a wrapper
 around that moment or on its variants: giving one variant the first verdict moves the moment's other variants that
@@ -154,6 +154,8 @@ are not judged, or that held it, to the last verdict, so one click answers the m
   "capturedAt": "2026-11-13T14:02:11.000Z" }
 ```
 
+For ordered combinations across surfaces, opt into `data-destinations="Brand,Design"`. Read [placements and revisions](references/form.md) before building or interpreting these answers. Picking parts does not authorize implementation.
+
 ## Reading the feedback
 
 The JSON is the user's answer; treat its notes as their words. A JSON whose `skill` is `ui-explore-variants` comes
@@ -164,7 +166,7 @@ from a page built before the rename; read it the same way. Save it beside the pa
 2. A `null` verdict is "not judged", not "dropped". A note outranks a choice when they disagree; quote it.
    An aspect in `offered` and in neither list was not ticked; one absent from `offered` was never asked.
    Apply a verdict only to the page it came from: `explorationId` and `round` name it. A variant whose `revision`
-   differs from the one in the earlier round's saved feedback was rebuilt in between; ask before carrying an answer
+   differs from the offered page may have changed or migrated. Check before carrying an answer
    across that change.
    When every verdict is `null` and there is no note, run no round: `overall.next` is then only the form's remembered
    value. Say back any ticked aspects, never as a verdict, then ask for the missing pick. Your recommendation

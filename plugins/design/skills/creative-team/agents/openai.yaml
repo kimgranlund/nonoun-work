@@ -1,0 +1,4 @@
+interface:
+  display_name: "Creative Team"
+  short_description: "Choose the right creative team for a brief and make the work"
+  default_prompt: "Use $creative-team to read this project, pick the disciplines this decision needs, and deliver the requested work."

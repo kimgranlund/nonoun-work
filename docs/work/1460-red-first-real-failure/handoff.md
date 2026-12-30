@@ -28,8 +28,9 @@ A criterion counts as red before the change only when its own check ran and fail
 - [ ] 3. A script that itself exits 2 or 127 as its result, and a script that prints "not found" as ordinary output, still counts as red. A case holds each.
 - [ ] 4. The plan review names every span that cannot run, with the reason, and its exit code says so.
 - [ ] 5. The report lists the criteria of the last 30 closed tickets whose spans would be judged differently, with the reason for each, or says that there is none.
+- [ ] 6. The checkpoint writer in `plugins/sdlc/scripts/redck.py` records the same result as `red_first` for every case above, from one shared rule.
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/scripts/steps.py`
+- Files: `plugins/sdlc/scripts/steps.py`, `plugins/sdlc/scripts/redck.py`
 - Shared: `changelog.d/**`
