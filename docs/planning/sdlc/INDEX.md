@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v6 sha256:b11312cf85d9 -->
+<!-- sdlc:managed:start v7 sha256:2cd6f6df1cc1 -->
 ## Contents
 
 - [landing-refactor.md](landing-refactor.md)
