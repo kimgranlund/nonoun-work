@@ -84,6 +84,15 @@ PREFIX = 'plugins/sdlc/'
 ALL = '*'
 FAST = 'fast'  # every fast job
 EVERY = {'check.py', 'packaging'}  # T-1351: both read every tracked text file
+# A table may edit a script it never imports. Follow the table owner's
+# registrations, so repacking the shards needs no selector change.
+REMOVAL_READERS = {
+    'scripts/tickets.py': 'ticket_issues.py',
+    'scripts/check_select.py': 'gate_receipt.py',
+    'scripts/gate_lock.py': 'gate_receipt.py',
+    'scripts/records.sh': 'settings_check.py',
+    'hooks/warn-risky-change.sh': 'settings_check.py',
+}
 PEERS = tuple('plugins/%s/' % p for p in ('brand-design', 'code-projects', 'context', 'design', 'dev-tools', 'rsi'))
 # T-1351: paths outside plugins/sdlc/ with their jobs beside EVERY, from a trace of the files each fast job reads.
 READERS = {
@@ -294,6 +303,10 @@ class Selector:
             got = self.one(p, landing)
             if got is ALL:
                 return list(self.names)
+            if not landing:
+                reader = REMOVAL_READERS.get(p.removeprefix('./').removeprefix(PREFIX))
+                if reader:
+                    want.update(self.owners('scripts/' + reader))
             if landing and not os.path.lexists(os.path.join(self.top, p)):
                 got, p = FAST, p + ' is gone'
             elif landing and p in added:
@@ -1049,6 +1062,16 @@ def selftest():
 
     def sel(*names):  # these jobs, and in this repository the two that every path starts (T-1351)
         return [n for n in s.names if n in names or (s.here and n in ('check.py', 'packaging'))]
+
+    if 'removal-sites' in s.names:
+        import removal_sites
+        for (owner, table), rows in removal_sites.tables(removal_sites.HERE):
+            jobs = set(s.owners('scripts/' + owner))
+            targets = {entry[1] for row in rows if (entry := removal_sites.site(table, row))}
+            for target in sorted(targets):
+                path = posixpath.normpath(PREFIX + 'scripts/' + target)
+                selected = s.select([path])
+                check(f'{table}: {target} selects every job of {owner}', jobs and jobs <= set(selected), selected)
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: the standalone selftest', proofs == sel('rule_proofs'), proofs)

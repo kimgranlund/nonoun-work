@@ -161,7 +161,9 @@ def trial(root, name, specs, resume, move):
         state["joined"].append(state["remaining"].pop(0))
         save(path, state)
     print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
-    print("Run in the trial: bash plugins/sdlc/scripts/check.sh && bash scripts/check-design.sh")
+    print("Run both checks in the trial before landing the batch")
+    print('''bash plugins/sdlc/scripts/check.sh --changed main
+DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main''')
 
 
 if __name__ == "__main__":
