@@ -47,6 +47,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1518 | [1518-open-choices-to-few-questions](https://github.com/kimgranlund/nonoun-work/issues/1024) | repository: 55 open choices become a few questions for the maintainer | spike | L2 | P2 | none | 🔵 ready |
 | T-1519 | [1519-notes-without-verdict](https://github.com/kimgranlund/nonoun-work/issues/1025) | repository: the notes without a verdict get one | spike | L2 | P2 | none | 🔵 ready |
 | T-1520 | [1520-ideas-from-codex](https://github.com/kimgranlund/nonoun-work/issues/1026) | repository: codex proposes its own next tickets | spike | L1 | P2 | none | 🔵 ready |
+| T-1521 | [1521-context-scripts-keep-inputs](https://github.com/kimgranlund/nonoun-work/issues/1032) | context: two scripts never write over the file they read | bug | L1 | P2 | none | 🔵 ready |
+| T-1522 | [1522-design-builds-keep-inputs](https://github.com/kimgranlund/nonoun-work/issues/1033) | design: two page builders never write over the file they read | bug | L1 | P2 | none | 🔵 ready |
+| T-1523 | [1523-requests-without-comments-field](https://github.com/kimgranlund/nonoun-work/issues/1034) | dev-tools: a saved request without its comments is not called unanswered | bug | L1 | P2 | none | 🔵 ready |
+| T-1524 | [1524-reconcile-times-and-versions](https://github.com/kimgranlund/nonoun-work/issues/1035) | dev-tools: release-reconciliation refuses impossible times and orders long build numbers | bug | L1 | P2 | none | 🔵 ready |
+| T-1525 | [1525-cross-harness-version-type](https://github.com/kimgranlund/nonoun-work/issues/1036) | dev-tools: the check for plugins of both hosts refuses a version that is no text | bug | L1 | P2 | none | 🔵 ready |
+| T-1526 | [1526-voice-skips-indented-code](https://github.com/kimgranlund/nonoun-work/issues/1037) | brand-design: authoring-voice does not judge code in an indented block | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -71,7 +77,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 21
+- ready: 27
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
@@ -93,6 +99,12 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1518 repository: 55 open choices become a few questions for the maintainer (1518-open-choices-to-few-questions)
   - T-1519 repository: the notes without a verdict get one (1519-notes-without-verdict)
   - T-1520 repository: codex proposes its own next tickets (1520-ideas-from-codex)
+  - T-1521 context: two scripts never write over the file they read (1521-context-scripts-keep-inputs)
+  - T-1522 design: two page builders never write over the file they read (1522-design-builds-keep-inputs)
+  - T-1523 dev-tools: a saved request without its comments is not called unanswered (1523-requests-without-comments-field)
+  - T-1524 dev-tools: release-reconciliation refuses impossible times and orders long build numbers (1524-reconcile-times-and-versions)
+  - T-1525 dev-tools: the check for plugins of both hosts refuses a version that is no text (1525-cross-harness-version-type)
+  - T-1526 brand-design: authoring-voice does not judge code in an indented block (1526-voice-skips-indented-code)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
