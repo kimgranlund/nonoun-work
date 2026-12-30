@@ -12,6 +12,7 @@ set -u
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 gate="$repo/scripts/check-design-browser.sh"
 T=$(mktemp -d "${TMPDIR:-/tmp}/test-design-browser.XXXXXX")
+T=$(cd "$T" && pwd)  # a TMPDIR that ends in a slash (macOS) would leave // in the expected paths
 trap 'rm -rf "$T"' EXIT
 fails=0
 ok() { echo "ok - $1"; }
