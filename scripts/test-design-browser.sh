@@ -6,7 +6,7 @@
 # while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
 # window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
 # case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
-# Usage: bash scripts/test-design-browser.sh   (about a minute; needs node, python3, curl)
+# Usage: bash scripts/test-design-browser.sh [--landing]   (about a minute; needs node, python3, curl)
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -78,6 +78,43 @@ export STUB_CTL="$T/ctl" DESIGN_WORKFLOW_CHECK="$T/stub.mjs"
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; : >"$STUB_CTL/starts"; }
 reset_ctl
 gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
+# Exercise the actual landing command in a tiny repository. Keep the browser
+# stubs out of the tracked script audit. Headless checks have no real pages.
+landing="$T/landing"
+tree="$landing/plugins/design/skills"
+mkdir -p "$landing/scripts" "$tree/explore-variants/scripts" "$tree/ui-interaction-dev/scripts" "$tree/ui-geometry/scripts"
+cp "$repo/scripts/check-design.sh" "$gate" "$landing/scripts/"
+: >"$tree/ui-geometry/scripts/peer-copies.mjs"
+echo input >"$tree/explore-variants/scripts/input.txt"
+echo '// explore-variants/scripts/input.txt' >"$tree/ui-interaction-dev/scripts/reader.js"
+cp "$T/stub.mjs" "$tree/explore-variants/scripts/check.mjs"
+cp "$T/stub.mjs" "$tree/ui-interaction-dev/scripts/check-inputs.mjs"
+git -C "$landing" init -q && git -C "$landing" add scripts plugins/design/skills/explore-variants/scripts/input.txt plugins/design/skills/ui-interaction-dev/scripts/reader.js &&
+  git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm base || exit 1
+land_test() {
+  GITHUB_ACTIONS=${2:-false} DESIGN_PLAYWRIGHT="$1" bash "$landing/scripts/check-design.sh" --changed HEAD >"$T/land.out" 2>&1
+}
+echo "*.mjs" >>"$landing/.git/info/exclude"
+touch "$landing/README.md"
+land_test "$T/scratch"; rc=$?
+check "outside design skills starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+echo changed >>"$tree/explore-variants/scripts/input.txt"
+land_test "$T/missing"; rc=$?
+check "no Playwright is an explicit skip" '[ "$rc" = 0 ] && grep -q "skip.*browser.*Playwright" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
+land_test "$T/scratch"; rc=$?
+check "a broken reader page blocks landing by check id" '[ "$rc" = 1 ] && grep -q "FAIL.*ui-interaction-dev/check-inputs" "$T/land.out"' "$T/land.out"
+check "only the changed skill and its reader ran" '[ "$(sort "$STUB_CTL/exec.log" | paste -sd, -)" = "explore-variants/check,ui-interaction-dev/check-inputs" ]' "$T/land.out"
+reset_ctl
+
+land_test "$T/scratch" true; rc=$?
+check "GitHub Actions starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+land_test "$T/scratch"; rc=$?
+check "repaired pages let the landing continue" '[ "$rc" = 0 ] && grep -q "design browser gate: 2 checks, 0 failed" "$T/land.out"' "$T/land.out"
+reset_ctl
+gate --changed-skills no-browser-check >"$T/empty.out" 2>&1; rc=$?
+check "an empty intersection never runs the full inventory" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/empty.out"
+if [ "${1:-}" = --landing ]; then exit "$fails"; fi
 # mid_stub <from>: true when the newest stub started after line <from> of exec.log (so by this call) is mid-run: at
 # least two progress ticks (0.1 s in) and at least 0.5 s short of its planned sleep, so a TERM sent now lands inside it
 # whatever the gate's per-check overhead was. Lines from earlier calls never count.
