@@ -40,7 +40,8 @@ Write three lines with the parts and the crediting rules of `handover.md`, The r
 3. **Decided alone**, **Depends on** and **Reopen when**.
 
 They go where the project keeps its decisions, in its form. With no such place, write `handover.round-1.md` beside the
-picture. Say where they are. The exploring ends here. The change itself is ordinary work after it: make it when the user
+picture. If the picture has only a published URL, save the file in the local project root and include the URL in it.
+Tell the user where the record is. The exploring ends here. The change itself is ordinary work after it: make it when the user
 asked for the change and not only for the options, then look at the ordinary and the hard case in the finished work and
 say what you saw.
 

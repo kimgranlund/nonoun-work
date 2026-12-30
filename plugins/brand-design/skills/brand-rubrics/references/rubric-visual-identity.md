@@ -140,7 +140,7 @@ Evidence still needed to establish recognition: a study with the four fields, us
 
 | Evidence gap | Owner | State | Review date |
 |---|---|---|---|
-| de-label and color-only recall study (D1, D3) | Brand Steward | unmeasured: not yet fielded | 2026-08-14 |
+| de-label and color-only recall study (D1, D3) | Brand Steward | unmeasured: not yet fielded | Two weeks after the review starts (example) |
 
 ---
 

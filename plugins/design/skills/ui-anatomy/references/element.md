@@ -59,7 +59,7 @@ Decide which element holds DOM focus. Which key moves it, and when, belongs to `
 | Single control | The control, not its wrapper | 1 |
 | Group with moving focus (tabs, toolbar, tree, menu) | The active item: `tabindex="0"`, all others `-1` | 1 |
 | Group with a fixed focus (combobox, some listboxes) | The input or container, with `aria-activedescendant` | 1, and the items have no `tabindex="0"` |
-| Native radios with one `name` | The checked radio, as in the [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboard_interaction) | 1. [Chromium's code](https://raw.githubusercontent.com/chromium/chromium/153.0.8010.12/third_party/blink/renderer/core/html/forms/radio_input_type.cc) does this for one [radio button group](https://html.spec.whatwg.org/multipage/input.html#radio-button-group), arrow keys included |
+| Native radios with one `name` | The checked radio, as in the [radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/#keyboard_interaction) | 1. [Chromium's code](https://github.com/chromium/chromium/blob/153.0.8010.12/third_party/blink/renderer/core/html/forms/radio_input_type.cc#L125-L227) does this for one [radio button group](https://html.spec.whatwg.org/multipage/input.html#radio-button-group), arrow keys included |
 | Plain list of rows with buttons | Each button | One per button. This is right when it has no composite role |
 
 - A composite is [one stop in the tab sequence](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_generalnav): `focus.one-stop`, `focus.cursor`.
