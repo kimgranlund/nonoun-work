@@ -21,15 +21,14 @@ the lane root from the sibling wtroot.py (`<bare parent>/lanes/` in a bare clone
 setup refreshes the managed blocks a file already holds and changes nothing else; it lists on
 stderr each file --init would create or append a block to. setup --init also creates missing
 entry files and docs/layout.md and appends a block to an unmanaged entry file, and declares
-`"agent": "sdlc:factory"` in .claude/settings.json (--local: .claude/settings.local.json; --mode hybrid or live
-declares sdlc:hybrid or sdlc:live, an unknown mode is refused before any write) unless
+the chosen mode in .claude/settings.json (--local: .claude/settings.local.json) only when --mode or the managed block names one, unless
 either settings file already names an agent; other keys and malformed JSON are left untouched, and under
 Codex (_codex) it writes no settings and says so on stderr. A --mode that cannot be applied, because of that agent, a malformed settings
 file, Codex or a root block that cannot follow, is exit 1 with nothing written and the command that helps (T-1400). A first setup as live is
 light (T-1401): the root pair and the session agent, no docs/ and no ticket folder, until the first ticket or another mode (_light, grow).
 In a typed repo the root block's Work records section
-follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent, or none,
-gives factory), else --mode with --init outside Codex; factory keeps the template 6 block byte for byte. In a new repo (tickets.new_repo) with no
+follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent
+gives factory), else --mode with --init outside Codex or the existing block; factory keeps the template 6 block byte for byte. In a new repo (tickets.new_repo) with no
 project settings, setup --init adds the settings block to the root AGENTS.md with `work_root: docs/tickets`, and the blocks name
 docs/tickets/ (T-0857, T-1337; .sdlc/config when AGENTS.md is a symbolic link). The settings belong to the project: a settings block
 or .sdlc/config that is there is never changed, --force included, and check warns when the block holds over SETTINGS_SIZE bytes.
@@ -43,7 +42,7 @@ repo gets the v1 set, the 1.0.21 files byte for byte. setup --init declares a ne
 a repo already set up with the v1 set (docs/AGENTS.md, or a v1 root block) gets the undeclared layout instead.
 check writes nothing, prints `<label> <path>` per file, and exits 1 unless every entry file is
 current and docs/layout.md is present; its session-agent line (current, other, malformed, missing; current
-names the mode on stderr as `agent: mode <mode> in <path>`) never changes the exit status; in a typed repo stderr also
+names the mode on stderr as `agent: mode <mode> in <path>`) is required for hybrid outside Codex. In a typed repo stderr also
 names the root block's mode as `block: mode <mode> in AGENTS.md` and adds a `differs from the declared agent's mode` line on a mismatch. Reports (malformed, newer, edited, skipped symbolic
 links, size targets) go to stderr. Outside a Git work tree, or on a docs/layout.md parse error,
 both commands print the reason to stderr, exit 1, and write nothing. In an undeclared repo check also prints
@@ -817,7 +816,7 @@ ROOT_TYPED_TEMPLATE = (ROOT_CONTEXT_TEMPLATE[:ROOT_CONTEXT_TEMPLATE.index('## Wo
                                 'Managed by SDLC onboard, template <N>.\n\n' + PRECEDENCE_SENTENCE + '\n')
                        + WORK_RECORDS + TALK_SECTION + END_MARKER + '\n')
 # T-1183: the typed root block's Work records section follows the session mode (session_mode): factory, no declared
-# agent and any other agent keep ROOT_TYPED_TEMPLATE byte for byte; live swaps the section for a short note plus the
+# agent in a factory block and any other agent keep ROOT_TYPED_TEMPLATE byte for byte; live swaps the section for a short note plus the
 # lines that still hold; hybrid adds one routing line. Both are cut from the factory text, so the path replacements in
 # render_templates and the no-.sdlc filter apply to them unchanged; everything outside Work records stays the same.
 # The template version stays TYPED_VERSION: a block of another mode differs in text, so setup reports it stale and
@@ -839,7 +838,9 @@ ROOT_HYBRID_TEMPLATE = ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', HYBR
 ROOT_LIGHT_TEMPLATE = (ROOT_TYPED_TEMPLATE[:ROOT_TYPED_TEMPLATE.index('## Documents\n')] + 'Managed by SDLC onboard, template <N>.\n\n'
                        + PRECEDENCE_SENTENCE + '\n\n## Work records\n\n' + LIVE_NOTE + '\n' + roots.LIGHT
                        + '\nThe first ticket makes them, and so does a switch to hybrid or factory.\n' + ROOT_TYPED_TEMPLATE[_WORK_TO:])
-ROOT_MODE_TEMPLATES = {'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE, 'light': ROOT_LIGHT_TEMPLATE}
+UNSET_NOTE = 'No session mode has been chosen. Run `/sdlc:onboard` to choose one.\n'
+ROOT_MODE_TEMPLATES = {'unset': ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', UNSET_NOTE + '- Pick the lane first', 1),
+                       'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE, 'light': ROOT_LIGHT_TEMPLATE}
 BLOCK_MODE_RE = re.compile(r'^(?:- )?This repository runs in (live|hybrid) mode \(`sdlc:(?:live|hybrid)`\)', re.M)
 ADDING = '## Adding a document\n'
 CONTENTS = '## Contents\n'
@@ -1369,13 +1370,23 @@ def settings_change(root, local=False, mode=None, declare=_declare_agent):
     if isinstance(data, ValueError):
         return Change(path, None, 'skip', 'malformed', text, None,
                       ['malformed %s: %s; left unchanged' % (path, data)])
-    return Change(path, None, 'create' if text is None else 'replace', 'missing', text,
-                  declare(text, MODES[mode or _unset_mode(root)]), [])
+    chosen = mode or _unset_mode(root)
+    if chosen == 'unset':
+        return Change(path, None, 'none', 'missing', text, None, [])
+    return Change(path, None, 'create' if text is None else 'replace', 'missing', text, declare(text, MODES[chosen]), [])
 
 
 def _unset_mode(root):
-    """The mode of a project whose settings files name no session agent: factory, or live in a light setup (T-1401), whose text says so."""
-    return 'live' if roots.light(root) else 'factory'
+    """The managed text outlives the light marker when the first ticket adds the other files."""
+    if roots.light(root):
+        return 'live'
+    full = os.path.join(root, ROUTES_PATH)
+    if os.path.isfile(full):
+        text = _read(full)
+        found = find_block(text)
+        if found.status == 'block' and PRECEDENCE_SENTENCE in found.block.text:
+            return block_mode(text) or 'unset'
+    return 'unset'
 
 
 def _settings_files(root):
@@ -1417,6 +1428,8 @@ def block_mode(text, find=None):
     when it holds no well-formed block."""
     found = (find or find_block)(text) if text is not None else None
     if found is None or found.status != 'block':
+        return None
+    if UNSET_NOTE in found.block.text:
         return None
     m = BLOCK_MODE_RE.search(found.block.text)
     return m.group(1) if m else 'factory'
@@ -2018,7 +2031,7 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
 
     Without init only existing managed blocks are refreshed; every file init would create or
     append to is listed on stderr as `--init would <create|append a block to> <path>`, and a missing
-    session-agent declaration as `--init would set agent in <path>`. With init the factory is declared
+    session-agent declaration with the command to choose one. With init a chosen agent is declared
     in .claude/settings.json (local: .claude/settings.local.json) unless a settings file names an agent.
     In a new repo with no project settings init adds the settings block with `work_root: docs/tickets` to the root AGENTS.md (T-0857,
     T-1337; settings_append) and the blocks name docs/tickets/; without init stderr lists it as `--init would set
@@ -2027,9 +2040,9 @@ def run_setup(root, impl=None, dry_run=False, force=False, init=False, local=Fal
     reported and kept when edited by hand unless force (T-1192).
     A typed repo that has, or is getting, project settings also gets its missing .sdlc/ router files, work root entry and
     mailbox entry files (_sdlc_changes) as creates, and the docs set and routes block are planned with them.
-    mode (a MODES key, default factory) picks the declared agent; an unknown mode is refused before any write. The
+    mode (a MODES key, otherwise keep the existing choice) picks the declared agent; an unknown mode is refused before any write. The
     typed root block renders for session_mode: the agent a settings file already names, else mode with init outside
-    Codex, else factory (T-1183).
+    Codex, else the existing text or no choice.
     """
     impl, out, err = impl or REAL, out or sys.stdout, err or sys.stderr
     if mode is not None and mode not in MODES:
@@ -2117,12 +2130,14 @@ def _setup_todo(root, impl, err, force=False, init=False, local=False, mode=None
         if init:
             for note in agent.notes:
                 err.write(note + '\n')
+            if agent.label == 'missing' and not _changed(agent):
+                err.write('agent: no mode chosen. To set one, run one of these commands:\n' + _mode_commands())
             if _changed(agent):
                 todo.append(agent)
                 if mode is None:
                     err.write('agent: no --mode given, so the mode is %s; %s\n' % (rendered, _switch_line(rendered)))
-        elif _changed(agent):
-            err.write('--init would set agent in %s\n' % agent.path)
+        elif agent.label == 'missing':
+            err.write('--init --mode <mode> would set agent in %s\n' % agent.path)
     if init and mode is not None:
         try:
             _block_follows(root, impl, todo, changes, mode)
@@ -2169,7 +2184,7 @@ def _typed_layout(root, impl):
 
 def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     """check: one `<label> <path>` line per file; 1 unless all are current or present. The session-agent
-    line (current, other, malformed, or missing), route warnings (route_warnings, on stderr) and the legacy layout
+    line is required in hybrid outside Codex. Route warnings (route_warnings, on stderr) and the legacy layout
     hint (impl.hint, one stderr line in an undeclared repo) never change the exit status. A typed repo adds
     `<label> AGENTS.md routes block` (current, stale, edited, missing or malformed), which counts like a managed block.
     T-1183: in a typed repo stderr names the root block's mode (`block: mode <mode> in AGENTS.md`) and, when it differs
@@ -2194,14 +2209,21 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
         out.write('%s %s routes block\n' % (routes.label, routes.path))
         changes = changes + [routes]
     agent = impl.settings(root)
-    out.write('%s %s\n' % (agent.label, agent.path))
+    if agent.label == 'missing' and (agent.old is not None or os.path.isfile(os.path.join(root, LOCAL_SETTINGS_PATH))):
+        out.write('missing "agent" in %s\n' % (agent.path if agent.old is not None else LOCAL_SETTINGS_PATH))
+    else:
+        out.write('%s %s\n' % (agent.label, agent.path))
     if agent.label == 'current':
         named = json.loads(agent.old)['agent']
         for mode in (m for m, a in MODES.items() if a == named):
             err.write('agent: mode %s in %s\n' % (mode, agent.path))
     root_full = os.path.join(root, 'AGENTS.md')
     got = block_mode(_read(root_full) if os.path.isfile(root_full) else None, impl.find_block)
+    missing_agent = False
     if got is not None and _typed_layout(root, impl):
+        if got in ('hybrid', 'factory') and agent.label in ('missing', 'malformed') and not _codex():
+            err.write('missing "agent" for %s mode. Run %s\n' % (got, _command('mode', got)))
+            missing_agent = got == 'hybrid'
         want = session_mode(root, impl.settings)
         err.write('block: mode %s in AGENTS.md\n' % got)
         if got != want:
@@ -2209,7 +2231,7 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     problems = (resolver or resolve_entries)(root)
     for p in problems:
         out.write(p + '\n')
-    return 0 if all(c.label in ('current', 'present') for c in changes) and not problems else 1
+    return 0 if all(c.label in ('current', 'present') for c in changes) and not problems and not missing_agent else 1
 
 
 # ---------------------------------------------------------------- the mode: ask, start and mode (T-1400)
@@ -2229,6 +2251,10 @@ def _codex_instead():
 def _command(*args):
     """The command line of this script with args, which a person can paste."""
     return ' '.join(['python3', shlex.quote(os.path.abspath(__file__))] + [shlex.quote(a) for a in args])
+
+
+def _mode_commands():
+    return ''.join(_command('start', '--mode', name) + '\n' for name, _ in MODE_TEXT)
 
 
 def _switch_line(mode):
@@ -2563,8 +2589,10 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
             try:
                 answer = read('Write this? [y/N] ')
             except (EOFError, KeyboardInterrupt):
+                err.write(_mode_commands())
                 raise SetupError('no answer, so nothing was written. To write it without the question: %s' % _command('start', *same + ['--yes']))
             if answer.strip().lower() not in ('y', 'yes'):
+                err.write(_mode_commands())
                 say(['Nothing was written.'])
                 return 0
         switched = mode is not None and _changed(agent)
@@ -2578,7 +2606,7 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
     run_check(root, out=found, err=io.StringIO())
     fine = ['unmanaged CLAUDE.md'] if os.path.realpath(os.path.join(root, 'CLAUDE.md')) == os.path.realpath(os.path.join(root, ROUTES_PATH)) else []
     wrong = [ln for ln in found.getvalue().splitlines()  # the declaration is in the ending; a CLAUDE.md that is a link to AGENTS.md reads the same
-             if not ln.startswith(('current ', 'present ')) and not ln.endswith(agent.path) and ln not in fine]
+             if not ln.startswith(('current ', 'present ')) and not ln.endswith((agent.path, LOCAL_SETTINGS_PATH)) and ln not in fine]
     say(['Check: these need your attention:'] + ['  ' + ln for ln in wrong] if wrong else ['Check: every file is in order.'])
     say(work + _ending(root, agent, switched))
     return 1 if wrong else 0
@@ -4240,7 +4268,7 @@ def _gate_create(impl, seed, typed):
     docs = 'docs/' + CONTRACT
     version = TYPED_VERSION if typed else CONTRACT_VERSION
     with _fixture(seed) as root:
-        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
         expect(rc == 0, 'empty fixture: setup exited %d: %s' % (rc, err.strip()))
         expect(_files(root) == sorted((TYPED_BASE_FILES + TYPED_SDLC_FILES if typed else CONTRACT_BASE_FILES)
                                       + [SETTINGS_PATH]),
@@ -4311,7 +4339,7 @@ def _gate_create(impl, seed, typed):
         expect(layout.decide[0][1] == 'tickets/', 'default layout Decide does not start with tickets/: %r' % (layout.decide,))
     untracked = dict(RICH_DOCS, **{'docs/alpha/draft.md': '# Not tracked\n'})
     with _fixture(dict(untracked, **seed), track=sorted(RICH_DOCS)) as root:
-        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
         expect(rc == 0, 'topic fixture: setup exited %d: %s' % (rc, err.strip()))
         base = TYPED_BASE_FILES + TYPED_SDLC_FILES + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md'] if typed else (
             CONTRACT_BASE_FILES + ['docs/alpha/' + CONTRACT])
@@ -4871,10 +4899,10 @@ def gate_refresh_only(impl):
             for line in ('--init would append a block to AGENTS.md', '--init would create CLAUDE.md',
                          '--init would create docs/CONTEXT.md', '--init would create docs/alpha/CONTEXT.md',
                          '--init would create docs/INDEX.md', '--init would create docs/alpha/INDEX.md',
-                         '--init would create docs/layout.md', '--init would set agent in %s' % SETTINGS_PATH,
+                         '--init would create docs/layout.md', '--init --mode <mode> would set agent in %s' % SETTINGS_PATH,
                          '--init would set %s in AGENTS.md' % ONBOARD_CONFIG_LINE):
                 expect(line in err.splitlines(), 'no --init (dry run %s): stderr lacks %r: %r' % (dry, line, err))
-        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
         expect(rc == 0, '--init: setup exited %d: %s' % (rc, err.strip()))
         want = sorted(TYPED_BASE_FILES + TYPED_SDLC_FILES + list(RICH_DOCS)
                       + ['docs/alpha/' + CONTRACT, 'docs/alpha/INDEX.md', SETTINGS_PATH])
@@ -5003,7 +5031,7 @@ def gate_check_mode(impl):
 
 def _gate_check_mode(impl, set_label, seed, base, docs, stub, version):
     with _fixture(seed) as root:
-        _call(run_setup, root, impl, init=True)
+        _call(run_setup, root, impl, init=True, mode='factory')
         snap = _snapshot(root)
         rc, out, err = _call(run_check, root, impl)
         want = (['current %s' % p for p in base if p != LAYOUT_PATH] + ['present ' + LAYOUT_PATH]
@@ -5134,10 +5162,10 @@ def gate_agent_setting(impl):
 
 
 def _gate_agent_setting(impl):
-    """setup --init declares the factory in .claude/settings.json (--local: settings.local.json), keeps every
+    """setup --init --mode factory declares the factory in .claude/settings.json (--local: settings.local.json), keeps every
     other key and an existing agent value, leaves malformed JSON alone; check labels the declaration."""
     with _fixture() as root:
-        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
         expect(rc == 0, 'empty fixture: setup exited %d: %s' % (rc, err.strip()))
         expect(SETTINGS_PATH in _files(root) and json.loads(_text(root, SETTINGS_PATH)) == {'agent': FACTORY},
                'empty fixture: %s not written: %r' % (SETTINGS_PATH, _files(root)))
@@ -5146,10 +5174,10 @@ def _gate_agent_setting(impl):
         expect('current %s' % SETTINGS_PATH in out.splitlines(), 'current fixture: check printed %r' % out)
         os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
         rc, out, err = _call(run_check, root, impl)
-        expect(rc == 0 and 'missing %s' % SETTINGS_PATH in out.splitlines(),
+        expect(rc == 0 and 'missing %s' % SETTINGS_PATH in out.splitlines() and _command('mode', 'factory') in err,
                'missing declaration: check exited %d and printed %r' % (rc, out))
     with _fixture() as root:
-        rc, out, err = _call(run_setup, root, impl, init=True, local=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory', local=True)
         expect(rc == 0, '--local: setup exited %d: %s' % (rc, err.strip()))
         expect(LOCAL_SETTINGS_PATH in _files(root) and json.loads(_text(root, LOCAL_SETTINGS_PATH)) == {'agent': FACTORY},
                '--local: %s not written: %r' % (LOCAL_SETTINGS_PATH, _files(root)))
@@ -5159,14 +5187,14 @@ def _gate_agent_setting(impl):
     shared = '{\n  "permissions": {"allow": ["Bash(ls:*)"]},\n  "env": {"A": "1"}\n}\n'
     with _fixture({SETTINGS_PATH: shared}) as root:
         rc, out, err = _call(run_setup, root, impl, dry_run=True)
-        expect('--init would set agent in %s' % SETTINGS_PATH in err.splitlines(),
+        expect('--init --mode <mode> would set agent in %s' % SETTINGS_PATH in err.splitlines(),
                'no --init: stderr lacks the agent line: %r' % err)
         rc, out, err = _call(run_check, root, impl)
-        expect('missing %s' % SETTINGS_PATH in out.splitlines(), 'missing fixture: check printed %r' % out)
-        rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True)
+        expect('missing "agent" in %s' % SETTINGS_PATH in out.splitlines(), 'missing fixture: check printed %r' % out)
+        rc, out, err = _call(run_setup, root, impl, dry_run=True, init=True, mode='factory')
         expect('+  "agent": "%s",' % FACTORY in out.splitlines(), '--dry-run --init: diff lacks the agent: %r' % out)
         expect(_text(root, SETTINGS_PATH) == shared, '--dry-run --init: wrote %s' % SETTINGS_PATH)
-        rc, out, err = _call(run_setup, root, impl, init=True)
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
         want = dict(json.loads(shared), agent=FACTORY)
         expect(json.loads(_text(root, SETTINGS_PATH)) == want, 'other keys: %s is %r' % (SETTINGS_PATH, _text(root, SETTINGS_PATH)))
     for path in (SETTINGS_PATH, LOCAL_SETTINGS_PATH):
@@ -5379,9 +5407,9 @@ def gate_session_mode(impl):
                    '--mode %s: check stderr is %r' % (mode, err))
     expect(len({blocks['factory'], blocks['hybrid'], blocks['live']}) == 3, 'the three modes render the same block')
     with _fixture() as root:
-        rc, out, err = _call(run_setup, root, impl, init=True)
-        factory = _mode_block(root, 'no mode')
-        expect(factory == blocks['factory'], 'factory control: --mode factory differs from the no-mode render')
+        rc, out, err = _call(run_setup, root, impl, init=True, mode='factory')
+        factory = _mode_block(root, 'explicit factory')
+        expect(factory == blocks['factory'], 'factory control: factory bytes changed')
         _put(root, SETTINGS_PATH, '{"agent": "%s"}\n' % MODES['live'])
         rc, out, err = _call(run_check, root, impl)
         expect(rc == 1 and 'stale AGENTS.md' in out.splitlines(), 'mismatch: check did not report stale: %d %r' % (rc, out))
@@ -5403,7 +5431,7 @@ def gate_session_mode(impl):
         rc, out, err = _call(run_setup, root, impl, init=True, mode='live')
         expect(rc == 1 and _files(root) == [SETTINGS_PATH] and 'Codex has no setting' in err, 'codex --mode live: exit %d %r' % (rc, err))
         rc, out, err = _call(run_setup, root, impl, init=True)
-        expect(_mode_block(root, 'codex') == blocks['factory'], 'codex: not the factory block')
+        expect(UNSET_NOTE in _mode_block(root, 'codex'), 'codex: a mode was chosen')
     with _fixture(dict(V1_LAYOUT, **{SETTINGS_PATH: '{"agent": "%s"}\n' % MODES['live']})) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         rc, out, err = _call(run_check, root, impl)
@@ -6916,7 +6944,7 @@ def gate_grow(swaps):
                 before = _state(root)
                 rc, out, err = _said(run_mode, root, 'hybrid')
                 expect(rc == 1 and 'edited by hand' in err and _state(root) == before, 'an edited light text: exit %d, %r' % (rc, err))
-        for agent in ('{"agent": "sdlc:live"}\n', None, '{'):
+        for agent in ('{"agent": "sdlc:live"}\n', '{}\n', None, '{'):
             with _fixture() as root:
                 expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'no light setup')
                 _put(root, SETTINGS_PATH, agent or '')
@@ -6934,8 +6962,11 @@ def gate_grow(swaps):
                        and (agent is None or _text(root, SETTINGS_PATH) == agent), 'the files of the first ticket, agent %s: %s' % (agent, _files(root)))
                 _git(root, 'add', '-A')
                 expect(_script('tickets.py', root, 'check')[0] == 0, 'tickets.py check after the first ticket')
-                if agent and agent != '{':
-                    expect(_call(run_check, root, REAL)[0] == 0, 'check after the first ticket')
+                rc, report, _ = _call(run_check, root, REAL)
+                expect(rc == 0, 'live check after the first ticket: %s' % report)
+                if agent in (None, '{}\n'):
+                    label = 'missing ' if agent is None else 'missing "agent" in '
+                    expect(label + SETTINGS_PATH in report.splitlines(), 'missing declaration: %s' % report)
                 rc, out, err = _script('tickets.py', root, 'new', 'feature', 'two', 'Two')
                 expect(rc == 0 and err == '', 'the second ticket: exit %d, %r' % (rc, err))
         with _env(SDLC_BACKEND='codex'), _fixture({'AGENTS.md': 'x\n' * 300, SETTINGS_PATH: '{"agent": "sdlc:live"}\n'}) as root:
@@ -7017,6 +7048,7 @@ def gate_start(swaps):
                    and full.count('b/AGENTS.md') == 1, 'start --dry-run: %r' % full)
             for answer in ('n', '', 'x', 'nyes'):
                 rc, out, err = _said(run_start, root, 'live', read=lambda ask: answer)
+                expect(all(_command('start', '--mode', m) in err for m in MODES), 'no commands after refusal')
                 expect(rc == 0 and out.endswith('Nothing was written.\n'), 'the answer %r: exit %d, %r' % (answer, rc, out))
 
             def nobody(ask):
@@ -7333,8 +7365,17 @@ def gate_open_work(swaps):
 
 
 def gate_setup_mode(swaps):
-    """setup --init: a mode that does not apply is a failure with the command that helps, and the default is named."""
+    """setup --init: a mode that does not apply is a failure with the command that helps, and no choice leaves the agent unset."""
     with _swapped(swaps):
+        for mode in ('hybrid', 'factory'):
+            with _fixture() as root:
+                expect(_call(run_setup, root, REAL, init=True, mode=mode)[0] == 0, mode)
+                _put(root, SETTINGS_PATH, '{}\n')
+                rc, out, err = _call(run_check, root, REAL)
+                expect(rc == int(mode == 'hybrid') and 'missing "agent" in ' + SETTINGS_PATH in out
+                       and 'missing "agent" for %s mode' % mode in err and _command('mode', mode) in err,
+                       'missing %s: exit %d, %s %s' % (mode, rc, out, err))
+                expect(_call(run_setup, root, REAL, init=True)[0] == 0 and _is_mode(root, mode, MODES[mode]), 'restore ' + mode)
         for files, first in (({SETTINGS_PATH: '{"agent": "sdlc:hybrid"}\n'}, False), ({SETTINGS_PATH: '{"agent": "sdlc:hybrid"}\n'}, True),
                              ({SETTINGS_PATH: '{"agent": "mine"}\n'}, False), ({SETTINGS_PATH: '{"agent": "mine"}\n'}, True)):
             with _fixture(files) as root:
@@ -7357,7 +7398,12 @@ def gate_setup_mode(swaps):
             expect(rc == 1 and 'repair %s' % SETTINGS_PATH in err and _files(root) == [SETTINGS_PATH], 'broken settings: exit %d, %r' % (rc, err))
         with _fixture() as root:
             rc, out, err = _call(run_setup, root, REAL, init=True)
-            expect('agent: no --mode given, so the mode is factory; to switch: /sdlc:onboard mode live (or hybrid)' in err, 'the default is not named: %r' % err)
+            expect(rc == 0 and SETTINGS_PATH not in _files(root) and UNSET_NOTE in _text(root, 'AGENTS.md') and
+                   all(_command('start', '--mode', m) in err for m in MODES), 'unasked setup: %s %r' % (_files(root), err))
+            before = _state(root)
+            expect(_call(run_check, root, REAL)[0] == 0 and _call(run_setup, root, REAL, init=True)[0] == 0 and _state(root) == before,
+                   'a second setup chose a mode')
+            expect(_call(run_setup, root, REAL, init=True, mode='factory')[0] == 0, 'explicit factory mode')
             _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace(END_MARKER, 'Mine.\n' + END_MARKER))
             os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
             before = _state(root)
@@ -7376,12 +7422,14 @@ def gate_shell(swaps):
         with _fixture(OWN_FILES) as root:
             before = _state(root)
             for answers, args, want, asked in (('', (), 1, 1), ('lve\n', (), 1, 2), ('live\n', (), 1, 1), ('live\nn\n', (), 0, 1), ('live', (), 1, 1),
-                                               ('lve\n\n-x\nlive\ny\n', (), 1, 3), ('', ('hybrid',), 1, 0), ('live\ny\n', ('bogus',), 2, 0)):
+                                               ('\n', (), 1, 1), ('bad\nbad\n', (), 1, 3), ('lve\n-x\nwrong\nlive\ny\n', (), 1, 3), ('', ('hybrid',), 1, 0), ('live\ny\n', ('bogus',), 2, 0)):
                 rc, out, err = _script('onboard.sh', root, *args, answers=answers)
                 expect(rc == want and out.count('Your answer: ') == asked and 'usage' not in err and _state(root) == before,
                        'onboard.sh %s with %r: exit %d, %r, %r' % (args, answers, rc, out, err))
+                if not args and answers != 'live\nn\n':
+                    expect(all('start --mode ' + m in err for m in MODES), 'missing choices: %s' % err)
                 expect(answers != '' or args or 'no answer, so nothing was written' in err, 'onboard.sh, end of input: %r' % err)
-                expect(asked < 3 or '"lve" is no mode; the modes are live, hybrid, factory\n' in err and 'no mode after 3 answers' in err, 'onboard.sh, wrong answers: %r' % err)
+                expect(asked < 3 or answers == 'bad\nbad\n' or '"lve" is no mode; the modes are live, hybrid, factory\n' in err and 'no mode after 3 answers' in err, 'onboard.sh, wrong answers: %r' % err)
                 expect(answers != 'live' or 'Preview of mode live.' in out, 'onboard.sh, an answer without a line end: %r' % out)
             rc, out, err = _script('onboard.sh', root, answers='lve\nfactory please\nfactory\ny\n')
             expect(rc == 0 and out.count('Your answer: ') == 3 and out.count(QUESTION) == 1 and _is_mode(root, 'factory', 'sdlc:factory'), 'onboard.sh, the third answer: exit %d, %r' % (rc, err))
@@ -7724,11 +7772,11 @@ def main(argv=None):
                     help='also create missing entry files and docs/layout.md and append a block to an unmanaged file '
                          '(without it, setup refreshes existing managed blocks only)')
     sp.add_argument('--local', action='store_true',
-                    help='with --init, declare the factory agent in .claude/settings.local.json (personal) '
+                    help='with --init, declare the chosen agent in .claude/settings.local.json (personal) '
                          'instead of .claude/settings.json (shared)')
     sp.add_argument('--mode', choices=sorted(MODES),
-                    help='with --init, the session agent to declare: factory (sdlc:factory, the default), '
-                         'hybrid (sdlc:hybrid) or live (sdlc:live)')
+                    help='with --init, the session agent to declare: factory (sdlc:factory), '
+                         'hybrid (sdlc:hybrid) or live (sdlc:live). Without it, keep the existing choice')
     sp.add_argument('--yes', action='store_true', help='write without asking (an interactive run asks once after the diff)')
     kp = sub.add_parser('ask', help='print the question about the three modes; exit 3 when there is nothing to ask')
     kp.add_argument('--git-init', action='store_true', help='make this folder a Git repository first, when it is none')
