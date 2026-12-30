@@ -49,6 +49,15 @@ for (const l of (fs.existsSync(`${ctl}/plan`) ? fs.readFileSync(`${ctl}/plan`, '
   const [k, ...rest] = l.trim().split(/\s+/);
   if (k === id) act = rest.join(' ');
 }
+// A fast failure can otherwise finish before a sibling has logged its start.
+if (act === 'fail-with-peers') {
+  for (let i = 0; i < 100; i++) {
+    const events = fs.readFileSync(`${ctl}/events`, 'utf8');
+    if (events.match(/^begin creative-team\//gm)?.length === 3) break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  act = 'fail';
+}
 if (act === 'fail') { console.log(`FAIL stub ${id}: planned failure`); process.exit(1); }
 const secs = Number(act.split(' ')[1] || 0), progress = `${ctl}/progress-${id.replace(/[/:]/g, '_')}`;
 let n = 0;
@@ -91,6 +100,7 @@ cp "$T/stub.mjs" "$tree/explore-variants/scripts/check.mjs"
 cp "$T/stub.mjs" "$tree/ui-interaction-dev/scripts/check-inputs.mjs"
 git -C "$landing" init -q && git -C "$landing" add scripts plugins/design/skills/explore-variants/scripts/input.txt plugins/design/skills/ui-interaction-dev/scripts/reader.js &&
   git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm base || exit 1
+unset DESIGN_BROWSER_JOBS
 land_test() {
   GITHUB_ACTIONS=${2:-false} DESIGN_PLAYWRIGHT="$1" bash "$landing/scripts/check-design.sh" --changed HEAD >"$T/land.out" 2>&1
 }
@@ -99,7 +109,7 @@ touch "$landing/README.md"
 land_test "$T/scratch"; rc=$?
 check "outside design skills starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
 echo changed >>"$tree/explore-variants/scripts/input.txt"
-land_test "$T/missing"; rc=$?
+DESIGN_BROWSER_JOBS=bad land_test "$T/missing"; rc=$?
 check "no Playwright is an explicit skip" '[ "$rc" = 0 ] && grep -q "skip.*browser.*Playwright" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
@@ -107,13 +117,59 @@ check "a broken reader page blocks landing by check id" '[ "$rc" = 1 ] && grep -
 check "only the changed skill and its reader ran" '[ "$(sort "$STUB_CTL/exec.log" | paste -sd, -)" = "explore-variants/check,ui-interaction-dev/check-inputs" ]' "$T/land.out"
 reset_ctl
 
-land_test "$T/scratch" true; rc=$?
+DESIGN_BROWSER_JOBS=bad land_test "$T/scratch" true; rc=$?
 check "GitHub Actions starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
 land_test "$T/scratch"; rc=$?
 check "repaired pages let the landing continue" '[ "$rc" = 0 ] && grep -q "design browser gate: 2 checks, 0 failed" "$T/land.out"' "$T/land.out"
 reset_ctl
 gate --changed-skills no-browser-check >"$T/empty.out" 2>&1; rc=$?
 check "an empty intersection never runs the full inventory" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/empty.out"
+# Exercise the real landing and scheduler with a controlled online CPU count.
+mkdir -p "$T/cpu" "$tree/creative-team/scripts"
+printf '%s\n' '#!/bin/sh' 'echo "$TEST_CORES"' >"$T/cpu/getconf"
+chmod +x "$T/cpu/getconf"
+touch "$tree/creative-team/scripts/reconcile.test.mjs" "$tree/creative-team/input.txt"
+for bad in '' 0 4 02 '1 2' auto; do
+  DESIGN_BROWSER_JOBS="$bad" land_test "$T/scratch"; rc=$?
+  check "browser jobs '$bad' refused before launch" '[ "$rc" = 2 ] && grep -q "DESIGN_BROWSER_JOBS.*1, 2 or 3" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+done
+
+landing_width() {
+  local cores=$1 width=$2 why="$1 cores" rc pid live=0
+  reset_ctl
+  printf 'creative-team/workflow:%s sleep 0.5\n' chromium firefox webkit >"$STUB_CTL/plan"
+  if [ -n "${3:-}" ]; then
+    local DESIGN_BROWSER_JOBS=$3
+    export DESIGN_BROWSER_JOBS
+    why=DESIGN_BROWSER_JOBS
+  fi
+  if [ "$cores" = 12 ] && [ "$width" = 3 ]; then
+    printf 'creative-team/workflow:%s sleep 2\n' chromium firefox >"$STUB_CTL/plan"
+    echo 'creative-team/workflow:webkit fail-with-peers' >>"$STUB_CTL/plan"
+  fi
+  PATH="$T/cpu:$PATH" TEST_CORES=$cores land_test "$T/scratch"; rc=$?
+  check "browser jobs set to $width from $why" 'grep -q "browser jobs: $width .*$why" "$T/land.out"' "$T/land.out"
+  check "peak $width, input check alone ($why)" 'awk -v want="$width" '\''
+    $1=="begin" { n++; if (n>peak) peak=n; if ($2=="ui-interaction-dev/check-inputs") solo++ }
+    solo && n!=1 { bad=1 }
+    $1=="end" { n--; if ($2=="ui-interaction-dev/check-inputs") solo-- }
+    END { exit bad || n || peak!=want || NR!=10 }
+  '\'' "$STUB_CTL/events"' "$T/land.out"
+  if [ "$cores" = 12 ] && [ "$width" = 3 ]; then
+    while read -r _ _ pid; do
+      if kill -0 "$pid" 2>/dev/null; then live=1; fi
+    done <"$STUB_CTL/events"
+    check "parallel failure blocks landing by id and leaves no workers" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[creative-team/workflow:webkit\]" "$T/land.out" && [ "$live" = 0 ]' "$T/land.out"
+  else
+    check "landing passed ($width from $why)" '[ "$rc" = 0 ]' "$T/land.out"
+  fi
+}
+landing_width 11 1
+landing_width 12 3
+landing_width 12 1 1
+landing_width 11 2 2
+landing_width 11 3 3
+reset_ctl
 if [ "${1:-}" = --landing ]; then exit "$fails"; fi
 # The command audit covers new entry points, not only the fixed list of linked commands.
 echo 'if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()' >"$tree/explore-variants/scripts/broken.mjs"
