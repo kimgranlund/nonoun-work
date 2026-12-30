@@ -1,5 +1,7 @@
 """Offline trial cases. All refs, files, generator stubs and commits live in a temporary repository."""
 import importlib.util
+import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +9,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+CHECKS = '''bash plugins/sdlc/scripts/check.sh --changed main
+DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main'''
 SCRIPT = Path(__file__).with_name("join-prs.py").resolve()
 spec = importlib.util.spec_from_file_location("join", SCRIPT)
 join = importlib.util.module_from_spec(spec)
@@ -90,10 +94,58 @@ class Trial(unittest.TestCase):
         output = self.command(two, one)
         self.assertIn("#2 contains #1", output)
         self.assertIn("Joined: #" + one + " #" + two, output)
-        self.assertIn("bash plugins/sdlc/scripts/check.sh && bash scripts/check-design.sh", output)
+        self.assertTrue(output.rstrip().endswith(CHECKS))
         self.assertEqual(self.git("rev-list", "--first-parent", "--count", "main..HEAD", tree=self.tree), "2")
         for ref, entry in [("HEAD^1^2", one), ("HEAD^2", two)]:
             self.assertEqual(self.git("rev-parse", ref, tree=self.tree), entry.split("@")[1])
+
+    def test_batch_checks(self):
+        # Run the printed options through both real parsers. Stop at the pool
+        # and browser boundary so this test never starts the suite recursively.
+        base = SCRIPT.parents[1]
+        scripts = "plugins/sdlc/scripts/"
+        for path in (scripts + f for f in ("check.sh", "check_select.py", "roots.py")):
+            self.write(path, (base / path).read_text())
+        self.write(scripts + "check_pool.py", """
+import pathlib, sys
+for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
+    print('queued', job.read_bytes().split(b'\\0')[0].decode())
+""")
+        self.write(scripts + "tickets.py", "# original\n")
+        self.write("plugins/sdlc/skills/example/SKILL.md", "example")
+        self.base = self.record()
+        head = self.head(1, {scripts + "tickets.py": "# edited\n"})
+        commands = self.command(head).splitlines()[-2:]
+        self.assertEqual(commands, CHECKS.splitlines())
+        guide = (base / "docs/references/maintainer-guide.md").read_text()
+        self.assertEqual(guide.count(CHECKS), 1)
+
+        def check(*args, cwd=self.tree):
+            return subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, check=True).stdout
+
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GITHUB_ACTIONS="false")
+        full = check(*commands[0].split())
+        fast = check("bash", "plugins/sdlc/scripts/check.sh", "--fast", "--changed", "main")
+        shards = re.findall(r"^job full (ticket_issues-\d+) ", (base / scripts / "check.sh").read_text(), re.M)
+        self.assertTrue(shards)
+        self.assertEqual(re.findall(r"^queued (ticket_issues-\d+)$", full, re.M), shards)
+        self.assertNotIn("queued ticket_issues-", fast)
+        self.assertIn("queued check.py", fast)
+        # Exercise the design parser in its own repository. check-design.sh marks a full SDLC checkout.
+        design = self.root / "design"
+        self.git("init", "-q", "-b", "main", str(design))
+        self.write(design / "plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
+        self.write(design / "scripts/check-design-browser.sh", 'printf "browser %s %s %s\\n" "$1" "$4" "$5"\n')
+        self.write(design / "scripts/check-design.sh", (base / "scripts/check-design.sh").read_text())
+        self.git("add", ".", tree=design)
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "design", tree=design)
+        pw = self.root / "browser project"
+        for name in ("playwright/package.json", "playwright-core/index.mjs"):
+            self.write(pw / "node_modules" / name, "")
+        env["DESIGN_PLAYWRIGHT"] = str(pw)
+        self.write(design / "plugins/design/skills/example/SKILL.md", "changed")
+        self.assertIn(f"browser {pw} --changed-skills example", check("bash", "-c", commands[1], cwd=design))
 
     def test_generated(self):
         # Both heads edit one generated output.

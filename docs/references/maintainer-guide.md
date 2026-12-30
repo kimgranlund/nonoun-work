@@ -108,9 +108,9 @@ Run commands from the repository root. Select checks for the affected behavior; 
 
 ### What a landing leaves to the release
 
-The land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts the fast jobs known to read what the lane changed. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted or renamed file and an error while selecting each start every fast job. So does a new file, except in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`. There it starts its own jobs and those that list the whole repository, unless it is a symbolic link, a skill's `plugin-tests.json` or a file whose name starts with `.git`.
+The single-ticket land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts the fast jobs known to read what the lane changed. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted or renamed file and an error while selecting each start every fast job. So does a new file, except in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`. There it starts its own jobs and those that list the whole repository, unless it is a symbolic link, a skill's `plugin-tests.json` or a file whose name starts with `.git`.
 
-- A green landing does not say that the whole tree is green. Every job the selection did not start is left to [the release](release.md), and so are the `full` jobs of `check.sh`, which no landing runs.
+- A green landing does not say that the whole tree is green. Every job the selection did not start is left to [the release](release.md), and so are the `full` jobs of `check.sh`, which the single-ticket gate skips.
 - The output names the jobs that ran (`changed: ...`), counts the rest (`skipped: N jobs`) and gives the reason when every fast job ran (`every fast job: <path>`).
 - The rules come from a trace of what each fast job reads and lists, made on 2026-12-27. When a new or changed job reads a file or lists a folder outside `plugins/sdlc/`, add it to the rules in `plugins/sdlc/scripts/check_select.py`, whose docstring holds them. No check reminds you, and until then only a release runs that job for it.
 
@@ -125,7 +125,12 @@ Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one p
 
 For trusted, reviewed heads only, update local `main` first and run `python3 scripts/join-prs.py trial 123@abcdef0 124@abcdef1` from the repository. Use the reviewed commits, preferably full hashes. The command checks the heads at origin, puts dependencies first and makes branch `trial` in `.worktrees/trial` from local `main`. It runs the trial's agent generators and their checks. It publishes nothing.
 
-For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. Run the printed shared checks in the trial and review the result before deciding what to land.
+For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the trial, run both commands below and require both to pass before landing. A batch includes the full jobs selected by changed files, including ticket issue tests that the single-ticket fast gate skips. Set `DESIGN_PLAYWRIGHT` to a local Playwright project with browsers installed. The design gate also runs browser checks for the affected skills. A browser skip leaves that verification outstanding.
+
+```bash
+bash plugins/sdlc/scripts/check.sh --changed main
+DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main
+```
 
 ## Changelog entries
 
