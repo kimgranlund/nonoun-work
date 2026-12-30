@@ -4,6 +4,42 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.98] - 2026-12-29
+
+Report: [docs/reports/2026-12-29-release-1-0-98.md](docs/reports/2026-12-29-release-1-0-98.md)
+
+Marketplace release: `sdlc` 1.28.0, `design` 0.31.1, `brand-design` 0.25.0, `context` 0.18.1 and `code-projects` 0.5.1; `dev-tools` 0.16.0 and `rsi` 0.3.0 unchanged. Fewer proof runs for builders, safer ticket commits, American English in brand writing, and release steps that are one command each.
+
+### Added
+
+- Local landings run browser checks for changed design skills and their readers when Playwright is available (T-1429).
+- The design browser suite can run two or three checks at once with `--jobs`. It still runs one at a time by default (T-1459).
+- Prepare release files and run their checks with one command before committing (T-1483).
+- Join checked pull request heads in a separate trial tree and resume after a conflict (T-1484).
+- Read published manifests, catalogs, worksheet checksum and release CI back from GitHub for the verification table (T-1486).
+
+### Changed
+
+- The release guide requires a passing GitHub Linux check before tagging and records the checked commit and run in the report (T-1472).
+- Solo proves each new or changed rule once and reports two user scenarios. Factory guidance covers protected checks, lane access and open questions (T-1473).
+- Brand writing defaults to American English while preserving the language and spelling chosen by the user or brand (T-1482).
+
+### Fixed
+
+- The checks report which jobs loaded each skill test and flag unused scripts and missing exceptions (T-1455).
+- Plan review names checks the shell could not parse or start. A check that runs and returns 127 can still prove a failure (T-1460).
+- When a run ends it keeps locked, edited or differently owned checkouts and prints why each stayed (T-1461).
+- sdlc: `lanes.py finish` requires a path or matching glob under Constraints on a Files or Shared line for host files. A change to `dispatch.py` now selects the hook selftest (T-1462)
+- The voice check reports conflicting examples and inaccessible suggestions. Use `--warning` to keep full forms in safety and financial warnings (T-1463).
+- sdlc: a failed ticket lookup no longer suggests freeing a shared issue. Release keeps its issue number on its own line and cloud drafts reject the reserved handoff name (T-1469)
+- sdlc: gate help explains when a later command prevents reuse. Glossary checks skip indented code and wrapped code spans while still checking list items (T-1470)
+- A Codex verifier now records the commit it judged, including uncommitted work. Landing still refuses a missing or outdated verdict (T-1474).
+- Ticket commits leave unrelated files alone and handle names containing accents, spaces, quotes and arrows (T-1477).
+- Live setup keeps its mode after the first ticket. Setup leaves an unchosen session agent unset and shows how to choose one (T-1478).
+- Ticket groups and lane previews use the same tickets from subfolders and worktrees. A full writer pool says when a place opens (T-1479).
+- Repeating the worksheet download check uses the builder from the release tag, even after the builder changes (T-1480).
+- Release digests flag unreadable checks, preserve recorded reviewers and tell you how to include older open learnings (T-1481).
+
 ## [1.0.97] - 2026-12-29
 
 Report: [docs/reports/2026-12-29-release-1-0-97.md](docs/reports/2026-12-29-release-1-0-97.md)

@@ -4,6 +4,19 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-29
+
+Released in marketplace 1.0.98.
+
+### Fixed
+
+- design: the Page and grid reports use the same gutter at every density. The bento geometry example now names its standard preset (T-1465)
+- design: type specimen captions identify the drawing, its size range and any fallback. The drawing guide measures two returns and the examples identify their sources (T-1466)
+- design: clarified variant selection and handover, the release digest and two HTML accessibility examples. The sample brand review date is relative (T-1467)
+- creative-team and ui-design-system: the label and journey commands explain unreadable or malformed input in one line and accept JSON with a leading byte order mark (T-1468)
+- Explore Variants links an order gap to the held answer, shows answers for removed options and preserves notes as written (T-1475).
+- Brand System commands now work through linked skill folders. Design checks flag fragile entry paths and unlisted browser scripts (T-1476).
+
 ## [0.31.0] - 2026-12-29
 
 Released in marketplace 1.0.97.

@@ -4,6 +4,14 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-29
+
+Released in marketplace 1.0.98.
+
+### Fixed
+
+- Route trials flag questions that reveal a one-word answer. The skill now names checks for stale wording and rule enforcement (T-1471).
+
 ## [0.18.0] - 2026-12-29
 
 Released in marketplace 1.0.97.
