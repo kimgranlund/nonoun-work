@@ -479,7 +479,7 @@ class Collect(Case):
         self.assertIn('    Project label:\n    | tulip\n', self.collect(FORM.replace('label: tulip', 'label: (made up) tulip'), body=body))
 
     def test_control_characters_in_the_issue(self):
-        data = {'title': 'T\x1b[2Jx\r\ny', 'body': FILLED.replace('- K1: words', '- K1: wo\x1b[2Jrds'), 'comments': None}
+        data = {'title': 'T\x1b[2Jx\r\ny', 'body': FILLED.replace('- K1: words', '- K1: wo\x1b[2Jrds'), 'comments': []}
         code, out, err = run('collect', '--from', self.file('saved.json', json.dumps(data)))
         self.assertEqual((code, err), (0, ''))
         self.assertTrue(out.startswith('Issue ?: T[2Jx y\n'), out)
@@ -530,8 +530,16 @@ class Collect(Case):
         self.assertIn('    | a[2Jbc\td\n', out)
         self.assertIn('    | free\n    | text\n', out)
 
+    def test_saved_comments_must_be_a_list(self):
+        for fields in [{}] + [{'comments': value} for value in (None, False, 0, 3, '', 'text', {}, {'count': 1})]:
+            with self.subTest(fields=fields):
+                saved = self.file('saved.json', json.dumps({'body': FILLED, **fields}))
+                code, out, err = run('collect', '--from', saved)
+                self.assertEqual((code, out), (2, ''))
+                self.assertIn('comments', err)
+                self.assertNotIn('Traceback', err)
+
     def test_deleted_account_and_empty_comment(self):
-        self.assertIn('in 0 comments', run('collect', '--from', self.file('saved.json', json.dumps({'body': FILLED})))[1])
         data = {'body': FILLED, 'comments': [{'author': None, 'body': None}, {}]}
         code, out, _ = run('collect', '--from', self.file('saved.json', json.dumps(data)))
         self.assertEqual(code, 0)
