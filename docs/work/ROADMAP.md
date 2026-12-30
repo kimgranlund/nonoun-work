@@ -55,6 +55,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1567 | [1567-faster-tickets-tests](https://github.com/kimgranlund/nonoun-work/issues/1135) | sdlc: the tests of tickets.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1568 | [1568-faster-small-checks](https://github.com/kimgranlund/nonoun-work/issues/1136) | sdlc: three checks of the tools take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
+| T-1570 | [1570-setup-template-gates](https://github.com/kimgranlund/nonoun-work/issues/1139) | repository: a change to a frozen setup text is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 
 Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -79,7 +80,7 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 28
+- ready: 29
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -108,6 +109,7 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1567 sdlc: the tests of tickets.py take much less time (1567-faster-tickets-tests)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
+  - T-1570 repository: a change to a frozen setup text is found before the hand over (1570-setup-template-gates)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
