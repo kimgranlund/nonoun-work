@@ -27,38 +27,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 | T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
-| T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🟡 claimed |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | 🟡 claimed |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
 | T-1459 | [1459-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/909) | design: the browser suite runs two or three checks at once | chore | L2 | P2 | none | 🟡 claimed |
-| T-1485 | [1485-american-english-design](https://github.com/kimgranlund/nonoun-work/issues/966) | design: American English in brand-system and ui-design-system | chore | L2 | P2 | none | 🟡 claimed |
-| T-1487 | [1487-size-room](https://github.com/kimgranlund/nonoun-work/issues/971) | repository: the checks say when a guide has almost no room left | chore | L1 | P2 | none | 🟡 claimed |
-| T-1488 | [1488-open-notes-1097](https://github.com/kimgranlund/nonoun-work/issues/973) | repository: small gaps noted while building four features of 1.0.97 | bug | L2 | P2 | none | 🟡 claimed |
-| T-1489 | [1489-palette-packs](https://github.com/kimgranlund/nonoun-work/issues/976) | design: ui-colors writes palette files that a class turns on in place of a role palette | feature | L2 | P2 | none | 🟡 claimed |
-| T-1490 | [1490-seeded-fit](https://github.com/kimgranlund/nonoun-work/issues/977) | design: ui-colors finds the mix that comes closest to its own palettes | feature | L2 | P2 | none | 🟡 claimed |
-| T-1491 | [1491-seeded-stylesheet](https://github.com/kimgranlund/nonoun-work/issues/978) | design: ui-colors writes a stylesheet where one seed makes the whole palette | feature | L2 | P2 | none | 🟡 claimed |
-| T-1492 | [1492-browser-readers-in-scripts](https://github.com/kimgranlund/nonoun-work/issues/983) | repository: a landing also starts the browser checks in scripts/ that use a changed skill | bug | L1 | P2 | none | 🟡 claimed |
-| T-1493 | [1493-settle-merged-prs](https://github.com/kimgranlund/nonoun-work/issues/984) | repository: one command answers and closes the pull requests of a merged batch | feature | L2 | P2 | none | 🟡 claimed |
-| T-1494 | [1494-repo-jobs-one-guard](https://github.com/kimgranlund/nonoun-work/issues/985) | sdlc: a check of the repository cannot start in a copy that lacks its script | chore | L1 | P2 | none | 🟡 claimed |
-| T-1495 | [1495-removal-tests-find-place](https://github.com/kimgranlund/nonoun-work/issues/988) | sdlc: a landing sees in seconds that a removal test no longer finds its place | feature | L2 | P2 | none | 🟡 claimed |
-| T-1496 | [1496-failed-job-shows-why](https://github.com/kimgranlund/nonoun-work/issues/989) | sdlc: a check run shows why a job failed while the others still run | feature | L1 | P2 | none | 🟡 claimed |
-| T-1497 | [1497-batch-runs-full-jobs](https://github.com/kimgranlund/nonoun-work/issues/994) | repository: a joined batch runs the full checks of what it changed before it reaches main | feature | L1 | P2 | none | 🟡 claimed |
-| T-1498 | [1498-close-many-tickets](https://github.com/kimgranlund/nonoun-work/issues/995) | sdlc: several tickets are closed in one go | feature | L2 | P2 | none | 🟡 claimed |
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
-| T-1500 | [1500-seeded-contrast-modes](https://github.com/kimgranlund/nonoun-work/issues/997) | design: ui-colors keeps the contrast modes strong in the stylesheet with seeds | feature | L2 | P2 | none | 🟡 claimed |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
-| T-1502 | [1502-resume-release-check](https://github.com/kimgranlund/nonoun-work/issues/1001) | repository: the local release check continues after a repair | feature | L2 | P2 | none | 🟡 claimed |
-| T-1503 | [1503-release-results-into-report](https://github.com/kimgranlund/nonoun-work/issues/1004) | repository: one command puts the check results into the release report | feature | L2 | P2 | none | 🟡 claimed |
-| T-1504 | [1504-read-back-before-the-bundle](https://github.com/kimgranlund/nonoun-work/issues/1005) | repository: reading a release back says what is still missing | bug | L1 | P2 | none | 🟡 claimed |
-| T-1505 | [1505-one-release-check-command](https://github.com/kimgranlund/nonoun-work/issues/1009) | repository: a release check that is green at once ends like a continued one | feature | L1 | P2 | none | 🟡 claimed |
-| T-1506 | [1506-pin-kind-order](https://github.com/kimgranlund/nonoun-work/issues/1011) | sdlc: a removal test of the lanes does not depend on the order of the lanes | bug | L1 | P2 | none | 🔵 ready |
 | T-1507 | [1507-room-in-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1012) | sdlc: two guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 | T-1508 | [1508-room-in-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1013) | design, brand-design: four guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1433 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -81,7 +61,7 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 11
+- ready: 10
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -90,36 +70,16 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
-  - T-1506 sdlc: a removal test of the lanes does not depend on the order of the lanes (1506-pin-kind-order)
   - T-1507 sdlc: two guides that are full get room for the next rule (1507-room-in-sdlc-guides)
   - T-1508 design, brand-design: four guides that are full get room for the next rule (1508-room-in-design-guides)
-- claimed: 23
+- claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap), claimed by codex 2026-12-30
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
-  - T-1485 design: American English in brand-system and ui-design-system (1485-american-english-design), claimed by codex 2026-12-29
-  - T-1487 repository: the checks say when a guide has almost no room left (1487-size-room), claimed by codex 2026-12-29
-  - T-1488 repository: small gaps noted while building four features of 1.0.97 (1488-open-notes-1097), claimed by codex 2026-12-29
-  - T-1489 design: ui-colors writes palette files that a class turns on in place of a role palette (1489-palette-packs), claimed by codex 2026-12-29
-  - T-1490 design: ui-colors finds the mix that comes closest to its own palettes (1490-seeded-fit), claimed by codex 2026-12-29
-  - T-1491 design: ui-colors writes a stylesheet where one seed makes the whole palette (1491-seeded-stylesheet), claimed by codex 2026-12-29
-  - T-1492 repository: a landing also starts the browser checks in scripts/ that use a changed skill (1492-browser-readers-in-scripts), claimed by codex 2026-12-29
-  - T-1493 repository: one command answers and closes the pull requests of a merged batch (1493-settle-merged-prs), claimed by codex 2026-12-29
-  - T-1494 sdlc: a check of the repository cannot start in a copy that lacks its script (1494-repo-jobs-one-guard), claimed by codex 2026-12-29
-  - T-1495 sdlc: a landing sees in seconds that a removal test no longer finds its place (1495-removal-tests-find-place), claimed by codex 2026-12-29
-  - T-1496 sdlc: a check run shows why a job failed while the others still run (1496-failed-job-shows-why), claimed by codex 2026-12-29
-  - T-1497 repository: a joined batch runs the full checks of what it changed before it reaches main (1497-batch-runs-full-jobs), claimed by codex 2026-12-30
-  - T-1498 sdlc: several tickets are closed in one go (1498-close-many-tickets), claimed by codex 2026-12-29
-  - T-1500 design: ui-colors keeps the contrast modes strong in the stylesheet with seeds (1500-seeded-contrast-modes), claimed by codex 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
-  - T-1502 repository: the local release check continues after a repair (1502-resume-release-check), claimed by codex 2026-12-30
-  - T-1503 repository: one command puts the check results into the release report (1503-release-results-into-report), claimed by codex 2026-12-30
-  - T-1504 repository: reading a release back says what is still missing (1504-read-back-before-the-bundle), claimed by codex 2026-12-30
-  - T-1505 repository: a release check that is green at once ends like a continued one (1505-one-release-check-command), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1413
+- done: 1433
 - dropped: 35
 
 ## Open follow-ups
