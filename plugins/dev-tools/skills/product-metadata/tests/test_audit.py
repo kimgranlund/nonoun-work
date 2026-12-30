@@ -1151,6 +1151,7 @@ class Store(Site):
                 ('not public', lambda d: d['listings']['lantern'].update(public=False), 'no public page seen'),
                 ('not verified', lambda d: d['listings']['lantern'].pop('verified'), 'nobody checked it'),
                 ('no source', lambda d: d['listings']['lantern'].pop('source'), 'no word on where it was seen'),
+                ('version not seen', lambda d: d['listings']['lantern'].pop('observedVersion'), 'no word on the version seen there'),
                 ('older version', lambda d: d['listings']['lantern'].update(observedVersion='1.1'), 'another version than the source'),
                 ('expired', lambda d: d['listings']['lantern'].update(validThrough='2026-12-27'), 'no observation that is valid on this day'),
                 ('from tomorrow', lambda d: d['listings']['lantern'].update(checked='2026-12-29'), 'no observation that is valid on this day'),

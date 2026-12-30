@@ -677,7 +677,8 @@ def check_store(r, url, page, listings, today, report, row):
             (not x.get('public'), 'no public page seen'),
             (not x.get('verified'), 'nobody checked it'),
             (not x.get('source'), 'no word on where it was seen'),
-            (x.get('observedVersion') != x['version'], 'another version than the source'),
+            ('observedVersion' not in x, 'no word on the version seen there'),
+            (x.get('observedVersion', x['version']) != x['version'], 'another version than the source'),
             (not linked(x), 'no link to it on the page'),
             (not current(x, today), 'no observation that is valid on this day')) if wrong]
         if why:
