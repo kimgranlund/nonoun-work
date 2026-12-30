@@ -1291,6 +1291,7 @@ def status(directory, orphans_only=False):
     if not found and not orphans_only:
         where = order.records_dir(base)
         lines.append('no attempts in %s' % directory + ('; try %s' % where if where != Path(os.path.abspath(directory)) else ''))
+        lines.append('status lists only *.attempt.json files. For run history, including solo runs, see %s' % (where / 'runs.jsonl'))
     return lines
 
 
@@ -3942,6 +3943,14 @@ def selftest(spec=None, listing=False):
         case('status: a dir with no attempts prints no attempts in <dir> and names the records dir',
              rc == 0 and out.getvalue().startswith('no attempts in %s; try %s' % (tr / '.sdlc' / 'none', R(tr / '.sdlc' / 'none'))))
         case('negative control: status --orphans on a dir with no attempts prints no such line', status(str(tr / '.sdlc' / 'none'), True) == [])
+
+        solo_dir = tr / '.sdlc' / 'solo-history'
+        put(solo_dir / 'handoff.md')
+        put(R(solo_dir) / 'runs.jsonl', '{"role":"solo","exit_code":0}\n')
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = main(['status', str(solo_dir)])
+        case('status: a solo run without an attempt points to run history',
+             rc == 0 and '*.attempt.json' in out.getvalue() and str(R(solo_dir) / 'runs.jsonl') in out.getvalue())
 
         # preflight: handoff, row, git work tree, commit, generated definition, skills.
         case('preflight: a missing handoff exits 2 like run.sh', prep(repo, 'builder', 'L1', '.sdlc/none/handoff.md')[0] == 2

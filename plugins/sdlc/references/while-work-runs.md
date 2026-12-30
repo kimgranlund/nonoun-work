@@ -50,6 +50,17 @@ Do steps 1 to 3 at session start and after the last landing of a group. (factory
    python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py sweep
    ```
 
+   In this preview both lanes have landed (temporary paths shortened):
+
+   ```text
+   kept first: locked: codex
+     keep: path …/demo.wt/first | branch codex/first | tip 9971733374ef | target main | owner codex | reason locked: codex
+   would close second (ancestor)
+     remove: path …/demo.wt/second | branch codex/second | tip df4a842c87fc | target main | owner codex | reason complete, clean and unused; the tip is in main
+   ```
+
+   Only `second` is on the removal list. A finished lane still under its own lock stays on `keep:`. If `first` is yours and its work has ended, run `lanes.py close first` from the main checkout. Leave another session's lock alone.
+
 2. Then remove what the preview named:
 
    ```sh
