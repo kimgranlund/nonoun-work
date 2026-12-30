@@ -53,6 +53,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1524 | [1524-reconcile-times-and-versions](https://github.com/kimgranlund/nonoun-work/issues/1035) | dev-tools: release-reconciliation refuses impossible times and orders long build numbers | bug | L1 | P2 | none | 🔵 ready |
 | T-1525 | [1525-cross-harness-version-type](https://github.com/kimgranlund/nonoun-work/issues/1036) | dev-tools: the check for plugins of both hosts refuses a version that is no text | bug | L1 | P2 | none | 🔵 ready |
 | T-1526 | [1526-voice-skips-indented-code](https://github.com/kimgranlund/nonoun-work/issues/1037) | brand-design: authoring-voice does not judge code in an indented block | bug | L1 | P2 | none | 🔵 ready |
+| T-1527 | [1527-hand-merge-passes-checks](https://github.com/kimgranlund/nonoun-work/issues/1041) | sdlc: a conflict solved by hand passes the same checks as every landing | bug | L2 | P2 | none | 🔵 ready |
+| T-1528 | [1528-landing-resume-after-interrupt](https://github.com/kimgranlund/nonoun-work/issues/1042) | sdlc: an interrupted landing goes on, and the first check never uses an old result | bug | L2 | P2 | none | 🔵 ready |
+| T-1529 | [1529-three-small-hints](https://github.com/kimgranlund/nonoun-work/issues/1043) | sdlc: three outputs say what they leave out | chore | L1 | P2 | none | 🔵 ready |
 
 Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -77,7 +80,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 27
+- ready: 30
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
@@ -105,6 +108,9 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1524 dev-tools: release-reconciliation refuses impossible times and orders long build numbers (1524-reconcile-times-and-versions)
   - T-1525 dev-tools: the check for plugins of both hosts refuses a version that is no text (1525-cross-harness-version-type)
   - T-1526 brand-design: authoring-voice does not judge code in an indented block (1526-voice-skips-indented-code)
+  - T-1527 sdlc: a conflict solved by hand passes the same checks as every landing (1527-hand-merge-passes-checks)
+  - T-1528 sdlc: an interrupted landing goes on, and the first check never uses an old result (1528-landing-resume-after-interrupt)
+  - T-1529 sdlc: three outputs say what they leave out (1529-three-small-hints)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
