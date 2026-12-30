@@ -91,7 +91,19 @@
     ...unoffered(id, e.works).map((a) => 'works: ' + a), ...unoffered(id, e.doesnt).map((a) => 'does not: ' + a)];
   const said = (e) => [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
     (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
-    e.placements?.map((x) => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
+    e.placements?.map((x) => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && 'note:\n' + e.note].filter(Boolean).join('; ');
+  // Keep the note separate from the sentence. Its punctuation and line breaks belong to the reader.
+  function showAnswer(line, intro, answer) {
+    line.textContent = intro + said({ ...answer, note: '' });
+    if (answer.note) {
+      const note = document.createElement('span');
+      note.className = 'fb-held-note';
+      note.textContent = answer.note;
+      line.appendChild(note);
+    }
+  }
+  // Draft labels survive a removal but are never part of the copied payload.
+  state.names = { ...state.names, ...Object.fromEntries(sections.map(s => [s.dataset.variant, nameOf(s).trim()])) };
   // an answer already held is not lost to a newer one: it goes with it, as a note
   const keep = (id, e) => { state.held[id] = state.held[id] ? Object.assign({}, e, { note: [e.note, 'Earlier answer: ' + said(state.held[id])].filter(Boolean).join('\n') }) : e; };
   let changed = false;
@@ -204,11 +216,11 @@
     const e = state.held[id], n = document.createElement('div');
     n.className = 'fb-held'; n.setAttribute('role', 'status');
     n.innerHTML = `<p></p><div class="fb-held-actions"><button type="button" class="fb-held-apply">Apply it here</button><button type="button" class="fb-held-discard">Discard it</button></div>`;
-    n.querySelector('p').textContent = (e.revision === null
+    showAnswer(n.querySelector('p'), e.revision === null
       ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
       : gone(e, id).length ? 'This page no longer offers something you chose, so your answer was not applied: '
       : e.revision === revOf[id] ? 'This variant changed or left the page, and is now back as it was when you answered. Your answer was not applied: '
-      : 'This variant changed since your answer was saved, so it was not applied: ') + said(e) + '.';
+      : 'This variant changed since your answer was saved, so it was not applied: ', e);
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
       const v = state.variants[id];
@@ -302,6 +314,14 @@
   root.appendChild(box);
   const of = box.querySelector('form'), out = box.querySelector('.fb-json textarea'), status = box.querySelector('.fb-status'), sum = box.querySelector('.fb-sum');
   of.addEventListener('submit', (e) => e.preventDefault());
+  for (const [id, answer] of Object.entries(state.held)) {
+    if (id in revOf) continue;
+    const line = document.createElement('p');
+    line.className = 'fb-held fb-removed';
+    const label = state.names[id] || id;
+    showAnswer(line, `${label} left this page. Earlier answer: `, answer);
+    of.prepend(line);
+  }
   if (state.heldNext) {
     const n = document.createElement('p');
     n.className = 'fb-held fb-held-next'; n.setAttribute('role', 'status');
@@ -361,7 +381,21 @@
       }
     }
     for (const [name, list] of orders) {
-      if (list.sort((a,b) => a-b).some((n,i) => n !== i+1)) return `Number ${name} from 1 without gaps or ties.`;
+      const gap = list.sort((a,b) => a-b).findIndex((n,i) => n !== i+1);
+      if (gap === -1) continue;
+      const held = sections.find(s => state.held[s.dataset.variant]?.placements?.some(
+        x => x.destination === name && x.order === gap + 1 && !list.includes(x.order)));
+      if (!held) return `Number ${name} from 1 without gaps or ties.`;
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = `Review ${nameOf(held).trim()} for ${name} place ${gap + 1}`;
+      jump.addEventListener('click', () => {
+        if (held.closest('[data-fb-older]')) root.querySelector('#fb-rounds-all')?.click();
+        held.querySelector('.fb-held-apply').focus();
+      });
+      const message = document.createDocumentFragment();
+      message.append('Copy waits for a held answer. ', jump);
+      return message;
     }
     return '';
   }
@@ -370,7 +404,7 @@
     box.querySelector('.fb-copy').disabled = !!error;
     out.value = error ? '' : JSON.stringify(p, null, 2);
     if (destinations.length) summarize(error ? [] : p.variants);
-    if (error) { sum.textContent = error; return; }
+    if (error) { sum.replaceChildren(error); return; }
     const by = (k) => p.variants.filter((v) => v.verdict === k).map((v) => v.name);
     const judged = p.variants.filter((v) => v.verdict).length;
     sum.textContent = judged

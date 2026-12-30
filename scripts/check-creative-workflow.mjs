@@ -1,3 +1,4 @@
+// Append --held after the engine to run just the held-answer cases.
 // Cross-skill regression cases. Run from repo root with a local Playwright project, then
 // optionally a skills folder and an engine (chromium, firefox or webkit). The batch cases need no browser:
 // creative-team/scripts/reconcile.test.mjs.
@@ -35,7 +36,7 @@ const build = source => {
   assert.equal(readFileSync(file,'utf8'), result)
   return result
 }
-try {
+workflow: try {
   let html = build(fixture)
   const open = async (width, colorScheme) => {
     const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme })
@@ -45,6 +46,66 @@ try {
     return page
   }
   const json = async p => JSON.parse(await p.locator('.fb-json textarea').inputValue())
+  // Replay a real draft against the new page, then break one behavior per copy.
+  const original = html
+  const saved = await open(390, 'light')
+  const rawNote = `It's "quoted" and “still here”
+<b>not markup</b>`
+  for (const [id, order] of [['c1', '1'], ['c2', '2']]) {
+    const section = saved.locator(`[data-variant=${id}]`)
+    await section.getByLabel('Design order').fill(order)
+    await section.getByLabel('Design part and behavior').fill('keep ' + id)
+  }
+  await saved.locator('#fb-c1-note').fill(rawNote)
+  await saved.locator('#fb-b1-note').fill('Remember the poster')
+  const readDraft = () => saved.evaluate(() => localStorage.getItem('explore-variants:pair:1'))
+  const withoutNext = await readDraft()
+  await saved.locator('label:has(#fb-next-build)').click()
+  const withNext = await readDraft()
+  await saved.close()
+  const edited = build(fixture.replace('Button','Revised button').replace(/<section data-variant="b1">.*<\/section>\n/,''))
+  const replay = async (source, state) => {
+    html = source
+    const page = await open(390, 'light')
+    try {
+      await page.evaluate(value => localStorage.setItem('explore-variants:pair:1', value), state)
+      await page.reload()
+      const jump = page.locator('.fb-sum button')
+      const removed = page.locator('.fb-removed')
+      const heldNote = page.locator('[data-variant=c1] .fb-held-note')
+      const result = {
+        removed: await removed.count() === 1 && /Poster.*Remember the poster/s.test(await removed.textContent()),
+        literal: await heldNote.count() === 1 && await heldNote.textContent() === rawNote &&
+          await heldNote.locator('*').count() === 0 && await heldNote.evaluate(n => getComputedStyle(n).whiteSpace === 'pre-wrap'),
+        jump: false
+      }
+      assert.ok(await page.locator('.fb-copy').isDisabled())
+      const apply = page.locator('[data-variant=c1] .fb-held-apply')
+      if (await jump.count() && /Revised button.*Design.*1/.test(await jump.textContent())) {
+        await jump.press('Enter')
+        result.jump = await apply.evaluate(n => n === document.activeElement)
+      }
+      await apply.click()
+      const payload = await json(page)
+      assert.equal(payload.variants.some(v => v.id === 'b1'), false)
+      assert.equal(payload.variants.find(v => v.id === 'c1').note, rawNote)
+      return result
+    } finally { await page.close() }
+  }
+  const good = { removed:true, literal:true, jump:true }
+  for (const state of [withoutNext, withNext]) assert.deepEqual(await replay(edited, state), good)
+  for (const [key, from, to] of [
+    ['jump', "held.querySelector('.fb-held-apply').focus()", 'void 0'],
+    ['removed', 'if (id in revOf) continue;', 'if (id in revOf || !state.heldNext) continue;'],
+    ['literal', 'note.textContent = answer.note;', 'note.textContent = JSON.stringify(answer.note);']
+  ]) {
+    const broken = edited.replace(from, to)
+    assert.notEqual(broken, edited, key)
+    assert.deepEqual(await replay(broken, withoutNext), { ...good, [key]:false })
+  }
+  html = original
+  console.log('PASS held order, removed option and literal notes, three broken copies caught')
+  if (process.argv[5] === '--held') break workflow
   const p = await open(390, 'dark'), other = await open(1220, 'light')
   assert.notEqual(await p.locator('section').first().getAttribute('data-view'),await other.locator('section').first().getAttribute('data-view'))
   const initial = (await json(p)).variants

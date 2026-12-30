@@ -37,6 +37,7 @@
 .fb-notes { display: grid; gap: 4px; margin-top: 8px; }
 .fb .fb-notes { margin-top: 0; }
 .fb-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); font-size: 13px; }
+.fb-held-note { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fb-held p { margin: 0; }
 .fb-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fb-held button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-panel, var(--panel)); color: var(--fb-ink, var(--ink)); }
