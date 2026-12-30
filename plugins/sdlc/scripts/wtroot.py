@@ -11,6 +11,7 @@ Usage: wtroot.py main [--cwd D]                          print the main checkout
                                                          write DIR/.owner.json (creating DIR)
        wtroot.py sweep [--cwd D] [--hours H] [--apply]   a dry run by default; --apply removes dead-owner folders
        wtroot.py reap DIR [--cwd D]                      remove DIR, a dead run.sh prefix <role>-<pid>, or print why it stays
+       wtroot.py finish-run DIR [--cwd D]                remove safe checkouts under the calling runner’s prefix
        wtroot.py owner KIND [--ticket T] [--cwd D]       print the checkout that owns KIND for T (see Owner trees)
        wtroot.py selftest | owner-selftest
 
@@ -426,6 +427,62 @@ def sweep(cwd='.', hours=None, apply=False, now=None, parents=None):
     return out
 
 
+def finish_run(d, pid, cwd='.'):
+    """Keep the checks of scratch_block, but judge siblings separately on a normal run.sh exit.
+    Only the reserved role-pid prefix belongs to this run. Never recursively delete the parent.
+    """
+    d, parent = Path(d), tmp_root(cwd)
+    if (not parent or not RUNNER.fullmatch(d.name) or d.name.rsplit('-', 1)[1] != str(pid)
+            or d.is_symlink() or d.parent.resolve() != parent.resolve()):
+        return [f'kept {d}: not this run’s prefix']
+    top = main_top(cwd) or os.path.abspath(str(cwd))
+
+    def foreign(path):
+        for folder in (path, *path.parents):
+            if os.path.lexists(folder / MARKER) and (owner(folder) or {}).get('pid') != pid:
+                return f'different or unreadable owner at {folder}'
+            if folder == d:
+                break
+        return None
+
+    why = foreign(d)
+    if why:
+        return [f'kept {d}: {why}']
+    kept = []
+    trees = _registered(top)
+    if not trees:
+        return [f'kept {d}: cannot list worktrees']
+    for tree in trees:
+        if not _under(tree['path'], d):
+            continue
+        path = Path(tree['path']).resolve()
+        why = foreign(path)
+        if not why:
+            why, current = scratch_block(path, top)
+            if not why and current != [tree]:
+                why = 'registration changed or contains another checkout'
+        if not why:
+            why = foreign(path)
+        if not why:
+            result = subprocess.run(['git', '-C', str(top), 'worktree', 'remove', tree['path']],
+                                    capture_output=True, text=True)
+            if result.returncode:
+                why = result.stderr.strip() or 'git refused removal'
+        if why:
+            kept.append(f'kept {path}: {why}')
+    if not kept:
+        # Also report an unregistered checkout (including another repository).
+        why, remaining = scratch_block(d, top)
+        if why or remaining:
+            kept.append(f'kept {d}: {why or "checkout remains"}')
+        elif d.exists() and not foreign(d):
+            try:
+                d.rmdir()
+            except OSError:
+                kept.append(f'kept {d}: not empty or not removable')
+    return kept
+
+
 def reap(d, cwd='.'):
     """(verdict, path) for d, the prefix <role>-<pid> of a run.sh run whose pid the caller found dead (T-1283): removed,
     failed, live, or `kept: <why>`, by the same checks and the same unforced removal as the sweep, with no age limit."""
@@ -715,6 +772,20 @@ def reap_cases(base, expect, g):
     got = [reap(x, box / 'a')[0] for x in (other, held)]
     expect('reap leaves a folder that is no run.sh prefix, and one whose owner marker names a live process (got %s)' % got,
            got == ['kept: it is not a run.sh prefix', 'live'] and other.is_dir() and held.is_dir())
+    # One exit can see a mixture. Losing any protected checkout or keeping
+    # the clean sibling is a failure, even if the other three are correct.
+    root_dir = root(box / 'a') / 'tmp' / ('builder-%d' % os.getpid())
+    for key in ('clean', 'locked', 'edited', 'other'):
+        g(box / 'a', 'worktree', 'add', '-q', '--detach', *(['--lock'] if key == 'locked' else []),
+          str(root_dir / key), 'HEAD')
+    mark(root_dir / 'other', dead)
+    (root_dir / 'edited' / 'README').write_text('keep this edit')
+    reasons = finish_run(root_dir, os.getpid(), box / 'a')
+    for key, reason in [('locked', 'is locked'), ('edited', 'in no commit'), ('other', 'owner')]:
+        expect('T-1461: exit keeps and names ' + key, (root_dir / key / '.git').is_file()
+               and any(str(root_dir / key) in line and reason in line for line in reasons))
+    expect('T-1461: edits survive and only the clean sibling goes',
+           (root_dir / 'edited' / 'README').read_text() == 'keep this edit' and not (root_dir / 'clean').exists())
     box, d = fixture('reap-control')
     me['scratch_block'] = lambda d, top: (None, [t for t in _registered(top) if _under(t['path'], d)])
     try:
@@ -1010,7 +1081,7 @@ def selftest():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='wtroot.py', description=__doc__.split('\n')[0])
-    sub = ap.add_subparsers(dest='cmd', metavar='{main,root,legacy,dest,scratch,evidence,mark,sweep,reap,owner,selftest,owner-selftest}')
+    sub = ap.add_subparsers(dest='cmd', metavar='{main,root,legacy,dest,scratch,evidence,mark,sweep,reap,finish-run,owner,selftest,owner-selftest}')
     for n in ('main', 'root', 'legacy'):
         sub.add_parser(n).add_argument('--cwd', default='.')
     p = sub.add_parser('dest')
@@ -1033,6 +1104,9 @@ def main(argv=None):
     p.add_argument('--cwd', default='.')
     p.add_argument('--hours', type=float)
     p.add_argument('--apply', action='store_true')
+    p = sub.add_parser('finish-run')
+    p.add_argument('dir')
+    p.add_argument('--cwd', default='.')
     p = sub.add_parser('reap')
     p.add_argument('dir')
     p.add_argument('--cwd', default='.')
@@ -1083,6 +1157,10 @@ def main(argv=None):
     if a.cmd == 'sweep':
         for line in lines(sweep(a.cwd, a.hours, a.apply)):
             print(line)
+        return 0
+    if a.cmd == 'finish-run':
+        for reason in finish_run(a.dir, os.getppid(), a.cwd):
+            print(reason)
         return 0
     if a.cmd == 'reap':
         got = reap(a.dir, a.cwd)
