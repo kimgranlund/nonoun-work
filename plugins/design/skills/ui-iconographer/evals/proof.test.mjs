@@ -762,3 +762,25 @@ test('a wrong list of drawings stops with the ID, the sizes and no page', t => {
   // An entry that is not asked for is checked as well.
   assert.match(render(fixture(t, [line('plain', 'M8 8L24 24'), entry([a, { ...b, from:22 }])]), 'plain').stderr, /tag: no drawing between 20 px and 22 px/)
 })
+
+test('type captions follow the selected drawing across a boundary and escape its name', t => {
+  const icons = [drawings[0], { id:'new', size:16, fallback:'Large', drawings:[
+    { name:'<Small>', from:12, below:20, paths:drawings[1].paths },
+    { name:'Large', from:20, paths:drawings[0].paths }
+  ] }, drawings[2]]
+  const file = specimen(t, { icons })
+  for (const [size, expected] of [[19, '&lt;Small&gt; (from 12 px, below 20 px)'],
+    [20, 'Large (from 20 px)'], [11, 'Large (from 20 px), fallback outside every range']]) {
+    const { stdout, status, stderr } = render('--size', String(size), file)
+    assert.equal(status, 0, stderr)
+    assert.ok(stdout.includes(`trial · new · ${size} CSS px high · ${expected}</p>`))
+  }
+})
+
+test('each example distinguishes teaching artwork from credited trial drawings', () => {
+  for (const { id, note, group } of examples.icons) {
+    assert.doesNotMatch(note, /accepted/i)
+    const trial = group.match(/^(E71|C36) /)
+    assert.ok(note.includes(trial ? 'credited trial, ' + trial[1] : 'drawn for this skill'), id)
+  }
+})
