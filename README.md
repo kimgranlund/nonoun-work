@@ -32,16 +32,16 @@ Refresh later with `codex plugin marketplace upgrade nonoun-work`.
 **Claude Code**
 
 ```sh
-claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable'
-claude plugin install design@nonoun-work
+claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable' --scope user
+claude plugin install --scope user design@nonoun-work
 ```
 
-Refresh later with `claude plugin marketplace update nonoun-work`, then run `claude plugin update design@nonoun-work` for each installed plugin.
+Refresh later with `claude plugin marketplace update nonoun-work`, then run `claude plugin update design@nonoun-work` for each installed plugin. Restart Claude Code to load the changes.
 
-**Switch once from a folder install.** Note which plugins you use. Close sessions using them and save any edits you need from cached copies.
+**Switch once from a folder install.** Note which plugins you use. Close sessions using them and save any edits you need from cached copies. For Claude Code, keep the original scope of each item. Replace `--scope user` with `--scope project` or `--scope local` where appropriate, both when removing and when adding it back. The marketplace and plugin can have different scopes.
 
-1. Remove each installed plugin with `codex plugin remove design@nonoun-work` or `claude plugin uninstall --keep-data design@nonoun-work`. For Claude Code, use the original install scope.
-2. Remove the old registration with `codex plugin marketplace remove nonoun-work` or `claude plugin marketplace remove nonoun-work`. Keep your checkout.
+1. Remove each installed plugin with `codex plugin remove design@nonoun-work` or `claude plugin uninstall --scope user --keep-data design@nonoun-work`.
+2. Remove the old registration with `codex plugin marketplace remove nonoun-work` or `claude plugin marketplace remove nonoun-work --scope user`. Keep your checkout.
 3. Follow the commands above to register `stable` and reinstall your plugins.
 
 **Unreleased files under a released version?** A refresh can leave those files in place. If already on `stable`, remove the affected plugin as in step 1 and repeat the install command for your host.
