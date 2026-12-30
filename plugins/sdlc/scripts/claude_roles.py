@@ -16,7 +16,7 @@ has a `## L<n>` section in overlays/<role>.md gets that section as an `## At thi
 before the body's `## Output` line (insert_overlay). The frontmatter: name, description (the
 role's, without its run.sh launch sentence, plus the level, serialized once as one double-quoted YAML scalar), model, effort, disallowedTools (every role but
 builder, solo, and ui-designer: Edit and NotebookEdit; Write stays open for the role's one result file, which a hook scopes),
-and skills (the role's own list). The verifier and plan-reviewer family remap changes only the Agent `model`
+the solo role's experimental cacheTtl, and skills (the role's own list). The verifier and plan-reviewer family remap changes only the Agent `model`
 argument, so it adds no definition.
 
 generate writes the files and removes a generated file whose row is gone. generate --check writes nothing: it
@@ -85,7 +85,7 @@ def table(plugin):
 
 
 def source(plugin, role):
-    """(description, skills, body) of agents/<role>.md; the body is everything after the frontmatter, unchanged."""
+    """(description, skills, body, frontmatter) of agents/<role>.md; the body is everything after the frontmatter, unchanged."""
     path = Path(plugin) / 'agents' / (role + '.md')
     try:
         text = path.read_text(encoding='utf-8')
@@ -101,7 +101,7 @@ def source(plugin, role):
     skills = []
     if re.search(r'^skills:\s*$', head, re.M):
         skills = re.findall(r'^  - ([a-z][a-z0-9-]*)$', head.split('skills:', 1)[1], re.M)
-    return scalar_text(desc.group(1).strip(), path).removesuffix(LAUNCH_SENTENCE.strip()).rstrip(), skills, body
+    return scalar_text(desc.group(1).strip(), path).removesuffix(LAUNCH_SENTENCE.strip()).rstrip(), skills, body, head
 
 
 def scalar_text(raw, path):
@@ -190,13 +190,16 @@ def definitions(plugin):
         if p.stem not in tbl:
             raise TableError('%s: overlay for %s, which has no levels.json role' % (p, p.stem))
     for role, levels in tbl.items():
-        desc, skills, body = source(plugin, role)
+        desc, skills, body, head = source(plugin, role)
+        cache = re.search(r'^experimental:\n  cacheTtl: .+$', head, re.M)
         sections = overlay(plugin, role)
         for level, (model, effort) in levels.items():
             name = '%s-%s' % (role, level)
             lines = ['---', 'name: ' + name,
                      'description: ' + json.dumps(variant_description(role, level, model, effort), ensure_ascii=False),
                      'model: ' + model, 'effort: ' + effort]
+            if role == SOLO and cache:
+                lines.append(cache.group())
             if role not in WRITERS:
                 lines.append('disallowedTools: ' + DISALLOWED)
             if skills:
@@ -226,6 +229,14 @@ def problems(plugin):
             out.append('missing: agents/%s' % name)
         elif path.read_text(encoding='utf-8') != text:
             out.append('differs from the level table and role file: agents/%s' % name)
+    for path in agents.glob('*.md'):
+        match = SOURCE_RE.fullmatch(path.read_text(encoding='utf-8'))
+        head = match.group(1) if match else ''
+        if path.stem in ('solo', 'solo-L1', 'solo-L2', 'solo-L3'):
+            if not re.search(r'^experimental:\n  cacheTtl: 1h$', head, re.M):
+                out.append('expected experimental.cacheTtl 1h: agents/' + path.name)
+        elif 'cacheTtl' in head:
+            out.append('only solo may set cacheTtl: agents/' + path.name)
     out += ['orphan (no levels.json row): agents/%s' % n for n in generated_files(plugin) if n not in want]
     return out
 
@@ -281,6 +292,15 @@ def selftest(plugin):
         names = generated_files(d)
         case('one file per table row (%d)' % rows, len(names) == rows)
         case('check passes after generate', run('generate', '--check') == 0)
+
+        for name in ('solo', 'solo-L1', 'solo-L2', 'solo-L3', 'builder', 'factory', 'verifier-L1'):
+            path = d / 'agents' / (name + '.md')
+            original = path.read_text(encoding='utf-8')
+            field = 'experimental:\n  cacheTtl: 1h\n'
+            bad = original.replace(field, '') if name.startswith('solo') else original.replace('---\n', '---\n' + field, 1)
+            path.write_text(bad, encoding='utf-8')
+            case('negative control: wrong cache policy on ' + name, run('generate', '--check') == 1)
+            path.write_text(original, encoding='utf-8')
 
         for name in ('builder-L1', 'builder-L3', 'solo-L1', 'solo-L3', 'verifier-L3', 'plan-reviewer-L1', 'architect-L1'):
             text = (d / 'agents' / (name + '.md')).read_text(encoding='utf-8')
