@@ -12,7 +12,7 @@ import { fitUnit } from './fit.mjs'
 
 export const RULE_FILE = 'ui-geometry.rule.json'
 export const TOLERANCE = 0.03 // px: browsers place lengths on steps of 1/64px and the collector keeps two decimals
-const tidy = (x) => Math.round(x * 1e6) / 1e6 // 1.1 * 15 is 16.5, not 16.500000000000004
+const tidy = (x) => Math.abs(x) > Number.MAX_VALUE / 1e6 ? x : Math.round(x * 1e6) / 1e6 // 1.1 * 15 is 16.5, not 16.500000000000004
 const near = (a, b) => tidy(Math.abs(a - b)) <= TOLERANCE
 
 // ---- Formulas
@@ -31,7 +31,12 @@ export function readFormula(text, names) {
   }
   const factor = () => {
     const t = tokens[at]
-    if (/^\d/.test(t)) { at++; return () => Number(t) }
+    if (/^\d/.test(t)) {
+      const number = Number(t)
+      if (!Number.isFinite(number)) refuse()
+      at++
+      return () => number
+    }
     if (names.includes(t)) { at++; return (v) => v[t] }
     if (t === '-') { at++; const a = factor(); return (v) => -a(v) }
     if (t === '(') { at++; const a = sum(); take(')'); return a }
@@ -60,7 +65,7 @@ const keys = (o, allowed, where) => {
 }
 const readRound = (r) => {
   if (r === 'none') return r
-  if (!(typeof r?.to === 'number' && r.to > 0) || !Object.hasOwn(WAYS, r.way)) throw new Error('round must be "none" or { "to": a number of px over 0, "way": "nearest", "up" or "down" }')
+  if (!(Number.isFinite(r?.to) && r.to > 0) || !Object.hasOwn(WAYS, r.way)) throw new Error('round must be "none" or { "to": a number of px over 0, "way": "nearest", "up" or "down" }')
   keys(r, ['to', 'way'], 'round')
   return r
 }
@@ -82,7 +87,7 @@ export function readRule(text) {
   accepted.forEach((a, i) => {
     const where = `accepted ${i + 1}`
     keys(a, ['id', 'px', 'reason'], where)
-    if (!isText(a.id) || typeof a.px !== 'number' || !isText(a.reason)) throw new Error(`${where}: needs the id of a size, its px and a reason`)
+    if (!isText(a.id) || !Number.isFinite(a.px) || !isText(a.reason)) throw new Error(`${where}: needs the id of a size, its px and a reason`)
   })
   return {
     unit: readPart(unit, ['n'], 'none', 'unit'), accepted,
@@ -93,10 +98,11 @@ export function readRule(text) {
 export function readSizes(text) {
   const file = JSON.parse(text)
   if (!Array.isArray(file?.lengths) || !file.lengths.length) throw new Error('lengths must be a list with at least one size')
+  if (typeof file.n === 'number' && !Number.isFinite(file.n)) throw new Error('file n must be finite')
   return file.lengths.map((l, i) => {
     const s = { id: l?.id, role: l?.role, px: l?.px, n: l?.n ?? file.n }
-    if (!isText(s.id) || typeof s.px !== 'number') throw new Error(`size ${i + 1}: needs an id and px, a number`)
-    if (!(typeof s.n === 'number' && s.n > 0)) throw new Error(`${s.id}: needs n, the font size it belongs to in px, on the size or on the file`)
+    if (!isText(s.id) || !Number.isFinite(s.px)) throw new Error(`size ${i + 1}: needs an id and px, a number`)
+    if (!(Number.isFinite(s.n) && s.n > 0)) throw new Error(`${s.id}: needs n, the font size it belongs to in px, on the size or on the file`)
     return s
   })
 }
@@ -116,10 +122,12 @@ export function check(rule, sizes) {
   const out = sizes.map((s) => {
     const part = rule.roles.get(s.role), said = { ...s, state: 'no rule' }
     if (part) {
-      const u = tidy(rounded(rule.unit.of({ n: s.n }), rule.unit.round)), exact = part.of({ n: s.n, u })
-      if (!(Number.isFinite(u) && u > 0)) throw new Error(`the unit gives no size over 0 at n ${s.n}`)
-      if (!Number.isFinite(exact)) throw new Error(`role "${s.role}" gives no number at n ${s.n}`)
-      Object.assign(said, { u, gives: tidy(rounded(exact, part.round)), exact: tidy(exact) })
+      const u = tidy(rounded(rule.unit.of({ n: s.n }), rule.unit.round))
+      if (!Number.isFinite(u)) throw new Error(`role "${s.role}": unit formula "${rule.unit.formula}" gives no finite number at n ${s.n}`)
+      if (u <= 0) throw new Error(`the unit gives no size over 0 at n ${s.n}`)
+      const exact = part.of({ n: s.n, u }), gives = tidy(rounded(exact, part.round))
+      if (!Number.isFinite(exact) || !Number.isFinite(gives)) throw new Error(`role "${s.role}": formula "${part.formula}" gives no finite number at n ${s.n}`)
+      Object.assign(said, { u, gives, exact: tidy(exact) })
       said.state = near(s.px, said.gives) ? 'follows' : 'differs'
     }
     if (said.state === 'follows') return said

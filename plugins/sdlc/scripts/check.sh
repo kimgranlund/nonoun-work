@@ -12,11 +12,11 @@
 # (release-fixture-selftest.py), and in this repository the test commands of scripts/plugin-tests.json and of each skill's own plugin-tests.json (T-1350), scripts/check-packaging.py (it runs the static part of scripts/check_skill_independence.py), its selftest (T-1315) and the
 # selftest of check_skill_independence.py (T-1289), the selftest of scripts/release-check-local.py (T-1352), a shellcheck pass,
 # plugin manifest validation.
-# Usage: check.sh [--fast] [--changed [<base>] | --rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
+# Usage: check.sh [--fast] [--changed [<base>]] [--rerun] [--jobs N]. The jobs run in parallel through check_pool.py (--jobs N, else SDLC_CHECK_JOBS,
 # else the core count), each job's output printed whole in list order, then the failed jobs with the first one named.
 # --fast runs only the jobs tagged fast (structure, generated-file parity, the quick selftests): the builder and CI tier.
 # --changed [<base>] runs only the jobs check_select.py picks for `git diff --name-only --no-renames <base>` (both paths of a rename) (default $SDLC_BASE_SHA when set, else HEAD) plus
-# untracked files: the incremental tier during a ticket.
+# untracked files: the incremental tier during a ticket. Its separate .changed record is only for --rerun.
 # --fast --changed <base> is the land gate of this repository (T-1351): the fast jobs known to read what the landing changes, and every fast job for a
 # new path, or one it does not know or cannot prove (the docstring of check_select.py, Landing). When selecting fails, either form runs every fast job.
 # What it leaves out, the full jobs included, runs at a release: the full run, every job.
@@ -28,6 +28,8 @@
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tier=full
+fallback=${SDLC_CHECK_FALLBACK:-}
+unset SDLC_CHECK_FALLBACK
 jobs=""
 changed=""
 rerun=""
@@ -37,12 +39,12 @@ while [ $# -gt 0 ]; do
     --jobs) jobs=${2:-}; shift ;;
     --changed) changed=${SDLC_BASE_SHA:-HEAD}; case ${2:-} in "" | --*) ;; *) changed=$2; shift ;; esac ;;
     --rerun) rerun=1 ;;
-    *) echo "usage: check.sh [--fast] [--changed [<base>] | --rerun] [--jobs N]" >&2; exit 2 ;;
+    *) echo "usage: check.sh [--fast] [--changed [<base>]] [--rerun] [--jobs N]" >&2; exit 2 ;;
   esac
   shift
 done
-if [ -n "$rerun" ] && { [ "$tier" = fast ] || [ -n "$changed" ]; }; then
-  echo "usage: check.sh --rerun takes no --fast or --changed; it reruns the record's own tier" >&2
+if [ -n "$rerun" ] && [ "$tier" = fast ]; then
+  echo "usage: check.sh --rerun takes no --fast; it reruns the record's own tier" >&2
   exit 2
 fi
 broken=0  # 1 when a job is missing from the list, which turns a green run red
@@ -198,7 +200,8 @@ else
   echo "skip: shellcheck not installed"
 fi
 job fast plugin-validate claude plugin validate "$root"
-if [ -n "$changed" ]; then
+if [ -n "$changed" ] && [ -z "$rerun" ]; then
+  base_sha=$(git -C "$root" rev-parse --verify --end-of-options "$changed^{commit}" 2>/dev/null)
   landing=""
   [ "$tier" = fast ] && landing=--landing
   python3 "$root/scripts/check_select.py" prune "$list" "$changed" ${landing:+"$landing"}
@@ -207,24 +210,33 @@ if [ -n "$changed" ]; then
   if [ "$rc" != 0 ]; then
     echo "changed: selecting the jobs failed (exit $rc), so every fast job runs"
     rm -rf "$list" "$results"
+    export SDLC_CHECK_FALLBACK=1
     exec bash "$root/scripts/check.sh" --fast ${jobs:+--jobs "$jobs"}
   fi
 fi
 if [ -n "$rerun" ]; then
-  python3 "$root/scripts/check_select.py" rerun "$list"
+  python3 "$root/scripts/check_select.py" rerun "$list" "$results" "$changed"
   rc=$?
+  # Pin the scope before running: a simultaneous whole run must never receive partial results.
+  if grep -qx changed "$results"; then tier=changed; fi
   [ "$rc" = 3 ] && exit "$broken"
   [ "$rc" = 0 ] || exit "$rc"
 fi
 state=""
-[ -z "$changed" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
+[ -z "$fallback" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
 python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} --results "$results"
 rc=$?
 if [ -n "$state" ] && [ -s "$results" ]; then
+  set --
+  if [ -n "$changed" ] && [ -z "$rerun" ]; then
+    set -- --changed "$changed" "$base_sha"
+  elif [ -n "$rerun" ]; then
+    set -- --merge
+  fi
   # shellcheck disable=SC2086 # state is `<sha> <tree>`, two words by design
-  python3 "$root/scripts/check_select.py" record "$results" "$tier" $state ${rerun:+--merge} ||
+  python3 "$root/scripts/check_select.py" record "$results" "$tier" $state "$@" ||
     echo "check: warning: the run record was not written" >&2
-elif [ -z "$changed" ] && [ -z "$state" ]; then
+elif [ -z "$state" ] && [ -z "$fallback" ]; then
   echo "check: no run record (not a git checkout)"
 fi
 [ "$rc" = 0 ] && rc=$broken

@@ -114,10 +114,30 @@ class Builds(Case):
         self.sides({}, {}, after=[{}])
         code, rows, out = self.compare()
         self.assertEqual((code, rows), (0, [['0']] * 6))
-        self.assertTrue(out.startswith(f'BEFORE  {self.first}, 2 stored: 3 in site\nAFTER   {self.second}, 1 stored: 3 in site\n\n'), out)
+        self.assertTrue(out.startswith(f'BEFORE  {self.first}, 2 stored: 3 in site each\nAFTER   {self.second}, 1 stored: 3 in site\n\n'), out)
         self.assertIn('\nCOUNT  3 before, 3 after\n', out)
         self.assertTrue(out.endswith('\nRESULT  the same, apart from 0 accepted lines\n'), out)
         self.assertNotIn('second one', out)
+
+    def test_single_build_report(self):
+        self.sides({}, after=[{}])
+        self.assertEqual(self.compare()[2].split('\n\n', 1)[0],
+                         f'BEFORE  {self.first}, 1 stored: 3 in site\nAFTER   {self.second}, 1 stored: 3 in site')
+
+    def test_before_counts_and_states(self):
+        self.sides({}, {'logo.svg': None}, after=[{}])
+        self.assertTrue(self.compare()[2].startswith(
+            f'BEFORE  before-1.json: {self.first}, 3 in site\n        before-2.json: {self.first}, 2 in site\n'))
+        # Store refuses mixed states. Exercise compare with two existing records of equal size.
+        shutil.copyfile(os.path.join(self.record, 'after-1.json'), os.path.join(self.record, 'before-2.json'))
+        self.assertTrue(self.compare()[2].startswith(
+            f'BEFORE  before-1.json: {self.first}, 3 in site\n        before-2.json: {self.second}, 3 in site\n'))
+
+        shutil.copyfile(os.path.join(self.record, 'after-1.json'), os.path.join(self.record, 'before-1.json'))
+        put(self.record, 'before-2.json', json.dumps({**co.lists(self.record, 'before')[1], 'edits': 'edits:abc', 'uncommitted': 1}))
+        out = self.compare()[2]
+        self.assertIn('before-2.json: ' + self.second + ' with 1 uncommitted files (edits:abc)', out)
+        self.assertNotIn('Both are the same state', out)
 
     def test_a_missing_file_fails_although_the_count_is_right(self):
         self.sides({}, {}, after=[{'logo.svg': None, 'mark.svg': '<svg/>'}])
@@ -168,7 +188,7 @@ class Builds(Case):
         self.sides({}, after=[{'sometimes.txt': '1'}, {}])
         code, rows, out = self.compare()
         self.assertIn('  varies - site/sometimes.txt', rows[0])
-        self.assertIn(f'AFTER   {self.second}, 2 stored: 4 in site', out)
+        self.assertIn(f'AFTER   after-1.json: {self.second}, 4 in site\n        after-2.json: {self.second}, 3 in site\n', out)
         self.assertIn('COUNT  3 before, 4 after', out)
 
     def test_builds_after_the_move_that_differ(self):
@@ -254,7 +274,11 @@ class Builds(Case):
         self.assertEqual((code, rows), (0, [['0']] * 6))
         self.assertIn(f'\nAFTER   {third}, 1 stored: 3 in site\n  not compared: 1 earlier lists of another state after the move\n', out)
         self.store('after', 'site=' + self.build())
-        self.assertIn(', 2 stored: 3 in site\n  not compared: 1 earlier', self.compare()[2])
+        self.assertIn(', 2 stored: 3 in site each\n  not compared: 1 earlier', self.compare()[2])
+
+        self.store('after', 'site=' + self.build({'logo.svg': None}))
+        self.assertIn(f'AFTER   after-2.json: {third}, 3 in site\n        after-3.json: {third}, 3 in site\n'
+                      f'        after-4.json: {third}, 2 in site\n', self.compare()[2])
 
     def test_the_same_state_on_both_sides_is_named(self):
         self.store('before', 'site=' + self.build())

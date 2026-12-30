@@ -3,12 +3,13 @@ id: T-1447
 issue: 893
 title: "sdlc: a removed area or gate file counts as a loosened check"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-29
+claimed_by: codex 2026-12-29
 ---
 
 ## Goal
@@ -37,3 +38,9 @@ created: 2026-12-29
 - Use the parser that `lanes.py` uses for these lines where that is possible, so that both read them alike.
 - Files: `plugins/sdlc/scripts/loosened.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #898, checked by nonoun-author at 829ce1b69, merged with 8f6bb7cf8. Read in full, 251 cases and 120 rules pass here.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

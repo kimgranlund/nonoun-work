@@ -11,11 +11,13 @@ Usage:
                                           --landing is the land gate, check.sh --fast --changed (Landing below)
   check_select.py snapshot                print `<head sha> <tree>`: the tree hashes the tracked, dirty and untracked
                                           files (a temporary index; the real one is not touched)
-  check_select.py record <results> <tier> <sha> <tree> [--merge]
+  check_select.py record <results> <tier> <sha> <tree> [--merge | --changed BASE SHA]
                                           write the run record (.sdlc/runtime/check-last.json at the repository top,
                                           or $SDLC_CHECK_RECORD) from check_pool.py --results; --merge keeps the
-                                          jobs a rerun did not run and replaces the ones it did
-  check_select.py rerun <list dir>        check.sh --rerun: keep the queued jobs of the record's tier that failed,
+                                          jobs a rerun did not run and replaces the ones it did. --changed uses a separate
+                                          .changed record, never the release record
+  check_select.py rerun <list dir> [scope [changed-base]]
+                                          check.sh --rerun: keep the queued jobs of the record's tier that failed,
                                           never ran, or are selected for the paths changed since the recorded tree;
                                           print `rerun: <k> of <N> jobs; <m> passed earlier at <sha>`, exit 3 with
                                           `nothing to rerun`, exit 2 when there is no record or its commit is not an
@@ -391,12 +393,17 @@ def load_record(path):
         return None
 
 
-def write_record(results, tier, sha, tree, merge=False, plugin=PLUGIN):
+def write_record(results, tier, sha, tree, merge=False, plugin=PLUGIN, base=None, base_sha=None):
     """Write the run record from a check_pool.py --results file; return its path."""
     path = record_path(plugin)
+    partial = path + '.changed'
+    if base or (merge and tier == 'changed'):
+        path = partial
     with open(results, encoding='utf-8') as fh:
         ran = json.load(fh)['jobs']
     old = load_record(path) if merge else None
+    if merge and (not old or (tier == 'changed') != (old.get('tier') == 'changed')):
+        raise ValueError('the run record disappeared or changed scope')
     jobs = dict(old['jobs']) if old else {}
     if old:
         tier = old.get('tier', tier)
@@ -404,48 +411,84 @@ def write_record(results, tier, sha, tree, merge=False, plugin=PLUGIN):
         jobs[j['name']] = {'rc': j['rc'], 'seconds': j['seconds'], 'sha': sha, 'tree': tree}
     names = Selector(plugin).names
     jobs = {n: jobs[n] for n in names if n in jobs}
+    record = {'sha': sha, 'tree': tree, 'tier': tier, 'jobs': jobs}
+    if base:
+        record.update(tier='changed', base=base, base_sha=base_sha, landing=tier == 'fast')
+    elif old and tier == 'changed':
+        record.update({key: old[key] for key in ('base', 'base_sha', 'landing')})
     roots.make(os.path.dirname(path) or '.')  # T-1339: the first writer may make .sdlc/
     with open(path + '.tmp', 'w', encoding='utf-8') as fh:
-        json.dump({'sha': sha, 'tree': tree, 'tier': tier, 'jobs': jobs}, fh, indent=1, sort_keys=True)
+        json.dump(record, fh, indent=1, sort_keys=True)
         fh.write('\n')
     os.replace(path + '.tmp', path)
     return path
 
 
-def rerun(list_dir, plugin=PLUGIN, out=sys.stdout):
+def rerun(list_dir, plugin=PLUGIN, out=sys.stdout, scope=None, requested=None):
     """Prune the queued jobs to the ones a rerun needs; exit 0, NOTHING_EXIT or REFUSE_EXIT."""
     path = record_path(plugin)
+    partial = bool(requested)
+    if partial:
+        path += '.changed'
     rec = load_record(path)
     if rec is None:
-        print('rerun: refused: no run record at %s; run check.sh or check.sh --fast first' % path, file=out)
+        if partial:
+            print('rerun: refused: no partial record; run check.sh --changed %s' % requested, file=out)
+        else:
+            other = load_record(path + '.changed')
+            hint = '; for the partial run use check.sh --changed %s --rerun' % other['base'] if other else ''
+            print('rerun: refused: no run record at %s; run check.sh or check.sh --fast first%s' % (path, hint), file=out)
         return REFUSE_EXIT
     top = git(plugin, 'rev-parse', '--show-toplevel').strip()
+    retry = 'check.sh or check.sh --fast'
+    landing = partial and rec.get('landing', False)
+    if partial:
+        base = rec['base']
+        if requested != base:
+            print('rerun: refused: partial record is for %s; run check.sh --changed %s' % (base, requested), file=out)
+            return REFUSE_EXIT
+        retry = 'check.sh %s--changed %s' % ('--fast ' if landing else '', base)
+        try:
+            current = git(top, 'rev-parse', '--verify', '--end-of-options', base + '^{commit}').strip()
+        except subprocess.CalledProcessError:
+            current = None
+        if current != rec['base_sha']:
+            print('rerun: refused: base %s moved or disappeared; run %s' % (base, retry), file=out)
+            return REFUSE_EXIT
     sha = rec.get('sha', '')
     ok = subprocess.run(['git', '-C', top, 'merge-base', '--is-ancestor', sha, 'HEAD'], stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL).returncode == 0 if sha else False
     if not ok:
-        print('rerun: refused: the record is from %s, not an ancestor of HEAD; run check.sh or check.sh --fast'
-              % (sha[:12] or 'no commit'), file=out)
+        print('rerun: refused: the record is from %s, not an ancestor of HEAD; run %s'
+              % (sha[:12] or 'no commit', retry), file=out)
         return REFUSE_EXIT
     _, tree = snapshot(plugin)
     try:
         paths = git(top, 'diff', '--name-only', '--no-renames', rec.get('tree', ''), tree, '--').splitlines()
     except subprocess.CalledProcessError:
-        print('rerun: refused: the recorded tree %s is gone; run check.sh or check.sh --fast' % rec.get('tree'),
+        print('rerun: refused: the recorded tree %s is gone; run %s' % (rec.get('tree'), retry),
               file=out)
         return REFUSE_EXIT
     pre = prefix_of(top, plugin)
     if pre != PREFIX:
         paths = [PREFIX + p[len(pre):] if p.startswith(pre) else p for p in paths]
     sel = Selector(plugin)
-    picked = sel.select(paths)
+    added = git(top, 'diff', '--name-only', '--no-renames', '--diff-filter=A', rec['tree'], tree, '--').splitlines() if landing else ()
+    picked = set(sel.select(paths, landing and bool(paths), added))
+    if partial:
+        # Cover new jobs even when no path has changed since the last check.
+        current_jobs, _, _ = selected_for(rec['base_sha'], plugin, landing)
+        picked.update(set(current_jobs) - rec['jobs'].keys())
     tier = rec.get('tier', 'full')
     files = sorted(os.listdir(list_dir))
     queued = []
     for f in files:
         with open(os.path.join(list_dir, f), 'rb') as fh:
             name = fh.read().split(b'\0')[0].decode()
-        if tier == 'fast' and sel.tiers.get(name) == 'full':
+        if (tier == 'fast' or landing) and sel.tiers.get(name) == 'full':
+            os.remove(os.path.join(list_dir, f))
+            continue
+        if partial and name not in rec['jobs'] and name not in picked:
             os.remove(os.path.join(list_dir, f))
             continue
         queued.append((f, name))
@@ -454,6 +497,17 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout):
     for f, n in queued:
         if (f, n) not in keep:
             os.remove(os.path.join(list_dir, f))
+    if partial:
+        if scope:
+            with open(scope, 'w', encoding='utf-8') as fh:
+                fh.write('changed\n')
+        print('rerun: completing --changed %s; %d jobs taken over, %d to run' %
+              (base, len(queued) - len(keep), len(keep)), file=out)
+        if not keep:
+            print('nothing to rerun', file=out)
+            return NOTHING_EXIT
+        print('rerun jobs: %s' % ' '.join(n for _, n in keep), file=out)
+        return 0
     if not keep:
         print('nothing to rerun: every %s job passed at %s and no change since selects one' % (tier, sha[:12]),
               file=out)
@@ -474,7 +528,7 @@ def ignore_bytecode(top):
     """A throwaway repository ignores __pycache__ as this one does: a copied script that imports another writes it there
     (1.0.90 failed release CI on it; Apple's python3 keeps its bytecode elsewhere, so a Mac does not show it)."""
     with open(os.path.join(top, '.gitignore'), 'w') as fh:
-        fh.write('__pycache__/\n')
+        fh.write('__pycache__/\n.sdlc/runtime/\n')
 
 
 def proof_cases(env):
@@ -482,7 +536,7 @@ def proof_cases(env):
     cases = []
 
     def changed_run(top, base='HEAD'):
-        run_env = {k: v for k, v in env.items() if k != 'SDLC_BASE_SHA'}
+        run_env = {k: v for k, v in env.items() if k not in ('SDLC_BASE_SHA', 'SDLC_CHECK_RECORD')}
         r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), '--changed', base,
                             '--jobs', '1'], cwd=top, env=run_env, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
@@ -733,7 +787,7 @@ def landing_cases(env, source):
         git_('commit', '-qm', what, '--no-gpg-sign')
 
     def run(*args):
-        run_env = dict({k: v for k, v in env.items() if k != 'SDLC_BASE_SHA'}, TMPDIR=tmp)
+        run_env = dict({k: v for k, v in env.items() if k not in ('SDLC_BASE_SHA', 'SDLC_CHECK_RECORD')}, TMPDIR=tmp)
         r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), *args], cwd=top, env=run_env,
                            capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
@@ -778,6 +832,72 @@ def landing_cases(env, source):
         os.makedirs(tmp)
         commit('base')
         steps, lanes = 'stub steps.py ran', 'stub lanes.py ran'
+
+        # A changed run can recover without replacing a whole run, even after every selected job passes.
+        whole = os.path.join(top, RECORD)
+        partial = whole + '.changed'
+        retry = ('--changed', 'main', '--rerun')
+        put('docs/old.md', 'edit\n')
+        case('first partial record', 0, ['changed: check.py docs-repo packaging'])
+        case('plain retry needs a whole record', 2, ['refused: no run record', 'check.sh --changed main --rerun'], args=('--rerun',))
+        case('wrong partial base refuses', 2, ['partial record is for main'], args=('--changed', 'HEAD', '--rerun'))
+        reset()
+        git_('checkout', '-qb', 'release-repair')
+        put('plugins/dev-tools/sound/store.py', 'write_text = 1\n')
+        commit('break sound')
+        case('full run fails sound', 1, ['== sound: FAIL'], args=())
+        put('plugins/dev-tools/sound/store.py', 'x = 2\n')
+        commit('repair sound')
+        case('partial check passes sound', 0, ['== sound: ok'], args=('--changed', 'main'))
+        saved = load_record(partial)
+        case('plain retry completes the full run', 0, ['== sound: ok'], ['completing --changed'], ('--rerun',))
+        completed = load_record(whole)
+        cases.append(('full retry leaves partial separate', completed and completed['tier'] == 'full'
+                      and completed['jobs']['sound']['rc'] == 0 and saved == load_record(partial), completed))
+        reset()
+        for tier in ('fast', 'full'):
+            case('start a %s record' % tier, 0, [steps], args=('--fast',) if tier == 'fast' else ())
+            previous = load_record(whole)
+            git_('checkout', '-qb', 'repair-' + tier)
+            put('plugins/dev-tools/test_sound.py', 'import os; assert not os.path.exists("../../.git/red")\n')
+            put('.git/red', 'fail once')
+            put('plugins/context/b.txt', 'new')
+            commit('two jobs')
+            case('changed: sound fails and pair passes', 1, ['== sound: FAIL', '== pair: ok'], [steps], ('--changed', 'main'))
+            cases.append(('changed: preserves the %s record' % tier,
+                          previous and previous['tier'] == tier and load_record(whole) == previous, previous))
+            os.remove(os.path.join(top, '.git', 'red'))
+            put('docs/old.md', 'updated\n')
+            case('changed: retry the failure and the documentation edit only', 0,
+                 ['completing --changed main; 3 jobs taken over, 4 to run',
+                  'rerun jobs: sound check.py docs-repo packaging\n', 'check: 4 jobs ok'],
+                 ['== pair:', steps, 'full suite'], retry)
+            rec = load_record(partial)
+            cases.append(('changed: a green retry cannot complete the %s record' % tier,
+                          rec and rec['tier'] == 'changed' and load_record(whole) == previous
+                          and all(j['rc'] == 0 for j in rec['jobs'].values()), rec))
+            case('changed: a second retry is empty', 0, ['nothing to rerun'], [steps], retry)
+            if rec:
+                rec['jobs'].pop('docs-repo', None)
+                with open(partial, 'w') as fh:
+                    json.dump(rec, fh)
+                case('changed: a job absent from the record still runs', 0,
+                     ['rerun jobs: docs-repo\n', 'check: 1 jobs ok'], ['== pair:'], retry)
+            git_('branch', 'saved', 'main')
+            git_('branch', '-f', 'main', 'HEAD')
+            case('changed: a moved base refuses', 2, ['refused: base main', 'run check.sh --changed main'], args=retry)
+            git_('branch', '-f', 'main', 'saved')
+            git_('branch', '-D', 'saved')
+            reset()
+            case('changed: another branch refuses', 2, ['not an ancestor', 'run check.sh --changed main'], args=retry)
+
+        case('changed fallback leaves the whole record alone', 0, ['every fast job runs'], args=('--changed', 'missing-base'))
+        cases.append(('fallback cannot replace a full run', load_record(whole) == previous, load_record(whole)))
+        put('docs/old.md', 'edit\n')
+        case('landing uses its own partial record', 0, ['changed: check.py docs-repo packaging'])
+        case('landing retry stays partial even with a full queue', 0,
+             ['completing --changed main; 3 jobs taken over, 0 to run', 'nothing to rerun'], [lanes], retry)
+        reset()
 
         put('docs/new.md', 'x\n')
         walk = '\nchanged: plugin-tests check.py docs-repo context_review packaging\n'
@@ -1120,7 +1240,7 @@ def selftest():
             subprocess.run(['git', '-C', tmp] + args, check=True, env=env, stdout=subprocess.DEVNULL)
 
         def changed_run(**extra):
-            run_env = {k: v for k, v in os.environ.items() if k != 'SDLC_BASE_SHA'}
+            run_env = {k: v for k, v in os.environ.items() if k not in ('SDLC_BASE_SHA', 'SDLC_CHECK_RECORD')}
             run_env.update(extra)
             r = subprocess.run(['bash', os.path.join(plug, 'scripts', 'check.sh'), '--changed', '--jobs', '1'],
                                cwd=tmp, env=run_env, capture_output=True, text=True)
@@ -1239,11 +1359,23 @@ def main(argv):
         if cmd == 'snapshot' and not rest:
             print('%s %s' % snapshot())
             return 0
-        if cmd == 'record' and len(rest) in (4, 5) and rest[1] in ('fast', 'full') and rest[4:] in ([], ['--merge']):
-            print('check: run record %s' % write_record(*rest[:4], merge=rest[4:] == ['--merge']))
+        if cmd == 'record' and len(rest) >= 4:
+            results, tier, sha, tree, *options = rest
+            if options == ['--merge'] and tier in ('full', 'fast', 'changed'):
+                path = write_record(results, tier, sha, tree, merge=True)
+            elif not options and tier in ('full', 'fast'):
+                path = write_record(results, tier, sha, tree)
+            elif len(options) == 3 and options[0] == '--changed' and tier in ('full', 'fast'):
+                path = write_record(results, tier, sha, tree, base=options[1], base_sha=options[2])
+            else:
+                raise ValueError('invalid run record options')
+            print('check: run record %s' % path)
             return 0
-        if cmd == 'rerun' and len(rest) == 1:
-            return rerun(rest[0])
+        if cmd == 'rerun' and len(rest) in (1, 2, 3):
+            return rerun(rest[0], scope=rest[1] if len(rest) >= 2 else None, requested=rest[2] if len(rest) == 3 else None)
+    except ValueError as e:
+        print('check_select.py: %s' % e, file=sys.stderr)
+        return 2
     except subprocess.CalledProcessError as e:
         print('check_select.py: git failed: %s' % (e.stderr or e).strip(), file=sys.stderr)
         return 2

@@ -3,7 +3,7 @@ id: T-1445
 issue: 888
 title: "sdlc: a red partial check repeats only what failed"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ After a red `check.sh --changed`, one command runs only the failed jobs again an
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #891, checked by nonoun-author at f363767de, merged with 8f6bb7cf8. I repeated the case that failed: a red full record stays untouched by a partial run, and a plain --rerun then runs just its red job.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
