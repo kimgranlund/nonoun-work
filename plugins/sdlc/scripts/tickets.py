@@ -11123,16 +11123,16 @@ def selftest():
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        fresh = tmp / 'fresh' / '.sdlc'
-        rc, out, err = cli_run(fresh, 'new', ('feature', 'alpha'))
+        fresh_root = tmp / 'fresh' / '.sdlc'
+        rc, out, err = cli_run(fresh_root, 'new', ('feature', 'alpha'))
         expect(f'new repo: first new writes ticket_root: tickets and files under tickets/: rc={rc} {out!r} {err!r}',
-               rc == 0 and cfg_text(fresh) == 'ticket_root: tickets\n'
-               and (fresh / 'tickets' / 'alpha' / 'handoff.md').is_file() and not (fresh / 'alpha').exists()
+               rc == 0 and cfg_text(fresh_root) == 'ticket_root: tickets\n'
+               and (fresh_root / 'tickets' / 'alpha' / 'handoff.md').is_file() and not (fresh_root / 'alpha').exists()
                and err == 'config: ticket_root: tickets (new repo)' and out.endswith('tickets/alpha/handoff.md'))
-        rc, out, err = cli_run(fresh, 'new', ('feature', 'beta'))
+        rc, out, err = cli_run(fresh_root, 'new', ('feature', 'beta'))
         expect(f'new repo: the second new prints no config line: rc={rc} {err!r}',
-               rc == 0 and err == '' and (fresh / 'tickets' / 'beta' / 'handoff.md').is_file()
-               and cfg_text(fresh) == 'ticket_root: tickets\n')
+               rc == 0 and err == '' and (fresh_root / 'tickets' / 'beta' / 'handoff.md').is_file()
+               and cfg_text(fresh_root) == 'ticket_root: tickets\n')
         other = tmp / 'other' / '.sdlc'
         other.mkdir(parents=True)
         (other / 'config').write_text('claim_days: 9', encoding='utf-8')
