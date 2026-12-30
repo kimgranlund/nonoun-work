@@ -1604,6 +1604,33 @@
    "request": "Make a showcase page of the whole design system."
   },
   {
+   "id": "design.ui-docs-site.p1",
+   "set": "positive",
+   "skill": "design:ui-docs-site",
+   "expected": [
+    "design:ui-docs-site"
+   ],
+   "request": "Design a documentation page for our kit's Button, with its variants, code samples and measured sizes."
+  },
+  {
+   "id": "design.ui-docs-site.p2",
+   "set": "positive",
+   "skill": "design:ui-docs-site",
+   "expected": [
+    "design:ui-docs-site"
+   ],
+   "request": "Coding agents cannot read our component docs. Audit the pages and add Markdown versions and an llms.txt."
+  },
+  {
+   "id": "design.ui-docs-site.n1",
+   "set": "near-miss",
+   "skill": "design:ui-docs-site",
+   "expected": [
+    "design:ui-kit-inspector"
+   ],
+   "request": "Give me a live panel that tunes the spacing and radius constants of our UI kit and exports the change set."
+  },
+  {
    "id": "design.ui-kit-inspector.p1",
    "set": "positive",
    "skill": "design:ui-kit-inspector",
