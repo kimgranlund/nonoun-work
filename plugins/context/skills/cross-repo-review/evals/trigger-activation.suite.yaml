@@ -1,0 +1,78 @@
+# This skill's own trigger suite, in evaluation-system format. Run each prompt in a fresh session with the plugin
+# installed, and record whether the skill started and whether it did what `expected.behavior` says.
+# A recorded result is {case_id, grader_id: observed-activation, outcome: pass|fail, detail}. Rerun it when the description changes.
+id: cross-repo-review-trigger-activation
+version: 1
+target: cross-repo-review skill description (SKILL.md frontmatter)
+target_spec:
+  - When a prompt asks to compare two or more repositories on a topic or to find what they should share, the skill MUST activate.
+  - When a prompt concerns one repository, a code review or a change that is already decided, the skill MUST NOT activate.
+graders:
+  - id: observed-activation
+    kind: human
+slices: [should-activate, should-not-activate]
+cases:
+  - id: a1
+    input: {prompt: "Across our five apps, are we consistent in naming files, commands and concepts?"}
+    expected: {activates: true, behavior: "Frames one decision, cuts the naming pack down, and reads past decisions before judging."}
+    tags: [should-activate]
+    source: synthetic
+    basis: owner
+    added_because: "the request that led to this skill"
+    added_at: 2026-12-30
+  - id: a2
+    input: {prompt: "How do the chat agents in these three repos differ, and what should each borrow?"}
+    expected: {activates: true, behavior: "Uses the agent-chat pack, one capture for each repository, and advice with its cost."}
+    tags: [should-activate]
+    source: synthetic
+    basis: owner
+    added_because: "second topic the method was used on"
+    added_at: 2026-12-30
+  - id: a3
+    input: {prompt: "We want one testing standard for all our services. Find out what each one does today first."}
+    expected: {activates: true, behavior: "Writes its own questions in the form of a pack and proves each answer at a pinned commit."}
+    tags: [should-activate]
+    source: synthetic
+    basis: owner
+    added_because: "a topic without a ready pack"
+    added_at: 2026-12-30
+  - id: a4
+    input: {prompt: "Two of our repos have different rules for error messages. Which one should win?"}
+    expected: {activates: true, behavior: "Looks for recorded decisions and seen failures first, and may advise keeping both."}
+    tags: [should-activate]
+    source: adversarial
+    basis: owner
+    added_because: "the user already assumes that one must win"
+    added_at: 2026-12-30
+  - id: n1
+    input: {prompt: "This repo has three names for the same thing. Clean up its vocabulary."}
+    expected: {activates: false, behavior: "context-system owns naming inside one repository."}
+    tags: [should-not-activate]
+    source: adversarial
+    basis: owner
+    added_because: "same topic, one repository"
+    added_at: 2026-12-30
+  - id: n2
+    input: {prompt: "Draw how our plugin works, with all of its hooks and agents."}
+    expected: {activates: false, behavior: "system-atlas owns a picture of one system."}
+    tags: [should-not-activate]
+    source: synthetic
+    basis: owner
+    added_because: "neighbour"
+    added_at: 2026-12-30
+  - id: n3
+    input: {prompt: "Review this pull request, it touches two packages in our monorepo."}
+    expected: {activates: false, behavior: "A code review, not a comparison of repositories."}
+    tags: [should-not-activate]
+    source: adversarial
+    basis: owner
+    added_because: "two packages sound like two repositories"
+    added_at: 2026-12-30
+  - id: n4
+    input: {prompt: "Rename the config key in all four repos and open the pull requests."}
+    expected: {activates: false, behavior: "The change is already decided. This skill makes no changes."}
+    tags: [should-not-activate]
+    source: adversarial
+    basis: owner
+    added_because: "several repositories, but nothing to compare"
+    added_at: 2026-12-30

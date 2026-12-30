@@ -1,0 +1,22 @@
+{
+  "id": "naming-and-language",
+  "title": "Naming systems and controlled language",
+  "version": 1,
+  "questions": [
+    {"id": "NAME-01", "ask": "Which entry files tell a person or an agent where to start, and what does each hold?", "look": "README, AGENTS.md, CLAUDE.md, CONTEXT.md, INDEX.md at the root and in the main folders"},
+    {"id": "NAME-02", "ask": "What form do file and folder names take, and which kinds of file have a form of their own?", "look": "the file list, lint settings, style rules"},
+    {"id": "NAME-03", "ask": "How are the folders for documents, decisions, plans and reports named and divided?", "look": "docs or its equal, and the text that says what goes where"},
+    {"id": "NAME-04", "ask": "How are commands, tools or public functions named: word order, separator, verbs?", "look": "the registry or declaration file, not the interface labels"},
+    {"id": "NAME-05", "ask": "How does a command say what it may do, such as read, change or act outside the app?", "look": "fields of the declaration, tool annotations, permission code"},
+    {"id": "NAME-06", "ask": "How are parts such as components, plugins or modules described for a machine: file name and main fields?", "look": "manifests and their schema"},
+    {"id": "NAME-07", "ask": "How are types, events, settings and stored fields named, and does the same thing keep its name from storage to interface?", "look": "schemas, type files, one field followed through all layers"},
+    {"id": "NAME-08", "ask": "Which ids do tickets, rules, decisions and findings carry, and are they unique outside the repository?", "look": "ticket files, headings, references in commits"},
+    {"id": "TERM-01", "ask": "Is there one list of terms, and who or what reads it?", "look": "vocabulary, glossary or lexicon files, and code that loads them"},
+    {"id": "TERM-02", "ask": "Which main concepts have two names, or one name for two concepts?", "look": "the terms list, then the interface, code and docs"},
+    {"id": "TERM-03", "ask": "How is an old name retired, and what stops it from coming back?", "look": "retired or hidden labels, checks, notes on renames"},
+    {"id": "LANG-01", "ask": "Which words mark a binding rule, and is their meaning written down?", "look": "MUST, SHALL, SHOULD, may, never in rules, specs and policies"},
+    {"id": "LANG-02", "ask": "Which kinds of text must follow a fixed sentence form?", "look": "requirements, acceptance criteria, error messages, command summaries"},
+    {"id": "LANG-03", "ask": "Which rules about names and words are checked by a program, and does that check run by default?", "look": "lint rules, tests, build steps, and the file that starts them"},
+    {"id": "LANG-04", "ask": "Which mistakes or arguments about a name or a word are on record?", "look": "decision records, logs, commit messages, closed issues"}
+  ]
+}
