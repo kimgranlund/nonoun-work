@@ -389,9 +389,11 @@ for folder, dirs, files in os.walk(root, onerror=fail):
         h.update(os.fsencode(rel) + b'\0' + hashlib.sha256(path.read_bytes()).digest())
 hashes = {key: h.hexdigest() for key, h in skills.items()}
 # The recorded day lives outside the skills tree. Only its own check depends on it.
-if Path(day).is_symlink():
+day = Path(day)
+if day.is_symlink() or not day.is_file():
     unsafe.add('digest-day')
-hashes['digest-day'] = hashlib.sha256(Path(day).read_bytes()).hexdigest()
+else:
+    hashes['digest-day'] = hashlib.sha256(day.read_bytes()).hexdigest()
 print('c.skills=' + hashlib.sha256(repr((sorted(hashes.items()), sorted(unsafe))).encode()).hexdigest())
 # Reviewed launchers. The Python kit verifier also depends on its host tools.
 # An unclassified launcher must run until its inputs have been established.
@@ -739,6 +741,7 @@ launch() {
     explore-variants/check | fill-worksheet/check | ship-digest/check)
       cd "$skills/${1%/check}" || exit 127; exec node scripts/check.mjs "$scratch" ;;
     ship-digest/day)
+      [ -f "$repo/$day" ] && [ ! -L "$repo/$day" ] || die "expected a regular file at $day"
       cd "$skills/ship-digest" || exit 127; exec node scripts/check.mjs --fixture-only --input "$repo/$day" "$scratch" ;;
     wireframe-review/review-patterns:*)
       cd "$wrdir" || exit 127; exec node scripts/check-review-patterns.mjs "$scratch" "${1#*:}" ;;
