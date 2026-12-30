@@ -83,6 +83,8 @@ ui-frameworks|.|python3 scripts/verify-kit.py commands
 ui-kit-inspector|examples/inspector-panel|node --test examples/geometry.test.mjs
 wireframe-review|.|node scripts/generate-geometry.mjs --check
 wireframe-review|.|node scripts/selftest.mjs
+wireframe-review|.|node scripts/check-no-legacy.mjs
+wireframe-review|.|python3 -B scripts/check-source-submission.py
 wireframe-review|.|node scripts/check-token-membership.mjs
 wireframe-review|.|node scripts/check-context-reader.mjs
 wireframe-review|.|node scripts/check-experimental-boundary.mjs
@@ -155,7 +157,7 @@ EOF
 want=""
 if [ -n "$changed" ]; then
   paths=$( { git -C "$repo" diff --name-only --no-renames "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
-  if printf '%s\n' "$paths" | grep -qx 'scripts/check-design.sh'; then
+  if printf '%s\n' "$paths" | grep -qxE 'scripts/(check-design\.sh|check-skill-tests\.py)'; then
     want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   else
     want=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
@@ -211,6 +213,15 @@ export AGENT_CONTRACTS="${AGENT_CONTRACTS:-$repo/plugins/context/skills/agent-co
 logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
 trap 'rm -rf "$logs"' EXIT
 start=$(date +%s)
+# T-1455: keep the trace beside each job log. A --skills copy is not the
+# checkout whose files the inventory lists.
+audit="$repo/scripts/check-skill-tests.py"
+# Some gate tests copy the shell script alone into a minimal repository.
+if [ ! -f "$repo/scripts/plugin-tests.py" ] || [ -n "$scratch" ]; then audit=""; fi
+if [ -n "$audit" ]; then
+  python3 "$audit" prepare "$logs" --design || exit 2
+  if [ -n "$changed" ]; then printf '%s\n' "$want" >"$logs/selected"; fi
+fi
 n=0; running=0
 while IFS='|' read -r skill dir cmd; do
   printf '%s\n' "$want" | grep -qx "$skill" || continue
@@ -224,6 +235,10 @@ while IFS='|' read -r skill dir cmd; do
       @linked-commands) export DESIGN_LINK_SKILLS="$skills" ;;
       @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
     esac
+    if [ -n "$audit" ] && [ "${skill#@}" = "$skill" ]; then
+      export SKILL_TRACE="$logs/$n.seen" PYTHONPATH="$logs${PYTHONPATH:+:$PYTHONPATH}"
+      export NODE_OPTIONS="--require=\"$logs/trace.cjs\"${NODE_OPTIONS:+ $NODE_OPTIONS}"
+    fi
     # shellcheck disable=SC2086
     (cd "$here" && exec $cmd) >"$logs/$n.log" 2>&1
     rc=$?
@@ -257,5 +272,8 @@ while [ "$i" -le "$n" ]; do
   i=$((i + 1))
 done
 
+if [ -n "$audit" ]; then
+  python3 "$audit" report "$logs" --design || unlisted=1
+fi
 echo "design gate: $n checks, $failed failed, $(( $(date +%s) - start ))s"
 [ "$failed" = 0 ] && [ "$unlisted" = 0 ]

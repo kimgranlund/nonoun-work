@@ -332,8 +332,18 @@ def selected_for(base, plugin=PLUGIN, landing=False):
     return selector.select(paths, landing, added), paths, selector.wide
 
 
+def skill_selection(paths):
+    """T-1455: a partial check can only attest to the tests changed since its base or saved run."""
+    path = os.environ.get('SKILL_SELECTION')
+    if path:
+        with open(path, 'w', encoding='utf-8') as fh:
+            for name in paths:
+                print(name, file=fh)
+
+
 def prune(list_dir, base, plugin=PLUGIN, out=sys.stdout, landing=False):
-    sel, _, wide = selected_for(base, plugin, landing)
+    sel, paths, wide = selected_for(base, plugin, landing)
+    skill_selection(paths)
     keep = set(sel)
     files = sorted(f for f in os.listdir(list_dir))
     kept, skipped = [], 0
@@ -474,6 +484,7 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout, scope=None, requested=None):
         paths = [PREFIX + p[len(pre):] if p.startswith(pre) else p for p in paths]
     sel = Selector(plugin)
     added = git(top, 'diff', '--name-only', '--no-renames', '--diff-filter=A', rec['tree'], tree, '--').splitlines() if landing else ()
+    skill_selection(paths)
     picked = set(sel.select(paths, landing and bool(paths), added))
     if partial:
         # Cover new jobs even when no path has changed since the last check.
