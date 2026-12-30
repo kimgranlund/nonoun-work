@@ -42,8 +42,9 @@ Without sdlc, write the JSON yourself from the release tags and notes, in the sh
 cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
 
 The page shows every open learning in the JSON, whatever its date, but the collector gathers only those of its window.
-The collector reports on stderr how many older open learnings it found in the available records and prints
-`--since` and `--until` to include them. Unavailable sources cannot contribute to this count. The JSON stays within the requested dates.
+The stderr count covers older open bullets marked `learning:` or `open learning:` (optionally after `note:`) in dated
+NOTES.md sections. It gives the dates to include them. It skips ordinary follow-ups and does not search old releases,
+CI or issues. The JSON stays within the requested dates.
 
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
 collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design

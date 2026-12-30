@@ -5,7 +5,7 @@ Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--re
        digest.py selftest [FIXTURE]
 
 `collect` prints the object of the contract table in docs/specs/ship-digest.md ("The JSON contract").
-The JSON covers the requested window. On stderr collect counts older open learnings it found and gives the --since that includes them.
+The JSON covers the requested window. On stderr collect counts older open learning bullets explicitly marked in NOTES.md and gives the --since that includes them.
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
 current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
@@ -630,7 +630,7 @@ def blame_times(repo, path, lines):
     return times
 
 
-def from_notes(repo, since, until, plugins, unknown, heading_dates=False):
+def from_notes(repo, since, until, plugins, unknown, *, marked_only=False):
     """Bullets under `## ... (YYYY-MM-DD)` headings of the work root's NOTES.md dated in the window; `at` is the
     line's commit time (git blame), else the heading date. A bullet whose first sentence records a criterion or gate
     as met (`<gate>: met`) is a pass, not a learning, and is skipped; `: partly met` and `: not met` stay."""
@@ -650,8 +650,10 @@ def from_notes(repo, since, until, plugins, unknown, heading_dates=False):
             m = re.search(r'\((\d{4}-\d{2}-\d{2})\)\s*$', line)
             date = m.group(1) if m and since.isoformat() <= m.group(1) <= until.isoformat() else None
         elif date and line.startswith('- ') and not MET.search(sentence(line[2:])):
+            if marked_only and not re.match(r'^- (?:note: )?(?:open )?learning:\s+\S', line, re.I):
+                continue
             picked.append((k + 1, date, line[2:].strip()))
-    times = {} if heading_dates else blame_times(repo, rp, [n for n, _, _ in picked])
+    times = {} if marked_only else blame_times(repo, rp, [n for n, _, _ in picked])
     out = []
     for n, date, item in picked:
         fixed = re.search(r'\bfixed by (T-\d{3,5}|[0-9a-f]{7,40})\b', item)
@@ -670,7 +672,7 @@ def from_notes(repo, since, until, plugins, unknown, heading_dates=False):
 
 # ---------- collect ----------
 
-def collect(repo, since, until, links=(), gh='gh', tz=None, *, history=False):
+def collect(repo, since, until, links=(), gh='gh', tz=None):
     tz = tz or datetime.datetime.now().astimezone().tzinfo
     start = datetime.datetime.combine(since, datetime.time(0), tz)
     end = datetime.datetime.combine(until, datetime.time(0), tz) + datetime.timedelta(days=1)
@@ -772,37 +774,6 @@ def collect(repo, since, until, links=(), gh='gh', tz=None, *, history=False):
         releases.append(rel)
     out['releases'] = releases
 
-    tops = [repo] + ([common] if common and os.path.realpath(common) != os.path.realpath(repo) else [])
-    fetched = {}
-    shipped, versions = {}, {}
-    for r in releases:
-        versions[r['version']] = iso(r['tagged_at'])
-        for tid in r['tickets']:
-            shipped.setdefault(tid, iso(r['tagged_at']))
-
-    def add_sources():
-        cands.extend(from_snapshots(tops, start, end, unknown))
-        cands.extend(from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown))
-        cands.extend(from_ci(ci_raw, fetched))
-        cands.extend(from_notes(repo, since, until, plugins, unknown, heading_dates=history))
-
-    if history:
-        add_sources()
-        # Verifier retries have a fix, never an open learning. Skip ticket costs, evidence
-        # enrichment and blame. The date that selects a note is its heading, not its commit.
-        earlier = [c for c in cands if c['status'] == 'open' and (c.get('evidence') or '').strip()]
-        if not earlier:
-            return None
-        # A follow-up issue needs the tag it names in the window too.
-        days = [dt.astimezone(tz).date() for dt, *_ in tags]
-        for c in earlier:
-            at = iso(c['at'])
-            if at:
-                days.append(at.astimezone(tz).date())
-            elif c['at']:
-                days.append(day(c['at']))
-        return len(earlier), min(days or [since])
-
     log = git(repo, 'log', '--first-parent', '--format=%H%x09%cI%x09%s', 'HEAD') or ''
     opened, merged = {}, {}
     for line in log.splitlines():
@@ -854,8 +825,18 @@ def collect(repo, since, until, links=(), gh='gh', tz=None, *, history=False):
             unknown.append(key + '.cost.usd')
         tickets.append(t)
     out['tickets'] = tickets
+    tops = [repo] + ([main] if main and os.path.realpath(main) != os.path.realpath(repo) else [])
+    fetched = {}
+    shipped, versions = {}, {}
+    for r in releases:
+        versions[r['version']] = iso(r['tagged_at'])
+        for tid in r['tickets']:
+            shipped.setdefault(tid, iso(r['tagged_at']))
     cands.extend(from_verifiers(repo, main, seen, folders, tops, unknown))
-    add_sources()
+    cands.extend(from_snapshots(tops, start, end, unknown))
+    cands.extend(from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown))
+    cands.extend(from_ci(ci_raw, fetched))
+    cands.extend(from_notes(repo, since, until, plugins, unknown))
     out['learnings'] = finish(cands, tops, fetched)
     for label, u in links:
         link_out.append({'label': label, 'url': u, 'kind': 'link'})
@@ -864,15 +845,19 @@ def collect(repo, since, until, links=(), gh='gh', tz=None, *, history=False):
     return out
 
 
-def older_notice(repo, since, until=None, gh='gh', tz=None):
-    first = datetime.date(1970, 1, 1)
-    if since > first:
-        found = collect(repo, first, since - datetime.timedelta(days=1), gh=gh, tz=tz, history=True)
-        if found:
-            count, date = found
-            return 'Left out %d older open learning%s found before %s. Include them with --since %s --until %s.' % (
-                count, '' if count == 1 else 's', since, date, until or since)
-    return ''
+def older_notice(repo, since, until=None):
+    """Read only marked learnings in the local notes. Never replay old tags, GitHub or blame."""
+    if since == datetime.date.min:
+        return ''
+    unknown = []
+    notes = from_notes(repo, datetime.date.min, since - datetime.timedelta(days=1), (), unknown, marked_only=True)
+    if unknown:
+        return ''
+    dates = [n['at'] for n in notes if n['status'] == 'open']
+    if not dates:
+        return 'Older open learnings marked in NOTES.md: 0.'
+    return 'Left out %d older open learning%s marked in NOTES.md. Include with --since %s --until %s.' % (
+        len(dates), '' if len(dates) == 1 else 's', min(dates), until or since)
 
 
 def day(s):
@@ -1088,6 +1073,11 @@ NOTES = """# Notes
 ## T-0000: older (2026-01-01)
 
 - note: a line from an earlier day
+- note: learning: the importer skipped a row
+- learning: fixed by T-0042
+- learning: no action needed
+- decide: settle the default
+- fix-now: update a guide
 """
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -1243,10 +1233,12 @@ def selftest(fixture=None):
         check('(f10c) one to four backslashes each protect the next table pipe, including in a code span',
               all(cells('| a | `x' + '\\' * n + '|y` | fail |') == ['a', '`x' + '\\' * (n - 1) + '|y`', 'fail']
                   for n in range(1, 5)))
-        notice = older_notice(top, day('2026-01-03'), gh=None, tz=utc)
-        check('(f11) older open notes use their headings, not the day they were committed',
-              '1 older open learning found' in notice and '--since 2026-01-01' in notice
-              and not older_notice(top, day('2026-01-01'), gh=None, tz=utc), notice)
+        notice = older_notice(top, day('2026-01-03'))
+        check('(f11) count only explicitly marked older open learning bullets by heading date',
+              '1 older open learning marked' in notice and '--since 2026-01-01 --until 2026-01-03' in notice
+              and older_notice(top, day('2026-01-01')).endswith(': 0.'), notice)
+        check('(f11b) ordinary follow-ups and resolved learnings do not trigger an earlier start',
+              len(from_notes(top, day('2026-01-01'), day('2026-01-05'), (), [], marked_only=True)) == 3)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
