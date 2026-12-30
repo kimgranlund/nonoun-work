@@ -58,7 +58,7 @@ class Folder:
 
     def read(self, name, what):
         parts = Path(name).parts
-        if urlsplit(name).scheme or Path(name).is_absolute() or '..' in parts:
+        if re.match(r'[A-Za-z][\w+.-]*:', name) or Path(name).is_absolute() or '..' in parts:
             raise Bad(f'{what}: name a file below the folder')
         file = self.root
         for part in parts:
@@ -122,13 +122,18 @@ def public_url(url):
         return False
 
 
+def join(base, url):
+    """The complete address, or an empty text if it cannot be read, as http://[ cannot."""
+    try:
+        return urljoin(base, url.strip())
+    except ValueError:
+        return ''
+
+
 def place(url, base=''):
     """(host, path, query) of an address, so that two spellings of one address are equal. None if it is no web address."""
-    try:
-        u = urlsplit(urljoin(base, url.strip()))
-        return (u.hostname, unquote(u.path).rstrip('/'), u.query) if u.hostname else None
-    except ValueError:
-        return None
+    u = urlsplit(join(base, url))
+    return (u.hostname, unquote(u.path).rstrip('/'), u.query) if u.hostname else None
 
 
 def spots(places):
@@ -292,15 +297,20 @@ def structured(texts, url):
             value = value.get('url', value.get('@id', url))
         return place(str(value), url) == place(url)
 
+    def key(node):
+        return join(url, str(node['@id'])) or node['@id']
+
     def named(context):
         return str(context).rstrip('/') in ('https://schema.org', 'http://schema.org')
 
     if not all(named(context) for _, context in found):
         problems.append('a context that is not schema.org')
-    ids = [urljoin(url, str(node['@id'])) for node, _ in found if '@id' in node]
+    if any(not join(url, str(node.get('@id', ''))) for node, _ in found):
+        problems.append('an @id that cannot be read')
+    ids = [key(node) for node, _ in found if '@id' in node]
     if len(set(ids)) != len(ids):
         problems.append('one @id on two entities')
-    by_id = {urljoin(url, str(node['@id'])): (node, context) for node, context in found if '@id' in node}
+    by_id = {key(node): (node, context) for node, context in found if '@id' in node}
     pages = [e for e in found if PAGES & set(types(e[0]))]
     linked = []
     for node, context in pages:
@@ -311,7 +321,7 @@ def structured(texts, url):
         for item in items if isinstance(items, list) else [items]:
             item = {'@id': item} if isinstance(item, str) else item
             if isinstance(item, dict) and set(item) == {'@id'}:
-                item, item_context = by_id.get(urljoin(url, str(item['@id'])), (None, None))
+                item, item_context = by_id.get(key(item), (None, None))
                 if item is None:
                     problems.append('a reference to a video that is not there')
             else:
@@ -376,7 +386,7 @@ def load(path):
     if len({r['path'] for r in routes}) != len(routes):
         raise Bad('content.routes: one path is there twice')
     for i, r in enumerate(routes):
-        if not public_url(origin + r['path']) or urljoin(origin, r['path']) != origin + r['path']:
+        if not public_url(origin + r['path']) or join(origin, r['path']) != origin + r['path']:
             raise Bad(f'content.routes[{i}].path: must be a plain path that starts with a slash')
         if r['visibility'] != 'private' and not r['path'].startswith(mount):
             raise Bad(f'content.routes[{i}].path: is outside deployment_path')
@@ -456,7 +466,10 @@ def check_site(m, site, origin, routes, evidence, maps, report):
                     'Name the sitemaps of this origin only.')
     if 'llms' in m:
         text = site.text(m['llms'], 'llms')
-        links = spots(place(u, origin) for u in re.findall(r'https?://[^\s<>()"\'`]+|(?<=\]\()[^\s)]+', text))
+        named = re.findall(r'https?://[^\s<>()"\'`]+|(?<=\]\()[^\s)]+', text)
+        if any(not join(origin, u) for u in named):
+            report.unknown.append('llms.txt: an address in it cannot be read, so nobody checked where it leads')
+        links = spots(place(u, origin) for u in named)
         closed = [origin + r['path'] for r in routes if r['visibility'] != 'indexable']
         closed += [url for url, a in evidence['assets'].items() if a['audience'] == 'private']
         leaked = [url for url in closed if place(url) in links]
@@ -518,7 +531,12 @@ def check_crawl(r, page, rules, report, row):
 
 def check_links(url, page, raw, origin, routes, evidence, report, row):
     """Links and loaded files: nothing private, no way to another page, and what comes from outside the public set."""
-    base = urljoin(url, page.base)
+    base = join(url, page.base)
+    if not base:
+        base = url  # as a browser does
+        report.flag(row, 'metadata', 'META', 'base', 'an address that can be read', report.show(page.base), 'Correct the base, or take it out.')
+    if any(not join(base, ref) for ref in page.refs):
+        report.unknown.append(f'{row["route"]} links: an address on the page cannot be read, so nobody checked where it leads')
     seen = spots(place(ref, base) for ref in page.refs)
     text = html.unescape(raw)
     for address, a in evidence['assets'].items():

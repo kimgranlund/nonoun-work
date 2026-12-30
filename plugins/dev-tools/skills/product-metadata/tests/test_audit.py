@@ -325,10 +325,70 @@ class Offline(Site):
         self.audit()
         self.assertEqual(self.advice(), set())
 
+    def test_addresses_that_cannot_be_read(self):
+        """Python cannot take such an address apart. Each place where one can stand says so, and the audit goes on."""
+        bad = 'http://[SENTINEL'
+
+        def page(tag, end='</head>'):
+            return lambda: self.swap('guide.html', end, tag + end)
+
+        def entity(**fields):
+            return lambda: (self.route(2, jsonld=['WebPage']), self.head('guide.html', '<script type="application/ld+json">' + json.dumps(
+                dict({'@context': 'https://schema.org', '@type': 'WebPage'}, **fields)) + '</script>'))
+        for name, plant, codes, observed, unknown in (
+                ('link', page(f'<a href="{bad}">x</a>', '</body>'), [], None, 1),
+                ('picture', page(f'<img src="{bad}">', '</body>'), [], None, 1),
+                ('canonical', lambda: self.swap('guide.html', URL + 'guides?a=1&amp;b=2', bad), ['CANONICAL'], audit.HIDDEN, 1),
+                ('redirect', page(f'<meta http-equiv="refresh" content="0; url={bad}">'), ['REDIRECT'], 'a redirect to another address', 0),
+                ('base', page(f'<base href="{bad}">'), ['META'], audit.HIDDEN, 1),
+                ('entity', entity(**{'@id': bad, 'url': URL + 'guides?a=1&b=2'}), ['JSONLD_SCOPE'], 'an @id that cannot be read', 1),
+                ('address of an entity', entity(url=bad), ['JSONLD_SCOPE'], 'a page entity for another address', 1),
+                ('video by id', entity(video={'@id': bad}), ['JSONLD_SCOPE'], 'a reference to a video that is not there', 1),
+                ('video by text', entity(video=bad), ['JSONLD_SCOPE'], 'a reference to a video that is not there', 1),
+                ('file of a page', lambda: self.route(2, html=bad), ['PAGE_MISSING'], 'page: name a file below the folder', 0),
+                ('file of a picture', lambda: self.data('evidence.json', lambda d: d['assets'][URL + 'card.png'].update(file=bad)),
+                 ['IMAGE_MISSING'], 'no such file in the folder', 0),
+                ('sitemap', lambda: self.swap('sitemap.xml', '</urlset>', f'<url><loc>{bad}</loc></url></urlset>'), ['SITEMAP'], audit.HIDDEN, 0),
+                ('robots', lambda: self.swap('robots.txt', URL, bad), ['ROBOTS_SITEMAP'], audit.HIDDEN, 0),
+                ('llms', lambda: self.write('llms.txt', bad), [], None, 1)):
+            with self.subTest(name):
+                plant()
+                self.audit(*codes)
+                self.assertEqual([f['observed'] for f in self.report['findings'][:1]], [observed] if codes else [])
+                self.assertEqual(self.unknown('cannot be read'), [
+                    'llms.txt: an address in it cannot be read, so nobody checked where it leads' if name == 'llms' else
+                    'route-3 links: an address on the page cannot be read, so nobody checked where it leads'][:unknown])
+                self.restore()
+        for name, change, place in (
+                ('input.json', lambda d: d.update(identity=bad), 'identity: name a file'), ('input.json', lambda d: d.update(content=bad), 'content: name a file'),
+                ('input.json', lambda d: d.update(evidence=bad), 'evidence: name a file'), ('input.json', lambda d: d.update(sitemap=[bad]), 'sitemap[0]: name a file'),
+                ('input.json', lambda d: d.update(robots=bad), 'robots: name a file'), ('input.json', lambda d: d.update(origin_robots=bad), 'origin_robots: name a file'),
+                ('input.json', lambda d: d.update(llms=bad), 'llms: name a file'), ('identity.json', lambda d: d.update(origin='https://[SENTINEL'), 'identity.origin'),
+                ('routes.json', lambda d: d['routes'][2].update(path='//[SENTINEL'), 'content.routes[2].path: must be a plain path'),
+                ('evidence.json', lambda d: d['assets'].update({'https://[SENTINEL': d['assets'][URL + 'card.png']}), 'evidence: each asset'),
+                ('evidence.json', lambda d: d['listings']['lantern'].update(url='https://[SENTINEL'), 'evidence: each asset')):
+            with self.subTest(place):
+                self.data(name, change)
+                self.invalid(place)
+                self.restore()
+
+    def test_a_base_that_cannot_be_read_hides_no_private_link(self):
+        self.head('guide.html', '<base href="http://[">')
+        self.swap('guide.html', '</body>', '<a href="vault">x</a></body>')
+        self.audit('META', 'PRIVATE_ROUTE')
+        self.assertEqual(self.report['findings'][0]['field'], 'base')
+
+    def test_two_ids_that_cannot_be_read_are_two(self):
+        self.route(2, jsonld=['WebSite', 'WebSite'])
+        self.head('guide.html', '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': [
+            {'@type': 'WebSite', '@id': 'http://[a'}, {'@type': 'WebSite', '@id': 'http://[b'}]}) + '</script>')
+        self.audit('JSONLD_SCOPE')
+        self.assertEqual([f['observed'] for f in self.report['findings']], ['an @id that cannot be read'])
+
     def test_files_stay_below_the_folder(self):
         (self.site.parent / 'SENTINEL.json').write_text('{}')
         out = 'identity: name a file below the folder'
-        for name, why in (('../SENTINEL.json', out), (str(self.site.parent / 'SENTINEL.json'), out), ('https://outside.invalid/SENTINEL.json', out),
+        for name, why in (('../SENTINEL.json', out), (str(self.site.parent / 'SENTINEL.json'), out), ('https://outside.invalid/SENTINEL.json', out), ('a+b.c-1:SENTINEL', out),
                           ('none.json', 'identity: the file is missing'), ('link.json', 'identity: a link'), ('linked/identity.json', 'identity: a link')):
             with self.subTest(name):
                 (self.site / 'link.json').symlink_to(self.site / 'identity.json')
@@ -391,6 +451,122 @@ class Input(Site):
         for text in ('{', '{"name": "a", "name": "SENTINEL", "origin": "https://lantern.example"}', '[' * 100000):
             self.write('identity.json', text)
             self.invalid('identity: not valid JSON')
+
+
+class Contract(Site):
+    """Every rule of references/input.schema.json, written out here: a rule that goes from the schema must not take its case along."""
+    # place in the message, file, way to the object, required fields, optional fields
+    OBJECTS = (
+        ('input', 'input.json', (), {'version': 'integer', 'authority': 'object', 'identity': 'string', 'content': 'string', 'evidence': 'string'},
+         {'sitemap': 'array', 'robots': 'string', 'origin_robots': 'string', 'deployment_path': 'string', 'llms': 'string'}),
+        ('input.authority', 'input.json', ('authority',), {}, {'identity': 'object', 'content': 'object', 'assets': 'object', 'releases': 'object'}),
+        ('input.authority.identity', 'input.json', ('authority', 'identity'), {}, {'source': 'string', 'revision': 'string'}),
+        ('input.authority.content', 'input.json', ('authority', 'content'), {}, {'source': 'string', 'revision': 'string'}),
+        ('input.authority.assets', 'input.json', ('authority', 'assets'), {}, {'source': 'string', 'revision': 'string'}),
+        ('input.authority.releases', 'input.json', ('authority', 'releases'), {}, {'source': 'string', 'revision': 'string'}),
+        ('identity', 'identity.json', (), {'name': 'string', 'origin': 'string'}, {}),
+        ('content', 'routes.json', (), {'routes': 'array'}, {}),
+        ('content.routes[3]', 'routes.json', ('routes', 3), {'path': 'string', 'html': 'string', 'visibility': 'string', 'lang': 'string', 'title': 'string'},
+         {'description': 'string', 'social_title': 'string', 'social_description': 'string', 'image': 'string', 'alternates': 'object',
+          'jsonld': 'array', 'video': 'string', 'store': 'string', 'unlisted_metadata': 'string'}),
+        ('evidence', 'evidence.json', (), {'assets': 'object', 'videos': 'object', 'listings': 'object'}, {}),
+        ('evidence.assets.*', 'evidence.json', ('assets', URL + 'card.png'),
+         {'file': 'string', 'audience': 'string', 'mime': 'string', 'width': 'integer', 'height': 'integer', 'bytes': 'integer', 'sha256': 'string', 'alt': 'string'},
+         {'source': 'string', 'rights': 'string', 'approval': 'string'}),
+        ('evidence.videos.*', 'evidence.json', ('videos', 'intro'), {'duration': 'string', 'source': 'string'}, {}),
+        ('evidence.listings.*', 'evidence.json', ('listings', 'lantern'), {'url': 'string', 'version': 'string'},
+         {'observedVersion': 'string', 'evidence': 'string', 'public': 'boolean', 'verified': 'boolean', 'checked': 'string', 'validThrough': 'string',
+          'source': 'string'}))
+    # place, file, way to the field, a value outside the list, the list
+    CHOICES = (
+        ('input.version', 'input.json', ('version',), 2, '1'),
+        ('content.routes[3].visibility', 'routes.json', ('routes', 3, 'visibility'), 'Private', 'indexable, unlisted, private'),
+        ('content.routes[3].unlisted_metadata', 'routes.json', ('routes', 3, 'unlisted_metadata'), 'none', 'optional, required'),
+        ('evidence.assets.*.audience', 'evidence.json', ('assets', URL + 'card.png', 'audience'), 'Private', 'public, private'),
+        ('evidence.listings.*.evidence', 'evidence.json', ('listings', 'lantern', 'evidence'), 'rumor', 'public-page, dashboard, receipt, manifest, note'))
+    NOT_EMPTY = (('input.sitemap', 'input.json', ('sitemap',)), ('content.routes', 'routes.json', ('routes',)))
+    # place, file, way to an item, type of the item
+    ITEMS = (
+        ('input.sitemap[0]', 'input.json', ('sitemap', 0), 'string'), ('content.routes[3]', 'routes.json', ('routes', 3), 'object'),
+        ('content.routes[3].jsonld[0]', 'routes.json', ('routes', 3, 'jsonld', 0), 'string'),
+        ('content.routes[3].alternates.*', 'routes.json', ('routes', 3, 'alternates', 'en'), 'string'),
+        ('evidence.assets.*', 'evidence.json', ('assets', URL + 'card.png'), 'object'), ('evidence.videos.*', 'evidence.json', ('videos', 'intro'), 'object'),
+        ('evidence.listings.*', 'evidence.json', ('listings', 'lantern'), 'object'))
+    WRONG = {'integer': '1', 'string': 7, 'object': 'x', 'array': 'x', 'boolean': 'true'}
+
+    def full(self):
+        """The example with every optional field in it."""
+        self.data('input.json', lambda d: d.update(origin_robots='robots.txt', deployment_path='/'))
+        self.data('routes.json', lambda d: d['routes'][3].update(
+            social_title='a', social_description='b', image=URL + 'card.png', alternates={'en': '/invite'}, jsonld=['WebPage'], video='intro', store='lantern',
+            unlisted_metadata='optional'))
+
+    def refuse(self, name, way, change, message):
+        """Change the object at the end of the way, and expect this message and no other."""
+        def at(value):
+            for step in way:
+                value = value[step]
+            change(value)
+        with self.subTest(message):
+            before = (self.site / name).read_text('utf-8')
+            self.data(name, at)
+            self.audit('INPUT_INVALID')
+            self.assertEqual(self.report['findings'][0]['observed'], message)
+            self.write(name, before)
+
+    def test_every_rule_of_the_schema(self):
+        self.full()
+        status, text = guard.run(audit, self.site / 'input.json', '--json', '--as-of', DAY)
+        self.assertNotIn('INPUT_INVALID', text)
+        for place, name, way, required, optional in self.OBJECTS:
+            for field in required:
+                self.refuse(name, way, lambda d: d.pop(field), f'{place}: {field} is missing')
+            for field, kind in {**required, **optional}.items():
+                self.refuse(name, way, lambda d: d.update({field: self.WRONG[kind]}), f'{place}.{field}: must be of type {kind}')
+            self.refuse(name, way, lambda d: d.update(SENTINEL='x'), f'{place}: holds a field that the contract does not know')
+        for place, name, way, wrong, choices in self.CHOICES:
+            self.refuse(name, way[:-1], lambda d: d.update({way[-1]: wrong}), f'{place}: must be one of {choices}')
+        for place, name, way in self.NOT_EMPTY:
+            self.refuse(name, way[:-1], lambda d: d.update({way[-1]: []}), f'{place}: is empty')
+        for place, name, way, kind in self.ITEMS:
+            self.refuse(name, way[:-1], lambda d: d.__setitem__(way[-1], self.WRONG[kind]), f'{place}: must be of type {kind}')
+        for place, name in (('input', 'input.json'), ('identity', 'identity.json'), ('content', 'routes.json'), ('evidence', 'evidence.json')):
+            before = (self.site / name).read_text('utf-8')
+            self.write(name, '[]')
+            self.invalid(f'{place}: must be of type object')
+            self.write(name, before)
+
+    def test_the_schema_has_no_rule_without_a_case(self):
+        """A new object, field, list of values or minimum in the schema needs its line in the tables above."""
+        objects, choices, filled, items = {}, {}, set(), {}
+
+        def walk(spec, place):
+            self.assertLessEqual(set(spec), {'$schema', 'title', 'description', '$defs', 'type', 'required', 'properties', 'additionalProperties',
+                                             'enum', 'minItems', 'items'}, place)
+            if 'enum' in spec:
+                choices[place] = ', '.join(map(str, spec['enum']))
+            if spec.get('minItems'):
+                filled.add(place)
+            if 'items' in spec:
+                items[place + '[]'] = spec['items']['type']
+                walk(spec['items'], place + '[]')
+            if spec.get('additionalProperties'):
+                items[place + '.*'] = spec['additionalProperties']['type']
+                walk(spec['additionalProperties'], place + '.*')
+            if 'properties' in spec:
+                objects[place] = (set(spec.get('required', [])), {k: v['type'] for k, v in spec['properties'].items()})
+                for key, child in spec['properties'].items():
+                    walk(child, f'{place}.{key}')
+        walk(audit.SCHEMA, 'input')
+        for key, spec in audit.SCHEMA['$defs'].items():
+            walk(spec, key)
+
+        def plain(place):
+            return re.sub(r'\[\d\]', '[]', place)
+        self.assertEqual(objects, {plain(place): (set(must), {**must, **may}) for place, _, _, must, may in self.OBJECTS})
+        self.assertEqual(choices, {plain(place): values for place, _, _, _, values in self.CHOICES})
+        self.assertEqual(filled, {place for place, _, _ in self.NOT_EMPTY})
+        self.assertEqual(items, {plain(place): kind for place, _, _, kind in self.ITEMS})
 
 
 class Head(Site):

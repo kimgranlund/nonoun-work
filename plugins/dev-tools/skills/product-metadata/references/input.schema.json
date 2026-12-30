@@ -19,11 +19,9 @@
   },
   "authority": {
    "type": "object",
-   "required": [],
    "properties": {
     "identity": {
      "type": "object",
-     "required": [],
      "properties": {
       "source": {
        "type": "string",
@@ -38,7 +36,6 @@
     },
     "content": {
      "type": "object",
-     "required": [],
      "properties": {
       "source": {
        "type": "string",
@@ -53,7 +50,6 @@
     },
     "assets": {
      "type": "object",
-     "required": [],
      "properties": {
       "source": {
        "type": "string",
@@ -68,7 +64,6 @@
     },
     "releases": {
      "type": "object",
-     "required": [],
      "properties": {
       "source": {
        "type": "string",
@@ -201,7 +196,6 @@
        },
        "jsonld": {
         "type": "array",
-        "minItems": 0,
         "items": {
          "type": "string"
         }

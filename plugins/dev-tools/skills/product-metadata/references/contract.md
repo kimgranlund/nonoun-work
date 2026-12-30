@@ -19,6 +19,8 @@ The input is a throwaway view of sources that the project already has. [The sche
 
 `identity`, `content` and `evidence` lie beside the descriptor. All other files are read below `--root`, or beside the descriptor without it. Names are relative. A link, a way out of the folder, a remote address or a file over 16 MB is refused.
 
+An address that cannot be read, such as `http://[`, is refused in the input too. In a page, a sitemap, a robots file or `llms.txt` it is a finding or an unknown. A `base` like that is a finding, and the links count from the address of the page, as in a browser.
+
 ## Routes
 
 `visibility` says what the owner intends:
