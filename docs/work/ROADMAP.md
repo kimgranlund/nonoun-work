@@ -40,10 +40,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1489 | [1489-palette-packs](https://github.com/kimgranlund/nonoun-work/issues/976) | design: ui-colors writes palette files that a class turns on in place of a role palette | feature | L2 | P2 | none | 🟡 claimed |
 | T-1490 | [1490-seeded-fit](https://github.com/kimgranlund/nonoun-work/issues/977) | design: ui-colors finds the mix that comes closest to its own palettes | feature | L2 | P2 | none | 🟡 claimed |
 | T-1491 | [1491-seeded-stylesheet](https://github.com/kimgranlund/nonoun-work/issues/978) | design: ui-colors writes a stylesheet where one seed makes the whole palette | feature | L2 | P2 | none | 🟡 claimed |
-| T-1492 | [1492-browser-readers-in-scripts](https://github.com/kimgranlund/nonoun-work/issues/983) | repository: a landing also starts the browser checks in scripts/ that use a changed skill | bug | L1 | P2 | none | 🔵 ready |
+| T-1492 | [1492-browser-readers-in-scripts](https://github.com/kimgranlund/nonoun-work/issues/983) | repository: a landing also starts the browser checks in scripts/ that use a changed skill | bug | L1 | P2 | none | 🟡 claimed |
 | T-1493 | [1493-settle-merged-prs](https://github.com/kimgranlund/nonoun-work/issues/984) | repository: one command answers and closes the pull requests of a merged batch | feature | L2 | P2 | none | 🔵 ready |
 | T-1494 | [1494-repo-jobs-one-guard](https://github.com/kimgranlund/nonoun-work/issues/985) | sdlc: a check of the repository cannot start in a copy that lacks its script | chore | L1 | P2 | none | 🔵 ready |
 | T-1495 | [1495-removal-tests-find-place](https://github.com/kimgranlund/nonoun-work/issues/988) | sdlc: a landing sees in seconds that a removal test no longer finds its place | feature | L2 | P2 | none | 🔵 ready |
+| T-1496 | [1496-failed-job-shows-why](https://github.com/kimgranlund/nonoun-work/issues/989) | sdlc: a check run shows why a job failed while the others still run | feature | L1 | P2 | none | 🔵 ready |
 
 Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -77,11 +78,11 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
-  - T-1492 repository: a landing also starts the browser checks in scripts/ that use a changed skill (1492-browser-readers-in-scripts)
   - T-1493 repository: one command answers and closes the pull requests of a merged batch (1493-settle-merged-prs)
   - T-1494 sdlc: a check of the repository cannot start in a copy that lacks its script (1494-repo-jobs-one-guard)
   - T-1495 sdlc: a landing sees in seconds that a removal test no longer finds its place (1495-removal-tests-find-place)
-- claimed: 9
+  - T-1496 sdlc: a check run shows why a job failed while the others still run (1496-failed-job-shows-why)
+- claimed: 10
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
@@ -91,6 +92,7 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1489 design: ui-colors writes palette files that a class turns on in place of a role palette (1489-palette-packs), claimed by codex 2026-12-29
   - T-1490 design: ui-colors finds the mix that comes closest to its own palettes (1490-seeded-fit), claimed by codex 2026-12-29
   - T-1491 design: ui-colors writes a stylesheet where one seed makes the whole palette (1491-seeded-stylesheet), claimed by codex 2026-12-29
+  - T-1492 repository: a landing also starts the browser checks in scripts/ that use a changed skill (1492-browser-readers-in-scripts), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1413
