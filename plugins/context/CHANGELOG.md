@@ -4,6 +4,18 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
+Released in marketplace 1.0.97.
+
+### Added
+
+- Compare a shortened guide with its source and find rules that may have been lost or moved (T-1411).
+
+### Fixed
+
+- The guide comparison shows words dropped from otherwise matching rules and accepts reordered wording (T-1446).
+
 ## [0.15.0] - 2026-12-21
 
 Released in marketplace 1.0.84.

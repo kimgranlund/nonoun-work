@@ -4,6 +4,56 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.97] - 2026-12-29
+
+Report: [docs/reports/2026-12-29-release-1-0-97.md](docs/reports/2026-12-29-release-1-0-97.md)
+
+Marketplace release: `sdlc` 1.27.0, `dev-tools` 0.16.0, `design` 0.31.0, `context` 0.18.0 and `brand-design` 0.24.0; `code-projects` 0.5.0 and `rsi` 0.3.0 unchanged. `/sdlc:onboard` asks how you want to work (live, hybrid or factory), suggests a mode with its reason, and does the rest after one yes; `mode` switches later. `ship-digest` opens with the newest release and the checks that failed, and its answers last across periods. Two skills are new: `creative-team` in `design` and `brand-expression` in `brand-design`. 38 smaller tickets were built by Codex and checked here: design commands run through linked folders, `google-analytics` names duplicate tags, the path search and the raw value search miss less, and a finished ticket no longer gives up behind a release check. The test that made the 1.0.96 check on GitHub red is repaired.
+
+### Added
+
+- sdlc: `digest.py collect` also prints the upgrade notes, untested lines, known limits and changes of each release report, and a next step for an open issue and an untested line. The new keys are optional, so an older digest still builds (T-1399)
+- sdlc: `/sdlc:onboard` asks one question, how you want to work (live, hybrid or factory), shows a short preview, and sets a repository up in one run after one yes. `/sdlc:onboard mode <live|hybrid|factory>` switches later, the setting and its text together or neither. In a terminal without an agent `onboard.sh` does the same (T-1400)
+- sdlc: `/sdlc:onboard` suggests a mode and says why in one sentence, from the tickets, the people of the last 90 days, the tests and the remote; without a clear hint it suggests live. With nobody to ask, `onboard.py start --yes` takes the suggestion and says so (T-1401)
+- Builders can list Python and JavaScript rule removals that leave a test green before requesting review (T-1409).
+- sdlc: `steps.py lint` suggests a list, number or place when a criterion leaves “any”, “every” or “all” open (T-1410)
+- Role prompts now state the ticket spending limit and default to no paid calls (T-1417).
+- Browser checks can reuse matching passes from a previous release and report the commit behind each one (T-1428).
+- Run selected lanes and fanout selftest cases with repeated `--case` options and see how many ran (T-1433).
+- google-analytics: the audit names duplicate loads of a GA4 ID and their locations even without an event plan (T-1434)
+- After a partial check, `check.sh --changed <base> --rerun` repeats failures and newly affected jobs while keeping the release record separate (T-1445).
+- **`brand-expression`, in `brand-design`.** It turns a brief into an idea that holds across pieces: what stays, what a customer may change, two real applications and a hard case. It works without a brand book or the other skills.
+
+### Changed
+
+- sdlc: `onboard.py setup --init --mode M` exits 1, writes nothing and names the command that helps when the mode cannot be applied; before, it wrote the files, kept the other mode and exited 0 (T-1400)
+- sdlc: a first setup as live writes three files, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`. The first ticket, or a switch to hybrid or factory, adds the ticket folder and the files in `docs/`; a repository that is set up already stays as it is (T-1401)
+- sdlc: `onboard.py start` without a mode in a repository with no session agent no longer exits 2; it takes the suggestion (T-1401)
+- sdlc: the solo guides distinguish Claude Code dispatch from Codex execution. The filer description now requires a request (T-1407)
+- sdlc: land gates wait up to two hours by default. Lane finish shows queue progress and identifies the holder on timeout (T-1408)
+- sdlc: the issue-store checks run in seven parts. Cases sharing a remote stay together and each independent mutant runs once (T-1412)
+- The SDLC entry guide points to the pull request form, which now rejects invisible direction controls (T-1426).
+- Changes to SDLC reference pages run the checks that read or list them (T-1427).
+
+### Fixed
+
+- The question sweep finds decisions after list-item code fences and reports where an unclosed fence starts (T-1405).
+- Local release checks let Python tests start stand-ins on macOS while keeping bytecode beside the scripts (T-1406).
+- sdlc: a corrected report keeps the first refusal in its attempt record. A failed verdict cannot become a pass through a layout correction. The prompt names the checkout’s validator (T-1415)
+- sdlc: a failed background backup push keeps both attempts, the commit and a snapshot of repository activity. It retries once with the same commit (T-1418)
+- After a move, compare_outputs flags new files that vary across builds even when their addition was accepted (T-1422).
+- The settings check no longer reports a difference when a short commit ID contains only letters (T-1424).
+- The path search marks more formatted names as uncertain and asks Git to stay offline in partial clones (T-1436).
+- Issue-store tests now give the same results beside a newer installed plugin (T-1438).
+- The browser suite test allows one slow start before reporting a stall and still stops when a check makes no progress (T-1440).
+- dev-tools: a test of `google-analytics` no longer fails when a server that has just closed is reported as a closed connection. It made the first release check of 1.0.96 red (T-1442)
+- Rule proofs stop a slow removal separately and continue with later rules while time remains (T-1443).
+- Lane checks now flag removed gate file patterns, write areas, area patterns and exclusive access (T-1447).
+- Build comparisons show each stored list and its file counts when the builds differ (T-1448).
+- Rule proofs stop leftover helpers after a test exits or is interrupted (T-1449).
+- Release reports split table cells before reading code spans, so stray backticks no longer hide failures (T-1452).
+- Stopped landings name each failed job and show its own output (T-1453).
+
 ## [1.0.96] - 2026-12-29
 
 Report: [docs/reports/2026-12-29-release-1-0-96.md](docs/reports/2026-12-29-release-1-0-96.md)
