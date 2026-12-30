@@ -13,12 +13,24 @@ const names = css => new Set([...css.matchAll(/^\s*(--[\w-]+):/gm)].map(m => m[1
 
 export function seededCase(tmp, checkGenerated) {
   const request = join(tmp, 'seeded.json'), out = join(tmp, 'live');
-  writeFileSync(request, JSON.stringify({ seeded:true, extraModes:false, tonal:false, settings:{generator:'oklch'} }));
-  execFileSync(process.execPath, [fileURLToPath(new URL('system.mjs', import.meta.url)), '--request', request, '--out', out], {stdio:'pipe'});
+  writeFileSync(request, JSON.stringify({ seeded:true }));
+  const output = execFileSync(process.execPath, [fileURLToPath(new URL('system.mjs', import.meta.url)), '--request', request, '--out', out], {encoding:'utf8',stdio:'pipe'});
   const system = JSON.parse(read(join(out, 'system.json')));
   const css = read(join(out, 'system.css')), live = read(join(out, 'system.seeded.css'));
   const report = JSON.parse(read(join(out, 'seed-report.json')));
   assert.deepEqual(report, fitSeeds(system));
+  assert.deepEqual(Object.keys(report.modes),Object.keys(system.modes));
+  const expected = { light:3, dark:5, 'light-contrast':6, 'dark-contrast':13, dim:3 };
+  for (const [id,count] of Object.entries(expected)) {
+    const {lost,families} = report.modes[id];
+    assert.equal(lost.srgb,count,id);
+    const pairs = Object.values(families).flatMap(f => f.missed);
+    for (const [gamut,n] of Object.entries(lost)) {
+      const unique = new Set(pairs.filter(p => p.gamut === gamut).map(p => [p.fg,p.bg,p.intent].join('|')));
+      assert.equal(unique.size,n,id + ' ' + gamut);
+    }
+    assert(output.split('\n').includes('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + count + ', Display P3 ' + lost['display-p3']));
+  }
   assert.deepEqual(names(live), new Set([...names(css), ...system.families.accents.map(f => '--colors-' + f + '-seed')]));
   assert(live.includes('color-mix(in oklab,') && live.includes('oklch(from var('));
   if (checkGenerated) {

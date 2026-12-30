@@ -1289,6 +1289,11 @@ writeFileSync(values.out + '/system.json', jsonText);
 if (eff.seeded) {
   const system = JSON.parse(jsonText);
   const report = fitSeeds(system);
+  for (const [id,{lost}] of Object.entries(report.modes)) {
+    if (lost.srgb || lost['display-p3']) {
+      console.log('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + lost.srgb + ', Display P3 ' + lost['display-p3']);
+    }
+  }
   const live = seededVariables(system, report.table);
   const sheet = whole(parts(x => x, false, null, live.modes));
   writeFileSync(values.out + '/system.seeded.css', '/* Edit the accent seeds here. See seed-report.json for tradeoffs. */\n' +

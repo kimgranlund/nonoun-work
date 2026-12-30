@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
 import { browserSeeded, seededCase } from './live-cases.mjs';
-import { browserMix, seedCases } from './seed-cases.mjs';
+import { browserMix, seedCases, linkedSeedCases } from './seed-cases.mjs';
 import { ROLE_NAMES } from './system/roles.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -1345,6 +1345,7 @@ try {
   const NC = { showcase: true, extraModes: false, neutrals: { ground: { from: 'Sand' } }, anchors: [{ role: 'ground', value: '#f6f2ea', dark: '#e9e4da' }, { role: 'ink', value: '#1c1a17', dark: '#121110' }, { role: 'surface', value: '#f7f3eb', dark: '#24221f' }] };
   const line1 = runSystem({}, out1);
   seedCases(readJson(join(out1, 'system.json')));
+  linkedSeedCases(tmp, join(out1, 'system.json'));
   seededCase(tmp, checkGenerated);
   const line2 = runSystem(LD, out2); runSystem({ showcase: true }, out3); runSystem(SC, out4); runSystem(AN, out5); runSystem(NA, out6); runSystem(NB, out7); runSystem(NC, out8);
   console.log('ran system.mjs on {}, a light-dark request, two showcase requests, an APCA-override anchored request and three neutrals requests in ' + tmp + '\n  ' + line1.trim().slice(0, 160) + '…');

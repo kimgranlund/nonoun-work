@@ -535,7 +535,7 @@ Use `"seeded": true` for a theme that people recolor in the browser. The request
 
 In `system.seeded.css` edit an accent seed in the first rule. For example, change `--colors-indigo-seed` there to `oklch(0.56 0.18 270)`. All twelve numbered steps use it across schemes. Step 9 takes it directly. The rest mix in OKLab with gray. The role label switches between black and white at lightness 0.65 using relative OKLCH and `sign()`. Keep the seed on the element that defines the ramp. The browser resolves inherited custom properties there.
 
-Only this sheet is exempt from the generated-color rule. It uses the target colors directly without a separate sRGB fallback pass. Alpha overlays, tonal stops and other fixed values keep their generated values. Check these against the edited palette. Read `seed-report.json` for light and dark before shipping. It describes the starting seeds. After editing, rerun the fit with the new values as shown below and verify real controls, including any extra modes.
+Only this sheet is exempt from the generated-color rule. It uses the target colors directly without a separate sRGB fallback pass. Alpha overlays, tonal stops and other fixed values keep their generated values. Check these against the edited palette. If you need contrast modes, load the generated `system.css`. Read `seed-report.json` for every mode before shipping. The command lists lost contrast pairs by mode and display gamut. It describes the starting seeds. After editing, rerun the fit with the new values as shown below and verify real controls, including any extra modes.
 
 ## Fitting one seed per accent
 
