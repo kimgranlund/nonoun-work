@@ -508,6 +508,11 @@ For dark used only on some sections, add `"autoDark": false` and a forced-only e
 
 ## Family files
 
+**Optional palette packs.** Append `--packs primary,gray` to the family command below. Each gamut gets a `packs/<family>.css` for every family. Load just the files you need. Set `class="palette-indigo"` on the page or a region, and set its `color-scheme` or load globals.css. Read the slot directly, for example `background: var(--colors-primary-9)` and `color: var(--colors-primary-on-solid)`. An inherited semantic alias computed higher up cannot see a local replacement.
+
+Each named slot receives the same family, steps 1–12, a1–a12 and on-solid in both schemes. Generate with alpha on. A missing value stops the export. Slots are the scale roles, gray, the system's neutral family names and danger (for consumers using that status name). Only requested slots change. Add `--layer packs` and declare `@layer defaults, packs, overrides;` before the rules to put packs between defaults and overrides on the same element. Unlayered rules win over normal layered rules. See `manifest.json` → `packs` for selectors, slots, paths, byte counts and SHA-256.
+
+
 `scripts/families.mjs` lays a system out one family per file, for a design-system repository that imports only the families it uses. It reads a `system.mjs` output folder and writes a new one:
 
 ```sh

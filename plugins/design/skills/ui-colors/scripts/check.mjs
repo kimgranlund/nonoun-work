@@ -6,6 +6,7 @@
 //        node check.mjs --browser-modes <playwright> [--keep]   only the rendered mode checks, in Chromium through an installed
 //        Playwright: its package folder, or a project that has it (the run without the flag needs no browser)
 // Exit codes: 0 all checks pass and every negative control bites; 1 otherwise.
+import { checkPacks, browserPacks } from './pack-cases.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, rmSync, cpSync, unlinkSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -1271,6 +1272,9 @@ async function browserModes(from) {
   try {
     const page = await browser.newPage(), cdp = await page.context().newCDPSession(page), RQ = { ...SCOPE_BASE, roles: { primary: 'cyan' } }; // the default cyan solid leaves sRGB, so a lost P3 upgrade shows
     console.log('Chromium ' + browser.version());
+    const source = join(tmp, 'pack-source');
+    runSystem({ extraModes: false, tonal: false }, source);
+    await browserPacks(page, checkPacks(source, tmp, lcShown));
     let n = 0; const cssOf = (rq, script, files = ['system.css']) => { const o = join(tmp, 'browser-' + n++); runSystem({ ...RQ, ...rq }, o, script); const read = (l) => l.map((x) => readFileSync(join(o, x), 'utf8')).join('\n'); return rq.split ? [read(files), read(['system.base.css', 'system.dim.css', 'system.light-contrast.css', 'system.dark-contrast.css'])] : read(files); };
     const bites = (name, f) => { console.log(`${f.length ? 'bites' : 'DOES NOT BITE'}  ${name}${f.length ? ': ' + f[0] : ''}`); if (!f.length) record('control: ' + name, ['the check passes without the fix']); };
     const SCOPES = [['.toolbar, .panel'], [':is(.toolbar, .panel)'], [':is(.toolbar, .nope), .panel'], ['[data-region="a,b"]/* c, d */ , .x\\,y'], ['.toolbar, .panel', { lightDark: true }]];
@@ -1310,6 +1314,23 @@ async function browserModes(from) {
       bites(`${selectors}: the pairs redeclared in sRGB only`, diffPaint(await nested(cssOf(LD, mutant.p3Root)[0]), regular).filter((x) => /, p3\]/.test(x)));
     }
   } finally { await browser.close(); }
+}
+// Focused rerun against an existing default system, optionally with a browser.
+if (process.argv[2] === '--packs') {
+  let browser;
+  try {
+    const root = checkPacks(process.argv[3], tmp, lcShown);
+    if (process.argv[4]) {
+      const { chromium } = createRequire(join(resolvePath(process.argv[4]), 'check.js'))('playwright');
+      browser = await chromium.launch();
+      await browserPacks(await browser.newPage(), root);
+    }
+    console.log('ok: palette packs' + (browser ? ' and Chromium ' + browser.version() : ''));
+  } finally {
+    await browser?.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  process.exit(0);
 }
 if (process.argv.includes('--browser-modes')) {
   const from = process.argv[process.argv.indexOf('--browser-modes') + 1]; let bad = true;
@@ -1394,6 +1415,7 @@ try {
   const ALLOWED_SRC = JSON.parse(readText('scripts/preset.mjs').match(/const ALLOWED = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
   const outP = join(tmp, 'palette-preset'); execFileSync(process.execPath, [here + 'preset.mjs', '--preset', 'field-operator', '--out', outP], { stdio: ['ignore', 'ignore', 'pipe'] });
   const presetJson = readJson(join(outP, 'palettes.json'));
+  checkPacks(out1, tmp, lcShown);
   const fx = readJson(here + 'system/fixtures/hct-default.json'), j1 = readJson(join(out1, 'system.json')), j2 = readJson(join(out2, 'system.json'));
   const css1 = readFileSync(join(out1, 'system.css'), 'utf8'), css2 = readFileSync(join(out2, 'system.css'), 'utf8'), fg2 = readJson(join(out2, 'figma-variables.json'));
   const FILES1 = ['request.json', 'system.css', 'system.json', 'tokens.dtcg.json', 'preview.html'], FILES2 = [...FILES1, 'figma-variables.json', 'system.base.css', 'system.dim.css', 'system.light-contrast.css', 'system.dark-contrast.css'];

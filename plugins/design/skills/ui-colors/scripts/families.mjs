@@ -15,11 +15,12 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { clampChroma } from './system/anchors.js';
+import { palettePacks } from './packs.mjs';
 import { dtcgColor } from './system/dtcg.js';
 
 const fail = (code, msg) => { console.error(msg); process.exit(code); };
-const USAGE = 'usage: node families.mjs --from SYSTEM_OUTPUT_DIR [--from-p3 P3_SYSTEM_OUTPUT_DIR] --out NEW_DIR [--light <mode id>] [--dark <mode id>]';
-let values; try { ({ values } = parseArgs({ options: { from: { type: 'string' }, 'from-p3': { type: 'string' }, out: { type: 'string' }, light: { type: 'string', default: 'light' }, dark: { type: 'string', default: 'dark' } } })); } catch (e) { fail(2, e.message + '\n' + USAGE); }
+const USAGE = 'usage: node families.mjs --from SYSTEM_OUTPUT_DIR [--from-p3 P3_SYSTEM_OUTPUT_DIR] --out NEW_DIR [--light <mode id>] [--dark <mode id>] [--packs primary,gray [--layer theme]]';
+let values; try { ({ values } = parseArgs({ options: { packs: { type: 'string' }, layer: { type: 'string' }, from: { type: 'string' }, 'from-p3': { type: 'string' }, out: { type: 'string' }, light: { type: 'string', default: 'light' }, dark: { type: 'string', default: 'dark' } } })); } catch (e) { fail(2, e.message + '\n' + USAGE); }
 if (!values.from || !values.out) fail(2, USAGE);
 if (existsSync(values.out) && readdirSync(values.out).length) fail(2, `--out ${values.out} must be a new or empty folder`);
 const J = JSON.parse(readFileSync(join(values.from, 'system.json'), 'utf8'));
@@ -82,6 +83,10 @@ const famRe = new RegExp(`^--colors-(${FAM.join('|')})-(a?\\d+)$`);
 const gamuts = JP ? [['p3', 'colors-p3', JP], ['srgb', 'colors', J]] : GAMUT === 'p3' ? [['p3', 'colors-p3', J], ['srgb', 'colors', J]] : [['srgb', 'colors', J]];
 const gamutName = { p3: 'display-p3', srgb: 'srgb' };
 const head = (g, what) => `/* ${what} · ${g === 'p3' ? 'Display P3 (oklch inside the P3 gamut)' : 'sRGB (oklch mapped into sRGB)'} · light and dark generated separately. Needs ../globals.css. */\n`;
+let packs;
+try { packs = palettePacks(values, J.families, gamuts, inGamut); }
+catch (error) { fail(2, error.message); }
+for (const pack of packs) put(pack.path, pack.css);
 let tokens = 0;
 for (const [g, dir, src] of gamuts) {
   const lv = src.modes[values.light].variables, dv = src.modes[values.dark].variables;
@@ -236,6 +241,8 @@ const manifest = {
   anchors: anchored(L), roles: Object.fromEntries(Object.entries(sem).map(([id, v]) => [id, { light: v.light, dark: v.dark, modeDependent: v.light !== v.dark }])),
   contrast: Object.fromEntries([[values.light, L], [values.dark, D]].map(([id, M]) => [id, { apca: M.apca, pairsUnderThreshold: M.contrast?.summary?.fail ?? M.contrast?.summary?.failures?.length ?? null, hoverUnderThreshold: M.hover?.summary?.failures ?? [] }])),
   ...(p3Usage ? { p3Usage } : {}),
+  ...(packs.length ? { packs: packs.map(({ path, class: selector, slots, layer }) =>
+    ({ ...sha(path), class: selector, slots, layer })) } : {}),
   files: files.filter((f) => f !== 'manifest.json').map(sha),
 };
 put('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
