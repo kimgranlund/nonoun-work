@@ -81,6 +81,8 @@
 - [Ten reproducible plugin faults](reports/2026-12-30-codex-ticket-proposals.md): the proposed fixes and a local reproduction for each (T-1520).
 - [Six landing checks](reports/2026-12-30-landing-gaps.md): manual resolutions, interrupted landings and three test coverage questions (T-1515).
 - [Eight questions for the maintainer](reports/2026-12-30-open-choices.md): the 55 open choices of the notes as decisions, repairs and behaviors to keep (T-1518).
+- [What remains of 56 open notes](reports/2026-12-30-note-verdicts.md): five faults, ten problems that are gone, and what can no longer be settled (T-1519).
+- [Which release a plugin install gets](reports/2026-12-30-install-follows-release.md): three ways for both hosts, tried in scratch installs; the maintainer chose the `stable` branch (T-1414).
 - [Release 1.0.98](reports/2026-12-29-release-1-0-98.md): Fewer proof runs for builders, safer ticket commits, American English in brand writing, and release steps that are one command each. `sdlc` 1.28.0, `design` 0.31.1, `brand-design` 0.25.0, `context` 0.18.1 and `code-projects` 0.5.1.
 - [Release 1.0.97](reports/2026-12-29-release-1-0-97.md): `/sdlc:onboard` asks how you want to work and switches the mode, `ship-digest` opens with the newest release, `creative-team` and `brand-expression` are new, 38 smaller tickets built by Codex; `sdlc` 1.27.0, `dev-tools` 0.16.0, `design` 0.31.0, `context` 0.18.0, `brand-design` 0.24.0.
 - [Release 1.0.96](reports/2026-12-29-release-1-0-96.md): Two new skills (`google-analytics`, `release-reconciliation`), every control in a guide pressed, sizes computed from the project's own rule, `fill-worksheet` as one file; `sdlc` 1.26.0, `dev-tools` 0.15.0, `design` 0.30.0.
