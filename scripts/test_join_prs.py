@@ -205,6 +205,25 @@ print('verbose check output')
         self.assertEqual(re.findall(r"^Note: #(\d+) brings no changelog entry$", out, re.M), ["2", "4"])
         self.assertTrue(out.rstrip().endswith(CHECKS))
 
+    def test_entries_from_two_parents(self):
+        one = self.head(1, {"changelog.d/a.md": "a"})
+        two = self.head(2, {"changelog.d/b.md": "b"})
+        heads = [one, two]
+        for n in (3, 4, 5):
+            self.git("switch", "--detach", "-q", one.split("@")[1])
+            self.git("merge", "-q", "--no-commit", two.split("@")[1])
+            self.write(f"feature-{n}", "feature")
+            if n == 4:
+                self.write("changelog.d/c.md", "c")
+            if n == 5:
+                self.git("mv", "changelog.d/b.md", "changelog.d/renamed.md")
+            sha = self.record()
+            self.git("update-ref", f"refs/pull/{n}/head", sha)
+            self.git("switch", "-q", "main")
+            heads.append(f"{n}@{sha}")
+        out = self.command(*heads)
+        self.assertEqual(re.findall(r"^Note: #(\d+) brings no changelog entry$", out, re.M), ["3", "5"])
+
     def test_add_refusals(self):
         one = self.head(1, {"one": "1"})
         two = self.head(2, {"two": "2"})

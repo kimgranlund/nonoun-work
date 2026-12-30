@@ -170,13 +170,16 @@ def draft(root, folder, joined):
 
 
 def note_missing_entries(root, joined):
-    # Include earlier heads in the merge base so a stacked PR cannot inherit their entries.
+    # A PR can merge several earlier heads. Only count paths new to every base.
     earlier = ["refs/heads/main"]
     for number, sha in joined:
-        base = git(root, "merge-base", sha, *earlier)
-        added = git(root, "diff", "--name-only", "-z", "--diff-filter=A", base, sha,
-                    "--", ":(glob)changelog.d/*.md", ":(glob)plugins/*/changelog.d/*.md")
-        if not added:
+        bases = git(root, "merge-base", "--all", sha, *earlier).splitlines()
+        additions = []
+        for base in bases:
+            paths = git(root, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=A", base, sha,
+                        "--", ":(glob)changelog.d/*.md", ":(glob)plugins/*/changelog.d/*.md")
+            additions.append(set(paths.split("\0")) - {""})
+        if not set.intersection(*additions):
             print(f"Note: #{number} brings no changelog entry")
         earlier.append(sha)
 
