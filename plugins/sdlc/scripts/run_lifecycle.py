@@ -96,11 +96,26 @@ def run(role, level, handoff, backend, model, effort):
                     reason_source='caller' if reason else 'fallback', status='running', started_at=now(),
                     project=str(Path.cwd()), handoff=str(handoff.resolve()), owner_pid=os.getpid(),
                     handoff_sha256=hashlib.sha256(handoff.read_bytes()).hexdigest())
+        if backend == 'codex' and role == 'verifier':
+            # Bind the result before starting the child. Never infer what it saw from a later ready ref.
+            import dispatch
+            task = handoff.resolve().parent
+            tree = dispatch.exec_tree(task)
+            if dispatch.ticket_label(task)[0] and dispatch.areas_on(tree):
+                try:
+                    _, base, named = dispatch.build_base(task, directory, tree, role)
+                    sha, base, pinned = dispatch.ready_review(task, tree, base, named, pin=True)
+                except dispatch.Refuse as exc:
+                    raise ValueError(str(exc)) from exc
+                if pinned and sha:
+                    data.update(review_sha=sha, base_sha=base)
+                    write(directory / (name + '.dispatch.json'), dict(role=role, level=level, backend=backend,
+                          attempt_id=attempt, review_sha=sha, base_sha=base, handoff=data['handoff']))
         path = directory / (name + '.attempt.json')
         write(path, data)
         env = dict(os.environ, SDLC_ATTEMPT_ID=attempt, SDLC_ATTEMPT_NAME=name,
                    SDLC_ROUTING_REASON=data['routing_reason'], SDLC_LIFECYCLE_CHILD='1',
-                   SDLC_HANDOFF_SHA256=data['handoff_sha256'])
+                   SDLC_HANDOFF_SHA256=data['handoff_sha256'], SDLC_REVIEW_SHA=data.get('review_sha', ''))
         process = None
         interrupted = []
         def stop(sig, _):

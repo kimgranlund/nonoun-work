@@ -497,7 +497,8 @@ Your final message is saved verbatim as $result. Make it exactly the output form
 if [[ "$backend" == codex ]]; then
   cmd=(python3 "$plugin_root/scripts/codex_exec.py" "$role" "$level"
     "Handoff: $handoff
-Artifacts dir: $dir
+Artifacts dir: $dir${SDLC_REVIEW_SHA:+
+Review sha: $SDLC_REVIEW_SHA (review this exact commit including uncommitted work, even if the lane moves)}
 Throwaway worktrees only under $wt_tmp (git worktree add --detach \"$wt_tmp/<name>\" HEAD); write that path literally.
 Your final message is saved verbatim as $result. Use exactly the sections in your role contract."
     --model "$model" --effort "$effort" --request-file "$dir/$name.request.json")

@@ -149,7 +149,7 @@ verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser c
 - An edit after the pin counts, and so does merging main into the lane. Merge main before the verifier is prepared, or leave it to the landing, which tests the merged code.
 - The ticket's own `handoff.md`, `skips.md` and run records do not count. Any other file in the ticket folder does.
 - In a ticket with steps the newest pass of all steps decides, so verify the last change also when its step has a recorded skip.
-- A pass with no pinned commit stops too: one prepared before the setting was on, or by `run.sh` (Codex), which pins nothing.
+- Codex `run.sh` pins the ticket lane before starting the verifier and sends that commit in the brief, just as `dispatch.py prepare` does. A pass without a pinned commit, including one from before the setting was on, still stops.
 - A lane with no ticket needs a pass only when it changes a `hash_bound:` path (T-1331). Commit its work, put the line `Review sha: <that commit>` in the verifier's brief, and run `lanes.py finish <lane> --no-ticket --verifier-agent-id <id>`. A pass without that line, or any change after that commit, stops. The verifier may be asked again: the last such line before its final message counts.
 
 `lanes.py finish` lands only claimed files, and only code that was tested as merged (T-1288). It stops before it commits or merges anything when:
