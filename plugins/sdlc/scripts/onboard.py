@@ -839,7 +839,7 @@ ROOT_LIGHT_TEMPLATE = (ROOT_TYPED_TEMPLATE[:ROOT_TYPED_TEMPLATE.index('## Docume
                        + PRECEDENCE_SENTENCE + '\n\n## Work records\n\n' + LIVE_NOTE + '\n' + roots.LIGHT
                        + '\nThe first ticket makes them, and so does a switch to hybrid or factory.\n' + ROOT_TYPED_TEMPLATE[_WORK_TO:])
 UNSET_NOTE = 'No session mode has been chosen. Run `/sdlc:onboard` to choose one.\n'
-ROOT_MODE_TEMPLATES = {'unset': ROOT_LIVE_TEMPLATE.replace(LIVE_NOTE, UNSET_NOTE),
+ROOT_MODE_TEMPLATES = {'unset': ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', UNSET_NOTE + '- Pick the lane first', 1),
                        'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE, 'light': ROOT_LIGHT_TEMPLATE}
 BLOCK_MODE_RE = re.compile(r'^(?:- )?This repository runs in (live|hybrid) mode \(`sdlc:(?:live|hybrid)`\)', re.M)
 ADDING = '## Adding a document\n'
