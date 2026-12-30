@@ -52,11 +52,34 @@ list="$(mktemp -d "${TMPDIR:-/tmp}/sdlc-check.XXXXXX")" || exit 2
 results="$(mktemp "${TMPDIR:-/tmp}/sdlc-check-results.XXXXXX")" || exit 2
 trace=""
 trap 'rm -rf "$list" "$results" ${trace:+"$trace"}' EXIT
+# A plugin copy may have only a few repository scripts. A checkout must
+# keep the scripts it shipped, even after a staged deletion.
+repo_script() {
+  local name=$1 file=$2 repo="$root/../.." rel="scripts/${2##*/}"
+  if [ -e "$repo/.git" ]; then
+    [ -f "$file" ] && return 0
+    if [ -f "$repo/scripts/check-design.sh" ] || git -C "$repo" cat-file -e "HEAD:$rel" 2>/dev/null ||
+       { [ "$rel" = scripts/plugin-tests.py ] && [ -f "$repo/scripts/plugin-tests.json" ]; }; then
+      echo "check.sh: $name missing $rel" >&2
+      broken=1
+      return 1
+    fi
+  fi
+  echo "skip: $name ($rel requires a repository checkout with the script)"
+  return 1
+}
+
 n=0
 job() { # job <fast|full> <name> <command...>: queue one job; --fast leaves out the full ones
   local t=$1
   shift
   [ "$tier" = fast ] && [ "$t" = full ] && return 0
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      "$root"/../../scripts/*) repo_script "$1" "$arg" || return 0 ;;
+    esac
+  done
   n=$((n + 1))
   printf '%s\0' "$@" >"$list/$(printf '%03d' "$n")"
 }
@@ -87,9 +110,8 @@ job full ticket_issues-6 python3 "$root/scripts/ticket_issues.py" selftest --sha
 job full ticket_issues-7 python3 "$root/scripts/ticket_issues.py" selftest --shard 7/7
 job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
 # The test commands of the plugins without a gate of their own (T-1350), all fast: scripts/plugin-tests.json and each
-# skill's own plugin-tests.json name them, so a new one needs no line here. This repository only, as below. Either file
-# is enough to queue the check, which then fails on the missing one; it also fails on a list that cannot be read.
-if { [ -f "$root/../../scripts/plugin-tests.py" ] || [ -f "$root/../../scripts/plugin-tests.json" ]; } && [ -e "$root/../../.git" ]; then
+# skill's own plugin-tests.json name them. Guard the queue builder as well as its jobs.
+if repo_script plugin-tests "$root/../../scripts/plugin-tests.py"; then
   job fast plugin-tests python3 "$root/../../scripts/plugin-tests.py" check
   job fast plugin-tests-selftest python3 "$root/../../scripts/plugin-tests.py" selftest
   queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued)) || {
@@ -180,23 +202,19 @@ if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fa
 if [ -f "$root/../../CHANGELOG.md" ] && [ -e "$root/../../.git" ]; then job fast changelog-repo python3 "$root/scripts/changelog.py" check --root "$root/../.."; fi
 # The context-review probe gate (T-1174): every model-invocable skill has 2 positive and 1 near-miss probe in
 # scripts/context_review_probes.json (this repository only; an installed sdlc plugin has no repo-level scripts/ beside it).
-if [ -f "$root/../../scripts/context_review.py" ] && [ -e "$root/../../.git" ]; then job fast context_review python3 "$root/../../scripts/context_review.py" selftest; fi
+job fast context_review python3 "$root/../../scripts/context_review.py" selftest
 # The packaging gate (T-1233): the marketplace catalogs, manifests, skill size and description limits (this repository only;
 # an installed sdlc plugin has no repo-level scripts/ beside it, so the job is skipped there and the run says so).
-if [ -f "$root/../../scripts/check-packaging.py" ] && [ -e "$root/../../.git" ]; then
-  job fast packaging python3 "$root/../../scripts/check-packaging.py"
-  job fast packaging-selftest python3 "$root/../../scripts/check-packaging.py" --selftest
-else
-  echo "skip: packaging (no scripts/check-packaging.py beside the plugin; repository checkout only)"
-fi
+job fast packaging python3 "$root/../../scripts/check-packaging.py"
+job fast packaging-selftest python3 "$root/../../scripts/check-packaging.py" --selftest
 # Each skill works from its own folder (T-1289): the check's own selftest; its static part runs in the packaging job.
-if [ -f "$root/../../scripts/check_skill_independence.py" ] && [ -e "$root/../../.git" ]; then job fast skill-independence python3 "$root/../../scripts/check_skill_independence.py" selftest; fi
+job fast skill-independence python3 "$root/../../scripts/check_skill_independence.py" selftest
 # The local release check (T-1352): its selftest runs stand-ins, never this script or the design gate. This repository only, as above.
-if [ -f "$root/../../scripts/release-check-local.py" ] && [ -e "$root/../../.git" ]; then job fast release-check-local python3 "$root/../../scripts/release-check-local.py" selftest; fi
-if [ -f "$root/../../scripts/test_prepare_release.py" ] && [ -e "$root/../../.git" ]; then job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"; fi
-if [ -f "$root/../../scripts/test_join_prs.py" ] && [ -e "$root/../../.git" ]; then job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"; fi
-if [ -f "$root/../../scripts/test_read_release_back.py" ] && [ -e "$root/../../.git" ]; then job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"; fi
-if [ -f "$root/../../scripts/check_spelling.py" ] && [ -e "$root/../../.git" ]; then job fast spelling python3 "$root/../../scripts/check_spelling.py"; fi
+job fast release-check-local python3 "$root/../../scripts/release-check-local.py" selftest
+job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"
+job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
+job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
+job fast spelling python3 "$root/../../scripts/check_spelling.py"
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then
@@ -207,7 +225,7 @@ fi
 job fast plugin-validate claude plugin validate "$root"
 # T-1455: observe skill jobs in this checkout only, never installed copies.
 audit="$root/../../scripts/check-skill-tests.py"
-if [ -f "$audit" ] && [ -e "$root/../../.git" ]; then
+if repo_script check-skill-tests "$audit"; then
   trace="$(mktemp -d "${TMPDIR:-/tmp}/skill-tests.XXXXXX")" || exit 2
 fi
 if [ -n "$changed" ] && [ -z "$rerun" ]; then
