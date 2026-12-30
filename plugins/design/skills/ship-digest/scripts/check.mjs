@@ -102,6 +102,12 @@ const noScript = (html) => html.slice(html.indexOf('<body>'), html.indexOf('<scr
 const B = 'scripts/build.mjs', S = 'references/digest.schema.json'
 const cut = (from, to = '', file = B) => ({ [file]: (t) => edit(t, from, to) })
 const NODE = [
+  { name: 'unknown collector fields give one update instruction and no page',
+    controls: { hint: cut('Update the design plugin', 'Check the file') },
+    fn: async (dir) => { const src = path.join(dir, 'future.json'), out = path.join(dir, 'future.html')
+      writeFileSync(src, JSON.stringify({ ...DATA.sample, extra: true, new_field: 1 }))
+      const r = spawnSync('node', [path.join(dir, 'scripts/build.mjs'), src, out], { encoding: 'utf8' })
+      return r.status === 1 && (r.stderr.match(/Update the design plugin/g) || []).length === 1 && /unknown key extra/.test(r.stderr) && !existsSync(out) } },
   { name: 'every input validates; a learning without evidence or with an unknown status, a wrong type in a new key and a repeated learning number or ticket do not',
     controls: { evidence: cut('"required": ["n", "at", "observation", "evidence",', '"required": ["n", "at", "observation",', S), status: cut('"enum": ["open", "mitigated", "fixed", "accepted"]', '"type": "string"', S),
       numbers: cut('for (const n of ns.filter(', 'for (const n of [].filter('), tickets: cut('for (const id of ids.filter(', 'for (const id of [].filter(') },
@@ -411,7 +417,24 @@ if (!args[0]) {
   const width = (p) => p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))
 
   // name, the inputs (a name in DATA or a function that makes one), viewport widths, colour schemes, the controls' edits, fn(page, ctx) -> true when it holds
+  const twins = () => { const d = four()
+    d.learnings = [1, 2].map((n) => ({ ...d.learnings[0], n, evidence: 'NOTES.md:' + n }))
+    return d }
   const CHECKS = [
+    { name: 'identical words with different evidence keep separate answers when either entry disappears', only: [twins],
+      controls: { position: cut('if (!x.old && (x.twin', 'if (false && (x.twin', J),
+        forget: cut('twin: twin(l)', 'twin: false', J) },
+      fn: async (p, cx) => { const one = (i) => { const d = twins(); d.learnings = [{ ...d.learnings[i], n: 1 }]; return d }
+        await answer(p, 1, 'ticket', 'first')
+        await cx.rebuild(one(1))
+        if (!same(await shown(p, 1), ['', '']) || (await asides(p)).length !== 1) return false
+        await cx.rebuild(twins()); await answer(p, 2, 'not-needed', 'second')
+        for (const [i, decision, note] of [[1, 'not-needed', 'second'], [0, 'ticket', 'first']]) {
+          await cx.rebuild(one(i))
+          if (!await says(p, [[1, decision, note]]) || (await asides(p)).length !== 1 || (await offers(p, 1)).length) return false
+        }
+        await cx.rebuild(twins())
+        return await says(p, [[1, 'ticket', 'first'], [2, 'not-needed', 'second']]) } },
     { name: 'no script error and no request beyond the page, light and dark', widths: [1100], schemes: ['light', 'dark'],
       controls: { error: cut(';(function () {', ';(function () { null.x;', J), request: cut('<main class="sd-page">', '<main class="sd-page"><img src="https://example.invalid/x.png" alt="">', 'assets/template.html') },
       fn: async (p, cx) => (await p.locator('section.sd-section').count()) === 5 && cx.errors.length === 0 && cx.requests.length === 0 },

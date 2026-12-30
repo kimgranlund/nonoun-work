@@ -207,9 +207,13 @@ const cases = {
   },
   'without --wait it listens long enough for a library that collects for 5 seconds': async () => {
     const start = [js("if (saved() === 'yes') start()\n  else if (saved() !== 'no') panel.hidden = false", 'start()')]
+    // Check the real default separately from scheduling. A threefold delay in this fixture
+    // still leaves 1.5 seconds for Chromium to dispatch the request before the default expires.
+    const script = readFileSync(path.join(here, '../scripts/consent.mjs'), 'utf8')
+    assert.ok(Number(/wait: \{ type: 'string', default: '(\d+)'/.exec(script)?.[1]) >= 6000)
     const result = await site(start, (folder) => {
       const late = path.join(folder, 'late.js'), text = readFileSync(library, 'utf8')
-      writeFileSync(late, text.replace('(() => {', '(() => {\n  const fetch = (...request) => setTimeout(() => window.fetch(...request), 5000)'))
+      writeFileSync(late, text.replace('(() => {', '(() => {\n  const fetch = (...request) => setTimeout(() => window.fetch(...request), 1500)'))
       return run(folder, ['--from', folder, '--library', late], [])
     }, (p) => { p.consent = null; p.pages = ['./']; p.events = []; p.questions = [] })
     hasOnly(result, 'first load: the site measures (page_view) and the plan says that it asks nothing')

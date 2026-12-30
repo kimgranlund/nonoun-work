@@ -361,6 +361,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   let d
   try { d = JSON.parse(readFileSync(src, 'utf8')) } catch (e) { console.error(`${src}: ${e.message}`); process.exit(1) }
   const bad = problems(d)
+  if (bad.some((line) => line.includes(': unknown key '))) {
+    console.error('Unknown digest fields. Update the design plugin to match the sdlc collector, then rebuild.')
+  }
   if (bad.length) { for (const line of bad) console.error(line); console.error(`${bad.length} problem(s); no page written`); process.exit(1) }
   writeFileSync(dest, page(d))
   console.log(`built ${dest}: ${plural(d.releases.length, 'release')}, ${ticketCount(d.tickets.length, coverage(d).releases.length > 0)}, ${plural(d.learnings.length, 'learning')}`)
