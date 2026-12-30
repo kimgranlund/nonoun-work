@@ -101,6 +101,23 @@ class Command(unittest.TestCase):
         self.assertIn('nothing to check', self.invoke('HEAD'))
         self.assertIn('1 passed', self.invoke())
 
+    def test_temp_probe_outside_checkout(self):
+        local = self.root / 'tmp'
+        local.mkdir()
+        os.utime(local, (1, 1))
+        before = local.stat().st_mtime_ns
+        self.write('scripts/check-packaging.py', """
+import os, tempfile
+for key in ('TMPDIR', 'TMP', 'TEMP'):
+    with tempfile.TemporaryDirectory(dir=os.environ[key]):
+        pass
+""")
+        try:
+            out = self.invoke(TMPDIR=str(local), TMP=str(local), TEMP=str(local))
+        finally:
+            self.assertEqual(local.stat().st_mtime_ns, before)
+        self.assertIn('1 passed', out)
+
     def test_git_hook_environment(self):
         self.write('new file', 'untracked')
         index = self.root / '.git/index'

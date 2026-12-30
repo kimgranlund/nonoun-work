@@ -27,9 +27,26 @@ CHROME = {'node scripts/check-emit-browser.mjs', 'node scripts/check-narrow-pane
           'node scripts/check-review-patterns.mjs'}
 
 
+TEMP_KEYS = ('TMPDIR', 'TEMP', 'TMP')
+
+
+def temp_root():
+    # tempfile.gettempdir() probes candidates by creating a file. Screen them
+    # first, including symlinks, and give Git and the checks the same safe path.
+    for candidate in [os.getenv(key) for key in TEMP_KEYS] + ['/tmp', '/var/tmp']:
+        if candidate:
+            folder = Path(candidate).resolve()
+            if (not folder.is_relative_to(ROOT) and folder.is_dir()
+                    and os.access(folder, os.W_OK | os.X_OK)):
+                return folder
+    raise ValueError('set TMPDIR to a writable folder outside the checkout')
+
+
 def environment():
     # A calling hook can export a worktree or index which overrides cwd.
-    return {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(dict.fromkeys(TEMP_KEYS, str(temp_root())))
+    return env
 
 
 def git(root, *args):
@@ -178,9 +195,7 @@ def main():
         if not checks:
             print('nothing to check')
             return 0
-        if Path(tempfile.gettempdir()).resolve().is_relative_to(ROOT):
-            raise ValueError('set TMPDIR to a folder outside the checkout')
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=temp_root()) as tmp:
             root = Path(tmp) / 'repo'
             snapshot(ROOT, root)
             with ThreadPoolExecutor(max_workers=4) as pool:
