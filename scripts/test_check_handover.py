@@ -109,6 +109,14 @@ class Command(unittest.TestCase):
             self.write(name, 'raise RuntimeError("must not run")\nprevious[(key := value)]\n')
         self.assertIn('Python 3.9 syntax:', self.invoke('HEAD'))
 
+    def test_python_block_lines(self):
+        self.write('block.py', 'match x:\n case 1: pass\n\nx = 3\n')
+        self.write('trailing.py', 'match x:\n case 1: pass\n\n\n')
+        self.write('handler.py', 'try:\n pass\nexcept* ValueError:\n pass\n\nx = 3\n')
+        out = self.invoke('HEAD', status=1)
+        for name in ('block.py:1:', 'trailing.py:1:', 'handler.py:3:'):
+            self.assertIn(name, out)
+
     def test_selection_and_isolation(self):
         self.assertIn('nothing to check', self.invoke())
         self.write('new file', 'new')

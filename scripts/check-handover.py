@@ -182,17 +182,14 @@ def fallback_syntax(source, name):
     try:
         tree = ast.parse(source, name, feature_version=(3, 9))
     except SyntaxError as error:
-        # The grammar check points at the end of these blocks. Locate the
-        # unsupported statement when the host can parse it.
-        for node in ast.walk(ast.parse(source, name)):
-            if getattr(node, 'end_lineno', None) != error.lineno:
-                continue
-            if isinstance(node, ast.Match):
-                error.lineno = node.lineno
-                break
-            if hasattr(ast, 'TryStar') and isinstance(node, ast.TryStar):
-                error.lineno = node.handlers[0].lineno
-                break
+        # The grammar can point past a block, even at the next statement.
+        # Find the first offending keyword in source order on the host AST.
+        if error.msg.startswith('Pattern matching'):
+            error.lineno = min(node.lineno for node in ast.walk(ast.parse(source, name))
+                               if isinstance(node, ast.Match))
+        elif error.msg.startswith('Exception groups'):
+            error.lineno = min(node.handlers[0].lineno for node in ast.walk(ast.parse(source, name))
+                               if isinstance(node, ast.TryStar))
         raise
     check_subscripts(source, tree)
 
