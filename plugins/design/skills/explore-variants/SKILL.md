@@ -29,8 +29,8 @@ only when it is as good and differs in kind. Then ask three things:
 - Say which way you took and why, in the first line of the reply: "Short way: two answers, nothing to operate, one
   label to change back." or "A page: only two answers, but you have to drag them to judge."
 
-The short way: read `references/short.md` and follow it instead of the rest of this file, whose procedure and rules are for
-the page. When its answer opens more answers, or the user wants to operate one, say so and make the page.
+For the short way follow `references/short.md`. The rest applies to the page.
+If the answer opens more choices or the user needs to operate one, say so and make the page.
 
 ## Route
 
@@ -51,9 +51,8 @@ the page. When its answer opens more answers, or the user wants to operate one, 
 | Words, a name, a voice or a visual direction | `references/creative.md` |
 | Work already done (keep or go back) | `references/review.md` |
 
-Read the recipe before choosing variants and again before each later round: it holds rules for later rounds
-too. A question that fits none takes the three questions every recipe answers: what is the specimen, what is the
-fixture, what is the stress.
+If both fit, choose architecture for the structure itself and strategy for how to reach it.
+Read the recipe before each round. If none fits, identify the specimen, fixture and stress.
 
 Files, relative to this folder: `assets/template.html` (page skeleton), `assets/feedback.css` and
 `assets/feedback.js` (the feedback module), `scripts/inline.mjs` (puts the module into a page),
@@ -198,7 +197,7 @@ from a page built before the rename; read it the same way. Save it beside the pa
 
 ## Rules
 
-- Variants differ in kind, never only in wording or styling.
+- On a page, vary more than wording or style. For one sentence see `references/short.md`.
 - One fixture with ordinary content and the hard case, one stress control, the same facts and criteria for every variant.
 - Plain language on the page; internal names only under Technical details.
 - Every variant names its moment, so Compare can gather it.

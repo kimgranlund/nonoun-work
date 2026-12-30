@@ -46,7 +46,23 @@ Right: one combobox, on the element with focus, with its list and its state. Rad
 </fieldset>
 ```
 
-Built twice looks like this: `role="combobox"` on the wrapper and again on the input. Keep the one on the input.
+Wrong again. The wrapper and input both claim the same combobox.
+
+```html
+<div role="combobox" aria-expanded="false" aria-controls="cities">
+  <input role="combobox" aria-label="City" aria-expanded="false" aria-controls="cities">
+</div>
+<ul id="cities" role="listbox" aria-label="Cities" hidden></ul>
+```
+
+Right. Only the input takes focus and owns the combobox state.
+
+```html
+<div>
+  <input role="combobox" aria-label="City" aria-expanded="false" aria-controls="cities">
+</div>
+<ul id="cities" role="listbox" aria-label="Cities" hidden></ul>
+```
 
 Rules: [which element](element.md#which-element), [relations](element.md#relations).
 
