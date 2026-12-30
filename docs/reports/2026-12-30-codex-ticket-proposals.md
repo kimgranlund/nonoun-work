@@ -180,7 +180,7 @@ The [filing command](https://github.com/kimgranlund/nonoun-work/issues/1020) was
     "criteria": [
       "Impossible hours, minutes and offsets return null.",
       "A date alone and a valid offset timestamp retain their written day.",
-      "A record with that asOf timestamp exits 2."
+      "A record with asOf set to 2026-12-30T99:99:99Z exits 2."
     ],
     "files": [
       "plugins/dev-tools/skills/release-reconciliation/scripts/reconcile.mjs",
