@@ -643,12 +643,30 @@ FAIL_LINE = re.compile(r'\bFAIL\b|\bError\b|\berror:|\bnot ok\b|\bexit(?:ed)?(?:
 
 
 def gate_fail_line(text, limit=200):
-    """T-0768: the last log line that looks like a failure (FAIL, Error, error:, not ok, a non-zero exit); '' when none."""
-    for ln in reversed((text or '').splitlines()):
-        ln = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', ln).strip()
-        if ln and FAIL_LINE.search(ln):
-            return ln if len(ln) <= limit else ln[:limit - 3] + '...'
-    return ''
+    """Prefer each failed check_pool job's own output. Other logs keep the last failure line."""
+    failed, active, last = {}, None, ''
+    for raw in (text or '').splitlines():
+        line = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', raw).strip()
+        if FAIL_LINE.search(line):
+            last = line
+        # Both run_logged and lanes finish prefix each line with a bracketed run id.
+        body = re.sub(r'^\[[^]]+\] ', '', line).strip()
+        header = re.fullmatch(r'== (\S+): (ok|FAIL)', body)
+        if header:
+            active = header[1] if header[2] == 'FAIL' else None
+            if active:
+                failed.setdefault(active, '')
+        elif re.match(r'check: [0-9]+ of [0-9]+ jobs failed ', body):
+            active = None
+        elif active and body and (not failed[active] or FAIL_LINE.search(body)):
+            failed[active] = body
+
+    def short(line):
+        return line if len(line) <= limit else line[:limit - 3] + '...'
+
+    if failed:
+        return '; '.join(name + (': ' + short(detail) if detail else '') for name, detail in failed.items())
+    return short(last)
 
 
 LOG_TAIL = 256 * 1024  # T-0966: the bytes of a gate log the verdict checks read, from the end
@@ -5240,6 +5258,19 @@ def selftest(spec=None, listing=False):
         pu, ran_under = budget_lane('under', 7.0)
         expect(f'case 18 control: a 70 percent ticket merges, got rc={pu.returncode} out={pu.stdout[-300:]!r}',
                pu.returncode == 0 and ran_under)
+
+    @cases(1)
+    def case_gate_failure():
+        lines = ['== fine: ok', 'FAIL: planted fault', '== slow: FAIL', 'expected two files',
+                 '== fast: FAIL', 'start', 'error: bad count', '== other: ok', 'FAIL: another planted fault',
+                 'check: 2 of 4 jobs failed in 1s, first slow: slow, fast']
+        for prefix in ('', '[finish] ', '[r1] '):
+            text = '\n'.join(prefix + line for line in lines)
+            expect('T-1453: only failed jobs, with their own lines ' + prefix,
+                   gate_fail_line(text) == 'slow: expected two files; fast: error: bad count')
+        expect('T-1453: a silent failed job named once', gate_fail_line('== quiet: FAIL\n== quiet: FAIL\n') == 'quiet')
+        expect('T-1453: plain log', gate_fail_line('FAIL: first\n[finish] error: last\nbye') == '[finish] error: last')
+        expect('T-1453: no failure line leaves just the log reference', gate_fail_line('bye') == '')
 
     @cases(16)
     def case_19():

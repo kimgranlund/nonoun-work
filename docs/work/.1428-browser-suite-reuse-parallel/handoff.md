@@ -3,7 +3,7 @@ id: T-1428
 issue: 819
 title: "design: the browser suite reuses unchanged passes"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,9 @@ The maintainer asked on 2026-12-28 where test time can be saved. At 1.0.94 the 5
 
 ## Answers
 - answer: 2026-12-29, asked "May a release reuse browser checks that already passed, when nothing they read has changed (T-1428)? Today all 51 run every time, about 50 minutes.", said "Yes, full run every fifth (Recommended)"
+
+## Outcome
+
+2026-12-29 · lane: full L2 · verdict: closed by reason (Built by codex in PR #913, checked by nonoun-author at dcce218eb, merged with 2895aeddf. Read in full. I compared the list of peer skills with every script of the design plugin, and it is complete. With real browsers three passes that took 460 s were carried over with their commit, and nothing else was.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

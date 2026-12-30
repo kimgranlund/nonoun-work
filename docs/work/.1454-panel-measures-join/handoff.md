@@ -3,7 +3,7 @@ id: T-1454
 issue: 904
 title: "design: the measures of a panel drawing join end to end"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The check of the panel drawings goes red when a measure stands in the wrong plac
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-geometry/scripts/panel-layout.mjs`, `plugins/design/skills/ui-geometry/scripts/panel-layout.test.mjs`, `plugins/design/skills/ui-geometry/references/examples/panel-layouts.html`, `plugins/design/skills/ui-geometry/references/instrument-panels.md`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #912, checked by nonoun-author at 4a676205d, merged with 1cd7423d6. Read in full. Both moves of the ticket are faults now, and the drawings are the same.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

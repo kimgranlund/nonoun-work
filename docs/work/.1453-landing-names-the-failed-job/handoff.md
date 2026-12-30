@@ -3,7 +3,7 @@ id: T-1453
 issue: 903
 title: "sdlc: a stopped landing names the job that failed"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A stopped landing quotes one line of its log, chosen by `gate_fail_line` in `plu
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/lane_landing.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #911, checked by nonoun-author at 7f156ae44, merged with 1cd7423d6. Read in full. No 90 minutes of shards needed from you: I run the fanout tests here.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

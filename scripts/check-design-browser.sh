@@ -19,6 +19,8 @@
 #                      check in the margin before that. A check stopped while it ran first in the call is
 #                      "over-limit" (a failure: it alone exceeds the window); one stopped after others is
 #                      "interrupted" (the call ran out; the next call reruns it)
+#   --reuse <dir>      seed a new run with matching passes from this earlier results directory
+#   --fresh            use no earlier passes (every fifth release)
 #   --summary          check --results: exactly one passing record per inventory id for this run and these inputs,
 #                      and the inventory audit; prints each id's state, the outstanding ids and a retry command
 # The ids, from the registrations below: explore-variants/check, fill-worksheet/check, ship-digest/check,
@@ -50,18 +52,20 @@
 set -u
 
 usage() {
-  echo "usage: check-design-browser.sh <scratch-playwright-project> [--skills <dir>] [--results <dir> [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
+  echo "usage: check-design-browser.sh <scratch-playwright-project> [--skills <dir>] [--results <dir> [--reuse <dir> | --fresh] [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
   exit 2
 }
 die() { echo "check-design-browser.sh: $*" >&2; exit 2; }
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 self="$repo/scripts/$(basename "$0")"
 skills="$repo/plugins/design/skills"
-scratch="" results="" only="" window="" list="" summary=""
+scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
 while [ $# -gt 0 ]; do
   case $1 in
     --skills) [ -n "${2:-}" ] || usage; skills=$(cd "$2" && pwd) || usage; shift ;;
     --results) [ -n "${2:-}" ] || usage; results=$2; shift ;;
+    --reuse) [ -n "${2:-}" ] || usage; reuse=$2; shift ;;
+    --fresh) fresh=1 ;;
     --only) [ -n "${2:-}" ] || usage; only=$2; shift ;;
     --window) case ${2:-} in '' | *[!0-9]*) usage ;; esac; [ "$2" -ge 4 ] || usage; window=$2; shift ;;
     --list) list=1 ;;
@@ -71,6 +75,12 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+if [ -n "$reuse$fresh" ]; then
+  [ -n "$results" ] && [ -z "$list$summary" ] || usage
+  [ -z "$fresh" ] || reuse=""  # a full run overrides any prior results directory
+  [ -z "$only" ] || [ "$only" = pending ] || usage
+  [ -z "$reuse" ] || only=pending
+fi
 if [ -n "$list" ]; then
   [ -z "$results$only$window$summary" ] || usage
 else
@@ -219,30 +229,79 @@ else
   sha() { shasum -a 256 | cut -c1-64; }
 fi
 version() { sed -n 's/^  "version": "\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -n 1; }
-# The inputs a result stands for: the effective skills tree (every file, committed or not), this script, the inventory,
-# Node, the Playwright packages and their browser revisions. A change to any one makes earlier records stale.
+# Pin the whole run for retries and summaries. Across runs compare only the reviewed
+# inputs of each check. Missing dependencies and links are never grounds for reuse.
 fingerprint() {
-  local tree bj
-  tree=$(cd "$skills" && find . \( -name node_modules -o -name .DS_Store \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | sha)
+  local bj common
   bj="$scratch/node_modules/playwright-core/browsers.json"
-  parts="c.skills=$tree
-c.runner=$(sha <"$self")
-c.inventory=$(printf '%s\n' "$inv" | sha)
+  common="c.runner=$(sha <"$self")
 c.node=$(node -v 2>/dev/null || echo none)
 c.playwright=$(version "$pwpkg/package.json")
 c.playwright-core=$(version "$scratch/node_modules/playwright-core/package.json")
 c.browsers=$( { [ -f "$bj" ] && sha <"$bj"; } || echo none)
 c.browsers-path=${PLAYWRIGHT_BROWSERS_PATH:-default}
 c.os=$(uname -sm)"
+  printf '%s\n' "$inv" >"$tmp/inventory"
+  parts=$(python3 - "$skills" "$tmp/inventory" "$common" <<'PY'
+import hashlib, os, sys
+from pathlib import Path
+root, inventory, common = sys.argv[1:]
+print(common)
+print('c.inventory=' + hashlib.sha256(Path(inventory).read_bytes()).hexdigest())
+skills, unsafe = {}, set()
+def fail(error):
+    raise error
+for folder, dirs, files in os.walk(root, onerror=fail):
+    dirs.sort()
+    for name in sorted(dirs + files):
+        path = Path(folder) / name
+        rel = path.relative_to(root)
+        skill = rel.parts[0]
+        if path.is_symlink() or name == 'node_modules':
+            unsafe.add(skill)
+            if name in dirs:
+                dirs.remove(name)
+            continue
+        if name in dirs or name == '.DS_Store':
+            continue
+        h = skills.setdefault(skill, hashlib.sha256())
+        h.update(os.fsencode(rel) + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+hashes = {key: h.hexdigest() for key, h in skills.items()}
+print('c.skills=' + hashlib.sha256(repr((sorted(hashes.items()), sorted(unsafe))).encode()).hexdigest())
+# Reviewed launchers. The Python kit verifier also depends on its host tools.
+# An unclassified launcher must run until its inputs have been established.
+local = set("""explore-variants/check fill-worksheet/check ship-digest/check
+ui-kit-inspector/inspector-panel ui-kit-inspector/check-jig ui-kit-inspector/check-token-inventory
+ui-interaction-dev/check-inputs ui-iconographer/check-type-specimen ui-anatomy/check-rules
+ui-anatomy/check-records ui-content/check-examples-browser ui-geometry/check-fit-browser
+ui-geometry/check-conditions-browser component-variants/check-build ui-colors/browser-modes
+ui-design-system/drift-probe ui-design-system/press-probe""".split())
+peers = {'ui-frameworks/probe-hosts': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
+         'ui-frameworks/check-structure': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
+         'ui-materials/check-paint': ['ui-colors', 'ui-geometry']}
+if all(line.partition('=')[2] not in ('', 'none') for line in common.splitlines()) and not os.getenv('SKILLS_DIR'):
+    for row in Path(inventory).read_text().splitlines():
+        ident = row.split('|')[0]
+        skill = ident.split('/')[0]
+        job = ident.split(':')[0]
+        if job not in local and job not in peers and skill != 'wireframe-review':
+            continue
+        keys = [skill] + peers.get(job, [])
+        if any(k in unsafe or k not in hashes for k in keys):
+            continue
+        data = '\n'.join([common, row] + [hashes[k] for k in keys])
+        print('key.' + ident + '=' + hashlib.sha256(data.encode()).hexdigest())
+PY
+) || die "cannot fingerprint browser inputs"
   input=$(printf '%s\n' "$parts" | sha | cut -c1-16)
 }
 # results_state <ids file> <run> <input>: one "<status><TAB><id><TAB><detail>" line per inventory id, then one per
 # record for an id outside the inventory. Status: ok, failed, over-limit, interrupted, missing, stale, foreign,
 # duplicate, partial or unexpected; only ok counts.
 results_state() {
-  python3 - "$results/records" "$1" "$2" "$3" <<'PY'
-import os, sys
-rdir, idsf, run, inp = sys.argv[1:5]
+  python3 - "${4:-$results}/records" "$1" "$2" "$3" "${4:-}" "$results" <<'PY'
+import hashlib, os, re, sys
+rdir, idsf, run, inp, source, target = sys.argv[1:]
 ids = [l.strip() for l in open(idsf) if l.strip()]
 unsafe = lambda s: s.replace('.', '/').replace('@', ':')
 NEED = {'.rec': ('id', 'status', 'exit', 'secs', 'run', 'input', 'call', 'position'),
@@ -250,7 +309,7 @@ NEED = {'.rec': ('id', 'status', 'exit', 'secs', 'run', 'input', 'call', 'positi
 def parse(path, ext):
     try:
         lines = open(path).read().split('\n')
-    except OSError:
+    except (OSError, UnicodeError):
         return None
     if lines and lines[-1] == '':
         lines.pop()
@@ -259,10 +318,21 @@ def parse(path, ext):
     d = {}
     for l in lines[:-1]:
         k, sep, v = l.partition('=')
-        if not sep:
+        if not sep or k in d:
             return None
         d[k] = v
     return d if all(k in d for k in NEED[ext]) else None
+if source:
+    NEED['env'] = ('run', 'input', 'revision')
+    old = parse(os.path.join(source, 'run.env'), 'env')
+    new = parse(os.path.join(target, 'run.env'), 'env')
+    if not old or not new or not os.path.isdir(rdir) or os.path.exists(os.path.join(source, 'lock')):
+        sys.exit(0)
+    parts = ''.join(k + '=' + v + '\n' for k, v in old.items() if k.startswith(('c.', 'key.')))
+    if hashlib.sha256(parts.encode()).hexdigest()[:16] != old['input']:
+        sys.exit(0)
+    run, inp = old['run'], old['input']
+    del NEED['env']
 recs, marks, bad = {}, {}, {}
 for f in sorted(os.listdir(rdir)):
     ext = next((e for e in NEED if f.endswith(e)), None)
@@ -299,8 +369,25 @@ for i in ids:
             pass
         elif ms:
             s = ('interrupted', 'call %s started it again and left no record' % ms[-1]['call'])
-        elif r['status'] == 'ok':
-            s = ('ok', '%ss, call %s' % (r['secs'], r['call']))
+        elif r['status'] == 'ok' and r['exit'] == '0':
+            if source:
+                key = 'key.' + i
+                origin = r.get('reused', r.get('revision', ''))
+                if (not old.get(key) or old[key] != new.get(key) or r.get('revision') != old['revision']
+                        or not re.fullmatch('[0-9a-f]{40,64}', origin)):
+                    continue
+                # Preserve the original execution through several releases. A retry
+                # deletes this record before launching, just like a local result.
+                r.update(run=new['run'], input=new['input'], revision=new['revision'], reused=origin)
+                name = i.replace('/', '.').replace(':', '@') + '.reuse.rec'
+                path = os.path.join(target, 'records', name)
+                with open(path + '.tmp', 'x') as f:
+                    for k, v in r.items():
+                        print(k + '=' + v, file=f)
+                    print('end=1', file=f)
+                os.replace(path + '.tmp', path)
+            detail = 'reused from ' + r['reused'] if 'reused' in r else '%ss, call %s' % (r['secs'], r['call'])
+            s = ('ok', detail)
         elif r['status'] == 'over-limit':
             s = ('over-limit', 'ran first in call %s and was stopped at its window after %ss: this check alone exceeds '
                  'the window, so splitting cannot help; run it where the window is longer' % (r['call'], r['secs']))
@@ -371,9 +458,13 @@ if [ -n "$results" ]; then
   fi
   echo $$ >"$results/lock/pid"; locked=1
   fingerprint
+  printf '%s\n' "$all_ids" >"$tmp/ids"
   if [ -f "$results/run.env" ]; then
     [ "$(tail -n 1 "$results/run.env")" = end=1 ] || die "$results/run.env is partial; use a new --results dir"
     run=$(field run "$results/run.env")
+    if [ -n "$fresh" ] && [ "$(field mode "$results/run.env")" != fresh ]; then
+      die "--fresh needs a new --results directory"
+    fi
     if [ "$(field input "$results/run.env")" != "$input" ] && [ -z "$summary" ]; then
       echo "check-design-browser.sh: the inputs changed since run $run in $results began:" >&2
       printf '%s\n' "$parts" | while IFS='=' read -r k v; do
@@ -390,12 +481,15 @@ if [ -n "$results" ]; then
     put "$results/run.env" "run=$run
 input=$input
 revision=$rev
+mode=${fresh:+fresh}
 dirty=$([ -n "$dirty" ] && echo yes || echo no)
 skills=$skills
 created=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 $parts" || die "cannot write $results/run.env"
+    if [ -n "$reuse" ]; then
+      results_state "$tmp/ids" "$run" "$input" "$reuse" >/dev/null || die "cannot read earlier results"
+    fi
   fi
-  printf '%s\n' "$all_ids" >"$tmp/ids"
 fi
 retry_cmd() { # <selection>
   local c
@@ -425,6 +519,8 @@ if [ -n "$summary" ]; then
   outstanding=$(grep -v -e '^ok	' -e '^unexpected	' "$tmp/state" | cut -f2 | paste -sd, -)
   bad=$(grep -c -v '^ok	' "$tmp/state")
   over=$(grep -c '^over-limit	' "$tmp/state")
+  reused=$(grep -c '^ok	[^	]*	reused from ' "$tmp/state")
+  echo "passing checks: $((oks - reused)) ran, $reused reused"
   echo "design browser summary: $oks of $total checks passed for run $run; $bad ids missing or bad; $audit_failed inventory failures"
   [ "$over" = 0 ] || echo "over the window: $over checks exceed the window by themselves; splitting cannot help them (see over-limit above)"
   if [ -n "$stale_inputs" ]; then

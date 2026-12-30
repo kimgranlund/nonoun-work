@@ -30,21 +30,19 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
-| T-1428 | [1428-browser-suite-reuse-parallel](https://github.com/kimgranlund/nonoun-work/issues/819) | design: the browser suite reuses unchanged passes | chore | L2 | P2 | none | 🟡 claimed |
 | T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
-| T-1452 | [1452-report-row-stray-backtick](https://github.com/kimgranlund/nonoun-work/issues/902) | sdlc: a stray backtick in a release report hides no failure | bug | L1 | P2 | none | 🟡 claimed |
-| T-1453 | [1453-landing-names-the-failed-job](https://github.com/kimgranlund/nonoun-work/issues/903) | sdlc: a stopped landing names the job that failed | bug | L1 | P2 | none | 🟡 claimed |
-| T-1454 | [1454-panel-measures-join](https://github.com/kimgranlund/nonoun-work/issues/904) | design: the measures of a panel drawing join end to end | bug | L1 | P2 | none | 🟡 claimed |
-| T-1455 | [1455-skill-tests-all-run](https://github.com/kimgranlund/nonoun-work/issues/905) | repository: every test of a skill is run by a check | chore | L2 | P2 | none | 🔵 ready |
-| T-1456 | [1456-open-notes-sdlc](https://github.com/kimgranlund/nonoun-work/issues/906) | sdlc: find out which open notes are still true | spike | L2 | P2 | none | 🔵 ready |
-| T-1457 | [1457-open-notes-design](https://github.com/kimgranlund/nonoun-work/issues/907) | design and brand-design: find out which open notes are still true | spike | L2 | P2 | none | 🔵 ready |
-| T-1458 | [1458-open-notes-rest](https://github.com/kimgranlund/nonoun-work/issues/908) | repository: find out which other open notes are still true | spike | L2 | P2 | none | 🔵 ready |
+| T-1455 | [1455-skill-tests-all-run](https://github.com/kimgranlund/nonoun-work/issues/905) | repository: every test of a skill is run by a check | chore | L2 | P2 | none | 🟡 claimed |
 | T-1459 | [1459-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/909) | design: the browser suite runs two or three checks at once | chore | L2 | P2 | none | 🔵 ready |
+| T-1460 | [1460-red-first-real-failure](https://github.com/kimgranlund/nonoun-work/issues/917) | sdlc: a command that could not run is no proof of a red check | bug | L2 | P2 | none | 🔵 ready |
+| T-1461 | [1461-cleanup-respects-others](https://github.com/kimgranlund/nonoun-work/issues/918) | sdlc: the clean-up of a run never removes a checkout of someone else | bug | L2 | P2 | none | 🔵 ready |
+| T-1462 | [1462-host-files-need-a-yes](https://github.com/kimgranlund/nonoun-work/issues/919) | sdlc: a file of the host needs more than a mention to be landed | bug | L2 | P2 | none | 🔵 ready |
+| T-1463 | [1463-voice-check-advice](https://github.com/kimgranlund/nonoun-work/issues/920) | brand-design: the voice check finds contradictions and gives safe advice | bug | L2 | P2 | none | 🔵 ready |
+| T-1464 | [1464-guides-match-code](https://github.com/kimgranlund/nonoun-work/issues/921) | repository: seven guides say again what the code does | chore | L1 | P2 | none | 🔵 ready |
 
-Closed: 1378 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1385 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -68,7 +66,7 @@ Closed: 1378 done, 35 dropped (git log or .NNNN-* folders)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 13
+- ready: 14
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -77,21 +75,19 @@ Closed: 1378 done, 35 dropped (git log or .NNNN-* folders)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
-  - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run)
-  - T-1456 sdlc: find out which open notes are still true (1456-open-notes-sdlc)
-  - T-1457 design and brand-design: find out which open notes are still true (1457-open-notes-design)
-  - T-1458 repository: find out which other open notes are still true (1458-open-notes-rest)
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side)
-- claimed: 6
+  - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
+  - T-1461 sdlc: the clean-up of a run never removes a checkout of someone else (1461-cleanup-respects-others)
+  - T-1462 sdlc: a file of the host needs more than a mention to be landed (1462-host-files-need-a-yes)
+  - T-1463 brand-design: the voice check finds contradictions and gives safe advice (1463-voice-check-advice)
+  - T-1464 repository: seven guides say again what the code does (1464-guides-match-code)
+- claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live), claimed by nonoun-author 2026-12-29, branch lane/T-1401-t1401
-  - T-1428 design: the browser suite reuses unchanged passes (1428-browser-suite-reuse-parallel), claimed by codex 2026-12-29
-  - T-1452 sdlc: a stray backtick in a release report hides no failure (1452-report-row-stray-backtick), claimed by codex 2026-12-29
-  - T-1453 sdlc: a stopped landing names the job that failed (1453-landing-names-the-failed-job), claimed by codex 2026-12-29
-  - T-1454 design: the measures of a panel drawing join end to end (1454-panel-measures-join), claimed by codex 2026-12-29
+  - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
-- done: 1378
+- done: 1385
 - dropped: 35
 
 ## Open follow-ups

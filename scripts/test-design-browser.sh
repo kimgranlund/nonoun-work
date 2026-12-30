@@ -274,6 +274,48 @@ check "each id ran once across the calls" '[ "$(sort "$STUB_CTL/exec.log")" = "$
 check "no server left after the inspector group" 'for u in $(cat "$STUB_CTL/urls"); do ! curl -fsS -o /dev/null "$u" 2>/dev/null || exit 1; done'
 check "the summary prints the left out lines" 'grep -q "^left out wireframe-review: " "$T/s.out"'
 
+# Cross-release reuse. The record must keep the commit that actually ran the
+# check, even when the next release carries the same pass forward again.
+prior=$(git -C "$repo" rev-parse HEAD)
+reset_ctl
+echo changed >"$S/ui-geometry/new-input"
+echo '// changed' >>"$S/fill-worksheet/scripts/check.mjs"
+gate --results "$T/release" --reuse "$r" >"$T/reuse.out" 2>&1; rc=$?
+check "a skill edit repeats both of its browser checks" '[ "$rc" = 0 ] && [ "$(count ui-geometry/check-fit-browser)" = 1 ] && [ "$(count ui-geometry/check-conditions-browser)" = 1 ]' "$T/reuse.out"
+check "a peer edit repeats a dependent check" '[ "$(count ui-frameworks/probe-hosts)" = 1 ]' "$T/reuse.out"
+check "editing the check itself repeats it" '[ "$(count fill-worksheet/check)" = 1 ]' "$T/reuse.out"
+check "a check without reviewed inputs runs even unchanged" '[ "$(count ui-frameworks/verify-kit:geometry)" = 1 ]' "$T/reuse.out"
+check "no launch for an unaffected pass" '[ "$(count explore-variants/check)" = 0 ]' "$T/reuse.out"
+gate --results "$T/release" --summary >"$T/reuse-summary" 2>&1; rc=$?
+ran=$(wc -l <"$STUB_CTL/exec.log" | tr -d ' ')
+check "the summary identifies and counts every reused pass" '[ "$rc" = 0 ] && [ "$ran" -lt "$total" ] && [ "$(grep -c "reused from $prior" "$T/reuse-summary")" = "$((total - ran))" ] && grep -q "^passing checks: $ran ran, $((total - ran)) reused$" "$T/reuse-summary"' "$T/reuse-summary"
+rm "$S/ui-geometry/new-input"
+sed -i.bak '$d' "$S/fill-worksheet/scripts/check.mjs"; rm "$S/fill-worksheet/scripts/check.mjs.bak"
+
+# Exercise each runtime input independently. Count the actual launches.
+repeat_all() {
+  local what=$1 status
+  shift
+  reset_ctl
+  gate --results "$T/repeat-$what" --reuse "$r" "$@" >"$T/repeat.out" 2>&1; status=$?
+  check "$what: every check runs" '[ "$status" = 0 ] && cmp -s "$T/ids" "$STUB_CTL/exec.log"' "$T/repeat.out"
+}
+repeat_all forced --fresh
+mkdir "$T/bin"
+printf '%s\n' '#!/bin/sh' 'if [ "$1" = -v ]; then echo v99-test; else exec "$REAL_NODE" "$@"; fi' >"$T/bin/node"
+chmod +x "$T/bin/node"
+REAL_NODE=$(command -v node) PATH="$T/bin:$PATH" repeat_all node
+for package in playwright playwright-core; do
+  pkg="$T/scratch/node_modules/$package/package.json"
+  sed -i.bak 's/0.0.0-stub/0.0.1-stub/' "$pkg"
+  repeat_all "$package"
+  mv "$pkg.bak" "$pkg"
+done
+bj="$T/scratch/node_modules/playwright-core/browsers.json"
+cp "$bj" "$bj.bak"; echo '{"browsers":[{"revision":"new"}]}' >"$bj"
+repeat_all browser
+mv "$bj.bak" "$bj"
+
 # 5. Rejections. Each case works on a copy of the complete run r2.
 case_dir() { rm -rf "$T/c"; cp -R "$r" "$T/c"; rm -rf "$T/c/lock"; }
 one=$(sed -n 3p "$T/ids"); onef=$(printf '%s' "$one" | tr '/:' '.@')
