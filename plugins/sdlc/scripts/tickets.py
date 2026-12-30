@@ -4739,9 +4739,69 @@ def outcome_section(meta, lane, verdict, verifier, base, changed, commits, check
     return '\n## Outcome\n\n' + (relative_paths(text, root) if root is not None else text) + '\n'
 
 
+def close_batch(root, source, dry_run=False):
+    """One reason close per row, under the caller's normal close lock."""
+    import signal
+    try:
+        data = sys.stdin.read() if source == '-' else pathlib.Path(source).read_text(encoding='utf-8')
+    except (OSError, UnicodeError) as e:
+        raise Fail(f'close --batch: {e}') from e
+    rows = [line.strip().split(None, 1) for line in data.splitlines() if line.strip()]
+    if not rows:
+        raise Fail('close --batch: expected a ticket and reason on each line')
+    td = layout_paths(root).tickets
+    ts = ticket_set(root, td)
+    errors = problems(ts, config_numbered(root), areas=config_areas(root)) + strays(root)
+    if errors:
+        raise Fail('\n'.join(errors + ['refusing to close: fix the problems above first']))
+    router_preflight(root)
+    output, failures, stopped = [], [], []
+    changed = False
+
+    # Finish the current close and refresh the roadmap before honouring a stop.
+    def stop(signum, frame):
+        stopped.append(signum)
+
+    handlers = {}
+    try:
+        if not dry_run:
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                handlers[sig] = signal.signal(sig, stop)
+        for fields in rows:
+            if stopped:
+                break
+            ref = fields[0]
+            try:
+                if len(fields) != 2:
+                    raise Fail('missing close reason')
+                reason = fields[1]
+                name = '.' + ref if PREFIX_RE.match(ref) and any(x == '.' + ref for x, _ in ts) else ref
+                slug, meta = find_ticket(ts, name)
+                if meta.get('status') == 'done':
+                    output.append(f'{ref}: already done')
+                    continue
+                result = cmd_close(root, slug, reason=reason, dry_run=dry_run, batch=ts)
+                if not dry_run:
+                    changed = True
+                    meta['status'] = 'done'
+                output.append(f'{ref}: {reason}\n{result}' if dry_run else result)
+            except Fail as e:
+                failures.append(f'{ref}: ' + ' '.join(str(e).split()))
+    finally:
+        try:
+            if changed:
+                write_roadmap(root, load(td))
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
+    if stopped:
+        failures.append('close --batch interrupted; repeat the command to finish')
+    return int(bool(failures)), '\n'.join(output), '\n'.join(failures)
+
+
 def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=False, skip=None, expect=None,
               ack_warnings=None, rewrite_refs=False, ticket=None, keep_refs=False, filer=False, changed=None,
-              preflight=False, lessons=None):
+              preflight=False, lessons=None, batch=None):
     """Close a ticket and append its ## Outcome. Three routes; every refusal writes nothing.
     Default (no filer, no reason): the verdict gate. Each live step-<n> dir in the records dir (else the task level)
     needs its newest verifier (run_order.newest) to say pass, or a counting `- skip: verifier; step: <n|all>;
@@ -4859,11 +4919,13 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         raise Fail(f'{h}: missing or has no front matter, so it is not a ticket; nothing written')
     if archive and dot.exists():
         raise Fail(f'{slug}: close would rename it to {dot.name}, but {dot} already exists; nothing written')
-    ts = ticket_set(root, td)
-    errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
-    if errs:
-        raise Fail('\n'.join(errs + ['refusing to close: fix the problems above first']))
-    router_preflight(root)
+    ts = batch
+    if ts is None:
+        ts = ticket_set(root, td)
+        errs = problems(ts, numbered, areas=config_areas(root)) + strays(root)
+        if errs:
+            raise Fail('\n'.join(errs + ['refusing to close: fix the problems above first']))
+        router_preflight(root)
     pid = meta['id']
     if meta['status'] == 'done':
         raise Fail(f'{slug}: {pid} is already closed (status: done); a second close would file duplicate '
@@ -5071,7 +5133,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
     known = [(norm_title(m['title']) if isinstance(m.get('title'), str) else '', strip_prefix(x), m['id'], x)
              for x, m in ts if m.get('id') != pid and x != slug]
     # ids stay above every other worktree's max
-    floor = id_floor(root)
+    floor = id_floor(root) if batch is None else 0
     if ticket is not None and config_ticket_store(root) == 'github':  # T-0997: and above every ticket issue title
         floor = max(floor, issue_store(root).max_id())
     # plan everything first, so a refusal in the middle writes nothing
@@ -5265,7 +5327,8 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         except OSError:  # gone with the rename, or a tracked file stays
             pass
     rewrote = rewrite_now()
-    write_roadmap(root, load(td))
+    if batch is None:
+        write_roadmap(root, load(td))
     if flag:
         ensure_numbered_config(root)
     out = (f'{pid} done' + (f' (closed by reason: {reason.strip()})' if reason is not None else '')
@@ -5975,6 +6038,8 @@ def run(root, cmd, args=(), **kw):
             out, err = cmd_drafts(root, **kw)
             return (1 if err else 0), out, err
         if cmd == 'close':
+            if 'source' in kw:
+                return close_batch(root, **kw)
             return 0, cmd_close(root, *args, **kw), ''
         if cmd == 'roadmap':
             return 0, cmd_roadmap(root, **kw), ''
@@ -6055,6 +6120,100 @@ def close_lock(root):
 
 # ---------- selftest ----------
 
+def batch_cases(expect):
+    """T-1498: compare complete trees, including interrupted and repeated runs."""
+    import signal
+    from unittest.mock import Mock, patch
+
+    def snapshot(root):
+        # Generated mailbox instructions contain the absolute root of each copy.
+        return {f.relative_to(root): f.read_bytes().replace(os.fsencode(root), b'<root>')
+                for f in root.rglob('*') if f.is_file()}
+
+    with tempfile.TemporaryDirectory() as work:
+        base = pathlib.Path(work)
+        single, batch = (base / name / '.sdlc' for name in ('single', 'batch'))
+        single.mkdir(parents=True)
+        for name in ('alpha', 'beta'):
+            text, _ = stamp(single, load(single), 'bug', name, name)
+            (single / name).mkdir()
+            (single / name / 'handoff.md').write_text(text + '\n## Follow-ups\n- note: check ' + name + '\n')
+        shutil.copytree(single, batch)
+        for name in ('alpha', 'beta'):
+            cmd_close(single, name, reason='finished ' + name)
+        plan = base / 'plan'
+        plan.write_text('T-0001 finished alpha\nmissing not here\nbeta finished beta\n')
+        before = snapshot(batch)
+        rc, out, err = close_batch(batch, plan, dry_run=True)
+        expect('batch dry run', rc == 1 and 'finished alpha' in out and 'finished beta' in out
+               and 'missing' in err and snapshot(batch) == before)
+        with patch.dict(globals(), write_roadmap=Mock(wraps=write_roadmap)):
+            rc, out, err = close_batch(batch, plan)
+            expect('batch closes either side of a refusal and writes one roadmap',
+                   rc == 1 and 'missing: no ticket' in err and write_roadmap.call_count == 1)
+        expect('batch equals single closes', snapshot(batch) == snapshot(single))
+
+        def interrupt(*args, **kw):
+            signal.raise_signal(signal.SIGTERM)
+            return original(*args, **kw)
+
+        original = cmd_close
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(globals(), cmd_close=interrupt):
+                root = pathlib.Path(tmp) / '.sdlc'
+                for path, data in before.items():
+                    (root / path).parent.mkdir(parents=True, exist_ok=True)
+                    (root / path).write_bytes(data)
+                plan.write_text('alpha finished alpha\nbeta finished beta\n')
+                rc, out, err = close_batch(root, plan)
+                expect('batch interruption stops between tickets', rc and 'interrupted' in err
+                       and [m['status'] == 'done' for _, m in load(root)] == [True, False])
+            rc, out, err = close_batch(root, plan)
+            expect('batch resumes with no duplicate notes', not rc and snapshot(root) == snapshot(single))
+        # A finished row must be untouched, even with follow-ups.
+        prior = snapshot(batch)
+        rc, out, err = close_batch(batch, plan)
+        expect('batch replay', not rc and out.count('already done') == 2 and snapshot(batch) == prior)
+
+
+    # An isolated gh on PATH: no request reaches GitHub.
+    import ticket_issues as ti
+    with tempfile.TemporaryDirectory() as work:
+        repo = pathlib.Path(work).resolve()
+        state, fake = repo / '.sdlc', repo / 'fake'
+        state.mkdir()
+        fake.mkdir()
+        (fake / 'gh').write_text(ti.FAKE_GH)
+        (fake / 'gh').chmod(0o755)
+        (state / 'config').write_text('ticket_store: github\nticket_repo: o/r\nticket_folders: numbered\n')
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('SDLC_', 'GIT_'))}
+        env.update(PATH=f"{fake}{os.pathsep}{env['PATH']}", FAKE_GH_DIR=str(fake), SDLC_ALLOW_STALE_PLUGIN='1',
+                   GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        subprocess.run(['git', 'init', '-q', '-b', 'main'], cwd=repo, env=env, check=True)
+
+        def cli(*args, data=''):
+            return subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve()), *args],
+                                  input=data, cwd=repo, env=env, capture_output=True, text=True)
+
+        for name in ('first', 'second'):
+            cli('new', 'bug', name, name).check_returncode()
+        rows = '0001-first first reason\nT-0002 second reason\n'
+        before = snapshot(state), (fake / 'issues.json').read_bytes()
+        preview = cli('close', '--batch', '-', '--dry-run', data=rows)
+        expect(f'batch github preview {preview.stderr}', preview.returncode == 0 and 'second reason' in preview.stdout
+               and before == (snapshot(state), (fake / 'issues.json').read_bytes()))
+        result = cli('close', '--batch', '-', data=rows)
+        issues = json.loads((fake / 'issues.json').read_text())
+        expect(f'batch github close {result.stderr}', result.returncode == 0 and len(issues) == 2
+               and all(row['state'] == 'closed' and f'closed by reason ({name} reason)' in row['body']
+                       and (ticket_dir(state) / f'.000{i}-{name}' / 'handoff.md').is_file()
+                       for i, (row, name) in enumerate(zip(issues, ('first', 'second')), 1)))
+        before = snapshot(state), (fake / 'issues.json').read_bytes()
+        again = cli('close', '--batch', '-', data=rows)
+        expect(f'batch github replay {again.stderr}', again.returncode == 0 and again.stdout.count('already done') == 2
+               and before == (snapshot(state), (fake / 'issues.json').read_bytes()))
+
+
 def selftest():
     misses = []
     cli_run = globals()['run']
@@ -6076,6 +6235,8 @@ def selftest():
     def expect(label, cond):
         if not cond:
             misses.append(label)
+
+    batch_cases(expect)
 
     def fill(root, slug):
         """Fill in every template prompt line of a ticket's handoff, the way its lane would (the T-0529 gate). root is
@@ -11229,7 +11390,9 @@ def main(argv):
                                      'the newest filer-L*.md instead (its Warnings gate and Follow-ups); '
                                      'or --reason TEXT: set it done without a verdict gate or filer; '
                                      '--ack-warnings TEXT: with --filer, close while filer warnings are open, with a reason')
-    p.add_argument('slug')
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument('slug', nargs='?')
+    target.add_argument('--batch', metavar='FILE', help='one ticket id or folder and reason per line; - reads stdin')
     p.add_argument('--force', action='store_true',
                    help='close even while the filer warnings are open or files cite the folder; never passes the '
                         'verifier verdict gate')
@@ -11446,7 +11609,12 @@ def main(argv):
                 print(err, file=sys.stderr)
             worst = worst or rc
         return worst
-    lock = close_lock(pathlib.Path(a.root)) if cmd == 'close' and not a.preflight else None
+    batch = cmd == 'close' and a.batch is not None
+    if batch:
+        if a.force or any(v is not None and v is not False for k, v in kw.items() if k != 'dry_run'):
+            ap.error('close --batch accepts only --dry-run')
+        kw = dict(source=a.batch, dry_run=a.dry_run)
+    lock = close_lock(pathlib.Path(a.root)) if cmd == 'close' and not a.preflight and not (batch and a.dry_run) else None
     try:
         rc, out, err = run(pathlib.Path(a.root), cmd, args, **kw)
     finally:
