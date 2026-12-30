@@ -55,9 +55,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1477 | [1477-ticket-commit-own-files](https://github.com/kimgranlund/nonoun-work/issues/950) | sdlc: a ticket commit takes only the files of the ticket | bug | L2 | P2 | none | 🟡 claimed |
 | T-1478 | [1478-light-setup-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/955) | sdlc: a light live setup stays in order after its first ticket, and setup names no mode nobody chose | bug | L2 | P2 | none | 🟡 claimed |
 | T-1479 | [1479-together-from-subfolder](https://github.com/kimgranlund/nonoun-work/issues/956) | sdlc: the answer which tickets can run together is right from any folder | bug | L1 | P2 | none | 🟡 claimed |
-| T-1480 | [1480-worksheet-attach-old-tag](https://github.com/kimgranlund/nonoun-work/issues/957) | repository: attaching the worksheet builder to an older release uses the code of that release | bug | L1 | P2 | none | 🔵 ready |
-| T-1481 | [1481-digest-never-hides-a-fail](https://github.com/kimgranlund/nonoun-work/issues/959) | design, sdlc: the release page never hides a failed check, and says which learnings it left out | bug | L2 | P2 | none | 🔵 ready |
+| T-1480 | [1480-worksheet-attach-old-tag](https://github.com/kimgranlund/nonoun-work/issues/957) | repository: attaching the worksheet builder to an older release uses the code of that release | bug | L1 | P2 | none | 🟡 claimed |
+| T-1481 | [1481-digest-never-hides-a-fail](https://github.com/kimgranlund/nonoun-work/issues/959) | design, sdlc: the release page never hides a failed check, and says which learnings it left out | bug | L2 | P2 | none | 🟡 claimed |
 | T-1482 | [1482-american-english-brand-design](https://github.com/kimgranlund/nonoun-work/issues/962) | brand-design: American English in the skills and in what they write | chore | L2 | P2 | none | 🔵 ready |
+| T-1483 | [1483-prepare-release-command](https://github.com/kimgranlund/nonoun-work/issues/964) | repository: one command prepares a release commit from a short data file | feature | L2 | P2 | none | 🔵 ready |
+| T-1484 | [1484-join-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/965) | repository: one command joins several checked pull requests in a trial tree | feature | L2 | P2 | none | 🔵 ready |
+| T-1485 | [1485-american-english-design](https://github.com/kimgranlund/nonoun-work/issues/966) | design: American English in brand-system and ui-design-system | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -82,7 +85,7 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 12
+- ready: 13
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -92,10 +95,11 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1480 repository: attaching the worksheet builder to an older release uses the code of that release (1480-worksheet-attach-old-tag)
-  - T-1481 design, sdlc: the release page never hides a failed check, and says which learnings it left out (1481-digest-never-hides-a-fail)
   - T-1482 brand-design: American English in the skills and in what they write (1482-american-english-brand-design)
-- claimed: 23
+  - T-1483 repository: one command prepares a release commit from a short data file (1483-prepare-release-command)
+  - T-1484 repository: one command joins several checked pull requests in a trial tree (1484-join-pull-requests)
+  - T-1485 design: American English in brand-system and ui-design-system (1485-american-english-design)
+- claimed: 25
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
@@ -119,6 +123,8 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1477 sdlc: a ticket commit takes only the files of the ticket (1477-ticket-commit-own-files), claimed by codex 2026-12-29
   - T-1478 sdlc: a light live setup stays in order after its first ticket, and setup names no mode nobody chose (1478-light-setup-small-gaps), claimed by codex 2026-12-29
   - T-1479 sdlc: the answer which tickets can run together is right from any folder (1479-together-from-subfolder), claimed by codex 2026-12-29
+  - T-1480 repository: attaching the worksheet builder to an older release uses the code of that release (1480-worksheet-attach-old-tag), claimed by codex 2026-12-29
+  - T-1481 design, sdlc: the release page never hides a failed check, and says which learnings it left out (1481-digest-never-hides-a-fail), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
