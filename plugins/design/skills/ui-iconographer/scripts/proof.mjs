@@ -62,6 +62,7 @@ function pick({ id, group, note, size:target, drawings, fallback }, size) {
   requireValue(taken, `${id}: no drawing for ${size} px, only ${drawings.map(limits).join(', ')}`)
   // A box or dots left out must not come from the drawing of the other row.
   return { drawing:{ group, note, box:[32,32], dots:[], ...taken, id, size:target, master:true },
+    caption:limits(taken) + (fits ? '' : ', fallback outside every range'),
     name:limits(taken) + (fits ? '' : `, the fallback for ${size} px`) }
 }
 
@@ -166,7 +167,8 @@ const draw = (id, cells) => {
   if (icon.drawings === undefined) return specimen(icon, referencePx, size, cells)
   // Each row takes its own drawing: the first one by its size, the second one by the reference size.
   const own = pick(icon, size ?? icon.size), other = pick(icon, referencePx)
-  return specimen({ ...own.drawing, referenceDrawing:other.drawing }, referencePx, size, cells, [own.name, other.name])
+  const result = specimen({ ...own.drawing, referenceDrawing:other.drawing }, referencePx, size, cells, [own.name, other.name])
+  return { ...result, caption:own.caption }
 }
 const proofs = selection.map(id => draw(id, gridCells))
 const rows = proofs.map(p => p.html)

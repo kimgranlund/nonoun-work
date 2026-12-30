@@ -64,13 +64,20 @@ On the [default grid](grid-and-size.md#default-grid), a 2-unit stroke shown at 2
 
 ## Test one hypothesis at a time
 
+For the two return rows, trace the centreline against a quarter ellipse. Put the origin at the intersection of the normals at the two ends of the turn. With endpoints (0, b) and (a, 0), the reference is (x/a)² + (y/b)² = 1. Compare the middle of the turn along the same ray from the origin. Keep the endpoints and their tangents fixed.
+
+For a circular example set a = b = 8 px. Draw a cubic from (0, 8) to (8, 0) with handles at (h, 8) and (8, h). At halfway the two coordinates both equal 4 + 3h/8. Measure the distance from the origin and compare it with 8 px.
+
+- **Lumpy return.** At h = 6 px the middle lies 8.84 px from the origin, 0.84 px outside. The tightest bend is in the middle.
+- **Weak return.** At h = 3 px the middle lies 7.25 px from the origin, 0.75 px inside. The middle flattens and the ends turn sharply.
+
 | Symptom | Isolate | Try |
 |---|---|---|
 | Toolbar arrows seem heavier | Same glyph raw, in mask, in button | Fix scaling or a repeated stroke at the renderer first |
 | A ring looks small | Compare its top and bottom to a square | Allow measured round overshoot |
 | A corner looks pinched | Inspect the inside contour at target size | Open the join or reduce local density |
-| A return looks lumpy | Show the skeleton and tangent at the turn. The curve swells outside the bowl you expect, with its sharpest turn in the middle of the run | Shorten the long handle and inspect the adjacent segment |
-| A return looks weak | Show the same view. The curve runs inside the bowl you expect, looks flat in the middle and turns sharply only where it meets the stem | Keep the endpoints and the handle directions. Lengthen the handles a little at a time and stop before the curve swells |
+| A return looks lumpy | Show the skeleton and tangent at the turn. The curve swells outside the reference ellipse, with its sharpest turn in the middle of the run | Shorten the long handle and inspect the adjacent segment |
+| A return looks weak | Show the same view. The curve runs inside the reference ellipse, looks flat in the middle and turns sharply only where it meets the stem | Keep the endpoints and the handle directions. Lengthen the handles a little at a time and stop before the curve swells |
 | A play triangle looks left-heavy | Compare the mass to the pause bars | Shift the triangle within its slot |
 | Two actions read alike | Hide labels and inspect the pair | Change the identifying gesture before adjusting detail |
 

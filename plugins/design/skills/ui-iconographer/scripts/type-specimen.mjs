@@ -56,7 +56,7 @@ const css = (font, data) => {
 #guide-cap-height:checked~.row .cap-height{display:block}
 #guide-slot:checked~.row .slot{outline:1px solid var(--box)}
 #guide-target:checked~.row .target{outline:1px dashed var(--box)}
-.type p{margin:4px 0}.type h4{margin:16px 0 4px}.type label{margin-right:16px}.font-status.warning{background:#8f1d0c;color:#fff;padding:8px 12px}
+.type p{margin:4px 0}.type p.cell{overflow-wrap:anywhere;min-width:0}.type h4{margin:16px 0 4px}.type label{margin-right:16px}.font-status.warning{background:#8f1d0c;color:#fff;padding:8px 12px}
 .slots .slot{background:color-mix(in srgb,var(--fg) 14%,var(--bg))}
 .selected{color:var(--bg);background:var(--fg)}
 @media(max-width:860px){.band{grid-template-columns:1fr}}
@@ -82,7 +82,11 @@ function row(spec, draw) {
   const both = (name, cells) => ['light', 'dark'].map(theme =>
     `<div class="band ${name} ${theme}">${cells.map(c => `<div class="cell">${c}</div>`).join('')}</div>`).join('')
   const captions = lines => `<div class="band">${lines.map(line => `<p class="cell">${line}</p>`).join('')}</div>`
-  const names = ROLES.map(role => art[role] ? `${role} · ${escape(spec[role])} · ${art[role].size} CSS px high` : 'current · none')
+  const names = ROLES.map(role => {
+    if (!art[role]) return 'current · none'
+    const { size, caption } = art[role]
+    return `${role} · ${escape(spec[role])} · ${size} CSS px high · ${escape(caption ?? 'single drawing, no range specified')}`
+  })
   const lines = '<i class="baseline"></i><i class="x-height"></i><i class="cap-height"></i>'
   const text = `<div class="text"><span class="mark">${lines}</span>${escape(spec.label)} HOx 0123456789</div>`
   const facts = [['Correction', spec.correction], ['Stays fixed', spec.keptFixed], ['Note', spec.note]]

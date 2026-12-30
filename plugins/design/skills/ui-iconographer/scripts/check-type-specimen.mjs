@@ -28,7 +28,11 @@ function build(name, { x, cap, size, lineHeight }, font = makeFont({ x, cap })) 
   writeFileSync(path.join(dir, name + '.ttf'), font)
   const icon = (id, d, px) => ({ id, size: px, paths: [{ d, stroke: 2 }] })
   writeFileSync(path.join(dir, name + '.json'), JSON.stringify({
-    title: 'Check', icons: [icon('one', 'M8 8L24 24', 16), icon('two', 'M8 16H24', 16), icon('three', 'M16 8V24', 14)],
+    title: 'Check', icons: [
+      { id: 'one', size: 16, drawings: [{ name: 'Small', from: 12, below: 20, paths: [{ d: 'M8 8L24 24', stroke: 2 }] },
+        { name: 'Large', from: 20, paths: [{ d: 'M4 4L28 28', stroke: 2 }] }] },
+      { id: 'two', size: 16, fallback: 'Wide', drawings: [{ name: 'Wide', sizes: [18, 32], paths: [{ d: 'M8 16H24', stroke: 2 }] }] },
+      icon('three', 'M16 8V24', 14)],
     typeSpecimen: {
       font: { family: 'Proof & Test', file: name + '.ttf', weight: 400, size, lineHeight, letterSpacing: 1 },
       rows: [{ label: 'Hox', current: 'one', trial: 'two', neighbour: 'three', slots: [SLOT, OTHER], target: TARGET }]
@@ -44,7 +48,7 @@ const good = build('good', SMALL), large = build('large', LARGE), broken = build
 const settle = page => page.waitForFunction(() => !document.querySelector('.font-status').textContent.includes('was not checked'), null, { timeout: 5000 }).catch(() => {})
 const status = page => page.evaluate(() => {
   const s = document.querySelector('.font-status'), r = s.getBoundingClientRect(), row = document.querySelector('.band').getBoundingClientRect()
-  return { text: s.textContent, warns: s.classList.contains('warning'), seen: r.height > 0 && r.bottom <= row.top && r.bottom <= innerHeight,
+  return { text: s.textContent, warns: s.classList.contains('warning'), seen: r.height > 0 && r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= row.top && r.bottom <= innerHeight,
     off: document.querySelectorAll('.type input:disabled').length }
 })
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by
@@ -81,6 +85,18 @@ async function linesMatch(page, { x, cap, size, lineHeight }) {
 
 // name: [page, checks, [[what the broken copy does, from, to, the fault it must raise], ...], context options]
 const CASES = {
+  'captions identify the drawing and size coverage at 320 px': [good, async page => {
+    await page.setViewportSize({ width: 320, height: 900 })
+    return page.evaluate(() => {
+      const cells = [...document.querySelectorAll('.row p.cell')], faults = []
+      if (!cells[0]?.textContent.includes('Small (from 12 px, below 20 px)')) faults.push('missing range')
+      if (!cells[1]?.textContent.includes('Wide (exactly 18, 32 px)') || !cells[1]?.textContent.includes('outside every range')) faults.push('missing fallback')
+      if (cells.some(c => c.scrollWidth > c.clientWidth || c.getBoundingClientRect().right > innerWidth)) faults.push('caption clipped')
+      return faults
+    })
+  }, [['loses the range', 'Small (from 12 px, below 20 px)', 'Small', 'missing range'],
+    ['loses the fallback', 'outside every range', 'within range', 'missing fallback'],
+    ['keeps one line', '.type{margin', '.row p.cell{white-space:nowrap}.type{margin', 'caption clipped']]],
   'a font that loads is named and used': [good, async page => {
     const f = []
     await settle(page)
@@ -109,6 +125,8 @@ const CASES = {
   }, [['does not wait for the font', 'await face.load()', '0', 'no failure message'],
     ['stays silent on failure', 'status.textContent = status.dataset.failed', '0', 'no failure message'],
     ['hides the message', '.font-status.warning{', '.font-status.warning{display:none;', 'not above the row'],
+    ['moves below the row', '.font-status.warning{', '.font-status.warning{position:relative;top:420px;', 'not above the row'],
+    ['moves above the window', '.font-status.warning{', '.font-status.warning{position:relative;top:-100vh;', 'not above the row'],
     ['starts without the warning look', 'class="font-status warning"', 'class="font-status"', 'does not look like a warning'],
     ['leaves the type guides on', / disabled>/g, '>', 'can be switched on']]],
   'without a script the font counts as not checked': [good, async page => {
