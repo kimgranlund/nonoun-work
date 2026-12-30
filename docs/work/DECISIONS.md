@@ -47,6 +47,11 @@ The questions, their choices and the evidence are in `docs/reports/2026-12-30-op
 
 Also on 2026-12-30: installs follow the releases through a branch `stable`, which moves only when a release is published (#805, T-1414, `docs/reports/2026-12-30-install-follows-release.md`).
 
+Also on 2026-12-30, from the two cost reports (T-1413, T-1420):
+
+- "Yes, builders only (Recommended)": the solo agents of the plugin keep their prompt cache for one hour. Checkers keep five minutes. One builder tries it here first.
+- "Yes, a note (Recommended)": a rule that is only missing in the builder's report is a note when the checker has seen its case fail. A rule without such a case still fails the check.
+
 ## Live caveats and open decisions
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.
