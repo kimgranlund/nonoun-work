@@ -3,7 +3,7 @@ id: T-1531
 issue: 1048
 title: "sdlc: a check that disappears inside a test is named"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Decided by the maintainer on 2026-12-30, on the review of the open choices (#103
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/loosened.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-30 · lane: full L3 · verdict: closed by reason (Tried and not built, by criterion 4 of the ticket: over the last 60 landings the rule gave one new warning, and it was a false alarm. The landing check stays as it is. Evidence and a proposal: https://github.com/kimgranlund/nonoun-work/issues/1048#issuecomment-8229425890) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

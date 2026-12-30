@@ -50,7 +50,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1528 | [1528-landing-resume-after-interrupt](https://github.com/kimgranlund/nonoun-work/issues/1042) | sdlc: an interrupted landing goes on, and the first check never uses an old result | bug | L2 | P2 | none | 🔵 ready |
 | T-1529 | [1529-three-small-hints](https://github.com/kimgranlund/nonoun-work/issues/1043) | sdlc: three outputs say what they leave out | chore | L1 | P2 | none | 🔵 ready |
 | T-1530 | [1530-base-fixed-at-start](https://github.com/kimgranlund/nonoun-work/issues/1047) | sdlc: the starting point of a comparison is fixed before the work begins | feature | L2 | P2 | none | 🔵 ready |
-| T-1531 | [1531-loosened-inner-assertions](https://github.com/kimgranlund/nonoun-work/issues/1048) | sdlc: a check that disappears inside a test is named | feature | L3 | P2 | none | 🔵 ready |
 | T-1532 | [1532-claims-until-close](https://github.com/kimgranlund/nonoun-work/issues/1050) | sdlc: files stay reserved until the workspace is closed | feature | L2 | P2 | none | 🔵 ready |
 | T-1533 | [1533-booking-for-one-session](https://github.com/kimgranlund/nonoun-work/issues/1051) | sdlc: booked quiet time belongs to the session that booked it | feature | L2 | P2 | none | 🔵 ready |
 | T-1534 | [1534-council-chair-without-names](https://github.com/kimgranlund/nonoun-work/issues/1052) | brand-design: the chair of a council does not learn who said what | feature | L2 | P2 | none | 🔵 ready |
@@ -64,7 +63,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1543 | [1543-missing-report-line-is-a-note](https://github.com/kimgranlund/nonoun-work/issues/1087) | sdlc: a rule that is only missing in the report is a note, not a failed check | feature | L1 | P2 | none | 🔵 ready |
 
-Closed: 1442 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1443 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -87,7 +86,7 @@ Closed: 1442 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 36
+- ready: 35
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -112,7 +111,6 @@ Closed: 1442 done, 35 dropped (git log or .NNNN-* folders)
   - T-1528 sdlc: an interrupted landing goes on, and the first check never uses an old result (1528-landing-resume-after-interrupt)
   - T-1529 sdlc: three outputs say what they leave out (1529-three-small-hints)
   - T-1530 sdlc: the starting point of a comparison is fixed before the work begins (1530-base-fixed-at-start)
-  - T-1531 sdlc: a check that disappears inside a test is named (1531-loosened-inner-assertions)
   - T-1532 sdlc: files stay reserved until the workspace is closed (1532-claims-until-close)
   - T-1533 sdlc: booked quiet time belongs to the session that booked it (1533-booking-for-one-session)
   - T-1534 brand-design: the chair of a council does not learn who said what (1534-council-chair-without-names)
@@ -131,7 +129,7 @@ Closed: 1442 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1442
+- done: 1443
 - dropped: 35
 
 ## Open follow-ups
