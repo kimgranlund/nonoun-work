@@ -5,9 +5,12 @@ Each batch row with keep_open requires "next" (claude, codex or kim).
 Omit "next" when closing the ticket.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, ExitStack, nullcontext
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 from urllib.parse import quote
@@ -17,6 +20,7 @@ SDLC = ROOT / 'plugins/sdlc/scripts'
 sys.path.insert(0, str(SDLC))
 sys.dont_write_bytecode = True
 import messages
+import tickets
 
 REPO = 'repos/{owner}/{repo}'
 
@@ -63,6 +67,47 @@ def plan_labels(actions, path, item, wanted=None):
             actions.append((f'remove {name} from {path}', lambda p=endpoint: api(p, '-X', 'DELETE')))
 
 
+@contextmanager
+def ticket_writer():
+    """Use tickets.close_batch's shared checks and lock, with a live PR check between closes."""
+    root = ROOT / '.sdlc'
+    if tickets.plugin_min.check_stale():
+        raise ValueError('stale ticket scripts')
+    with (tickets.close_lock(root) or nullcontext()):
+        tickets.root_guard(root)
+        td = tickets.layout_paths(root).tickets
+        records = tickets.ticket_set(root, td)
+        errors = tickets.problems(records, tickets.config_numbered(root),
+                                  areas=tickets.config_areas(root)) + tickets.strays(root)
+        if errors:
+            raise ValueError(' '.join(errors))
+        tickets.router_preflight(root)
+        changed = False
+
+        def close(folder, reason):
+            # Finish an in-flight close before honouring a stop, as in tickets.close_batch.
+            nonlocal changed
+            stopped = []
+            with ExitStack() as handlers:
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    previous = signal.signal(sig, lambda number, frame: stopped.append(number))
+                    handlers.callback(signal.signal, sig, previous)
+                try:
+                    _, meta = tickets.find_ticket(records, folder)
+                    tickets.cmd_close(root, folder, reason=reason, batch=records)
+                    meta['status'] = 'done'
+                    changed = True
+                finally:
+                    if stopped:
+                        raise SystemExit('settlement interrupted. Repeat the command to finish.')
+
+        try:
+            yield close
+        finally:
+            if changed:
+                tickets.write_roadmap(root, tickets.load(td))
+
+
 def settle(row, go, login):
     number, ticket, head = row['pr'], row['ticket'], row['head']
     pr = f'pulls/{number}'
@@ -75,22 +120,26 @@ def settle(row, go, login):
     status = f'in main: {"yes" if included else "no"}, request: '
     status += str(request['comment']['id']) if request else 'none'
     if detail['head']['sha'] != head:
-        return False, status + ', left: GitHub head differs'
+        return False, status + ', left: GitHub head differs', None
     if not included or not request:
-        return False, status + ', left: need included head and matching review request'
-    if not re.search(r'\b' + ticket + r'\b', detail['title']):
-        return False, status + ', left: ticket does not match PR title'
+        return False, status + ', left: need included head and matching review request', None
+    named = set(re.findall(r'\bT-[0-9]{4,}\b', detail['title']))
+    if named and named != {ticket}:
+        return False, status + ', left: ticket does not match PR title', None
     folder, issue = ticket_path(ticket)
     item = json.loads(api('issues/' + issue))
     if 'pull_request' in item or not re.match(ticket + r'\b', item['title']):
-        return False, status + ', left: issue does not match ticket'
+        return False, status + ', left: issue does not match ticket', None
+    # A matching posted verdict can resume after the close, including a stacked PR.
+    if not named and item['state'] != 'open' and (not request['verdict'] or row.get('keep_open')):
+        return False, status + ', left: ticket must be open when absent from PR title', None
     keep = row.get('keep_open')
     close_ticket = not keep and item['state'] == 'open'
     if close_ticket and folder.startswith('.'):
-        return False, status + ', left: archived locally but issue open'
+        return False, status + ', left: archived locally but issue open', None
     answer = request['verdict']
     if answer and (answer['form']['verdict'] != 'pass' or answer['comment']['login'] != login):
-        return False, status + ', left: conflicting verdict'
+        return False, status + ', left: conflicting verdict', None
     form = run(sys.executable, '-B', SDLC / 'messages.py', 'form', '--kind', 'verdict',
                '--project', 'nonoun-work', '--tool', 'nonoun-author', '--commit', head,
                '--answers', str(request['comment']['id']), '--verdict', row['verdict'],
@@ -101,27 +150,40 @@ def settle(row, go, login):
     body = form.rstrip() + '\n\n' + note
     messages.read_form(body)
     if answer and answer['comment']['body'].strip() != body:
-        return False, status + ', left: previous verdict differs'
+        return False, status + ', left: previous verdict differs', None
     stacked = detail['state'] == 'open' and detail['base']['ref'] != 'main'
     actions = []
     if not answer:
         actions.append(('post verdict', lambda: api(conversation + '/comments', '-f', 'body=' + body)))
     plan_labels(actions, conversation, detail)
     plan_labels(actions, 'issues/' + issue, item, 'next:' + row['next'] if keep else None)
-    if close_ticket:
-        actions.append(('close ticket', lambda: run(sys.executable, '-B', SDLC / 'tickets.py',
-                                                    'close', folder, '--reason', note.replace('\n\n', ' '))))
-    if stacked:
-        actions.append(('close stacked PR', lambda: api(pr, '-X', 'PATCH', '-f', 'state=closed')))
+
+    def check_head(name):
+        if json.loads(api(pr))['head']['sha'] != head:
+            raise ValueError(status + ', stopped before ' + name + ': GitHub head changed')
+
     if go:
         for name, action in actions:
-            if json.loads(api(pr))['head']['sha'] != head:
-                return False, status + ', stopped before ' + name + ': GitHub head changed'
+            check_head(name)
             action()
-    plan = ', '.join(name for name, _ in actions) or 'already settled'
+
+    def finish(close):
+        if close_ticket:
+            check_head('close ticket')
+            close(folder, note.replace('\n\n', ' '))
+        if stacked:
+            check_head('close stacked PR')
+            api(pr, '-X', 'PATCH', '-f', 'state=closed')
+
+    names = [name for name, _ in actions]
+    if close_ticket:
+        names.append('close ticket')
+    if stacked:
+        names.append('close stacked PR')
+    plan = ', '.join(names) or 'already settled'
     if keep:
         plan += f", keep ticket open (next:{row['next']}): {keep}"
-    return True, status + ', ' + plan
+    return True, status + ', ' + plan, finish
 
 
 def batch(path):
@@ -159,14 +221,46 @@ def main():
         login = json.loads(run('gh', 'api', 'user'))['login']
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
+    try:
+        return settle_rows(rows, args.go, login)
+    except (tickets.Fail, OSError) as error:
+        parser.exit(1, f'could not finish settlement: {error}\n')
+
+
+def settle_rows(rows, go, login):
     failed = False
-    for row in rows:
-        try:
-            ok, result = settle(row, args.go, login)
-        except (ValueError, OSError, KeyError, IndexError, TypeError, messages.Refuse, messages.Invalid) as error:
-            ok, result = False, 'left: ' + ' '.join(str(error).splitlines())
-        print(f"#{row['pr']} {row['ticket']} {row['head']} {result}", flush=True)
-        failed |= not ok
+    close = None
+    with ExitStack() as stack, ThreadPoolExecutor(max_workers=12) as pool:
+        while rows:
+            # Never plan a second PR for the same ticket from stale issue or folder state.
+            submitted = {}
+            for row in rows:
+                if row['ticket'] in submitted:
+                    break
+                submitted[row['ticket']] = pool.submit(settle, row, go, login)
+            group = rows[:len(submitted)]
+            # Overlap the ticket-list pages with the PR work. A failed preflight
+            # blocks closes only, so a keep-open row can still finish.
+            if go and close is None and any(not row.get('keep_open') for row in group):
+                try:
+                    close = stack.enter_context(ticket_writer())
+                except (tickets.Fail, OSError, ValueError) as error:
+                    problem = str(error)
+
+                    def close(folder, reason):
+                        raise ValueError(problem)
+
+            for row in group:
+                try:
+                    ok, result, finish = submitted[row['ticket']].result()
+                    if go and ok:
+                        finish(close)
+                except (ValueError, OSError, KeyError, IndexError, TypeError,
+                        messages.Refuse, messages.Invalid, tickets.Fail) as error:
+                    ok, result = False, 'left: ' + ' '.join(str(error).splitlines())
+                print(f"#{row['pr']} {row['ticket']} {row['head']} {result}", flush=True)
+                failed |= not ok
+            rows = rows[len(submitted):]
     return int(failed)
 
 

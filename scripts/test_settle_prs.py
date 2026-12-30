@@ -5,8 +5,10 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import signal
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from urllib.parse import unquote
@@ -38,6 +40,9 @@ class Offline(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        state = self.root / '.sdlc'
+        state.mkdir()
+        (state / 'config').write_text('work_root: docs/work\nticket_folders: numbered\n')
         self.file = self.root / 'batch.json'
         self.writes = []
         self.stop = None
@@ -49,7 +54,9 @@ class Offline(unittest.TestCase):
             self.rows.append(dict(pr=n, head=head, ticket=ticket, verdict='pass', sentence='Checked the full file.'))
             folder = self.root / 'docs/work' / (ticket[2:] + '-case')
             folder.mkdir(parents=True)
-            (folder / 'handoff.md').write_text(f'---\nid: {ticket}\nissue: {n+10}\n---\n')
+            (folder / 'handoff.md').write_text(f'---\nid: {ticket}\nissue: {n+10}\n'
+                                              f'title: Test {n}\nstatus: ready\nsize: L2\ntype: bug\n'
+                                              'priority: P2\ncreated: 2026-12-01\ndepends: []\n---\n')
             self.items[f'pulls/{n}'] = dict(title=ticket + ': work', state='closed', head={'sha':head},
                                             base={'ref':'main'}, labels=[{'name':'next:claude'}])
             self.items[f'issues/{n+10}'] = dict(title=ticket + ': task', state='open', labels=[])
@@ -62,10 +69,13 @@ class Offline(unittest.TestCase):
             return self.gh(*args[1:])
         if args[2] == app.SDLC / 'messages.py':
             return self.real_run(*args)
-        self.assertEqual(args[2:4], (app.SDLC / 'tickets.py', 'close'))
-        n = int(args[4].split('-')[0]) - 1000
-        self.assertEqual(args[5], '--reason')
-        self.assertIn(self.rows[n-1]['head'], args[6])
+        self.fail(f'unexpected command: {args}')
+
+    def close(self, root, folder, *, reason, batch):
+        self.assertIs(threading.current_thread(), threading.main_thread())
+        self.assertEqual(root, self.root / '.sdlc')
+        n = int(folder.split('-')[0]) - 1000
+        self.assertIn(self.rows[n-1]['head'], reason)
         self.items[f'issues/{n+10}']['state'] = 'closed'
         self.write('ticket', n)
         return ''
@@ -120,10 +130,125 @@ class Offline(unittest.TestCase):
         output = io.StringIO()
         argv = ['settle-prs.py',str(self.file)] + (['--go'] if go else [])
         with patch.object(app, 'ROOT', self.root), patch.object(app, 'run', self.run_command), \
+                patch.object(app.tickets, 'cmd_close', self.close), \
+                patch.object(app.tickets, 'write_roadmap') as self.roadmap, \
                 patch.object(sys, 'argv', argv), contextlib.redirect_stdout(output):
             code = app.main()
         self.assertEqual(len(output.getvalue().splitlines()), len(self.rows))
         return code, output.getvalue()
+
+    def test_unnumbered_open_only(self):
+        self.items['pulls/1']['title'] = 'Plain title'
+        self.items['pulls/2']['title'] = 'Also plain'
+        self.items['issues/12']['state'] = 'closed'
+        self.items['pulls/3']['title'] = 'T-1001: wrong ticket'
+        code, text = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertIn('ticket must be open', text)
+        self.assertIn('ticket does not match', text)
+        self.assertEqual(self.writes, [('comment', 1), ('remove next:claude', 1), ('ticket', 1)])
+
+    def test_ambiguous_title_and_bad_mapping(self):
+        self.items['pulls/1']['title'] = 'T-1001 and T-1002'
+        self.items['pulls/2']['title'] = 'No number'
+        self.items['issues/12']['title'] = 'T-1003: another task'
+        self.items['pulls/3']['title'] = 'No number'
+        self.items['issues/13']['pull_request'] = {}
+        code, text = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertEqual(text.count('issue does not match'), 2)
+        self.assertEqual(self.writes, [])
+
+    def test_concurrent_reads_one_writer(self):
+        first_reads = threading.Barrier(4, timeout=5)
+        gh = self.gh
+
+        def overlap(command, path, *args):
+            if '/compare/' in path:
+                first_reads.wait()
+            return gh(command, path, *args)
+
+        ticket_set = app.tickets.ticket_set
+
+        def load_records(*args):
+            first_reads.wait()
+            return ticket_set(*args)
+
+        self.gh = overlap
+        with patch.object(app.tickets, 'ticket_set', side_effect=load_records) as load:
+            code, text = self.invoke()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(load.call_count, 1)
+        self.roadmap.assert_called_once()
+        self.assertEqual([n for kind, n in self.writes if kind == 'ticket'], [1, 2, 3])
+        self.assertEqual([line[:2] for line in text.splitlines()], ['#1', '#2', '#3'])
+
+    def test_head_moves_while_waiting_for_close(self):
+        close, write = self.close, self.write
+        labelled = threading.Event()
+
+        def on_write(kind, n):
+            write(kind, n)
+            if (kind, n) == ('remove next:claude', 2):
+                labelled.set()
+
+        def moving(*args, **kwargs):
+            close(*args, **kwargs)
+            self.assertTrue(labelled.wait(5))
+            self.items['pulls/2']['head']['sha'] = 'f'*40
+
+        self.close, self.write = moving, on_write
+        code, text = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertIn('stopped before close ticket', text)
+        self.assertNotIn(('ticket', 2), self.writes)
+        self.assertIn(('ticket', 3), self.writes)
+
+    def test_repeat_ticket(self):
+        self.rows[1]['ticket'] = 'T-1001'
+        self.items['pulls/2']['title'] = 'T-1001: second PR'
+        self.items['issues/11']['labels'] = [{'name':'next:claude'}]
+        code, text = self.invoke()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.writes.count(('ticket', 1)), 1)
+        self.assertIn(('comment', 2), self.writes)
+
+    def test_preflight_failure(self):
+        with patch.object(app.tickets, 'problems', return_value=['broken ticket']):
+            code, text = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertEqual(text.count('broken ticket'), 3)
+        self.assertFalse(any(kind == 'ticket' for kind, _ in self.writes))
+        self.roadmap.assert_not_called()
+
+    def test_batch_restart(self):
+        self.items['pulls/2'].update(title='No number', state='open', base={'ref':'topic'})
+        close = self.close
+
+        def interrupt(*args, **kwargs):
+            if ('ticket', 1) in self.writes:
+                signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+            close(*args, **kwargs)
+
+        previous = signal.getsignal(signal.SIGTERM)
+        with patch.object(self, 'close', interrupt), self.assertRaisesRegex(SystemExit, 'interrupted'):
+            self.invoke()
+        self.assertIs(signal.getsignal(signal.SIGTERM), previous)
+        self.assertIn(('ticket', 2), self.writes)
+        self.roadmap.assert_called_once()
+        self.assertNotIn(('ticket', 3), self.writes)
+        self.assertNotIn(('stack', 2), self.writes)
+        code, text = self.invoke()
+        self.assertEqual(code, 0, text)
+        self.assertIn(('stack', 2), self.writes)
+        for n in [1, 2, 3]:
+            self.assertEqual(self.writes.count(('comment', n)), 1)
+            self.assertEqual(self.writes.count(('ticket', n)), 1)
+
+        self.rows[1]['sentence'] = 'A different reason.'
+        code, text = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertIn('previous verdict differs', text)
 
     def test_join_draft_preview(self):
         spec = importlib.util.spec_from_file_location('join', Path(__file__).with_name('join-prs.py'))
