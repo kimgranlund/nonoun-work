@@ -847,6 +847,63 @@ def case_checks_no_ticket(script, base, only=None):
     return fails
 
 
+def case_prompts(script, base, only=None):
+    """T-1432: main's list cannot test the new skill. The normal gate can, and must still run."""
+    beside(script)
+    fails = []
+    a, b, new, extra = [dict(id=f'p.{skill}.{n}', skill=f'p:{skill}', request=n, expected=[f'p:{skill}'], set='positive')
+                        for skill, n in [('old', 'a'), ('old', 'b'), ('new', 'c'), ('old', 'd')]]
+    old = json.dumps(dict(probes=[a, b]))
+    good = json.dumps(dict(probes=[a, new, b]))
+    for label, before, after in (
+            ('added', old, good), ('unset', old, good), ('second', old, good), ('red', old, good),
+            ('changed', old, json.dumps(dict(probes=[dict(a, request='different'), new, b]))),
+            ('removed', old, json.dumps(dict(probes=[new, b]))),
+            ('moved', old, json.dumps(dict(probes=[b, new, a]))),
+            ('existing', old, json.dumps(dict(probes=[a, new, b, extra]))),
+            ('missing', old, json.dumps(dict(probes=[a, new, b, dict(extra, skill='p:absent')]))),
+            ('metadata', old, json.dumps(dict(probes=[a, new, b], rules='changed'))),
+            ('duplicate', old, json.dumps(dict(probes=[a, new, b, b]))),
+            ('bad-base', '{', good), ('bad-merge', old, '{"probes": {}}')):
+        if only and label != only:
+            continue
+        t = Fixture(base, script, 'prompts-' + label)
+        note = t.dir / 'runs'
+        config = 'land_gate: bash test.sh\ngate_files: test.sh prompts.json\n'
+        if label != 'unset':
+            config += 'gate_prompts: prompts.json\n'
+        gate = f'echo ran >> {shlex.quote(str(note))}\ngrep -q p:new prompts.json\n'
+        t.commit('settings', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n', '.sdlc/config': config,
+                              'plugins/p/skills/old/SKILL.md': 'old\n', 'prompts.json': before,
+                              'test.sh': gate if label != 'red' else gate + 'exit 1\n'})
+        leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+        changes = {'plugins/p/skills/new/SKILL.md': 'new\n', 'prompts.json': after}
+        if label == 'second':
+            changes['test.sh'] = gate + '# changed\n'
+        t.work(tree, changes)
+        main = t.g('rev-parse', 'main')
+        rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+        reason = 'prompts.json only adds prompts for new skills'
+        if label == 'added':
+            ok = rc == 0 and reason in o and t.g('show', 'main:prompts.json') == good
+        else:
+            stop = 'land: stopped: land gate red' if label == 'red' else "gate files: stopped: main's own checks refused"
+            ok = rc == 1 and stop in o and t.g('rev-parse', 'main') == main
+        if not ok or not note.exists() or note.read_text().splitlines() != ['ran']:
+            fails.append(f'prompts {label}: wrong finish or gate count, got {rc}: {o}')
+    return fails
+
+
+PROMPT_MUTANTS = (
+    ('changed', 'any(old[k] != new[k] for k in new if k in old)', 'False'),
+    ('removed', 'not old.keys() <= new.keys()', 'False'),
+    ('moved', '[k for k in new if k in old] != [k for k in old if k in new]', 'False'),
+    ('existing', "out(tree, 'ls-tree', base, '--', guide) != ''", 'False'),
+    ('missing', "not (out(tree, 'ls-tree', 'HEAD', '--', guide) or '').startswith('100644 blob ')", 'False'),
+    ('second', "len(files) == 1 and files[0] in ctx.cfg['gate_prompts']", "files and files[0] in ctx.cfg['gate_prompts']"),
+)
+
+
 def killed_finish(t, leaf, hold):
     """Start finish on lane leaf, whose gate writes its pid to hold and sleeps, and stop this whole run in the middle of that gate."""
     p = subprocess.Popen([sys.executable, str(t.script), 'finish', leaf], cwd=str(t.top), env=dict(os.environ, **FIN_ENV), stdout=subprocess.DEVNULL,
@@ -2513,6 +2570,14 @@ def register_selftest(script, base, cases, need, each_mutant):
              'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
              'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
         each_mutant(LOOSE_MUTANTS)
+
+    @cases(160)
+    def new_skill_prompts():
+        need('prompts', case_prompts(script, base),
+             "only a new skill's own prompts can skip the extra gate, never the normal gate (T-1432)")
+        for label, line, replacement in PROMPT_MUTANTS:
+            each_mutant([('PROMPTS-' + label, line, replacement, lambda s, b: case_prompts(s, b, label), 'prompts ' + label,
+                          f'without this rule the {label} case skips the extra gate (T-1432)')])
 
     @cases(370)
     def own_checks():

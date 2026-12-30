@@ -438,6 +438,7 @@ verifier_scope: diff
 gate_receipts: off
 report.retries: 9
 tests_gate: pilot
+gate_prompts: probes.json other.json
 worktree_root: ../elsewhere
 write_areas: on
 max_writers: 2

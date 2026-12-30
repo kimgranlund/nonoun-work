@@ -114,7 +114,7 @@ KEYS = {
     'gate_receipts': f'(?:{SWITCH}){NOTE}', 'plugin_min': r'\d+(?:\.\d+)*' + NOTE,
     'worktree_root': PLAIN, 'lanes_root': PLAIN, 'lane_into': r'[^\s#]+', 'lane_setup': COMMAND, 'lane_ports': _ports,
     'lane_stale_days': NUMBER, 'lane_min_age_hours': NUMBER, 'lane_keep': PLAIN, 'lane_names': PLAIN, 'lane_sweep': SWITCH,
-    'land_gate': COMMAND, 'gate_files': PLAIN, 'factory': r'[^\s#]+', 'lane_landing': 'local', 'lane_generated': PLAIN,
+    'land_gate': COMMAND, 'gate_files': PLAIN, 'gate_prompts': _inside, 'factory': r'[^\s#]+', 'lane_landing': 'local', 'lane_generated': PLAIN,
     'lane_regenerate': COMMAND, 'lane_after_land': COMMAND, 'lane_disposable': PLAIN, 'standalone_prefix': r'[^\s#]+',
     'write_areas': SWITCH, 'max_writers': r'0*[1-9]\d*', 'shared_paths': _inside, 'area': lambda v: _inside(v, name=True),
     **{'report.' + k: NUMBER for k in (  # report.THRESHOLDS
@@ -815,6 +815,7 @@ lane_names: x-*, y | x # why
 lane_sweep: off | off # why
 land_gate: bash -c 'x # y' |
 gate_files: check.sh a/** | a # why
+gate_prompts: probes.json other.json | ../outside
 factory: main | the main one
 lane_landing: local | remote
 lane_generated: docs/INDEX.md | a # why
