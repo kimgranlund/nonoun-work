@@ -29,6 +29,17 @@ Supported tagged source spaces: srgb, display-p3, xyz-d65, xyz-d50, oklab, oklch
 
 The all-default custom HCT seed (H230/C48/T60) is a **new skill convenience**, not the project's historical authored source. `preset=project` is the route for exact project parity. Its angles are authored OKLCH and must not be relabeled HCT.
 
+## Shorthand
+
+Examples:
+- `230deg max chroma` → one maximum-chroma Base range.
+- `230deg base + primes` → one project-envelope Base range plus seven Primes.
+- `230deg 6 colors balanced system material` → six core palettes, four feedback palettes and one tinted Material palette.
+- `hues 20,140,260 balanced primes only` → three explicit hues, Prime output only.
+- `project defaults` → the project's exact twelve OKLCH seeds, four system seeds and inherited-hue Material palette, with Base + Primes.
+- `100deg base + primes hue balance off original prime center` → disable hue balance and use zero brightness bias.
+- `230deg 4 colors balanced base=70 prime=90 target=display-p3` → explicit factor and gamut overrides.
+
 ## Examples
 
 One gamut-boundary range:

@@ -107,14 +107,7 @@ node /absolute/path/to/ui-colors/scripts/preset.mjs --preset field-operator [--r
 
 Recognize `$ui-colors` and natural shorthand such as `/ui-colors 230deg max chroma`. Slash text is a request pattern, not a promised host slash-command registration. Bare angles are **HCT/CAM16 hue**, not OKLCH hue. Interpret `2/3/4/6/8/12 colors` as the number of core palettes; optional system and Material palettes are additional.
 
-Examples:
-- `230deg max chroma` → one maximum-chroma Base range.
-- `230deg base + primes` → one project-envelope Base range plus seven Primes.
-- `230deg 6 colors balanced system material` → six core palettes, four feedback palettes and one tinted Material palette.
-- `hues 20,140,260 balanced primes only` → three explicit hues, Prime output only.
-- `project defaults` → the project's exact twelve OKLCH seeds, four system seeds and inherited-hue Material palette, with Base + Primes.
-- `100deg base + primes hue balance off original prime center` → disable hue balance and use zero brightness bias.
-- `230deg 4 colors balanced base=70 prime=90 target=display-p3` → explicit factor and gamut overrides.
+For shorthand such as `230deg base + primes` or `project defaults`, see [how to interpret source requests](references/requests.md#shorthand).
 
 Ask **one compact clarification** when the output composition is unspecified and the answer would help: “Base range only, Base + seven Primes, or Primes only—and include four system palettes or a neutral/tinted Material palette?” If a palette system is requested without a count, offer 2, 3, 4, 6, 8 or 12. Ask only about missing choices; do not re-ask explicit choices. A clear single-range request can run immediately. If the user says to use defaults, use one core palette, Base only, no extras; for `project defaults`, use 12 + 4 + 1 and Base + Primes. Multiple core palettes default to balanced.
 
