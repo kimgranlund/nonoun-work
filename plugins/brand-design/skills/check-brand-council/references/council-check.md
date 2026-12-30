@@ -14,7 +14,8 @@ fields in [Blind inputs](codex.md#blind-inputs), plus each critic's `report`. Fo
 |---|---|---|---|
 | 3, 5 | `outcomes` | The packet | `outcomes`, `retry` (re-dispatch only these, once), `counted`, `meets_minimum` |
 | 6 | `outcomes` | The packet with `"contested": ["<handle>", "<handle>"]` | Also `third_voters`. An empty list means hung |
-| 9 | `claims` | The packet without UNMEASURED seats | `claims` for every critic, and `ownership`. Keep `ownership` to yourself and the Chair, and tell each critic only its own ids |
+| 9 | `claims` | The packet without UNMEASURED seats | `claims` for every critic, and `ownership`. Keep `ownership` private and tell each critic only its own ids |
+| 10 | `chair` | `participants`, the same `claims` list and `replies` by handle (null for UNMEASURED) | Anonymous claims and replies by slot for the Chair |
 | 11 | `joints` | `participants`, that `ownership`, and `replies` by handle, without UNMEASURED replies. Add `"scope": "advisory"` in an advisory run | The state of each proposal, and `corroborated` with both conclusions side by side for you to confirm |
 
 ```sh
@@ -22,6 +23,74 @@ python3 -I "$BRAND_DESIGN/scripts/council_check.py" outcomes < "$PACKET"
 ```
 
 `$BRAND_DESIGN` is the plugin root (`${CLAUDE_PLUGIN_ROOT}` in Claude Code).
+
+## Prepare the Claude Code Chair dispatch
+
+Keep the participant order fixed privately. The first participant is `s01`, then `s02`,
+and so on. Include the persona for project display names that differ from the handle
+(use a first line of the form `# Display Name — lens`). Run:
+
+```sh
+python3 -I "$BRAND_DESIGN/scripts/council_check.py" chair < "$ROUND"
+```
+
+The command replaces signatures and masks handles and display names inside replies.
+Only a display name of the form `First I.` supplies a short signature. Match that first
+name with its exact capitalization. Without a persona, a first-name/initial handle supplies
+the conventional capitalized form. Handles and full names ignore case. Critics never receive mailbox
+IDs, so the check refuses a slot ID in a finding or raw reply, including assignment prose.
+It checks the finished round values for names and private assignments and rejects unknown
+fields. Fixed JSON labels and static Chair instructions are outside the name check.
+Use stdout alone, unchanged, as the unnamed Chair's prompt. Never forward the input packet
+or the output of `claims`. On failure or without the checker, report that anonymous delivery
+was unavailable and leave phase 2 UNMEASURED. Only after the Chair ends, use the saved
+order and originals to attribute the report and run `joints`.
+
+## Deliberation calibration
+
+This procedure supersedes the deliberation dispatch instructions and recipient table in
+the calibration README. It applies to the recorded round in Claude Code. The convening
+procedure keeps all names, assignments, scores and private files outside the Chair's context.
+
+1. Use an isolated Claude Code host with the plugin agents and Python 3. Run from the plugin
+   root. Set `PROMPTS` to a new private directory path outside Git. The recorded phase one
+   replaces a live blind review. Build and validate the inputs once:
+
+   ```sh
+   python3 -I scripts/calibration_check_deliberation.py payloads "$PROMPTS"
+   ```
+
+   Stop on a nonzero exit. Each `judge-<handle>.md` contains one judge's complete prompt.
+   Only the anonymous finding set goes into `chair.md`. Keep all other files private.
+2. Send each judge prompt unchanged to a separate unnamed `brand-design:brand-judge` in
+   parallel. Keep original replies. Apply the procedure's step 9 checks and retry a missing
+   or malformed reply once. After a second failure record that slot as UNMEASURED.
+3. Build a private JSON file `ROUND` as above. Use the generated handles in alphabetical
+   order as `participants` with role and panel from the roster and the corresponding persona.
+   Put the whole text of `chair.md` in a one-element `claims` array. Include each original
+   reply in `replies` by handle, using null for an unmeasured slot. Preserve the recorded IDs.
+   Run:
+
+   ```sh
+   python3 -I scripts/council_check.py chair < "$ROUND"
+   ```
+
+   Stop and report the gap on failure. Send only successful stdout to one isolated unnamed
+   `brand-design:council-chair-agent`. Apply the procedure's bounded Chair retry to the same
+   input. Never repeat the judges for a Chair failure.
+4. After the Chair exits successfully, save its anonymous roll-up followed by the original
+   named judge replies, verbatim and without block quotes, in a private `TRANSCRIPT` file.
+   Score that file:
+
+   ```sh
+   python3 -I scripts/calibration_check_deliberation.py "$TRANSCRIPT"
+   ```
+
+5. Exit 2 means a usage or file error. Exit 1 means at least one behavior lacked evidence.
+   Exit 3 leaves all behaviors for human review. Neither result certifies a pass. A person
+   checks each behavior against the transcript, including any missed by the scorer, and
+   records the date, method, exit code, cited lines, decisions, reasons and reader privately.
+   Leave the result pending until every decision is recorded.
 
 ## Check a project's own collector
 

@@ -182,6 +182,75 @@ class CommandLine(unittest.TestCase):
                              capture_output=True, encoding="utf-8", timeout=30)
         return run.returncode, run.stdout, run.stderr
 
+    def test_anonymous_chair_dispatch(self):
+        people = {"paula-s": seat(reply("paula-s", FINDS, "I, Paula S., see no title")),
+                  "ink": seat(reply("ink", FINDS, "No price").replace("Major", "Minor"))}
+        code, out, err = self.call("claims", packet(**people))
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        for handle, tier in (("paula-s", "Major"), ("ink", "Minor")):
+            claim, = data["ownership"][handle]
+            row, = [c for c in data["claims"] if c.startswith(claim)]
+            self.assertTrue(row.endswith(tier))
+        data.update(participants=people, replies={"paula-s": "Critic: Paula S.\n@paula-s agrees", "ink": None})
+        code, out, err = self.call("chair", data)
+        self.assertEqual(code, 0, err)
+        self.assertNotRegex(out, "(?i)paula|ink|ownership|participants")
+        self.assertIn("[redacted] agrees", out)
+        self.assertIn("UNMEASURED", out)
+        for leak in ("Paula S.", "critic-paula-s.md", "participants_by_handle", "ownership", "s01 -> F001"):
+            code, out, err = self.call("chair", dict(data, claims=data["claims"] + [leak]))
+            self.assertEqual((code, out), (1, ""), leak)
+            self.assertIn("cannot anonymize", err)
+
+        for leak in ('participants_by_handle: {}', '{"s01": ["F001"]}'):
+            data["replies"]["ink"] = "Critic: ink\n" + leak
+            code, out, err = self.call("chair", data)
+            self.assertEqual((code, out), (1, ""), leak)
+            self.assertIn("private attribution", err)
+
+    def test_short_signature_and_assignment_prose(self):
+        people = {"paula-s": seat("", persona="# Paula S. — Design"), "ink": seat("")}
+        data = dict(participants=people, claims=["F001 | Blurry | line 2 | Major"],
+                    replies={"paula-s": "I, Paula, found the text blurry.", "ink": None})
+        code, out, err = self.call("chair", data)
+        self.assertEqual(code, 0, err)
+        self.assertIn("I, [redacted], found the text blurry.", out)
+        for leak in ("My assignments: s01 owns F001, s02 owns F002.", "F001 belongs to s01"):
+            data["replies"]["ink"] = leak
+            code, out, err = self.call("chair", data)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("private attribution", err)
+
+    def test_ordinary_words_and_capitalized_signatures(self):
+        for handle, display, finding in (("mark-p", "Mark P.", "The mark is weak"),
+                                         ("art-d", "Art D.", "The art direction lacks focus"),
+                                         ("will-s", "Will S.", "This will not scale")):
+            with self.subTest(handle=handle):
+                signed = finding + ". Signed " + display.split()[0] + ", " + handle.title()
+                people = {handle: seat(reply(handle, FINDS, signed), persona=f"# {display} — Design"),
+                          "peer": seat(reply("peer", FINDS, "No title"))}
+                claims, _ = anonymize(packet(**people))
+                code, out, err = self.call("chair", dict(participants=people, claims=claims,
+                                                         replies={handle: signed, "peer": None}))
+                self.assertEqual(code, 0, err)
+                self.assertEqual(out.count(finding + ". Signed [redacted], [redacted]"), 2)
+
+    def test_project_names_are_checked_only_in_round_data(self):
+        for display in ("The Skeptic", "Host", "Critic One", "A Guest", "Claims Lawyer"):
+            with self.subTest(display=display):
+                finding = "The art needs a stronger line"
+                people = {"lens": seat(reply("lens", FINDS, finding), persona=f"# {display} — Design"),
+                          "claims": seat(reply("claims", FINDS, "No title"))}
+                claims, _ = anonymize(packet(**people))
+                data = dict(participants=people, claims=claims, replies={"lens": finding, "claims": None})
+                code, out, err = self.call("chair", data)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(out.count(finding), 2)
+                code, out, err = self.call("chair", dict(data, claims=claims + ["Signed " + display]))
+                self.assertEqual((code, out), (1, ""))
+                self.assertIn("critic name", err)
+
     def test_the_three_commands(self):
         people = {h: seat(reply(h, FINDS, "No title")) for h in ("ink", "scale", "third")}
         code, out, _ = self.call("outcomes", dict(packet(**people), contested=["ink", "scale"]))

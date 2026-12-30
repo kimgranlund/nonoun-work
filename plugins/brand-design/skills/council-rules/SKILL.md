@@ -53,9 +53,9 @@ instead of citing it (restated machinery, or a collapsed blind-phase independenc
 3. **Blind before deliberation, never the reverse.** A critic's first read must be uncontaminated
    by any peer's take — order is load-bearing, not a style choice (`references/two-phase-model.md`
    states why: anchoring and groupthink resistance).
-4. **The chair orchestrates; it never judges.** Whatever moderates phase 2 (a dispatched Chair
-   agent, or an in-context role at the degraded single-context rung) collects, anonymizes, routes,
-   and rolls up — it never revises a critic's severity itself and never casts a vote of its own.
+4. **Keep the Chair blind.** The convening procedure privately routes each critic's findings.
+   The Chair rolls up only checked anonymous claims and replies. It never rates or votes.
+   Restore names for synthesis only after the Chair finishes.
 5. **A council that never surfaces real findings is not doing its job.** A panel returning only
    Minor/Noise across the board is either reviewing excellent work or not being adversarial
    enough — the calibration fixtures (`references/calibration-discipline.md`) exist to catch the

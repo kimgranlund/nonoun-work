@@ -124,9 +124,12 @@ cited findings.
 For a medium exclusion, phase 2 requires an empty table, a single `Abstention: ` line
 explaining the mismatch and the exact footer `Joint finding proposed: none`. A malformed
 reply gets one retry, then UNMEASURED. Check the reason against the persona during review.
-The Chair receives the full
-[sealed inputs](../../../agents/council-chair-agent.md). Its mailbox carries only slot
-requests and responses. The host accepts the complete initial group and one retry batch
+The [Chair](../../../agents/council-chair-agent.md) receives only claims and slot IDs.
+The host checks the round data, slot roster and replies for names and assignment fields
+before delivery. It strips signatures and in-text names, withholds malformed text and keeps
+the map and raw critic logs off the mailbox and its parent until the Chair finishes.
+If anonymity fails, report the gap and leave phase 2 UNMEASURED.
+The host accepts the complete initial group and one retry batch
 containing exactly the failed slots. A replacement Chair gets the same inputs and
 replays completed batches. It cannot grant extra critic attempts.
 
@@ -138,7 +141,8 @@ corroborated pair for you to confirm. A proposal that is neither
 the request files against the ones it accepted for dispatch. An added, missing, replaced
 or edited request invalidates that attempt. The host checks inode change time as well
 as contents to catch edits followed by restoration of the bytes and modification time.
-The host reconstructs the report from the original replies and checks byte equality.
+The host reconstructs the anonymous report and checks byte equality. Only then does it
+render the top-level report with handles and the original verbatim replies.
 The host writes only new files in the results directory. If a path it must write already
 exists, or a file it wrote was replaced, for example by a symlink, the whole run stops without a
 report. Line breaks and tags in the Chair's `unresolved` text are escaped, so it cannot add a
