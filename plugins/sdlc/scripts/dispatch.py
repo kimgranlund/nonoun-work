@@ -3203,6 +3203,9 @@ def main(argv):
     ap = argparse.ArgumentParser(prog='dispatch.py', description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd')
     sub.required = True
+    ask = sub.add_parser('builder-questions', help='show the maintainer questions after run.sh records a build')
+    for key in ('handoff', 'result', 'tree'):
+        ask.add_argument(key)
     p = sub.add_parser('prepare', help='run the pre-launch gates and print the dispatch JSON')
     p.add_argument('--dry-run', action='store_true', help='print the JSON; write no record, take no lock')
     p.add_argument('--solo-model', default='', choices=('', 'sonnet', 'opus', 'fable', 'haiku'),
@@ -3282,6 +3285,9 @@ def main(argv):
         return 0
     if plugin_min.check_stale():  # T-0679 warning; T-0808: exit 2 from an older install folder beside a newer one
         return 2
+    if args.cmd == 'builder-questions':
+        ask_maintainer(args.handoff, args.result, 'builder', args.tree)
+        return 0
     if args.cmd == 'settle-held':
         try:
             add = settle_held(args.result, args.by, args.evidence, args.ref)
@@ -4821,12 +4827,17 @@ def selftest(spec=None, listing=False):
     def maintainer_questions():
         trial = tmp / 'ask-early'
         init_repo(trial)
-        for name, note, marker in [('list', '- Untested: Safari', ':12 (Notes)'), ('none', 'None', 'has no list')]:
+        for name, note, marker in [('list', '- Untested: Safari', ':12 (Notes)'), ('none', 'None', 'has no list'),
+                                  ('other', '- Refactored helper for readability.', 'has no list')]:
             put(trial / '.sdlc' / name / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n')
             rc, got, err, out = go(trial, 'builder', 'L1', f'.sdlc/{name}/handoff.md', body=BODY['builder'] + '\n## Notes\n' + note + '\n')
             case('T-1552 ask at record: ' + name, rc == 0 and 'Ask now:' in out and 'Browser gaps' in out and marker in out)
 
         import solo_run
+        rc, stdout, stderr = via_runsh(trial, 'builder', 'L1', '.sdlc/list/handoff.md')
+        case('T-1552 run.sh gives only the path on stdout and the question on stderr',
+             rc == 0 and len(stdout.splitlines()) == 1 and Path(stdout).is_file()
+             and 'Ask now:' in stderr and 'Browser gaps' in stderr)
         solo = trial / '.sdlc' / 'solo'
         put(solo / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Risks [owner: maintainer]\n')
         _, sd = solo_run.dispatch_json(solo, 'L1', 'Build')

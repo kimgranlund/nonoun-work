@@ -25,7 +25,7 @@ waits  prints what waits for the person as one list (T-1387): `## Waits for you`
          tickets   an open ticket with status `blocked` or a `## Deferred` note; the newest results, also those in the ticket's lane:
                    a `fail`, a `blocked`, a first line `blocked: <question>`
          builders  open Acceptance criteria tagged [owner: maintainer] after a done builder or solo report, for the lane tip or HEAD.
-                   Put the list for the person in Notes, or under a heading such as Untested or For the maintainer.
+                   Label review bullets in Notes (for example, Untested: Safari), or use a heading such as For the maintainer.
          landings  a ticket whose newest verifier passed, or whose landing main's own checks refused, and whose branch is not in
                    the branch it goes to; with the loosened checks finish shows a person
          handoffs  `- decide:` lines, `(gap: ...; default: ...)` in `## Intent`, and the two forms below
@@ -372,9 +372,6 @@ def list_location(path):
             continue
         if re.search(r'\b(untested|not (?:run|tested|checked)|maintainer|unverified)\b', section + ' ' + parts[0], re.I):
             return f'{show(path)}:{n} ({section})'
-    for n, section, parts in items:
-        if section.lower() == 'notes' and not tickets.is_none(parts[0]):
-            return f'{show(path)}:{n} (Notes)'
     return f'{show(path)} has no list for the maintainer'
 
 
@@ -868,7 +865,7 @@ def waits_cases(c, tmp):
     handoff.write_text(plain + criteria)
     c.expect('waits: no maintainer question before a build', prompt not in lands()[1]['Waits for you'])
     report = f'lanes/t3/{runs}/three/step-1/builder-L1.md'
-    c.put(top, report, '## Status\ndone\n## Notes\n- Safari\n')
+    c.put(top, report, '## Status\ndone\n## Notes\n- Untested: Safari\n')
     mine = lands()[1]['Waits for you']
     c.expect('waits: the open criterion points at the list in the step report',
              list(mine) == [prompt, 'May T-0003 land?'] and mine[prompt]['evidence'] == f'{report}:4 (Notes)', mine)
