@@ -1292,9 +1292,13 @@ if (eff.seeded) {
   for (const [id,{lost}] of Object.entries(report.modes)) {
     if (lost.srgb || lost['display-p3']) {
       console.log('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + lost.srgb + ', Display P3 ' + lost['display-p3']);
+      const missed = Object.values(report.modes[id].families).flatMap(f => f.missed);
+      for (const pair of new Set(missed.map(p => p.gamut + ' ' + p.fg + ' on ' + p.bg + ' (' + p.intent + ')'))) {
+        console.log('  ' + id + ' ' + pair);
+      }
     }
   }
-  const live = seededVariables(system, report.table);
+  const live = seededVariables(system, report);
   const sheet = whole(parts(x => x, false, null, live.modes));
   writeFileSync(values.out + '/system.seeded.css', '/* Edit the accent seeds here. See seed-report.json for tradeoffs. */\n' +
     block(R, live.seeds) + '\n' + sheet + '\n');

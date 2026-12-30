@@ -1,6 +1,6 @@
 // Keep the normal selector, scope, mode and tonal rules. Only this alternate
 // stylesheet substitutes live formulas for the finished accent ramps.
-export function seededVariables(system, table) {
+export function seededVariables(system, report) {
   const seeds = {};
   const modes = {};
   for (const family of system.families.accents) {
@@ -11,7 +11,15 @@ export function seededVariables(system, table) {
     for (const family of system.families.accents) {
       const prefix = '--colors-' + family + '-';
       const seed = 'var(' + prefix + 'seed)';
-      for (const {step, share, neutral} of table) {
+      if (mode.contrastMode) {
+        const { offsets } = report.modes[id].families[family];
+        offsets.forEach((delta,i) => {
+          const channels = delta.map((n,j) => 'calc(' + 'lab'[j] + (n < 0 ? ' - ' : ' + ') + Math.abs(n) + ')');
+          vars[prefix + (i+1)] = 'oklab(from ' + seed + ' ' + channels.join(' ') + ')';
+        });
+        continue; // Keep the generated on-solid labels that the contrast solver chose.
+      }
+      for (const {step, share, neutral} of report.table) {
         vars[prefix + step] = step === 9 ? seed :
           'color-mix(in oklab, ' + seed + ' ' + +(share*100).toFixed(4) + '%, var(--colors-gray-' + neutral + '))';
       }
