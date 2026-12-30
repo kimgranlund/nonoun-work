@@ -2,7 +2,7 @@
 """Run the release check here the way release CI does (T-1352): its Node version and a Python that writes __pycache__.
 
 Usage: python3 scripts/release-check-local.py [--node <folder>]
-       python3 scripts/release-check-local.py [--node <folder>] --resume PROJECT --results DIR (--reuse PREVIOUS | --fresh)
+       python3 scripts/release-check-local.py [--node <folder>] (--project PROJECT | --resume PROJECT) --results DIR (--reuse PREVIOUS | --fresh)
        python3 scripts/release-check-local.py selftest
 
 It runs the full check (check.sh, every job) and then the design gate (check-design.sh, whole), and stops at the first
@@ -143,7 +143,7 @@ def run_check(name, cmd, count, env, rows=None):
     return p.returncode
 
 
-def resume(node_env, project, results, reuse):
+def release(node_env, project, results, reuse, resume):
     """Reuse check.sh's own record, selection and snapshot rules."""
     sys.path.insert(0, os.path.join(ROOT, 'plugins/sdlc/scripts'))
     import check_select as selector
@@ -166,7 +166,8 @@ def resume(node_env, project, results, reuse):
         return record
 
     sha = clean()
-    full_record()
+    if resume:
+        full_record()
 
     def verify():
         record = full_record()
@@ -185,7 +186,7 @@ def resume(node_env, project, results, reuse):
     try:
         name, command, count = CHECKS[0]
         started = time.monotonic()
-        rc = run_check(name, command + ['--rerun'], count, node_env, rows)
+        rc = run_check(name, command + (['--rerun'] if resume else []), count, node_env, rows)
         if rc:
             return rc
         rows.pop()
@@ -230,7 +231,7 @@ def resume(node_env, project, results, reuse):
             print('release report: ' + row, flush=True)
 
 
-def run(node, project=None, results=None, reuse=None):
+def run(node, project=None, results=None, reuse=None, resume=False):
     env = dict(os.environ)
     if node:
         env['PATH'] = os.path.abspath(node) + os.pathsep + env['PATH']
@@ -243,7 +244,7 @@ def run(node, project=None, results=None, reuse=None):
             if not any(line in COVERED for line in step):
                 print('only in CI: ' + ' '.join(step), flush=True)
         if project:
-            return resume(env, project, results, reuse)
+            return release(env, project, results, reuse, resume)
         for name, cmd, count in CHECKS:
             rc = run_check(name, cmd, count, env)
             if rc:
@@ -279,6 +280,15 @@ jobs:
 # It imports one module itself and one in a script it starts with sys.executable, as the real jobs do.
 STAND_IN_CHECK = '''echo "full stand-in args [$*]"
 echo "python variables [${PYTHONDONTWRITEBYTECODE-}${PYTHONPYCACHEPREFIX-}]"
+if [ "$1" = --rerun ] && [ -n "${STAND_IN_GREEN:-}" ]; then
+    echo "nothing to rerun: every full job passed at $STAND_IN_GREEN and no change since selects one"
+    exit 0
+fi
+if [ "$#" = 0 ] && [ -n "${STAND_IN_RECORD:-}" ]; then
+    echo "$STAND_IN_RECORD" >"$SDLC_CHECK_RECORD"
+    echo "check: 2 jobs ok in 1s"
+    exit 0
+fi
 python3 jobs/start.py
 echo "check: 7 jobs ok in 0s"
 echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
@@ -470,6 +480,25 @@ class Selector:
         rc, out = go(*args)
         check('resume needs a record', refused(rc, out, 'no full run record'), out)
         good = dict(tier='full', sha=tip, tree='tree', jobs={'a': {'rc': 0}, 'b': {'rc': 0}})
+        first = ['--project' if arg == '--resume' else arg for arg in args]
+        rc, out = go(*first, STAND_IN_FULL='7')
+        check('first run stops on a red full check', rc == 7 and 'full stand-in args []' in out
+              and out.count('stand-in args') == 1, out)
+        rc, out = go(*first, STAND_IN_RECORD=json.dumps(good))
+        rows = out.splitlines()[-3:]
+        check('first run starts without a record and finishes all three steps',
+              rc == 0 and 'full stand-in args []' in out and 'design stand-in args []' in out
+              and ' --summary]' in out and len(rows) == 3 and all(
+                  row.startswith('release report: ') and row.endswith('commit ' + tip) for row in rows)
+              and '2 jobs, tier full' in rows[0] and '5 checks' in rows[1] and '3 ran, 2 reused' in rows[2], out)
+        for step in ('DESIGN', 'BROWSER'):
+            rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), **{'STAND_IN_' + step: '6'})
+            check('first run stops at ' + step, rc == 6 and ' --summary]' not in out, out)
+            rc, out = go(*args, STAND_IN_GREEN=tip[:12])
+            check('resume after red ' + step + ' keeps a green full record',
+                  rc == 0 and 'full stand-in args [--rerun]' in out and 'nothing to rerun: every full job passed' in out
+                  and 'design stand-in args []' in out and ' --summary]' in out
+                  and '2 jobs, tier full' in out.splitlines()[-3], out)
         put(record, json.dumps(dict(good, tier='fast')))
         rc, out = go(*args)
         check('resume refuses a fast record', refused(rc, out, 'no full run record'), out)
@@ -541,19 +570,22 @@ def main(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', nargs='?', choices=['selftest'], help='run the cases with stand-ins instead of the checks')
     ap.add_argument('--node', metavar='FOLDER', help='the folder that holds the node to use')
-    ap.add_argument('--resume', metavar='PROJECT', help='continue a full check with this Playwright project')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--project', metavar='PROJECT', help='run the full release check with this Playwright project')
+    mode.add_argument('--resume', metavar='PROJECT', help='continue a full check with this Playwright project')
     ap.add_argument('--results', metavar='DIR', help='browser results for this release')
     source = ap.add_mutually_exclusive_group()
     source.add_argument('--reuse', metavar='PREVIOUS', help='previous browser results')
     source.add_argument('--fresh', action='store_true', help='run every browser check')
     a = ap.parse_args(argv)
-    if a.resume is not None or a.results is not None or a.reuse is not None or a.fresh:
-        if a.command or not (a.resume and a.results and (a.reuse or a.fresh)):
-            ap.error('use --resume PROJECT --results DIR with --reuse PREVIOUS or --fresh')
+    project = a.project if a.project is not None else a.resume
+    if project is not None or a.results is not None or a.reuse is not None or a.fresh:
+        if a.command or not (project and a.results and (a.reuse or a.fresh)):
+            ap.error('use (--project PROJECT | --resume PROJECT) --results DIR with --reuse PREVIOUS or --fresh')
     if a.command:
         return selftest()
     try:
-        return run(a.node, a.resume, a.results, a.reuse)
+        return run(a.node, project, a.results, a.reuse, resume=bool(a.resume))
     except (Refused, OSError, subprocess.CalledProcessError) as e:
         print(f'release-check-local: {e}', file=sys.stderr)
         return 2
