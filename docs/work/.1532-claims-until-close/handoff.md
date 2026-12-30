@@ -3,7 +3,7 @@ id: T-1532
 issue: 1050
 title: "sdlc: files stay reserved until the workspace is closed"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Decided by the maintainer on 2026-12-30, on the review of the open choices (#103
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/lane_closing.py`, `plugins/sdlc/scripts/lane_claims.py`, `plugins/sdlc/scripts/lane_opening.py`, `plugins/sdlc/scripts/lanes_tests/closing.py`, `plugins/sdlc/scripts/lanes_tests/claims.py`, `plugins/sdlc/AGENTS.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1532: Read in full. In batch 3 the long check (46 jobs) and the design check passed on the joined commit. Commit 4fa6570f64f0c0d5b86b116dd33a6b9cf26a81ee is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

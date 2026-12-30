@@ -30,19 +30,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
-| T-1508 | [1508-room-in-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1013) | design, brand-design: four guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
-| T-1532 | [1532-claims-until-close](https://github.com/kimgranlund/nonoun-work/issues/1050) | sdlc: files stay reserved until the workspace is closed | feature | L2 | P2 | none | 🔵 ready |
-| T-1534 | [1534-council-chair-without-names](https://github.com/kimgranlund/nonoun-work/issues/1052) | brand-design: the chair of a council does not learn who said what | feature | L2 | P2 | none | 🔵 ready |
 | T-1535 | [1535-digest-real-day-in-browser](https://github.com/kimgranlund/nonoun-work/issues/1053) | design: ship-digest is checked in the browser with a real day | chore | L1 | P2 | none | 🔵 ready |
-| T-1536 | [1536-bare-clone-lane-target](https://github.com/kimgranlund/nonoun-work/issues/1055) | sdlc: a lane in a bare clone always goes to main | bug | L2 | P2 | none | 🔵 ready |
 | T-1537 | [1537-digest-names-needed-version](https://github.com/kimgranlund/nonoun-work/issues/1056) | sdlc, design: a digest that is too new for the page builder says so | bug | L1 | P2 | none | 🔵 ready |
-| T-1538 | [1538-worksheet-field-names](https://github.com/kimgranlund/nonoun-work/issues/1057) | design: fill-worksheet works with a field named like a method of the browser | bug | L1 | P2 | none | 🔵 ready |
-| T-1539 | [1539-list-shows-bad-area](https://github.com/kimgranlund/nonoun-work/issues/1059) | sdlc: lanes.py list says when an area line cannot be used | bug | L1 | P2 | none | 🔵 ready |
-| T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1543 | [1543-missing-report-line-is-a-note](https://github.com/kimgranlund/nonoun-work/issues/1087) | sdlc: a rule that is only missing in the report is a note, not a failed check | feature | L1 | P2 | none | 🔵 ready |
 | T-1544 | [1544-term-cleanup-left-over](https://github.com/kimgranlund/nonoun-work/issues/1090) | sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine | bug | L1 | P2 | none | 🔵 ready |
 | T-1545 | [1545-look-tells-new-from-open](https://github.com/kimgranlund/nonoun-work/issues/1091) | repository: a coordination look says news only when something changed | bug | L1 | P2 | none | 🔵 ready |
 | T-1546 | [1546-settle-names-who-is-next](https://github.com/kimgranlund/nonoun-work/issues/1092) | repository: a ticket that stays open after its pull request says who is next | bug | L1 | P2 | none | 🔵 ready |
@@ -54,7 +46,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1552 | [1552-ask-the-person-early](https://github.com/kimgranlund/nonoun-work/issues/1105) | sdlc: a yes that only the person can give is asked for as soon as the builder is done | feature | L2 | P2 | none | 🔵 ready |
 | T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
 
-Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -77,23 +69,15 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 26
+- ready: 18
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
-  - T-1508 design, brand-design: four guides that are full get room for the next rule (1508-room-in-design-guides)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
-  - T-1532 sdlc: files stay reserved until the workspace is closed (1532-claims-until-close)
-  - T-1534 brand-design: the chair of a council does not learn who said what (1534-council-chair-without-names)
   - T-1535 design: ship-digest is checked in the browser with a real day (1535-digest-real-day-in-browser)
-  - T-1536 sdlc: a lane in a bare clone always goes to main (1536-bare-clone-lane-target)
   - T-1537 sdlc, design: a digest that is too new for the page builder says so (1537-digest-names-needed-version)
-  - T-1538 design: fill-worksheet works with a field named like a method of the browser (1538-worksheet-field-names)
-  - T-1539 sdlc: lanes.py list says when an area line cannot be used (1539-list-shows-bad-area)
-  - T-1540 design: ui-anatomy tells an old way of naming a table from no name (1540-grid-name-warning)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1543 sdlc: a rule that is only missing in the report is a note, not a failed check (1543-missing-report-line-is-a-note)
   - T-1544 sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine (1544-term-cleanup-left-over)
   - T-1545 repository: a coordination look says news only when something changed (1545-look-tells-new-from-open)
   - T-1546 repository: a ticket that stays open after its pull request says who is next (1546-settle-names-who-is-next)
@@ -111,7 +95,7 @@ Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1462
+- done: 1470
 - dropped: 35
 
 ## Open follow-ups
