@@ -90,6 +90,7 @@ job full gate_lock python3 "$root/scripts/gate_lock.py" selftest
 # skill's own plugin-tests.json name them, so a new one needs no line here. This repository only, as below. Either file
 # is enough to queue the check, which then fails on the missing one; it also fails on a list that cannot be read.
 if { [ -f "$root/../../scripts/plugin-tests.py" ] || [ -f "$root/../../scripts/plugin-tests.json" ]; } && [ -e "$root/../../.git" ]; then
+  job fast spelling python3 "$root/../../scripts/check_spelling.py"
   job fast plugin-tests python3 "$root/../../scripts/plugin-tests.py" check
   job fast plugin-tests-selftest python3 "$root/../../scripts/plugin-tests.py" selftest
   queued="$(python3 "$root/../../scripts/plugin-tests.py" queue "$list" "$n")" && n=$((n + queued)) || {

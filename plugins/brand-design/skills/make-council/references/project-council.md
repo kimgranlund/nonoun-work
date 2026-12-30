@@ -113,7 +113,7 @@ File `council/skills/bakery-council/references/critics/critic-crust-k.md`:
 ```markdown
 # Crust K.
 
-Reads a label from two metres away. Asks what the eye finds first.
+Reads a label from two meters away. Asks what the eye finds first.
 ```
 
 File `council/agents/bakery-label-convener.md`:

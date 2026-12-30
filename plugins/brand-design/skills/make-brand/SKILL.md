@@ -12,6 +12,8 @@ argument-hint: "[what you're working on]"
 
 # make-brand — Build mode
 
+Use American English by default. Follow the user's or brand's language and spelling first. Preserve quotations, official names and approved copy verbatim.
+
 **Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
 
 Build mode is the collaborative brand engagement — research, strategy, expression, or

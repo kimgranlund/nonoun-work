@@ -16,7 +16,7 @@
  *
  * Built on the vendored reactive light-DOM base (components/base.js — signals +
  * UIElement, zero dependencies). Presentation lives in corpus-reader.css; only
- * structure + behaviour are here. Order matters only in that the shell is last.
+ * structure + behavior are here. Order matters only in that the shell is last.
  */
 import "./components/cr-ui-diagram-viewer.js";
 import "./components/cr-ui-toc.js";

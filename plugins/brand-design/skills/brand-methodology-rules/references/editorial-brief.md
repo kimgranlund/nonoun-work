@@ -19,7 +19,7 @@ For task instructions and interface labels use the interaction contract and, whe
 |---|---|---|
 | Article, film, landing page, campaign, H1 | The subject and its central promise, tension or question | Put it in a search result with no thumbnail. What will you learn, see or be able to do? |
 | H2 or chapter | What this part adds to the argument | Read the headings as a table of contents. Swap two. Does the argument still make sense? |
-| H3 or procedure | The specific action, distinction, example or result | Deep-link straight to it. Can someone recognise the step they need? |
+| H3 or procedure | The specific action, distinction, example or result | Deep-link straight to it. Can someone recognize the step they need? |
 | Research, strategy, decision record | The population, decision or question and the finding if established | Could an opposing finding use the same title? State uncertainty where it belongs. |
 | Reference, navigation, control | The destination, object or action | A precise noun like “Filter cutoff” or “Undo history” can be complete. Prefer fast recognition here. |
 | Dialogue, art, captions, social excerpt | Whose words these are and what to notice | An expressive quote can sit below a clear heading. If the excerpt travels alone, test the exported version too. |
@@ -45,15 +45,15 @@ Use the lenses that answer a live question. Do not make every piece carry every 
 | Lens | Ask | Bring to the draft |
 |---|---|---|
 | Core idea | What do we believe that a thoughtful reader might question? | A defensible thesis and its strongest exception |
-| User behaviour | Where does someone pause, repeat a step, improvise or change their mind? | A documented observation with task, date and context, or a clearly labelled scenario |
+| User behavior | Where does someone pause, repeat a step, improvise or change their mind? | A documented observation with task, date and context, or a clearly labeled scenario |
 | Value and transformation | What can the reader now try, control, learn, undo, save or share? What would it have taken before? | A comparable before and after. Separate demonstrated capability from possible longer-term effects. |
-| Solution and craft | What actually makes the change possible? Where does it stop working? | An artefact, command, comparison, worked example or failure case someone can inspect |
+| Solution and craft | What actually makes the change possible? Where does it stop working? | An artifact, command, comparison, worked example or failure case someone can inspect |
 | Product strategy | Which workflow gets easier and what trade-off did we accept? | A decision tied to a real constraint or alternative |
-| Creative and brand strategy | What recurring choice does the work express? What should be recognisable without the logo? | One distinctive behaviour or detail that survives across media |
+| Creative and brand strategy | What recurring choice does the work express? What should be recognizable without the logo? | One distinctive behavior or detail that survives across media |
 | Business strategy | Who benefits, who pays, and which assumption matters? | A decision, cost, risk and measure. Keep commercial hypotheses qualified and out of unrelated user copy. |
 | User research | Who actually did what? How do we know? Who is missing? | Source, population, task, method, pattern and counterexample. Separate observation from interpretation. |
 | Scientific or academic research | What did the study measure? Does the setting match this claim? | Primary source, sample, method, effect, uncertainty and limitations. Do not turn association into causation or apply a population average to an individual. |
-| Culture, storytelling and art | What would a practitioner recognise, dispute or find unexpected? Who deserves credit? | A specific practice, work, scene or tradition, its provenance, and a detail that changes the reader’s understanding |
+| Culture, storytelling and art | What would a practitioner recognize, dispute or find unexpected? Who deserves credit? | A specific practice, work, scene or tradition, its provenance, and a detail that changes the reader’s understanding |
 
 Respect an expert’s time and a beginner’s intelligence. Lead with the decision. Offer the path, settings, alternatives and evidence for anyone who wants to work through them. Define the one unfamiliar term needed to proceed. Avoid promising effortlessness, assigning an emotion or assuming a particular workflow is the only legitimate one.
 
@@ -61,7 +61,7 @@ Respect an expert’s time and a beginner’s intelligence. Lead with the decisi
 
 Keep a ledger per meaningful claim. Record the exact statement, kind, source and locator, version or date, scope, limitation, owner and next check. A successful render establishes that a particular patch produced audio. It cannot establish how somebody felt about a mix.
 
-- **Verified behaviour** needs a reproducible path, inputs, version and observed output. Distinguish the tool’s capability from an agent successfully completing a request.
+- **Verified behavior** needs a reproducible path, inputs, version and observed output. Distinguish the tool’s capability from an agent successfully completing a request.
 - **Observation or quotation** needs a traceable source, permission where appropriate and relevant context. Keep verbatim words distinct from paraphrase. Never invent a customer, statistic or attribution.
 - **Research finding** needs a specific study or dataset and an explanation of applicability. If the evidence is mixed, preserve the disagreement.
 - **Interpretation, aspiration or strategy** needs a named point of view, its reasoning and what could change the decision.

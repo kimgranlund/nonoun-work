@@ -97,7 +97,7 @@ A record that lacks a field counts as no study: the part stays unmeasured, and t
 - **Documented negative** (the observed result misses the criterion). This is an observed failure: the hard-test cap applies (D1 ≤ 2, D3 ≤ 2) whatever the reviewer evidence says. Record the reviewer evidence anyway; it tells the maker which features to build recognition on.
 - **Documented positive** (the observed result meets the criterion). Credit only what the study established: that stimulus, that audience, that criterion. A color-only result supports D3 recall; it says nothing about a de-labeled composition in D1 unless that composition was a stimulus too. The other requirements of the 5 anchor still apply, such as D3's defended single reference.
 
-**In a score and a summary.** The dimension keeps its denominator of 5 under every status: an unmeasured part is never dropped to raise the ratio and never scored as zero. D1 is directional and is not averaged into a grade (`evaluation-posture.md`); if a report shows a total anyway, it is labelled partial and lists each unmeasured part. An unmeasured part is an evidence gap, listed apart from the severity-sorted findings, with an owner and a review date, never a silence.
+**In a score and a summary.** The dimension keeps its denominator of 5 under every status: an unmeasured part is never dropped to raise the ratio and never scored as zero. D1 is directional and is not averaged into a grade (`evaluation-posture.md`); if a report shows a total anyway, it is labeled partial and lists each unmeasured part. An unmeasured part is an evidence gap, listed apart from the severity-sorted findings, with an owner and a review date, never a silence.
 
 ### Worked example: one identity under three evidence conditions
 

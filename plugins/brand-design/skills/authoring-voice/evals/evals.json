@@ -1,6 +1,6 @@
 {
  "skill": "authoring-voice",
- "note": "First suite (T-1293). Not run against a model yet. The negatives are the nearest neighbours: brand strategy, the rubric score, the passage review, and a label in a project with no manifest.",
+ "note": "First suite (T-1293). Not run against a model yet. The negatives are the nearest neighbors: brand strategy, the rubric score, the passage review, and a label in a project with no manifest.",
  "cases": [
   { "id": "t01", "prompt": "Interview me and write down how I write, so other people can write like me.", "expect": "trigger" },
   { "id": "t02", "prompt": "Does this bio match the voice in our voice.manifest.json?", "expect": "trigger" },

@@ -7,7 +7,7 @@ background) and samples alpha at named interior points, so a painted-white subst
 the eye passes it (the-loop.md § Mark variants and true knockouts).
 
 It reads two formats with the standard library only:
-  - PNG: 8-bit grey, RGB, palette, grey+alpha or RGBA, non-interlaced, all five row filters.
+  - PNG: 8-bit gray, RGB, palette, gray+alpha or RGBA, non-interlaced, all five row filters.
     A PNG with no alpha channel and no tRNS reads as alpha 1 everywhere.
   - SVG: a declared subset, sampled exactly at a point: svg, g, rect (rx/ry), circle, ellipse,
     polygon, path with straight segments only (M L H V Z, either case), fill (#rgb, #rrggbb,
@@ -28,7 +28,7 @@ Usage:
         (their alphas at the symbol point sum to 1). Exit 1 on any mismatch or edge sample.
   mark_alpha.py geometry <reference> <candidate> [--grid N] [--tolerance F]
         Samples an N x N grid (default 64) in both files and passes only when one consistent
-        colour-to-colour mapping explains every sample both ways: a pure palette swap passes,
+        color-to-color mapping explains every sample both ways: a pure palette swap passes,
         a moved, resized or reshaped element fails. Exit 1 on failure.
   mark_alpha.py contrast <foreground hex> <background hex>     # WCAG 2 contrast ratio
   mark_alpha.py example <dir>      # write the synthetic Fernwork exports and palette proofs
@@ -92,7 +92,7 @@ def read_png(path):
     w, h, depth, ctype, _, _, interlace = ihdr
     if depth != 8 or interlace != 0 or ctype not in (0, 2, 3, 4, 6):
         raise Unsupported(f"{path}: only 8-bit non-interlaced PNG is read "
-                          f"(bit depth {depth}, colour type {ctype}, interlace {interlace})")
+                          f"(bit depth {depth}, color type {ctype}, interlace {interlace})")
     channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
     stride = w * channels
     raw = zlib.decompress(idat)
@@ -433,7 +433,7 @@ def check(variants, points):
 
 
 def geometry(ref, cand, grid=64, tolerance=0.0):
-    """Pass when one colour mapping explains every grid sample in both directions."""
+    """Pass when one color mapping explains every grid sample in both directions."""
     a, b = Art(ref), Art(cand)
     pairs = []
     for j in range(grid):
@@ -455,10 +455,10 @@ def geometry(ref, cand, grid=64, tolerance=0.0):
     share = max(fwd, back) / len(pairs)
     hexa = lambda c: "#%02x%02x%02x/%d" % c  # noqa: E731
     lines = [f"geometry {os.path.basename(ref)} -> {os.path.basename(cand)}: grid {grid}x{grid}, "
-             f"{fwd} samples break the colour map forward, {back} backward ({share:.2%})"]
+             f"{fwd} samples break the color map forward, {back} backward ({share:.2%})"]
     lines += [f"  {hexa(k)} -> {hexa(v)}" for k, v in sorted(mapping.items())]
     ok = share <= tolerance
-    lines.append("  result: " + ("pass (only colours changed)" if ok else
+    lines.append("  result: " + ("pass (only colors changed)" if ok else
                                  "FAIL (geometry differs: a shape moved, resized or changed)"))
     return ok, lines
 
@@ -466,7 +466,7 @@ def geometry(ref, cand, grid=64, tolerance=0.0):
 def _lum(hexcolor):
     rgb = _color(hexcolor, "contrast")
     if rgb is None:
-        raise Unsupported("contrast needs two colours")
+        raise Unsupported("contrast needs two colors")
     lin = [c / 255 for c in rgb]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in lin]
     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
@@ -688,13 +688,13 @@ def selftest():
         ok, lines = check([("standalone", p)], {"tile": (0.5, 0.5), "symbol": (0.5, 0.5), "outside": (0.5, 0.5)})
         expect(not ok and any("partial alpha" in ln for ln in lines), "partial alpha should fail")
 
-        # geometry: a recolour passes, a displaced disc fails (the disguised geometry change)
+        # geometry: a recolor passes, a displaced disc fails (the disguised geometry change)
         ref = f["color-r1-ref-poster.svg"]
         for alt in ("alt-b", "alt-c"):
             ok, lines = geometry(ref, f[f"color-r1-{alt}-poster.svg"])
-            expect(ok, f"{alt} recolour should pass:\n" + "\n".join(lines))
+            expect(ok, f"{alt} recolor should pass:\n" + "\n".join(lines))
             ok, _ = geometry(f["color-r1-ref-panel.svg"], f[f"color-r1-{alt}-panel.svg"])
-            expect(ok, f"{alt} panel recolour should pass")
+            expect(ok, f"{alt} panel recolor should pass")
         ok, lines = geometry(ref, f["color-r1-alt-b-poster-displaced.svg"])
         expect(not ok, "displaced disc should fail geometry:\n" + "\n".join(lines))
         ok, _ = geometry(ref, ref)
@@ -774,7 +774,7 @@ def selftest():
     print("mark_alpha selftest: OK (PNG filters 0-4 round trip; solid, knockout, reverse-knockout and "
           "standalone pass in SVG and PNG with the complement row; painted white composites like the "
           "knockout on white yet fails at the symbol in both formats; a baked preview background fails "
-          "at outside; partial alpha fails; a recolour passes geometry and a displaced disc fails; "
+          "at outside; partial alpha fails; a recolor passes geometry and a displaced disc fails; "
           "unsupported SVG and bad arguments exit 2; fill-opacity inherits and a child value replaces it; "
           "display none and an inherited hidden visibility fail solid and a visible child passes; "
           "group opacity exits 2 and rasters at alpha 0 and 230 fail solid; WCAG contrast endpoints)")

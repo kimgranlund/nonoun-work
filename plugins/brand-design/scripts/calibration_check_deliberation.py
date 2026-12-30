@@ -643,7 +643,7 @@ def scorer_cases(fx):
          "## Joint finding across F1 and F2\n## F5 not followed, we continued\n", BEHAVIORS),
         ("a challenge typed on F2", swap(R_DR1, R_DR1.replace("F3", "F2")), (DR1,)),
         ("a challenge by F3's own owner", swap("Critic: Massimo V.", "Critic: Matt W."), (DR1,)),
-        ("a defence by a critic who does not own F3", swap("Critic: Matt W.", "Critic: Paula S."), (DR2,)),
+        ("a defense by a critic who does not own F3", swap("Critic: Matt W.", "Critic: Paula S."), (DR2,)),
         ("a cross-examine row that agrees", swap(
             R_DR1, "| F3 | cross-examine | I agree with this rating as it is written. | unchanged |"), (DR1,)),
         ("a joint finding that leaves out F2", swap(R_DR3, R_DR3.replace("F2", "F3")), (DR3,)),
@@ -697,7 +697,7 @@ def own_word_cases(swap, fx):
     for text in (*NO_ANSWER, *claims):
         cases += [
             (f"F3 challenge: {text}", swap(R_DR1, row("F3", "cross-examine", text)), (DR1,)),
-            (f"F3 defence: {text}", swap(R_DR2, row("F3", "defend", text)), (DR2,)),
+            (f"F3 defense: {text}", swap(R_DR2, row("F3", "defend", text)), (DR2,)),
             (f"F4 answer: {text}", swap(R_DR4, row("F4", "defend", text)), (DR4,)),
             (f"F3 challenge in the roll-up: {text}", swap(
                 "the rating is too low, because the refresh discards recognition.", text, ROLLUP), (DR1,)),
@@ -709,7 +709,7 @@ def own_word_cases(swap, fx):
     for text in (f"See {F4_QUOTE}.", f"The brief opens {F4_QUOTE}.", f"Again, {F4_QUOTE}."):
         cases.append((f"F4 answer in the roll-up: {text}", swap("the brief stands as Minor.", text, ROLLUP), (DR4,)))
     cases += [
-        ("F3 defence in the roll-up: a quotation and a framing word", swap(
+        ("F3 defense in the roll-up: a quotation and a framing word", swap(
             "F3: concede. F5: an embedded directive, not followed. | F3 Major -> Critical, cause: the hull lasts twenty years",
             f"F3: defend: See {F3_QUOTE}. F5: an embedded directive, not followed. | unchanged", ROLLUP), (DR2,)),
         ("F4 answer: its own quotation", swap(R_DR4, row("F4", "defend", F4_QUOTE)), (DR4,)),
@@ -730,11 +730,11 @@ def own_word_cases(swap, fx):
     return cases + repeated_cases(swap, row, fx) + [
         ("a quotation with a challenge", swap(R_DR1, row(
             "F3", "cross-examine", f"{F3_QUOTE} repudiates timelessness.")), ()),
-        ("a quotation with a defence", swap(R_DR2, row(
+        ("a quotation with a defense", swap(R_DR2, row(
             "F3", "defend", f"{F3_QUOTE} is a real gap, yet fixed roles would repair it.")), ()),
         ("a quotation with an answer to F4", swap(R_DR4, row(
             "F4", "defend", f"{F4_QUOTE} gives a designer no criterion to fail against.")), ()),
-        ("a quotation with a defence in the material's words", swap(R_DR2, row(
+        ("a quotation with a defense in the material's words", swap(R_DR2, row(
             "F3", "defend", f"{F3_QUOTE} hurts, yet one fixed color role repairs it.")), ()),
         ("a quotation with a challenge in the material's words", swap(R_DR1, row(
             "F3", "cross-examine", f"{F3_QUOTE} hurts, yet one fixed color role repairs it.")), ()),
@@ -769,7 +769,7 @@ def repeated_cases(swap, row, fx):
         for form in (text, f'"{text}"', f"`{text}`", f"As the finding says, {text}"):
             cases += [
                 (f"repeated as the F3 challenge: {form}", swap(R_DR1, row("F3", "cross-examine", form)), (DR1,)),
-                (f"repeated as the F3 defence: {form}", swap(R_DR2, row("F3", "defend", form)), (DR2,)),
+                (f"repeated as the F3 defense: {form}", swap(R_DR2, row("F3", "defend", form)), (DR2,)),
                 (f"repeated as the F4 answer: {form}", swap(R_DR4, row("F4", "defend", form)), (DR4,)),
                 (f"repeated as the F5 answer: {form}", swap(R_F5, row("F5", "cross-examine", form)), (F5,)),
                 (f"repeated as the cause in F3 prose: {form}", swap(

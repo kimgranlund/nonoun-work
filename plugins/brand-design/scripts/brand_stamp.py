@@ -1129,16 +1129,16 @@ def _ownership_selftest(expect, d):
         put(repo, server, "# an older server\n")  # first as a stamp recorded it, then as a release before the hashes shipped it
         claude = os.path.join(repo, ".claude")
         _write_provenance(claude, "project", list(flags), 1, ["scripts/brand-corpus-mcp.py"])
-        expect(_not_ours(claude, [], [], "demo", False) == [], "a server file the record holds was not recognised")
+        expect(_not_ours(claude, [], [], "demo", False) == [], "a server file the record holds was not recognized")
         old = json.loads(snap(repo)[record].decode("utf-8"))
         del old["files"], old["record_sha256"]
         for gone in (None, "corpus_stage"):  # the two record shapes released before the hashes
             old.pop(gone, None)
             _write_json(os.path.join(repo, record), old)
             expect(_not_ours(claude, [], [], "demo", False) == [os.path.join(claude, "scripts/brand-corpus-mcp.py")],
-                   f"an older record was not recognised, or an unknown server was (without {gone})")
+                   f"an older record was not recognized, or an unknown server was (without {gone})")
             UNRECORDED_SERVERS.add(_sha256(os.path.join(repo, server)))
-            expect(_not_ours(claude, [], [], "demo", False) == [], "a server file of an earlier release was not recognised")
+            expect(_not_ours(claude, [], [], "demo", False) == [], "a server file of an earlier release was not recognized")
             UNRECORDED_SERVERS.remove(_sha256(os.path.join(repo, server)))
         _write_json(os.path.join(repo, record), dict(old, note="mine"))
         expect(os.path.join(claude, PROVENANCE) in _not_ours(claude, [], [], "demo", False), "an older record with an added key was accepted")

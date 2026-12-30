@@ -33,9 +33,9 @@ Use 0 for a failure, 1 for a partial result and 2 for a clear pass. Give the exa
 |---|---|---|---|
 | Title in isolation | Reader guesses the subject | Subject clear, point unclear from the title alone | Reader can explain the subject and the intended claim, question or task |
 | Value | Lists a feature | Asserts a generic benefit | Shows a consequential choice, outcome or change |
-| Reader agency | Patronises or promises magic | Describes a result without control | Shows what the reader can try, judge or change and any relevant limits |
+| Reader agency | Patronizes or promises magic | Describes a result without control | Shows what the reader can try, judge or change and any relevant limits |
 | Evidence | Unfounded claim, invented evidence, or a body that contradicts the title | Plausible, with an unclear boundary, or a body that proves only part of the title’s promise | The body delivers what the title promised, the source fits the precise claim and uncertainty is explicit |
-| Practitioner voice | Decorative jargon, vague imperative or implausible dialogue | Accurate but interchangeable | Natural language and a recognisable detail particular to the work |
+| Practitioner voice | Decorative jargon, vague imperative or implausible dialogue | Accurate but interchangeable | Natural language and a recognizable detail particular to the work |
 | Expressive force | Abstract mood or borrowed metaphor | Concrete scene without a point | A memorable detail reveals something about the idea |
 | Structure | Headings repeat or hide the subject | Body supplies missing connections | Each section advances the story and works as an entry point |
 | Delivery | Rendered copy misleads, clips or disagrees with source | Only the source has been read | Intended surfaces, exports, links and accessibility names have been checked |

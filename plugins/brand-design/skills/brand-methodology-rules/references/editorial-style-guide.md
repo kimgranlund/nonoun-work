@@ -3,7 +3,7 @@
 The `05-voice` expansion: governing tone, naming, and copy as an *editorial discipline*, the way a publication governs its house style. The point of a style guide is that an outsider could write from it and produce on-brand copy **without the founder in the room**. This reference is the method for building one; it descends from the point of view in `01-foundation` (voice is the POV spoken aloud).
 
 Use the [brief](editorial-brief.md) for a specific piece and the [adoption plan](editorial-process.md)
-for a team or catalogue. Keep writing examples distinct from attributed reader evidence.
+for a team or catalog. Keep writing examples distinct from attributed reader evidence.
 
 ## The method
 
