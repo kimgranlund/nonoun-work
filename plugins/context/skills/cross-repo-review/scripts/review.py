@@ -86,6 +86,11 @@ class Repo:
             return f'{self.name}: commit {self.commit[:12]} is not in {self.path}'
         return None
 
+    def commit_id(self, short):
+        """The full id of the commit that starts with these characters. Git also takes the name of a tag or a branch here."""
+        full = (git(self.path, 'rev-parse', '--verify', '--quiet', '--end-of-options', short + '^{commit}') or b'').decode().strip()
+        return full if full.startswith(short) else None
+
     def files(self):
         """Path to blob id. A symbolic link or a submodule has None: its name counts, its text is not read."""
         if self._files is None:
@@ -119,7 +124,7 @@ class Repo:
 
     def under(self, scope):
         """The files in the named files and folders, or all."""
-        wanted = [posixpath.normpath(s.strip().strip('/') or '.') for s in scope]
+        wanted = [posixpath.normpath(s.strip('/') or '.') for s in scope]
         return [p for p in self.files() if not wanted or '.' in wanted or any(p == w or p.startswith(w + '/') for w in wanted)]
 
     def search(self, pattern, scope, names=False):
@@ -184,9 +189,10 @@ def quote_problem(repo, item):
         return None
     if ref.startswith('commit:'):
         sha = ref[7:]
-        if not re.fullmatch(r'[0-9a-f]{7,64}', sha) or git(repo.path, 'merge-base', '--is-ancestor', sha, repo.commit) is None:
+        full = repo.commit_id(sha) if re.fullmatch(r'[0-9a-f]{7,64}', sha) else None
+        if full is None or git(repo.path, 'merge-base', '--is-ancestor', full, repo.commit) is None:
             return f'{ref} is not in the history of the pinned commit'
-        said = git(repo.path, 'show', '-s', '--format=%B', sha) or b''
+        said = git(repo.path, 'show', '-s', '--format=%B', full) or b''
         return '' if quote in said.decode('utf-8', 'replace') else f'the quote is not in the message of {ref}'
     place = re.fullmatch(r'(.+):(\d+)', ref)
     if not place:
@@ -204,9 +210,11 @@ def quote_problem(repo, item):
 
 
 def place_of(repo, item):
-    """Where the quote really stands, so that one line cited twice stays one place."""
+    """Where the quote really stands, so that one line or one commit cited twice stays one place."""
+    if item['ref'].startswith('commit:'):
+        return repo.name, repo.commit_id(item['ref'][7:]) or item['ref']
     place = re.fullmatch(r'(.+):(\d+)', item['ref'])
-    if place and not item['ref'].startswith(('http', 'commit:')) and quote_problem(repo, item) == '':
+    if place and not item['ref'].startswith('http') and quote_problem(repo, item) == '':
         rows = repo.texts([place[1]])[place[1]].split('\n')
         near = [n for n, row in enumerate(rows, 1) if plain(item['quote']) in row and abs(n - int(place[2])) <= NEAR]
         return repo.name, place[1], near[0]
@@ -239,7 +247,7 @@ def search_problems(repo, item):
 
 
 class Review:
-    def __init__(self, folder):
+    def __init__(self, folder, packs=True):
         self.dir = Path(folder)
         self.file = self.dir / 'review.json'
         self.data = load(self.file)
@@ -266,6 +274,8 @@ class Review:
         if len(set(real)) != len(real):
             raise Unreadable('review.json: two entries have the same path')
         self.questions = {}
+        if not packs:
+            return
         for name in self.data['packs']:
             pack = load(self.dir / name)
             try:
@@ -535,7 +545,7 @@ def main():
     if args.command == 'names' and not args.files or args.command in ('pin', 'table') and args.files or args.command == 'check' and len(args.files) > 1:
         parser.error('wrong number of files for ' + args.command)
     try:
-        review = Review(args.review_dir)
+        review = Review(args.review_dir, packs=args.command != 'pin')
         if args.command == 'pin':
             return pin(review)
         if args.command == 'check':

@@ -106,6 +106,21 @@ class ReviewTest(unittest.TestCase):
         self.record()['evidence'][0] = {'ref': 'commit:' + loose, 'quote': 'A commit on no branch'}
         self.fails('not in the history')
 
+    def test_a_name_that_looks_like_a_hash_is_no_commit(self):
+        repo = self.make({'a.md': 'ordinary'})
+        self.git(repo, 'tag', '-a', 'badc0ffe', '-m', 'Only the tag says this')
+        self.git(repo, 'branch', 'deadbea7')
+        one = tool.Repo({'name': 'x', 'path': str(repo), 'visibility': 'public', 'commit': self.git(repo, 'rev-parse', 'HEAD')})
+        for ref in ('badc0ffe', 'deadbea7', self.git(repo, 'rev-parse', 'badc0ffe')):
+            for quote in ('Only the tag says this', 'Start with a word'):
+                with self.subTest(ref=ref, quote=quote):
+                    self.assertIn('not in the history', tool.quote_problem(one, {'ref': 'commit:' + ref, 'quote': quote}))
+
+    def test_one_commit_cited_twice_is_one_place(self):
+        head = self.heads['meadow']
+        self.finding['evidence'] = [{'repo': 'meadow', 'ref': 'commit:' + h, 'quote': 'Start meadow with its first rules'} for h in (head, head[:9])]
+        self.fails('contradictory needs evidence of both rules')
+
     def test_web_address_is_named_as_unchecked(self):
         self.record()['evidence'][0]['ref'] = 'https://example.com/issues/1'
         code, out = self.run_tool('check')
@@ -186,6 +201,19 @@ class ReviewTest(unittest.TestCase):
         code, out = self.run_tool('pin')
         self.assertEqual(code, 2)
         self.assertIn('no commit origin/none', out)
+
+    def test_pin_comes_before_the_questions(self):
+        template = json.loads((HERE.parent / 'templates/review.json').read_text())
+        for entry, name in zip(template['repos'], ('harbor', 'meadow')):
+            entry.update(path=str(self.repos[name]), ref='HEAD')
+        (self.dir / 'review.json').write_text(json.dumps(template))
+        script = [sys.executable, '-B', str(HERE.parent / 'scripts/review.py')]
+        done = subprocess.run([*script, 'pin', str(self.dir)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([r['commit'] for r in json.loads((self.dir / 'review.json').read_text())['repos']], [self.heads['harbor'], self.heads['meadow']])
+        done = subprocess.run([*script, 'check', str(self.dir)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('questions.json', done.stderr)
 
     def test_unpinned_or_foreign_commit(self):
         self.review['repos'][1].pop('commit')
@@ -289,6 +317,13 @@ class ReviewTest(unittest.TestCase):
             with self.subTest(item):
                 self.assertIn('said to be absent', self.search(repo, **item)[0][0])
         self.assertEqual(self.search(repo, pattern='nowhere'), ([], ['latin.md']))
+
+    def test_a_path_is_taken_exactly(self):
+        repo = self.make({' notes.md': 'ordinary glossary', 'notes.md': 'ordinary', 'end ': 'ordinary lexicon', 'end': 'ordinary'})
+        self.assertIn('said to be absent', self.search(repo, pattern='glossary', paths=[' notes.md'])[0][0])
+        self.assertIn('said to be absent', self.search(repo, pattern='lexicon', paths=['end '])[0][0])
+        self.assertIn('holds no file', self.search(repo, pattern='glossary', paths=['notes.md '])[0][0])
+        self.assertEqual(self.search(repo, pattern='glossary', paths=['notes.md']), ([], []))
 
     def test_links_and_submodules_count_as_names(self):
         repo, other = self.make({'AGENTS.md': 'ordinary'}), self.make({'b.md': 'hidden word'}, 'other')

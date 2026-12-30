@@ -9,7 +9,7 @@ description: >-
 
 # Cross-repo review
 
-Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. The result is advice, and a prepared text for each repository that should do something. It changes none of them.
+Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. The result is advice, and a prepared text for each repository that should do something. It changes no tracked file, branch or commit in any of them.
 
 ## Start small
 
@@ -19,7 +19,7 @@ Two or three repositories and at most 15 questions. More only when the first rou
 
 `review.py` stands for `python3 scripts/review.py` in this skill's folder.
 
-1. **Frame.** Write down the one decision this review should make easier, the repositories, and which of them are private. Ask the person only for what you can't find out. Make a review folder from `templates/review.json`, outside all of the repositories. Run `review.py pin`.
+1. **Frame.** Write down the one decision this review should make easier, the repositories, and which of them are private. Ask the person only for what you can't find out. Make a review folder from `templates/review.json`, outside all of the repositories, or in a folder inside one that Git ignores. Nothing is written anywhere else. Run `review.py pin`.
 2. **Choose the questions.** Copy a pack from `packs/` to `questions.json` in the review folder and delete what the decision doesn't need. For a new topic write your own in the same form. Ask how something is done, never whether it is good.
 3. **Read decisions and plans first.** In each repository look through decision records, open and closed issues, and the history for this topic. Without this step you will advise something that the owner has already refused or already planned.
 4. **Capture.** Answer every question for every repository in the form of [references/format.md](references/format.md). For other readers use [references/reader-brief.md](references/reader-brief.md).
