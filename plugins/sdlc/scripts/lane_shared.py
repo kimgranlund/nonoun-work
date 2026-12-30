@@ -447,21 +447,94 @@ def short_branch(into):
 
 
 def porcelain(cwd):
-    r = git(cwd, 'status', '--porcelain', '--untracked-files=all')
-    return set(r.stdout.splitlines()) if r.returncode == 0 else set()
+    # With -z names are literal. Report both sides of a move as separate paths.
+    r = git(cwd, 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all')
+    if r.returncode:
+        raise LaneError(f'cannot read ticket changes: {err(r)}')
+    return set(r.stdout.split('\0')) - {''}
 
 
-def commit_new(top, pre, msg):
-    """Stage the paths whose `git status --porcelain` line is new since pre (as fanout's close commit does) and commit
-    them as msg. Returns the commit sha7, '' when nothing changed, or None when git refused."""
-    paths = sorted({l[3:].split(' -> ')[-1].strip('"') for l in porcelain(top) - pre})
+def ticket_outputs(top, root, ids, closing, changes):
+    """Paths written by record_branch, claim/release and close. A folder move is the only
+    reason to take a whole ticket folder. Never take the whole work root or mailbox."""
+    import messages
+    layout = tickets.layout_paths(root)
+    files = {layout.roadmap, *(path for _, path, _ in tickets.router_files(root))}
+    if not roots.local_state(root):
+        box = root / 'messages'
+        for rel, data in messages.entry_files(str(box)):
+            entry = box / rel
+            if entry.is_file() and not entry.is_symlink() and entry.read_bytes() == data:
+                files.add(entry)
+    if closing:
+        files.add(layout.notes)
+    moves = []
+    for slug, meta in tickets.load(layout.tickets):
+        folder = layout.tickets / slug
+        if meta.get('id') in ids:
+            files.add(folder / 'handoff.md')
+            if closing and slug.startswith('.'):
+                moves.append((folder.with_name(slug[1:]).relative_to(top).as_posix(), folder.relative_to(top).as_posix()))
+        elif closing and meta.get('from') in ids:
+            follow = folder / 'handoff.md'
+            if changes.get(follow.relative_to(top).as_posix()) == '??':
+                files.add(follow)
+
+    allowed = {path.relative_to(top).as_posix() for path in files}
+    for name, status in changes.items():
+        if name in allowed:
+            continue
+        if any(name.startswith((old + '/', new + '/')) for old, new in moves):
+            allowed.add(name)
+            continue
+        # Outside its own files a close may rewrite references, and a typed
+        # repository refreshes the root routes. Require the exact transformation.
+        routes = name == 'AGENTS.md' and tickets.typed_declared(root)
+        if not routes and (not moves or status != ' M'):
+            continue
+        path = top / name
+        if path.is_symlink() or not path.is_file():
+            continue
+        old = subprocess.run(['git', 'cat-file', 'blob', 'HEAD:' + name], cwd=top, capture_output=True) if status != '??' else None
+        if old and (old.returncode or b'\0' in old.stdout):
+            continue
+        try:
+            before = old.stdout.decode('utf-8') if old else None
+        except UnicodeDecodeError:
+            continue
+        expected = tickets.migrate_text(before, top, name, moves) if before and moves else before
+        if routes:
+            expected = tickets.onboard.routes_change(str(top), expected).new or expected
+        if expected != before and expected.encode('utf-8') == path.read_bytes():
+            allowed.add(name)
+    return allowed
+
+
+def commit_new(top, pre, msg, ids=None, root='.sdlc'):
+    """Commit only this step's outputs that were clean at entry. Return the short sha,
+    '' for no change or None for a failed commit. Landing passes its ticket in the subject."""
+    top = Path(top)
+    dirty = {line[3:] for line in pre}
+    changes = {line[3:]: line[:2] for line in porcelain(top) if line[3:] not in dirty}
+    if not changes:
+        return ''
+    if ids is None:
+        match = re.match(r'(?:close )?(T-\d+)(?:$|: )', msg)
+        ids = [match[1]] if match else []
+    allowed = ticket_outputs(top, top / root, ids, msg.startswith('close '), changes) if ids else set()
+    for name in sorted(changes.keys() - allowed):
+        print(f'left alone: {name}', file=sys.stderr)
+    paths = sorted(changes.keys() & allowed)
     if not paths:
         return ''
-    r = git(top, 'add', '-A', '--', *paths)
-    # T-0595: a tracked path in an ignored directory (the .sdlc/messages/ router files) is staged, and git exits 1 for it
-    if r.returncode and 'ignored by one of your .gitignore' not in r.stderr:
-        return None
-    if git(top, 'commit', '-q', '-m', msg, '--', *paths).returncode:
+    # A deletion already staged has no index path for git add.
+    add = [p for p in paths if changes[p][0] != 'D']
+    if add:
+        r = git(top, '--literal-pathspecs', 'add', '-A', '--', *add)
+        # T-0595: tracked router files in ignored folders can still be staged.
+        if r.returncode and 'ignored by one of your .gitignore' not in r.stderr:
+            return None
+    if git(top, '--literal-pathspecs', 'commit', '-q', '-m', msg, '--', *paths).returncode:
         return None
     return out(top, 'rev-parse', '--short=7', 'HEAD')
 

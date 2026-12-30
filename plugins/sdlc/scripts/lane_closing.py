@@ -1099,9 +1099,7 @@ def commit_clear(ctx, wt, pre, cleared, lane):
     """Commit the cleared lane record of tickets cleared in tree wt as `<ids>: clear lane record <lane>`, leaving any
     path dirty before (pre) alone. Returns the report line."""
     msg = f'{", ".join(cleared)}: clear lane record {lane}'
-    pre_paths = {l[3:].split(' -> ')[-1].strip('"') for l in pre}
-    held = {l for l in porcelain(wt) if l[3:].split(' -> ')[-1].strip('"') in pre_paths}
-    sha = commit_new(wt, pre | held, msg)
+    sha = commit_new(wt, pre, msg, cleared)
     where = 'main' if samepath(str(wt), str(ctx.top)) else os.path.relpath(os.path.realpath(str(wt)), os.path.realpath(str(ctx.top)))
     if sha:
         return [f'committed in {where}: {sha} {msg}']
