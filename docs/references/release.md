@@ -1,6 +1,6 @@
 # Cut a release
 
-The steps this repository uses to cut a marketplace release `v1.0.N`. They come from the release commits of 1.0.28 to 1.0.31 and [the 1.0.31 report](../reports/2026-12-10-release-1-0-31.md). Tagging and pushing happen only when the maintainer asks for them; everything before the tag is local and safe to prepare.
+The steps this repository uses to cut a marketplace release `v1.0.N`. They come from the release commits of 1.0.28 to 1.0.31 and [the 1.0.31 report](../reports/2026-12-10-release-1-0-31.md). Tagging and pushing happen only when the maintainer asks for them; the manual Linux check in step 10 runs on GitHub before the tag.
 
 ## Before the commit
 
@@ -18,12 +18,28 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 
 A landing runs only the fast jobs known to read what it changed ([what it leaves out](maintainer-guide.md#what-a-landing-leaves-to-the-release)), so steps 10 and 11 are the first run of everything else on this tree. Run both whole, never with `--changed`.
 
-10. Run the full check and then the design gate, both whole, through the machine-wide queue: `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --node <folder>`, where `<folder>` holds the `node` of the version in `release-check.yml`. The script (T-1352) refuses another Node, gives both checks a `python3` that writes `__pycache__` beside the scripts as Linux does, and names each CI step it does not run as `only in CI`. It stops at the first red check and ends each with a line `release check: ...` with the jobs, the time and the commit, which must be the release sha without `-dirty`; `check.sh` alone runs no design check. The full check writes `.sdlc/runtime/check-last.json`. Read it: `tier` is `full`, `sha` is the release sha, and every job has `rc` 0. A different sha or tier means the run does not count, and neither does a gate receipt from an earlier run: a release runs everything (T-1269). Both settings come from a red release CI after a green local run: Node 24 on the Mac (1.0.83, T-1275) and Apple's python3, which keeps `__pycache__` elsewhere (1.0.90).
+10. After the last merge, start the Linux check on GitHub alongside the local check. Start no other heavy work on the local machine until the release check finishes. Wait for both checks before tagging.
+
+    **Linux before the tag.** Fetch with `git fetch origin main`. Confirm that `git rev-parse origin/main` is the last merged commit intended for release. Run `gh workflow run release-check.yml --ref main` once per release. Start the local check immediately. Find the dispatch with `gh run list --workflow release-check.yml --branch main --event workflow_dispatch --json databaseId,headSha,status,conclusion,url`. Match the full `headSha`, watch that run with `gh run watch <id> --exit-status` and require success. A missing or cancelled run gives no proof.
+
+    Before tagging, check `git merge-base --is-ancestor <headSha> HEAD`, then inspect `git diff --name-status <headSha> HEAD` and `git diff <headSha> HEAD`. A green run still counts only for that ancestor with no changes except version bumps, changelogs, generated agent files, reports (including their index entries) and ticket records. Check the content even in manifests. For any other change, wait for the updated code on main and repeat the Linux check there.
+
+    A red run stops the release until the fault is repaired and Linux passes again. If the same test fails and passes on the same commit, record it as flaky in the Verification row with the test name, both run links and outcomes, and the repair ticket. A green retry alone does not clear the failure.
+
+    **Local.** Run the full check and then the design gate, both whole, through the machine-wide queue: `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --node <folder>`, where `<folder>` holds the `node` of the version in `release-check.yml`. The script (T-1352) refuses another Node, gives both checks a `python3` that writes `__pycache__` beside the scripts as Linux does, and names each CI step it does not run as `only in CI`. It stops at the first red check and ends each with a line `release check: ...` with the jobs, the time and the commit, which must be the release sha without `-dirty`; `check.sh` alone runs no design check. The full check writes `.sdlc/runtime/check-last.json`. Read it: `tier` is `full`, `sha` is the release sha, and every job has `rc` 0. A different sha or tier means the run does not count, and neither does a gate receipt from an earlier run: a release runs everything (T-1269). Both settings come from a red release CI after a green local run: Node 24 on the Mac (1.0.83, T-1275) and Apple's python3, which keeps `__pycache__` elsewhere (1.0.90).
+
 11. Run the design browser suite locally on the release sha. Release CI does not run it (T-1175). Make a scratch Playwright project outside the checkout (`mkdir <scratch> && cd <scratch> && npm init -y && npm i playwright && npx playwright install chromium firefox webkit`). Start with a new results directory outside the checkout for each release.
     - **Every fifth release** (1.0.100, 1.0.105 and so on), and whenever there is no trusted previous run, repeat `bash scripts/check-design-browser.sh <scratch> --results <dir> --fresh --only pending --window <secs>`. This runs the whole inventory, even if earlier results are available.
     - Otherwise replace `--fresh` with `--reuse <previous-dir>` to carry forward individual passes from the last release. Keep the previous directory unchanged. Use the host's foreground limit for `<secs>`.
     - Repeat on exit 3. Fix any failure before tagging. Run `bash scripts/check-design-browser.sh <scratch> --results <dir> --summary` and require exit 0. Keep the summary with the counts and original commits. See the design plugin's [Checks](../../plugins/design/AGENTS.md#checks).
 12. Fill the Verification table in the report: `PASS` for the packaging check, `Codex agent definitions verified` for the `--check` run, `<n> jobs ok, tier full, on <release sha>` for `check.sh`, `<n> checks, 0 failed` for the design gate, and `<n> checks, <ran> ran, <reused> reused, 0 failed, <s> s on <release sha>` for the design browser suite (local). Record in Still UNVERIFIED what no check covered.
+
+    Add this row when copying an older report. Replace `PENDING` with the verdict, the checked commit in backticks and the run link. Keep the separate result for CI on the tag.
+
+    | Check | Result |
+    |---|---|
+    | Linux before the tag | PENDING |
+
 13. Commit as `release 1.0.N: check results`. This commit touches only the report, so the check result still holds for it.
 
 ## Tag and push (maintainer's request only)
