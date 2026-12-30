@@ -862,6 +862,14 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         lines.append(f'setup: {rec["setup"]}')
     with tool_files(tree, fresh=True):  # T-1262: what open, the role install and lane_setup: wrote is not a person's
         pass
+    if titles:
+        import task_paths
+        folder = TICKETS.ticket_dir(rootp)
+        for slug_, meta in TICKETS.load(folder):
+            if meta.get('id') in titles:
+                text = task_paths.read(folder / slug_ / 'handoff.md')
+                for _, criterion in task_paths.maintainer_criteria(task_paths.bullets(text)):
+                    lines.append(f"{meta['id']}: the maintainer will be asked after the build: {criterion}")
     return result(0, '\n'.join(lines), lane=leaf, path=tree, branch=branch, port=rec['port'])
 
 

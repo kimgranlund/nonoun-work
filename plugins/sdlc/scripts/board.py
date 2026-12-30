@@ -142,7 +142,7 @@ def level_of(p: pathlib.Path) -> str:
 KNOWN = ('pass', 'fail', 'inherited', 'invalid')  # results.checked_verdict values that end the no-verdict retry run
 
 
-def step_row(step: pathlib.Path, title: str, planned_level: str):
+def step_row(step: pathlib.Path, title: str, planned_level: str, maintainer_wait=False):
     builds, verifies = by_level(step, 'builder', 'md'), by_level(step, 'verifier', 'md')
     attempts = len(json_lines(step / 'runs.jsonl', 'builder'))
     tries = f' · attempt {attempts}' if attempts > 1 else ''
@@ -167,6 +167,8 @@ def step_row(step: pathlib.Path, title: str, planned_level: str):
         if verdict == 'pass':
             return '🟢', f'pass · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}{tries}', LADDER['verified']
         if verdict == 'fail':
+            if maintainer_wait and maintainer_hold(verifies[-1]):
+                return '⏳', PERSON, LADDER['built']
             return '🔴', f'fail · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}{tries}', LADDER['built']
         if verdict == 'inherited':
             return '🔴', f'inherited red · builder {level_of(last_build)} · verifier {level_of(verifies[-1])}, ask the user{tries}', LADDER['built']
@@ -239,6 +241,48 @@ def orphaned_attempts(task: pathlib.Path):
         return []
 
 
+PERSON = 'waiting for the maintainer'
+
+
+def maintainer_hold(path):
+    # A hold note alone is enough on older reports. Any other failing or unreadable criterion wins.
+    if results.checked_verdict(path) != 'fail' or steps.next_note(path) != 'deferred: maintainer':
+        return False
+    if results.unparsed_criteria(pathlib.Path(path).read_text(encoding='utf-8').splitlines()):
+        return False
+    return all(c['state'] == 'pass' or (c['state'], c['who']) == ('deferred', 'maintainer')
+               for c in results.criteria_states(path))
+
+
+def waiting_for_person(task):
+    """Use the ticket's lane and the exact question and version /ask uses."""
+    import task_paths
+    try:
+        handoff = task / 'handoff.md'
+        text = task_paths.read(handoff)
+        if 'maintainer' not in text:
+            return False
+        meta = tickets.parse(text) or {}
+        state = tickets.roots.state_of(task.resolve())
+        top = state.parent if state else task.parent
+        tree = pathlib.Path(task_paths.wtroot.main_top(top) or top, meta.get('worktree') or '.')
+        lane = tree / os.path.relpath(task, top)
+        current = task_paths.named_results(lane) or task_paths.named_results(task)
+        rd = order.records_dir(lane)
+        if any(rd.glob('*.running')) or any(rd.glob('step-*/*.running')):
+            return False
+        if any(role == 'builder' and value != 'done' for role, _, value in current):
+            return False
+        if any(role == 'verifier' and results.checked_verdict(path) != 'pass' and
+               not maintainer_hold(path) for role, path, _ in current):
+            return False
+        items = task_paths.bullets(text)
+        rows = task_paths.maintainer_rows(items, handoff, meta, task_paths.build_reports(current))
+        return bool(task_paths.unsettled(rows, task_paths.answers_of(items, str, []), top))
+    except (OSError, ValueError, tickets.Fail):
+        return False
+
+
 def task_rows(task: pathlib.Path):
     rows = []
     rd = order.records_dir(task)
@@ -256,9 +300,12 @@ def task_rows(task: pathlib.Path):
         rows.append((task.name, 'task', '🟡', f'running · {role_lvl}', 0))
     elif not steps:
         rows.append((task.name, 'task', '⏳', 'not planned', 0))
+    waiting = front and not running and waiting_for_person(task)
     for n, title, lvl in steps:
-        glyph, status, pct = step_row(rd / f'step-{n}', title, lvl)
+        glyph, status, pct = step_row(rd / f'step-{n}', title, lvl, waiting)
         rows.append((task.name, f'{n}. {title}', glyph, status, pct))
+    if waiting and all(row[2] == '🟢' for row in rows if row[1] != 'task'):
+        rows = [(task.name, 'task', '⏳', PERSON, 0)] + (rows if steps else [])
     grade = task / 'grade.md'
     if grade.exists():
         hidden = re.search(r'hidden_check:\s*(\w+)', grade.read_text())
@@ -304,6 +351,8 @@ def summary(root: pathlib.Path) -> str:
         return max((p.stat().st_mtime for x in dirs if x.is_dir() for p in x.rglob('*')), default=0)
     t = max(tasks, key=newest)
     rows, steps = task_rows(t)
+    if any(r[3] == PERSON for r in rows):
+        return f'{t.name} {PERSON}'
     step_rows = [r for r in rows if r[1] not in ('task', 'hidden check')]
     if not step_rows:
         if any(order.records_dir(t).glob('*.running')):
@@ -774,6 +823,31 @@ def selftest() -> int:
         task_dir(solo, 'ticketed', front)
         got = summary(solo)
         expect(f'summary unchanged by front matter, got {got!r}', got == 'ticketed not planned')
+
+        wait = tmp / 'wait' / '.sdlc'
+        task = task_dir(wait, 'gaps', front + '## Acceptance criteria\n- [ ] Gaps [owner: maintainer]\n')
+        rd = order.records_dir(task, create=True)
+        (rd / 'builder-L1.md').write_text('## Status\ndone\n')
+        (rd / 'verifier-L1.md').write_text('## Verdict\npass\n')
+        expect('the board and lane summary show the maintainer wait', PERSON in render(wait, [task]) and summary(wait) == f'gaps {PERSON}')
+        (rd / 'verifier-L1.running').touch()
+        expect('an active check still shows', PERSON not in render(wait, [task]))
+        (rd / 'verifier-L1.running').unlink()
+        (rd / 'verifier-L1.md').write_text('## Verdict\nfail\n')
+        expect('a failed check is not just a maintainer wait', PERSON not in render(wait, [task]))
+
+        plan = task_dir(wait, 'plan', front + '## Acceptance criteria\n- [ ] Gaps [owner: maintainer]\n')
+        step = task_dir(order.records_dir(plan, create=True), 'step-1', '## Step 1: Review\nlevel: L2\n')
+        (step / 'builder-L2.md').write_text('## Status\ndone\n')
+        held = '## Verdict\nfail\n## For the next attempt\ndeferred: maintainer\n'
+        verdict = step / 'verifier-L1.md'
+        verdict.write_text(held)
+        got = render(wait, [plan])
+        expect('a planned step held only for the maintainer waits instead of failing', PERSON in got and '🔴' not in got)
+        verdict.write_text(held.replace('## For', '## Criteria\n- #1 Review: deferred maintainer. Evidence: pending\n'
+                                        '- #2 Check: fail. Evidence: exit 1\n## For'))
+        got = render(wait, [plan])
+        expect('a real failure beside a maintainer hold stays visible', PERSON not in got and '🔴 fail' in got)
 
         # 5. Dropped/done filter: dropped is hidden regardless of steps; done is hidden only
         # without step work; other statuses (e.g. proposed) stay visible without over-filtering.

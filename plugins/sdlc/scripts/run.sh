@@ -791,6 +791,8 @@ rm -f "$dir/$role-$level.limit"
 # Red checkpoint (T-0378): a completed build without pre-edit (red) controls leaves a process deviation.
 if [[ "$role" == builder ]]; then
   python3 "$plugin_root/scripts/redck.py" audit "$handoff" --attempt-id "${SDLC_ATTEMPT_ID:-}" >/dev/null || :
+  # Keep stdout usable as a single result path by the caller.
+  python3 "$plugin_root/scripts/dispatch.py" builder-questions "$handoff" "$result" "$xt" >&2 || :
 fi
 echo "$result"
 exit 0
