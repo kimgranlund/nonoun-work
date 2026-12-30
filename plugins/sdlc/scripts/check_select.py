@@ -42,8 +42,8 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
-  - scripts/lanes.py, or a lane_<area>.py: also the jobs of each .sh script in scripts/ whose embedded Python
-    imports lanes (T-1315: migrate-worktrees.sh)
+  - scripts/<name>.py: also the jobs of shell scripts in scripts/ that import it directly in embedded
+    Python (here documents and quoted -c programs). run-selftest.sh tests run.sh (T-1559).
   - a .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
@@ -63,6 +63,7 @@ each fast job lists showed that below them only the jobs of EVERY and WALKERS li
 these. A new job that lists a folder of NEW_IN belongs in WALKERS. Not left out, because more jobs see it: a name that starts
 with .git (git's own rules), a skill's plugin-tests.json (each test command looks for these lists), and what is no regular file.
 """
+import ast
 import fnmatch
 import importlib.util
 import io
@@ -187,6 +188,35 @@ def imported_names(path):
     return names
 
 
+# The Python invocations in scripts/: plain, in a substitution, or after a pipe.
+PYTHON_COMMAND = (r'^[ \t]*(?:\w+=\$\(|done < <\(|printf [^|\n]+\|[ \t]*)?'
+                  r'(?:\w+=\S+[ \t]+)*python3?[ \t]+(?:-\w+[ \t]+)*?')
+# Consume other here documents too, so commands printed as help are only text.
+SHELL_INPUT = re.compile(
+    PYTHON_COMMAND + r"""-c\s+(?P<quote>['"])(?P<code>.*?)(?P=quote)"""
+    r"""|^(?P<command>[^#\n]*?)(?<!<)<<-?\s*['"]?(?P<tag>\w+)['"]?[^\n]*\n(?P<body>.*?)^\t*(?P=tag)$""",
+    re.MULTILINE | re.DOTALL)
+
+
+def shell_imports(text):
+    for match in SHELL_INPUT.finditer(text):
+        code = match['code']
+        if code is None:
+            if not re.match(PYTHON_COMMAND, match['command']):
+                continue
+            code = match['body']
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            continue  # shell expansions need not be valid Python
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    yield alias.name.split('.')[0]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                yield node.module.split('.')[0]
+
+
 def plugin_tests(top):
     """The module scripts/plugin-tests.py of this repository (T-1350), None where it is not (an installed sdlc plugin)."""
     path = os.path.join(top, 'scripts', 'plugin-tests.py')
@@ -212,9 +242,14 @@ class Selector:
         for rel in script_files(plugin):
             for mod in imported_names(os.path.join(plugin, rel)):
                 self.importers.setdefault(mod, []).append(rel)
-        # Shell scripts are read for `lanes` only: migrate-worktrees.sh imports it from embedded Python (T-1315).
-        self.shell_lanes = ['scripts/' + f for f in sorted(os.listdir(os.path.join(plugin, 'scripts')))
-                            if f.endswith('.sh') and 'lanes' in imported_names(os.path.join(plugin, 'scripts', f))]
+        self.shell_jobs = {}
+        for name in sorted(os.listdir(os.path.join(plugin, 'scripts'))):
+            if name.endswith('.sh'):
+                rel = 'scripts/' + name
+                jobs = self.owners(rel) + self.owners(rel[:-3] + '-selftest.sh')
+                with open(os.path.join(plugin, rel), encoding='utf-8') as fh:
+                    for mod in shell_imports(fh.read()):
+                        self.shell_jobs.setdefault(mod, set()).update(jobs)
 
     def owners(self, rel):
         """Jobs whose command names rel exactly."""
@@ -260,8 +295,6 @@ class Selector:
             return ALL
         rel = 'scripts/lanes.py' if fnmatch.fnmatch(rel, 'scripts/lane_*.py') else rel
         own = self.owners(rel)
-        if rel == 'scripts/lanes.py':
-            own += [n for sh in self.shell_lanes for n in self.owners(sh)]
         base, ext = os.path.splitext(os.path.basename(rel))
         if rel.startswith('scripts/') or '/scripts/' in rel:
             tests = TESTS_RE.match(rel)
@@ -276,6 +309,9 @@ class Selector:
                         sel.update(self.owners(imp))
             if not sel:
                 return ALL
+            # Keep the all-jobs fallback even if a shell script imports an unmapped module.
+            if rel == 'scripts/%s.py' % base:
+                sel.update(self.shell_jobs.get(base, ()))
             return sel | {'check.py'} | set(self.globbed(rel))
         if rel.startswith(('agents/', 'adapters/')):
             return {'codex_roles-generate', 'claude_roles', 'claude_roles-generate', 'codex-selftest',
@@ -1093,13 +1129,38 @@ def selftest():
     for f in ('lanes', 'lane_claims', 'lane_closing', 'lane_landing', 'lane_opening', 'lane_ready', 'lane_shared', 'lane_view'):  # T-1315
         got = s.select([PREFIX + 'scripts/%s.py' % f])
         check('%s.py: migrate-worktrees, whose shell script imports lanes' % f, 'migrate-worktrees' in got, got)
-    check('the shell scripts read for lanes are .sh files', 'scripts/migrate-worktrees.sh' in s.shell_lanes
-          and 'scripts/fanout.py' not in s.shell_lanes, s.shell_lanes)
+    for mod, job in (('tickets', 'migrate-worktrees'), ('wtroot', 'migrate-worktrees'),
+                     ('wtroot', 'hook-selftest'), ('order', 'run-selftest')):
+        path = PREFIX + 'scripts/' + mod + '.py'
+        got = s.select([path])
+        check('%s.py: shell importer starts %s' % (mod, job), job in got and len(got) < n_all, got)
+    check('order.py: full run-selftest stays out of fast landing',
+          s.tiers.get('run-selftest') == 'full' and 'run-selftest' not in s.select([PREFIX + 'scripts/order.py'], True))
+    with open(os.path.join(PLUGIN, 'scripts', 'bench-summary.sh'), encoding='utf-8') as fh:
+        check('bench-summary: both imports in a multiline -c', {'order', 'results'} <= set(shell_imports(fh.read())))
+    s.shell_jobs['unmapped'] = {'run-selftest'}
+    check('shell import alone keeps the all-jobs fallback',
+          s.select([PREFIX + 'scripts/unmapped.py']) == s.names)
+    del s.shell_jobs['unmapped']
+    sample = """# python3 -c 'import comment'
+echo 'import message'
+cat <<'TEXT'
+import example
+python3 -c 'import printed'
+TEXT
+python3 - <<'PYTHON'
+# import hidden
+print('''
+import literal
+''')
+from actual import something
+PYTHON
+"""
+    check('shell comments and text are not imports', set(shell_imports(sample)) == {'actual'})
     got = s.select([PREFIX + 'scripts/lanes.py'])
     check('lanes.py: no job of a shell script that does not import lanes', 'run-selftest' not in got, got)
-    for f in ('lanes_tests/view', 'tickets', 'wtroot'):  # T-1315: a shell import counts for lanes.py and lane_*.py only
-        got = s.select([PREFIX + 'scripts/%s.py' % f])
-        check('%s.py: not migrate-worktrees' % f, 'migrate-worktrees' not in got, got)
+    got = s.select([PREFIX + 'scripts/lanes_tests/view.py'])
+    check('lanes_tests/view.py: not migrate-worktrees', 'migrate-worktrees' not in got, got)
     for f in ('cost_estimate', 'fanout', 'gate_receipt', 'loosened', 'order', 'results', 'roots', 'steps', 'wtroot'):  # T-1305
         got = s.select([PREFIX + 'scripts/%s.py' % f])
         check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, {'lanes-1', 'lanes-6'} <= set(got) and len(got) < n_all, got)
