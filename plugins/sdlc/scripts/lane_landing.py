@@ -89,7 +89,9 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               A conflict is resolved in the finish tree (T-1311): git merge <branch> there, resolve, commit, then finish again. A merge still
               open there stops first (rule_open_merge): `land: stopped: <tree> holds a merge ...` names the files still in conflict, or
               the command that commits it. With write_areas: on each commit there that finish did not make is checked before into moves
-              (rule_by_hand): `finish tree: <sha7> changed <path>` per file beyond what git makes of the merge, each of which needs the lane's
+              (rule_by_hand, T-1528). After an interrupt, an unrecorded conflict merge may include generated changes only
+              if repeating the landing merge produces the same complete tree. For manual commits, finish prints
+              `finish tree: <sha7> changed <path>` per file beyond what git makes of the merge, each of which needs the lane's
               claim; a merge that resolves a conflict changes only the files that were in conflict, which holds for the roadmap and
               lane_generated: files too (T-1340). In a commit that resolves none these two and the ticket's records need no claim.
   5. settle   fanout.py settle finish/<lane> (--forward --gate <land_gate:> with a gate): into fast-forwards and the
@@ -728,6 +730,27 @@ def manual_commits(run):
     return [c for c in finish_commits(run) if c not in made]  # HAND-MADE
 
 
+def repeats_land(run, commit):
+    """T-1528: replay only a merge of this lane into its target, including fanout's generated files."""
+    import fanout
+    top = run.top
+    parents = (out(top, 'show', '-s', '--format=%P', commit) or '').split()
+    if len(parents) != 2 or parents[1] != run.tip or not is_in(top, parents[0], f'refs/heads/{run.into}'):
+        return False
+    with tempfile.TemporaryDirectory(dir=run.ctx.root) as td:
+        tree = Path(td) / 'tree'
+        if git(top, 'worktree', 'add', '-q', '--detach', str(tree), parents[0]).returncode:
+            return False
+        try:
+            root = tree / '.sdlc'
+            if fanout.merge_generated(tree, parents[1], root, union=tickets.merge_union_globs(root)) is not None:
+                return False
+            expected = out(tree, 'write-tree')
+            return bool(expected) and expected == out(top, 'rev-parse', f'{commit}^{{tree}}')
+        finally:
+            git(top, 'worktree', 'remove', '--force', str(tree))
+
+
 def rule_by_hand(run):
     """T-1311: with write_areas: on, what a commit in the finish tree that finish did not make changes beyond its merge is printed and needs the
     lane's claim, except the roadmap, which each land writes again, and what unclaimed() lets pass. A resolved conflict changes only the files that were in
@@ -743,6 +766,9 @@ def rule_by_hand(run):
             if not ctx.cfg['write_areas']:  # HAND-SETTING
                 continue
             paths, conflicts, merged = hand_changes(wt, c)
+            if conflicts and paths - conflicts and repeats_land(run, c):
+                run.say(f'finish tree: {c[:7]} matches the repeated landing merge including generated files')
+                continue
             resolved.update(conflicts)
             for p in sorted(paths):
                 run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))

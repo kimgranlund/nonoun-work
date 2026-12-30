@@ -1239,6 +1239,83 @@ def case_hand_own(script, base, only=None):
     return fails
 
 
+def case_interrupted_land(script, base, only=None):
+    """T-1528: interrupt a private copy after fanout returns but before noted records the merge and close."""
+    beside(script)
+    crash = base / ('interrupt-' + Path(script).parent.name)
+    crash.mkdir()
+    shutil.copyfile(script, crash / 'lanes.py')
+    module = Path(script).with_name('lane_landing.py')
+    (crash / module.name).write_text(module.read_text().replace('    got = step()\n', '    got = step()\n    if got.returncode == 0: os._exit(71)\n'))
+    beside(crash / 'lanes.py')
+    fails = []
+    for label, edit in [('same', None), ('roadmap', '.sdlc/roadmap.md'), ('extra', 'd.txt')]:
+        if only and label != only:
+            continue
+        t, leaf, branch, finish, at = hand_fixture(script, base, 'interrupt-' + label, HAND_ON, 'merge_union: c.txt')
+        t.commit('stale roadmap', {'c.txt': 'main\n', '.sdlc/roadmap.md': 'stale\n'})
+        main = t.g('rev-parse', 'main')
+        t.script = crash / 'lanes.py'
+        rc, o = finish()
+        t.script = script
+        if rc != 71 or (at.parent / 'commits').exists() or t.g('rev-parse', 'main') != main:
+            return [f'interrupt fixture {label}: want exit before the note, got {rc}: {o}']
+        merge = t.g('rev-list', '-1', '--merges', 'HEAD', cwd=at)
+        if t.g('show', f'{merge}:.sdlc/roadmap.md') == 'stale' or t.g('show', f'{merge}:c.txt') != 'main\nlane':
+            return [f'interrupt fixture {label}: missing union or roadmap regeneration']
+        if edit:
+            # Keep the merge parents and message, but change the committed result.
+            t.g('switch', '--detach', merge, cwd=at)
+            t.write({edit: 'hand edit\n'}, cwd=at)
+            t.g('commit', '--amend', '-am', t.g('show', '-s', '--format=%s', merge), cwd=at)
+            t.g('switch', '-C', f'finish/{leaf}', cwd=at)
+        rc, o = finish()
+        if edit:
+            if rc != 1 or 'also changes' not in o or edit not in o or t.g('rev-parse', 'main') != main:
+                fails.append(f'interrupt {label}: expected refusal, got {rc}: {o}')
+        elif rc or finish_state(t, branch, leaf) != ('done', False, False, False) or not t.ok('merge-base', '--is-ancestor', merge, 'main'):
+            fails.append(f'interrupt same: expected the original merge to land, got {rc}: {o}')
+    return fails
+
+
+def case_first_check(script, base):
+    """T-1528: seed exactly the first check's tree, including the lane's new file, before the outside state turns red."""
+    beside(script)
+    t = Fixture(base, script, 'first-check')
+    flag = t.dir / 'stop'
+    t.commit('gate', {'.gitignore': '.sdlc/runtime/\n', '.sdlc/config': 'land_gate: bash gate.sh\ngate_files: gate.sh\n',
+                      'gate.sh': f'echo checking\ntest ! -f {shlex.quote(str(flag))}\n'})
+    leaf, tree, _ = t.open('live', None, '--kind', 'integration')
+    t.work(tree, {'more.txt': 'new\n'})
+    seed = [sys.executable, str(HERE / 'gate_lock.py'), 'run', '--slots', '0', '--receipt', str(t.dir / 'copy.json'),
+            '--', 'bash', '-c', 'bash gate.sh']
+    subprocess.run(seed, cwd=tree, capture_output=True, timeout=60, check=True)
+    flag.touch()
+    t.work(tree, {'gate.sh': 'echo lane\n'})
+    main = t.g('rev-parse', 'main')
+    rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    if rc != 1 or "main's own checks refused" not in o or t.g('rev-parse', 'main') != main:
+        return [f'first check: expected a fresh refusal, got {rc}: {o}']
+    flag.unlink()
+    subprocess.run(seed, cwd=tree, capture_output=True, timeout=60, check=True)
+    rc, o = t.lanes('finish', leaf, '--no-ticket', env=FIN_ENV)
+    if rc or 'land: gate reused: bash gate.sh' not in o:
+        return [f'later check: expected the normal gate to reuse its own receipt, got {rc}: {o}']
+    return []
+
+
+RESUME_MUTANTS = (
+    ('RESUME', 'and repeats_land(run, c):', 'and False:', lambda s, b: case_interrupted_land(s, b, 'same'),
+     'interrupt same:', 'without replay the regenerated roadmap stops the retry'),
+    ('RESUME-TREE', "expected == out(top, 'rev-parse', f'{commit}^{{tree}}')", 'True',
+     lambda s, b: case_interrupted_land(s, b, 'roadmap'), 'interrupt roadmap:', 'without the tree comparison a hand edit to the roadmap lands'),
+    ('RESUME-EXTRA', "expected == out(top, 'rev-parse', f'{commit}^{{tree}}')", 'True',
+     lambda s, b: case_interrupted_land(s, b, 'extra'), 'interrupt extra:', 'without the tree comparison a claimed extra file lands'),
+    ('FIRST-REUSE', 'rc, text = run_gate(d, gate, tree, log)', "rc, text = (0, 'green') if gate_receipt.reuse(tree, [gate]) else run_gate(d, gate, tree, log)",
+     case_first_check, 'first check:', 'reusing a green result on exactly this tree hides a new failure outside it'),
+)
+
+
 def case_hand_checks(script, base, only=None):
     """T-1527: stop on the original conflict, resolve it in finish/<lane> and retry on that commit."""
     beside(script)
@@ -2626,6 +2703,18 @@ def register_selftest(script, base, cases, need, each_mutant):
     @cases(154)
     def land_mutants():
         each_mutant(LAND_MUTANTS)
+
+    @cases(64)
+    def interrupted_land():
+        need('interrupted land', case_interrupted_land(script, base), 'only a reproducible automatic merge resumes after an interrupt (T-1528)')
+
+    @cases(16)
+    def first_check():
+        need('first check', case_first_check(script, base), 'the first check runs even with an exact green receipt (T-1528)')
+
+    @cases(68)
+    def resume_mutants():
+        each_mutant(RESUME_MUTANTS)
 
     @cases(115)
     def hand_resolution():
