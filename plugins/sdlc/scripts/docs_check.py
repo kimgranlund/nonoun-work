@@ -1037,7 +1037,7 @@ def report(findings, out, previous=None, kinds=None):
         visible = []
         older = 0
         for f in findings:
-            if f.level == 'warning' and previous[key := warning_key(f, kinds)]:
+            if f.level == 'warning' and previous[(key := warning_key(f, kinds))]:
                 previous[key] -= 1
                 older += 1
             else:
