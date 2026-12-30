@@ -111,11 +111,17 @@ const B = 'scripts/build.mjs', S = 'references/digest.schema.json'
 const cut = (from, to = '', file = B) => ({ [file]: (t) => edit(t, from, to) })
 const NODE = [
   { name: 'unknown collector fields give one update instruction and no page',
-    controls: { hint: cut('Update the design plugin', 'Check the file') },
+    controls: { hint: cut('Update the design plugin', 'Check the file'), age: cut('may be older than this file'),
+      method: cut('through your plugin manager'), minimum: cut('version printed by digest.py collect') },
     fn: async (dir) => { const src = path.join(dir, 'future.json'), out = path.join(dir, 'future.html')
-      writeFileSync(src, JSON.stringify({ ...DATA.sample, extra: true, new_field: 1 }))
+      const d = clone(DATA.sample)
+      d.extra = true
+      d.releases[0].new_field = 1
+      writeFileSync(src, JSON.stringify(d))
       const r = spawnSync('node', [path.join(dir, 'scripts/build.mjs'), src, out], { encoding: 'utf8' })
-      return r.status === 1 && (r.stderr.match(/Update the design plugin/g) || []).length === 1 && /unknown key extra/.test(r.stderr) && !existsSync(out) } },
+      return r.status === 1 && (r.stderr.match(/Update the design plugin/g) || []).length === 1 && !existsSync(out) &&
+        r.stderr.includes('The design plugin may be older than this file') && r.stderr.includes('through your plugin manager') &&
+        r.stderr.includes('version printed by digest.py collect') && r.stderr.includes('unknown key extra') && r.stderr.includes('unknown key new_field') } },
   { name: 'every input validates; a learning without evidence or with an unknown status, a wrong type in a new key and a repeated learning number or ticket do not',
     controls: { evidence: cut('"required": ["n", "at", "observation", "evidence",', '"required": ["n", "at", "observation",', S), status: cut('"enum": ["open", "mitigated", "fixed", "accepted"]', '"type": "string"', S),
       numbers: cut('for (const n of ns.filter(', 'for (const n of [].filter('), tickets: cut('for (const id of ids.filter(', 'for (const id of [].filter(') },
