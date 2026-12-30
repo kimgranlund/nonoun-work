@@ -94,13 +94,15 @@ class Look(unittest.TestCase):
                 [form(1, 'nonoun-author'), form(2, 'nobody', 'b' * 40, 1)],
                 [form(1, 'claude'), form(2, 'nobody', answer=1)],
                 [form(1, 'codex for nonoun-work')],
-                [form(1, 'claude', 'b' * 40)],
+                [form(1, 'claude', 'b' * 40), form(2, 'nobody', 'b' * 40, 1)],
                 [form(1, 'claude'), dict(form(2, 'nobody', answer=1), updated_at='2026-12-30T12:00:01Z')]],
                 start=1):
             self.pulls.append(dict(number=n, head=dict(sha=HEAD)))
             self.data[f'issues/{n}/comments'] = rows
         self.assertEqual(self.run_look(10, 'claude').splitlines(),
-                         [f'review PR #{n} {HEAD} requested by "shared"' for n in (1, 5)])
+                         [f'review PR #{n} {HEAD} requested by "shared"' for n in (1, 4, 5)])
+        self.data['issues/4/comments'].append(form(3, 'nobody', HEAD, 1))
+        self.assertNotIn('review PR #4 ', self.run_look(10, 'claude'))
         self.assertEqual(self.run_look(10), f'review PR #3 {HEAD} requested by "shared"\n')
 
     def test_data(self):

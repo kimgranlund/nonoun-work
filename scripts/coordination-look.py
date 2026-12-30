@@ -74,7 +74,7 @@ def queues(side):
         asked, _, _, _ = messages.read_thread(comments(number), head)
         for row in asked.values():
             form = row['form']
-            if (form['kind'] == 'review-request' and form['commit'] == head and not row['verdict']
+            if (form['kind'] == 'review-request' and not row['verdict']
                     and re.match(rf'^(?:{NAMES[side]})\b', form['wanted-from'], re.I)):
                 yield f'review PR #{number} {head} requested by {quote(row["comment"]["login"])}'
                 break
