@@ -57,12 +57,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1479 | [1479-together-from-subfolder](https://github.com/kimgranlund/nonoun-work/issues/956) | sdlc: the answer which tickets can run together is right from any folder | bug | L1 | P2 | none | 🟡 claimed |
 | T-1480 | [1480-worksheet-attach-old-tag](https://github.com/kimgranlund/nonoun-work/issues/957) | repository: attaching the worksheet builder to an older release uses the code of that release | bug | L1 | P2 | none | 🟡 claimed |
 | T-1481 | [1481-digest-never-hides-a-fail](https://github.com/kimgranlund/nonoun-work/issues/959) | design, sdlc: the release page never hides a failed check, and says which learnings it left out | bug | L2 | P2 | none | 🟡 claimed |
-| T-1482 | [1482-american-english-brand-design](https://github.com/kimgranlund/nonoun-work/issues/962) | brand-design: American English in the skills and in what they write | chore | L2 | P2 | none | 🔵 ready |
+| T-1482 | [1482-american-english-brand-design](https://github.com/kimgranlund/nonoun-work/issues/962) | brand-design: American English in the skills and in what they write | chore | L2 | P2 | none | 🟡 claimed |
 | T-1483 | [1483-prepare-release-command](https://github.com/kimgranlund/nonoun-work/issues/964) | repository: one command prepares a release commit from a short data file | feature | L2 | P2 | none | 🟡 claimed |
 | T-1484 | [1484-join-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/965) | repository: one command joins several checked pull requests in a trial tree | feature | L2 | P2 | none | 🟡 claimed |
 | T-1485 | [1485-american-english-design](https://github.com/kimgranlund/nonoun-work/issues/966) | design: American English in brand-system and ui-design-system | chore | L2 | P2 | none | 🔵 ready |
 | T-1486 | [1486-read-release-back](https://github.com/kimgranlund/nonoun-work/issues/970) | repository: one command reads a pushed release back from GitHub | feature | L2 | P2 | none | 🔵 ready |
 | T-1487 | [1487-size-room](https://github.com/kimgranlund/nonoun-work/issues/971) | repository: the checks say when a guide has almost no room left | chore | L1 | P2 | none | 🔵 ready |
+| T-1488 | [1488-open-notes-1097](https://github.com/kimgranlund/nonoun-work/issues/973) | repository: small gaps noted while building four features of 1.0.97 | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -97,11 +98,11 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1482 brand-design: American English in the skills and in what they write (1482-american-english-brand-design)
   - T-1485 design: American English in brand-system and ui-design-system (1485-american-english-design)
   - T-1486 repository: one command reads a pushed release back from GitHub (1486-read-release-back)
   - T-1487 repository: the checks say when a guide has almost no room left (1487-size-room)
-- claimed: 27
+  - T-1488 repository: small gaps noted while building four features of 1.0.97 (1488-open-notes-1097)
+- claimed: 28
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
@@ -127,6 +128,7 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1479 sdlc: the answer which tickets can run together is right from any folder (1479-together-from-subfolder), claimed by codex 2026-12-29
   - T-1480 repository: attaching the worksheet builder to an older release uses the code of that release (1480-worksheet-attach-old-tag), claimed by codex 2026-12-29
   - T-1481 design, sdlc: the release page never hides a failed check, and says which learnings it left out (1481-digest-never-hides-a-fail), claimed by codex 2026-12-29
+  - T-1482 brand-design: American English in the skills and in what they write (1482-american-english-brand-design), claimed by codex 2026-12-29
   - T-1483 repository: one command prepares a release commit from a short data file (1483-prepare-release-command), claimed by codex 2026-12-29
   - T-1484 repository: one command joins several checked pull requests in a trial tree (1484-join-pull-requests), claimed by codex 2026-12-29
 - paused: 0
