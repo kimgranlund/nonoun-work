@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Read the tagged release and print the last two verification rows without changing GitHub."""
+import argparse
+from datetime import datetime
+import hashlib
+import json
+import re
+import subprocess
+import sys
+
+REPO = "kimgranlund/nonoun-work"
+HOSTS = ("claude", "codex")
+BUILDER = "fill-worksheet.mjs"
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", *args])
+
+
+def api(path, raw=False):
+    opts = ("-H", "Accept: application/vnd.github.raw+json") if raw else ()
+    data = gh("api", "--method", "GET", "repos/" + REPO + "/" + path, *opts)
+    return data.decode() if raw else json.loads(data)
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def published(tag, sha):
+    tree = api(f"git/trees/{sha}?recursive=1")
+    require(not tree["truncated"], "GitHub returned a truncated release tree")
+    files = {x["path"]: x["sha"] for x in tree["tree"] if x["type"] == "blob"}
+
+    def read(path):
+        require(path in files, f"{tag} missing {path}")
+        return api("git/blobs/" + files[path], raw=True)
+
+    suffix = "-release-" + tag[1:].replace(".", "-") + ".md"
+    reports = [p for p in files if p.startswith("docs/reports/") and p.endswith(suffix)]
+    require(len(reports) == 1, f"expected one report for {tag}, found {len(reports)}")
+    line = next((s for s in read(reports[0]).splitlines() if s.startswith("Marketplace release:")), "")
+    pairs = re.findall(r"`([a-z0-9-]+)`\s+(\d+\.\d+\.\d+)(?![\w.-]\w)", line)
+    versions = dict(pairs)
+    require(len(pairs) == len(versions), "duplicate version in report")
+    names = {p.split("/")[1] for p in files if p.startswith("plugins/") and p.count("/") >= 2}
+    require(names, "tag has no plugins")
+    for name in sorted(names):
+        require(name in versions, f"report missing version for {name}")
+        for host in HOSTS:
+            path = f"plugins/{name}/.{host}-plugin/plugin.json"
+            manifest = json.loads(read(path))
+            require(manifest.get("name") == name and manifest.get("version") == versions[name],
+                    f"{path} expected {name} {versions[name]}, got {manifest.get('name')} {manifest.get('version')}")
+    require(names == versions.keys(), f"report names extra plugins {sorted(versions.keys() - names)}")
+    for host in ("claude", "agents"):
+        path = f".{host}/plugins/marketplace.json" if host == "agents" else ".claude-plugin/marketplace.json"
+        catalog = [p["name"] for p in json.loads(read(path))["plugins"]]
+        require(sorted(catalog) == sorted(names),
+                f"{path}: missing {sorted(names - set(catalog))}, extra {sorted(set(catalog) - names)}, "
+                f"duplicates {sorted(n for n in set(catalog) if catalog.count(n) > 1)}")
+    return len(names)
+
+
+def worksheet(tag):
+    def download(name):
+        return gh("release", "download", tag, "-R", REPO, "-p", name, "-O", "-")
+
+    actual = hashlib.sha256(download(BUILDER)).hexdigest()
+    require(download(BUILDER + ".sha256").decode().split() == [actual, BUILDER],
+            f"{BUILDER} does not match its attached checksum")
+    return actual
+
+
+def ci(tag, sha):
+    runs = api(f"actions/workflows/release-check.yml/runs?event=push&head_sha={sha}")["workflow_runs"]
+    # release-check.yml only runs on tag pushes and manual dispatches.
+    matches = [r for r in runs if r["head_branch"] == tag and r["head_sha"] == sha
+               and r["event"] == "push" and r["path"] == ".github/workflows/release-check.yml"]
+    require(matches, f"no release-check run for tag {tag} at {sha}")
+    run = max(matches, key=lambda r: r["id"])
+    link = f"[run {run['id']}]({run['html_url']})"
+    require(run["status"] == "completed", f"{link} for {tag} still {run['status']}")
+    start, end = [datetime.fromisoformat(run[k].replace("Z", "+00:00")) for k in ("run_started_at", "updated_at")]
+    seconds = int((end - start).total_seconds())
+    require(seconds >= 0, f"{link} invalid duration")
+    return run["conclusion"], f"{link} in {seconds} s"
+
+
+def main(tag):
+    require(re.fullmatch(r"v1\.0\.\d+", tag), "expected v1.0.N")
+    sha = api(f"commits/refs%2Ftags%2F{tag}")["sha"]
+    require(re.fullmatch(r"[0-9a-f]{40}", sha), "invalid tag commit")
+    n = published(tag, sha)
+    digest = worksheet(tag)
+    print(f"| Published versions and catalogs read back from `{tag}` on GitHub | {2*n} manifests match, "
+          f"both catalogs name {n} plugins, downloaded `{BUILDER}` matches its checksum `{digest[:12]}` |")
+    result, detail = ci(tag, sha)
+    print(f"| Release CI on the tag | {result}, {detail} |")
+    require(result == "success", f"{tag} release-check ended {result}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag")
+    try:
+        main(parser.parse_args().tag)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"read-release-back: {error}\n")
