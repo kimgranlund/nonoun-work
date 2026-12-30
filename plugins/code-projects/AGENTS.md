@@ -13,7 +13,7 @@ Read [repository guidance](../../AGENTS.md) first. This plugin ships four skills
 - `skills/instructions/references/owner-threads.md` holds the owner threads and local verification. Its last part quotes rules of `SKILL.md` sections 4, 5 and 12: when one of those changes, change its row there too (T-1308).
 - `skills/instructions/references/agent-work.md` holds the rules, templates and examples for briefs, results and failures. One home per rule across the four skills: the conditions for a second writer, the independent review and the protected checks are worded in `SKILL.md` sections 4 to 6, when to start fresh in `memory`, and the others link there (T-1309).
 - The skills name each other as `code-projects:<skill>`; keep the names.
-- A link to a skill in another plugin is written by name, never as a relative link.
+- Follow [skill independence](../../docs/references/maintainer-guide.md#skill-independence) for peers in this plugin and in other plugins.
 - Keep each `SKILL.md` under the size limit in `scripts/check-packaging.py`; move whole sections into `references/` instead of trimming them.
 - Do not ship `.DS_Store`, `__pycache__` or `node_modules`.
 

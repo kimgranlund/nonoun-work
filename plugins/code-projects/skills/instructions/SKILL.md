@@ -58,7 +58,7 @@ Moved whole to [references/artifacts.md](references/artifacts.md): the lightest 
 - The independent review (section 4: a fresh context, never the builder's model) is tiered by risk:
   - Quick with no change of behaviour: no review, CI only.
   - Standard, and any other Quick change: `/code-review` in a fresh context on Sonnet; if Sonnet built it, Opus reviews.
-  - Workflow and dependency changes, in every language (`package.json`, `Cargo.toml` and their lock files alike): Opus at high effort.
+  - Workflow and dependency changes, in every language (`package.json`, `Cargo.toml` and their lock files alike): Opus at high effort. If Opus built the change, use the Deep reviewer below.
   - Deep: Fable at high effort, since Opus builds Deep work.
   The agent reviewer merges when the PR is good and CI is green, and otherwise sends fixes to the owning thread.
 - The person reviews only changes to a recorded decision or to `docs/INTENT.md`, changes to the merge gate itself, changes that loosen what judges the work (below), changes to secrets or repository settings, and anything that deletes data or history. A PR that only adds a new decision goes to the Opus tier; one that removes or changes a recorded line goes to the person, otherwise every new decision lands on them. Everything else is delegated to the tiers above. If the person says they get too many PRs, this list is the first thing to tighten.
