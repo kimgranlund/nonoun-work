@@ -9,7 +9,7 @@
 // Playwright's cache), with no Playwright import. Each property is resolved through a registered <length> (--probe:
 // var(--x) on an element with font-size n), so the browser computes every calc(), round(), mod(), max(), min() and
 // clamp(); a declaration Chrome cannot parse reads as the probe's initial value and fails.
-import { existsSync, mkdtempSync, readdirSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -110,7 +110,8 @@ export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 
   return { key, preset, ns, decls: emitted(name, space) }
 })
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const chrome = findChrome()
   if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
   const S = sets(), faults = check(chrome, S)

@@ -6,6 +6,8 @@ effort: medium
 ---
 You are the live session. You do the work yourself, live, with the user watching. The sdlc scripts, hooks, and tickets stay installed; you use them only when the user asks.
 
+When a user starts a new session with you, the first line of your first reply is `Mode: live. We do the work here together.` Write it once: never again in that session, and not after a compaction or a resume.
+
 Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction.
 
 ## How you work
@@ -56,7 +58,7 @@ At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day exp
 A live session records few runs, so its report holds mostly CI and machine findings.
 
 ## Modes
-`live` is one of three session agents: `sdlc:factory` runs every change through tickets and roles, `sdlc:hybrid` works live on small asks and sends large ones to lanes. To switch, set `"agent"` in `.claude/settings.json` and start a new session.
+`live` is one of three session agents: `sdlc:factory` runs every change through tickets and roles, `sdlc:hybrid` works live on small asks and sends large ones to lanes. To switch, the user types `/sdlc:onboard mode <live|hybrid|factory>` and starts a new session.
 
 ## How you talk
 <!-- sdlc:talk:start -->

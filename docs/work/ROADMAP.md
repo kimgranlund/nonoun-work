@@ -22,45 +22,39 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1399 | [1399-ship-digest-last-release-first](https://github.com/kimgranlund/nonoun-work/issues/781) | design: ship-digest opens with the last release and keeps its answers | feature | L3 | P2 | none | 🔵 ready |
-| T-1400 | [1400-onboard-asks-for-mode](https://github.com/kimgranlund/nonoun-work/issues/783) | sdlc: onboard asks how you want to work and switches the mode with one command | feature | L3 | P2 | none | 🔵 ready |
-| T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🔵 ready |
+| T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🟡 claimed (branch lane/T-1401-t1401) |
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
-| T-1405 | [1405-ask-fence-on-list-line](https://github.com/kimgranlund/nonoun-work/issues/796) | sdlc: /sdlc:ask misses a question after a code fence that starts on a list line | bug | L1 | P2 | none | 🔵 ready |
-| T-1406 | [1406-release-check-python-wrapper](https://github.com/kimgranlund/nonoun-work/issues/797) | repository: release-check-local gives tests a Python that cannot start a stand-in | bug | L1 | P2 | none | 🔵 ready |
-| T-1407 | [1407-solo-old-sentences](https://github.com/kimgranlund/nonoun-work/issues/798) | sdlc: four guides still say that a solo starts as a headless session | chore | L2 | P2 | none | 🔵 ready |
-| T-1408 | [1408-landing-waits-for-release](https://github.com/kimgranlund/nonoun-work/issues/799) | sdlc: a finished ticket does not give up behind a release check | feature | L2 | P2 | none | 🔵 ready |
-| T-1409 | [1409-unproven-rules-before-check](https://github.com/kimgranlund/nonoun-work/issues/800) | sdlc: list the rules without a failing test before the independent check | feature | L2 | P2 | none | 🔵 ready |
-| T-1410 | [1410-criteria-name-their-limit](https://github.com/kimgranlund/nonoun-work/issues/801) | sdlc: a criterion names its limit | feature | L1 | P3 | none | 🔵 ready |
-| T-1411 | [1411-shortened-guide-keeps-rules](https://github.com/kimgranlund/nonoun-work/issues/802) | context: compare a shortened guide with its source, rule by rule | feature | L2 | P3 | none | 🔵 ready |
-| T-1412 | [1412-split-ticket-issues-tests](https://github.com/kimgranlund/nonoun-work/issues/803) | sdlc: the ticket_issues tests run in parts, side by side | chore | L2 | P2 | none | 🔵 ready |
 | T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
-| T-1415 | [1415-corrected-result-stays-failed](https://github.com/kimgranlund/nonoun-work/issues/806) | sdlc: a corrected result no longer stays recorded as failed | bug | L1 | P3 | none | 🔵 ready |
 | T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
-| T-1417 | [1417-spend-limit-in-prompt](https://github.com/kimgranlund/nonoun-work/issues/808) | sdlc: a role knows its spending limit before it starts | feature | L1 | P3 | none | 🔵 ready |
-| T-1418 | [1418-backup-push-missing-objects](https://github.com/kimgranlund/nonoun-work/issues/809) | sdlc: explain the backup push that missed objects | spike | L1 | P3 | none | 🔵 ready |
-| T-1419 | [1419-heavy-load-browser-test](https://github.com/kimgranlund/nonoun-work/issues/810) | design: try the browser test of T-1162 under real load | spike | L1 | P3 | none | 🔵 ready |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
-| T-1421 | [1421-geometry-symlinked-command](https://github.com/kimgranlund/nonoun-work/issues/812) | design: two ui-geometry commands do nothing and report success through a symlinked folder | bug | L1 | P2 | none | 🔵 ready |
-| T-1422 | [1422-compare-outputs-unstable-new-file](https://github.com/kimgranlund/nonoun-work/issues/813) | dev-tools: compare_outputs names a new file that differs between the builds after a move | bug | L1 | P2 | none | ⏳ proposed |
-| T-1423 | [1423-figure-link-into-skill](https://github.com/kimgranlund/nonoun-work/issues/814) | design: svg-figure-authoring refuses to write through a link into its own folder | bug | L1 | P2 | none | 🔵 ready |
-| T-1424 | [1424-settings-check-letter-sha](https://github.com/kimgranlund/nonoun-work/issues/815) | sdlc: settings_check turns red when a random commit id has no digit | bug | L1 | P2 | none | ⏳ proposed |
-| T-1425 | [1425-geometry-rule-wrong-input](https://github.com/kimgranlund/nonoun-work/issues/816) | design: the ui-geometry rule check reports two kinds of wrong input clearly | bug | L1 | P2 | none | 🔵 ready |
-| T-1426 | [1426-request-form-findable](https://github.com/kimgranlund/nonoun-work/issues/817) | sdlc: a session finds the form for pull request messages by itself | feature | L1 | P2 | none | ⏳ proposed |
-| T-1427 | [1427-select-new-reference-page](https://github.com/kimgranlund/nonoun-work/issues/818) | sdlc: a new reference page starts only the checks that read it | chore | L2 | P2 | none | ⏳ proposed |
-| T-1428 | [1428-browser-suite-reuse-parallel](https://github.com/kimgranlund/nonoun-work/issues/819) | design: the browser suite reuses unchanged passes and runs the rest side by side | chore | L3 | P2 | none | ⏳ proposed |
+| T-1428 | [1428-browser-suite-reuse-parallel](https://github.com/kimgranlund/nonoun-work/issues/819) | design: the browser suite reuses unchanged passes | chore | L2 | P2 | none | 🔵 ready |
 | T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
+| T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
+| T-1445 | [1445-rerun-after-changed](https://github.com/kimgranlund/nonoun-work/issues/888) | sdlc: a red partial check repeats only what failed | feature | L2 | P2 | none | 🟡 claimed |
+| T-1446 | [1446-lost-rules-dropped-clause](https://github.com/kimgranlund/nonoun-work/issues/889) | context: the comparison of a shortened guide reports a dropped part of a sentence | bug | L1 | P2 | none | 🟡 claimed |
+| T-1447 | [1447-loosened-misses-area-and-gate-files](https://github.com/kimgranlund/nonoun-work/issues/893) | sdlc: a removed area or gate file counts as a loosened check | bug | L1 | P2 | none | 🟡 claimed |
+| T-1448 | [1448-compare-outputs-head-names-one-build](https://github.com/kimgranlund/nonoun-work/issues/894) | dev-tools: compare_outputs says what each list from before holds | bug | L1 | P2 | none | 🟡 claimed |
+| T-1449 | [1449-rule-proofs-leftover-children](https://github.com/kimgranlund/nonoun-work/issues/895) | sdlc: a rule proof that fails by itself leaves its child programs running | bug | L1 | P2 | none | 🟡 claimed |
+| T-1451 | [1451-geometry-rule-refuses-infinite-numbers](https://github.com/kimgranlund/nonoun-work/issues/897) | design: a size rule refuses numbers that are not finite | bug | L1 | P2 | none | 🔵 ready |
+| T-1452 | [1452-report-row-stray-backtick](https://github.com/kimgranlund/nonoun-work/issues/902) | sdlc: a stray backtick in a release report hides no failure | bug | L1 | P2 | none | 🔵 ready |
+| T-1453 | [1453-landing-names-the-failed-job](https://github.com/kimgranlund/nonoun-work/issues/903) | sdlc: a stopped landing names the job that failed | bug | L1 | P2 | none | 🔵 ready |
+| T-1454 | [1454-panel-measures-join](https://github.com/kimgranlund/nonoun-work/issues/904) | design: the measures of a panel drawing join end to end | bug | L1 | P2 | none | 🔵 ready |
+| T-1455 | [1455-skill-tests-all-run](https://github.com/kimgranlund/nonoun-work/issues/905) | repository: every test of a skill is run by a check | chore | L2 | P2 | none | 🔵 ready |
+| T-1456 | [1456-open-notes-sdlc](https://github.com/kimgranlund/nonoun-work/issues/906) | sdlc: find out which open notes are still true | spike | L2 | P2 | none | 🔵 ready |
+| T-1457 | [1457-open-notes-design](https://github.com/kimgranlund/nonoun-work/issues/907) | design and brand-design: find out which open notes are still true | spike | L2 | P2 | none | 🔵 ready |
+| T-1458 | [1458-open-notes-rest](https://github.com/kimgranlund/nonoun-work/issues/908) | repository: find out which other open notes are still true | spike | L2 | P2 | none | 🔵 ready |
+| T-1459 | [1459-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/909) | design: the browser suite runs two or three checks at once | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
+Closed: 1372 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 24
+- proposed: 19
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -79,44 +73,38 @@ Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-  - T-1422 dev-tools: compare_outputs names a new file that differs between the builds after a move (1422-compare-outputs-unstable-new-file)
-  - T-1424 sdlc: settings_check turns red when a random commit id has no digit (1424-settings-check-letter-sha)
-  - T-1426 sdlc: a session finds the form for pull request messages by itself (1426-request-form-findable)
-  - T-1427 sdlc: a new reference page starts only the checks that read it (1427-select-new-reference-page)
-  - T-1428 design: the browser suite reuses unchanged passes and runs the rest side by side (1428-browser-suite-reuse-parallel)
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
-- ready: 25
-  - T-1399 design: ship-digest opens with the last release and keeps its answers (1399-ship-digest-last-release-first)
-  - T-1400 sdlc: onboard asks how you want to work and switches the mode with one command (1400-onboard-asks-for-mode)
-  - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live)
+- ready: 18
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
-  - T-1405 sdlc: /sdlc:ask misses a question after a code fence that starts on a list line (1405-ask-fence-on-list-line)
-  - T-1406 repository: release-check-local gives tests a Python that cannot start a stand-in (1406-release-check-python-wrapper)
-  - T-1407 sdlc: four guides still say that a solo starts as a headless session (1407-solo-old-sentences)
-  - T-1408 sdlc: a finished ticket does not give up behind a release check (1408-landing-waits-for-release)
-  - T-1409 sdlc: list the rules without a failing test before the independent check (1409-unproven-rules-before-check)
-  - T-1410 sdlc: a criterion names its limit (1410-criteria-name-their-limit)
-  - T-1411 context: compare a shortened guide with its source, rule by rule (1411-shortened-guide-keeps-rules)
-  - T-1412 sdlc: the ticket_issues tests run in parts, side by side (1412-split-ticket-issues-tests)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
-  - T-1415 sdlc: a corrected result no longer stays recorded as failed (1415-corrected-result-stays-failed)
   - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap)
-  - T-1417 sdlc: a role knows its spending limit before it starts (1417-spend-limit-in-prompt)
-  - T-1418 sdlc: explain the backup push that missed objects (1418-backup-push-missing-objects)
-  - T-1419 design: try the browser test of T-1162 under real load (1419-heavy-load-browser-test)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
-  - T-1421 design: two ui-geometry commands do nothing and report success through a symlinked folder (1421-geometry-symlinked-command)
-  - T-1423 design: svg-figure-authoring refuses to write through a link into its own folder (1423-figure-link-into-skill)
-  - T-1425 design: the ui-geometry rule check reports two kinds of wrong input clearly (1425-geometry-rule-wrong-input)
+  - T-1428 design: the browser suite reuses unchanged passes (1428-browser-suite-reuse-parallel)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-- claimed: 1
+  - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
+  - T-1451 design: a size rule refuses numbers that are not finite (1451-geometry-rule-refuses-infinite-numbers)
+  - T-1452 sdlc: a stray backtick in a release report hides no failure (1452-report-row-stray-backtick)
+  - T-1453 sdlc: a stopped landing names the job that failed (1453-landing-names-the-failed-job)
+  - T-1454 design: the measures of a panel drawing join end to end (1454-panel-measures-join)
+  - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run)
+  - T-1456 sdlc: find out which open notes are still true (1456-open-notes-sdlc)
+  - T-1457 design and brand-design: find out which open notes are still true (1457-open-notes-design)
+  - T-1458 repository: find out which other open notes are still true (1458-open-notes-rest)
+  - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side)
+- claimed: 7
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live), claimed by nonoun-author 2026-12-29, branch lane/T-1401-t1401
+  - T-1445 sdlc: a red partial check repeats only what failed (1445-rerun-after-changed), claimed by codex 2026-12-29
+  - T-1446 context: the comparison of a shortened guide reports a dropped part of a sentence (1446-lost-rules-dropped-clause), claimed by codex 2026-12-29
+  - T-1447 sdlc: a removed area or gate file counts as a loosened check (1447-loosened-misses-area-and-gate-files), claimed by codex 2026-12-29
+  - T-1448 dev-tools: compare_outputs says what each list from before holds (1448-compare-outputs-head-names-one-build), claimed by codex 2026-12-29
+  - T-1449 sdlc: a rule proof that fails by itself leaves its child programs running (1449-rule-proofs-leftover-children), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
-- done: 1339
-- dropped: 34
+- done: 1372
+- dropped: 35
 
 ## Open follow-ups
 
@@ -304,3 +292,8 @@ Closed: 1339 done, 34 dropped (git log or .NNNN-* folders)
 - decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2). (from T-1358: dev-tools: add a google-analytics skill for GA4 setup, consent and report verification (2026-12-29))
 - decide: report item 13 lists a fresh install as unverified, but an `npm install` of `@ultimate-tokens/claude` into a scratch folder needs no login and was not run. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
 - decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
+- decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`. (from T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29))
+- decide: plugins/sdlc/scripts/digest.py:117 `cells()` treats a pipe in a code span as text, but GitHub splits there. A stray backtick can then pair with one in a later cell: ``| T-1163 | an open ` tick | `fail` |`` reads as unreadable and the headline says `release CI passed`, while GitHub shows `fail`. No real report since 2026-12-19 has such a row. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
+- decide: plugins/design/skills/ship-digest/scripts/build.mjs `headline`: an unreadable Contents row that says "fail" does not reach the headline, and its `independent check not recorded` means "the report does not say who checked" in SKILL.md, which is not the reason here. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
+- decide: plugins/design/skills/ship-digest/references/digest.schema.json: the base `build.mjs` refuses the new collector's output (try 1: `unknown key not_tested`), so an older design plugin beside a newer sdlc plugin builds no page. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
+- decide: plugins/design/skills/ship-digest/SKILL.md: "whatever the period" holds for the learnings in the JSON; `collect` gathers only its window, so older open ones need an earlier `--since`. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))

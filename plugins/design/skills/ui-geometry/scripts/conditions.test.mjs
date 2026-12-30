@@ -3,7 +3,7 @@
 // that is an object, and a stand-in for Playwright. check-conditions-browser.mjs checks the same command on real pages.
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { symlinkSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -380,7 +380,18 @@ exports.chromium = { launch: async () => { if (process.env.NO_BROWSER) throw new
 const off = ['long-labels'], PW = ['--playwright', join(scratch, 'pw')]
 writeFileSync(join(scratch, 'with/ui-geometry.conditions.json'), JSON.stringify({ off, pages: ['http://x.test/one', 'http://x.test/two'] }))
 writeFileSync(join(scratch, 'own.json'), JSON.stringify({ off, exceptions: [{ element: '#a', condition: 'low-window', reason: 'a sample' }] })); writeFileSync(join(scratch, 'bad.json'), '{"pagse":[]}')
-const command = (args, { cwd = 'with', env = {} } = {}) => { const r = spawnSync(process.execPath, [here('./conditions.mjs'), ...args], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '', ...env } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+const command = (args, { cwd = 'with', env = {} } = {}, file = here('./conditions.mjs')) => { const r = spawnSync(process.execPath, [file, ...args], { encoding: 'utf8', cwd: join(scratch, cwd), env: { ...process.env, NODE_PATH: '', ...env } }); return { code: r.status, out: r.stdout, err: r.stderr } }
+
+test('a symlink to the skill preserves the conditions fault report', () => {
+  const link = join(scratch, 'linked skill')
+  symlinkSync(here('../'), link, 'dir')
+  const args = ['http://x.test/wide', '--wait', '0', ...PW]
+  const direct = command(args)
+  assert.equal(direct.code, 1)
+  assert.ok(direct.out)
+  assert.deepEqual(command(args, undefined, join(link, 'scripts', 'conditions.mjs')), direct)
+})
+
 
 test('the command: 0 for a fine page, 1 for a fault, a page that did not open, a login and a size not taken', () => {
   const at = (name) => command([`http://x.test/${name}`, '--wait', '0', ...PW]), fine = at('fine')

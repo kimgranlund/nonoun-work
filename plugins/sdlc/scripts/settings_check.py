@@ -136,6 +136,9 @@ class Box:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text if p != self.place else self.around(text))
 
+    def commit_names(self):
+        return tuple(self.git('rev-list', '--all', '--reflog').splitlines())
+
     def text(self):
         s = '\n'.join(self.said)
         for path in (self.plugin, HERE.parent):
@@ -152,6 +155,13 @@ class Box:
         s = re.sub(r'\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-][\d:]+)?)?', '<date>', s)
         if self.place.name == BLOCK:  # the line in the block, counted from its start marker, is the line in the file
             s = re.sub(r"(?<='line': )\d+", lambda m: str(int(m.group()) - 3), s)
+        # A short id can be all letters. Only mask such words if they name a commit in this case.
+        candidates = set(re.findall(r'\b[a-f]{7,40}\b', s))
+        if candidates:
+            commits = self.commit_names()
+            for word in candidates:
+                if any(sha.startswith(word) for sha in commits):
+                    s = re.sub(rf'\b{word}\b', '<sha>', s)
         return re.sub(r'\b\d+(?:\.\d+)? ?s\b', '<n>s', re.sub(r'\b(?=[a-f]*\d)[0-9a-f]{7,40}\b', '<sha>', s))
 
 
@@ -971,7 +981,7 @@ def folder(td):
     import board, changelog, check_select, codex_exec, codex_exchange, daily_report, dispatch, fanout, fleet_status, issue_sweep, lane_closing, lane_opening
     import lane_shared, messages, order, report, session_record, solo_run, steps, supervisor, task_paths, tickets
     bad = []
-    env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'SDLC_', 'CODEX'))}, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
                HOME=str(td / 'home'), **{f'GIT_{who}_{x}': 'a@b' for who in ('AUTHOR', 'COMMITTER') for x in ('NAME', 'EMAIL')})
 
     def need(ok, what):
@@ -1319,10 +1329,33 @@ def folder(td):
     return bad
 
 
+def commit_ids(td):
+    """Exercise normalization with fixed ids rather than waiting for a lucky commit."""
+    from unittest.mock import patch
+
+    box = Box(td / 'ids', PLUGIN, PLACE, '', 'set')
+    box.git('checkout', '-q', '--detach')
+    box.commit('detached')
+    tip = box.git('rev-parse', 'HEAD')
+    box.git('checkout', '-q', 'main')
+    if tip in box.git('rev-list', '--all').splitlines() or tip not in box.commit_names():
+        return ['a commit reachable only through the reflog must still be recognized']
+    with patch.object(box, 'git', return_value='dadeeca' + '0' * 33):
+        box.said = ['HEAD is now at dadeeca defaced', 'base: main dadeeca']
+        first = box.text()
+        box.said = ['HEAD is now at 1adeeca defaced', 'base: main 1adeeca']
+        if first != 'HEAD is now at <sha> defaced\nbase: main <sha>' or differs(first, box.text()):
+            return ['commit ids must be hidden and words preserved']
+        box.said[0] = 'HEAD is now at 1adeeca acceded'
+        if not differs(first, box.text()):
+            return ['a different word must change the result']
+    return []
+
+
 def selftest():
     with tempfile.TemporaryDirectory(prefix='settings-check-') as td, concurrent.futures.ThreadPoolExecutor(8) as pool:
         td = pathlib.Path(os.path.realpath(td))
-        bad = searches(td) + follows(td, pool)
+        bad = commit_ids(td) + searches(td) + follows(td, pool)
         bad += [x for got in pool.map(lambda fault: refusals(td, fault), FAULTS) for x in got]
         bad += [x for got in pool.map(lambda i: versions(td, i), range(len(VERSIONS))) for x in got]
         bad += unusable(td) + places(td) + folder(td)

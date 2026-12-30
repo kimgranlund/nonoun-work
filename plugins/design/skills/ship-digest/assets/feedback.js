@@ -1,16 +1,17 @@
-// The per-learning form of a ship digest page. Vanilla, no dependencies.
+// The answers of a ship digest page. Vanilla, no dependencies.
 // The copy with a clipboard fallback and the two-press Clear come from the shared page kit
 // (plugins/design/shared/page-kit/feedback.js), generated into the block at the top of the function by its sync
-// script; the draft store, the held answers and the payload are this skill's own.
+// script; the saved answers and the payload are this skill's own.
 //
-// scripts/build.mjs renders the forms and the actions as plain HTML; this module binds them. Each learning card
-// (li.sd-learning) carries data-n and data-revision, a hash of what the learning says and its status. The draft lives
-// in localStorage under "ship-digest:<page id>" as { answers: { <n>: { decision, note, revision } }, held: { <n>:
-// [answer, ...] } }, oldest first; a draft saved before T-1196 holds one bare answer per learning there. A held answer
-// is offered with Recover it and Discard it, and is not counted or copied. On load, per learning:
-//   the active answer matches the revision      it stays active; the held ones stay offered
-//   it does not match, or there is none         it joins the held ones; then a held answer is active again only when it
-//                                               is the only one and matches, else the reader picks
+// scripts/build.mjs renders the forms and the actions as plain HTML; this module binds them. Answers are kept in
+// localStorage under "ship-digest:answers:<repo>", the same for every period, as { saved: [answer, ...], done: [key, ...] }.
+// An answer is { k, id, revision, decision, note, aside, words, source, at }: k its own key, id the learning's stable name,
+// revision what the learning said, and words, source and at to show it or find it again when the page has no such id.
+// Per learning at most one answer is not aside. It is active when its revision is the one on the page. Every other one is
+// offered with Recover it and Discard it, and is not counted or copied. A learning whose words changed has a new id; it
+// takes over an answer with the same evidence and time when it is the only one there.
+// Pages before T-1399 saved under "ship-digest:<repo>/<start>..<end>" by number. Those are read, matched by their revision
+// and offered; they are never changed, and `done` lists the ones the reader recovered or discarded.
 // The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
 ;(function () {
   // page-kit:begin feedback.js: generated from plugins/design/shared/page-kit/feedback.js by plugins/design/shared/page-kit/sync.mjs. Do not edit here: edit the home and run the script.
@@ -31,94 +32,124 @@
     });
   }
   // page-kit:end feedback.js
-  const WORDS = { ticket: 'Ticket it', 'not-needed': 'Not needed' };
+  const WORDS = { ticket: 'Ask for a ticket', 'not-needed': 'No action needed' };
   const data = JSON.parse(document.getElementById('sd-data').textContent);
-  const box = document.querySelector('.fb-overall');
-  if (!box) return; // a page with no learnings has no form
-  const key = 'ship-digest:' + data.page;
-  const cards = [...document.querySelectorAll('li.sd-learning')];
-  const rev = new Map(cards.map((c) => [c.dataset.n, c.dataset.revision]));
-  const draft = { answers: {}, held: {} };
-  const alike = (x, y) => x.decision === y.decision && x.note === y.note && x.revision === y.revision;
-  const hold = (list, x) => { if (!list.some((h) => alike(h, x))) list.push(x); };
-  try {
-    const got = JSON.parse(localStorage.getItem(key));
-    if (got && typeof got === 'object') {
-      const active = got.answers || {}, held = got.held || {};
-      for (const n of new Set([...Object.keys(active), ...Object.keys(held)])) {
-        const list = [];
-        const live = active[n] && active[n].revision === rev.get(n);
-        for (const h of [].concat(held[n] || [])) if (!live || !alike(h, active[n])) hold(list, h);
-        if (live) draft.answers[n] = active[n]; else if (active[n]) hold(list, active[n]);
-        if (!live && list.length === 1 && list[0].revision === rev.get(n)) draft.answers[n] = list.pop();
-        if (list.length) draft.held[n] = list;
-      }
-    }
-  } catch (e) { /* no storage: start empty */ }
+  const key = 'ship-digest:answers:' + data.repo, oldKey = 'ship-digest:' + data.repo + '/';
+  const learnings = new Map(data.learnings.map((l) => [l.id, l]));
+  const cards = new Map([...document.querySelectorAll('.sd-learning')].map((c) => [c.dataset.id, c]));
+  const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
-  const out = box.querySelector('.fb-json textarea'), details = box.querySelector('.fb-json');
-  const status = box.querySelector('.fb-status'), sum = box.querySelector('.fb-sum');
-
-  const rows = new Map(cards.map((c) => [c, c.querySelector('.sd-held-row')])); // the row each held answer is drawn from
-  // Take a held answer out of the list: recover makes it the active one, for the learning as it reads now, and sets an
-  // active answer aside in its place, so recovering never loses one.
-  function take(card, h, recover) {
-    const n = card.dataset.n, list = draft.held[n].filter((x) => x !== h);
-    if (recover) {
-      if (draft.answers[n]) hold(list, draft.answers[n]);
-      draft.answers[n] = { ...h, revision: rev.get(n) };
-    }
-    if (list.length) draft.held[n] = list; else delete draft.held[n];
-    save(); show(card);
+  // Saved answers. Each change starts from what is stored now, so a second page of this repository loses none.
+  let store = { saved: [], done: [] }, kept = true;
+  function load() {
+    if (!kept) return;
+    try {
+      const got = JSON.parse(localStorage.getItem(key));
+      store = { saved: [].concat(got.saved).filter((x) => typeof x?.id === 'string'), done: [].concat(got.done) };
+    } catch (e) { /* no storage or not ours: keep what this page holds */ }
   }
-  function show(card) {
-    const n = card.dataset.n, a = draft.answers[n] || {};
-    card.querySelectorAll('input[type=radio]').forEach((i) => { i.checked = i.value === a.decision; });
-    card.querySelector('textarea').value = a.note || '';
-    const list = draft.held[n] || [], held = card.querySelector('.sd-held');
-    held.hidden = !list.length;
-    held.replaceChildren(...list.map((h) => {
-      const row = rows.get(card).cloneNode(true);
-      const why = h.revision === rev.get(n) ? 'Another answer saved for this learning' : 'An answer saved for an earlier wording or status of this learning';
-      row.querySelector('span').textContent = `${why} is set aside: ${WORDS[h.decision] || 'no answer'}${h.note ? `, note "${h.note}"` : ''}.`;
-      row.querySelector('.sd-recover').addEventListener('click', () => take(card, h, true));
-      row.querySelector('.sd-discard').addEventListener('click', () => take(card, h, false));
+  function change(edit) {
+    load(); edit();
+    try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { kept = false; }
+    draw();
+  }
+  // The answers of the pages before T-1399, each with the learning whose revision it was saved for.
+  function oldAnswers() {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const name = localStorage.key(i), page = name.slice(oldKey.length);
+        if (!name.startsWith(oldKey) || !/^\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d$/.test(page)) continue;
+        let got; try { got = JSON.parse(localStorage.getItem(name)) || {}; } catch (e) { continue; }
+        for (const part of [got.answers, got.held]) for (const [n, list] of Object.entries(part || {})) for (const x of [].concat(list).filter(Boolean)) {
+          const k = JSON.stringify(x), l = data.learnings.find((l) => l.old.includes(x.revision));
+          if ((x.decision || x.note) && !store.done.includes(k) && !out.some((o) => o.k === k)) out.push({ k, id: l ? l.id : '', decision: x.decision, note: x.note, old: true, words: 'learning ' + n + ' on the page ' + page });
+        }
+      }
+    } catch (e) { /* no storage */ }
+    return out;
+  }
+  // The learning an answer belongs to: by name, else the only one with its evidence and time.
+  function learningOf(x) {
+    if (learnings.has(x.id)) return learnings.get(x.id);
+    const like = data.learnings.filter((l) => l.source === x.source && l.at === x.at);
+    return like.length === 1 ? like[0] : null;
+  }
+  // Every answer with its learning. The revision holds the status too, so an active answer is always for an open learning.
+  const all = () => store.saved.concat(oldAnswers()).map((x) => { const l = learningOf(x); return { x, l, active: !!l && !x.aside && x.revision === l.revision }; });
+  const activeOf = (id) => (all().find((o) => o.active && o.l.id === id) || {}).x;
+  const drop = (x) => { store.saved = store.saved.filter((y) => y.k !== x.k); if (x.old) store.done.push(x.k); };
+  // Save an answer as the active one of a learning, and set the others of that learning aside.
+  function put(id, decision, note) {
+    const l = learnings.get(id), now = activeOf(id);
+    if (now) { now.decision = decision; now.note = note; return; }
+    for (const o of all()) if (o.l === l) o.x.aside = true;
+    store.saved.push({ k: Date.now().toString(36) + Math.random().toString(36).slice(2), id, revision: l.revision, decision, note, words: l.words, source: l.source, at: l.at });
+  }
+  // Recovering over an active answer sets that one aside.
+  const recover = (id, x) => change(() => { drop(x); const now = activeOf(id); if (now) now.aside = true; put(id, x.decision, x.note); });
+  const said = (x) => (WORDS[x.decision] || 'no answer') + (x.note ? ', note "' + x.note + '"' : '');
+
+  const box = document.querySelector('.fb-overall'), aside = document.querySelector('.sd-aside');
+  const out = box && box.querySelector('.fb-json textarea'), details = box && box.querySelector('.fb-json');
+  const status = box && box.querySelector('.fb-status'), sum = box && box.querySelector('.fb-sum');
+  const asideRow = aside.querySelector('li'), heldRows = new Map([...cards].map(([id, c]) => [id, c.querySelector('.sd-held-row')]));
+  const press = (row, name, fn) => row.querySelector(name).addEventListener('click', fn);
+
+  function draw() {
+    const every = all();
+    for (const [id, card] of cards) {
+      const mine = every.filter((o) => o.l && o.l.id === id), now = (mine.find((o) => o.active) || {}).x || {}, held = mine.filter((o) => !o.active);
+      card.querySelectorAll('input').forEach((i) => { i.checked = i.value === (now.decision || ''); });
+      card.querySelector('textarea').value = now.note || ''; // the caret stays: the text is the one just typed
+      const list = card.querySelector('.sd-held');
+      list.hidden = !held.length;
+      list.replaceChildren(...held.map(({ x, l }) => {
+        const row = heldRows.get(id).cloneNode(true);
+        const why = x.old ? 'An answer from an earlier page' : x.revision === l.revision ? 'Another answer saved for this learning' : 'An answer saved for an earlier wording of this learning';
+        row.querySelector('span').textContent = why + ' waits for you: ' + said(x) + '.';
+        press(row, '.sd-recover', () => recover(id, x));
+        press(row, '.sd-discard', () => change(() => drop(x)));
+        return row;
+      }));
+    }
+    const rest = every.filter((o) => !cards.has(o.l?.id));
+    aside.hidden = !rest.length;
+    aside.querySelector('summary').textContent = plural(rest.length, 'saved answer') + ' for learnings that are not open on this page';
+    aside.querySelector('ul').replaceChildren(...rest.map(({ x, l }) => {
+      const row = asideRow.cloneNode(true);
+      row.querySelector('span').textContent = said(x) + ', for: ' + (l ? l.words + ' (now: ' + l.status + ')' : x.words + ' (not on this page)');
+      press(row, '.sd-discard', () => change(() => drop(x)));
       return row;
     }));
+    if (!box) return;
+    // An answer needs a decision. A note alone stays on the page, and the line says that it is not copied.
+    const now = every.filter((o) => o.active), entries = now.filter((o) => o.x.decision).map(({ x, l }) => ({ n: l.n, id: l.id, revision: x.revision, decision: x.decision, note: x.note })).sort((x, y) => x.n - y.n);
+    const count = (d) => entries.filter((e) => e.decision === d).length, notes = now.length - entries.length;
+    out.value = JSON.stringify({ skill: 'ship-digest', schema: 1, page: data.page, period: data.period, entries, capturedAt: new Date().toISOString() }, null, 2);
+    sum.textContent = entries.length + ' of ' + cards.size + ' open learnings answered: ' + count('ticket') + ' ask for a ticket, ' + count('not-needed') + ' need no action.' +
+      (notes ? ' ' + plural(notes, 'note') + ' without an answer will not be copied.' : '') + (kept ? '' : ' This browser does not keep the answers: copy them before you leave.');
+    return entries.length;
   }
-  function payload() {
-    const entries = [];
-    for (const card of cards) {
-      const n = card.dataset.n, a = draft.answers[n];
-      if (a && (a.decision || a.note)) entries.push({ n: Number(n), revision: a.revision, decision: a.decision || null, note: a.note || '' });
-    }
-    return { skill: 'ship-digest', schema: 1, page: data.page, period: data.period, entries, capturedAt: new Date().toISOString() };
-  }
-  function refresh() {
-    const p = payload();
-    out.value = JSON.stringify(p, null, 2);
-    const t = p.entries.filter((e) => e.decision === 'ticket').length, x = p.entries.filter((e) => e.decision === 'not-needed').length;
-    sum.textContent = `${p.entries.length} of ${cards.length} learnings answered: ${t} to ticket, ${x} not needed.`;
-  }
-  function save() { try { localStorage.setItem(key, JSON.stringify(draft)); } catch (e) { /* draft not kept */ } refresh(); }
 
-  for (const card of cards) {
-    const n = card.dataset.n, form = card.querySelector('form');
-    form.addEventListener('submit', (e) => e.preventDefault());
+  for (const [id, card] of cards) {
+    const form = card.querySelector('form');
     form.addEventListener('input', () => {
-      const d = (form.querySelector('input[type=radio]:checked') || {}).value || null, note = form.querySelector('textarea').value;
-      if (d || note) draft.answers[n] = { decision: d, note, revision: rev.get(n) }; else delete draft.answers[n];
-      save();
+      const decision = form.querySelector('input:checked').value, note = form.querySelector('textarea').value;
+      status.textContent = '';
+      change(() => { if (decision || note) put(id, decision, note); else { const now = activeOf(id); if (now) drop(now); } });
     });
-    show(card);
   }
-  box.querySelector('.fb-copy').addEventListener('click', () => { refresh(); kitCopy(out, details, status); });
-  kitClear(box.querySelector('.fb-clear'), () => {
-    try { localStorage.removeItem(key); } catch (err) { /* nothing stored */ }
-    draft.answers = {}; draft.held = {};
-    cards.forEach(show);
-    status.textContent = 'Cleared.';
-    refresh();
+  load(); draw();
+  if (!box) return; // no open learning: nothing to answer or copy
+  // The kit writes its own sentence after a copy; this page adds that no ticket exists yet.
+  const told = { set textContent(text) { status.textContent = text + ' Nothing is filed yet.'; } };
+  box.querySelector('.fb-copy').addEventListener('click', () => {
+    load();
+    if (draw()) kitCopy(out, details, told); else status.textContent = 'There is nothing to copy: no learning has an answer yet.';
   });
-  refresh();
+  kitClear(box.querySelector('.fb-clear'), () => {
+    change(() => { for (const o of all()) if (cards.has(o.l?.id)) drop(o.x); });
+    status.textContent = 'Cleared the answers to the open learnings on this page.';
+  });
 })();

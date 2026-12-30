@@ -3,7 +3,8 @@
 //   every emitted name (spec keys and closed sets, data attributes, --b-* variables, axis ids, CLI flags, page API)
 //   is listed in some concept's names or aliases, and every listed name is emitted.
 //   node scripts/terms.mjs   prints the drift and exits 1, or "terms: N names, closed both ways"
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { SKILL, SETS, loadSpec, merge, pack } from './lib.mjs'
 import { render } from './scaffold.mjs'
@@ -49,7 +50,8 @@ export function termsReport(terms = loadTerms(), names = emitted()) {
   return { problems, count: listed.size }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const { problems, count } = termsReport()
   for (const p of problems) console.log(p)
   console.log(problems.length ? `terms: ${problems.length} problems` : `terms: ${count} names, closed both ways`)

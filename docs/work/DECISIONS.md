@@ -29,6 +29,8 @@ Standing maintainer rulings and open caveats for this repository. Per-ticket fol
 - Write areas are on in this repository since 2026-12-23, with up to 4 writers and `check.sh --fast` plus the changed design checks as the land gate; the plugin default stays off (maintainer; [the live test](../planning/sdlc/write-areas.md#proof-before-defaults)).
 - A landing may skip its second gate run when only the ticket's own records changed since the first, and `lanes.py finish` with and without a ticket becomes one path; the `fanout.py` commands stay (maintainer, 2026-12-23; T-1303, T-1306, [the plan](../planning/sdlc/landing-refactor.md)).
 - `ui-designer` gets a hook that lets it edit only in generate mode (maintainer, 2026-12-23; T-1301, supersedes the 2026-10-14 line above).
+- After 1.0.97 a release holds 3 or 4 finished tickets; a slow ticket moves to the next one. Each tag still needs its own yes (maintainer, 2026-12-29).
+- A release may reuse a browser check that passed when nothing it reads has changed; every fifth release runs all of them (maintainer, 2026-12-29; T-1428, built after 1.0.97).
 
 ## Live caveats and open decisions
 

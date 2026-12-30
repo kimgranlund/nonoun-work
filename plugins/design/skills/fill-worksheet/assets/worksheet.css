@@ -52,10 +52,10 @@ textarea.fw-grow { resize: none; } /* worksheet.js keeps it as tall as its text 
 .fw-first { display: grid; gap: 4px; }
 .fw-first-line { margin: 0; font-size: 13px; color: var(--muted); }
 .fw-first-add { background: var(--fill); line-height: 22px; }
-.fw-held { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--fill); font-size: 14px; }
+.fw-held, .fw-unsent:not([hidden]) { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--fill); font-size: 14px; }
 .fw-held p, .fw-held-done { margin: 0; font-size: 14px; color: var(--muted); }
 .fw-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.fw-held button { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
+.fw-held button, .fw-unsent button { font: inherit; font-size: 13px; font-weight: 500; line-height: 26px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer; background: var(--panel); color: var(--ink); }
 .fw-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .fw-says { margin: 0; font-weight: 500; }
 .fw-guess-about { margin: 0; padding-left: 0; }

@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [Release 1.0.96](reports/2026-12-29-release-1-0-96.md): Two new skills (`google-analytics`, `release-reconciliation`), every control in a guide pressed, sizes computed from the project's own rule, `fill-worksheet` as one file; `sdlc` 1.26.0, `dev-tools` 0.15.0, `design` 0.30.0.
 - [Release 1.0.95](reports/2026-12-28-release-1-0-95.md): Two new skills (`svg-figure-authoring`, `cloudflare-worker`), lengths checked against their neighbours, moves compared, one form for reviews; `sdlc` 1.25.0, `dev-tools` 0.14.0, `design` 0.29.0, `context` 0.17.0.
 - [Release 1.0.94](reports/2026-12-28-release-1-0-94.md): One list of what waits for you, guide compared with product, `brand-system`, media checked offline; `sdlc` 1.24.0, `dev-tools` 0.13.0, `design` 0.28.0.
 - [Release 1.0.93](reports/2026-12-28-release-1-0-93.md): `model-gateway`, `find-input-requests`, faster landings, pages tried under difficult conditions, mentions listed before a move, and a booking for the computer; `sdlc` 1.23.0, `dev-tools` 0.12.0, `design` 0.27.0, `context` 0.16.0.

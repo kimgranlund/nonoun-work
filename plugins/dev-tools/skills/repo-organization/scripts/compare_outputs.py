@@ -215,7 +215,7 @@ def follow(entries, moves, used):
 
 
 def differences(before, after):
-    """{kind: {name: (value before, value after)}} of the lists of both sides. A name is in one kind only.
+    """{kind: {name: (value before, value after)}} of the lists of both sides. A new file may be both added and variable.
 
     A file that one build after the move lacks is missing, whatever the other builds hold."""
     def side(builds):
@@ -223,9 +223,10 @@ def differences(before, after):
         return whole, {key for key in whole if any(build.get(key) != whole[key] for build in builds)}
     (old, loose), (new, loose_too) = side(before), side(after)
     both, varies = old.keys() & set.intersection(*map(set, after)), loose | loose_too
-    kinds = {'varies': both & varies, 'missing': old.keys() - both, 'added': new.keys() - old,
+    added = new.keys() - old
+    kinds = {'varies': (both | added) & varies, 'missing': old.keys() - both, 'added': added,
              'changed': {key for key in both - varies if old[key] != new[key]}}
-    return {kind: {key: (old.get(key), new.get(key)) for key in sorted(keys)} for kind, keys in kinds.items()}, len(old), len(new.keys() - kinds['missing'])
+    return {kind: {key: (old.get(key), new.get(key)) for key in sorted(keys)} for kind, keys in kinds.items()}, len(old), both | added
 
 
 def uses(args):
@@ -276,9 +277,9 @@ def compare(args):
         raise Stop(f'{args.record}: needs a list from before the move and one from after it')
     same = [stored for stored in after if state(stored) == state(after[-1])]
     (rows, moves), used, found_uses = accepted(args.record), set(), tried(args.record)
-    kinds, n_old, n_new = differences([follow(stored['entries'], moves, used) for stored in before], [stored['entries'] for stored in same])
+    kinds, n_old, after_names = differences([follow(stored['entries'], moves, used) for stored in before], [stored['entries'] for stored in same])
     print(f'BEFORE  {told(before[0])}, {len(before)} stored: {inside(before[0]["entries"])}')
-    print(f'AFTER   {told(after[-1])}, {len(same)} stored: {inside(after[-1]["entries"])}')
+    print(f'AFTER   {told(after[-1])}, {len(same)} stored: {inside(after_names)}')
     if len(after) > len(same):
         print(f'  not compared: {len(after) - len(same)} earlier lists of another state after the move')
     if state(before[0]) == state(after[-1]):
@@ -306,6 +307,7 @@ def compare(args):
     for title, items in (('ACCEPTED', taken), ('ACCEPTED, BUT NO LONGER TRUE: take the line out or find out why', stale)):
         print(f'\n{title}: {len(items)}')
         print(''.join(f'  {line}\n' for line in items), end='')
+    n_new = len(after_names)
     other = n_old == n_new and kinds['missing']
     print(f'\nCOUNT  {n_old} before, {n_new} after' + (': the same number, but not the same names' if other else ''))
     print('\nUSES THAT NO BUILD COVERS: ' + ('no list. That does not say that there are none.' if found_uses is None else

@@ -454,21 +454,22 @@ const removals = [
   ['blocking', 'press.mjs', "event(`asks for ${request}`)", 'void request', ['docs']],
 ];
 
-// What reached the server, and how often.
-const hits = [];
+// Only the scripted downloads case points to this TLS port.
+const farHits = [];
 // Counts the connections to an https address.
 const far = createTcpServer((socket) => {
-  hits.push('/out/far');
+  farHits.push('/out/far');
   socket.on('error', () => {}).end();
 });
 // Counts the datagrams of WebRTC and WebTransport.
 let datagrams = 0;
+const secondHits = [];
 const second = createServer();
 const udp = createSocket('udp4').on('message', () => datagrams++);
 // An address of this machine that is not the loopback one. The server gets a second port there.
 const own = Object.values(networkInterfaces()).flat().find(({ internal, family }) => !internal && family === 'IPv4')?.address;
-const location = (path) => `http://127.0.0.1:${server.address().port}${path}`;
-const server = createServer((request, response) => {
+const serve = (hits) => (request, response) => {
+  const location = (path) => `http://127.0.0.1:${request.socket.localPort}${path}`;
   hits.push(request.url);
   if (request.url === '/never') return;
   if (request.url === '/gone') response.statusCode = 404;
@@ -558,8 +559,8 @@ const server = createServer((request, response) => {
       navigator.serviceWorker.register('/worker')
       setInterval(() => fetch('/poll?' + Math.random()), 700)</script>`);
   setTimeout(() => response.end(body), { '/slow': 1200, '/leak': 100 }[request.url] ?? 0);
-});
-server.on('upgrade', (request, socket) => {
+};
+const upgrade = (hits) => (request, socket) => {
   hits.push(request.url);
   const accept = createHash('sha1').update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
@@ -571,7 +572,24 @@ server.on('upgrade', (request, socket) => {
     const ping = setInterval(() => socket.write(Buffer.from([0x89, 0])), 200);
     socket.on('close', () => clearInterval(ping));
   }
-});
+};
+
+// Separate ports keep even identical paths and late WebSocket frames with the case that sent them.
+function fixtureServer(hits) {
+  return createServer(serve(hits)).on('upgrade', upgrade(hits));
+}
+const server = fixtureServer([]);
+const recorded = (work) => async (say) => {
+  const hits = [];
+  const local = fixtureServer(hits);
+  await new Promise((ready) => local.listen(0, '127.0.0.1', ready));
+  try {
+    await work(say, `http://127.0.0.1:${local.address().port}`, hits);
+  } finally {
+    local.closeAllConnections();
+    local.close();
+  }
+};
 
 let failed = 0;
 let done = 0;
@@ -596,7 +614,7 @@ const expect = async (say, folder, args, expected, code, more, from) => {
 
 try {
   await new Promise((ready) => udp.bind(0, ready));
-  second.on('request', server.listeners('request')[0]);
+  second.on('request', serve(secondHits));
   if (own) await new Promise((ready) => second.listen(0, own, ready));
   for (const one of [server, far]) await new Promise((ready) => one.listen(0, '127.0.0.1', ready));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -630,12 +648,12 @@ try {
     }],
     ['a page that answers slowly', (say) => expect(say, scratch, [`${origin}/slow`, '--timeout', '1000', '--mark', 'body'], Object.fromEntries('fetch beacon leaves saves new socket'.split(' ').map((id) => [id, 'reacted: ']).concat([['dead', 'illustration only: ']])), 0)],
     ['a page that draws when its data arrives', (say) => expect(say, scratch, [`${origin}/draws`], { b: ['reacted: the page changed at <p id="out">=', 'reacted: Enter: the page changed at <p id="out">='] }, 0, (output) => assert.doesNotMatch(output, /without a press/))],
-    ['a control that is gone the second time', (say) => expect(say, scratch, [`${origin}/once`], { b: 'not tried: it was not there when the page was opened again=' }, 1)],
+    ['a control that is gone the second time', recorded((say, origin) => expect(say, scratch, [`${origin}/once`], { b: 'not tried: it was not there when the page was opened again=' }, 1))],
     ['a page with a request that never ends', (say) => expect(say, scratch, [`${origin}/hangs`], { b: ['reacted: the page changed at <p id="out">=', 'reacted: Enter: the page changed at <p id="out">='] }, 0)],
     ['an address without a clipboard', (say) => expect(say, scratch, ['data:text/html,<button id="b" onclick="print()">b</button>'], { b: ['reacted: prints (blocked)=', 'reacted: Enter: prints (blocked)='] }, 0)],
     ['a page that is not there', (say) => expect(say, scratch, ['none.html'], { page: 'not tried: HTTP 404=' }, 1)],
     ['an address that answers 404', (say) => expect(say, scratch, [`${origin}/gone`], { page: 'not tried: HTTP 404=' }, 1, (output) => assert.match(output, /^http.*\/gone\n  not tried         the page, every input: HTTP 404$/m))],
-    ['nothing reaches the server', async (say) => {
+    ['nothing reaches the server', recorded(async (say, origin, hits) => {
       const asks = (what) => [`reacted: asks for ${what} (blocked)=`, `reacted: Enter: asks for ${what} (blocked)=`];
       await expect(say, scratch, [`${origin}/page`], {
         fetch: asks(`POST ${origin}/asked`),
@@ -646,9 +664,9 @@ try {
         socket: ['reacted: sends a message (blocked)=', 'reacted: Enter: sends a message (blocked)='],
         dead: DEAD,
       }, 1, (output) => assert.match(output, /1 things that change without a press, such as GET http.*\/poll$/m));
-      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', '/gone', '/slow', '/draws', '/once', '/sockets', '/again', '/connect', '/stops', '/links', '/leak', '/hangs', '/never', '/outs', '/calls', '/rings', '/leaks', '/stays', '/kept', '/pressed', ''].includes(url) && !url.startsWith('/out/')).sort(), ['/opened', '/page', '/poll', '/socket']);
-    }],
-    ['a handler that stops the event', async (say) => {
+      assert.deepEqual([...new Set(hits.map((url) => url.split('?')[0]))].filter((url) => !['/favicon.ico', ''].includes(url)).sort(), ['/opened', '/page', '/poll', '/socket']);
+    })],
+    ['a handler that stops the event', recorded(async (say, origin, hits) => {
       const both = (what) => [`reacted: ${what} (blocked)=`, `reacted: Enter: ${what} (blocked)=`];
       const saved = both(`downloads ${origin}/export`);
       await expect(say, scratch, [`${origin}/stops`], {
@@ -660,8 +678,8 @@ try {
         told: CHANGED, own: CHANGED, other: CHANGED, goes: CHANGED, reads: CHANGED,
       }, 1);
       assert(!hits.includes('/export'));
-    }],
-    ['every kind of link', async (say) => {
+    })],
+    ['every kind of link', recorded(async (say, origin, hits) => {
       const both = (what) => [`reacted: ${what}=`, `reacted: Enter: ${what}=`];
       const saved = both(`downloads ${origin}/export (blocked)`);
       const mailed = (who) => both(`leads to mailto:${who}@example.org (blocked)`);
@@ -677,8 +695,8 @@ try {
       }, 1, (output) => assert.match(output, /button "5" <button id="lost-none">/));
       assert(!hits.includes('/export'));
       assert.equal(hits.includes('/leak'), engine === 'webkit');
-    }],
-    ['downloads and mail that a script starts', async (say) => {
+    })],
+    ['downloads and mail that a script starts', recorded(async (say, origin, hits) => {
       const local = engine === 'webkit';
       const both = (what) => [`reacted: ${what}`, `reacted: Enter: ${what}`];
       const out = (path) => both(local ? `downloads ${origin}/out/${path} (NOT blocked, the server was asked)=` : `asks for GET ${origin}/out/${path} (blocked)=`);
@@ -695,17 +713,17 @@ try {
         assert.equal(/^webkit .*\nWebKit does not hold back everything on a local address/.test(output), local);
         assert.doesNotMatch(output, local ? /data:.*NOT blocked/ : /NOT blocked/);
       });
-      const got = [...new Set(hits.filter((url) => url.startsWith('/out/')))].sort();
+      const got = [...new Set([...farHits, ...hits.filter((url) => url.startsWith('/out/'))])].sort();
       if (local) assert.deepEqual(got.filter((url) => /waits|later|no/.test(url)), []), assert(got.includes('/out/stood'));
       else assert.deepEqual(got, []);
-    }],
-    ['an open connection stays open', async (say) => {
+    })],
+    ['an open connection stays open', recorded(async (say, origin, hits) => {
       const before = hits.filter((url) => url === '/pressed').length;
       const said = 'sends a message (blocked)=';
       await expect(say, scratch, [`${origin}/stays`], { dead: DEAD, says: [`reacted: ${said}`, `reacted: Enter: ${said}`] }, 1);
       // On a local address WebKit does not hold back what a worker sends.
       assert.equal(hits.filter((url) => url === '/pressed').length > before, engine === 'webkit');
-    }],
+    })],
     ['calls over WebRTC and WebTransport', async (say) => {
       // Without the command they do send.
       const plain = await launch(project, engine);
@@ -729,37 +747,39 @@ try {
       }, 1);
       assert.equal(datagrams, before);
     }],
-    ['where WebKit goes past the proxy', async (say) => {
+    ['where WebKit goes past the proxy', recorded(async (say, origin, hits) => {
       const local = engine === 'webkit';
       const top = (output) => /^webkit .*\nWebKit does not hold back everything on a local address/.test(output);
-      const got = async (address, out) => {
-        const there = hits.filter((url) => url.startsWith('/out/own')).length;
+      const got = async (address, out, requests) => {
+        const there = requests.filter((url) => url.startsWith('/out/own')).length;
         const what = out ? 'downloads ' : 'asks for ';
         await expect(say, scratch, [address], { gets: [`reacted: ${what}`, `reacted: Enter: ${what}`] }, 0, (output) => {
           assert.equal(top(output), out);
           assert.equal(output.includes('NOT blocked'), out);
         });
-        assert.equal(hits.filter((url) => url.startsWith('/out/own')).length > there, out);
+        assert.equal(requests.filter((url) => url.startsWith('/out/own')).length > there, out);
       };
-      if (own) await got(`http://${own}:${second.address().port}/leaks`, local);
+      if (own) await got(`http://${own}:${second.address().port}/leaks`, local, secondHits);
       // A name of this machine goes through the proxy.
-      await got(`${origin.replace('127.0.0.1', 'app.localhost')}/leaks`, false);
+      await got(`${origin.replace('127.0.0.1', 'app.localhost')}/leaks`, false, hits);
       // A link in a file that leads to this machine is held as well.
-      const before = hits.length;
+      // Another case runs at the same time, so only the address that this page asks for counts.
+      const asked = () => hits.filter((url) => url.startsWith('/out/own')).length;
+      const before = asked();
       writeFileSync(join(scratch, 'leaks.html'), page(`<a id="hidden" href="${origin}/out/own" download hidden></a> <button id="gets" onclick="window.hidden.dispatchEvent(new MouseEvent('click'))">g</button>`));
       await expect(say, scratch, ['leaks.html'], { gets: ['reacted: asks for ', 'reacted: Enter: asks for '] }, 0, (output) => assert(!top(output)));
-      assert.equal(hits.length, before);
-    }],
+      assert.equal(asked(), before);
+    })],
     ['a worker that connects by itself', (say) => expect(say, scratch, [`${origin}/calls`], {
       dead: engine === 'webkit' ? DEAD : `nothing changed: or a request to ${origin.slice(7)}, which cannot be told from those that the page makes by itself=`,
       works: CHANGED,
     }, 1, (output) => assert.equal(output.includes('\nWebKit does not hold back everything'), engine === 'webkit'))],
-    ['a press that opens a connection', async (say) => {
+    ['a press that opens a connection', recorded(async (say, origin, hits) => {
       const asks = `asks for a connection to ${origin.replace('http', 'ws')}/connect (blocked)=`;
       await expect(say, scratch, [`${origin}/sockets`], { opens: [`reacted: ${asks}`, `reacted: Enter: ${asks}`], dead: DEAD }, 1);
       assert(hits.includes('/again'));
       assert(!hits.some((url) => url.startsWith('/connect')));
-    }],
+    })],
     ...cases.map(([name, html, expected, code, args = [], more], i) => [name, (say) => {
       const folder = join(scratch, `case-${i}`);
       mkdirSync(folder);

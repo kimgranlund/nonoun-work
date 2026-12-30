@@ -1,6 +1,7 @@
 // Original teaching artwork. Coordinates below are in specimen CSS pixels.
 // Scale into the master before applying the grid and cabinet keylines.
-import { pathToFileURL } from 'node:url'
+import { realpathSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const ink = '#20211f', paper = '#f6f4ea', red = '#f34c23', blue = '#2947ab'
 const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
@@ -310,7 +311,8 @@ for (const button of layers) button.onclick = () => {
 </script></html>`
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const mode = process.argv[2]
   if (mode && !['--sheet', '--json'].includes(mode)) throw new Error('Expected --sheet, --json or no option')
   console.log(mode === '--sheet' ? sheet() : mode === '--json' ? JSON.stringify(tiers, null, 2) : page())

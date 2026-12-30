@@ -61,7 +61,8 @@ export function leftOver(wanted, base = root, manifests = {}) {
   return found;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const onlyCheck = process.argv.includes('--check');
   const base = process.argv.includes('--against') ? path.resolve(process.argv[process.argv.indexOf('--against') + 1]) : root;
   const manifests = readManifests(), wanted = outputs(manifests), only = made()?.target;

@@ -93,6 +93,11 @@
     (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
     e.placements?.map((x) => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
   let changed = false;
+  // an answered variant that left the page: its answer waits in held, in case the variant comes back
+  for (const id of Object.keys(state.variants)) if (!(id in revOf)) {
+    if (filled(state.variants[id])) { changed = true; state.held[id] = state.variants[id]; }
+    delete state.variants[id];
+  }
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
     if (e && (e.revision !== revOf[id] || gone(e, id).length)) {
@@ -104,7 +109,7 @@
     const old = legacy && legacy.variants && legacy.variants[id];
     if (filled(old) && !state.held[id]) state.held[id] = Object.assign({}, old, { revision: null });
   }
-  // What to do next was chosen for the page as it was, so a changed variant clears it; the overall note stays.
+  // What to do next was chosen for the page as it was, so a changed or removed variant clears it; the overall note stays.
   if (changed && state.overall?.next) { state.heldNext = state.overall.next; state.overall.next = null; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
   const paint = {}; // variant id -> redraw its form from the draft
@@ -201,6 +206,7 @@
     n.querySelector('p').textContent = (e.revision === null
       ? 'A draft saved before drafts were kept per exploration holds an answer for this variant id; it may be another page’s, so it was not applied: '
       : gone(e, id).length ? 'This page no longer offers something you chose, so your answer was not applied: '
+      : e.revision === revOf[id] ? 'This variant changed or left the page, and is now back as it was when you answered. Your answer was not applied: '
       : 'This variant changed since your answer was saved, so it was not applied: ') + said(e) + '.';
     const done = () => { delete state.held[id]; n.remove(); save(); };
     n.querySelector('.fb-held-apply').addEventListener('click', () => {
@@ -298,7 +304,7 @@
   if (state.heldNext) {
     const n = document.createElement('p');
     n.className = 'fb-held fb-held-next'; n.setAttribute('role', 'status');
-    n.textContent = `A variant changed since you chose what to do next (${(NEXT.find(([k]) => k === state.heldNext) || [])[1] || state.heldNext}), so choose again.`;
+    n.textContent = `A variant changed or left the page since you chose what to do next (${(NEXT.find(([k]) => k === state.heldNext) || [])[1] || state.heldNext}), so choose again.`;
     of.prepend(n);
   }
   of.addEventListener('input', () => { if (of.querySelector('[name="fb-next"]:checked')) { delete state.heldNext; of.querySelector('.fb-held-next')?.remove(); } o.next = (of.querySelector('[name="fb-next"]:checked') || {}).value || null; o.note = of.querySelector('textarea').value; save(); });

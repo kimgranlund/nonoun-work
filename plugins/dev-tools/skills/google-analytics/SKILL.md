@@ -39,7 +39,7 @@ Run the commands from this skill's folder. Take a fresh copy of the project, not
    node scripts/audit.mjs https://site.example/app/
    ```
 
-   You get the tags, the consent commands and controls, and every event with its trigger, its conditions and its parameters. Look up each trigger it could not work out.
+   You get the tags, the consent commands and controls, and every event with its trigger, its conditions and its parameters. With or without a plan, a `FOUND` line names repeated loads of the same literal GA4 ID and their locations. A loader and its matching config count once. The audit counts each HTML page with its directly linked scripts, and each app page with its parent layouts. It flags uncertain combinations separately when it cannot tell which files run together. Look up each trigger it could not work out.
 
 2. **Write the plan.** Copy [the example](examples/site/plan.json) and change it with [the plan's rules](references/plan.md). Start from the questions. An event that answers none of them should go, and a question without an event is a gap. Ask the user what they would do differently after a high or a low number. If they do not know yet, propose an answer and mark it "proposed".
 

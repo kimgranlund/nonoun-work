@@ -2025,6 +2025,8 @@ def read_form(text):
             raise Invalid(f'a line starts with none of {", ".join(FORM_KEYS)}: {short(ln)}')
         if key in fields:
             raise Invalid(f'{key} is there twice')
+        if re.search(r'[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]', value):
+            raise Invalid(f'{key} holds a direction control')
         fields[key] = value.strip()
         problem = line_problem(fields[key])
         if problem:
@@ -4197,6 +4199,8 @@ def case_form_broken(h):
             (st_form().replace('```pr-message', '```pr-message\ntool: codex'), 'tool is there twice'),
             (st_form(tool=''), 'tool must be 1 to 200 characters'), (st_form(wanted='x' * 201), 'wanted must be 1 to 200 characters'),
             (st_form(wanted='a\x1b[2Jb'), 'wanted holds a control character'),
+            (st_form(wanted='a\u202eb'), 'wanted holds a direction control'),
+            (st_form(project='a\u2069b'), 'project holds a direction control'),
             (st_form(kind=None), f"{kinds}: ''"), (st_form(kind='approval'), f"{kinds}: 'approval'"),
             (st_form(project=None), 'a review-request needs project'), (st_form(tool=None), 'a review-request needs tool'),
             (st_form(commit=None), 'a review-request needs commit'), (st_form(wanted=None), 'a review-request needs wanted'),

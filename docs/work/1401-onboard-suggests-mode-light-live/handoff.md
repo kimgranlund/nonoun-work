@@ -3,12 +3,15 @@ id: T-1401
 issue: 784
 title: "sdlc: onboard suggests a mode with its reason and sets Live up lightly"
 type: feature        # feature | bug | chore | spike | idea
-status: ready        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1400]    # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-27
+claimed_by: nonoun-author 2026-12-29
+branch: lane/T-1401-t1401
+worktree: .worktrees/T-1401-t1401
 ---
 
 ## Goal
@@ -22,6 +25,8 @@ Setup suggests the mode that fits the repository and says why, and a Live reposi
 ## Context
 The maintainer chose on 2026-12-27: with no clear hint, setup recommends Live. Today it silently picks Factory. A Live repository gets the same nine files as Factory, a ticket folder included, although `agents/live.md` makes no tickets unless the person asks. Build it after T-1400, after the release 1.0.96.
 
+T-1400 brought `onboard.py ask`, `start` and `mode`, and `onboard.sh`. There, `start` without a mode ends with exit 2 when no agent is set. Criterion 3 changes that. The question stays as T-1400 wrote it, only the order of its choices and the reason are new. In Codex there is no session agent to set: `setup --init --mode live` under `SDLC_BACKEND=codex` ends with exit 1 and writes nothing. No case holds that yet, so add one.
+
 ## Acceptance criteria
 - [ ] 1. The script reads a few facts, such as existing tickets, number of recent authors, and whether there are tests and a remote, and prints the suggested mode with its reason in one sentence. The rules stand in one table.
 - [ ] 2. With no clear hint the suggestion is Live. Tests cover an empty repository, one with tickets, and one with several authors.
@@ -34,5 +39,5 @@ The maintainer chose on 2026-12-27: with no clear hint, setup recommends Live. T
 ## Constraints
 - `onboard.py` stays the only writer of these files.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/scripts/tickets.py`, `README.md`
+- Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/onboard.sh`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/roots.py`, `docs/specs/repo-onboarding/design.md`, `README.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`

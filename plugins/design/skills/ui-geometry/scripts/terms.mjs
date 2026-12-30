@@ -3,7 +3,7 @@
 // Rules: every name resolves to something emitted (a derive symbol, alias or id, a fit role, a preset key path, a stratum,
 // a CLI flag, a file); no name belongs to two concepts; every notation symbol derive prints, every fit role and every
 // stratum is named by exactly one concept; concept ids are unique; no doc uses a phrase a concept lists under avoidExact.
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { derive, PRESETS, STRATA } from './derive.mjs'
@@ -60,7 +60,8 @@ export function checkProse(terms, docs = loadDocs()) {
   return out
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const found = [...checkTerms(loadTerms()), ...checkProse(loadTerms())]
   for (const f of found) console.error(f)
   console.log(found.length ? `terms: ${found.length} findings` : `terms: ${loadTerms().concepts.length} concepts in step`)

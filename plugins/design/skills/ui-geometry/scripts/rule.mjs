@@ -180,8 +180,10 @@ export function propose(sizes) {
   }
   return rule
 }
+const follow = (sizes) => sizes.filter((s) => s.state === 'follows').length
+
 export function reportProposal(file, { sizes }, name, notes) {
-  const rule = readRule(JSON.stringify(file)), follow = (list) => list.filter((s) => s.state === 'follows').length, out = [`PROPOSED, NOT CHECKED ${name}`]
+  const rule = readRule(JSON.stringify(file)), out = [`PROPOSED, NOT CHECKED ${name}`]
   out.push(`  proposal   unit u: ${file.unit}px`)
   for (const [role, part] of rule.roles) { const own = sizes.filter((s) => s.role === role); out.push(`  proposal   ${role}: ${written(part)} | explains ${follow(own)} of ${count(own.length, 'size')}`) }
   for (const s of sizes) if (s.state !== 'follows') out.push(`  no rule    ${s.id} | ${s.px}px | ${s.role === undefined ? 'it has no role' : s.gives === undefined ? `no formula found for ${s.role}` : `the proposal gives ${s.gives}px`}`)
@@ -201,7 +203,7 @@ function main(argv) {
   const notes = [...limits.map((l) => `${l.id}, which the collector left out: ${l.why}`), ...missing.map((id) => `${id}, which the collector did not find`)], notLooked = [...NEVER, ...notes]
   if (!file) {
     const proposed = propose(sizes), result = check(readRule(JSON.stringify(proposed)), sizes)
-    console.log(json ? JSON.stringify({ proposed, sizes: result.sizes, notLooked }, null, 1) : reportProposal(proposed, result, `${given[0]}, no rule file (${RULE_FILE}) in ${process.cwd()}`, notes))
+    console.log(json ? JSON.stringify({ proposed, explained: follow(result.sizes), sizes: result.sizes, notLooked }, null, 1) : reportProposal(proposed, result, `${given[0]}, no rule file (${RULE_FILE}) in ${process.cwd()}`, notes))
     process.exitCode = 1
     return
   }

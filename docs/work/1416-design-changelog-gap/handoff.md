@@ -27,5 +27,6 @@ The maintainer chose "Ticket it" for learning 16 on the What shipped page on 202
 - [ ] 2. A check compares the versions of all release reports with the change history of each plugin and is red when one is missing. Other gaps that it finds are listed in the report.
 
 ## Constraints
+- This ticket may edit `plugins/design/CHANGELOG.md`, for these two sections only. The other history files stay as they are.
 - Files: `plugins/design/CHANGELOG.md`, `scripts/check-packaging.py`
 - Shared: `changelog.d/**`

@@ -24,6 +24,16 @@ Claude Code cloud session or Claude Project thread: the local `/plugin` install 
 
 Start a fresh chat after installation. No plugin installs itself or modifies your user configuration.
 
+## Choose how you work with SDLC
+
+Run `/sdlc:onboard` in your repository. It asks one question, shows a short preview, and sets everything up after one yes:
+
+- **Live**: you and the session do the work together, one thing after the other.
+- **Hybrid**: small things you do together at once; big ones run in the background.
+- **Factory**: every change gets a ticket; other agents build it and check it for you.
+
+Switch later with `/sdlc:onboard mode live` (or `hybrid`, `factory`), then start a new session. In a terminal without an agent, run `sh <path>/onboard.sh` inside your repository. With the plugin installed in Claude Code, `<path>` is `~/.claude/plugins/cache/nonoun-work/sdlc/<newest version>/scripts`; in a clone of this repository it is `plugins/sdlc/scripts`.
+
 ## Issues and pull requests
 
 Report a bug or ask for a feature with the [issue forms](https://github.com/kimgranlund/nonoun-work/issues/new/choose). To contribute a change, read [CONTRIBUTING.md](CONTRIBUTING.md).

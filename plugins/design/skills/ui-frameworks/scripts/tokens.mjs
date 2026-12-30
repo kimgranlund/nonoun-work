@@ -123,7 +123,8 @@ ${indent(g.css)}
   return { text: out, geometryNames: g.names, geometryAll: g.all, materialNames: materialNames(m) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } };
+if (isMain()) {
   const target = path.join(root, 'kit/styles/tokens.css');
   const { text, geometryNames } = build();
   const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;

@@ -5,7 +5,7 @@
 // Exit 0 every pair holds wherever it was there, 1 a fault, a page that was not checked, a pair that was never there or
 // proposals only, 2 could not run (prints "cannot try: <reason>").
 // neighbours.js reads the lengths in the page. Every limit and every decision is here, so it can be tested without one.
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CONDITIONS, begin, cannot, count, flag, refused, sizes, tryPage } from './conditions.mjs'
@@ -195,4 +195,5 @@ async function main(argv) {
   process.exitCode = pages.every((p) => p.fine) && // never so for proposals
     !neverThere(pages, pairs).length ? 0 : 1
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2))
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) await main(process.argv.slice(2))

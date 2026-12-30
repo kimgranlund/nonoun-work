@@ -5,7 +5,7 @@
 //   lines   references/equations.md  from the affine preset: its source lines at n = 10, 14 and 22, and where it is not whole
 //   every   references/lines.md      every row of derive() as a line in n, for standard and ladder unsnapped and for affine
 //   archetypes  references/equations.md  from references/archetypes.json and what each archetype's dials derive
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { containers, system, PRESETS, STRATA, lines, lineText, wholeness } from './derive.mjs'
@@ -73,7 +73,8 @@ export function sync({ check = false } = {}) {
   return drift
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
+if (isMain()) {
   const drift = sync({ check: process.argv.includes('--check') })
   for (const d of drift) console.error(d)
   console.log(drift.length ? `docs: ${drift.length} drift` : 'docs: in step')
