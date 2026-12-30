@@ -154,6 +154,20 @@ class Trials(unittest.TestCase):
         self.data['tasks'][0].update(conclusion='Port 8080', ask='Is it on port 8080?')
         self.check(1, 'its own answer: "Port 8080"')
 
+    def test_one_word_answer(self):
+        for answer, ask, code in (
+                ('Pine', 'Should I use PINE?', 1),
+                ('Pine', 'Should I use Pineapple?', 0),
+                ('The', 'Which tool does the work?', 0),
+                ('Yes.', 'Can I say yes to this request?', 0)):
+            with self.subTest(ask):
+                self.data['tasks'][0].update(conclusion=answer, ask=ask, givesAway=['hidden clue'])
+                self.check(code, f'its own answer: "{answer}"' if code else 'fine')
+
+    def test_explicit_giveaway_still_counts_for_a_common_word(self):
+        self.data['tasks'][0].update(conclusion='No', ask='Is there no way?', givesAway=['no'])
+        self.check(1, 'its own answer: "no"')
+
     def test_an_accent_written_in_two_ways_is_one_word(self):
         self.data['tasks'][0].update(givesAway=['caf\u00e9'], ask='Is it the cafe\u0301?')
         self.check(1, 'contains its own answer')

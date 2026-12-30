@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "072dcb5f80cd20e66cb75fa619c7b880a5b00cb325dc150791ba24636ec54334"
+      "sha256": "eee8837cbe776c8f961d0ebc27980da5811b1f3c09f42bd80ca50b4cdd6696e0"
     },
     {
       "id": "vocabulary-guide",
@@ -91,7 +91,7 @@
       "kind": "reference",
       "summary": "Real tasks repeated with fresh agents, scored and compared",
       "revision": "1",
-      "sha256": "fbc7c7ddb1c014f48d990a6c8fd1e347728b081d84f0990bf7a22652d247da00",
+      "sha256": "a54b4fa2fc47423a3d149b28a9a92626581e8de4103577369849769bff32c9f0",
       "relationships": {
         "governed_by": [
           "review-guide"

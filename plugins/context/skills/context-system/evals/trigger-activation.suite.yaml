@@ -10,7 +10,7 @@ id: context-system-trigger-activation
 version: 1
 target: context-system skill description (SKILL.md frontmatter)
 target_spec:
-- When a prompt asks how a corpus names, models, classifies, phrases, indexes or routes its knowledge (vocabulary, ontology, manifests, registries, entry files, route tests, governed statements), the skill
+- When a prompt asks how a corpus names, models, classifies, phrases, indexes or routes its knowledge (vocabulary, ontology, manifests, registries, entry files, route tests, governed statements, stale wording after a decision, rule enforcement), the skill
   shall activate and name the layer it works in.
 - When a prompt asks for casual prose, marketing copy, ordinary code or UI work, formal OWL or RDF work, translation, trace diagnosis, triage pipelines or evaluation design, the skill shall not activate.
 graders:
@@ -499,3 +499,51 @@ cases:
   source: synthetic
   added_because: 'boundary: sibling skill'
   added_at: '2026-11-12'
+- id: stale-wording-1
+  input:
+    prompt: We raised the retry limit from three to five. Which sentences, examples and tables still promise three?
+  expected:
+    activates: true
+    behavior: Finds the changed decision and checks dependent statements against it.
+  tags: [should-activate, stale-wording]
+  source: synthetic
+- id: stale-wording-2
+  input:
+    prompt: The plan now includes exports. Find old feature lists that still exclude them.
+  expected:
+    activates: true
+    behavior: Traces the decision to lists and records which statements still contradict it.
+  tags: [should-activate, stale-wording]
+  source: synthetic
+- id: stale-wording-near
+  input:
+    prompt: Rewrite this welcome sentence in a friendlier tone without changing its meaning.
+  expected:
+    activates: false
+    behavior: Handles a casual rewrite without an audit of decisions.
+  tags: [should-not-activate, stale-wording]
+  source: synthetic
+- id: rule-enforcement-1
+  input:
+    prompt: Which of our published rules could we break without any check noticing?
+  expected:
+    activates: true
+    behavior: Maps each rule to the check or reader that detects a violation and identifies gaps.
+  tags: [should-activate, rule-enforcement]
+  source: synthetic
+- id: rule-enforcement-2
+  input:
+    prompt: A forbidden dependency shipped yesterday. What enforces each boundary in the engineering guide?
+  expected:
+    activates: true
+    behavior: Uses the rule table to separate working checks from documented intent.
+  tags: [should-activate, rule-enforcement]
+  source: synthetic
+- id: rule-enforcement-near
+  input:
+    prompt: Implement a function that rejects negative invoice totals.
+  expected:
+    activates: false
+    behavior: Writes ordinary application code without reviewing the repository rules.
+  tags: [should-not-activate, rule-enforcement]
+  source: synthetic

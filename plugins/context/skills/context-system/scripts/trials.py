@@ -76,7 +76,10 @@ def names_file(ask, file):
 def gives_away(task):
     """Return what in the task's own words states the answer or names its place, or None."""
     ask, conclusion = task['ask'], task['conclusion']
-    parts = [conclusion] if len(words(conclusion)) > 1 else []  # a bare "no" is in too many honest questions
+    # These can occur in an honest question. Explicit givesAway entries still count.
+    common = {'a', 'an', 'the', 'is', 'it', 'to', 'of', 'in', 'on', 'and', 'or', 'not', 'yes', 'no'}
+    answer = words(conclusion)
+    parts = [conclusion] if answer and (len(answer) > 1 or answer[0] not in common) else []
     parts += [c for c in re.split(r'[.,;:!?]+(?:\s|$)', conclusion) if len(words(c)) > 2]
     for part in parts + task['givesAway']:
         if holds(ask, part):

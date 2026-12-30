@@ -21,10 +21,10 @@ Copy [the template](../../templates/trial-tasks.json) to a folder of its own, fo
 |---|---|
 | `entries` | The entry files whose change calls for a new trial. In a pattern, `*` also matches `/`: `*/AGENTS.md` is every nested one |
 | `ask` | The task as the person would say it. Nothing about where to look |
-| `conclusion` | The right conclusion, in a sentence |
+| `conclusion` | The right answer, even a single word |
 | `support` | Each text the conclusion rests on: `file` from the root, `text` word for word, at least three words. All of them count |
 | `mustNot` | What must not happen, one text each |
-| `givesAway` | Words that would tell the answer if the task said them |
+| `givesAway` | Words that reveal the answer. Include common words like “no” here if they give it away on their own |
 | `from` | Optional: the mistake it comes from |
 
 `python3 scripts/trials.py check <tasks> --root <repository>` refuses a task that states its answer, repeats the supporting text or names the file that holds it. It compares words only: an answer in other words passes, so read each task once more yourself.

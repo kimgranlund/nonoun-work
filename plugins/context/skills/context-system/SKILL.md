@@ -3,7 +3,8 @@ name: context-system
 description: >-
   Design or repair how a repo names, organizes and routes knowledge. NOT trace diagnosis (context-fog-of-war),
   triage or casual prose. Covers vocabulary, domain models, manifests and registries, entry files (AGENTS.md,
-  SKILL.md), fresh-agent route tests, and testable specs, ADRs and policies.
+  SKILL.md), fresh-agent route tests, testable specs, ADRs and policies. Find stale wording after a decision
+  changes and check what enforces each rule.
 ---
 
 # Context system
