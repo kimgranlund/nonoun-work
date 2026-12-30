@@ -227,8 +227,10 @@ for row in sys.argv[2].splitlines():
 
 manual = {
     'guide-probe.mjs': 'manual search and state-link regression with a trusted Playwright entry and a chosen engine',
+    'journey.mjs': 'steps for a page that a caller opened; scripts/check-creative-workflow.mjs runs it',
     'package-probe.mjs': 'manual package checks from a disposable commit and server, one engine at a time',
     'probe.mjs': 'measurement helpers shared by the probes and manual browser exercises',
+    'run-journey.mjs': 'takes the address and the plan of a running site; scripts/check-creative-workflow.mjs runs it',
     'style-proof.mjs': 'browser mode needs agent-contracts and ui-frameworks roots and a Playwright project',
 }
 # Helpers, artifact commands and headless tests which mention the browser.
