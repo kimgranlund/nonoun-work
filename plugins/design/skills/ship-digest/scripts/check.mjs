@@ -14,7 +14,7 @@
 // nothing. The project path only supplies Playwright (or playwright-core) and its browsers.
 import { createRequire } from 'node:module'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -344,6 +344,22 @@ const NODE = [
       const usage = [2, '', 'usage: node scripts/build.mjs <digest.json> <page.html>'], b = run(cli, broken, out), c = run(cli, bare, out)
       return same(run(cli), usage) && same(run(cli, INPUTS.sample), usage) && b[0] === 1 && b[2].startsWith(`${broken}: `) && b[2].split('\n').length === 1 && c[0] === 1 && /\d+ problem\(s\); no page written$/.test(c[2]) && !existsSync(out) &&
         same(run(link, INPUTS.sample, out), [0, `built ${out}: 3 releases, 7 tickets, 4 learnings`, '']) && existsSync(out) && same(run('--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(cli).href)})`), [0, '', '']) } },
+  { name: 'the CLI preserves the digest through every output alias and can rebuild a separate page',
+    controls: { 'path only': cut('target.dev === input.dev && target.ino === input.ino', 'dest === src') },
+    fn: async (dir) => {
+      const src = path.join(dir, 'digest.json'), out = path.join(dir, 'page.html')
+      const build = (target) => spawnSync(process.execPath, [path.join(dir, B), src, target], { encoding: 'utf8' })
+      const before = readFileSync(INPUTS.sample)
+      writeFileSync(src, before)
+      linkSync(src, src + '.hard')
+      symlinkSync(src, src + '.sym')
+      for (const target of [src, src + '.hard', src + '.sym', src.replace(dir, dir + '/.')]) {
+        const result = build(target)
+        if (!readFileSync(src).equals(before) || result.status !== 1 || !result.stderr.includes(src)) return false
+      }
+      const { page } = await builder(dir)
+      return build(out).status === 0 && build(out).status === 0 && readFileSync(out, 'utf8') === page(DATA.sample)
+    } },
   { name: 'the CLI writes the page equal to page(), and writes nothing for an input that does not validate',
     fn: async (dir) => { const { page } = await builder(dir)
       const out = path.join(tmp, 'cli.html'), badIn = path.join(tmp, 'bad.json'), badOut = path.join(tmp, 'bad.html')
