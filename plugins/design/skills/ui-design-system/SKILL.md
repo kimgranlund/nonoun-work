@@ -97,6 +97,10 @@ node <skill>/scripts/press.mjs guide.html
 
 A reaction is no proof of the right reaction: read what each control did. If the project already tests its controls, run that first. The command also reads [the list for the comparison](references/press.md#use-the-list-you-have), and ends with what it did not look at; repeat that in your report.
 
+## Check anatomy and return paths
+
+For a live specimen, changing customer identity, export or multi-page guide, follow [anatomy and journeys](references/anatomy-journeys.md). Measure the control before magnifying it. Verify the same non-default selection survives the round trip and changes the rendered result. Independent presses alone cannot prove continuity.
+
 ## Build one traceable example
 
 1. Inventory app, website, docs, embeds, exports and host adapters. Record each surface’s entry point and owner. Check package exports, existing tests, CSS, design files and product copy. Name the source of each observed fact.

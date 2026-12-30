@@ -10,6 +10,8 @@ adversarial named-critic **Council** (`check-brand-council`, fanning out `brand-
 with one persona inlined per call — no separate orchestrator agent). One invariant carries every
 seam: no seat judges its own work.
 
+For a focused creative brief, use [brand-expression](skills/brand-expression/SKILL.md) to try a territory across media without assembling a council.
+
 | Artifact | Type | Invocation | What it carries |
 |---|---|---|---|
 | `skills/brand-corpus` | Knowledge pack | model-only | Canonical corpus layout — retained `00-sources` plus eight numbered brand layers, two naming conventions (flat double-hyphen vs. nested folders), maturity stages 0–6, provenance/attribution, the read-before-write discipline. `references/mcp-wiring.md` covers the `brand-corpus` MCP (env var, language choice, three registration contexts); `references/stamping.md` covers exporting a corpus into a plugin/skill/MCP |

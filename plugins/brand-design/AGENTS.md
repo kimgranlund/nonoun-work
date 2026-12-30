@@ -8,6 +8,7 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- New skill `brand-expression` turns a working idea into examples across media without the corpus or council.
 - New skill `authoring-voice` (T-1293, issue #658): one `voice.manifest.json` per project for how a person or product writes. `scripts/voice.mjs` there is the one home of the format and the checker; `ui-content` in the design plugin ships a generated copy, so neither skill needs the other. After an edit run `node plugins/brand-design/skills/authoring-voice/scripts/copy-voice.mjs`. `scripts/author.mjs` holds the skill's commands. `examples/pellwick/voice.manifest.json` is what `propose` makes from `answers.json` beside it, and both `voice-guide.md` pages are generated: `scripts/check.mjs` fails when one is out of date. The voices are invented. The headline test in `brand-rubrics` `references/editorial-review.md` and `brand-methodology-rules` `references/editorial-brief.md` asks three readers and passes when at least two are correct: change both together. The `README.md` table and the `description` of both manifests name the skill.
 - Editorial writing. The methodology and writer carry a reader brief and evidence into the draft. The rubric skills add passage diagnostics and a review queue to the voice workflow.
 
@@ -55,7 +56,7 @@ Repo-only files: this `AGENTS.md`, `CLAUDE.md`, `.codex-mcp.json` (above), and `
 
 | Part | What |
 |---|---|
-| Procedures | `make-brand`, `make-brand-muse`, `make-brand-guidelines`, `make-brand-stack`, `make-critic`, `make-council`, `check-brand-orientation`, `check-brand-rubric`, `check-brand-council`, `file-brand`, `file-brand-corpus` |
+| Procedures | `brand-expression`, `make-brand`, `make-brand-muse`, `make-brand-guidelines`, `make-brand-stack`, `make-critic`, `make-council`, `check-brand-orientation`, `check-brand-rubric`, `check-brand-council`, `file-brand`, `file-brand-corpus` |
 | Knowledge skills | `brand-methodology-rules`, `brand-rubrics`, `brand-corpus`, `brand-guidelines`, `council-rules`, `brand-strategy-facts`, `brand-identity-facts`, `brand-voice-facts`, `brand-advertising-facts` |
 | Agents (Claude Code only, `brand-design:<name>`) | `brand-writer` (`model: opus`), `brand-judge` (`model: fable`), `council-chair-agent`, `muse-agent`, `strategy-convener`, `design-convener`, `creative-convener`, `voice-convener` (`model: sonnet`) |
 | Scripts | 19 standard-library Python scripts in `scripts/`, each with a `selftest`; six more `.py` helpers ship as skill assets (`check-brand-council/assets/calibration/`, `make-brand-guidelines/assets/calibration/`, `file-brand-corpus/assets/corpus-reader/`) |

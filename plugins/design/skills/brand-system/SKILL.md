@@ -16,6 +16,21 @@ A brand system is a read-only map of what is authoritative, how it may be expres
 where it is used, and what evidence supports its use. A shared method does not impose
 a shared aesthetic. Start from the brand and the actual consumer, not a template.
 
+## Route by the requested outcome
+
+Ask what the audience needs to do with the result only when it changes the work. Keep lookup read-only. Track ownership, permission, adoption, verification, approval and publication separately. Presence in a header proves usage alone.
+
+| Request | Route if available | Without that peer |
+| --- | --- | --- |
+| Which approved logo goes on the ticket? | Stay here | Resolve the source, size and usage scope below. |
+| Develop a position or a mixed brief | `make-brand` for strategy or `creative-team` for mixed work | State the reader, promise, open decisions and evidence. |
+| Show the brand in print and on screen | `brand-expression` | Draft a rule, two applications and a counterexample. |
+| Make a guide for brand owners | `make-brand-guidelines` | Separate adopted rules, proposals, examples and owners. |
+| Document a themed button for builders | `ui-design-system` | Trace inputs, states and a rendered change. |
+| Draw an icon to a settled spec | `ui-iconographer` | Follow the supplied grid and check the target size. |
+
+For “find our logo and design a new guide”, resolve the asset first. Carry its restrictions into the draft. If rights are missing, use a labeled placeholder. Creative work never writes back to the authority map by implication.
+
 ## Choose a job
 
 - **Discover or extract:** inventory existing corpus, voice, identity, UI and application

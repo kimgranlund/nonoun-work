@@ -84,3 +84,6 @@
 .fb-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .fb-rounds-n { font-size: 13px; color: var(--fb-muted, var(--muted)); }
 .fb-this-round [data-fb-older] { display: none !important; }
+.fb-placement { display: grid; grid-template-columns: minmax(5rem,auto) 6rem minmax(0,1fr); align-items: center; gap: .5rem; }
+.fb-placement input { min-width: 0; padding: .5rem; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .4rem; }
+@media (max-width: 520px) { .fb-placement { grid-template-columns: 1fr 6rem; } .fb-placement input:last-child { grid-column: 1/-1; } }

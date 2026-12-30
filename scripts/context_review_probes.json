@@ -1252,6 +1252,33 @@
    "request": "Wireframe the whole marketing site."
   },
   {
+   "id": "design.creative-team.p1",
+   "set": "positive",
+   "skill": "design:creative-team",
+   "expected": [
+    "design:creative-team"
+   ],
+   "request": "Assemble a small creative team for our community archive. Work out whether the promise, writing or visual identity needs to change, then draft the first sign."
+  },
+  {
+   "id": "design.creative-team.p2",
+   "set": "positive",
+   "skill": "design:creative-team",
+   "expected": [
+    "design:creative-team"
+   ],
+   "request": "Bring a writer and systems designer into this guide project. We picked the visual direction yesterday. Adapt the team to fix the examples and have someone challenge them."
+  },
+  {
+   "id": "design.creative-team.n1",
+   "set": "near-miss",
+   "skill": "design:creative-team",
+   "expected": [
+    "brand-design:check-brand-council"
+   ],
+   "request": "Run the formal brand council on this finished positioning statement with the supplied brand foundation."
+  },
+  {
    "id": "design.design-crit.p1",
    "set": "positive",
    "skill": "design:design-crit",
@@ -2389,6 +2416,33 @@
     "none"
    ],
    "request": "Package the brand as an MCP server."
+  },
+  {
+   "id": "brand-design.brand-expression.p1",
+   "set": "positive",
+   "skill": "brand-design:brand-expression",
+   "expected": [
+    "brand-design:brand-expression"
+   ],
+   "request": "Show how our existing brand idea could feel on a poster and a ticket."
+  },
+  {
+   "id": "brand-design.brand-expression.p2",
+   "set": "positive",
+   "skill": "brand-design:brand-expression",
+   "expected": [
+    "brand-design:brand-expression"
+   ],
+   "request": "Turn our community library brief into two art directions with example copy."
+  },
+  {
+   "id": "brand-design.brand-expression.n1",
+   "set": "near-miss",
+   "skill": "brand-design:brand-expression",
+   "expected": [
+    "design:brand-system"
+   ],
+   "request": "Which approved logo file should I use for this app icon size?"
   },
   {
    "id": "brand-design.make-brand.p1",
