@@ -67,7 +67,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1538 | [1538-worksheet-field-names](https://github.com/kimgranlund/nonoun-work/issues/1057) | design: fill-worksheet works with a field named like a method of the browser | bug | L1 | P2 | none | 🔵 ready |
 | T-1539 | [1539-list-shows-bad-area](https://github.com/kimgranlund/nonoun-work/issues/1059) | sdlc: lanes.py list says when an area line cannot be used | bug | L1 | P2 | none | 🔵 ready |
 | T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
-| T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🔵 ready |
+| T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 
 Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -92,7 +92,7 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 42
+- ready: 41
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
@@ -134,11 +134,11 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1538 design: fill-worksheet works with a field named like a method of the browser (1538-worksheet-field-names)
   - T-1539 sdlc: lanes.py list says when an area line cannot be used (1539-list-shows-bad-area)
   - T-1540 design: ui-anatomy tells an old way of naming a table from no name (1540-grid-name-warning)
-  - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill)
-- claimed: 3
+- claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
+  - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
 - done: 1435
