@@ -13,8 +13,31 @@ HOSTS = ("claude", "codex")
 BUILDER = "fill-worksheet.mjs"
 
 
+class MissingAsset(ValueError):
+    pass
+
+
 def gh(*args):
-    return subprocess.check_output(["gh", *args])
+    try:
+        return subprocess.check_output(["gh", *args], stderr=subprocess.PIPE)
+    except FileNotFoundError:
+        raise ValueError("GitHub CLI (gh) is not installed") from None
+    except subprocess.CalledProcessError as error:
+        message = (error.stderr or b"").decode(errors="replace").lower()
+        if error.returncode == 4 or any(s in message for s in (
+                "gh auth login", "bad credentials", "http 401", "not logged in", "authentication required")):
+            raise ValueError("sign in to GitHub with gh auth login") from None
+        if any(s in message for s in ("error connecting", "no such host", "network", "connection refused",
+                                      "timeout", "timed out", "could not resolve", "dial tcp", "internet connection")):
+            raise ValueError("network unavailable, could not reach GitHub") from None
+        if args[:2] == ("release", "download"):
+            if any(s in message for s in ("release not found", "no assets", "no matching assets", "http 404")):
+                raise MissingAsset(f"missing {args[6]}") from None
+            raise ValueError(f"download failed for {args[6]}") from None
+        if args[0] == "api" and "/commits/refs%2Ftags%2F" in args[3] and any(
+                s in message for s in ("http 404", "http 422", "no commit found", "not found")):
+            raise ValueError(f"tag {args[3].split('%2F')[-1]} does not exist") from None
+        raise ValueError("GitHub API request failed") from None
 
 
 def api(path, raw=False):
@@ -93,7 +116,11 @@ def main(tag):
     sha = api(f"commits/refs%2Ftags%2F{tag}")["sha"]
     require(re.fullmatch(r"[0-9a-f]{40}", sha), "invalid tag commit")
     n = published(tag, sha)
-    digest = worksheet(tag)
+    try:
+        digest = worksheet(tag)
+    except MissingAsset as error:
+        print(f"{tag}: {2*n} manifests match, both catalogs name {n} plugins", flush=True)
+        raise ValueError(f"{error}. Run node scripts/worksheet-bundle.mjs attach {tag}") from None
     print(f"| Published versions and catalogs read back from `{tag}` on GitHub | {2*n} manifests match, "
           f"both catalogs name {n} plugins, downloaded `{BUILDER}` matches its checksum `{digest[:12]}` |")
     result, detail = ci(tag, sha)
