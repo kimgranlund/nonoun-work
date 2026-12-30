@@ -52,6 +52,11 @@ Also on 2026-12-30, from the two cost reports (T-1413, T-1420):
 - "Yes, builders only (Recommended)": the solo agents of the plugin keep their prompt cache for one hour. Checkers keep five minutes. One builder tries it here first.
 - "Yes, a note (Recommended)": a rule that is only missing in the builder's report is a note when the checker has seen its case fail. A rule without such a case still fails the check.
 
+Also on 2026-12-30, two new skills:
+
+- "Yes, assign it (Recommended)": an outside contributor builds the skill for the chat between a person and an app's agent (#1084). The pull request gets the full check and merges only after a separate yes.
+- "Yes, merge it (Recommended)": the skill `cross-repo-review` (#1085, T-1558) joins the context plugin.
+
 ## Live caveats and open decisions
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.
