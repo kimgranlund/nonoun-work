@@ -10,6 +10,7 @@
 #        scripts/check-design-browser.sh --list [--skills <dir>]
 #   <scratch>          a folder with node_modules/playwright and playwright-core and their Chromium, Firefox and WebKit
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
+#   --jobs <n>        run up to 1 (default), 2 or 3 checks at once. See runs_alone for exceptions.
 #   --list             print the check inventory, "<id><TAB><where>: <command>" in run order, then the "left out" lines
 #   --results <dir>    record each finished check in <dir> (outside the checkout) so several calls make one run
 #   --only <ids>       run only these comma-separated check ids, groups (a skill name: every id under it) or
@@ -52,16 +53,18 @@
 set -u
 
 usage() {
-  echo "usage: check-design-browser.sh <scratch-playwright-project> [--skills <dir>] [--results <dir> [--reuse <dir> | --fresh] [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
+  echo "usage: check-design-browser.sh <scratch-playwright-project> [--jobs 1|2|3] [--skills <dir>] [--results <dir> [--reuse <dir> | --fresh] [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
   exit 2
 }
 die() { echo "check-design-browser.sh: $*" >&2; exit 2; }
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 self="$repo/scripts/$(basename "$0")"
 skills="$repo/plugins/design/skills"
+jobs=1
 scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
 while [ $# -gt 0 ]; do
   case $1 in
+    --jobs) case ${2:-} in 1|2|3) jobs=$2; shift ;; *) usage ;; esac ;;
     --skills) [ -n "${2:-}" ] || usage; skills=$(cd "$2" && pwd) || usage; shift ;;
     --results) [ -n "${2:-}" ] || usage; results=$2; shift ;;
     --reuse) [ -n "${2:-}" ] || usage; reuse=$2; shift ;;
@@ -75,6 +78,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+[ "$jobs" = 1 ] || [ -z "$list$summary" ] || usage
 if [ -n "$reuse$fresh" ]; then
   [ -n "$results" ] && [ -z "$list$summary" ] || usage
   [ -z "$fresh" ] || reuse=""  # a full run overrides any prior results directory
@@ -416,9 +420,12 @@ PY
 }
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-design-browser.XXXXXX")
-server="" child="" locked="" cur=""
+server="" locked="" launching="" pending_signal=""
+active=0
+pids=() ids=() starts=() positions=()
 cleanup() {
-  [ -z "$server" ] || kill "$server" 2>/dev/null
+  if [ "$active" -gt 0 ]; then stop_checks; fi
+  if [ -n "$server" ]; then kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; fi
   chmod -R u+w "$tmp" 2>/dev/null; rm -rf "$tmp"
   [ -z "$locked" ] || rm -rf "$results/lock"
 }
@@ -433,16 +440,41 @@ kill_tree() {
   # shellcheck disable=SC2086
   kill -KILL $pids 2>/dev/null
 }
+# A parallel launch has its own process group, including grandchildren.
+# Give all groups the same grace period, even when a launcher exits first.
+stop_checks() {
+  local pid _
+  if [ "$jobs" = 1 ]; then
+    kill_tree "${pids[0]}"
+  else
+    for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null; done
+    for _ in 1 2 3 4 5 6 7 8; do
+      for pid in "${pids[@]}"; do
+        if kill -0 -- "-$pid" 2>/dev/null; then sleep 0.25; continue 2; fi
+      done
+      break
+    done
+    for pid in "${pids[@]}"; do kill -KILL -- "-$pid" 2>/dev/null; done
+  fi
+}
 on_signal() {
-  trap - INT TERM HUP
-  [ -z "$child" ] || kill_tree "$child"
+  # A trap can run after the fork but before $! has been registered.
+  if [ -n "$launching" ]; then pending_signal=$1; return; fi
+  trap '' INT TERM HUP
+  local cur="" pid
+  if [ "$active" -gt 0 ]; then
+    cur="${ids[*]}"
+    stop_checks
+    for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null; done
+    active=0
+  fi
   echo "design browser gate: stopped by SIG$1${cur:+ during $cur}" >&2
-  exit "$2"
+  case $1 in INT) exit 130 ;; TERM) exit 143 ;; HUP) exit 129 ;; esac
 }
 trap cleanup EXIT
-trap 'on_signal INT 130' INT
-trap 'on_signal TERM 143' TERM
-trap 'on_signal HUP 129' HUP
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
+trap 'on_signal HUP' HUP
 
 run=""
 if [ -n "$results" ]; then
@@ -495,7 +527,7 @@ retry_cmd() { # <selection>
   local c
   c="bash $(printf '%q' "$self") $(printf '%q' "$scratch")"
   [ "$skills" = "$repo/plugins/design/skills" ] || c="$c --skills $(printf '%q' "$skills")"
-  echo "$c --results $(printf '%q' "$results") --only $1${window:+ --window $window}"
+  echo "$c --results $(printf '%q' "$results") --only $1${window:+ --window $window}$([ "$jobs" = 1 ] || echo " --jobs $jobs")"
 }
 
 if [ -n "$summary" ]; then
@@ -633,39 +665,22 @@ if [ -n "$window" ]; then
   deadline=$((window - margin))
 fi
 n=0; failed=0; stopped=0; pos=0; left=""
-for id in $sel; do
-  if [ -n "$deadline" ] && [ "$SECONDS" -ge $((deadline - margin)) ]; then left="$left,$id"; continue; fi
+# Keep focus-sensitive input checks away from other browsers.
+runs_alone() {
+  case $1 in
+    ui-interaction-dev/check-inputs) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Only the parent writes records and totals. Position belongs to the launch,
+# even when a faster check in a later slot finishes first.
+finish() {
+  local id=$1 pos=$2 t=$3 rc=$4 how=$5 s line where cmd log secs status
+  s=$(safe "$id")
+  if [ -n "$results" ]; then log="$results/logs/$s.log"; else log="$tmp/$s.log"; fi
   line=$(printf '%s\n' "$inv" | awk -F'|' -v id="$id" '$1 == id')
   where=$(printf '%s' "$line" | cut -d'|' -f2); cmd=$(printf '%s' "$line" | cut -d'|' -f3)
-  case $id in ui-kit-inspector/*) [ -n "$base" ] || start_server ;; esac
-  pos=$((pos + 1)); s=$(safe "$id"); cur=$id
-  if [ -n "$results" ]; then
-    rm -f "$results/records/$s".*.rec "$results/records/$s".*.started "$results/records/.tmp.$s".*
-    log="$results/logs/$s.log"
-    put "$results/records/$s.$call.started" "id=$id
-run=$run
-input=$input
-call=$call
-position=$pos
-started=$(date +%s)" || die "cannot write a start marker in $results"
-  else
-    log="$tmp/$s.log"
-  fi
-  [ -z "$announce" ] || echo "start $id"
-  t=$SECONDS; how=ran
-  if [ -n "$server_bad" ] && [ "${id#ui-kit-inspector/}" != "$id" ]; then
-    { echo "$server_bad"; cat "$tmp/server-bad.log" 2>/dev/null; } >"$log"; rc=1
-  else
-    launch "$id" >"$log" 2>&1 &
-    child=$!
-    if [ -n "$deadline" ]; then
-      while kill -0 "$child" 2>/dev/null; do
-        if [ "$SECONDS" -ge "$deadline" ]; then how=window; kill_tree "$child"; break; fi
-        sleep 0.25
-      done
-    fi
-    wait "$child"; rc=$?; child=""
-  fi
   secs=$((SECONDS - t))
   if [ "$how" = window ]; then
     if [ "$pos" = 1 ]; then status='over-limit'; else status=interrupted; fi
@@ -696,8 +711,77 @@ call=$call
 position=$pos
 finished=$(date +%s)" && rm -f "$results/records/$s.$call.started"
   fi
-  cur=""
+}
+
+# Bash 3.2 has no wait -n. Poll the occupied slots only when needed.
+reap_one() {
+  local k pid rc how=ran
+  while :; do
+    for k in "${!pids[@]}"; do
+      pid=${pids[k]}
+      if [ "$jobs" = 1 ] && [ -z "$deadline" ] || ! kill -0 "$pid" 2>/dev/null; then
+        break 2
+      fi
+    done
+    if [ -n "$deadline" ] && [ "$SECONDS" -ge "$deadline" ]; then
+      stop_checks
+      how=window
+      break
+    fi
+    sleep 0.1
+  done
+  for k in "${!pids[@]}"; do
+    if [ "$how" = ran ] && [ "${pids[k]}" != "$pid" ]; then continue; fi
+    wait "${pids[k]}" 2>/dev/null; rc=$?
+    unset 'pids[k]'
+    active=$((active - 1))
+    finish "${ids[k]}" "${positions[k]}" "${starts[k]}" "$rc" "$how"
+    unset 'ids[k]' 'positions[k]' 'starts[k]'
+  done
+}
+for id in $sel; do
+  if runs_alone "$id"; then
+    while [ "$active" -gt 0 ]; do reap_one; done
+  fi
+  while [ "$active" -ge "$jobs" ]; do reap_one; done
+  if [ -n "$deadline" ] && [ "$SECONDS" -ge $((deadline - margin)) ]; then
+    while [ "$active" -gt 0 ]; do reap_one; done
+    left="$left,$id"; continue
+  fi
+  case $id in ui-kit-inspector/*) [ -n "$base" ] || start_server ;; esac
+  pos=$((pos + 1)); s=$(safe "$id")
+  if [ -n "$results" ]; then
+    rm -f "$results/records/$s".*.rec "$results/records/$s".*.started "$results/records/.tmp.$s".*
+    log="$results/logs/$s.log"
+    put "$results/records/$s.$call.started" "id=$id
+run=$run
+input=$input
+call=$call
+position=$pos
+started=$(date +%s)" || die "cannot write a start marker in $results"
+  else
+    log="$tmp/$s.log"
+  fi
+  [ -z "$announce" ] || echo "start $id"
+  t=$SECONDS
+  if [ -n "$server_bad" ] && [ "${id#ui-kit-inspector/}" != "$id" ]; then
+    { echo "$server_bad"; cat "$tmp/server-bad.log" 2>/dev/null; } >"$log"; finish "$id" "$pos" "$t" 1 ran
+  else
+    slot=0
+    while [ -n "${pids[slot]:-}" ]; do slot=$((slot + 1)); done
+    ids[slot]=$id; positions[slot]=$pos; starts[slot]=$t
+    launching=1
+    [ "$jobs" = 1 ] || set -m
+    launch "$id" >"$log" 2>&1 &
+    pids[slot]=$!
+    [ "$jobs" = 1 ] || set +m
+    active=$((active + 1))
+    launching=""
+    [ -z "$pending_signal" ] || on_signal "$pending_signal"
+    if runs_alone "$id"; then reap_one; fi
+  fi
 done
+while [ "$active" -gt 0 ]; do reap_one; done
 [ -z "$server" ] || { kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; server=""; }
 [ -n "$only" ] || { audit; failed=$((failed + audit_failed)); }
 
