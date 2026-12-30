@@ -6,7 +6,7 @@
 # while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
 # window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
 # case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
-# Usage: bash scripts/test-design-browser.sh [--landing|--inventory]   (about a minute; needs node, python3, curl)
+# Usage: bash scripts/test-design-browser.sh [--output|--landing|--inventory]   (about a minute; needs node, python3, curl)
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -111,10 +111,62 @@ check "outside design skills starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_
 echo changed >>"$tree/explore-variants/scripts/input.txt"
 DESIGN_BROWSER_JOBS=bad land_test "$T/missing"; rc=$?
 check "no Playwright is an explicit skip" '[ "$rc" = 0 ] && grep -q "skip.*browser.*Playwright" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+# Keep the ordinary landing intact while exercising several faults in one run.
+output_cases() (
+  landing="$T/output cases"
+  cp -R "$T/landing" "$landing"
+  tree="$landing/plugins/design/skills"
+  git -C "$landing" add -f plugins/design/skills/explore-variants/scripts/check.mjs
+  touch "$landing/scripts/plugin-tests.py"
+  cat >"$landing/scripts/check-skill-tests.py" <<'PY'
+import sys
+from pathlib import Path
+if sys.argv[1] == 'prepare':
+    (Path(sys.argv[2]) / 'trace.cjs').touch()
+else:
+    print('plugins/design/skills/example/scripts/example.test.mjs\tnone')
+    if Path('audit-error').exists():
+        print('FAIL skill-tests: plugins/design/skills/example/scripts/example.test.mjs: no job ran this script and no reason is listed')
+        sys.exit(1)
+    print('skill-tests: 1 scripts, 0 observed, 0 errors')
+PY
+  git -C "$landing" add scripts/check-skill-tests.py
+  git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm "audit fixture" || exit 1
+  output_gate() {
+    (cd "$landing" && GITHUB_ACTIONS=false DESIGN_PLAYWRIGHT="$T/missing" bash scripts/check-design.sh --changed HEAD "$@") >"$T/output" 2>&1
+  }
+  output_gate; rc=$?
+  check "compact coverage and stable release result" '[ "$rc" = 0 ] && grep -q "^design: 1 scripts left out" "$T/output" && ! grep -Eq "^(skip explore|selected |plugins/design/skills/)" "$T/output" && tail -1 "$T/output" | grep -Eq "^design gate: 2 checks, 0 failed, [0-9]+s$"' "$T/output"
+  output_gate --verbose; rc=$?
+  check "verbose retains skip reasons, selection and script rows" '[ "$rc" = 0 ] && grep -q "^skip explore-variants/scripts/check.mjs (1): browser check" "$T/output" && grep -q "^selected ui-interaction-dev:" "$T/output" && grep -q "^plugins/design/skills/example/" "$T/output"' "$T/output"
+  touch "$landing/audit-error"
+  output_gate; rc=$?
+  check "an unstarted script still fails in full" '[ "$rc" = 1 ] && [ "$(grep -cxF "FAIL skill-tests: plugins/design/skills/example/scripts/example.test.mjs: no job ran this script and no reason is listed" "$T/output")" = 2 ]' "$T/output"
+  touch "$tree/explore-variants/scripts/check-unlisted.mjs"
+  git -C "$landing" add -f plugins/design/skills/explore-variants/scripts/check-unlisted.mjs
+  git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm "unlisted fixture" || exit 1
+  echo 'console.error("FAIL peer detail"); process.exit(1)' >"$tree/ui-geometry/scripts/peer-copies.mjs"
+  echo 'throw Error("input detail")' >"$tree/ui-interaction-dev/input.test.mjs"
+  output_gate; rc=$?
+  sed '1,/^Design failures:$/d' "$T/output" >"$T/end"
+  check "all faults together before the final result" '[ "$rc" = 1 ] && grep -q "^FAIL explore-variants/scripts/check-unlisted.mjs: a check script the gate neither runs nor skips" "$T/end" && grep -q "^FAIL skill-tests:" "$T/end" && grep -q "peer detail" "$T/end" && grep -q "input detail" "$T/end" && tail -1 "$T/end" | grep -Eq "^design gate: 2 checks, 2 failed, [0-9]+s$"' "$T/output"
+  sed -n 's/^retry: //p' "$T/end" >"$T/retries"
+  head -1 "$T/retries" | bash >"$T/first" 2>&1
+  tail -1 "$T/retries" | bash >"$T/second" 2>&1
+  check "pasted commands reproduce one failure each, including a path with spaces" '[ "$(wc -l <"$T/retries")" -eq 2 ] && grep -q "input detail" "$T/first" && ! grep -q "peer detail" "$T/first" && grep -q "peer detail" "$T/second" && ! grep -q "input detail" "$T/second"' "$T/output"
+  exit "$fails"
+)
+output_cases; fails=$?
+if [ "${1:-}" = --output ]; then exit "$fails"; fi
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
 check "a broken reader page blocks landing by check id" '[ "$rc" = 1 ] && grep -q "FAIL.*ui-interaction-dev/check-inputs" "$T/land.out"' "$T/land.out"
 check "only the changed skill and its reader ran" '[ "$(sort "$STUB_CTL/exec.log" | paste -sd, -)" = "explore-variants/check,ui-interaction-dev/check-inputs" ]' "$T/land.out"
+check "browser failure details precede a release-format result" 'grep -q "planned failure" "$T/land.out" && tail -1 "$T/land.out" | grep -Eq "^design gate: [0-9]+ checks, 1 failed, [0-9]+s$"' "$T/land.out"
+sed -n 's/^retry: //p' "$T/land.out" >"$T/browser-retry"
+reset_ctl
+bash "$T/browser-retry" >"$T/replayed" 2>&1; rc=$?
+check "browser retry runs only the failed id" '[ "$rc" = 0 ] && [ "$(cat "$STUB_CTL/exec.log")" = ui-interaction-dev/check-inputs ]' "$T/land.out"
 reset_ctl
 
 DESIGN_BROWSER_JOBS=bad land_test "$T/scratch" true; rc=$?
