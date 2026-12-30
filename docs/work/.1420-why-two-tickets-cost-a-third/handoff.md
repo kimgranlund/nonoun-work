@@ -3,7 +3,7 @@ id: T-1420
 issue: 811
 title: "sdlc: find out why two tickets cost a third of a release"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P3         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ The maintainer chose "Ticket it" for learning 7 on the What shipped page on 2026
 ## Constraints
 - Files: `docs/reports/`
 - Shared: `docs/README.md`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (docs/reports/2026-12-30-expensive-tickets.md: table for six tickets, repeated cache writes after waits are 55 percent of building cost, three proposals) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
