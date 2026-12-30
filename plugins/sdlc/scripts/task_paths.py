@@ -366,11 +366,20 @@ def maintainer_criteria(items):
 
 def list_location(path):
     """Point to the first review list, never to a list of changed files or rule proofs."""
-    items = bullets(read(path))
-    for n, section, parts in items:
+    text = read(path)
+    lines = text.splitlines()
+    for n, section, parts in bullets(text):
         if section.lower() in ('changes', 'rule proofs') or tickets.is_none(parts[0]):
             continue
-        if re.search(r'\b(untested|not (?:run|tested|checked)|maintainer|unverified)\b', section + ' ' + parts[0], re.I):
+        # A label can introduce the list on its own line, with a blank line before the bullets.
+        before = n - 2
+        while before >= 0 and not lines[before].strip():
+            before -= 1
+        label = lines[before].strip(' *') if before >= 0 else ''
+        context = [section, parts[0]]
+        if label.endswith(':'):
+            context.append(label)
+        if any(re.search(r'\b(untested|not (?:run|tested|checked)|maintainer|unverified)\b', part, re.I) for part in context):
             return f'{show(path)}:{n} ({section})'
     return f'{show(path)} has no list for the maintainer'
 

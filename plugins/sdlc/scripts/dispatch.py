@@ -4828,6 +4828,7 @@ def selftest(spec=None, listing=False):
         trial = tmp / 'ask-early'
         init_repo(trial)
         for name, note, marker in [('list', '- Untested: Safari', ':12 (Notes)'), ('none', 'None', 'has no list'),
+                                  ('label', 'Untested:\n- Safari\n- Chrome', ':13 (Notes)'),
                                   ('other', '- Refactored helper for readability.', 'has no list')]:
             put(trial / '.sdlc' / name / 'handoff.md', '## Goal\nx\n\n## Acceptance criteria\n- [ ] Browser gaps [owner: maintainer]\n')
             rc, got, err, out = go(trial, 'builder', 'L1', f'.sdlc/{name}/handoff.md', body=BODY['builder'] + '\n## Notes\n' + note + '\n')
