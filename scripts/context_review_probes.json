@@ -2039,6 +2039,33 @@
    "request": "Bump the version in package.json to 2.3.1 and write the release notes from the last five commits."
   },
   {
+   "id": "dev-tools.product-metadata.p1",
+   "set": "positive",
+   "skill": "dev-tools:product-metadata",
+   "expected": [
+    "dev-tools:product-metadata"
+   ],
+   "request": "Before launch, check what our website tells Google and link previews about the product: page titles, canonical URLs, robots rules, share images and structured data. Change nothing."
+  },
+  {
+   "id": "dev-tools.product-metadata.p2",
+   "set": "positive",
+   "skill": "dev-tools:product-metadata",
+   "expected": [
+    "dev-tools:product-metadata"
+   ],
+   "request": "When I share our pages the preview shows an old picture and the wrong title. Find out which file each value comes from and where the pages disagree."
+  },
+  {
+   "id": "dev-tools.product-metadata.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:product-metadata",
+   "expected": [
+    "dev-tools:release-reconciliation"
+   ],
+   "request": "Is version 2.4 of our extension really public? Compare the repo, the submission receipt, the store dashboard and the store page."
+  },
+  {
    "id": "dev-tools.git-bare-repo-setup.p1",
    "set": "positive",
    "skill": "dev-tools:git-bare-repo-setup",

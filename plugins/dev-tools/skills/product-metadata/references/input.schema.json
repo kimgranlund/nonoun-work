@@ -1,0 +1,369 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "product-metadata input, version 1",
+ "description": "The descriptor. $defs holds the three exports it names. references/contract.md explains each field and the rules that go beyond types.",
+ "type": "object",
+ "required": [
+  "version",
+  "authority",
+  "identity",
+  "content",
+  "evidence"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
+  "authority": {
+   "type": "object",
+   "required": [],
+   "properties": {
+    "identity": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "source": {
+       "type": "string",
+       "description": "Where the authority is: a file, a service or a person"
+      },
+      "revision": {
+       "type": "string",
+       "description": "The commit, version or date that was read"
+      }
+     },
+     "additionalProperties": false
+    },
+    "content": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "source": {
+       "type": "string",
+       "description": "Where the authority is: a file, a service or a person"
+      },
+      "revision": {
+       "type": "string",
+       "description": "The commit, version or date that was read"
+      }
+     },
+     "additionalProperties": false
+    },
+    "assets": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "source": {
+       "type": "string",
+       "description": "Where the authority is: a file, a service or a person"
+      },
+      "revision": {
+       "type": "string",
+       "description": "The commit, version or date that was read"
+      }
+     },
+     "additionalProperties": false
+    },
+    "releases": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "source": {
+       "type": "string",
+       "description": "Where the authority is: a file, a service or a person"
+      },
+      "revision": {
+       "type": "string",
+       "description": "The commit, version or date that was read"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "identity": {
+   "type": "string",
+   "description": "File: $defs/identity"
+  },
+  "content": {
+   "type": "string",
+   "description": "File: $defs/content"
+  },
+  "evidence": {
+   "type": "string",
+   "description": "File: $defs/evidence"
+  },
+  "sitemap": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string"
+   }
+  },
+  "robots": {
+   "type": "string",
+   "description": "The robots.txt of the project"
+  },
+  "origin_robots": {
+   "type": "string",
+   "description": "A copy of the robots.txt at the root of the origin"
+  },
+  "deployment_path": {
+   "type": "string",
+   "description": "The path below the origin, such as /field/"
+  },
+  "llms": {
+   "type": "string",
+   "description": "An optional llms.txt"
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "identity": {
+   "type": "object",
+   "required": [
+    "name",
+    "origin"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string",
+     "description": "https and the host, without a path"
+    }
+   },
+   "additionalProperties": false
+  },
+  "content": {
+   "type": "object",
+   "required": [
+    "routes"
+   ],
+   "properties": {
+    "routes": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "required": [
+       "path",
+       "html",
+       "visibility",
+       "lang",
+       "title"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "html": {
+        "type": "string",
+        "description": "The raw HTML that a crawler gets. A private route is never read"
+       },
+       "visibility": {
+        "type": "string",
+        "enum": [
+         "indexable",
+         "unlisted",
+         "private"
+        ]
+       },
+       "lang": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "social_title": {
+        "type": "string",
+        "description": "Only if the preview says something else than the title"
+       },
+       "social_description": {
+        "type": "string"
+       },
+       "image": {
+        "type": "string",
+        "description": "Address of the preview picture, a key of assets"
+       },
+       "alternates": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "jsonld": {
+        "type": "array",
+        "minItems": 0,
+        "items": {
+         "type": "string"
+        }
+       },
+       "video": {
+        "type": "string",
+        "description": "A key of videos"
+       },
+       "store": {
+        "type": "string",
+        "description": "A key of listings"
+       },
+       "unlisted_metadata": {
+        "type": "string",
+        "enum": [
+         "optional",
+         "required"
+        ]
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "evidence": {
+   "type": "object",
+   "required": [
+    "assets",
+    "videos",
+    "listings"
+   ],
+   "properties": {
+    "assets": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "file",
+       "audience",
+       "mime",
+       "width",
+       "height",
+       "bytes",
+       "sha256",
+       "alt"
+      ],
+      "properties": {
+       "file": {
+        "type": "string"
+       },
+       "source": {
+        "type": "string"
+       },
+       "rights": {
+        "type": "string"
+       },
+       "approval": {
+        "type": "string"
+       },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "public",
+         "private"
+        ]
+       },
+       "mime": {
+        "type": "string"
+       },
+       "width": {
+        "type": "integer"
+       },
+       "height": {
+        "type": "integer"
+       },
+       "bytes": {
+        "type": "integer"
+       },
+       "sha256": {
+        "type": "string"
+       },
+       "alt": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "videos": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "duration",
+       "source"
+      ],
+      "properties": {
+       "duration": {
+        "type": "string",
+        "description": "ISO 8601"
+       },
+       "source": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "listings": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "url",
+       "version"
+      ],
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string",
+        "description": "The version that the source calls released"
+       },
+       "observedVersion": {
+        "type": "string"
+       },
+       "evidence": {
+        "type": "string",
+        "enum": [
+         "public-page",
+         "dashboard",
+         "receipt",
+         "manifest",
+         "note"
+        ]
+       },
+       "public": {
+        "type": "boolean"
+       },
+       "verified": {
+        "type": "boolean"
+       },
+       "checked": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "validThrough": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "source": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}
