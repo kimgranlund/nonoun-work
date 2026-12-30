@@ -43,6 +43,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1492 | [1492-browser-readers-in-scripts](https://github.com/kimgranlund/nonoun-work/issues/983) | repository: a landing also starts the browser checks in scripts/ that use a changed skill | bug | L1 | P2 | none | 🔵 ready |
 | T-1493 | [1493-settle-merged-prs](https://github.com/kimgranlund/nonoun-work/issues/984) | repository: one command answers and closes the pull requests of a merged batch | feature | L2 | P2 | none | 🔵 ready |
 | T-1494 | [1494-repo-jobs-one-guard](https://github.com/kimgranlund/nonoun-work/issues/985) | sdlc: a check of the repository cannot start in a copy that lacks its script | chore | L1 | P2 | none | 🔵 ready |
+| T-1495 | [1495-removal-tests-find-place](https://github.com/kimgranlund/nonoun-work/issues/988) | sdlc: a landing sees in seconds that a removal test no longer finds its place | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -67,7 +68,7 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 11
+- ready: 12
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -79,6 +80,7 @@ Closed: 1413 done, 35 dropped (git log or .NNNN-* folders)
   - T-1492 repository: a landing also starts the browser checks in scripts/ that use a changed skill (1492-browser-readers-in-scripts)
   - T-1493 repository: one command answers and closes the pull requests of a merged batch (1493-settle-merged-prs)
   - T-1494 sdlc: a check of the repository cannot start in a copy that lacks its script (1494-repo-jobs-one-guard)
+  - T-1495 sdlc: a landing sees in seconds that a removal test no longer finds its place (1495-removal-tests-find-place)
 - claimed: 9
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
