@@ -2673,3 +2673,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - fix-now: plugins/design/AGENTS.md:26 still describes the old page; the paragraph appended at the end says it replaces this.
 - note: scripts/check-design-browser.sh: ship-digest's browser half is in no gate.
 - note: plugins/sdlc/scripts/check.sh: neither round 2 of the builder nor this run ran the sdlc gate at `54b28aa`; no criterion names it and the land gate runs it.
+
+## T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29)
+
+- decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`.
+- decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion.
+- decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it.

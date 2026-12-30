@@ -22,7 +22,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1401 | [1401-onboard-suggests-mode-light-live](https://github.com/kimgranlund/nonoun-work/issues/784) | sdlc: onboard suggests a mode with its reason and sets Live up lightly | feature | L2 | P2 | T-1400 | 🟡 claimed (branch lane/T-1401-t1401) |
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
@@ -46,7 +45,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1467 | [1467-design-guides-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/928) | design: eight small gaps in the guides of the design skills | chore | L1 | P2 | none | 🔵 ready |
 | T-1468 | [1468-reconcile-says-what-is-wrong](https://github.com/kimgranlund/nonoun-work/issues/929) | design: the label script of creative-team says what is wrong with its input | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1385 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -87,15 +86,14 @@ Closed: 1385 done, 35 dropped (git log or .NNNN-* folders)
   - T-1466 design: a type specimen says which drawing it shows and where it works (1466-type-specimen-says-drawing)
   - T-1467 design: eight small gaps in the guides of the design skills (1467-design-guides-small-gaps)
   - T-1468 design: the label script of creative-team says what is wrong with its input (1468-reconcile-says-what-is-wrong)
-- claimed: 5
+- claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1401 sdlc: onboard suggests a mode with its reason and sets Live up lightly (1401-onboard-suggests-mode-light-live), claimed by nonoun-author 2026-12-29, branch lane/T-1401-t1401
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
   - T-1461 sdlc: the clean-up of a run never removes a checkout of someone else (1461-cleanup-respects-others), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
-- done: 1385
+- done: 1386
 - dropped: 35
 
 ## Open follow-ups
@@ -289,3 +287,6 @@ Closed: 1385 done, 35 dropped (git log or .NNNN-* folders)
 - decide: plugins/design/skills/ship-digest/scripts/build.mjs `headline`: an unreadable Contents row that says "fail" does not reach the headline, and its `independent check not recorded` means "the report does not say who checked" in SKILL.md, which is not the reason here. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
 - decide: plugins/design/skills/ship-digest/references/digest.schema.json: the base `build.mjs` refuses the new collector's output (try 1: `unknown key not_tested`), so an older design plugin beside a newer sdlc plugin builds no page. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
 - decide: plugins/design/skills/ship-digest/SKILL.md: "whatever the period" holds for the learnings in the JSON; `collect` gathers only its window, so older open ones need an earlier `--since`. (from T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29))
+- decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
+- decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
+- decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
