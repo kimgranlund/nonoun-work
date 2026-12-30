@@ -2536,7 +2536,7 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
         agent = settings_change(root)
         if mode is None and agent.label == 'missing' and not _codex():
             mode, why = suggest(root)
-            say([why, 'No mode was given, so this run takes it.'])
+            say([why, 'No mode was given, so %s.' % ('this run takes it' if yes else 'the preview is for that mode; nothing is written without a yes')])
         if mode is not None:
             agent = agent_switch(root, mode, replace)
             impl = REAL._replace(settings=lambda root, local=False, mode=None: agent)
@@ -2548,7 +2548,8 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
             return rc
         files = _merged(todo)
         left = [n for n in notes.getvalue().splitlines() if not n.startswith(('size ', 'agent: Codex', 'Instead, '))]
-        full = _command('start', *(['--mode', mode] if mode else []) + (['--replace-agent'] if replace else []) + ['--dry-run'])
+        same = (['--mode', mode] if mode else []) + (['--replace-agent'] if replace else [])
+        full = _command('start', *same + ['--dry-run'])
         if dry_run:
             out.write(''.join(_diff(*row) for row in files))
             return 0
@@ -2562,7 +2563,7 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
             try:
                 answer = read('Write this? [y/N] ')
             except (EOFError, KeyboardInterrupt):
-                raise SetupError('no answer, so nothing was written; --yes writes without the question')
+                raise SetupError('no answer, so nothing was written. To write it without the question: %s' % _command('start', *same + ['--yes']))
             if answer.strip().lower() not in ('y', 'yes'):
                 say(['Nothing was written.'])
                 return 0
@@ -6711,6 +6712,7 @@ FULL_FILES = ['.claude/settings.json', 'AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.m
 A_TICKET = '---\nid: T-0001\ntitle: One\nstatus: ready\n---\n'
 UNSET = 'Suggested: %s, because %s.\nNo mode was given, so this run takes it.\n'
 NO_HINT = 'nothing here points to another mode'
+UNSET_PREVIEW = 'Suggested: %s, because %s.\nNo mode was given, so the preview is for that mode; nothing is written without a yes.\n'
 
 
 def _commits(root, people, days=1):
@@ -6759,7 +6761,7 @@ def gate_suggest(swaps):
                 expect([line.split()[0] for line in lines[1:4]] == {'live': ['live', 'hybrid', 'factory'], 'hybrid': ['hybrid', 'live', 'factory'],
                                                                    'factory': ['factory', 'live', 'hybrid']}[mode], '%s: the order is %r' % (what, lines))
                 rc, out, err = _said(run_start, root, preview=True)
-                expect(rc == 0 and out.startswith(UNSET % (mode, why) + 'Preview of mode %s.' % mode) and '--mode %s --dry-run' % mode in out,
+                expect(rc == 0 and out.startswith(UNSET_PREVIEW % (mode, why) + 'Preview of mode %s.' % mode) and '--mode %s --dry-run' % mode in out,
                        '%s: start --preview: exit %d, %r' % (what, rc, out))
                 expect(_state(root) == before, '%s: it wrote something' % what)
         for path, is_test in (('test/a', True), ('src/tests/a', True), ('a/__tests__/b', True), ('spec/a.rb', True), ('test_a.py', True), ('src/test_a.py', True),
@@ -6779,6 +6781,14 @@ def gate_suggest(swaps):
                 rc, out, err = _said(fn, root)
                 expect(rc == 1 and out == '' and 'work_root' in err, '%s with settings that cannot be used: exit %d, %r, %r' % (fn.__name__, rc, out, err))
         with _fixture() as root:  # nobody to ask
+            _commits(root, (ada, bob))
+            before = _state(root)
+            rc, out, err = _script('onboard.py', root, 'start')
+            expect(rc == 1 and _state(root) == before and out.startswith(UNSET_PREVIEW % ('hybrid', two)) and 'this run takes it' not in out
+                   and 'no answer, so nothing was written. To write it without the question: python3 ' in err and err.endswith('onboard.py start --mode hybrid --yes\n'),
+                   'start with nobody to answer: exit %d, %r %r' % (rc, out, err))
+            expect(_printed_command(root, err, 'start with nobody to answer') == 0 and _is_mode(root, 'hybrid', 'sdlc:hybrid'), 'the command of no answer: %r' % err)
+        with _fixture() as root:
             _commits(root, (ada, bob))
             rc, out, err = _script('onboard.py', root, 'start', '--yes')
             expect(rc == 0 and out.startswith(UNSET % ('hybrid', two)) and _is_mode(root, 'hybrid', 'sdlc:hybrid'), 'start --yes: exit %d, %r %r' % (rc, out, err))
@@ -7012,7 +7022,7 @@ def gate_start(swaps):
             def nobody(ask):
                 raise EOFError
             rc, out, err = _said(run_start, root, 'live', read=nobody)
-            expect(rc == 1 and 'no answer' in err, 'no answer: exit %d, %r' % (rc, err))
+            expect(rc == 1 and err.endswith('onboard.py start --mode live --yes\n'), 'no answer: exit %d, %r' % (rc, err))
 
             def stops(ask):
                 raise KeyboardInterrupt
@@ -7093,6 +7103,19 @@ def gate_start(swaps):
             for step in ('ready docs/CONTEXT.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote docs/layout.md', 'wrote .claude/settings.json'):
                 rc, out, err = _said(run_start, root, 'hybrid', yes=True, hook=_break_at(step))
                 expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, 'start stopped at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
+        for files in (OWN_FILES, {}):  # the first light setup, stopped after each of its steps
+            for step in ('ready AGENTS.md', 'ready CLAUDE.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote CLAUDE.md', 'wrote .claude/settings.json'):
+                with _fixture(files) as root:
+                    before = _state(root)
+                    rc, out, err = _said(run_start, root, 'live', yes=True, hook=_break_at(step))
+                    expect(rc == 1 and 'nothing was changed' in err and _state(root) == before and os.path.isdir(os.path.join(root, '.claude')) == (SETTINGS_PATH in files),
+                           'light start stopped at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
+                    rc, out, err = _said(run_start, root, 'live', yes=True)
+                    expect(rc == 0 and err == '' and 'Check: every file is in order.' in out and _is_mode(root, 'live', 'sdlc:live')
+                           and _files(root) == sorted(set(files) | set(LIGHT_FILES)), 'light start after a stop at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
+                    expect(all(_text(root, f).startswith(files[f]) for f in files if f != SETTINGS_PATH)
+                           and (not files or json.loads(_text(root, SETTINGS_PATH)) == {'agent': 'sdlc:live', 'env': {'agent': 'in'}, 'model': 'x'}),
+                           'light start after a stop at %s lost something of the person' % step)
 
 
 def _gate_preview_size():
