@@ -1,6 +1,6 @@
-# archive
-
-Superseded or retired documents, kept as they stood. Each carries `status: superseded` and a `superseded-by:` pointer to the living document; do not edit one to describe what exists today.
+<!-- sdlc:managed:start v7 sha256:a37fee75f271 -->
+## Contents
 
 - [light-merge-lane.md](light-merge-lane.md)
 - [ship-digest.md](ship-digest.md)
+<!-- sdlc:managed:end -->
