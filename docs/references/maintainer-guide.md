@@ -121,6 +121,12 @@ If a required check cannot run, report it as unverified and explain the limitati
 
 Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one place where the sessions agree on who does what. Its description says how to claim a ticket, work, hand over and report there, and which labels (`agent:`, `next:`) every active issue and pull request carries. Read it before you take a ticket, and follow it.
 
+### Join checked pull requests for one trial
+
+For trusted, reviewed heads only, update local `main` first and run `python3 scripts/join-prs.py trial 123@abcdef0 124@abcdef1` from the repository. Use the reviewed commits, preferably full hashes. The command checks the heads at origin, puts dependencies first and makes branch `trial` in `.worktrees/trial` from local `main`. It runs the trial's agent generators and their checks. It publishes nothing.
+
+For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. Run the printed shared checks in the trial and review the result before deciding what to land.
+
 ## Changelog entries
 
 A change that users notice adds one entry file, so two lanes never edit the same changelog: `python3 plugins/sdlc/scripts/changelog.py add T-NNNN --group Fixed "<text> (T-NNNN)"` writes `changelog.d/T-NNNN.md`. Add `--changelog plugins/<name>/CHANGELOG.md` for a plugin with its own changelog. `changelog.py check` checks and lists the pending entries, and [the release](release.md) joins them. An entry already under Unreleased stays valid.
