@@ -42,7 +42,7 @@ repo gets the v1 set, the 1.0.21 files byte for byte. setup --init declares a ne
 a repo already set up with the v1 set (docs/AGENTS.md, or a v1 root block) gets the undeclared layout instead.
 check writes nothing, prints `<label> <path>` per file, and exits 1 unless every entry file is
 current and docs/layout.md is present; its session-agent line (current, other, malformed, missing; current
-names the mode on stderr as `agent: mode <mode> in <path>`) is required for hybrid and factory outside Codex. In a typed repo stderr also
+names the mode on stderr as `agent: mode <mode> in <path>`) is required for hybrid outside Codex. In a typed repo stderr also
 names the root block's mode as `block: mode <mode> in AGENTS.md` and adds a `differs from the declared agent's mode` line on a mismatch. Reports (malformed, newer, edited, skipped symbolic
 links, size targets) go to stderr. Outside a Git work tree, or on a docs/layout.md parse error,
 both commands print the reason to stderr, exit 1, and write nothing. In an undeclared repo check also prints
@@ -2184,7 +2184,7 @@ def _typed_layout(root, impl):
 
 def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     """check: one `<label> <path>` line per file; 1 unless all are current or present. The session-agent
-    line is required in hybrid and factory outside Codex. Route warnings (route_warnings, on stderr) and the legacy layout
+    line is required in hybrid outside Codex. Route warnings (route_warnings, on stderr) and the legacy layout
     hint (impl.hint, one stderr line in an undeclared repo) never change the exit status. A typed repo adds
     `<label> AGENTS.md routes block` (current, stale, edited, missing or malformed), which counts like a managed block.
     T-1183: in a typed repo stderr names the root block's mode (`block: mode <mode> in AGENTS.md`) and, when it differs
@@ -2223,7 +2223,7 @@ def run_check(root, impl=None, out=None, err=None, resolver=None, warner=None):
     if got is not None and _typed_layout(root, impl):
         if got in ('hybrid', 'factory') and agent.label in ('missing', 'malformed') and not _codex():
             err.write('missing "agent" for %s mode. Run %s\n' % (got, _command('mode', got)))
-            missing_agent = True
+            missing_agent = got == 'hybrid'
         want = session_mode(root, impl.settings)
         err.write('block: mode %s in AGENTS.md\n' % got)
         if got != want:
@@ -5174,7 +5174,7 @@ def _gate_agent_setting(impl):
         expect('current %s' % SETTINGS_PATH in out.splitlines(), 'current fixture: check printed %r' % out)
         os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
         rc, out, err = _call(run_check, root, impl)
-        expect(rc == 1 and 'missing %s' % SETTINGS_PATH in out.splitlines(),
+        expect(rc == 0 and 'missing %s' % SETTINGS_PATH in out.splitlines() and _command('mode', 'factory') in err,
                'missing declaration: check exited %d and printed %r' % (rc, out))
     with _fixture() as root:
         rc, out, err = _call(run_setup, root, impl, init=True, mode='factory', local=True)
@@ -7372,7 +7372,9 @@ def gate_setup_mode(swaps):
                 expect(_call(run_setup, root, REAL, init=True, mode=mode)[0] == 0, mode)
                 _put(root, SETTINGS_PATH, '{}\n')
                 rc, out, err = _call(run_check, root, REAL)
-                expect(rc == 1 and 'missing "agent" in ' + SETTINGS_PATH in out and mode in err, 'missing %s: %s' % (mode, out))
+                expect(rc == int(mode == 'hybrid') and 'missing "agent" in ' + SETTINGS_PATH in out
+                       and 'missing "agent" for %s mode' % mode in err and _command('mode', mode) in err,
+                       'missing %s: exit %d, %s %s' % (mode, rc, out, err))
                 expect(_call(run_setup, root, REAL, init=True)[0] == 0 and _is_mode(root, mode, MODES[mode]), 'restore ' + mode)
         for files, first in (({SETTINGS_PATH: '{"agent": "sdlc:hybrid"}\n'}, False), ({SETTINGS_PATH: '{"agent": "sdlc:hybrid"}\n'}, True),
                              ({SETTINGS_PATH: '{"agent": "mine"}\n'}, False), ({SETTINGS_PATH: '{"agent": "mine"}\n'}, True)):
