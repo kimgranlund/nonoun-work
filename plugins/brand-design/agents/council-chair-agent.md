@@ -19,7 +19,7 @@ is missing or identifies a critic.
 
 The host routes the critics privately, checks who can revise each severity and handles one
 retry for a missing or malformed response. Preserve every final reply verbatim by slot,
-including any abstention. Mark remaining failures UNMEASURED. Return one roll-up:
+including any abstention. List remaining failures UNMEASURED. Return one roll-up:
 
 ```
 Chair roll-up — deliberation round

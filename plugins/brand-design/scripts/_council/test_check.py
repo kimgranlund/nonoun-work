@@ -209,6 +209,19 @@ class CommandLine(unittest.TestCase):
             self.assertEqual((code, out), (1, ""), leak)
             self.assertIn("private attribution", err)
 
+    def test_short_signature_and_assignment_prose(self):
+        people = {"paula-s": seat("", persona="# Paula S. — Design"), "ink": seat("")}
+        data = dict(participants=people, claims=["F001 | Blurry | line 2 | Major"],
+                    replies={"paula-s": "I, Paula, found the text blurry.", "ink": None})
+        code, out, err = self.call("chair", data)
+        self.assertEqual(code, 0, err)
+        self.assertIn("I, [redacted], found the text blurry.", out)
+        for leak in ("My assignments: s01 owns F001, s02 owns F002.", "F001 belongs to s01"):
+            data["replies"]["ink"] = leak
+            code, out, err = self.call("chair", data)
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("private attribution", err)
+
     def test_the_three_commands(self):
         people = {h: seat(reply(h, FINDS, "No title")) for h in ("ink", "scale", "third")}
         code, out, _ = self.call("outcomes", dict(packet(**people), contested=["ink", "scale"]))

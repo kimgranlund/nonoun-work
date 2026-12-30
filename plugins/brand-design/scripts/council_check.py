@@ -138,25 +138,32 @@ def third_voters(packet, contested):
 
 
 def critic_names(people):
-    """Match handles and the roster's First I. display form, including in filenames and prose."""
+    """Match handles, roster display names and short signatures, longest forms first."""
     aliases = []
     for handle, person in people.items():
         aliases.append(re.escape(handle))
         first, _, initial = handle.rpartition('-')
         if first and len(initial) == 1:
             aliases.append(re.escape(first) + r'\s+' + re.escape(initial) + r'\.?')
+            aliases.append(re.escape(first))
         # A project persona can have a display name unrelated to its handle.
         persona = person.get('persona', '')
         require(isinstance(persona, str), 'invalid persona')
         heading = re.match(r'# (.+?) — ', persona)
         if heading:
-            aliases.append(re.escape(heading[1].rstrip('.')))
-    return re.compile(r'(?<![^\W_])(?:' + '|'.join(aliases) + r')(?![^\W_])', re.I)
+            display = heading[1].strip().rstrip('.')
+            require(display, 'invalid persona heading')
+            aliases.extend((re.escape(display), re.escape(display.split()[0])))
+    return re.compile(r'(?<![^\W_])(?:' + '|'.join(sorted(aliases, key=len, reverse=True)) + r')(?![^\W_])', re.I)
 
 
 def checked_chair(text, people):
     """Check the final rendering, including role instructions and any quoted or embedded fields."""
     require(not critic_names(people).search(text), 'cannot anonymize Chair input: critic name')
+    # A slot may label a reply, but no slot may be assigned a claim in the supplied prose.
+    require(not re.search(r'\b(?:s\d+\s+(?:owns?|wrote|reported|raised|authored|was assigned)\b|'
+                          r'F\d+\s+(?:belongs to|(?:is |was )?(?:owned by|assigned to|from|by))\s+s\d+\b|'
+                          r'assignments?\s*[:=])', text, re.I), 'cannot anonymize Chair input: private attribution')
     require(not re.search(r'\b(?:participants_by_handle|ownership|owners|owner_map|original_ratings|'
                           r'own_claims|own_findings|own_ids|F\d+["\'\s]*[:=→>\-]+["\'\s\[]*s\d+|'
                           r's\d+["\'\s]*[:=→>\-]+["\'\s\[]*F\d+)\b|\b(?:own|owner)["\'\\\s]*[:=]', text, re.I),
@@ -164,8 +171,14 @@ def checked_chair(text, people):
     return text
 
 
+def check_unrouted(text):
+    # Critics never receive mailbox IDs. Refuse references even in an unfamiliar assignment format.
+    require(not re.search(r'\bs\d+\b', text, re.I), 'cannot anonymize Chair input: private attribution')
+
+
 def anonymous_reply(text, slot, people):
     """Keep the original for synthesis. The Chair sees a slot in place of the signed header."""
+    check_unrouted(text)
     unsigned = re.sub(r'\A\s*Critic:[^\r\n]*', f'Critic: {slot} · Deliberation round', text)
     # JSON escaping turns a line break before a field into a literal n, hiding the word boundary.
     return checked_chair(critic_names(people).sub('[redacted]', unsigned), people)
@@ -184,6 +197,7 @@ def chair_input(data):
         require(text is None or isinstance(text, str) and text.strip(), 'invalid reply')
         slots[slot] = 'UNMEASURED' if text is None else anonymous_reply(text, slot, people)
     # Check raw fields too, before JSON escapes tabs or line breaks in a display name.
+    check_unrouted('\n'.join(claims))
     checked_chair('\n'.join(claims), people)
     payload = json.dumps(dict(claims=claims, replies=slots), ensure_ascii=False, indent=2)
     role = Path(__file__).resolve().parents[1] / 'agents' / 'council-chair-agent.md'
@@ -203,6 +217,7 @@ def anonymize(packet):
     for n, (handle, row) in enumerate(rows, 1):
         content, tier = row.rsplit('|', 1)
         claim = f'F{n:03} | ' + names.sub('[redacted]', content) + '|' + tier
+        check_unrouted(claim)
         claims.append(checked_chair(claim, people))
         ownership[handle].append(f'F{n:03}')
     return claims, ownership

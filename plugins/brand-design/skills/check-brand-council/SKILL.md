@@ -153,6 +153,9 @@ least two critics; name a sub-council or group") and stop before dispatching.
 
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
+For a recorded round, follow [deliberation calibration](references/council-check.md#deliberation-calibration).
+It supersedes the calibration README's deliberation dispatch and recipient table.
+
 9. **Route privately.** Use [`claims`](references/council-check.md) once. Keep the shuffled
    IDs fixed and retain the assignments yourself. In Claude Code dispatch `brand-judge` as
    in step 2 with the same material and persona, the shared claims and only that critic's

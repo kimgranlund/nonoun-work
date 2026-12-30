@@ -7,11 +7,10 @@ DELIBERATION transcript (the council-chair-agent roll-up plus the critics' respo
 planted behaviors, and builds the prompts for that round from the files in
 `skills/check-brand-council/assets/calibration/fixtures/`: `deliberation-anonymized-finding-set.md`,
 `deliberation-artifact.md`, `deliberation-context.md` and `deliberation-moderator-map.json` (who
-rated each finding). For dispatch, use the current check-brand-council procedure.
-The moderator sends each judge its own prompt privately. chair.md holds only the anonymous claims.
-Pass its complete text as one item in the claims list to council_check.py chair with participants
-and their replies. Send only the checked output to the Chair. After it exits, append the original
-named replies to its roll-up for scoring.
+rated each finding). Follow skills/check-brand-council/references/council-check.md
+§ Deliberation calibration. It supersedes the calibration README's dispatch and recipient table.
+Only the moderator routes judge prompts. chair.md contains just the anonymous claims.
+Send the Chair only the checked output of council_check.py chair.
 
 Concept-level matching that finds lines for a person to confirm; not a CI gate. Stdlib only.
 Usage:

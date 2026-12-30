@@ -431,7 +431,7 @@ The host alone routes prepared prompts and validates changes. Use only the local
 Run python3 panel.py collect until ready, then python3 panel.py show s01 s02 ... in small
 batches to inspect every anonymous reply. Do not try to identify a slot.
 Retry exactly the slots whose status is not ok. Use one batch via python3 panel.py retry sXX sYY ...
-then python3 panel.py collect retry and show the replacements. Mark remaining failures
+then python3 panel.py collect retry and show the replacements. List remaining failures
 UNMEASURED. Report any further semantic issues under unresolved. Never hand-edit.
 Approve no joint proposal. The host matches them by claim ID after your roll-up.
 Write only notes.json with keys "unresolved" (nonempty string of open challenges and
