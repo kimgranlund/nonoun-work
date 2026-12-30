@@ -77,7 +77,7 @@ Draw the narrow window too, with the same functions. Write down what moves, what
 
 ## 4. Checks
 
-- **Sums.** Along each axis the parts and gaps add up to the outer edge.
+- **Sums.** Along each axis the parts and gaps add up to the outer edge. Draw the measures in order, starting at the first edge and ending at the opposite one. Each starts where the last ended. On a zero mark, point `data-len` to its row in the table of lengths.
 - **Overlaps.** No touch area meets another, and each control lies inside its own.
 - **Text.** The longest label and the widest number fit, measured in the product's typeface.
 - **Reach.** Follow the main action: choose, adjust, watch, hold, recover. Note where the hand covers what the eye needs.
