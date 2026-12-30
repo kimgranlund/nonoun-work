@@ -30,5 +30,5 @@ The scripts of `plugins/brand-design/skills/authoring-voice` check a voice recor
 
 ## Constraints
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/brand-design/skills/authoring-voice/**`
+- Files: `plugins/brand-design/skills/authoring-voice/**`, and the generated copy `plugins/design/skills/ui-content/scripts/voice.mjs`
 - Shared: `changelog.d/**`
