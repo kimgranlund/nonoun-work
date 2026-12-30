@@ -45,6 +45,8 @@ The questions, their choices and the evidence are in `docs/reports/2026-12-30-op
 7. "Keep today's safeguards": for brand material from outside the project. No change.
 8. "Only when you ask": the assistant does not suggest an input request by itself. No change.
 
+Also on 2026-12-30: installs follow the releases through a branch `stable`, which moves only when a release is published (#805, T-1414, `docs/reports/2026-12-30-install-follows-release.md`).
+
 ## Live caveats and open decisions
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.
