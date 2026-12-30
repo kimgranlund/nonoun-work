@@ -110,13 +110,11 @@ def main_checkout(repo):
 
 # ---------- release report ----------
 
-SPAN = re.compile(r'(`+).+?\1')
 UNREAD = 'this row of the report has too few or too many cells'
 
 
 def cells(row):
-    """The cells of a table row. A pipe after a backslash (as GitHub reads it) or inside a code span is text, not an edge."""
-    row = SPAN.sub(lambda m: re.sub(r'(?<!\\)\|', r'\\|', m.group()), row)
+    """GitHub splits at unescaped pipes before reading inline Markdown, including code spans."""
     return [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', re.sub(r'^\||(?<!\\)\|$', '', row))]
 
 
@@ -1183,14 +1181,18 @@ def selftest(fixture=None):
               got == [{'tickets': ['T-0001', 'T-0002'], 'text': 'both', 'check': None}], got)
         rows = lambda *lines: table('\n'.join(('## T', '', '| Ticket | Change | Verifier |', '|---|---|:-:|') + lines), 'T')
         got = changes(rows(r'| T-0001 | takes `--only <a\|b>` | fail |', '| T-0002 | takes `a|b` and ``c`|d`` | fail |', r'| T-0003 | a path C:\\| and \| | pass |', '| T-0004 | empty ||', r'| T-0005 | no last `edge` | `ends` \|'))
-        check('(f6) a pipe after a backslash or in a code span is text and comes back plain, so the verifier cell stays the verifier cell',
-              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a|b` and ``c`|d``', 'fail'), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
+        check('(f6) a backslash protects a pipe, but code spans alone cannot protect it',
+              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a | b` and ``c` | d`` | fail', None), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
         got = changes(rows('| T-0001 | one | too many | pass |', '| T-0002 | pass |', '| T-0003 | an open ` tick | no ` pass |', '| T-0004 | fits | pass |'))
         check('(f7) a row with too few or too many cells keeps its ticket and its text and never has a check',
-              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick | no ` pass', None), (['T-0004'], 'fits', 'pass')], got)
+              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick', 'no ` pass'), (['T-0004'], 'fits', 'pass')], got)
         got = [local_check(x) for x in table('## V\n| Check | Result |\n|---|---|\n| a | b | PASS in 3 s |\n| `x|y` | PASS in 3 s |\n| PASS |\n', 'V')]
         check('(f8) a local check in a row that does not fit is not a pass: its result says so, its text is kept',
-              [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x|y`', 'PASS in 3 s', 3.0), ('PASS', UNREAD, None)], got)
+              [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x | y` | PASS in 3 s', UNREAD, None), ('PASS', UNREAD, None)], got)
+        got = changes(rows('| T-1163 | an open ` tick | `fail` |', r'| T-1164 | `a\|b` | pass |'))
+        check('(f9) a stray backtick leaves the failure visible and an escaped pipe stays in its cell',
+              got == [{'tickets': ['T-1163'], 'text': 'an open ` tick', 'check': '`fail`'},
+                      {'tickets': ['T-1164'], 'text': '`a|b`', 'check': 'pass'}], got)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
