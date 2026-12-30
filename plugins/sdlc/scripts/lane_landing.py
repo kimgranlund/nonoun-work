@@ -1039,7 +1039,10 @@ def probe_list(tree, rev, path):
     entry = out(tree, '--literal-pathspecs', 'ls-tree', rev, '--', path)
     if not entry or not entry.startswith('100644 blob '):
         raise ValueError('not a regular data file')
-    data = json.loads(out(tree, 'cat-file', 'blob', f'{rev}:{path}'), object_pairs_hook=unique)
+    blob = git(tree, 'cat-file', 'blob', f'{rev}:{path}')  # out() strips whitespace that JSON forbids
+    if blob.returncode:
+        raise ValueError('cannot read probe file')
+    data = json.loads(blob.stdout, object_pairs_hook=unique)
     probes = data.pop('probes') if isinstance(data, dict) else None
     if not isinstance(probes, list):
         raise ValueError('missing probe list')

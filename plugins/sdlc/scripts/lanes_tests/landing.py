@@ -864,7 +864,7 @@ def case_prompts(script, base, only=None):
             ('missing', old, json.dumps(dict(probes=[a, new, b, dict(extra, skill='p:absent')]))),
             ('metadata', old, json.dumps(dict(probes=[a, new, b], rules='changed'))),
             ('duplicate', old, json.dumps(dict(probes=[a, new, b, b]))),
-            ('bad-base', '{', good), ('bad-merge', old, '{"probes": {}}')):
+            ('nbsp', old, '\u00a0' + good), ('bad-base', '{', good), ('bad-merge', old, '{"probes": {}}')):
         if only and label != only:
             continue
         t = Fixture(base, script, 'prompts-' + label)
