@@ -3,7 +3,7 @@ id: T-1429
 issue: 820
 title: "design: a ticket runs the browser checks of its skill before it merges"
 type: chore           # feature | bug | chore | spike | idea
-status: proposed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -21,6 +21,8 @@ A ticket that changes a skill with browser checks runs these checks before it me
 
 ## Context
 The maintainer asked on 2026-12-28 how the checks run. A merge runs no browser check today; they are started by hand, so a fault can stay hidden until the release. It builds on the choice of checks per skill of the ticket "the browser suite reuses unchanged passes and runs the rest side by side".
+
+T-1428 (#913) gave the suite `--reuse`, and T-1459 (#923) gives it `--jobs`. Build on the branch of #923, which is not on `main` yet. Codex has no real browser: prove the choice of checks with stand-ins, as `scripts/test-design-browser.sh` does. The maintainer session measures criterion 4 on the Mac.
 
 ## Acceptance criteria
 - [ ] 1. A changed file of a skill picks the browser checks of that skill and of the skills that read it. A change outside the design skills picks none.

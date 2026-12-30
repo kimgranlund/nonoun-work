@@ -29,7 +29,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1416 | [1416-design-changelog-gap](https://github.com/kimgranlund/nonoun-work/issues/807) | design: the change history gets its missing versions | chore | L1 | P3 | none | 🔵 ready |
 | T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
-| T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | ⏳ proposed |
+| T-1429 | [1429-browser-checks-before-merge](https://github.com/kimgranlund/nonoun-work/issues/820) | design: a ticket runs the browser checks of its skill before it merges | chore | L2 | P2 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
@@ -43,16 +43,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1465 | [1465-gutter-one-rounding](https://github.com/kimgranlund/nonoun-work/issues/926) | design: two reports of ui-geometry give the same gutter | bug | L2 | P2 | none | 🟡 claimed |
 | T-1466 | [1466-type-specimen-says-drawing](https://github.com/kimgranlund/nonoun-work/issues/927) | design: a type specimen says which drawing it shows and where it works | bug | L2 | P2 | none | 🟡 claimed |
 | T-1467 | [1467-design-guides-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/928) | design: eight small gaps in the guides of the design skills | chore | L1 | P2 | none | 🟡 claimed |
-| T-1468 | [1468-reconcile-says-what-is-wrong](https://github.com/kimgranlund/nonoun-work/issues/929) | design: the label script of creative-team says what is wrong with its input | bug | L1 | P2 | none | 🔵 ready |
-| T-1469 | [1469-ticket-store-four-gaps](https://github.com/kimgranlund/nonoun-work/issues/935) | sdlc: four small gaps in the ticket script | bug | L2 | P2 | none | 🔵 ready |
-| T-1470 | [1470-help-says-what-runs](https://github.com/kimgranlund/nonoun-work/issues/937) | sdlc: a help text, a link rule and a lane test say what really happens | bug | L2 | P2 | none | 🔵 ready |
+| T-1468 | [1468-reconcile-says-what-is-wrong](https://github.com/kimgranlund/nonoun-work/issues/929) | design: the label script of creative-team says what is wrong with its input | bug | L1 | P2 | none | 🟡 claimed |
+| T-1469 | [1469-ticket-store-four-gaps](https://github.com/kimgranlund/nonoun-work/issues/935) | sdlc: four small gaps in the ticket script | bug | L2 | P2 | none | 🟡 claimed |
+| T-1470 | [1470-help-says-what-runs](https://github.com/kimgranlund/nonoun-work/issues/937) | sdlc: a help text, a link rule and a lane test say what really happens | bug | L2 | P2 | none | 🟡 claimed |
 | T-1471 | [1471-route-trials-one-word](https://github.com/kimgranlund/nonoun-work/issues/938) | context: the route trial compares one-word conclusions, and the skill names its two newest routes | bug | L1 | P2 | none | 🔵 ready |
+| T-1472 | [1472-linux-check-before-tag](https://github.com/kimgranlund/nonoun-work/issues/941) | repository: the release steps ask for a check on Linux before the tag | chore | L1 | P2 | none | 🔵 ready |
+| T-1473 | [1473-limit-proof-runs](https://github.com/kimgranlund/nonoun-work/issues/942) | sdlc: a builder proves each rule once, and the guides close four small gaps | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 19
+- proposed: 18
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -71,22 +73,21 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-  - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
 - ready: 13
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1416 design: the change history gets its missing versions (1416-design-changelog-gap)
   - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
+  - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1468 design: the label script of creative-team says what is wrong with its input (1468-reconcile-says-what-is-wrong)
-  - T-1469 sdlc: four small gaps in the ticket script (1469-ticket-store-four-gaps)
-  - T-1470 sdlc: a help text, a link rule and a lane test say what really happens (1470-help-says-what-runs)
   - T-1471 context: the route trial compares one-word conclusions, and the skill names its two newest routes (1471-route-trials-one-word)
-- claimed: 10
+  - T-1472 repository: the release steps ask for a check on Linux before the tag (1472-linux-check-before-tag)
+  - T-1473 sdlc: a builder proves each rule once, and the guides close four small gaps (1473-limit-proof-runs)
+- claimed: 13
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
   - T-1459 design: the browser suite runs two or three checks at once (1459-browser-checks-side-by-side), claimed by codex 2026-12-29
@@ -97,6 +98,9 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1465 design: two reports of ui-geometry give the same gutter (1465-gutter-one-rounding), claimed by codex 2026-12-29
   - T-1466 design: a type specimen says which drawing it shows and where it works (1466-type-specimen-says-drawing), claimed by codex 2026-12-29
   - T-1467 design: eight small gaps in the guides of the design skills (1467-design-guides-small-gaps), claimed by codex 2026-12-29
+  - T-1468 design: the label script of creative-team says what is wrong with its input (1468-reconcile-says-what-is-wrong), claimed by codex 2026-12-29
+  - T-1469 sdlc: four small gaps in the ticket script (1469-ticket-store-four-gaps), claimed by codex 2026-12-29
+  - T-1470 sdlc: a help text, a link rule and a lane test say what really happens (1470-help-says-what-runs), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
