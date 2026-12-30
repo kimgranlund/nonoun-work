@@ -12,6 +12,7 @@
 #   --skills <dir>     run the checks in a copy of plugins/design/skills (a scratch tree for a negative control)
 #   --jobs <n>        run up to 1 (default), 2 or 3 checks at once. See runs_alone for exceptions.
 #   --list             print the check inventory, "<id><TAB><where>: <command>" in run order, then the "left out" lines
+#   --list-readers     show each repository browser check and the skills named by its script
 #   --results <dir>    record each finished check in <dir> (outside the checkout) so several calls make one run
 #   --changed-skills <names>  landing only: one skill per line, ignoring skills without browser checks
 #   --only <ids>       run only these comma-separated check ids, groups (a skill name: every id under it) or
@@ -64,7 +65,7 @@ self="$repo/scripts/$(basename "$0")"
 workflow="${DESIGN_WORKFLOW_CHECK:-$repo/scripts/check-creative-workflow.mjs}"
 skills="$repo/plugins/design/skills"
 jobs=1
-changed_skills="" scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
+direct_skills="" changed_skills="" scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
 while [ $# -gt 0 ]; do
   case $1 in
     --jobs) case ${2:-} in 1|2|3) jobs=$2; shift ;; *) usage ;; esac ;;
@@ -72,10 +73,12 @@ while [ $# -gt 0 ]; do
     --results) [ -n "${2:-}" ] || usage; results=$2; shift ;;
     --reuse) [ -n "${2:-}" ] || usage; reuse=$2; shift ;;
     --fresh) fresh=1 ;;
+    --direct-skills) [ -n "${2:-}" ] || usage; direct_skills=$2; shift ;;
     --changed-skills) [ -n "${2:-}" ] || usage; changed_skills=$2; shift ;;
     --only) [ -n "${2:-}" ] || usage; only=$2; shift ;;
     --window) case ${2:-} in '' | *[!0-9]*) usage ;; esac; [ "$2" -ge 4 ] || usage; window=$2; shift ;;
     --list) list=1 ;;
+    --list-readers) list=readers ;;
     --summary) summary=1 ;;
     -*) usage ;;
     *) [ -z "$scratch" ] || usage; scratch=$1 ;;
@@ -188,6 +191,60 @@ inventory() {
 inv=$(inventory)
 all_ids=$(printf '%s\n' "$inv" | cut -d'|' -f1)
 
+# The inventory owns the commands. Only inspect source text, never execute it.
+# Select exact ids, since another check in the same group need not read the skill.
+root_readers() {
+  python3 - "$repo" "$skills" "$workflow" "$inv" "$1" <<'PY'
+from pathlib import Path
+import re, sys
+
+repo, skills, workflow = map(Path, sys.argv[1:4])
+changed = set(sys.argv[5].splitlines())
+def reads(text, name, entries):
+    top = '|'.join(map(re.escape, entries))
+    if not top:
+        return False
+    pattern = rf"""(?<![\w-]){re.escape(name)}(?:/|['"`]\s*,\s*['"`])(?:{top})(?![\w.-])"""
+    return bool(re.search(pattern, text))
+
+def select(rows, files, changed, report, explain=True):
+    for row in rows:
+        ident, folder, command = row.split('|',2)
+        if folder != 'the repository root':
+            continue
+        paths = re.findall(r'(?<!\S)(scripts/[\w./-]+)', command)
+        if not paths:
+            raise SystemExit('cannot identify root browser script for ' + ident)
+        for path in paths:
+            source = files(path)
+            readers = sorted(name for name in changed if reads(source, name, changed[name]))
+            if report:
+                print(ident + ' reads ' + (', '.join(readers) or 'no skill paths') + ' via ' + path)
+            elif readers:
+                if explain: print('selected ' + ident + ': ' + path + ' reads ' + ', '.join(readers), file=sys.stderr)
+                yield ident
+
+def source(path):
+    script = workflow if path == 'scripts/check-creative-workflow.mjs' else repo / path
+    return '\n'.join(line for line in script.read_text().splitlines() if not line.lstrip().startswith('//'))
+
+# Regression: the reader lives outside the skills and has several engines.
+rows = ['creative-team/workflow:' + e + '|the repository root|node scripts/sample.mjs' for e in ('chromium','firefox','webkit')]
+def fixture(_):
+    return "join(skills,'explore-variants/scripts/inline.mjs')"
+if not changed:
+    if list(select(rows,fixture,{'explore-variants':['scripts']},False,False)) != [r.split('|')[0] for r in rows]:
+        raise SystemExit('root browser reader missed an engine')
+    if list(select(rows,fixture,{'variants':['scripts']},False,False)):
+        raise SystemExit('root browser reader matched a partial skill name')
+
+entries = {d.name: [p.name for p in d.iterdir()] for d in skills.iterdir()
+           if d.is_dir() and (not changed or d.name in changed)}
+for ident in select(sys.argv[4].splitlines(),source,entries,not changed):
+    print(ident)
+PY
+}
+
 # The inventory audit: a "left out" line per WR_LEFT_OUT entry, and a FAIL (counted in audit_failed) for a listed file
 # that is gone, a wireframe-review check-*.mjs that loads Playwright and is in neither list, or a repeated id.
 audit() {
@@ -266,6 +323,8 @@ PY
 }
 
 if [ -n "$list" ]; then
+  if [ "$list" = readers ]; then root_readers ""; exit $?; fi
+  root_readers "" >/dev/null || exit 1
   printf '%s\n' "$inv" | while IFS='|' read -r id where cmd; do printf '%s\t%s: %s\n' "$id" "$where" "$cmd"; done
   audit
   [ "$audit_failed" = 0 ]; exit
@@ -628,6 +687,11 @@ fi
 # since some skills have no browser checks. Never turn an empty set into a full run.
 if [ -n "$changed_skills" ]; then
   only=$(printf '%s\n' "$all_ids" | cut -d/ -f1 | sort -u | grep -xF -e "$changed_skills" | paste -sd, -)
+  # Read only the original changes. A reader of a reader is not a direct dependency.
+  outside=$(root_readers "${direct_skills:-$changed_skills}") || exit 1
+  if [ -n "$outside" ]; then
+    only="${only:+$only,}$(printf '%s\n' "$outside" | paste -sd, -)"
+  fi
   [ -n "$only" ] || { echo "design browser gate: no matching checks"; exit 0; }
 fi
 
