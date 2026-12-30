@@ -137,12 +137,13 @@ To append more reviewed heads to a clean, finished trial, run `python3 scripts/j
 
 After the quick checks (including spelling) pass, the command reads the PR titles with `gh` and prints the path of a fresh JSON draft for `settle-prs.py` in the trial's Git directory. It lists all joined PRs and full commits. If a title lacks a unique ticket, the command names the PR and leaves its ticket blank. Copy the draft outside the repository before removing the trial. Check the tickets and supply each verdict and sentence as described below.
 
-For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the trial, run both commands below and require both to pass before landing. A batch includes the full jobs selected by changed files, including ticket issue tests that the single-ticket fast gate skips. Set `DESIGN_PLAYWRIGHT` to a local Playwright project with browsers installed. The design gate also runs browser checks for the affected skills. A browser skip leaves that verification outstanding.
+For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the clean trial, export `DESIGN_PLAYWRIGHT` with the path of a local Playwright project with browsers installed. Use the [release](release.md#check-on-the-release-sha) Node version on PATH or append `--node <folder>` to this command. Require success before landing.
 
 ```bash
-bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main
+python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main
 ```
+
+The batch runs all jobs selected since local `main`, including ticket issue tests that the single-ticket fast gate skips. Even if a job fails, the design gate follows with browser checks for affected skills. A browser skip leaves the batch incomplete. Read the final report for the commit, base, counts, times and failures.
 
 ### Settle an accepted batch
 

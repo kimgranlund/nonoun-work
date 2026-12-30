@@ -250,9 +250,9 @@ def trial(root, name, specs, resume, move, add=False):
     print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
     quick_checks(trial_dir)
     draft(root, path.parent, state["joined"])
-    print("Run both checks in the trial before landing the batch")
-    print('''bash plugins/sdlc/scripts/check.sh --changed main
-DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main''')
+    print("In the trial, export DESIGN_PLAYWRIGHT for the Playwright project and run before landing")
+    print("python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main")
+
 
 
 if __name__ == "__main__":

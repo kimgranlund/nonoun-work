@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Run the release check here the way release CI does (T-1352): its Node version and a Python that writes __pycache__.
 
-Usage: python3 scripts/release-check-local.py [--node <folder>]
+Usage: python3 scripts/release-check-local.py [--node <folder>] [--changed BASE]
        python3 scripts/release-check-local.py [--node <folder>] (--project PROJECT | --resume PROJECT) --results DIR (--reuse PREVIOUS | --fresh)
        python3 scripts/release-check-local.py selftest
 
-It runs the full check (check.sh, every job) and then the design gate (check-design.sh, whole), and stops at the first
+For a joined batch, --changed BASE runs the selected jobs and then the changed design gate even after a failure.
+Use a clean checkout and set DESIGN_PLAYWRIGHT to the Playwright project for affected skills.
+For a release it runs the full check (check.sh, every job) and then the design gate (check-design.sh, whole), and stops at the first
 red one with its exit code. Before that:
   - Node: the first `node` on PATH must have the version that `node-version:` in .github/workflows/release-check.yml
     names, else it stops with exit 2. --node puts a folder first on PATH. Nothing is installed or downloaded.
@@ -19,6 +21,7 @@ its `run:` is one line that COVERED names.
 The machine-wide queue is not used here: docs/references/release.md starts this script through it.
 """
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -124,9 +127,7 @@ def use_python(tmp, env, mac=sys.platform == 'darwin'):
     print(f'python: writes __pycache__ beside the scripts, as release CI (tested): {real}', flush=True)
 
 
-def run_check(name, cmd, count, env, rows=None):
-    commit = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*'], cwd=ROOT,
-                            stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+def stream(cmd, count, env, failures=None):
     jobs, start = '?', time.monotonic()
     with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
         for raw in p.stdout:
@@ -134,13 +135,26 @@ def run_check(name, cmd, count, env, rows=None):
             print(line, end='', flush=True)
             m = count.match(line)
             jobs = m.group(1) if m else jobs
-    result = 'ok' if p.returncode == 0 else f'FAILED (exit {p.returncode})'
-    elapsed = time.monotonic() - start
+            if failures is not None:
+                if line.startswith('nothing to check (base '):
+                    jobs = '0'
+                if (line.startswith(('FAIL:', 'FAIL ', 'check.sh:', 'skip design browser checks:',
+                                     'changed: selecting the jobs failed'))
+                        or re.match(r'^== .*: FAIL$|^check: .* jobs failed ', line)):
+                    failures.append(line.rstrip())
+    return p.returncode, jobs, time.monotonic() - start
+
+
+def run_check(name, cmd, count, env, rows=None):
+    commit = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*'], cwd=ROOT,
+                            stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+    rc, jobs, elapsed = stream(cmd, count, env)
+    result = 'ok' if rc == 0 else f'FAILED (exit {rc})'
     if rows is not None:
         unit = 'jobs' if name == 'full check' else 'checks'
         rows.append(f'{name} {result}, {jobs} {unit}, {elapsed:.0f}s, commit {commit}')
     print(f'release check: {name} {result}, {jobs} jobs, {elapsed:.0f}s, commit {commit}', flush=True)
-    return p.returncode
+    return rc
 
 
 def release(node_env, project, results, reuse, resume):
@@ -231,7 +245,8 @@ def release(node_env, project, results, reuse, resume):
             print('release report: ' + row, flush=True)
 
 
-def run(node, project=None, results=None, reuse=None, resume=False):
+@contextmanager
+def prepared(node):
     env = dict(os.environ)
     if node:
         env['PATH'] = os.path.abspath(node) + os.pathsep + env['PATH']
@@ -240,6 +255,11 @@ def run(node, project=None, results=None, reuse=None, resume=False):
     check_node(ci_node(text), env)
     with tempfile.TemporaryDirectory(prefix='release-check-') as tmp:
         use_python(tmp, env)
+        yield env, text
+
+
+def run(node, project=None, results=None, reuse=None, resume=False):
+    with prepared(node) as (env, text):
         for step in ci_steps(text):
             if not any(line in COVERED for line in step):
                 print('only in CI: ' + ' '.join(step), flush=True)
@@ -250,6 +270,65 @@ def run(node, project=None, results=None, reuse=None, resume=False):
             if rc:
                 return rc
     return 0
+
+
+def batch(node, base):
+    head, target = '?', '?'
+    rows = {'selected jobs': 'not run', 'design gate': 'not run'}
+    failures = []
+
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+    try:
+        head = git('rev-parse', 'HEAD')
+        if git('status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'):
+            raise Refused('workspace has changes: commit or remove them before checking a batch')
+        try:
+            target = git('rev-parse', '--verify', '--end-of-options', base + '^{commit}')
+        except subprocess.CalledProcessError:
+            raise Refused(f'base {base!r} does not name a commit')
+        if subprocess.run(['git', 'merge-base', '--is-ancestor', target, head], cwd=ROOT).returncode:
+            raise Refused(f'base {base} is not an ancestor of {head}')
+        result = 0
+        with prepared(node) as (env, _):
+            if env.get('GITHUB_ACTIONS') == 'true':
+                raise Refused('run the batch locally: GitHub Actions skips design browser checks')
+            if env.get('DESIGN_PLAYWRIGHT'):
+                env['DESIGN_PLAYWRIGHT'] = os.path.abspath(env['DESIGN_PLAYWRIGHT'])
+            for name, (_, cmd, count), unit in zip(rows, CHECKS, ('jobs', 'checks')):
+                red = []
+                if not os.path.isfile(os.path.join(ROOT, cmd[1])):
+                    failures.append(f'{name}: missing {cmd[1]}')
+                    result = result or 2
+                    continue
+                try:
+                    rc, total, seconds = stream(cmd + ['--changed', target], count, env, red)
+                except OSError as exc:
+                    failures.append(f'{name}: {exc}')
+                    result = result or 2
+                    continue
+                if total == '?' and not rc:
+                    red.append(f'{name}: missing result line')
+                    rc = 2
+                # The selectors can exit zero after skipping browsers or falling back to fast jobs.
+                if any(line.startswith(('skip design browser checks:', 'changed: selecting the jobs failed'))
+                       for line in red):
+                    rc = rc or 2
+                if rc:
+                    failures.extend(red)
+                status = f'FAILED (exit {rc})' if rc else 'ok'
+                if total == '0' and not rc:
+                    status = 'not run (none selected)'
+                rows[name] = f'{status}, {total} {unit}, {seconds:.1f}s'
+                result = result or rc
+        return result
+    finally:
+        print(f'batch report: commit {head}, base {base} ({target})')
+        for name, row in rows.items():
+            print(f'batch report: {name} {row}')
+        for line in dict.fromkeys(failures):
+            print(line, flush=True)
 
 
 # --- selftest: a small repository with stand-ins for node and both checks; neither real check runs ---
@@ -280,6 +359,19 @@ jobs:
 # It imports one module itself and one in a script it starts with sys.executable, as the real jobs do.
 STAND_IN_CHECK = '''echo "full stand-in args [$*]"
 echo "python variables [${PYTHONDONTWRITEBYTECODE-}${PYTHONPYCACHEPREFIX-}]"
+if [ "$1" = --changed ]; then
+    [ -z "${STAND_IN_FALLBACK:-}" ] || echo "changed: selecting the jobs failed (exit 1), so every fast job runs"
+    if [ -n "${STAND_IN_EMPTY:-}" ]; then
+        echo "nothing to check (base $2)"
+    elif [ "$STAND_IN_FULL" = 3 ]; then
+        echo "FAIL: a"
+        echo "FAIL: b" >&2
+        echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
+    else
+        echo "check: 9 jobs ok in 1s"
+    fi
+    exit ${STAND_IN_FULL:-0}
+fi
 if [ "$1" = --rerun ] && [ -n "${STAND_IN_GREEN:-}" ]; then
     echo "nothing to rerun: every full job passed at $STAND_IN_GREEN and no change since selects one"
     exit 0
@@ -295,6 +387,11 @@ echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
 exit ${STAND_IN_FULL:-0}
 '''
 STAND_IN_DESIGN = '''echo "design stand-in args [$*] node $(node --version)"
+if [ "$1" = --changed ]; then
+    echo "project $DESIGN_PLAYWRIGHT"
+    [ -z "${STAND_IN_SKIP:-}" ] || echo "skip design browser checks: Playwright unavailable."
+    [ "$STAND_IN_DESIGN" != 4 ] || echo "FAIL skill: browser"
+fi
 [ -n "${STAND_IN_QUIET:-}" ] || echo "design gate: 5 checks, 0 failed, 0s"
 exit ${STAND_IN_DESIGN:-0}
 '''
@@ -374,6 +471,7 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
         def go(*args, first=None, path=None, cwd=repo, **extra):
             # Both variables would move or stop __pycache__ if the script passed them on.
             env = dict(os.environ, PYTHONPYCACHEPREFIX=os.path.join(tmp, 'elsewhere'), PYTHONDONTWRITEBYTECODE='1', **extra)
+            env['GITHUB_ACTIONS'] = 'false'
             env['PATH'] = path or os.pathsep.join([*([first] if first else []), os.environ['PATH']])
             p = subprocess.run([sys.executable, script, *args], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             return p.returncode, p.stdout.decode()
@@ -382,6 +480,52 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
             return rc == 2 and all(w in out for w in words) and 'stand-in args' not in out and 'Traceback' not in out
 
         n22, n24 = node('22.9.1'), node('24.1.0')
+        # A synthetic batch with a parent and an unrelated root commit.
+        git('commit', '--allow-empty', '-qm', 'batch')
+        tip = git('rev-parse', 'HEAD')
+        other = git('commit-tree', 'HEAD^{tree}', '-m', 'unrelated')
+        args = ['--changed', 'HEAD^']
+        for full, design in [('0', '0'), ('3', '0'), ('0', '4'), ('3', '4')]:
+            rc, out = go(*args, '--node', n22, first=n24, STAND_IN_FULL=full, STAND_IN_DESIGN=design,
+                         DESIGN_PLAYWRIGHT='browser project')
+            calls = [line for line in out.splitlines() if 'stand-in args' in line]
+            check(f'batch runs both gates in order and combines their exits ({full}, {design})',
+                  rc == (int(full) or int(design)) and calls == [
+                      f'full stand-in args [--changed {sha}]', f'design stand-in args [--changed {sha}] node v22.9.1']
+                  and 'python variables []' in out and f'project {repo}/browser project' in out, out)
+            report = out.partition('batch report: ')[2]
+            check('batch ends with both counts, times and all failures',
+                  report.startswith(f'commit {tip}, base HEAD^ ({sha})')
+                  and re.search(r'9 jobs, [0-9.]+s', report) and re.search(r'5 checks, [0-9.]+s', report)
+                  and ('FAIL: a' in report and 'FAIL: b' in report) == (full != '0')
+                  and ('FAIL skill: browser' in report) == (design != '0'), out)
+        rc, out = go(*args, first=n22, STAND_IN_FALLBACK='1')
+        check('a fast fallback cannot pass', rc == 2 and 'changed: selecting the jobs failed' in out.splitlines()[-1], out)
+        rc, out = go(*args, first=n22, STAND_IN_QUIET='1')
+        check('missing design summary cannot pass', rc == 2 and 'design gate: missing result line' in out, out)
+        rc, out = go(*args, first=n22, STAND_IN_SKIP='1')
+        check('skipped browsers cannot pass', rc == 2 and 'skip design browser checks:' in out.splitlines()[-1], out)
+        rc, out = go(*args, first=n22, STAND_IN_EMPTY='1')
+        check('empty selection reports zero jobs and still runs design', rc == 0 and
+              'not run (none selected), 0 jobs' in out and 'design gate ok, 5 checks' in out, out)
+        rc, out = go(*args, first=n24)
+        check('batch rejects wrong Node and reports both gates not run',
+              refused(rc, out, 'release CI runs Node 22', 'selected jobs not run', 'design gate not run'), out)
+        rc, out = go('--changed', other, first=n22)
+        check('batch rejects unrelated commit', refused(rc, out, 'not an ancestor'), out)
+        for path in ('extra', 'jobs/child.py'):
+            put(os.path.join(repo, path), 'dirty')
+            rc, out = go(*args, first=n22)
+            check('batch rejects changes in ' + path, refused(rc, out, 'workspace has changes'), out)
+            if path == 'extra':
+                os.unlink(os.path.join(repo, path))
+            else:
+                put(os.path.join(repo, path), '')
+        for option in ('--project', '--resume', '--reuse', '--results', '--fresh'):
+            rc, out = go(*args, option, *([] if option == '--fresh' else ['x']), first=n22)
+            check('batch rejects ' + option, refused(rc, out, option, 'for releases only', '--changed'), out)
+        git('switch', '--detach', '-q', sha)
+
         rc, out = go(first=n24)
         check('another Node first on PATH is refused, with the version and how to name its folder',
               refused(rc, out, 'release CI runs Node 22', f'v24.1.0 ({n24}/node)', '--node <folder>'), out)
@@ -570,6 +714,7 @@ def main(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', nargs='?', choices=['selftest'], help='run the cases with stand-ins instead of the checks')
     ap.add_argument('--node', metavar='FOLDER', help='the folder that holds the node to use')
+    ap.add_argument('--changed', metavar='BASE', help='check a joined batch against an ancestor')
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument('--project', metavar='PROJECT', help='run the full release check with this Playwright project')
     mode.add_argument('--resume', metavar='PROJECT', help='continue a full check with this Playwright project')
@@ -578,6 +723,14 @@ def main(argv):
     source.add_argument('--reuse', metavar='PREVIOUS', help='previous browser results')
     source.add_argument('--fresh', action='store_true', help='run every browser check')
     a = ap.parse_args(argv)
+    if a.changed is not None:
+        if a.command:
+            ap.error('--changed cannot be combined with selftest')
+        for option in ('project', 'resume', 'results', 'reuse', 'fresh'):
+            if getattr(a, option) not in (None, False):
+                ap.error(f'--{option} is for releases only and cannot be combined with --changed')
+        if not a.changed:
+            ap.error('--changed needs a base commit')
     project = a.project if a.project is not None else a.resume
     if project is not None or a.results is not None or a.reuse is not None or a.fresh:
         if a.command or not (project and a.results and (a.reuse or a.fresh)):
@@ -585,6 +738,8 @@ def main(argv):
     if a.command:
         return selftest()
     try:
+        if a.changed is not None:
+            return batch(a.node, a.changed)
         return run(a.node, project, a.results, a.reuse, resume=bool(a.resume))
     except (Refused, OSError, subprocess.CalledProcessError) as e:
         print(f'release-check-local: {e}', file=sys.stderr)
