@@ -93,8 +93,9 @@ def select(root, changed, base='HEAD'):
     # Packaging looks for conflict markers across the entire tree.
     yield Check('python3 scripts/check-packaging.py',
                 'fix the named file; shorten oversized guides by moving detail into references/')
-    if any(p.endswith('.md') or p.startswith(('docs/', '.sdlc/')) or
-           p == 'plugins/sdlc/scripts/docs_check.py' for p in changed):
+    # Any deleted file can break a document link. --no-renames includes the old name too.
+    if any(p.lower().endswith('.md') or p.startswith(('docs/', '.sdlc/')) or
+           p == 'plugins/sdlc/scripts/docs_check.py' or not (root / p).is_file() for p in changed):
         yield Check(DOCS + base, 'correct the named document or link')
     if any('/changelog.d/' in '/' + p or Path(p).name in ('CHANGELOG.md', 'changelog.py') for p in changed):
         yield Check('python3 plugins/sdlc/scripts/changelog.py check', 'correct the named changelog entry')

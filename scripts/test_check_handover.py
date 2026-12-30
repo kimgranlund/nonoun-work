@@ -139,6 +139,35 @@ class Command(unittest.TestCase):
         self.assertFalse((self.root / path).exists())
         self.assertEqual(self.docs(), plain)
 
+    def install_docs_checker(self):
+        for script in ('docs_check', 'onboard', 'roots'):
+            path = 'plugins/sdlc/scripts/' + script + '.py'
+            self.write(path, (handover.ROOT / path).read_text())
+
+    def test_deleted_link_target(self):
+        self.install_docs_checker()
+        self.write('docs/guides/a.md', '[image](../../media/logo.png)\n')
+        self.write('media/logo.png', 'original')
+        self.commit()
+        logo = self.root / 'media/logo.png'
+        logo.write_text('updated')
+        self.assertNotIn('docs_check.py', self.invoke('HEAD'))
+        logo.unlink()
+        warning = 'warning D-10 docs/guides/a.md: link does not resolve: ../../media/logo.png'
+        self.assertIn(warning, self.docs('--base', 'HEAD'))
+        self.assertIn(warning, self.invoke('HEAD'))
+        self.write('media/new.png', 'original')
+        self.git('add', '-A')
+        self.assertIn(warning, self.invoke('HEAD'))
+
+    def test_uppercase_markdown(self):
+        self.install_docs_checker()
+        self.write('docs/references/glossary.md', '| Term | Aliases |\n|---|---|\n| ticket | `work card` |\n')
+        self.write('guide.MD', 'Use a ticket.')
+        self.commit()
+        self.write('guide.MD', 'Use a work card.')
+        self.assertIn('warning S-8 guide.MD:', self.invoke('HEAD'))
+
     def test_warning_base(self):
         self.assertIn('does not exist', self.docs('--base', 'no-such-ref', status=2))
         self.git('checkout', '-qb', 'side')
@@ -147,9 +176,7 @@ class Command(unittest.TestCase):
         self.git('checkout', '-q', '--detach', 'origin/main')
         self.assertIn('not an ancestor', self.docs('--base', 'side', status=2))
         self.write('docs/work/1234-example/handoff.md', '[new](missing.md)\n')
-        for script in ('docs_check', 'onboard', 'roots'):
-            path = 'plugins/sdlc/scripts/' + script + '.py'
-            self.write(path, (handover.ROOT / path).read_text())
+        self.install_docs_checker()
         out = self.invoke('side')
         self.assertIn('common ancestor of side and HEAD', out)
         self.assertIn('warning D-10 docs/work/1234-example/handoff.md: link does not resolve: missing.md', out)
