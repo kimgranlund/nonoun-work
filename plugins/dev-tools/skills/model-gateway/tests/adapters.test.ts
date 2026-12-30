@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Ask, Event } from '../adapters/shared.ts';
 import { adapters } from '../call.ts';
+import { checkSettings, openCatalog } from '../core/catalog.ts';
 import type { GatewayError } from '../core/errors.ts';
 import { readEvents } from '../core/events.ts';
 import type { Message } from '../core/transcript.ts';
@@ -465,4 +466,32 @@ test('anthropic: the reason has no empty words, and a spend limit counts inside 
   assert.equal(cut.error?.message, 'the answer is not complete: max_tokens too long');
   const limit = { type: 'error', error: { type: 'rate_limit_error', message: 'x', details: { error_code: 'enforced_spend_limit_reached' } } };
   assert.equal(await kindOf(read(ANTHROPIC, stream(limit))), 'quota');
+});
+
+test('a model without tool search gets every plain tool or an error naming toolSearch', () => {
+  const tools = Array.from({ length: 64 }, (_, i) => ({
+    name: 'lookup_' + i, schema: { type: 'object', properties: {}, required: [], additionalProperties: false as const },
+  }));
+  for (const adapter of FORMATS) {
+    const plain = { adapter, address: 'http://localhost', abilities: { maxOutput: [100] } };
+    const capable = { ...plain, abilities: { ...plain.abilities, toolSearch: [true] } };
+    const models = { capable, plain };
+    const roles = { main: { models: ['capable', 'plain'], settings: { maxOutput: 100 } } };
+    const { main } = openCatalog({ models, roles }, ['main']);
+    const search = { ...main.settings, toolSearch: true };
+    checkSettings(main.models[0], search);
+    const model = main.models[1];
+    assert.throws(() => checkSettings(model, search), { kind: 'unsupported_setting', message: 'plain has no setting toolSearch' });
+    assert.throws(() => openCatalog({ models, roles: { main: { ...roles.main, settings: search } } }, ['main']),
+      /role main: plain has no setting toolSearch/);
+
+    checkSettings(model, main.settings);
+    const request = { model: model.id, key: undefined, tools, settings: main.settings };
+    const expected = tools.map(({ name, schema }) => {
+      if (adapter === ANTHROPIC) return { name, input_schema: schema, strict: true };
+      return { type: 'function', name, parameters: schema, ...(adapter === OPENAI && { strict: true }) };
+    });
+    assert.deepEqual(bodyOf(adapter, request).tools, expected);
+    assert.throws(() => bodyOf(adapter, { ...request, settings: search }), /toolSearch/);
+  }
 });
