@@ -24,6 +24,7 @@ work (COMMANDS) with its line and its reason, and the same block without the fau
 """
 import ast, concurrent.futures, contextlib, io, os, pathlib, re, shutil, subprocess, sys, tempfile
 
+import plugin_min
 import roots  # same scripts/ dir: the keys of the block
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -663,6 +664,7 @@ def follows(td, pool):
 LINES = 'write_areas: on\nland_gate: none\n'
 GOOD = f'# Rules\n\n{START}\n{LINES}{END}\n'
 # (the fault, the root AGENTS.md, .sdlc/config, how the refusal of each command starts; '' for no refusal)
+RUNNING = plugin_min.running()[0]
 FAULTS = (
     ('no fault', GOOD, None, ''),
     ('an old plugin_min beside the block', GOOD, '# the version\nplugin_min: 0.0.1\n', ''),
@@ -670,7 +672,10 @@ FAULTS = (
     ('no end marker', GOOD.replace(END, ''), None, 'settings: <top>/AGENTS.md:3: the settings block has only this marker'),
     ('no start marker', GOOD.replace(START, ''), None, 'settings: <top>/AGENTS.md:6: the settings block has only this marker'),
     ('two blocks', GOOD + GOOD, None, 'settings: <top>/AGENTS.md:9: a second settings block'),
-    ('an unknown key', GOOD.replace('write_areas', 'write_area'), None, 'settings: <top>/AGENTS.md:4: `write_area:` is no setting that this plugin version knows'),
+    ('an unknown key', GOOD.replace('write_areas', 'write_area'), None,
+     f'settings: <top>/AGENTS.md:4: `write_area:` is no setting that this plugin version knows (running sdlc {RUNNING}). Correct the spelling or update the plugin'),
+    ('a newer setting', GOOD.replace('write_areas', 'future_rule'), 'plugin_min: 999.0\n',
+     f'settings: <top>/AGENTS.md:4: this project needs sdlc 999.0 or later (running sdlc {RUNNING}). `future_rule:` is no setting that this plugin version knows. Correct the spelling or update the plugin'),
     ('a value that cannot be read', GOOD.replace('areas: on', 'areas: yes'), None, 'settings: <top>/AGENTS.md:4: cannot read the value of `write_areas: yes`'),
     ('settings in both places', GOOD, 'write_areas: on\n', 'settings: <top>/.sdlc/config:1: `write_areas: on` is a second place for settings'),
 )
@@ -722,6 +727,8 @@ def unusable(td):
 
 # (the committed block, .sdlc/config in the main checkout, what the check says in a worktree with that commit, .sdlc/config there)
 VERSIONS = (
+    ('future_rule: on\nplugin_min: 998.0\n', 'plugin_min: 999.0\n',
+     f'settings: <base>/tree/AGENTS.md:2: this project needs sdlc 999.0 or later (running sdlc {RUNNING}). `future_rule:`'),
     (None, 'plugin_min: 999.0\n', 'plugin_min: <base>/repo/.sdlc/config needs sdlc 999.0 or later'),
     ('claim_days: 3\n', 'plugin_min: 999.0\n', '', 'plugin_min: 0.0.1\n'),
     ('claim_days: 3\n', 'plugin_min: 999.0\n', 'plugin_min: <base>/repo/.sdlc/config needs sdlc 999.0 or later'),

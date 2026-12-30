@@ -1524,4 +1524,15 @@ o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); [[ -z "$o" ]] || fail "warn-risk
 git -C "$wb" commit -qm next
 o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); grep -qF 'settings cannot be read' <<<"$o" || fail "warn-risky-change: a broken settings block is not reported after the next commit: '$o'"
 
+# An unknown key carries the same advice as the command, once per HEAD, with no permission decision.
+git -C "$wb" commit -q --allow-empty -m again
+printf '%s\n' '# Rules' '<!-- sdlc:settings:start -->' 'future_rule: on' 'plugin_min: 999.0' '<!-- sdlc:settings:end -->' >"$wb/AGENTS.md"
+expected=$(python3 "$hooks/../scripts/plugin_min.py" check "$wb" --host claude 2>&1)
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")" SDLC_BACKEND=claude); rc=$?
+[[ $rc -eq 0 && "$expected" == *'update the plugin'* ]] && jq -e --arg msg "${expected#settings: }" '
+  (.hookSpecificOutput.additionalContext | contains($msg)) and (.hookSpecificOutput | has("permissionDecision") | not)
+' <<<"$o" >/dev/null || fail "warn-risky-change: missing unknown setting advice: '$o' (exit $rc)"
+o=$(wrc_out "$(wrcj 'git commit -m x' "$wb")"); rc=$?
+[[ $rc -eq 0 && -z "$o" ]] || fail "warn-risky-change: repeated unknown setting: '$o' (exit $rc)"
+
 echo "hook selftest: PASS"

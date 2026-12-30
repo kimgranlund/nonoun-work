@@ -107,6 +107,11 @@ def required(state):
             places.update({old: old.read_text(encoding='utf-8')} if old else {})
     except (OSError, ValueError):
         return None, None
+    return minimum(places)
+
+
+def minimum(places):
+    """Highest plugin_min from already supplied texts, with malformed values taking precedence."""
     found = [(next((m.group(1) for m in map(LINE_RE.fullmatch, text.splitlines()) if m), None), path) for path, text in places.items()]
     found = [(need, path) for need, path in found if need is not None]
     return max(found, key=lambda x: (0, parts(x[0])) if VERSION_RE.fullmatch(x[0]) else (1,), default=(None, None))
@@ -120,6 +125,31 @@ def running(plugin=PLUGIN, host='claude'):
     except (OSError, ValueError, AttributeError):
         v = None
     return (v if isinstance(v, str) and VERSION_RE.fullmatch(v) else None), path
+
+
+def unknown_minimum(block, config, file):
+    """Explain a refused key even when the minimum comes after it or from the main checkout."""
+    if config is None and Path(file).is_absolute():
+        try:
+            main = main_state(Path(file).parent.parent)
+            if main:
+                config = roots.config_file(main).read_text(encoding='utf-8')
+        except (OSError, ValueError):
+            pass
+    return minimum({'block': block, file: config or ''})[0]
+
+
+def unknown_setting(location, key, need, plugin=PLUGIN, host=None):
+    host = host_of(host)
+    have, _ = running(plugin, host)
+    running_version = f'running sdlc {have}' if have else 'running sdlc version unreadable'
+    reason = f'`{key}:` is no setting that this plugin version knows'
+    if need and VERSION_RE.fullmatch(need) and have and below(have, need):
+        detail = f'this project needs sdlc {need} or later ({running_version}). {reason}'
+    else:
+        required_version = f', plugin_min: {need}' if need else ''
+        detail = f'{reason} ({running_version}{required_version})'
+    return f'{location}: {detail}. Correct the spelling or update the plugin with {UPDATE[host]}'
 
 
 def hook_plugin():
@@ -200,6 +230,8 @@ def refusal(start, plugin=PLUGIN, host=None):
     try:
         state = config_state(start)
         need, cfg = required(state) if state else (None, None)
+    except roots.UnknownSetting as e:
+        return 'settings: ' + unknown_setting(*e.args, plugin=plugin, host=host)
     except roots.Broken as e:
         return 'settings: %s' % e
     if need is None:

@@ -72,6 +72,18 @@ class Broken(Fail):
     """The settings block cannot be used; the message is `<file>:<line>: <reason>`. Never to be read as "no settings"."""
 
 
+class UnknownSetting(Broken):
+    """Retain the minimum for callers checking a specific plugin or host."""
+
+    def __init__(self, location, key, block, config, file):
+        import plugin_min
+        super().__init__(location, key, plugin_min.unknown_minimum(block, config, file))
+
+    def __str__(self):
+        import plugin_min
+        return plugin_min.unknown_setting(*self.args)
+
+
 AGENTS = 'AGENTS.md'
 SETTINGS_START = '<!-- sdlc:settings:start -->'
 SETTINGS_END = '<!-- sdlc:settings:end -->'
@@ -277,7 +289,7 @@ def settings_text(agents, config, path=AGENTS, file=None):
             raise Broken(f'{path}:{n}: `{line}` is no setting: write `key: value`, one per line')
         key, value = m.groups()
         if key not in KEYS:
-            raise Broken(f'{path}:{n}: `{key}:` is no setting that this plugin version knows')
+            raise UnknownSetting(f'{path}:{n}', key, ''.join(block), config, file)
         takes = KEYS[key]
         if not (takes(value) if callable(takes) else re.fullmatch(takes, value)) or re.search('[\ud800-\udfff]', value):
             raise Broken(f'{path}:{n}: cannot read the value of `{line}`')
