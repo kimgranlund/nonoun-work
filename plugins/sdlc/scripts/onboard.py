@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Onboard a repository to SDLC: entry files, docs layout, and check mode.
 
-Usage: onboard.py ask [--git-init]                       print the question about the three modes, or say why there is none
+Usage: onboard.py ask [--git-init]                       print the question about the three modes with a suggestion, or say why there is none
        onboard.py start [--mode M] [--preview | --dry-run | --yes] [--replace-agent]   set the repository up in one run
        onboard.py mode M [--replace-agent]               switch to mode M: live, hybrid or factory
        onboard.py setup [--dry-run] [--force] [--init [--local] [--mode M]]   refresh the managed blocks (--init: create them)
@@ -25,7 +25,9 @@ entry files and docs/layout.md and appends a block to an unmanaged entry file, a
 declares sdlc:hybrid or sdlc:live, an unknown mode is refused before any write) unless
 either settings file already names an agent; other keys and malformed JSON are left untouched, and under
 Codex (_codex) it writes no settings and says so on stderr. A --mode that cannot be applied, because of that agent, a malformed settings
-file, Codex or a root block that cannot follow, is exit 1 with nothing written and the command that helps (T-1400). In a typed repo the root block's Work records section
+file, Codex or a root block that cannot follow, is exit 1 with nothing written and the command that helps (T-1400). A first setup as live is
+light (T-1401): the root pair and the session agent, no docs/ and no ticket folder, until the first ticket or another mode (_light, grow).
+In a typed repo the root block's Work records section
 follows the session mode (T-1183): the agent a settings file names (sdlc:live or sdlc:hybrid; any other agent, or none,
 gives factory), else --mode with --init outside Codex; factory keeps the template 6 block byte for byte. In a new repo (tickets.new_repo) with no
 project settings, setup --init adds the settings block to the root AGENTS.md with `work_root: docs/tickets`, and the blocks name
@@ -109,6 +111,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 
 import roots  # same scripts/ dir: where the project settings are (T-1336)
 
@@ -150,6 +153,20 @@ MODE_TEXT = (
     ('hybrid', 'Small things you do together at once; big ones run in the background.'),
     ('factory', 'Every change gets a ticket; other agents build it and check it for you.'),
 )
+# T-1401: the rules of the suggestion, the only ones: the first row whose test holds for the Facts wins. mode None is the mode of the text.
+RECENT_DAYS = 90
+Facts = collections.namedtuple('Facts', 'mode tickets authors tests remote')
+Facts.__doc__ = ('What suggest reads. mode: the mode the text in the root AGENTS.md was written for, or None. tickets: whether there is one. '
+                 'authors: how many people wrote the commits of the last RECENT_DAYS days. tests, remote: whether there are any.')
+SUGGESTIONS = (
+    (None, lambda f: f.mode, 'the text in AGENTS.md is already for that mode'),
+    ('factory', lambda f: f.tickets, 'there are tickets here already'),
+    ('factory', lambda f: f.authors > 2 and f.tests and f.remote,
+     '{authors} people worked here in the last %d days, and there are tests and a remote' % RECENT_DAYS),
+    ('hybrid', lambda f: f.authors > 1, '{authors} people worked here in the last %d days' % RECENT_DAYS),
+    ('live', lambda f: True, 'nothing here points to another mode'),
+)
+TEST_FILE = re.compile(r'(^|/)(tests?|__tests__|spec)/|(^|/)test_|[._-](test|spec)\.')
 FENCE_OPEN = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
 
 Layout = collections.namedtuple('Layout', 'homes frozen kinds decide legacy levels grandfathered caps contracts typed',
@@ -818,7 +835,11 @@ LIVE_KEPT = ('- `.sdlc/roadmap.md`', '- Do not move')
 ROOT_LIVE_TEMPLATE = (ROOT_TYPED_TEMPLATE[:_WORK_FROM] + '## Work records\n\n' + LIVE_NOTE + '\n'
                       + ''.join(ln for ln in _WORK_LINES if ln.startswith(LIVE_KEPT)) + ROOT_TYPED_TEMPLATE[_WORK_TO:])
 ROOT_HYBRID_TEMPLATE = ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', HYBRID_LINE + '- Pick the lane first', 1)
-ROOT_MODE_TEMPLATES = {'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE}
+# T-1401: the block of a light setup, mode 'light' of build_model: no ticket folder and no docs/ files yet, so no line about them.
+ROOT_LIGHT_TEMPLATE = (ROOT_TYPED_TEMPLATE[:ROOT_TYPED_TEMPLATE.index('## Documents\n')] + 'Managed by SDLC onboard, template <N>.\n\n'
+                       + PRECEDENCE_SENTENCE + '\n\n## Work records\n\n' + LIVE_NOTE + '\n' + roots.LIGHT
+                       + '\nThe first ticket makes them, and so does a switch to hybrid or factory.\n' + ROOT_TYPED_TEMPLATE[_WORK_TO:])
+ROOT_MODE_TEMPLATES = {'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE, 'light': ROOT_LIGHT_TEMPLATE}
 BLOCK_MODE_RE = re.compile(r'^(?:- )?This repository runs in (live|hybrid) mode \(`sdlc:(?:live|hybrid)`\)', re.M)
 ADDING = '## Adding a document\n'
 CONTENTS = '## Contents\n'
@@ -1335,7 +1356,7 @@ def settings_change(root, local=False, mode=None, declare=_declare_agent):
     """The session-agent declaration as a Change (row None). label: current or other (the effective file,
     settings.local.json before settings.json, names one of the MODES agents or another agent), malformed, or
     missing. A missing declaration is planned for settings.json, or settings.local.json with local, naming
-    the agent of mode (default factory). A kept agent's note says when an explicit mode did not apply."""
+    the agent of mode (default _unset_mode). A kept agent's note says when an explicit mode did not apply."""
     found = _settings_files(root)
     for path, text, data in found:
         if isinstance(data, dict) and 'agent' in data:
@@ -1349,7 +1370,12 @@ def settings_change(root, local=False, mode=None, declare=_declare_agent):
         return Change(path, None, 'skip', 'malformed', text, None,
                       ['malformed %s: %s; left unchanged' % (path, data)])
     return Change(path, None, 'create' if text is None else 'replace', 'missing', text,
-                  declare(text, MODES[mode or 'factory']), [])
+                  declare(text, MODES[mode or _unset_mode(root)]), [])
+
+
+def _unset_mode(root):
+    """The mode of a project whose settings files name no session agent: factory, or live in a light setup (T-1401), whose text says so."""
+    return 'live' if roots.light(root) else 'factory'
 
 
 def _settings_files(root):
@@ -1375,15 +1401,15 @@ def session_mode(root, settings=settings_change, local=False, mode=None):
     """T-1183: the mode (a MODES key) the typed root block renders for: the mode the session-agent declaration names
     once this run is done. The effective settings file (settings.local.json before settings.json) wins: one of the
     MODES agents gives its mode, any other agent gives factory. With no declaration, mode (setup --init --mode, which
-    then writes that agent; None outside --init and under Codex, which writes no settings) or factory. A malformed
-    settings file gives factory."""
+    then writes that agent; None outside --init and under Codex, which writes no settings) or _unset_mode, which a malformed
+    settings file gives too."""
     agent = settings(root, local, mode)
     if agent.label in ('current', 'other'):
         named = json.loads(agent.old).get('agent')
         return next((m for m, a in MODES.items() if a == named), 'factory')
     if agent.label == 'missing' and mode is not None:
         return mode
-    return 'factory'
+    return _unset_mode(root)
 
 
 def block_mode(text, find=None):
@@ -1679,6 +1705,8 @@ def _routes_for(root, todo, render=None, force=False, edited=routes_edited):
     force replaces a block edited by hand; only setup --force passes it."""
     import roots
     layout = next((c for c in todo if c.path == LAYOUT_PATH and c.new is not None), None)
+    if layout is None and roots.light(root):  # T-1401: no folder to route to yet
+        return None
     if not (roots.typed_declared_text(layout.new) if layout else roots.typed_declared(root)):
         return None
     full = os.path.join(root, ROUTES_PATH)
@@ -1837,6 +1865,37 @@ def _default_layout(root, impl, sdlc_config=None):
     return _rename_work_home(default, _sdlc_paths(root, sdlc_config)[3])
 
 
+def _has_tickets(root):
+    """Whether there is a ticket, open or closed: in the ticket folder, or in the one that a first setup sets. A folder
+    that cannot be read counts as one with tickets."""
+    import pathlib
+    import tickets  # function-local: tickets.py imports this module at its top level
+    state = pathlib.Path(root, '.sdlc')
+    try:
+        places = [roots.resolve(state, text).tickets for text in (None, onboard_config_line(root) + '\n')]
+    except roots.Fail as e:
+        raise SetupError(str(e))
+    try:
+        return any(tickets.load(place) for place in places)
+    except (OSError, ValueError):
+        return True
+
+
+def _light(root, mode, impl):
+    """Whether setup gives root the light set (T-1401), which is the root pair alone: mode is live, nothing needs the other files yet, and
+    this is the first setup or the root block is a light one. A repository that is set up with all files keeps them."""
+    if mode != 'live' or os.path.lexists(os.path.join(root, *LAYOUT_PATH.split('/'))) or _has_tickets(root):
+        return False
+    if roots.light(root):
+        return True
+    full = os.path.join(root, ROUTES_PATH)
+    if os.path.isfile(full) and impl.find_block(_read(full)).status != 'none' or impl.legacy(root) or os.path.islink(full):
+        return False
+    if settings_file(root) is None:
+        return _changed(ticket_root_change(root))
+    return settings_file(root) == ROUTES_PATH and bool(roots.parse(roots.read_config(os.path.join(root, '.sdlc'))).work_root)
+
+
 def plan(root, impl=None, force=False, sdlc_config=None, planned=(), mode=None):
     """Every managed file's Change, computed before anything is written. sdlc_config and planned: see build_model.
     mode: the session mode the root block renders for; None reads it from the settings files (session_mode).
@@ -1855,8 +1914,9 @@ def plan(root, impl=None, force=False, sdlc_config=None, planned=(), mode=None):
         layout = _parse_layout_text(layout_text, LAYOUT_PATH)
     if mode is None:
         mode = session_mode(root, impl.settings)
-    model = build_model(root, layout, list_documents(root), sdlc_config, planned, mode)
-    targets = [(p, t) for p, t in impl.render(model).items() if not _frozen(layout.frozen, p)]
+    light = _light(root, mode, impl)
+    model = build_model(root, layout, list_documents(root), sdlc_config, planned, 'light' if light else mode)
+    targets = [(p, t) for p, t in impl.render(model).items() if not _frozen(layout.frozen, p) and not (light and '/' in p)]
     present = []
     if impl.contracts:  # dual-read: a docs/ folder holding a CONTEXT.md plans no pair and is present
         for p, _ in targets:
@@ -1864,7 +1924,7 @@ def plan(root, impl=None, force=False, sdlc_config=None, planned=(), mode=None):
             if c and c not in present:
                 present.append(c)
         targets = [(p, t) for p, t in targets if not _contract_for(root, p)]
-    with_layout = not _frozen(layout.frozen, LAYOUT_PATH)
+    with_layout = not light and not _frozen(layout.frozen, LAYOUT_PATH)
     if impl.preflight:
         for path in [p for p, _ in targets] + ([LAYOUT_PATH] if with_layout else []):
             _preflight(root, path)
@@ -2007,16 +2067,16 @@ def _setup_todo(root, impl, err, force=False, init=False, local=False, mode=None
             err.write(''.join('%s\n' % n for n in agent.notes) + 'onboard.py: nothing written: %s\n' % why)
             return 1, []
     sdlc_config = config.new if init and _changed(config) else None
+    codex = _codex()
+    rendered = session_mode(root, impl.settings, local, mode if init and not codex else None)
     try:
-        sdlc = _sdlc_changes(root, impl, sdlc_config)
+        sdlc = [] if _light(root, rendered, impl) else _sdlc_changes(root, impl, sdlc_config)
     except (SetupError, OSError) as e:
         err.write('onboard.py: %s\n' % e)
         return 1, []
     except LayoutError as e:
         err.write('%s:%d: %s\n' % (LAYOUT_PATH, e.line, e.reason))
         return 1, []
-    codex = _codex()
-    rendered = session_mode(root, impl.settings, local, mode if init and not codex else None)
     changes = _plan_or_report(root, impl, force, err, sdlc_config, [c.path for c in sdlc] if init else (), rendered)
     if changes is None:
         return 1, []
@@ -2060,7 +2120,7 @@ def _setup_todo(root, impl, err, force=False, init=False, local=False, mode=None
             if _changed(agent):
                 todo.append(agent)
                 if mode is None:
-                    err.write('agent: no --mode given, so the mode is factory; %s\n' % _switch_line('factory'))
+                    err.write('agent: no --mode given, so the mode is %s; %s\n' % (rendered, _switch_line(rendered)))
         elif _changed(agent):
             err.write('--init would set agent in %s\n' % agent.path)
     if init and mode is not None:
@@ -2366,6 +2426,13 @@ def _open_work(root, mode):
     return lines + [STAYS[mode]] if lines else []
 
 
+def _made(todo):
+    """The line that counts the files a run has written; '' for none."""
+    files = _merged(todo)
+    return 'Written: %d new files, %d changed. They are not committed yet.\n' % (
+        sum(old is None for _, old, _ in files), sum(old is not None for _, old, _ in files)) if files else ''
+
+
 def _ending(root, agent, wrote):
     """The last lines of start and mode: what is set and where, what comes next, and how to switch. agent: the declaration as a Change;
     wrote: whether this run changed the session agent or its text."""
@@ -2379,14 +2446,36 @@ def _ending(root, agent, wrote):
     entry = os.path.join(root, ROUTES_PATH)
     if mode and os.path.isfile(entry) and block_mode(_read(entry)) == mode:
         lines.append('  with its text in %s' % entry)
+    if roots.light(root):
+        lines.append('There is no ticket folder yet. The first ticket makes it, with the files in docs/ that it needs.')
     if wrote:
         lines.append('Start a new session now. A session that is already open keeps working the old way.')
     line = _switch_line(mode)
     return lines + [line[0].upper() + line[1:] + ('' if mode else ' --replace-agent')]
 
 
+def _recent_authors(root):
+    """How many people wrote the commits of the last RECENT_DAYS days that lead to HEAD. One person with two names or two addresses is one,
+    and a bot is none."""
+    try:
+        text = _git_text(root, 'log', '--since=%d.days' % RECENT_DAYS, '--format=%aN%x00%aE')
+    except SetupError:  # no commit yet
+        return 0
+    people = [line.lower().split('\0') for line in text.splitlines() if '\0' in line and '[bot]' not in line]  # git can print a signature too
+    return min(len({name for name, _ in people}), len({mail for _, mail in people}))
+
+
+def suggest(root):
+    """(mode, the sentence that suggests it and says why), by the first row of SUGGESTIONS that holds. Reads only."""
+    entry = os.path.join(root, ROUTES_PATH)
+    facts = Facts(block_mode(_read(entry)) if os.path.isfile(entry) else None, _has_tickets(root), _recent_authors(root),
+                  any(TEST_FILE.search(p) for p in _visible(root)), bool(_git_text(root, 'remote').strip()))
+    mode, why = next((mode or facts.mode, why) for mode, holds, why in SUGGESTIONS if holds(facts))
+    return mode, 'Suggested: %s, because %s.' % (mode, why.format(authors=facts.authors))
+
+
 def run_ask(root, out=None, err=None):
-    """ask: print the question and one line per mode, exit 0. Exit 3 when there is nothing to ask, because a session agent is set or the host
+    """ask: print the question, one line per mode, the suggested one first, and the suggestion with its reason, exit 0. Exit 3 when there is nothing to ask, because a session agent is set or the host
     is Codex; the lines say so, and `start` without a mode goes on."""
     out, err = out or sys.stdout, err or sys.stderr
     if _codex():
@@ -2399,7 +2488,12 @@ def run_ask(root, out=None, err=None):
     if agent.label != 'missing':
         out.write('There is nothing to ask: %s already names the session agent %s.\n' % (agent.path, json.loads(agent.old)['agent']))
         return 3
-    out.write('%s\n%s' % (QUESTION, ''.join('  %-8s %s\n' % row for row in MODE_TEXT)))
+    try:
+        mode, why = suggest(root)
+    except SetupError as e:
+        err.write('onboard.py: %s\n' % e)
+        return 1
+    out.write('%s\n%s%s\n' % (QUESTION, ''.join('  %-8s %s\n' % row for row in sorted(MODE_TEXT, key=lambda row: row[0] != mode)), why))
     return 0
 
 
@@ -2430,8 +2524,8 @@ def _preview(files, notes, agent, command):
 
 def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=False, out=None, err=None, read=input, hook=None):
     """start: set the repository up as mode in one run: the files, the settings block, the session agent, its text in AGENTS.md, and the check.
-    Everything is written, or nothing. Without a mode the session agent that is there stays; when there is none, exit status 2, as for an unknown mode. preview prints
-    the short preview, dry_run the full text; without yes the run asks once, and no answer is a no."""
+    Everything is written, or nothing. Without a mode the session agent that is there stays; when there is none, the run takes the suggestion and says so (T-1401).
+    An unknown mode is exit status 2. preview prints the short preview, dry_run the full text; without yes the run asks once, and no answer is a no."""
     out, err = out or sys.stdout, err or sys.stderr
     say = lambda lines: out.write(''.join('%s\n' % line for line in lines))  # noqa: E731
     impl, notes = REAL, io.StringIO()
@@ -2440,14 +2534,14 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
         return 2
     try:
         agent = settings_change(root)
+        if mode is None and agent.label == 'missing' and not _codex():
+            mode, why = suggest(root)
+            say([why, 'No mode was given, so this run takes it.'])
         if mode is not None:
             agent = agent_switch(root, mode, replace)
             impl = REAL._replace(settings=lambda root, local=False, mode=None: agent)
         elif agent.label == 'malformed':
             raise SetupError('%s; %s' % (agent.notes[0], _mode_unapplied(root, agent, mode)))
-        elif agent.label == 'missing' and not _codex():
-            err.write('onboard.py: say how you want to work, with --mode:\n%s' % ''.join('  %-8s %s\n' % row for row in MODE_TEXT))
-            return 2
         rc, todo = _setup_todo(root, impl, notes, init=True, mode=mode)
         if rc:
             err.write(notes.getvalue())
@@ -2478,9 +2572,7 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
     except (SetupError, OSError, roots.Fail) as e:
         err.write('onboard.py: %s\n' % e)
         return 1
-    if files:
-        say(['Written: %d new files, %d changed. They are not committed yet.'
-             % (sum(old is None for _, old, _ in files), sum(old is not None for _, old, _ in files))])
+    out.write(_made(todo))
     found = io.StringIO()
     run_check(root, out=found, err=io.StringIO())
     fine = ['unmanaged CLAUDE.md'] if os.path.realpath(os.path.join(root, 'CLAUDE.md')) == os.path.realpath(os.path.join(root, ROUTES_PATH)) else []
@@ -2499,12 +2591,19 @@ def run_mode(root, mode, replace=False, out=None, err=None, hook=None):
             raise SetupError(_mode_unapplied(root, settings_change(root), mode))
         agent = agent_switch(root, mode, replace)
         impl = REAL._replace(settings=lambda root, local=False, mode=None: agent)
-        changes = [c for c in plan(root, impl, mode=mode) if c.path == ROUTES_PATH]
-        if any(c.action in ('create', 'append') for c in changes):
-            raise SetupError('this repository is not set up yet; run %s'
-                             % _command('start', '--mode', mode, *(['--replace-agent'] if replace else [])))
-        todo = [c for c in changes + [agent] if _changed(c)]
-        _block_follows(root, impl, todo, changes, mode)
+        if roots.light(root):  # T-1401: the other modes need the files that the light setup left out
+            notes = io.StringIO()
+            rc, todo = _setup_todo(root, impl, notes, init=True, mode=mode)
+            if rc:
+                err.write(notes.getvalue())
+                return rc
+        else:
+            changes = [c for c in plan(root, impl, mode=mode) if c.path == ROUTES_PATH]
+            if any(c.action in ('create', 'append') for c in changes):
+                raise SetupError('this repository is not set up yet; run %s'
+                                 % _command('start', '--mode', mode, *(['--replace-agent'] if replace else [])))
+            todo = [c for c in changes + [agent] if _changed(c)]
+            _block_follows(root, impl, todo, changes, mode)
         work = _open_work(root, mode) if todo else []
         _write_together(root, _merged(todo), hook)
     except LayoutError as e:
@@ -2514,8 +2613,34 @@ def run_mode(root, mode, replace=False, out=None, err=None, hook=None):
         err.write('onboard.py: %s\n' % e)
         return 1
     lines = work + _ending(root, agent, bool(todo))
+    out.write(_made(todo) if any(c.old is None for c in todo) else '')
     out.write(''.join('%s\n' % line for line in ([] if todo else ['Nothing to change.']) + lines))
     return 0
+
+
+def no_ticket_yet(root):
+    """True in a light setup without a ticket (T-1401): it has no ticket folder, so there is no roadmap or guidance to write or to miss."""
+    return roots.light(root) and not _has_tickets(root)
+
+
+def grow(root):
+    """Give a light setup that has its first ticket the files that tickets need (T-1401). tickets.write_roadmap, the one caller, runs it
+    before it writes. The session agent stays as it is. What goes wrong is said on stderr and does not stop the ticket."""
+    if not roots.light(root):
+        return
+    err, notes = sys.stderr, io.StringIO()
+    try:
+        rc, todo = _setup_todo(root, REAL, notes, init=True)
+        todo = [c for c in todo if c.path != SETTINGS_PATH]
+        if not rc:
+            _write_together(root, _merged(todo))
+            err.write('The first ticket needs more files than the light setup has. ' + _made(todo))
+    except SetupError as e:
+        rc = 1
+        notes.write('onboard.py: %s\n' % e)
+    err.write(''.join(line + '\n' for line in notes.getvalue().splitlines() if not line.startswith(('size ', 'agent: ', 'Instead, '))))
+    if rc:
+        err.write('The files that tickets need are not made. To make them: %s\n' % _command('start'))
 
 
 # ---------------------------------------------------------------- migrate-context
@@ -5230,8 +5355,12 @@ def gate_session_mode(impl):
     blocks = {}
     for mode in ('factory', 'hybrid', 'live'):
         with _fixture() as root:
-            rc, out, err = _call(run_setup, root, impl, init=True, mode=mode)
+            full = 'factory' if mode == 'live' else mode  # a first setup as live is light (gate_light), so live is a switch here
+            rc, out, err = _call(run_setup, root, impl, init=True, mode=full)
             expect(rc == 0, '--mode %s: setup exited %d: %s' % (mode, rc, err.strip()))
+            if full != mode:
+                _put(root, SETTINGS_PATH, '{"agent": "sdlc:live"}\n')
+                expect(_call(run_setup, root, impl)[0] == 0, 'the switch to live failed')
             text = _mode_block(root, '--mode %s' % mode)
             blocks[mode] = text
             expect(block_mode(_text(root, 'AGENTS.md')) == mode, '--mode %s: the root block is mode %s'
@@ -6546,8 +6675,8 @@ def gate_ask(swaps):
             before = _state(root)
             rc, out, err = _said(run_ask, root)
             lines = out.splitlines()
-            expect(rc == 0 and err == '' and len(lines) == 4 and lines[0].endswith('?'), 'ask: exit %d, %r' % (rc, out))
-            for line, name in zip(lines[1:], ('live', 'hybrid', 'factory')):
+            expect(rc == 0 and err == '' and len(lines) == 5 and lines[0].endswith('?'), 'ask: exit %d, %r' % (rc, out))
+            for line, name in zip(lines[1:4], ('live', 'hybrid', 'factory')):
                 expect(re.fullmatch(r'  %s +[A-Z][^.]+\.' % name, line), 'ask: %s is not explained in one sentence: %r' % (name, line))
             for env in ({'SDLC_BACKEND': 'codex'}, {'CODEX_THREAD_ID': 't'}, {'CODEX_SANDBOX': 's'}):
                 with _env(**env):
@@ -6575,6 +6704,271 @@ def gate_ask(swaps):
         expect(rc == 0 and QUESTION in out and os.listdir(plain) == ['.git'], 'ask --git-init: exit %d, %r' % (rc, err))
 
 
+LIGHT_ENDING = 'There is no ticket folder yet. The first ticket makes it, with the files in docs/ that it needs.\n'
+LIGHT_FILES = ['.claude/settings.json', 'AGENTS.md', 'CLAUDE.md']
+FULL_FILES = ['.claude/settings.json', 'AGENTS.md', 'CLAUDE.md', 'docs/CONTEXT.md', 'docs/CONTRIBUTING.md', 'docs/INDEX.md', 'docs/layout.md',
+              'docs/tickets/CONTEXT.md', 'docs/tickets/by-hand.md']
+A_TICKET = '---\nid: T-0001\ntitle: One\nstatus: ready\n---\n'
+UNSET = 'Suggested: %s, because %s.\nNo mode was given, so this run takes it.\n'
+NO_HINT = 'nothing here points to another mode'
+
+
+def _commits(root, people, days=1):
+    """One empty commit for each (name, address) of people, that many days old."""
+    when = '%d +0000' % (time.time() - days * 86400)
+    for name, mail in people:
+        with _env(GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=mail, GIT_COMMITTER_NAME='c', GIT_COMMITTER_EMAIL='c@c', GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when):
+            _git(root, '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'x')
+
+
+def gate_suggest(swaps):
+    """The suggestion follows the facts of the repository, is the first choice of the question, and is what a start without a mode takes."""
+    ada, bob, cyd = ('Ada', 'ada@x'), ('Bob', 'bob@x'), ('Cyd', 'cyd@x')
+    test, two, three = {'tests/a.py': '1\n'}, '2 people worked here in the last 90 days', '3 people worked here in the last 90 days'
+    rows = [  # files, people, days, whether there is a remote, the mode, why
+        ({}, (), 1, False, 'live', NO_HINT),
+        ({}, (), 1, True, 'live', NO_HINT),
+        (test, (ada, ada), 1, True, 'live', NO_HINT),
+        ({}, (ada, bob), 1, False, 'hybrid', two),
+        (test, (ada, bob), 1, True, 'hybrid', two),
+        ({}, (ada, bob, cyd), 1, False, 'hybrid', three),
+        (test, (ada, bob, cyd), 1, False, 'hybrid', three),
+        ({}, (ada, bob, cyd), 1, True, 'hybrid', three),
+        (test, (ada, bob, cyd), 80, True, 'factory', three + ', and there are tests and a remote'),
+        (test, (ada, bob, cyd), 100, True, 'live', NO_HINT),
+        ({}, (ada, ('ADA', 'other@x')), 1, False, 'live', NO_HINT),
+        ({}, (ada, ('A. Lovelace', 'Ada@x')), 1, False, 'live', NO_HINT),
+        ({}, (ada, ('renovate[bot]', 'r@x'), ('dep', '1+dep[bot]@x')), 1, False, 'live', NO_HINT),
+        ({'docs/tickets/one/handoff.md': A_TICKET}, (ada, bob), 1, False, 'factory', 'there are tickets here already'),
+        ({'docs/tickets/.0001-one/handoff.md': A_TICKET}, (), 1, False, 'factory', 'there are tickets here already'),
+        ({'.sdlc/one/handoff.md': A_TICKET}, (), 1, False, 'factory', 'there are tickets here already'),
+        ({'w/one/handoff.md': A_TICKET, 'AGENTS.md': settings_block('work_root: w\n')}, (), 1, False, 'factory', 'there are tickets here already'),
+        ({'docs/tickets/notes/a.md': 'x\n'}, (), 1, False, 'live', NO_HINT),
+    ]
+    with _swapped(swaps):
+        for files, people, days, remote, mode, why in rows:
+            with _fixture(files) as root:
+                what = 'suggest with %s, %s, %d days, remote %s' % (sorted(files), people, days, remote)
+                _commits(root, people, days)
+                if remote:
+                    _git(root, 'remote', 'add', 'up', 'https://example.org/x')
+                before = _state(root)
+                rc, out, err = _said(run_ask, root)
+                lines = out.splitlines()
+                expect(rc == 0 and lines[-1] == 'Suggested: %s, because %s.' % (mode, why), '%s: exit %d, %r %r' % (what, rc, out, err))
+                expect([line.split()[0] for line in lines[1:4]] == {'live': ['live', 'hybrid', 'factory'], 'hybrid': ['hybrid', 'live', 'factory'],
+                                                                   'factory': ['factory', 'live', 'hybrid']}[mode], '%s: the order is %r' % (what, lines))
+                rc, out, err = _said(run_start, root, preview=True)
+                expect(rc == 0 and out.startswith(UNSET % (mode, why) + 'Preview of mode %s.' % mode) and '--mode %s --dry-run' % mode in out,
+                       '%s: start --preview: exit %d, %r' % (what, rc, out))
+                expect(_state(root) == before, '%s: it wrote something' % what)
+        for path, is_test in (('test/a', True), ('src/tests/a', True), ('a/__tests__/b', True), ('spec/a.rb', True), ('test_a.py', True), ('src/test_a.py', True),
+                              ('a_test.go', True), ('a.test.ts', True), ('a-spec.js', True), ('docs/specs/a.md', False), ('latest/a', False),
+                              ('src/contest_a.py', False), ('testing.md', False), ('protest.md', False), ('a_test/b', False)):
+            expect(bool(TEST_FILE.search(path)) == is_test, '%s: a test file is %s' % (path, not is_test))
+        with _fixture() as root, _swapped({'_git_text': lambda root, *args: 'gpg: a signature\nAda\0a@x\n'}):
+            expect(_recent_authors(root) == 1, 'a signature that git prints counts as a person')
+        with _fixture({'docs/tickets/one/handoff.md': b'---\nid: \xff\n---\n'}) as root:
+            rc, out, err = _said(run_ask, root)
+            expect(rc == 0 and out.endswith('Suggested: factory, because there are tickets here already.\n'), 'a ticket that cannot be read: exit %d, %r' % (rc, out))
+            _put(root, 'docs/tickets/one/handoff.md', A_TICKET)
+            os.chmod(os.path.join(root, 'docs/tickets/one/handoff.md'), 0)
+            expect(_said(run_ask, root)[1].endswith('Suggested: factory, because there are tickets here already.\n'), 'a ticket that may not be read')
+        with _fixture({SDLC_CONFIG_PATH: 'work_root: ../out\n'}) as root:
+            for fn in (run_ask, run_start):
+                rc, out, err = _said(fn, root)
+                expect(rc == 1 and out == '' and 'work_root' in err, '%s with settings that cannot be used: exit %d, %r, %r' % (fn.__name__, rc, out, err))
+        with _fixture() as root:  # nobody to ask
+            _commits(root, (ada, bob))
+            rc, out, err = _script('onboard.py', root, 'start', '--yes')
+            expect(rc == 0 and out.startswith(UNSET % ('hybrid', two)) and _is_mode(root, 'hybrid', 'sdlc:hybrid'), 'start --yes: exit %d, %r %r' % (rc, out, err))
+            os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
+            for mode in ('hybrid', 'live', 'factory'):
+                expect(_said(run_start, root, mode, yes=True)[0] == 0, 'no switch to %s' % mode)
+                os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
+                rc, out, err = _said(run_ask, root)
+                expect(out.endswith('Suggested: %s, because the text in AGENTS.md is already for that mode.\n' % mode), 'set up as %s without an agent: %r' % (mode, out))
+            _git(root, 'clone', '-q', '--depth', '1', 'file://' + root, root + '-shallow')
+            rc, out, err = _said(run_ask, root + '-shallow')
+            expect(rc == 0 and out.endswith('Suggested: live, because %s.\n' % NO_HINT), 'a shallow clone: exit %d, %r' % (rc, out))
+
+
+def gate_light(swaps):
+    """A first setup as live is light, complete for check, and stays light until something needs the other files."""
+    with _swapped(swaps):
+        with _fixture() as root:
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0 and _files(root) == LIGHT_FILES, 'start live wrote %s' % _files(root))
+            text, first = _text(root, 'AGENTS.md'), _state(root)
+            expect('docs/CONTEXT.md' not in text and roots.LIGHT in text.splitlines() and '\n\n\n' not in text and TALK_SECTION in text
+                   and '\nManaged by SDLC onboard, template %d.\n' % TYPED_VERSION in text and PRECEDENCE_SENTENCE in text and '<N>' not in text,
+                   'the light text: %r' % text)
+            _move_git(root, 'add', '-A')
+            _move_git(root, 'commit', '-q', '-m', 'x')
+            _light_stays(root)
+            _git(root, 'clone', '-q', root, root + '-clone')
+            _light_stays(root + '-clone')
+            with _env(SDLC_BACKEND='codex'):
+                expect(_call(run_check, root, REAL)[0] == 0 and _said(run_start, root, yes=True)[1].startswith('Nothing to change.\n') and _state(root) == first,
+                       'a light setup under Codex')
+            for cmd in ('migrate-context', 'move-state'):
+                expect(_script('onboard.py', root, cmd) == (0, 'light setup: there is nothing to move\n', '') and _state(root) == first, cmd)
+            os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
+            for run in ((run_setup, {}), (run_check, {})):
+                rc, out, err = _call(run[0], root, REAL, **run[1])
+                expect(rc == 0 and _files(root) == LIGHT_FILES[1:] and _text(root, 'AGENTS.md') == text, 'no agent, %s: exit %d, %r' % (run[0].__name__, rc, out))
+            rc, out, err = _call(run_setup, root, REAL, init=True)
+            expect(rc == 0 and _state(root) == first and 'so the mode is live; to switch: /sdlc:onboard mode hybrid' in err, 'setup --init again: %r, %r' % (_files(root), err))
+            expect(run_remove(root, yes=True, out=io.StringIO(), err=io.StringIO()) == 0 and _files(root) == LIGHT_FILES[:2], 'remove: %s' % _files(root))
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0 and _files(root) == LIGHT_FILES, 'live after remove: %s' % _files(root))
+        for files, kw in (({}, {'mode': 'live'}), ({SETTINGS_PATH: '{"agent": "sdlc:live"}\n'}, {})):
+            with _fixture(files) as root:
+                expect(_call(run_setup, root, REAL, init=True, **kw)[0] == 0 and _files(root) == LIGHT_FILES, 'setup --init %s: %s' % (kw, _files(root)))
+        with _fixture(dict(OWN_FILES, **{'docs/a.md': '# a\n', 'docs/tickets/x.txt': 'x\n'})) as root:
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0 and _files(root) == sorted(list(OWN_FILES) + ['docs/a.md', 'docs/tickets/x.txt'])
+                   and _text(root, 'AGENTS.md').startswith(OWN_FILES['AGENTS.md'] + '\n<!--'), 'own files: %s' % _files(root))
+            _light_stays(root)
+        with _fixture({SETTINGS_PATH: '{'}) as root:
+            _put(root, 'AGENTS.md', wrap_block(roots.LIGHT + '\n', TYPED_VERSION))
+            expect(session_mode(root) == 'live', 'a broken settings file changes the text of a light setup')
+        _gate_not_light()
+        with _env(SDLC_BACKEND='codex'), _fixture() as root:
+            rc, out, err = _script('onboard.py', root, 'setup', '--init', '--mode', 'live')
+            expect(rc == 1 and _files(root) == [] and 'Codex has no setting for a session agent' in err, 'Codex, setup --init --mode live: exit %d, %r' % (rc, err))
+
+
+def _light_stays(root):
+    """check calls the light setup complete, and no run without a reason adds a file."""
+    before = _state(root)
+    rc, out, err = _call(run_check, root, REAL)
+    expect(rc == 0 and out == 'current AGENTS.md\ncurrent CLAUDE.md\ncurrent .claude/settings.json\n' and 'differs' not in err, 'light, check: exit %d, %r %r' % (rc, out, err))
+    for fn, kw in ((run_setup, {}), (run_setup, {'init': True}), (run_setup, {'init': True, 'mode': 'live'})):
+        rc, out, err = _call(fn, root, REAL, **kw)
+        expect(rc == 0 and out == '' and '--init would' not in err and _state(root) == before, 'light, setup %s: exit %d, %r %r' % (kw, rc, out, err))
+    for rc, out, err in (_said(run_start, root, yes=True), _said(run_start, root, 'live', yes=True), _said(run_mode, root, 'live')):
+        expect(rc == 0 and out.startswith('Nothing to change.\n') and LIGHT_ENDING in out and _state(root) == before, 'light again: exit %d, %r %r' % (rc, out, err))
+
+
+def _gate_not_light():
+    """What was there before the light setup, or a repository that has or needs the other files, gets or keeps them."""
+    settings = {SETTINGS_PATH: '{"agent": "sdlc:live"}\n'}
+    rows = [('a layout', {LAYOUT_PATH: LAYOUT_TEMPLATE}, 'docs/CONTEXT.md'), ('the v1 set', {'docs/AGENTS.md': 'x\n'}, 'docs/CLAUDE.md'),
+            ('a ticket', {'docs/tickets/one/handoff.md': A_TICKET}, LAYOUT_PATH), ('settings in the old file', {SDLC_CONFIG_PATH: 'work_root: docs/w\n'}, LAYOUT_PATH),
+            ('settings without a work_root', {'AGENTS.md': settings_block('lane_landing: local\n')}, LAYOUT_PATH),
+            ('an sdlc part that is not light', {'AGENTS.md': wrap_block('x\n', TYPED_VERSION)}, LAYOUT_PATH)]
+    for what, files, made in rows:
+        with _fixture(dict(files, **settings)) as root:
+            rc, out, err = _call(run_setup, root, REAL, init=True)
+            expect(rc == 0 and made in _files(root) and roots.LIGHT not in _text(root, 'AGENTS.md'), '%s: exit %d, %s %r' % (what, rc, _files(root), err))
+    with _fixture(settings) as root:
+        _git(root, 'update-ref', 'refs/sdlc/ids/T-0001', _move_git(root, 'hash-object', '-w', '-t', 'blob', '/dev/null').strip())
+        expect(_call(run_setup, root, REAL, init=True)[0] == 0 and LAYOUT_PATH in _files(root), 'ids of tickets on another branch: %s' % _files(root))
+    with _fixture(dict(settings, **{'RULES.md': 'x\n'})) as root:
+        os.symlink('RULES.md', os.path.join(root, 'AGENTS.md'))
+        expect(_call(run_setup, root, REAL, init=True)[0] == 0 and LAYOUT_PATH in _files(root) and _text(root, 'RULES.md') == 'x\n', 'AGENTS.md is a link: %s' % _files(root))
+    with _fixture({'AGENTS.md': settings_block('work_root: docs/w\n')}) as root:
+        expect(_said(run_start, root, 'live', yes=True)[0] == 0 and _files(root) == LIGHT_FILES, 'own settings with a work_root: %s' % _files(root))
+    with _fixture() as root:  # criterion 7: every mode that is set up with all files
+        for mode in ('factory', 'live', 'hybrid', 'live'):
+            expect(_said(run_start, root, mode, yes=True)[0] == 0 and _files(root) == FULL_FILES, 'all files, %s: %s' % (mode, _files(root)))
+            before = _state(root)
+            for rc, out, err in (_call(run_setup, root, REAL, init=True), _call(run_setup, root, REAL), _said(run_start, root, yes=True)):
+                expect(rc == 0 and _state(root) == before and out[:18] in ('', 'Nothing to change.'), 'set up as %s: exit %d, %r' % (mode, rc, out))
+
+
+def gate_grow(swaps):
+    """The first ticket and a switch give a light setup the other files, and the way back to live loses nothing."""
+    with _swapped(swaps):
+        with _fixture(OWN_FILES) as light:
+            expect(_said(run_start, light, 'live', yes=True)[0] == 0, 'no light setup')
+            _put(light, 'docs/mine.md', '# Mine\n')
+            _git(light, 'add', '-A')
+            own = {f: _text(light, f) for f in ('CLAUDE.md', 'docs/mine.md', 'src/x.py')}
+            for mode in ('hybrid', 'factory'):
+                for how, run in (('mode', lambda root, **kw: _said(run_mode, root, mode, **kw)), ('start', lambda root, **kw: _said(run_start, root, mode, yes=True, **kw))):
+                    with _copy_of(light) as root:
+                        what, before = '%s %s' % (how, mode), _state(root)
+                        for step in ('ready docs/layout.md', 'wrote docs/layout.md', 'wrote .claude/settings.json'):
+                            rc, out, err = run(root, hook=_break_at(step))
+                            expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, '%s stopped at %s: exit %d, %r' % (what, step, rc, err))
+                        rc, out, err = run(root)
+                        expect(rc == 0 and set(FULL_FILES) <= set(_files(root)) and _is_mode(root, mode, 'sdlc:' + mode) and LIGHT_ENDING not in out
+                               and out.startswith('Written: 6 new files, 2 changed. They are not committed yet.\n'), '%s: exit %d, %r %r' % (what, rc, out, err))
+                        _git(root, 'add', '-A')
+                        expect(_call(run_check, root, REAL)[0] == 0, '%s: check finds something' % what)
+                        full = _state(root)
+                        for back in ('live', mode):
+                            rc, out, err = _said(run_mode, root, back)
+                            expect(rc == 0 and out.startswith('Mode: ') and _is_mode(root, back, 'sdlc:' + back) and _files(root) == sorted(f for f in full[0] if full[0][f] is not None)
+                                   and _call(run_check, root, REAL)[0] == 0 and roots.LIGHT not in _text(root, 'AGENTS.md'), '%s, then %s: exit %d, %r' % (what, back, rc, out))
+                        expect(_state(root) == full and own == {f: _text(root, f) for f in own}, '%s: there and back differs' % what)
+            with _copy_of(light) as root:
+                _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('Open with', 'Begin with'))
+                before = _state(root)
+                rc, out, err = _said(run_mode, root, 'hybrid')
+                expect(rc == 1 and 'edited by hand' in err and _state(root) == before, 'an edited light text: exit %d, %r' % (rc, err))
+        for agent in ('{"agent": "sdlc:live"}\n', None, '{'):
+            with _fixture() as root:
+                expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'no light setup')
+                _put(root, SETTINGS_PATH, agent or '')
+                if agent is None:
+                    os.remove(os.path.join(root, *SETTINGS_PATH.split('/')))
+                for cmd, says in (('roadmap', 'light setup: no ticket yet, so there is no roadmap to write\n'), ('check', 'ok: 0 tickets, roadmap current\n')):
+                    expect(_script('tickets.py', root, cmd) == (0, says, '') and not _exists(root, 'docs') and not _exists(root, '.sdlc'), 'tickets.py %s in a light setup' % cmd)
+                rc, out, err = _script('tickets.py', root, 'new', 'feature', 'one', 'One')
+                expect(rc == 0 and out == 'docs/tickets/one/handoff.md\n' and _exists(root, 'docs/tickets/one/handoff.md')
+                       and err.startswith('The first ticket needs more files than the light setup has. Written: 6 new files, 1 changed. They are not committed yet.\n')
+                       and err.count('\n') == (2 if agent == '{' else 1) and ('malformed ' in err) == (agent == '{'),
+                       'the first ticket, agent %s: exit %d, %r %r' % (agent, rc, out, err))
+                expect(_files(root) == sorted(set(FULL_FILES + ['docs/tickets/ROADMAP.md', 'docs/tickets/one/handoff.md']) - ({SETTINGS_PATH} if agent is None else set()))
+                       and block_mode(_text(root, 'AGENTS.md')) == 'live' and roots.LIGHT not in _text(root, 'AGENTS.md')
+                       and (agent is None or _text(root, SETTINGS_PATH) == agent), 'the files of the first ticket, agent %s: %s' % (agent, _files(root)))
+                _git(root, 'add', '-A')
+                expect(_script('tickets.py', root, 'check')[0] == 0, 'tickets.py check after the first ticket')
+                if agent and agent != '{':
+                    expect(_call(run_check, root, REAL)[0] == 0, 'check after the first ticket')
+                rc, out, err = _script('tickets.py', root, 'new', 'feature', 'two', 'Two')
+                expect(rc == 0 and err == '', 'the second ticket: exit %d, %r' % (rc, err))
+        with _env(SDLC_BACKEND='codex'), _fixture({'AGENTS.md': 'x\n' * 300, SETTINGS_PATH: '{"agent": "sdlc:live"}\n'}) as root:
+            expect(_said(run_start, root, yes=True)[0] == 0 and LAYOUT_PATH not in _files(root), 'no light setup under Codex')
+            rc, out, err = _script('tickets.py', root, 'new', 'feature', 'one', 'One')
+            expect(rc == 0 and LAYOUT_PATH in _files(root) and err.count('\n') == 1, 'the first ticket under Codex: exit %d, %r' % (rc, err))
+        with _fixture() as root:
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'no light setup')
+            os.makedirs(os.path.join(root, 'docs', 'INDEX.md'))
+            rc, out, err = _script('tickets.py', root, 'new', 'feature', 'one', 'One')
+            expect(rc == 0 and out == 'docs/tickets/one/handoff.md\n' and LAYOUT_PATH not in _files(root) and 'docs/INDEX.md exists and is not a regular file' in err
+                   and 'The first ticket needs' not in err and 'are not made. To make them: python3 ' in err, 'a folder where a file goes: exit %d, %r' % (rc, err))
+        with _fixture({'AGENTS.md': 'x\n' * 300}) as root:
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'no light setup')
+            _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('Open with', 'Begin with'))
+            os.chmod(os.path.join(root, 'AGENTS.md'), 0o444)
+            rc, out, err = _script('tickets.py', root, 'new', 'feature', 'one', 'One')
+            expect(rc == 0 and _exists(root, 'docs/tickets/one/handoff.md') and not _exists(root, LAYOUT_PATH) and 'nothing was changed' in err
+                   and 'edited AGENTS.md: ' in err and 'size ' not in err and 'agent: ' not in err, 'files that cannot be written: exit %d, %r' % (rc, err))
+            os.chmod(os.path.join(root, 'AGENTS.md'), 0o644)
+            expect(_printed_command(root, err.replace('start\n', 'start --yes\n'), 'the first ticket') == 1 and _exists(root, LAYOUT_PATH), 'the command does not help: %r' % err)
+        with _fixture() as root:  # all files and no ticket: that is not light
+            expect(_said(run_start, root, 'hybrid', yes=True)[0] == 0, 'no setup')
+            rc, out, err = _script('tickets.py', root, 'roadmap')
+            expect(rc == 0 and out.startswith('wrote ') and _exists(root, 'docs/tickets/ROADMAP.md'), 'roadmap with all files: exit %d, %r %r' % (rc, out, err))
+            for cmd in ('migrate-context', 'move-state'):
+                expect('light setup' not in _script('onboard.py', root, cmd)[1], '%s with all files' % cmd)
+        with _fixture() as root:
+            import pathlib
+            import tickets
+            expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'no light setup')
+            _put(root, 'AGENTS.md', _text(root, 'AGENTS.md').replace('work_root: docs/tickets\n', 'work_root: docs/tickets\nticket_store: github\n'))
+            meta = tickets.parse(A_TICKET.replace('status: ready', 'status: ready\ntype: feature\nsize: L1\npriority: P2\ndepends: []\ncreated: 2026-01-01'))
+            before, was = _state(root), tickets.merged_set
+            try:
+                tickets.merged_set = lambda *args: ([('one', meta)], {})
+                for cmd in ('roadmap', 'check'):
+                    rc, out, err = tickets.run(pathlib.Path(root, '.sdlc'), cmd)
+                    expect(rc == 0 and _state(root) == before, 'tickets.py %s with an issue and no ticket here: exit %s, %r %r' % (cmd, rc, out, err))
+            finally:
+                tickets.merged_set = was
+
+
 def gate_start(swaps):
     """start sets a repository up in one run, asks once, writes all or nothing, and its preview fits on a screen."""
     with _swapped(swaps):
@@ -6583,9 +6977,9 @@ def gate_start(swaps):
             with _fixture() as root:
                 rc, out, err = _said(run_start, root, mode, yes=True)
                 expect(rc == 0 and err == '' and _is_mode(root, mode, agent), 'start %s: exit %d, %r' % (mode, rc, err))
-                expect('Preview' not in out and 'Written: 9 new files, 0 changed.' in out and 'Check: every file is in order.' in out
-                       and 'Mode: %s\n  set in %s\n  with its text in %s\nStart a new session now.' % (
-                           mode, os.path.join(root, '.claude', 'settings.json'), os.path.join(root, 'AGENTS.md')) in out,
+                expect('Preview' not in out and 'Written: %d new files, 0 changed.' % (3 if mode == 'live' else 9) in out
+                       and 'Check: every file is in order.' in out and 'Mode: %s\n  set in %s\n  with its text in %s\n%sStart a new session now.' % (
+                           mode, os.path.join(root, '.claude', 'settings.json'), os.path.join(root, 'AGENTS.md'), LIGHT_ENDING if mode == 'live' else '') in out,
                        'start %s: the ending is %r' % (mode, out))
                 expect('To switch: /sdlc:onboard mode %s (or %s); in a terminal: python3 ' % others in out, 'start %s: how to switch: %r' % (mode, out))
                 rc, out, err = _said(run_start, root, mode, yes=True)
@@ -6597,16 +6991,19 @@ def gate_start(swaps):
             expect(rc == 0 and 'Mode: live' in out, 'a first setup beside a ticket: exit %d, %r' % (rc, err))
         with _fixture(OWN_FILES) as root:
             before = _state(root)
-            rc, out, err = _said(run_start, root)
-            expect(rc == 2 and out == '' and all('\n  %s ' % m in err for m in ('live', 'hybrid', 'factory')), 'start without a mode: exit %d, %r' % (rc, err))
+            for mode in ('lve', ''):
+                rc, out, err = _said(run_start, root, mode, yes=True)
+                expect(rc == 2 and out == '' and 'is no mode' in err, 'start with the mode %r: exit %d, %r' % (mode, rc, err))
             rc, out, err = _said(run_start, root, 'live', preview=True)
             expect(rc == 0 and err == '' and out.splitlines()[:-1] == [
-                'Preview of mode live. Nothing is written yet.', 'New files: 6 (4 in docs, 2 in docs/tickets)', 'Changed files: 3',
+                'Preview of mode live. Nothing is written yet.', 'New files: 0', 'Changed files: 3',
                 '  AGENTS.md: gets an added part', '  CLAUDE.md: gets an added part', '  .claude/settings.json: session agent sdlc:live',
                 'Everything you wrote yourself stays as it is.'], 'start --preview: exit %d, %r' % (rc, out))
             expect(out.splitlines()[-1].endswith('onboard.py start --mode live --dry-run'), 'start --preview: the full text: %r' % out)
-            rc, full, err = _said(run_start, root, 'live', dry_run=True)
-            expect(rc == 0 and full.count('--- ') >= 9 and '+  "agent": "sdlc:live",' in full and '+work_root: docs/tickets' in full
+            rc, out, err = _said(run_start, root, 'hybrid', preview=True)
+            expect('New files: 6 (4 in docs, 2 in docs/tickets)\nChanged files: 3\n' in out, 'start --preview of hybrid: %r' % out)
+            rc, full, err = _said(run_start, root, 'hybrid', dry_run=True)
+            expect(rc == 0 and full.count('--- ') >= 9 and '+  "agent": "sdlc:hybrid",' in full and '+work_root: docs/tickets' in full
                    and full.count('b/AGENTS.md') == 1, 'start --dry-run: %r' % full)
             for answer in ('n', '', 'x', 'nyes'):
                 rc, out, err = _said(run_start, root, 'live', read=lambda ask: answer)
@@ -6694,14 +7091,14 @@ def gate_start(swaps):
         with _fixture(OWN_FILES) as root:
             before = _state(root)
             for step in ('ready docs/CONTEXT.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote docs/layout.md', 'wrote .claude/settings.json'):
-                rc, out, err = _said(run_start, root, 'live', yes=True, hook=_break_at(step))
+                rc, out, err = _said(run_start, root, 'hybrid', yes=True, hook=_break_at(step))
                 expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, 'start stopped at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
 
 
 def _gate_preview_size():
     """A preview of many files, with blocks edited by hand, on a screen of 24 lines of 80 characters."""
     with _fixture() as root:
-        expect(_said(run_start, root, 'live', yes=True)[0] == 0, 'preview size: no setup')
+        expect(_said(run_start, root, 'factory', yes=True)[0] == 0, 'preview size: no setup')
         for home in ('specs', 'planning', 'decisions', 'goals', 'references', 'guides', 'reports'):
             _put(root, 'docs/%s/a.md' % home, '# a\n')
             _put(root, 'docs/%s/b.md' % home, '# b\n')
@@ -7214,6 +7611,18 @@ GATES = [
         ('asks although an agent is set', {'settings_change': lambda root, local=False, mode=None: Change(SETTINGS_PATH, None, 'create', 'missing', None, '', [])}),
         ('does not know Codex', {'_codex': lambda: False}),
     ]),
+    ('suggest', gate_suggest, {}, [
+        ('suggests live whatever is there', {'SUGGESTIONS': SUGGESTIONS[-1:]}),
+        ('knows no tickets', {'_has_tickets': lambda root: False}),
+        ('counts every author of all time', {'RECENT_DAYS': 99999}),
+    ]),
+    ('light', gate_light, {}, [
+        ('writes all files', {'_light': lambda root, mode, impl: False}),
+        ('is light for every live repository', {'_light': lambda root, mode, impl: mode == 'live'}),
+    ]),
+    ('grow', gate_grow, {}, [
+        ('stays light with another mode', {'_light': lambda root, mode, impl: roots.light(root)}),
+    ]),
     ('start', gate_start, {}, [
         ('leaves half a setup', {'_write_together': _write_in_turn}),
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
@@ -7344,6 +7753,9 @@ def main(argv=None):
     if root is None:
         print('onboard.py %s: not a Git work tree; run it inside the repository' % args.cmd, file=sys.stderr)
         return 1
+    if args.cmd in ('migrate-context', 'move-state') and roots.light(root):
+        print('light setup: there is nothing to move')
+        return 0
     if args.cmd == 'setup':
         if not args.dry_run and not args.yes and sys.stdin.isatty():
             rc = run_setup(root, dry_run=True, force=args.force, init=args.init, local=args.local, mode=args.mode)

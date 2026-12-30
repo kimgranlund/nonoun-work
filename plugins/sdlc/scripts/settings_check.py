@@ -1052,6 +1052,17 @@ def folder(td):
         rc, said = py(top, 'onboard.py', 'setup', '--init', '--yes', '--mode', mode)
         text = (top / 'AGENTS.md').read_text()
         need(rc == 0 and '`sdlc:ticket` skill' in text and not re.search(r"\.sdlc|plugin's `|scripts/|INSTRUCTIONS|CLAUDE_PLUGIN", text), f'the managed block in mode {mode}: {rc} {text}')
+        if mode == 'live':  # T-1401: the light setup, before and with its first ticket
+            commit(top)
+            reads(top, 'in a light setup')
+            need(not (top / 'docs').exists(), 'a light setup has a docs folder')
+            run(top, sys.executable, HERE / 'roots.py', 'make', top / '.sdlc/x')
+            need((top / '.sdlc/.gitignore').is_file() and git(top, 'status', '--porcelain', '-uall') == '', 'the state folder of a light setup is in git')
+            shutil.rmtree(top / '.sdlc')
+            rc, said = py(top, 'tickets.py', 'new', 'feature', 'one', 'One')
+            need(rc == 0, f'the first ticket of a light setup: {rc} {said[-400:]}')
+            commit(top)
+            reads(top, 'with the first ticket of a light setup')
 
     # by hand in a clone, with git and a shell alone: the four blocks of the page as they stand
     for numbered in (False, True):

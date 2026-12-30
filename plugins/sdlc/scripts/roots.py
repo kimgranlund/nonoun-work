@@ -159,13 +159,25 @@ def contracts_declared_text(text):
     return False
 
 
+LIGHT = 'This is the light setup: the ticket folder and the guidance files in `docs/` are not made yet.'
+
+
+def light(top):
+    """True when the project at top has the light setup of live mode (T-1401): its root AGENTS.md has the line LIGHT, and docs/layout.md is
+    not there. The layout that onboard.py makes with the first ticket declares typed folder files, so contracts_declared and typed_declared
+    are True before it is there."""
+    agents = pathlib.Path(top) / AGENTS
+    return (not (pathlib.Path(top) / LAYOUT_PATH).is_file() and agents.is_file()
+            and LIGHT in agents.read_text(encoding='utf-8', errors='replace').splitlines())
+
+
 def contracts_declared(top):
     """True when <top>/docs/layout.md declares the full ICM form (T-0922, T-0925): contracts_declared_text of the
     file. False when the file is missing, so an undeclared repo keeps the legacy AGENTS.md and CLAUDE.md pair.
     tickets.folder_contracts_declared reads through this."""
     path = pathlib.Path(top) / LAYOUT_PATH
     if not path.is_file():
-        return False
+        return light(top)
     return contracts_declared_text(path.read_text(encoding='utf-8', errors='replace'))
 
 
@@ -191,7 +203,7 @@ def typed_declared(top):
     the file is missing."""
     path = pathlib.Path(top) / LAYOUT_PATH
     if not path.is_file():
-        return False
+        return light(top)
     return typed_declared_text(path.read_text(encoding='utf-8', errors='replace'))
 
 
@@ -623,6 +635,14 @@ def selftest():
             need(typed_declared_text(layout) == typed_declared(top) == want, f'typed_declared {layout!r}: want {want}')
         (top / LAYOUT_PATH).unlink()
         need(not typed_declared(top), 'typed_declared with no docs/layout.md')
+        for text, want in ((f'a\n{LIGHT}\nb\n', True), (f'say {LIGHT}\n', False), ('a\n', False)):  # T-1401
+            (top / AGENTS).write_text(text, encoding='utf-8')
+            need(light(top) == contracts_declared(top) == typed_declared(top) == want, f'light {text!r}: want {want}')
+        (top / AGENTS).write_text(f'{LIGHT}\n', encoding='utf-8')
+        (top / LAYOUT_PATH).write_text('# Layout\n', encoding='utf-8')
+        need(not light(top) and not contracts_declared(top) and not typed_declared(top), 'light beside a docs/layout.md')
+        (top / AGENTS).unlink()
+        (top / LAYOUT_PATH).unlink()
         # T-0996: router_target reads legacy AGENTS.md values through the sibling CONTEXT.md
         (state / 'messages').mkdir()
         (state / 'CONTEXT.md').write_text('# r\n', encoding='utf-8')
