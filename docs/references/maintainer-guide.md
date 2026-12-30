@@ -133,6 +133,10 @@ Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one p
 
 For trusted, reviewed heads only, update local `main` first and run `python3 scripts/join-prs.py trial 123@abcdef0 124@abcdef1` from the repository. Use the reviewed commits, preferably full hashes. The command checks the heads at origin, puts dependencies first and makes branch `trial` in `.worktrees/trial` from local `main`. It runs the trial's agent generators and their checks. It publishes nothing.
 
+To append more reviewed heads to a clean, finished trial, run `python3 scripts/join-prs.py trial --add 125@abcdef2`. The command checks the new heads at origin and joins any newer local `main` before them. Finish an interrupted join with `--continue` first.
+
+After the quick checks (including spelling) pass, the command reads the PR titles with `gh` and prints the path of a fresh JSON draft for `settle-prs.py` in the trial's Git directory. It lists all joined PRs and full commits. If a title lacks a unique ticket, the command names the PR and leaves its ticket blank. Copy the draft outside the repository before removing the trial. Check the tickets and supply each verdict and sentence as described below.
+
 For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the trial, run both commands below and require both to pass before landing. A batch includes the full jobs selected by changed files, including ticket issue tests that the single-ticket fast gate skips. Set `DESIGN_PLAYWRIGHT` to a local Playwright project with browsers installed. The design gate also runs browser checks for the affected skills. A browser skip leaves that verification outstanding.
 
 ```bash

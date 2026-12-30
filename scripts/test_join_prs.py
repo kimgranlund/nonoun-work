@@ -1,5 +1,6 @@
 """Offline trial cases. All refs, files, generator stubs and commits live in a temporary repository."""
 import importlib.util
+import json
 import os
 import re
 from pathlib import Path
@@ -30,6 +31,7 @@ else:
 
 QUICK = {
     "scripts/check-packaging.py": [],
+    "scripts/check_spelling.py": [],
     "plugins/sdlc/scripts/docs_check.py": ["--root", "."],
     "plugins/sdlc/scripts/changelog.py": ["check"],
     "plugins/sdlc/scripts/loosened.py": ["signs", "main", "HEAD"],
@@ -46,6 +48,15 @@ class Trial(unittest.TestCase):
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "Test")
         self.git("remote", "add", "origin", str(self.root))
+        self.write(".git/gh", """#!/usr/bin/env python3
+import sys
+command, endpoint, *options = sys.argv[1:]
+assert command == 'api' and options == ['--jq', '.title']
+assert endpoint.startswith('repos/{owner}/{repo}/pulls/')
+number = int(endpoint.split('/')[-1])
+print({2: 'no ticket', 3: 'T-0001 or T-0002'}.get(number, f'Work (T-{number+1000})'))
+""")
+        (self.root / ".git/gh").chmod(0o700)
         self.write(AGENT, "generated")
         for host in ("codex", "claude"):
             self.write(f"plugins/sdlc/scripts/{host}_roles.py", STUB % AGENT)
@@ -91,6 +102,7 @@ print('verbose check output')
 
     def command(self, *args, ok=True):
         result = subprocess.run([sys.executable, SCRIPT, "trial", *args], cwd=self.root,
+                                env=dict(os.environ, PATH=str(self.root / ".git") + os.pathsep + os.environ["PATH"]),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.assertEqual(result.returncode == 0, ok, result.stdout)
         return result.stdout
@@ -105,6 +117,64 @@ print('verbose check output')
         self.head(1, {"one": "1"})
         self.assertIn("#1", self.command("1@" + self.base, ok=False))
         self.assertFalse(self.tree.exists())
+
+    def draft(self, output):
+        path = Path(re.search(r"^Settlement draft: (.+)$", output, re.M)[1])
+        self.assertEqual(path.parent, join.state_file(self.tree).parent)
+        return json.loads(path.read_text())
+
+    def test_add(self):
+        one = self.head(1, {"one": "1"})
+        two = self.head(2, {"two": "2"})
+        three = self.head(3, {"three": "3"}, two.split("@")[1])
+        rows = [dict(pr=1, ticket="T-1001", head=one.split("@")[1])]
+        self.assertEqual(self.draft(self.command(one[:10])), rows)
+        tip = self.git("rev-parse", "trial")
+        self.write("latest", "new main")
+        self.base = self.record()
+        out = self.command("--add", three, two)
+        self.assertIn("Bringing local main at " + self.base, out)
+        self.assertIn("Joined: #" + one + " #" + two + " #" + three, out)
+        self.assertEqual(self.git("rev-parse", "trial~3"), tip)
+        self.assertEqual(self.git("rev-parse", "trial~2^2"), self.base)
+        for n, spec in enumerate((two, three), 2):
+            self.assertIn(f"#{n}: expected one ticket", out)
+            rows.append(dict(pr=n, ticket="", head=spec.split("@")[1]))
+        self.assertEqual(self.draft(out), rows)
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+
+    def test_add_refusals(self):
+        one = self.head(1, {"one": "1"})
+        two = self.head(2, {"two": "2"})
+        self.command(one)
+        tip = self.git("rev-parse", "trial")
+        self.assertIn("expected number@commit", self.command("--add", "wrong", ok=False))
+        self.assertIn("#2 expected", self.command("--add", "2@" + self.base, ok=False))
+        self.assertIn("already joined", self.command("--add", one, ok=False))
+        self.git("update-ref", "refs/pull/4/head", one.split("@")[1])
+        self.assertIn("already joined", self.command("--add", "4@" + one.split("@")[1], ok=False))
+        (self.tree / "extra").write_text("keep")
+        self.assertIn("unrelated changes", self.command("--add", two, ok=False))
+        self.assertEqual(self.git("rev-parse", "trial"), tip)
+        self.assertEqual((self.tree / "extra").read_text(), "keep")
+
+    def test_add_main_conflict(self):
+        self.command(self.head(1, {"ordinary": "trial"}))
+        two = self.head(2, {"two": "2"})
+        self.write("ordinary", "main")
+        self.base = self.record()
+        self.assertIn("ordinary", self.command("--add", two, ok=False))
+        (self.tree / "ordinary").write_text("trial")
+        self.git("add", "ordinary", tree=self.tree)
+        self.assertIn("unfinished join", self.command("--add", two, ok=False))
+        self.assertFalse((self.tree / "two").exists())
+        self.assertEqual([row["pr"] for row in self.draft(self.command("--continue"))], [1, 2])
+        self.assertEqual((self.tree / "two").read_text(), "2")
+
+    def test_spelling(self):
+        out = self.command(self.head(1, {"scripts/check_spelling.py": "raise SystemExit(1)"}), ok=False)
+        self.assertIn("quick scripts/check_spelling.py FAIL", out)
+        self.assertNotIn(CHECKS, out)
 
     def test_stack(self):
         one = self.head(1, {"one": "1"})

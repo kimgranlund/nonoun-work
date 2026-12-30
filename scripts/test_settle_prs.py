@@ -125,6 +125,31 @@ class Offline(unittest.TestCase):
         self.assertEqual(len(output.getvalue().splitlines()), len(self.rows))
         return code, output.getvalue()
 
+    def test_join_draft_preview(self):
+        spec = importlib.util.spec_from_file_location('join', Path(__file__).with_name('join-prs.py'))
+        join = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(join)
+        joined = [(str(row['pr']), row['head']) for row in self.rows]
+        titles = [item['title'] for key, item in self.items.items() if key.startswith('pulls/')]
+        output = io.StringIO()
+        with patch.object(join.subprocess, 'check_output', side_effect=titles), contextlib.redirect_stdout(output):
+            join.draft(self.root, self.root, joined)
+        self.file = Path(output.getvalue().strip().removeprefix('Settlement draft: '))
+        self.rows = json.loads(self.file.read_text())
+        with self.assertRaisesRegex(ValueError, 'explicit pass decisions'):
+            app.batch(self.file)
+        for row in self.rows:
+            row['verdict'] = 'pass'
+        self.file.write_text(json.dumps(self.rows))
+        with self.assertRaisesRegex(ValueError, 'sentence'):
+            app.batch(self.file)
+        for row in self.rows:
+            row['sentence'] = 'Checked the full file.'
+        code, text = self.invoke(False)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(text.count('post verdict'), 3)
+        self.assertEqual(self.writes, [])
+
     def test_preview(self):
         self.items['pulls/1'].update(state='open',base={'ref':'topic'})
         code, text = self.invoke(False)
