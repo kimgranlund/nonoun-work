@@ -1,6 +1,6 @@
 // Packs the bundled guide from a commit, checks it in a browser below its real path, then breaks copies of the package.
 //   node scripts/package-probe.mjs TRUSTED_PLAYWRIGHT_ENTRY [chromium|webkit|firefox]
-// Each broken copy must give exactly the named problems, and each valid neighbour none. Needs git.
+// Each broken copy must give exactly the named problems, and each valid neighbor none. Needs git.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -148,7 +148,7 @@ try {
     line(ok, `red  ${what}: ${problems.slice(0, 2).join(' | ') || 'no problem reported'}`);
   }
   line(!reached, `ok   the other host got ${reached} requests`);
-  console.log(`${engine} ${browser.version()}: ${valid.length} valid neighbours, ${broken.length} broken copies, ${failures} failures`);
+  console.log(`${engine} ${browser.version()}: ${valid.length} valid neighbors, ${broken.length} broken copies, ${failures} failures`);
 } finally {
   await browser?.close();
   elsewhere.close();

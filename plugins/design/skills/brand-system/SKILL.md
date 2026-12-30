@@ -12,6 +12,8 @@ description: >-
 
 # Brand system
 
+Write new authority summaries in American English. Keep approved brand copy, source quotations, official names and field names intact. Follow the user’s requested language or locale.
+
 A brand system is a read-only map of what is authoritative, how it may be expressed,
 where it is used, and what evidence supports its use. A shared method does not impose
 a shared aesthetic. Start from the brand and the actual consumer, not a template.

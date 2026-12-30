@@ -29,7 +29,7 @@ In the worked example, author literal leaves under ref, alias semantic leaves to
 
 | Scale | Useful test |
 |---|---|
-| Colour | Choose light and dark anchors, control hue and chroma throughout, measure perceptual adjacency and actual contrast pairs after gamut mapping. Do not infer contrast from step distance |
+| Color | Choose light and dark anchors, control hue and chroma throughout, measure perceptual adjacency and actual contrast pairs after gamut mapping. Do not infer contrast from step distance |
 | Space | Derive a small factor series from text and control rhythm, e.g. 4, 8, 12, 16, 24, 32. Distinguish gaps, internal padding, page margins and gutters even at equal values |
 | Type | Pair size with weight, line height, tracking, measure, language and fallback. Test adjacent roles at actual widths and user font settings |
 | Shape and elevation | Separate stroke widths, radius families, nested-curve rules and compound shadow recipes. Check edges under scaling, inset and high contrast |

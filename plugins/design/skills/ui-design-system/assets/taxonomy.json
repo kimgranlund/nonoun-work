@@ -63,7 +63,7 @@
           "intent": "Choose a time of day"
         },
         "color-picker": {
-          "intent": "Edit a colour with an equivalent numeric route"
+          "intent": "Edit a color with an equivalent numeric route"
         },
         "file-input": {
           "intent": "Select a file for processing"
@@ -248,7 +248,7 @@
           "intent": "Present a side region with explicit dismissal rules"
         },
         "splitter": {
-          "intent": "Resize neighbouring panes",
+          "intent": "Resize neighboring panes",
           "apg": "windowsplitter",
           "template": "control"
         },
@@ -460,7 +460,7 @@
       }
     },
     "instruments": {
-      "intent": "Operate specialised equipment",
+      "intent": "Operate specialized equipment",
       "template": "composite",
       "types": {
         "jack": {

@@ -16,7 +16,7 @@
 | Utility | `.visually-hidden` | Does it have one clear, reusable responsibility? |
 | Simulation | `[data-preview-state="hover"]` | Is it confined to documentation and tests? |
 
-A selector can combine several intents. Track its owner and affected property separately. Use real semantic attributes only for their intended meaning. Prefer native `:disabled` and `:checked` where supported. For custom controls keep the accessible state, behaviour and visible treatment in sync. An ARIA attribute alone does not suppress activation. Avoid attaching styling to copy, test-only IDs or incidental wrapper depth.
+A selector can combine several intents. Track its owner and affected property separately. Use real semantic attributes only for their intended meaning. Prefer native `:disabled` and `:checked` where supported. For custom controls keep the accessible state, behavior and visible treatment in sync. An ARIA attribute alone does not suppress activation. Avoid attaching styling to copy, test-only IDs or incidental wrapper depth.
 
 ## Compose states by property
 
@@ -32,17 +32,17 @@ Name the cue, trigger, affected part and exit condition. State combinations can 
 | Disabled | Unavailable actions reject activation and suppress misleading hover feedback. |
 | Read-only | The value stays legible and supports inspection or copying where appropriate. |
 | Loading or busy | Progress is apparent. Prevent duplicate work and preserve supported cancellation. |
-| Invalid | Identify the problem and the recovery path independently of colour. |
+| Invalid | Identify the problem and the recovery path independently of color. |
 | Dragging | Track the value, release and cancellation. Provide a non-drag route. |
-| Expanded | Synchronise disclosure, visibility, focus and the directional cue on open and close. |
+| Expanded | Synchronize disclosure, visibility, focus and the directional cue on open and close. |
 
-For each applicable combination specify face, ink, border, outline, shape, shadow, cursor and transition. For example, selection may own the fill, focus the outline and hover an inset edge. Reserve border space or use a non-layout cue to prevent movement. Test hover with keyboard focus, focus after selection, disabled under the pointer and blur after activation. Check contrast, touch, forced colours and reduced motion. Keep feedback meaningful when movement is removed. See [interaction design](behaviour.md#interaction-design).
+For each applicable combination specify face, ink, border, outline, shape, shadow, cursor and transition. For example, selection may own the fill, focus the outline and hover an inset edge. Reserve border space or use a non-layout cue to prevent movement. Test hover with keyboard focus, focus after selection, disabled under the pointer and blur after activation. Check contrast, touch, forced colors and reduced motion. Keep feedback meaningful when movement is removed. See [interaction design](behavior.md#interaction-design).
 
 ## Turn conventions into checks
 
 A low-specificity default makes intended changes easier. A **project policy** gives the actual ceiling, permitted selector forms and exceptions per owner or layer. A team can allow ID selectors in document navigation while forbidding them in recipes. A blanket zero budget, a particular prefix and a specific part attribute all require project authority.
 
-| Selector | Specificity | What a check should recognise |
+| Selector | Specificity | What a check should recognize |
 |---|---|---|
 | `:where(.button:hover)` | 0,0,0 | The whole condition is inside the adjustment. |
 | `:where(:scope).extra` | 0,1,0 | The class outside the function still counts. |

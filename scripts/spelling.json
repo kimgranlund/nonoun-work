@@ -1,6 +1,8 @@
 {
   "roots": [
-    "plugins/brand-design"
+    "plugins/brand-design",
+    "plugins/design/skills/brand-system",
+    "plugins/design/skills/ui-design-system"
   ],
   "words": {
     "artefact": "artifact",
@@ -22,7 +24,28 @@
     "cancelled": "canceled",
     "judgement": "judgment",
     "marshalled": "marshaled",
-    "sceptical": "skeptical"
+    "sceptical": "skeptical",
+    "catalogues": "catalogs",
+    "behavioural": "behavioral",
+    "neighbouring": "neighboring",
+    "localisation": "localization",
+    "neighbour": "neighbor",
+    "centre": "center",
+    "specialised": "specialized",
+    "synchronisation": "synchronization",
+    "pluralisation": "pluralization",
+    "quantises": "quantizes",
+    "greys": "grays",
+    "normalised": "normalized",
+    "serialisation": "serialization",
+    "linearised": "linearized",
+    "recolours": "recolors",
+    "localised": "localized",
+    "centres": "centers",
+    "licences": "licenses",
+    "synchronise": "synchronize",
+    "prioritise": "prioritize",
+    "greyed": "grayed"
   },
   "keep": {
     "plugins/brand-design/scripts/brand_corpus_mcp.py": [
@@ -94,6 +117,68 @@
         "phrase": "their judgement",
         "count": 1,
         "reason": "quoted critic"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/assets/conformance/plan.json": [
+      {
+        "phrase": "narrow forced colours",
+        "count": 2,
+        "reason": "Fixture environment used as a join key"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/assets/press/guide.html": [
+      {
+        "phrase": "button.greyed:disabled",
+        "count": 1,
+        "reason": "Fixture CSS selector"
+      },
+      {
+        "phrase": "class=\"greyed\"",
+        "count": 1,
+        "reason": "Matching fixture class"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/scripts/drift-copies.mjs": [
+      {
+        "phrase": "const COLOUR =",
+        "count": 1,
+        "reason": "Local regular expression name"
+      },
+      {
+        "phrase": "source.matchAll(COLOUR)",
+        "count": 1,
+        "reason": "Use of the same expression"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/scripts/drift-core.mjs": [
+      {
+        "phrase": "const notation = (colour) => colour.match",
+        "count": 1,
+        "reason": "Local function parameter and its use"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/scripts/drift.mjs": [
+      {
+        "phrase": "const paint = (colour)",
+        "count": 1,
+        "reason": "Local function parameter"
+      },
+      {
+        "phrase": "canvas.fillStyle = colour",
+        "count": 1,
+        "reason": "Use of the same parameter"
+      }
+    ],
+    "plugins/design/skills/ui-design-system/scripts/press-page.mjs": [
+      {
+        "phrase": "const centre =",
+        "count": 1,
+        "reason": "Local helper name"
+      },
+      {
+        "phrase": "map(centre)",
+        "count": 1,
+        "reason": "Call to the same helper"
       }
     ]
   }

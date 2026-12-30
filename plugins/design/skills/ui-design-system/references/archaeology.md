@@ -5,7 +5,7 @@ Use this when the product carries years of visual choices and nobody wrote them 
 ## Workflow
 
 1. Pick one frequent workflow, such as renaming an item and undoing it. Run it in the shipped product and note the revision, host and mode.
-2. List the choices that recur along the way: colours, row heights, type sizes, icons, words, focus and feedback. A choice seen on one surface only is a candidate, not a rule.
+2. List the choices that recur along the way: colors, row heights, type sizes, icons, words, focus and feedback. A choice seen on one surface only is a candidate, not a rule.
 3. Trace each recurring choice through the sources below. Ask each source only the question it can answer.
 4. Write one record per claim, with the columns of the example. Where two sources disagree, keep both records and name the one in use.
 5. Give each record one status. Move a claim to a stronger status only with new evidence.
@@ -49,7 +49,7 @@ Fernhill is a made-up notes editor, with invented values and dates. It ships in 
 |---|---|---|---|---|---|---|---|---|
 | A1 | Observed | Running product, sampled | r412, 2026-03-02 | Editor canvas, dark | `#17191D` | The dark canvas in use | High | None |
 | A2 | Adapted | Calculated from A1: same HSL hue and saturation, lightness mirrored from 10% to 90% | Guide draft, 2026-03-04 | None yet, light mode does not ship | `#E2E4E8` | A starting point for a light canvas | Low | Whether to ship light mode, and with which canvas |
-| A3 | Proposed | Colour study in the asset archive | 2021-11-08 | Mock-up of the editor canvas, dark | `#1F2430`, which conflicts with A1 | An earlier idea, superseded by A1. No revision checked used it | Medium | None |
+| A3 | Proposed | Color study in the asset archive | 2021-11-08 | Mock-up of the editor canvas, dark | `#1F2430`, which conflicts with A1 | An earlier idea, superseded by A1. No revision checked used it | Medium | None |
 | A4 | Observed | Running product, measured | r412, 2026-03-02 | Note list, menu, inspector | Rows are 28 px high on all three | One shared row height is in use | High | None |
 | A5 | Inferred | Earlier revisions | r287 to r291, 2023-06 | Note list | Rows went to 32 px and back to 28 px, with no reason given | Density was probably preferred on purpose | Low | Whether 28 px is a rule for new surfaces |
 | A6 | Approved | Decision record by the design lead, for all focusable controls | 2024-05-14 | None, a written rule | Focus ring is 2 px, outside the control | The intended rule. It does not show adoption | High | None |

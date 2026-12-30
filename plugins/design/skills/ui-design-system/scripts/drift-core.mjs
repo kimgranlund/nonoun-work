@@ -126,7 +126,7 @@ export function compare(guide, product) {
     .filter((d) => d.product !== undefined) // a ::before that one side lacks is one line
     .filter(({ property, guide: a, product: b }) => {
       const [p, q] = [guide.pixels[property], product.pixels[property]];
-      return !(p && p === q && notation(a) !== notation(b)); // one colour in two notations
+      return !(p && p === q && notation(a) !== notation(b)); // one color in two notations
     })
     .map((d) => ({ property: d.property, guide: text(d.guide), product: text(d.product) }));
 }
