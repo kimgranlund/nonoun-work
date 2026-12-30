@@ -12,6 +12,12 @@ Check one text against the rules of one surface. The same steps serve a writer b
    node scripts/author.mjs check title --text "Why bed three stayed dry"
    ```
 
+   For a safety warning, possible loss or a financial risk, pass `--warning` on the text you want to protect.
+   For example, run `node scripts/author.mjs check article --warning --text "Do not send money twice."`
+   The checker keeps full forms in that text even when the voice normally asks for contractions. Check ordinary
+   paragraphs separately without the flag. If a replacement conflicts with accessible wording, the checker reports
+   the disagreement and leaves the choice of a new phrase to you.
+
    It uses the nearest `voice.manifest.json`, from the current folder up to the repository's top, or the one after
    `--voice`. In a Markdown file it leaves out code, comments, link targets and front matter.
 4. **Judge what is left.** Each line that starts `for a reader` is a question the script cannot answer. Answer it with the
