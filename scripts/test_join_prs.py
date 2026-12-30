@@ -226,6 +226,21 @@ for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
             self.assertRegex(out, rf"changelog.d/{name}.md.*\?")
             self.assertTrue((self.tree / f"changelog.d/{name}.md").exists())
 
+    def test_signs_need_approval(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('removed test')\nprint('raised limit')\nraise SystemExit(1)\n"})
+        for args in [(head,), ("--continue",)]:
+            out = self.command(*args)
+            self.assertIn("loosened.py signs main HEAD needs approval: removed test raised limit", out)
+            self.assertTrue(out.rstrip().endswith(CHECKS))
+
+    def test_signs_error(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('cannot compare')\nraise SystemExit(2)\n"})
+        out = self.command(head, ok=False)
+        self.assertIn("loosened.py signs main HEAD FAIL (exit 2) cannot compare", out)
+        self.assertNotIn(CHECKS, out)
+
     def test_quick_checks(self):
         one = self.head(1, {"first": "one"})
         two = self.head(2, {"fault": "two"})

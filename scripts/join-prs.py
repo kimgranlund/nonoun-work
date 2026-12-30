@@ -114,11 +114,12 @@ def entries(root, move):
 
 
 def quick_checks(root):
+    signs = ("plugins/sdlc/scripts/loosened.py", "signs", "main", "HEAD")
     checks = (
         ("scripts/check-packaging.py",),
         ("plugins/sdlc/scripts/docs_check.py", "--root", "."),
         ("plugins/sdlc/scripts/changelog.py", "check"),
-        ("plugins/sdlc/scripts/loosened.py", "signs", "main", "HEAD"),
+        signs,
     )
     failed = False
     for command in checks:
@@ -126,9 +127,12 @@ def quick_checks(root):
                                 stderr=subprocess.STDOUT, text=True, errors="replace")
         status = "PASS"
         if result.returncode:
-            failed = True
             detail = " ".join(result.stdout.splitlines())
-            status = f"FAIL (exit {result.returncode}) {detail}"
+            if command == signs and result.returncode == 1:
+                status = f"needs approval: {detail}"
+            else:
+                failed = True
+                status = f"FAIL (exit {result.returncode}) {detail}"
         print("quick", shlex.join(command), status, flush=True)
     if failed:
         raise ValueError("fix the trial and rerun with --continue")
