@@ -9,6 +9,7 @@ Usage: check_pool.py {run <dir> [--jobs N] [--results FILE] | selftest}
             log kept until the next run in that checkout. After the last, each job's
             output prints in list order under `== <name>: ok|FAIL`, then one summary line: `check: N jobs ok in Ms`,
             or `check: K of N jobs failed in Ms, first <name>: <names>`. Exit 1 when any job failed, 2 on bad input.
+            On Linux the CLI collects orphaned descendants during the run and after the workers finish.
             --results FILE writes {"jobs": [{"name", "rc", "seconds"}]} in list order (check_select.py record reads it).
   selftest  planted jobs: three one-second sleeps overlap (each starts before any ends), --jobs 1 serializes, a planted failing job fails the
             run and is named first with its output kept, a missing command is a failure, not a crash.
@@ -24,7 +25,38 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
+
+
+def adopt_orphans():
+    """Ask Linux to reparent this run's orphaned descendants here instead of to PID 1."""
+    if sys.platform != 'linux':
+        return False
+    try:
+        import ctypes
+        PR_SET_CHILD_SUBREAPER = 36
+        return ctypes.CDLL(None).prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) == 0
+    except (ImportError, AttributeError, OSError):
+        return False
+
+
+def drain_orphans(final=False):
+    # Linux wait(2) __WNOTHREAD excludes children started by other threads.
+    # The main thread receives orphans. Only the workers start jobs, so we
+    # cannot take a job's status from Popen. Once joined, drain all threads.
+    WNOTHREAD = 0x20000000
+    options = os.WNOHANG if final else os.WNOHANG | WNOTHREAD
+    deadline = time.monotonic() + 1
+    while True:
+        try:
+            pid, _ = os.waitpid(-1, options)
+        except ChildProcessError:
+            return
+        if not pid:
+            # On exit allow helpers a little time, but never block on a live daemon.
+            if not final or time.monotonic() >= deadline:
+                return
+            time.sleep(.01)
 
 
 def read_jobs(d):
@@ -102,10 +134,16 @@ def run_one_timed(job, out, folder):
     return rc, text, time.monotonic() - t
 
 
-def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None):
+def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False):
     t = time.monotonic()
     with ThreadPoolExecutor(max(1, n)) as ex:
-        timed = list(ex.map(lambda j: run_one_timed(j, out, folder), jobs))
+        futures = [ex.submit(run_one_timed, job, out, folder) for job in jobs]
+        if reap:
+            pending = futures
+            while pending:
+                _, pending = wait(pending, timeout=.05)
+                drain_orphans()
+        timed = [future.result() for future in futures]
     res = [(rc, text) for rc, text, _ in timed]
     if results:
         with open(results, 'w', encoding='utf-8') as fh:
@@ -123,6 +161,66 @@ def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None):
         return 1
     print(f'check: {len(jobs)} jobs ok in {took:.0f}s', file=out)
     return 0
+
+
+def orphan_cases(check):
+    # This outer collector also makes the negative control safe in a container.
+    if not adopt_orphans():
+        return
+    import shutil
+    import signal
+
+    with tempfile.TemporaryDirectory() as d:
+        # Isolate the CLI's log cleanup from the actual checkout.
+        shutil.copy(__file__, Path(d) / 'check_pool.py')
+        queue = Path(d) / 'queue'
+        queue.mkdir()
+        # Leave the output pipe open after the job exits. An unrestricted
+        # waitpid can steal status 17 while its worker still reads the pipe.
+        hold_pipe = 'if not os.fork(): time.sleep(.25); os._exit(0)\nraise SystemExit(17)'
+        # The other helper closes its pipe and can outlive the last worker.
+        late = 'pid = os.fork()\nif not pid: os.close(1); os.close(2); time.sleep(.6); os._exit(0)\nprint(pid)'
+        cases = [
+            ('exit', hold_pipe, 17),
+            ('signal', 'os.kill(os.getpid(), signal.SIGTERM)', -signal.SIGTERM),
+            ('timer', 'signal.setitimer(signal.ITIMER_REAL, .05); signal.pause()', -signal.SIGALRM),
+            ('orphan', late, 0),
+        ]
+        for name, code, _ in cases:
+            source = f'import os, signal, time; print("{name}", flush=True)\n{code}'
+            (queue / name).write_bytes(b'\0'.join(x.encode() for x in [name, sys.executable, '-c', source, '']))
+
+        def collected(label, setup):
+            # With collection disabled the orphan passes up to this process.
+            # Waiting for its exact PID both detects and cleans up the leak.
+            argv = [sys.executable]
+            if setup:
+                argv += ['-c', 'import sys, runpy; ' + setup + 'runpy.run_path("check_pool.py", run_name="__main__")']
+            else:
+                argv += ['check_pool.py']
+            argv += ['run', 'queue', '--results', 'results', '--jobs', '4']
+            run = subprocess.run(argv, cwd=d, text=True, capture_output=True, timeout=15)
+            rows = json.loads((Path(d) / 'results').read_text())['jobs']
+            check(label + ': job statuses', run.returncode == 1 and not run.stderr and
+                  [(r['name'], r['rc']) for r in rows] == sorted((n, rc) for n, _, rc in cases))
+            pid = int(run.stdout.split('== orphan: ok\norphan\n')[1].splitlines()[0])
+            check(label + ': job output',
+                  f'== exit: FAIL\nexit\n== orphan: ok\norphan\n{pid}\n'
+                  '== signal: FAIL\nsignal\n== timer: FAIL\ntimer\ncheck: 3 of 4 jobs failed' in run.stdout)
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                return True
+            return False
+
+        with subprocess.Popen([sys.executable, '-c', 'input(); print("still here")'],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as other:
+            check('pool collects the orphan', collected('Linux', ''))
+            check('a sibling run survives', other.poll() is None and other.communicate('continue\n')[0] == 'still here\n')
+        check('other platforms leave the orphan to the system silently',
+              not collected('unsupported', 'sys.platform = "darwin"; '))
+        denied = 'from unittest.mock import patch; patch("ctypes.CDLL").start().return_value.prctl.return_value = -1; '
+        check('a denied prctl leaves the orphan to the system silently', not collected('denied', denied))
 
 
 def selftest():
@@ -196,6 +294,7 @@ def selftest():
               rc == 1 and release.exists() and 'ok: slow (' in report and report.startswith('FAIL: early ('))
         check('the final outputs still follow list order', '== slow: ok\n== early: FAIL\n' + output in report)
         check('the preview shows at most ten lines', failure_output('error\n' * 11, d).count('  | error\n') == 10)
+    orphan_cases(check)
     if misses:
         for m in misses:
             print(f'FAIL: check_pool selftest: {m}')
@@ -204,7 +303,7 @@ def selftest():
     return 0
 
 
-def main(argv):
+def main(argv, reap=False):
     ap = argparse.ArgumentParser(prog='check_pool.py', description=__doc__.split('\n')[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -222,8 +321,13 @@ def main(argv):
     except (OSError, ValueError) as e:
         print(f'check_pool.py: {e}', file=sys.stderr)
         return 2
-    return run_jobs(jobs, n, results=a.results, folder=log_directory())
+    return run_jobs(jobs, n, results=a.results, folder=log_directory(), reap=reap)
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    adopted = adopt_orphans()
+    try:
+        sys.exit(main(sys.argv[1:], reap=adopted))
+    finally:
+        if adopted:
+            drain_orphans(final=True)
