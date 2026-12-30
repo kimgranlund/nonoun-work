@@ -429,6 +429,27 @@ test('versions: odd ones compare as equal or as unknown, never by guess', () => 
   assert.equal(order('latest', 'latest'), 0)
 })
 
+test('long build numbers compare exactly', () => {
+  assert.equal(order('1.9007199254740992', '1.9007199254740993'), -1)
+  assert.equal(order('1.9007199254740993', '1.9007199254740992'), 1)
+  assert.equal(order('01.009007199254740993.000', '1.9007199254740993'), 0)
+  assert.equal(order('1.2.0-alpha', '1.2.0-beta'), null)
+})
+
+test('check the clock and offset before taking the written day', () => {
+  assert.equal(day('2026-06-10T00:01+14:00'), '2026-06-10')
+  assert.equal(day('2026-06-10T23:59:59.999-07:30'), '2026-06-10')
+  for (const time of ['24:00:00Z', '12:60', '12:00:60', '12:00+24:00', '12:00-01:60', '12::00', '12:00:00.']) {
+    assert.equal(day(`2026-06-10T${time}`), null, time)
+  }
+})
+
+test('an impossible asOf stops the command before it reports', () => {
+  const bad = run(store({}, [], { asOf: '2026-06-10T99:99:99Z' }))
+  assert.deepEqual([bad.status, bad.stdout], [2, ''])
+  assert.match(bad.stderr, /"asOf" needs a real date/)
+})
+
 test('days and digests', () => {
   assert.equal(day('2026-06-10'), '2026-06-10')
   assert.equal(day('2026-06-10T23:59:59.5Z'), '2026-06-10')
