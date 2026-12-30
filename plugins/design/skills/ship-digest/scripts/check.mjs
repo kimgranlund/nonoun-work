@@ -147,6 +147,19 @@ const NODE = [
         h(['PENDING', 'PASS']) === '1.0.64: release CI passed, 1 local check passed, 1 more not finished' && h(['PASS', 'unchanged', 'PASS', '75/76 ok', 'not run', 'as before']) === '1.0.64: release CI passed, 2 local checks passed, 2 more as reported, 1 more with a mixed result, 1 more not run' && h(['unchanged', 'as before']) === '1.0.64: release CI passed, 2 local checks as reported' && h([]) === '1.0.64: release CI passed, no local check recorded' && h(['ok'], null) === '1.0.64: release CI still running, 1 local check passed' &&
         headOf(page(noCi)) === '1.0.64: release CI unknown, 1 local check passed' && headOf(page(who)) === '1.0.64: independent check of T-1163 failed; independent check of a merge failed' &&
         !/\bit work(s|ed)\b/i.test(textOf(noScript(page(DATA.sample)))) && /It does not say that the release was tried in use/.test(partOf(page(DATA.sample), 'last')) } },
+  { name: 'a whole verdict in code is a result, and every unreadable row reaches the headline beside failures',
+    controls: { literal: cut('verdict ? verdict[1]', 'false ? verdict[1]'), contents: cut('check === UNREAD', 'false'),
+      verification: cut('c.text === UNREAD', 'false'), headline: cut('if (unread.length)', 'if (false)') },
+    fn: async (dir) => { const { page } = await builder(dir), d = reported(), r = d.releases[2]
+      const unread = 'this row of the report has too few or too many cells'
+      r.changes = [{ tickets: ['T-1163'], text: 'an open ` tick', check: '`fail`' }]
+      if (headOf(page(d)) !== '1.0.64: independent check of T-1163 failed') return false
+      r.changes.push({ tickets: ['T-1164'], text: 'too | many | fail', check: unread }, { tickets: [], text: 'docs', check: unread })
+      r.local_checks.push({ name: 'gate | malformed', result: unread, seconds: null, sha: null })
+      const html = page(d), warnings = 'Contents row for T-1164 not readable; Contents row for docs not readable; Verification row for gate | malformed not readable'
+      r.changes.shift()
+      return headOf(html) === '1.0.64: independent check of T-1163 failed; ' + warnings && headOf(page(d)) === '1.0.64: ' + warnings &&
+        !partOf(html, 'last').includes('independent check not recorded') && partOf(html, 'last').includes('Contents row not readable') } },
   { name: 'a result written as prose counts as passed only when it says nothing else; failed, mixed, not finished, not run and as reported keep apart',
     controls: { pending: cut('/^\\W*(?:pending|running|in progress|waiting|not finished)\\b/i.test(t)', 'false'), 'not run': cut('/^\\W*(?:not (?:yet )?(?:run|tested|checked|verified)|unverified|skipped)\\b/i.test(t)', 'false'), code: cut(".replace(/`[^`]*`/g, ' ')", ''), url: cut(".replace(/\\]\\([^)]*\\)/g, ' ')", ''),
       '0 failed': cut("'gi'), ' ok ')", "'gi'), '$&')"), 'not ok': cut('|| not.test(clean)', ''), 'not passed': cut(".replace(new RegExp(not, 'gi'), ' ')", ''), short: cut('(good && short)', '(good && false)'), settled: cut('bad && !settled &&', 'bad &&'), proof: cut('(!good && !proof)', '(!good)'), start: cut("new RegExp(`^\\\\W*${FAIL}\\\\b`, 'i').test(clean) || ", '') },
@@ -258,7 +271,7 @@ const NODE = [
     fn: async (dir) => { const { outcome } = await builder(dir), want = {
       passed: ['no fails', 'none failed', 'zero failures', 'without a failure', 'never failed', 'nothing failed', '0 broken links', 'no crash', 'passes', 'successful', 'all green', 'ok', '✅', 'failed: 0', 'errors = 0'],
       bad: ['fails', 'failing', 'one error', 'a failure', 'crash', 'exited 2', 'exit code 1', '✗', 'red', 'never passed', "didn't pass", 'didn’t pass', 'did not succeed', 'not green', 'not successful', 'not success', 'never green', 'did not pass', 'not succeeded'],
-      mixed: ['51 passed, 1 failed', '9 passed, 3 of 4 ok', 'red, then ok', 'red, then green', 'red, then passed', 'failed, passed on the second run', 'failed, passed after the fix', 'the case failed with the change reverted', 'the old build failed, as observed', 'the controls failed', 'ok, the live part is not verified'],
+      mixed: ['28 failed cases before and 0 after', '51 passed, 1 failed', '9 passed, 3 of 4 ok', 'red, then ok', 'red, then green', 'red, then passed', 'failed, passed on the second run', 'failed, passed after the fix', 'the case failed with the change reverted', 'the old build failed, as observed', 'the controls failed', 'ok, the live part is not verified'],
       other: ['3 of 4 files', 'landed'], waiting: ['Pending'] }
       return Object.entries(want).every(([k, xs]) => xs.every((x) => outcome(x).kind === k || (() => { throw new Error(`${JSON.stringify(x)}: ${outcome(x).kind}, not ${k}`) })())) && outcome('skipped').kind === 'other' } },
   { name: 'who checked a change reads from the verifier cell as reports write it, and a cell that says no is never a pass',

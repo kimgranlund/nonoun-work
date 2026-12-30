@@ -5,6 +5,7 @@ Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--re
        digest.py selftest [FIXTURE]
 
 `collect` prints the object of the contract table in docs/specs/ship-digest.md ("The JSON contract").
+The JSON covers the requested window. On stderr collect counts older open learnings it found and gives the --since that includes them.
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
 current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
@@ -19,7 +20,7 @@ current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh ru
                    `Known limitations`) sections, [] for one that says none, null for a section the report lacks
   releases[].changes
                    one {tickets, text, check} per Contents row, a row without a ticket too: its Change cell and
-                   its Verifier cell as written
+                   its Verifier or Checked by cell as written
   releases[].ci    `gh run list --branch <tag>` picks the run, `gh run view <id> --json` fills it; job seconds
                    are completedAt - startedAt, finished_at the last job's completedAt; a job with no completedAt
                    (gh's 0001-01-01 for one still running) has null seconds and leaves finished_at null;
@@ -136,7 +137,7 @@ def table(text, heading):
         row = cells(s)
         if head is None:
             head = row
-        elif all(re.fullmatch(r':?-+:?', c) for c in row if c):
+        elif row and all(re.fullmatch(r':?-+:?', c) for c in row):
             continue
         else:
             rows.append(dict(zip(head, row)) if len(row) == len(head) else {head[0]: row[0], None: row})
@@ -169,10 +170,18 @@ def items(text, *headings):
 
 def changes(rows):
     """One {tickets, text, check} per Contents row that has a Change cell, a row without a ticket too. A row that could not
-    be read keeps its whole text and has no check."""
-    rows = [dict(row, Change=' | '.join(row[None][1:])) if None in row else row for row in rows]
-    return [{'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
-             'text': HOME.sub('~', row['Change']), 'check': row.get('Verifier') or None} for row in rows if row.get('Change')]
+    be read keeps its text and carries the same marker as an unreadable Verification row."""
+    out = []
+    for row in rows:
+        text = row.get('Change')
+        check = row.get('Verifier') or row.get('Checked by') or None
+        if None in row:
+            raw = row[None][1:] if 'Ticket' in row else row[None]
+            text, check = ' | '.join(raw) or row[None][0] or UNREAD, UNREAD
+        if text or check:
+            out.append({'tickets': ['T-' + t for t in dict.fromkeys(TICKET.findall(row.get('Ticket', '')))],
+                        'text': HOME.sub('~', text or 'Change not recorded'), 'check': check})
+    return out
 
 
 def marketplace(text):
@@ -621,7 +630,7 @@ def blame_times(repo, path, lines):
     return times
 
 
-def from_notes(repo, since, until, plugins, unknown):
+def from_notes(repo, since, until, plugins, unknown, heading_dates=False):
     """Bullets under `## ... (YYYY-MM-DD)` headings of the work root's NOTES.md dated in the window; `at` is the
     line's commit time (git blame), else the heading date. A bullet whose first sentence records a criterion or gate
     as met (`<gate>: met`) is a pass, not a learning, and is skipped; `: partly met` and `: not met` stay."""
@@ -642,7 +651,7 @@ def from_notes(repo, since, until, plugins, unknown):
             date = m.group(1) if m and since.isoformat() <= m.group(1) <= until.isoformat() else None
         elif date and line.startswith('- ') and not MET.search(sentence(line[2:])):
             picked.append((k + 1, date, line[2:].strip()))
-    times = blame_times(repo, rp, [n for n, _, _ in picked])
+    times = {} if heading_dates else blame_times(repo, rp, [n for n, _, _ in picked])
     out = []
     for n, date, item in picked:
         fixed = re.search(r'\bfixed by (T-\d{3,5}|[0-9a-f]{7,40})\b', item)
@@ -661,7 +670,7 @@ def from_notes(repo, since, until, plugins, unknown):
 
 # ---------- collect ----------
 
-def collect(repo, since, until, links=(), gh='gh', tz=None):
+def collect(repo, since, until, links=(), gh='gh', tz=None, *, history=False):
     tz = tz or datetime.datetime.now().astimezone().tzinfo
     start = datetime.datetime.combine(since, datetime.time(0), tz)
     end = datetime.datetime.combine(until, datetime.time(0), tz) + datetime.timedelta(days=1)
@@ -763,6 +772,37 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
         releases.append(rel)
     out['releases'] = releases
 
+    tops = [repo] + ([common] if common and os.path.realpath(common) != os.path.realpath(repo) else [])
+    fetched = {}
+    shipped, versions = {}, {}
+    for r in releases:
+        versions[r['version']] = iso(r['tagged_at'])
+        for tid in r['tickets']:
+            shipped.setdefault(tid, iso(r['tagged_at']))
+
+    def add_sources():
+        cands.extend(from_snapshots(tops, start, end, unknown))
+        cands.extend(from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown))
+        cands.extend(from_ci(ci_raw, fetched))
+        cands.extend(from_notes(repo, since, until, plugins, unknown, heading_dates=history))
+
+    if history:
+        add_sources()
+        # Verifier retries have a fix, never an open learning. Skip ticket costs, evidence
+        # enrichment and blame. The date that selects a note is its heading, not its commit.
+        earlier = [c for c in cands if c['status'] == 'open' and (c.get('evidence') or '').strip()]
+        if not earlier:
+            return None
+        # A follow-up issue needs the tag it names in the window too.
+        days = [dt.astimezone(tz).date() for dt, *_ in tags]
+        for c in earlier:
+            at = iso(c['at'])
+            if at:
+                days.append(at.astimezone(tz).date())
+            elif c['at']:
+                days.append(day(c['at']))
+        return len(earlier), min(days or [since])
+
     log = git(repo, 'log', '--first-parent', '--format=%H%x09%cI%x09%s', 'HEAD') or ''
     opened, merged = {}, {}
     for line in log.splitlines():
@@ -814,24 +854,25 @@ def collect(repo, since, until, links=(), gh='gh', tz=None):
             unknown.append(key + '.cost.usd')
         tickets.append(t)
     out['tickets'] = tickets
-    tops = [repo] + ([main] if main and os.path.realpath(main) != os.path.realpath(repo) else [])
-    fetched = {}
-    shipped, versions = {}, {}
-    for r in releases:
-        versions[r['version']] = iso(r['tagged_at'])
-        for tid in r['tickets']:
-            shipped.setdefault(tid, iso(r['tagged_at']))
     cands.extend(from_verifiers(repo, main, seen, folders, tops, unknown))
-    cands.extend(from_snapshots(tops, start, end, unknown))
-    cands.extend(from_issues(gh, repo, start, end, shipped, versions, plugins, fetched, unknown))
-    cands.extend(from_ci(ci_raw, fetched))
-    cands.extend(from_notes(repo, since, until, plugins, unknown))
+    add_sources()
     out['learnings'] = finish(cands, tops, fetched)
     for label, u in links:
         link_out.append({'label': label, 'url': u, 'kind': 'link'})
     out['links'] = link_out
     out['unknown'] = unknown
     return out
+
+
+def older_notice(repo, since, until=None, gh='gh', tz=None):
+    first = datetime.date(1970, 1, 1)
+    if since > first:
+        found = collect(repo, first, since - datetime.timedelta(days=1), gh=gh, tz=tz, history=True)
+        if found:
+            count, date = found
+            return 'Left out %d older open learning%s found before %s. Include them with --since %s --until %s.' % (
+                count, '' if count == 1 else 's', since, date, until or since)
+    return ''
 
 
 def day(s):
@@ -1182,10 +1223,10 @@ def selftest(fixture=None):
         rows = lambda *lines: table('\n'.join(('## T', '', '| Ticket | Change | Verifier |', '|---|---|:-:|') + lines), 'T')
         got = changes(rows(r'| T-0001 | takes `--only <a\|b>` | fail |', '| T-0002 | takes `a|b` and ``c`|d`` | fail |', r'| T-0003 | a path C:\\| and \| | pass |', '| T-0004 | empty ||', r'| T-0005 | no last `edge` | `ends` \|'))
         check('(f6) a backslash protects a pipe, but code spans alone cannot protect it',
-              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a | b` and ``c` | d`` | fail', None), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
+              [(c['text'], c['check']) for c in got] == [('takes `--only <a|b>`', 'fail'), ('takes `a | b` and ``c` | d`` | fail', UNREAD), (r'a path C:\| and |', 'pass'), ('empty', None), ('no last `edge`', '`ends` |')], got)
         got = changes(rows('| T-0001 | one | too many | pass |', '| T-0002 | pass |', '| T-0003 | an open ` tick | no ` pass |', '| T-0004 | fits | pass |'))
-        check('(f7) a row with too few or too many cells keeps its ticket and its text and never has a check',
-              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', None), (['T-0002'], 'pass', None), (['T-0003'], 'an open ` tick', 'no ` pass'), (['T-0004'], 'fits', 'pass')], got)
+        check('(f7) a row with too few or too many cells keeps its ticket and its text and marks the unreadable check',
+              [(c['tickets'], c['text'], c['check']) for c in got] == [(['T-0001'], 'one | too many | pass', UNREAD), (['T-0002'], 'pass', UNREAD), (['T-0003'], 'an open ` tick', 'no ` pass'), (['T-0004'], 'fits', 'pass')], got)
         got = [local_check(x) for x in table('## V\n| Check | Result |\n|---|---|\n| a | b | PASS in 3 s |\n| `x|y` | PASS in 3 s |\n| PASS |\n', 'V')]
         check('(f8) a local check in a row that does not fit is not a pass: its result says so, its text is kept',
               [(c['name'], c['result'], c['seconds']) for c in got] == [('a | b | PASS in 3 s', UNREAD, None), ('`x | y` | PASS in 3 s', UNREAD, None), ('PASS', UNREAD, None)], got)
@@ -1193,6 +1234,19 @@ def selftest(fixture=None):
         check('(f9) a stray backtick leaves the failure visible and an escaped pipe stays in its cell',
               got == [{'tickets': ['T-1163'], 'text': 'an open ` tick', 'check': '`fail`'},
                       {'tickets': ['T-1164'], 'text': '`a|b`', 'check': 'pass'}], got)
+        got = changes(rows('| T-0007 |', '| T-0008 | text | |'))
+        check('(f10) even a one-cell row is visible, unlike a readable row with no verifier',
+              [c['check'] for c in got] == [UNREAD, None] and got[0]['tickets'] == ['T-0007'], got)
+        got = changes([{'Change': 'a', 'Checked by': 'maintainer'}, {'Ticket': 'T-0002', 'Change': '', 'Verifier': 'fail'}])
+        check('(f10b) Checked by and the verifier of a change with no description are not lost',
+              [c['check'] for c in got] == ['maintainer', 'fail'], got)
+        check('(f10c) one to four backslashes each protect the next table pipe, including in a code span',
+              all(cells('| a | `x' + '\\' * n + '|y` | fail |') == ['a', '`x' + '\\' * (n - 1) + '|y`', 'fail']
+                  for n in range(1, 5)))
+        notice = older_notice(top, day('2026-01-03'), gh=None, tz=utc)
+        check('(f11) older open notes use their headings, not the day they were committed',
+              '1 older open learning found' in notice and '--since 2026-01-01' in notice
+              and not older_notice(top, day('2026-01-01'), gh=None, tz=utc), notice)
         check('(g) report_url is the blob at the tag', r.get('report_url') == 'https://github.com/acme/widgets/blob/v1.0.2/docs/reports/2026-01-05-release-1-0-2.md', r.get('report_url'))
         ci = r.get('ci') or {}
         check('(h) ci from gh run view: job seconds and finished_at', ci.get('run_id') == 77 and [j['seconds'] for j in ci.get('jobs', [])] == [120, 295]
@@ -1383,6 +1437,9 @@ def main(argv):
     top = (git(a.repo, 'rev-parse', '--show-toplevel') or '').strip()
     if not top:
         ap.error('not a git checkout: %s' % a.repo)
+    notice = older_notice(top, a.since, until)
+    if notice:
+        print(notice, file=sys.stderr)
     json.dump(collect(top, a.since, until, a.link), sys.stdout, indent=2)
     sys.stdout.write('\n')
     return 0
