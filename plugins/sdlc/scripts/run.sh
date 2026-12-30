@@ -41,9 +41,8 @@
 # worktree_root: config line or a bare clone's <bare parent>/lanes (T-0561). run.sh
 # does not create it; a role makes worktrees only under it (git worktree add --detach "$SDLC_TMP_WORKTREES/<name>"
 # HEAD makes the parents). The prompt also names the prefix as a literal path, on a "Throwaway worktrees only under" line (T-0711; a dry run prints the same path, with its own pid). On every exit, success or failure (exit 1, exit 3, INT, TERM, HUP), cleanup
-# runs git worktree remove --force on each registered worktree under that prefix (paths compared by
-# realpath, since macOS reports /private/var for /var), rm -rf of the prefix, the same remove again for an entry
-# whose folder went without git (no global prune, which drops other trees' registrations, T-1262), then
+# asks wtroot.py finish-run to remove only clean, unlocked checkouts of this run, naming the ones kept.
+# It never force-removes a tree or recursively deletes the prefix. It then tries
 # rmdir of <worktree root>/tmp only when empty. It touches only this run's prefix, never other
 # worktrees that appeared during the run (concurrent fanout lanes run other role runs), and never
 # changes the exit code; INT, TERM, and HUP exit 130, 143, and 129 after it.
@@ -478,6 +477,8 @@ if [[ "${main_top##*/}" == .git ]]; then main_top="${main_top%/.git}"; else main
 wt_root=$(python3 "$plugin_root/scripts/wtroot.py" root 2>/dev/null) || wt_root=""
 [[ -n "$wt_root" ]] || wt_root="$main_top.wt"
 wt_tmp="$wt_root/tmp/$role-$$"
+prefix_taken=""
+if [[ -e "$wt_tmp" || -L "$wt_tmp" ]]; then prefix_taken=1; fi
 
 cmd=(claude -p
   --plugin-dir "$plugin_root"
@@ -580,20 +581,14 @@ phys() {
 reap_tmp() {
   bash "$plugin_root/scripts/reap-tmp-worktrees.sh" "$main_top" "$wt_tmp" >&2 2>/dev/null || :
 }
-# Removes every worktree under this run's prefix only. Runs without errexit; never fails.
+# The exit trap preserves the role's status even when a checkout must stay.
 cleanup_worktrees() {
-  local wt_real line p pr
-  wt_real=$(phys "$wt_tmp")
-  for _ in 1 2; do
-    while IFS= read -r line; do
-      case "$line" in "worktree "*) p="${line#worktree }" ;; *) continue ;; esac
-      pr=$(phys "$p")
-      if [[ "$pr" == "$wt_real" || "$pr" == "$wt_real"/* || "$p" == "$wt_tmp" || "$p" == "$wt_tmp"/* ]]; then
-        git -C "$toplevel" worktree remove --force --force "$p" >/dev/null 2>&1
-      fi
-    done < <(git -C "$toplevel" worktree list --porcelain 2>/dev/null)
-    rm -rf "$wt_tmp"
-  done
+  if [[ -n "$prefix_taken" ]]; then
+    echo "run.sh: kept $wt_tmp: prefix existed before this run" >&2
+  elif [[ -e "$wt_tmp" || -L "$wt_tmp" ]]; then
+    python3 "$plugin_root/scripts/wtroot.py" finish-run "$wt_tmp" --cwd "$toplevel" >&2 ||
+      echo "run.sh: kept $wt_tmp: checkout inspection failed" >&2
+  fi
   reap_tmp 2>/dev/null  # what it keeps was named at the start
   rmdir "$wt_root/tmp" >/dev/null 2>&1
   return 0
