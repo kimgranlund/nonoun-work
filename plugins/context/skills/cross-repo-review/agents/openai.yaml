@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cross-repo Review"
+  short_description: "Compare several repositories on one topic with the same questions and checked evidence"
+  default_prompt: "Use $cross-repo-review to compare these repositories on one topic, prove each answer at a pinned commit, respect past decisions, and prepare advice for each one without changing any."

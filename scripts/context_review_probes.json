@@ -1036,6 +1036,33 @@
    "request": "Design an eval suite with graders for our classifier."
   },
   {
+   "id": "context.cross-repo-review.p1",
+   "set": "positive",
+   "skill": "context:cross-repo-review",
+   "expected": [
+    "context:cross-repo-review"
+   ],
+   "request": "Are our four apps consistent in how they name commands and write rules, and what should they share?"
+  },
+  {
+   "id": "context.cross-repo-review.p2",
+   "set": "positive",
+   "skill": "context:cross-repo-review",
+   "expected": [
+    "context:cross-repo-review"
+   ],
+   "request": "Compare how these three repos handle errors and tell me what each should borrow from the others."
+  },
+  {
+   "id": "context.cross-repo-review.n1",
+   "set": "near-miss",
+   "skill": "context:cross-repo-review",
+   "expected": [
+    "context:context-system"
+   ],
+   "request": "This repo uses three words for the same concept. Set up one vocabulary for it."
+  },
+  {
    "id": "context.decision-questions.p1",
    "set": "positive",
    "skill": "context:decision-questions",
