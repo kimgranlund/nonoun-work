@@ -51,8 +51,8 @@ else if (command === 'build' || command === 'reconcile') {
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 // A command's output; its failure ends this one with what it said.
-function run(cmd, args) {
-  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
+function run(cmd, args, env) {
+  const r = spawnSync(cmd, args, { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 1 << 26 })
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.error ? r.error.message : r.stderr.trim()}`)
   return r.stdout
 }
@@ -104,11 +104,28 @@ function make(commit, dir) {
   return sum
 }
 
+// A release is reproducible even after the bundler itself changes. The tag's make command reads
+// Git objects, so it needs the repository location, not a checkout or the release credentials.
+function makeTagged(tag, commit, dir, made) {
+  const file = 'scripts/worksheet-bundle.mjs'
+  if (!run('git', ['ls-tree', '--name-only', commit, '--', file]).trim()) throw new Error(`${tag} has no ${file}`)
+  const script = path.join(dir, file)
+  mkdirSync(path.dirname(script))
+  writeFileSync(script, run('git', ['show', `${commit}:${file}`]))
+  run(process.execPath, [script, 'make', commit, made], {
+    PATH: process.env.PATH,
+    GIT_DIR: run('git', ['rev-parse', '--absolute-git-dir']).trim(),
+  })
+  const sum = sha256(readFileSync(path.join(made, NAME)))
+  if (readFileSync(path.join(made, SUM), 'utf8') !== `${sum}  ${NAME}\n`) throw new Error(`${tag} made an inconsistent ${SUM}`)
+  return sum
+}
+
 function attach(tag) {
   const commit = commitOf(`refs/tags/${tag}`)
   const dir = mkdtempSync(path.join(os.tmpdir(), 'worksheet-attach-')), made = path.join(dir, 'made'), back = path.join(dir, 'back')
   try {
-    const sum = make(commit, made)
+    const sum = makeTagged(tag, commit, dir, made)
     const view = spawnSync('gh', ['release', 'view', tag, '--json', 'assets'], { cwd: ROOT, encoding: 'utf8' })
     let there = []
     if (view.status === 0) there = JSON.parse(view.stdout).assets.map((a) => a.name)
@@ -179,11 +196,13 @@ function selftest(skills) {
   const git = (cwd, ...args) => must(exec('git', ['-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], cwd)).out.trim()
   const node = (cwd, ...args) => exec(process.execPath, args, cwd)
   try {
-    // a scratch repository with this script, the skill and the plugin's manifest, one commit and one tag
+    // a scratch repository with this script, the skill and the plugin's manifest, one release before the script and one with it
     const repo = at('repo'), skill = path.join(repo, SKILL), script = (r) => path.join(r, 'scripts/worksheet-bundle.mjs')
     cpSync(path.join(skills, 'fill-worksheet'), skill, { recursive: true })
     for (const f of [PLUGIN, 'scripts/worksheet-bundle.mjs']) { mkdirSync(path.dirname(path.join(repo, f)), { recursive: true }); cpSync(path.join(ROOT, f), path.join(repo, f)) }
-    git(tmp, 'init', '-q', repo); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); git(repo, 'tag', '-a', 'v1.0.7', '-m', 'release')
+    git(tmp, 'init', '-q', repo)
+    git(repo, 'commit', '--allow-empty', '-qm', 'before the script'); git(repo, 'tag', 'v1.0.6')
+    git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one'); git(repo, 'tag', '-a', 'v1.0.7', '-m', 'release')
     const commit = git(repo, 'rev-parse', 'HEAD')
     git(tmp, 'clone', '-q', repo, at('elsewhere'))
 
@@ -279,9 +298,22 @@ release download v1.0.7 --dir back --pattern ${NAME} --pattern ${SUM}\n` && r.ou
     })
     check('a release that exists is used', () => { const d = stub('exists', EMPTY); must(step(d)); return verbs(d) === 'view upload download' })
     check('a second run uploads nothing and compares again', () => { const d = stub('again', [NAME, text(file)], [SUM, text(at('one', SUM))]); return must(step(d)).out.includes('both files were there') && verbs(d) === 'view download' })
+    check('a later bundler still verifies the earlier release without uploading', () => {
+      const d = stub('older', [NAME, text(file)], [SUM, text(at('one', SUM))])
+      const original = text(script(repo))
+      try {
+        writeFileSync(script(repo), original.replace('const text = bundle(commit),', "const text = bundle(commit) + '// later',"))
+        must(node(repo, script(repo), 'make', commit, at('later')))
+        return text(at('later', NAME)) !== text(file) && must(step(d)).out.includes(`downloaded copy matches ${sum}`) && verbs(d) === 'view download'
+      } finally { writeFileSync(script(repo), original) }
+    })
+    check('a release before the bundler stops before gh', () => {
+      const d = stub('before'), r = step(d, '', 'v1.0.6')
+      return r.status === 1 && !r.out && r.err === 'v1.0.6 has no scripts/worksheet-bundle.mjs\n' && !existsSync(path.join(d, 'log'))
+    })
     check('a run that stopped halfway goes on', () => { const d = stub('half', [NAME, text(file)]); return must(step(d)).out.includes(`attached ${SUM};`) && verbs(d) === 'view upload download' })
-    check('a changed file on the release fails', () => { const r = step(stub('spoil', EMPTY), `spoil ${NAME}`); return r.status === 1 && r.err.includes('is not the file this commit makes') && r.err.includes(sum) && !r.out })
-    check('a changed sum on the release fails', () => { const r = step(stub('spoilsum', EMPTY), `spoil ${SUM}`); return r.status === 1 && r.err.includes('does not hold the sum') && !r.out })
+    check('a changed file on the release fails', () => { const r = step(stub('spoil', EMPTY), `spoil ${NAME}`); return r.status === 1 && r.err.includes(`${NAME} on the release v1.0.7 is not the file this commit makes`) && r.err.includes(sum) && !r.out })
+    check('a changed sum on the release fails', () => { const r = step(stub('spoilsum', EMPTY), `spoil ${SUM}`); return r.status === 1 && r.err.includes(`${SUM} on the release v1.0.7 does not hold the sum`) && !r.out })
     check('a refused upload fails', () => { const r = step(stub('refuse-up', EMPTY), 'refuse'); return r.status === 1 && r.err.includes('HTTP 403') && !r.out })
     check('no answer from GitHub makes no release', () => { const d = stub('offline'), r = step(d, 'offline'); return r.status === 1 && r.err === 'gh release view v1.0.7: error connecting to api.github.com\n' && verbs(d) === 'view' })
     check('a name that is no tag is refused before gh', () => { const d = stub('notag', EMPTY), r = step(d, '', 'HEAD'); return r.status === 1 && r.err.startsWith('git rev-parse refs/tags/HEAD^{commit}: fatal') && !r.err.endsWith('\n\n') && !existsSync(path.join(d, 'log')) })
