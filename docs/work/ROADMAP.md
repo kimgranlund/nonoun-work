@@ -44,6 +44,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1514 | [1514-file-tickets-command](https://github.com/kimgranlund/nonoun-work/issues/1020) | repository: one command files several tickets from a data file | feature | L2 | P2 | none | 🔵 ready |
 | T-1515 | [1515-landing-gaps-with-proof](https://github.com/kimgranlund/nonoun-work/issues/1021) | sdlc: find out whether six suspected gaps in the landing are real | spike | L2 | P2 | none | 🔵 ready |
 | T-1516 | [1516-quiet-design-gate-output](https://github.com/kimgranlund/nonoun-work/issues/1022) | repository: the design gate says its result in a few lines | chore | L1 | P2 | none | 🔵 ready |
+| T-1517 | [1517-ticket-cost-table](https://github.com/kimgranlund/nonoun-work/issues/1023) | repository: a script counts the checks and the cost of each ticket | feature | L2 | P2 | none | 🔵 ready |
+| T-1518 | [1518-open-choices-to-few-questions](https://github.com/kimgranlund/nonoun-work/issues/1024) | repository: 55 open choices become a few questions for the maintainer | spike | L2 | P2 | none | 🔵 ready |
+| T-1519 | [1519-notes-without-verdict](https://github.com/kimgranlund/nonoun-work/issues/1025) | repository: the notes without a verdict get one | spike | L2 | P2 | none | 🔵 ready |
+| T-1520 | [1520-ideas-from-codex](https://github.com/kimgranlund/nonoun-work/issues/1026) | repository: codex proposes its own next tickets | spike | L1 | P2 | none | 🔵 ready |
 
 Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -68,7 +72,7 @@ Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 18
+- ready: 22
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
   - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
@@ -87,6 +91,10 @@ Closed: 1434 done, 35 dropped (git log or .NNNN-* folders)
   - T-1514 repository: one command files several tickets from a data file (1514-file-tickets-command)
   - T-1515 sdlc: find out whether six suspected gaps in the landing are real (1515-landing-gaps-with-proof)
   - T-1516 repository: the design gate says its result in a few lines (1516-quiet-design-gate-output)
+  - T-1517 repository: a script counts the checks and the cost of each ticket (1517-ticket-cost-table)
+  - T-1518 repository: 55 open choices become a few questions for the maintainer (1518-open-choices-to-few-questions)
+  - T-1519 repository: the notes without a verdict get one (1519-notes-without-verdict)
+  - T-1520 repository: codex proposes its own next tickets (1520-ideas-from-codex)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
