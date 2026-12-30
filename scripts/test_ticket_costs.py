@@ -74,6 +74,32 @@ class Report(unittest.TestCase):
         self.assertEqual(row['first_failure']['reason'].split(), 'Missing rule proof for bad input'.split() + ['example'] * 9)
         self.assertIn('rule proof missing: yes', self.call())
 
+    def test_legacy_verifier(self):
+        self.add(self.task, 'verifier', level='L2')
+        (self.task / 'verifier-L2.md').write_text('## Verdict\nfail\n## For the next attempt\nMissing rule proof\n')
+        self.verify(self.task, 2)
+        report = self.data()
+        row, = report['tickets']
+        self.assertEqual(row['verdicts'], ['fail', 'pass'])
+        self.assertEqual(row['first_failure']['rule_proof_missing'], 'yes')
+        self.assertEqual(report['unreadable'], 0)
+
+    def test_failed_attempt(self):
+        self.add(self.task, 'builder', attempt_id='ok', duration_ms=300, cost_usd=1)
+        for aid, status in [('ok', 'completed'), ('lost', 'failed')]:
+            (self.task / f'{aid}.attempt.json').write_text(json.dumps(dict(
+                role='builder', attempt_id=aid, status=status, started_at=AFTER, finished_at='2026-01-02T00:00:30Z')))
+        row, = self.data()['tickets']
+        self.assertEqual(row['builders'], 2)
+        self.assertEqual(row['build']['ms'], 30300)
+        self.assertIsNone(row['build']['usd'])
+
+    def test_path_before_reason(self):
+        self.verify(self.task, 1, 'fail', 'src/parser.py:45 missing rule proof')
+        self.verify(self.make(2), 1, 'fail', '/SECRET/parser.py:45 missing rule proof')
+        for row in self.data()['tickets']:
+            self.assertEqual(row['first_failure'], dict(reason='missing rule proof', rule_proof_missing='yes'))
+
     def test_resumed(self):
         old = self.task / 'verifier-L2-fail-1.md'
         old.write_text('## Verdict\nfail\n## For the next attempt\nRule proofs present but parsing fails\n')
@@ -144,6 +170,8 @@ class Report(unittest.TestCase):
         self.add(self.task, 'verifier', file=str(self.root / 'SECRET'))
         self.verify(self.task, 2, 'fail', 'Parsing failed at /outside/SECRET')
         self.verify(self.make(2), 1, 'fail', 'Bad syntax. Prompt: SECRET')
+        self.verify(self.make(3), 1, 'fail', 'Bad syntax. Prompt:/outside SECRET')
+
         def snapshot():
             return {p: p.stat().st_mtime_ns for p in self.root.rglob('*')}
         before = snapshot()

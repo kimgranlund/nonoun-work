@@ -3,7 +3,7 @@
 Tags use their commit time. Undated tickets stay separate with --split and
 are excluded by --since. Medians and ranges describe checks per ticket.
 Solo and builder runs build, verifier runs check. Earlier verdicts from
-a resumed verifier count separately but share one bill. An interrupted
+a resumed verifier count separately but share one bill. A closed
 attempt without a run counts once. Missing numbers propagate as unknown
 (JSON null), even when only one run in the total lacks the number.
 """
@@ -19,6 +19,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/sdlc/scripts'))
+import order
 import results
 import roots
 import steps
@@ -79,7 +80,9 @@ def failure(text):
     elif re.search(r'\b(?:missing|no) rule proofs?\b|\brule proofs? (?:is |are )?missing\b', reason, re.I):
         proof = 'yes'
     # Quote only a short, plain diagnostic. Never fall back to prompts, logs or command evidence.
-    reason = re.split(r'(?i)\b(?:prompt\w*|instructions?|transcript|system|user|assistant)\b|[`"“”<>/\\~\x00-\x1f]', reason)[0]
+    reason = re.split(r'(?i)\b(?:prompt\w*|instructions?|transcript|system|user|assistant)\b', reason)[0]
+    reason = re.sub(r'(?<!\S)\S*[/\\]\S*', '', reason)
+    reason = re.split(r'[`"“”<>~\x00-\x1f]', reason)[0]
     return dict(reason=' '.join(reason.split()[:15]) or 'unknown', rule_proof_missing=proof)
 
 
@@ -88,6 +91,27 @@ def record(line):
     if not isinstance(row, dict) or not isinstance(row.get('role'), str) or not row['role']:
         raise ValueError
     return row
+
+
+def pair_legacy(directory, rows):
+    # Match order._ranks on the already decoded rows, including when a damaged
+    # UTF-8 line would prevent reading runs.jsonl as a single text file.
+    used = {r['file'] for r in rows if isinstance(r.get('file'), str)}
+    pending = {}
+    for row in rows:
+        level = row.get('level')
+        if row['role'] == 'verifier' and isinstance(level, str) and not row.get('file'):
+            pending.setdefault(level, []).append(row)
+    if not pending:
+        return
+    available = []
+    for path in directory.glob('verifier-L*.md'):
+        match = order.RESULT.fullmatch(path.name)
+        if match and path.name not in used and not path.is_symlink() and path.is_file():
+            available.append((int(match[3] or 1), path.name, 'L' + match[2]))
+    for _, name, level in sorted(available, reverse=True):
+        if pending.get(level):
+            pending[level].pop()['file'] = name
 
 
 def read_runs(directory):
@@ -107,7 +131,8 @@ def read_runs(directory):
                             unreadable += 1
         except OSError:
             unreadable += 1
-    ids = {r['attempt_id'] for r in rows if isinstance(r.get('attempt_id'), str)}
+    pair_legacy(directory, rows)
+    ids = {r['attempt_id']: r for r in rows if isinstance(r.get('attempt_id'), str) and r['attempt_id']}
     for attempt in sorted(directory.glob('*.attempt.json')):
         try:
             if attempt.is_symlink() or not attempt.is_file():
@@ -116,11 +141,17 @@ def read_runs(directory):
             aid = row.get('attempt_id')
             if aid is not None and not isinstance(aid, str):
                 raise ValueError
-            if row.get('status') == 'interrupted' and aid not in ids:
-                start, end = timestamp(row.get('started_at')), timestamp(row.get('finished_at'))
-                if start is not None and end is not None:
-                    row.setdefault('duration_ms', round((end - start) * 1000))
-                rows.append(dict(row, ts=row.get('started_at'), interrupted=True))
+            if row.get('status') not in ('failed', 'completed', 'interrupted'):
+                continue
+            if aid not in ids:
+                row['ts'] = row.get('started_at')
+                rows.append(row)
+                if aid:
+                    ids[aid] = row
+            run = ids.get(aid, row)
+            start, end = timestamp(row.get('started_at')), timestamp(row.get('finished_at'))
+            if run.get('duration_ms') is None and start is not None and end is not None and end > start:
+                run['duration_ms'] = round((end - start) * 1000)
         except (OSError, ValueError, RecursionError):
             unreadable += 1
     return rows, unreadable
