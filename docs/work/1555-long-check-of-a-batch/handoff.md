@@ -28,8 +28,8 @@ The check of a batch is a private shell script on one machine today. It runs `ch
 - [ ] 3. The last lines say the commit, the base, the number of jobs and design checks, the time of each part, and every red line. A part that did not run is named as not run, never as green.
 - [ ] 4. `--changed` together with an option that belongs only to a release is refused with the reason.
 - [ ] 5. The run for a release behaves as before: its cases pass unchanged.
-- [ ] 6. `docs/references/release.md` or the maintainer guide names the command for a batch, once.
+- [ ] 6. The section on joining in the maintainer guide and the last lines of `scripts/join-prs.py` name this command in place of the two single ones. The cases belong to the `selftest` in the file.
 
 ## Constraints
-- Files: `scripts/release-check-local.py`, `scripts/test_join_prs.py`, `docs/references/release.md`
+- Files: `scripts/release-check-local.py`, `scripts/join-prs.py`, `docs/references/release.md`, `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`

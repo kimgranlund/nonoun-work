@@ -45,7 +45,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1551 | [1551-check-reads-the-newest-ticket](https://github.com/kimgranlund/nonoun-work/issues/1104) | sdlc: an independent check never starts on an older copy of the ticket | bug | L1 | P2 | none | 🔵 ready |
 | T-1552 | [1552-ask-the-person-early](https://github.com/kimgranlund/nonoun-work/issues/1105) | sdlc: a yes that only the person can give is asked for as soon as the builder is done | feature | L2 | P2 | none | 🔵 ready |
 | T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
-| T-1554 | [1554-join-reviewed-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/1110) | repository: one command joins the reviewed pull requests of a batch | feature | L2 | P2 | none | 🔵 ready |
+| T-1554 | [1554-join-reviewed-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/1110) | repository: a joined batch takes a later pull request and writes the list for its verdicts | feature | L1 | P2 | none | 🔵 ready |
 | T-1555 | [1555-long-check-of-a-batch](https://github.com/kimgranlund/nonoun-work/issues/1111) | repository: the long check of a batch is one command in the repository | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
@@ -90,7 +90,7 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1551 sdlc: an independent check never starts on an older copy of the ticket (1551-check-reads-the-newest-ticket)
   - T-1552 sdlc: a yes that only the person can give is asked for as soon as the builder is done (1552-ask-the-person-early)
   - T-1553 sdlc: a test run leaves no dead processes behind in a container (1553-tests-leave-no-dead-processes)
-  - T-1554 repository: one command joins the reviewed pull requests of a batch (1554-join-reviewed-pull-requests)
+  - T-1554 repository: a joined batch takes a later pull request and writes the list for its verdicts (1554-join-reviewed-pull-requests)
   - T-1555 repository: the long check of a batch is one command in the repository (1555-long-check-of-a-batch)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
