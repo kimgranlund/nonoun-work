@@ -11,7 +11,7 @@ It can also guide a new property and a first dashboard: [setting up](references/
 
 ## Rules
 
-- **It only reads.** The audit and the consent test change nothing in the project. Keep the plan and the report outside the project unless the user wants them in it. Change the site only when asked, after the report.
+- **Checking only reads.** The audit and the consent test change nothing in the project. Keep the plan and the report outside the project unless the user wants them in it. Change the site only when asked, after the report.
 - **No measuring request leaves the machine.** Try events only with `consent.mjs`. A press on a live page in an ordinary browser counts as a visitor and stays in the reports.
 - **Name no number from a report.** A fact behind a login counts only from a dated note by somebody who looked. Without one it is "unverified", with the step that would check it.
 - **"Nothing found" needs what was looked at.** Both scripts end with a list of what they did not look at. Take it into the report.

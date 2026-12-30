@@ -4,17 +4,17 @@ Cloudflare's pages and Wrangler 4.176 were read on 2026-12-30. The user types ev
 
 ## Which projects share a token?
 
-One token for several projects means that a leak in one opens all, and a replacement breaks all. GitHub can't tell you: it never shows a secret again. Local env files can be compared:
+One token for several projects means that a leak in one opens all, and a replacement breaks all. GitHub can't tell you: it never shows a secret again. Local env files can be compared. SKILL is the full path of this skill's folder:
 
 ```bash
-python3 scripts/env_keys.py list /path/one/.env /path/two/.env
+python3 SKILL/scripts/env_keys.py list /path/one/.env /path/two/.env
 ```
 
-It prints names, "set" or "empty", and which are the same. It also names lines that a shell would run instead of read. It reads only the files you name, so say which ones you did not look at.
+It prints names and which hold the same value. Lines that are no plain `NAME=value` appear by number only, because a piece of a key can look like a name. It also points out plain lines that a shell would run or change in part. It is no full shell check, so do not `source` the file after a clean answer either. It reads only the files you name: say which ones you did not look at.
 
 ## Replace a Cloudflare token
 
-"Roll" keeps the permissions, makes a new value and **stops the old one at once**. So find every place that uses the token first: the GitHub environment, a local env file, another machine. Between the roll and the last place, deploys fail. The running Worker does not need the token and keeps answering.
+"Roll" keeps the permissions, makes a new value and [invalidates the old one](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/). That page describes a user's own tokens. Tokens of an account, which this skill uses, have the same choice in their list under Manage Account. Expect the old one to stop at once. So find every place that uses the token first: the GitHub environment, a local env file, another machine. Between the roll and the last place, deploys fail. The running Worker does not need the token and keeps answering.
 
 1. Ask for a yes, and name the places.
 2. The user opens the token in Cloudflare, chooses Roll and copies the new value. It is shown once. Do not look at that page.
@@ -25,13 +25,13 @@ It prints names, "set" or "empty", and which are the same. It also names lines t
    ```
 
    ```bash
-   python3 scripts/env_keys.py set /path/to/.env CLOUDFLARE_API_TOKEN
+   python3 SKILL/scripts/env_keys.py set /path/to/.env CLOUDFLARE_API_TOKEN
    ```
 
-   The second one is only for a project that keeps the token in a local file. It asks for the value and hides it, changes one line, and refuses a file that Git would commit.
-4. Prove it with a deploy, after a yes, or with `wrangler whoami` in a run that has the token. A saved secret is not yet a working one.
+   The second one is an exception, for a project that already keeps the token in a local file: GitHub alone is better. It asks for the value and hides it, and changes one line. It refuses a file that Git would commit, and one with a key over several lines. Give the user the full path in place of SKILL.
+4. Prove it with a deploy, after a yes. A saved secret is not yet a working one.
 
-To give two projects a token each, make a second token for one of them. Do not roll the shared one before both have their own.
+**To give two projects a token each:** the user makes a new token for each of them, puts each in its places, and proves both with a deploy. Then the user deletes the shared one.
 
 If the user checks a token by hand: one made under Manage Account is known only to `/accounts/ACCOUNT_ID/tokens/verify`. The address `/user/tokens/verify` calls it invalid, though it works. In a shell the command would keep the token in the history, so prefer the deploy.
 
