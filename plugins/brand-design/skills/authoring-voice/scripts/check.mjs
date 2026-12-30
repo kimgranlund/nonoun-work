@@ -133,6 +133,9 @@ const CHECKS = {
   },
   fences(c) {
     const f = []
+    for (const sample of ['<!--\n  ~~~\n-->\nseamless', '~~~\n<!--\n~~~\nseamless']) {
+      if (!c.prose(sample).endsWith('seamless')) f.push('comment and fence confused')
+    }
     for (const mark of ['~', '`']) {
       const other = mark === '~' ? '`' : '~'
       for (let n = 0; n <= 3; n++) {

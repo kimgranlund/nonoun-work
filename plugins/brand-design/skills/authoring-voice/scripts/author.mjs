@@ -135,9 +135,15 @@ export function guide(m, from = FILE) {
 // Markdown without what is not prose: front matter, code, comments and link targets. Lines keep their numbers.
 const mask = (text) => text.replace(/[^\n]/g, '\uFFFC')
 export function prose(t) {
-  let fence = ''
+  let fence = '', comment = false
   const text = t.replace(/^\uFEFF?---\n[\s\S]*?\n---(?=\n|$)/, mask).split('\n').map((line) => {
     const run = /^ {0,3}(`{3,}|~{3,})/.exec(line)
+    // Fences inside an HTML comment are examples too. A comment marker inside code is literal.
+    if (!fence && (comment || !run)) {
+      const inside = comment
+      for (const [token] of line.matchAll(/<!--|-->/g)) comment = token === '<!--'
+      if (inside) return line
+    }
     if (fence) {
       if (run && run[1].startsWith(fence) && /^[ \t\r]*$/.test(line.slice(run[0].length))) fence = ''
     } else {
