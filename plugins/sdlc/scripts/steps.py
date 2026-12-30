@@ -1047,7 +1047,7 @@ def exec_toplevel(task_dir):
     return cwd_top if cd and cd[0] != cd[1] and cd[1] == hd[1] else top
 
 
-NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,40})[ \t]*(?:#.*)?$', re.M)
+NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,64})[ \t]*(?:#.*)?$', re.M)
 NAMED_TESTS_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?tests:[ \t]*(.*?)[ \t]*$', re.M)
 
 
@@ -1152,7 +1152,7 @@ def named_at_start(records):
         with contextlib.suppress(OSError, ValueError):
             row = json.loads(path.read_text(encoding='utf-8'))
             if (isinstance(row, dict) and row.get('role') in ('builder', 'verifier')
-                    and isinstance(row.get('base_named'), bool) and re.fullmatch('[0-9a-f]{40}', str(row.get('base_sha')))):
+                    and isinstance(row.get('base_named'), bool) and re.fullmatch('[0-9a-f]{40}(?:[0-9a-f]{24})?', str(row.get('base_sha')))):
                 return row['base_sha'] if row['base_named'] else ''
     return None
 

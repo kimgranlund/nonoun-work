@@ -535,9 +535,6 @@ def fork_floor(directory):
     return git('merge-base', 'HEAD', ref, cwd=directory).stdout.strip() if ref else ''
 
 
-NAMED_BASE_RE = re.compile(r'^[ \t]*(?:-[ \t]+)?[Bb]ase:[ \t]*([0-9a-fA-F]{7,40})[ \t]*(?:#.*)?$', re.M)
-
-
 def lane_record_base(tree):
     """base_sha of a lane worktree's fanout record (.lane.json at its top, else its host record under the lanes root,
     wtroot.lane_record: T-0745, T-0750), else ''."""
@@ -628,9 +625,10 @@ def build_base(directory, records=None, tree=None, role=None):
     def ancestor(sha):
         return bool(commit(sha)) and git('merge-base', '--is-ancestor', sha, 'HEAD', cwd=cwd).returncode == 0
 
+    import steps
     base, why = '', ''
     hf = Path(directory) / 'handoff.md'
-    m = NAMED_BASE_RE.search(hf.read_text(encoding='utf-8', errors='replace')) if hf.is_file() else None
+    m = steps.NAMED_BASE_RE.search(hf.read_text(encoding='utf-8', errors='replace')) if hf.is_file() else None
     if not m:  # a step handoff in the records dir names none: the task handoff may, then the twin's handoff and task handoff
         task = order.task_dir(records)
         cands = [task / 'handoff.md' if task is not None else None]
@@ -639,11 +637,10 @@ def build_base(directory, records=None, tree=None, role=None):
             cands += [twin / 'handoff.md', ttask / 'handoff.md' if ttask is not None else None]
         for tf in cands:
             if tf is not None and tf.is_file() and tf.resolve() != hf.resolve():
-                m = NAMED_BASE_RE.search(tf.read_text(encoding='utf-8', errors='replace'))
+                m = steps.NAMED_BASE_RE.search(tf.read_text(encoding='utf-8', errors='replace'))
                 if m:
                     hf = tf
                     break
-    import steps
     fixed = steps.named_at_start(records)
     if fixed:
         if not ancestor(fixed):
@@ -698,7 +695,7 @@ def base_export(base):
 
 SEARCH_SCOPE = ('Search only inside Tree (the checkout you run in when the brief has no Tree line) and the Artifacts dir; never '
                 'search /, a home folder, or the whole disk (find /, bfs /, mdfind without -onlyin), which can run for hours.')
-LANE_BASE_RE = re.compile(r'^Lane-Base: ([0-9a-f]{40})$', re.M)
+LANE_BASE_RE = re.compile(r'^Lane-Base: ([0-9a-f]{40}(?:[0-9a-f]{24})?)$', re.M)
 
 
 def ready_review(directory, tree, base, named=False, pin=False):
@@ -6614,6 +6611,33 @@ def selftest(spec=None, listing=False):
         case('T-0966 five unmarked folders: three lines then one count of 5, got %r' % many,
              len(many) == 4 and sum('unmarked: /x/' in x for x in many) == 3 and '5 folders left in place' in many[3])
         case('T-0966 no unmarked folder: no count line, got %r' % none, none == [])
+
+    @cases(3)
+    def first_base_sha256():
+        import steps
+        repo = tmp / 'long-ids'
+        subprocess.run(['git', 'init', '-q', '--object-format=sha256', str(repo)], check=True)
+        ids = []
+        for message in ('old', 'middle', 'tip'):
+            subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                            '-c', 'commit.gpgsign=false', 'commit', '-qm', message, '--allow-empty'], check=True)
+            ids.append(git('rev-parse', 'HEAD', cwd=repo).stdout.strip())
+        old, middle, tip = ids
+        for length in (10, 64):
+            hand = repo / '.sdlc' / ('step%s' % length) / 'handoff.md'
+            put(hand, '## Goal\nx\n- Base: %s # initial\n' % middle[:length])
+            case('T-1530 span reads a %d-character SHA-256 name' % length, steps.base_sha(str(repo), hand.parent) == middle)
+            rc, first, err = prep(repo, 'verifier', 'L1', str(hand), SDLC_DISPATCH_PARENT_PID='99999999')
+            case('T-1530 verifier resolves %d characters to the full SHA-256 commit' % length,
+                 rc == 0 and first['base_sha'] == middle != tip and len(middle) == 64)
+            put(hand, '## Goal\nx\nbase: %s\n' % old[:length])
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                span = steps.base_sha(str(repo), hand.parent)
+            rc, later, err = prep(repo, 'builder', 'L1', str(hand), SDLC_DISPATCH_PARENT_PID='99999999')
+            case('T-1530 SHA-256 span and builder reject a late %d-character name' % length,
+                 rc == 0 and span == later['base_sha'] == middle
+                 and all(old[:length] in line and middle in line for line in (stderr.getvalue(), err)))
 
     @cases(4)
     def first_base():
