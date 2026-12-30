@@ -1,0 +1,136 @@
+// Fit one OKLab line segment per step over every family and both schemes.
+// One editable seed per family: the light solid also drives the dark ramp.
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { apcaLc } from './system/contrast.js';
+import { toneOfY } from './system/anchors.js';
+
+const round = x => +x.toFixed(6);
+const schemes = ['light', 'dark'];
+export const lab = ([l,c,h]) => [l, c*Math.cos(h*Math.PI/180), c*Math.sin(h*Math.PI/180)];
+export const mix = (seed, neutral, share) => seed.map((x,i) => neutral[i] + share*(x-neutral[i]));
+const dot = (a,b) => a.reduce((sum,x,i) => sum + x*b[i], 0);
+const minus = (a,b) => a.map((x,i) => x-b[i]);
+const distance = (a,b) => Math.hypot(...minus(a,b));
+const chroma = ([,a,b]) => Math.hypot(a,b);
+
+function samples(system) {
+  return schemes.flatMap(mode => system.families.accents.map(family => {
+    const ramps = system.modes[mode].ramps;
+    return { mode, family, seed: lab(system.modes.light.ramps[family][8].oklch),
+      target: ramps[family].map(s => lab(s.oklch)), neutral: ramps.gray.map(s => lab(s.oklch)) };
+  }));
+}
+
+function fit(rows, i, example) {
+  let best;
+  for (let n = 0; n < 12; n++) {
+    if (example && n !== example.neutral - 1) continue;
+    let numerator = 0, denominator = 0;
+    for (const {seed, neutral, target} of rows) {
+      const direction = minus(seed, neutral[n]);
+      numerator += dot(direction, minus(target[i], neutral[n]));
+      denominator += dot(direction, direction);
+    }
+    // Project onto the segment. Keep at least 1% so a seed edit reaches even step 1.
+    const share = example?.share ?? (i === 8 ? 1 : round(Math.max(.01, Math.min(1, numerator / (denominator || 1)))));
+    const errors = rows.map(r => distance(mix(r.seed, r.neutral[n], share), r.target[i]));
+    const rms = Math.sqrt(dot(errors, errors) / rows.length);
+    if (!best || rms < best.rms) best = { step: i+1, share, neutral: n+1, rms };
+    if (i === 8) break;
+  }
+  return { ...best, rms: round(best.rms) };
+}
+
+// CSS Color 4 OKLab to linear RGB, clipped independently for each display.
+function tone([L,a,b], wide) {
+  const l = (L+.3963377774*a+.2158037573*b)**3;
+  const m = (L-.1055613458*a-.0638541728*b)**3;
+  const s = (L-.0894841775*a-1.291485548*b)**3;
+  const r = 4.0767416621*l-3.3077115913*m+.2309699292*s;
+  const g = -1.2684380046*l+2.6097574011*m-.3413193965*s;
+  const z = -.0041960863*l-.7034186147*m+1.707614701*s;
+  const rgb = wide ? [.8224621*r+.177538*g,.0331941*r+.9668058*g,.0170827*r+.0723974*g+.9105199*z] : [r,g,z];
+  return toneOfY(dot(rgb.map(x => Math.max(0,Math.min(1,x))), wide ? [.2289746,.6917385,.0792869] : [.2126,.7152,.0722]));
+}
+
+function losses(mode, ramps) {
+  const values = new Map();
+  for (const [family,ramp] of Object.entries(ramps)) {
+    ramp.forEach((color,i) => values.set('--colors-' + family + '-' + (i+1), { family, color }));
+  }
+  for (const [role,family] of Object.entries(mode.roles)) {
+    if (ramps[family]) values.set('--colors-' + role + '-on-solid',
+      { family, color: [ramps[family][8][0] >= .65 ? 0 : 1, 0, 0] });
+  }
+  function resolve(key, seen = new Set()) {
+    if (values.has(key)) return values.get(key);
+    if (seen.has(key)) throw Error('Circular alias ' + key);
+    const css = mode.variables[key] || '';
+    const ref = css.match(/^var\((--[\w-]+)\)$/);
+    if (ref) return resolve(ref[1], seen.add(key));
+    if (css.startsWith('oklch(')) return { color: lab(css.slice(6,-1).split(/\s+/).map(Number)) };
+    return {};
+  }
+  const missed = [], unmeasured = [];
+  for (const {fg,bg,pass,passP3,threshold,intent} of mode.contrast.pairs) {
+    const ink = resolve('--colors-' + fg), fill = resolve('--colors-' + bg);
+    const families = [...new Set([ink.family,fill.family].filter(Boolean))];
+    if (!families.length) continue;
+    if (!ink.color || !fill.color) { unmeasured.push({fg,bg}); continue; }
+    for (const wide of [false,true]) {
+      if (!(wide ? passP3 : pass)) continue;
+      const lc = apcaLc(tone(ink.color,wide),tone(fill.color,wide));
+      if (lc < threshold) missed.push({fg,bg,intent,threshold,lc:round(lc), gamut:wide?'display-p3':'srgb',families});
+    }
+  }
+  return {missed,unmeasured};
+}
+
+export function fitSeeds(system, overrides = {}) {
+  for (const [family,seed] of Object.entries(overrides)) {
+    if (!system.families.accents.includes(family) || !Array.isArray(seed) || seed.length !== 3 ||
+        !seed.every(Number.isFinite) || seed[0] < 0 || seed[0] > 1 || seed[1] < 0) throw Error('Invalid OKLCH seed for ' + family);
+  }
+  const rows = samples(system);
+  const table = Array.from({length:12}, (_,i) => fit(rows,i));
+  const examples = [{step:3,share:.25,neutral:1},{step:8,share:.6,neutral:6}].map(e => ({
+    example: fit(rows,e.step-1,e), fitted: table[e.step-1],
+    reason: 'Minimize RMS OKLab distance over all accents and both schemes. Moving the neutral changes lightness without needing as much seed chroma.'
+  }));
+  const modes = {};
+  for (const id of schemes) {
+    const group = rows.filter(row => row.mode === id);
+    const ramps = {}, families = {};
+    for (const {family,neutral,target} of group) {
+      const source = overrides[family] ?? system.modes.light.ramps[family][8].oklch;
+      const chosen = lab(source);
+      const ramp = table.map(row => mix(chosen,neutral[row.neutral-1],row.share));
+      ramps[family] = ramp;
+      const distances = ramp.map((x,i) => distance(x,target[i])).sort((a,b) => a-b);
+      const outOfOrder = [], reasons = [];
+      for (let i=1; i<12; i++) {
+        if ((ramp[i][0]-ramp[i-1][0]) * (id === 'light' ? -1 : 1) <= 0) outOfOrder.push(i+1);
+      }
+      if (chroma(chosen) < .025) reasons.push('near-gray seed has little accent chroma');
+      if (chosen[0] > .9) reasons.push('very light seed leaves little room for light tints');
+      if (chosen[0] < .2) reasons.push('very dark seed leaves little room for dark shades');
+      if (outOfOrder.length) reasons.push('lightness reverses or repeats');
+      if (distances[11] > .1) reasons.push('largest OKLab distance exceeds 0.1');
+      families[family] = {seed:source,largest:round(distances[11]),median:round((distances[5]+distances[6])/2),
+        outOfOrder, reasons, chroma:ramp.slice(0,8).map((x,i) => ({generated:round(chroma(target[i])),mixed:round(chroma(x))}))};
+    }
+    const {missed,unmeasured} = losses(system.modes[id],ramps);
+    for (const [family,stats] of Object.entries(families)) {
+      stats.missed = missed.filter(pair => pair.families.includes(family));
+      if (stats.missed.length) stats.reasons.push('lost contrast');
+    }
+    modes[id] = {families,unmeasured};
+  }
+  return { metric:'OKLab Euclidean distance (0–1 lightness)',table,examples,modes };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const read = path => JSON.parse(readFileSync(path,'utf8'));
+  console.log(JSON.stringify(fitSeeds(read(process.argv[2]), process.argv[3] ? read(process.argv[3]) : {}),null,2));
+}
