@@ -16,8 +16,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
-import { browserSeeded, seededCase } from './live-cases.mjs';
+import { browserSeeded, checkSeeded } from './live-cases.mjs';
 import { browserMix, seedCases, linkedSeedCases } from './seed-cases.mjs';
+import { systemCases } from './system-cases.mjs';
 import { ROLE_NAMES } from './system/roles.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -362,8 +363,9 @@ function checkRequestedPairs(j, css, plain, plainCss, pairs) {
   return f;
 }
 const pairTotals = (j, want) => Object.entries(want).flatMap(([id, [rows, fail]]) => { const s = j.modes[id].contrast.summary; return s.pairs === rows && s.fail === fail && s.failP3 === fail ? [] : [`${id}: ${s.pairs} rows, ${s.fail} and ${s.failP3} (P3) fail; expected ${rows} and ${fail}`]; });
-function checkMissingRoleMessage() {
-  try { runSystem({ ...promptAt({}), contrastPairs: [{ fg: 'nope', bg: 'bg', intent: 'hint' }] }, join(tmp, 'pair-missing')); return ['a missing role was accepted']; } catch (e) { const m = String(e.stderr); return e.status === 2 && /nope on bg \(hint\).*mode light/.test(m) ? [] : [`exit ${e.status}: ${m.trim()}`]; }
+function checkMissingRoleMessage(job) {
+  if (job.status === 0) return ['a missing role was accepted'];
+  return job.status === 2 && /nope on bg \(hint\).*mode light/.test(job.stderr) ? [] : [`exit ${job.status}: ${job.stderr.trim()}`];
 }
 // 9b. The apca and brightHues request keys: each bad value exits 2 (and nothing else does).
 const BAD_REQUESTS = [{ solid: 'x' }, { solid: -1 }, { text: 109 }, { tint: 30 }, { contrast: 5 }, { contrast: { hint: 200 } }, [], { contrast: { foo: 1 } }].map((apca) => ({ apca }))
@@ -540,20 +542,27 @@ function checkFamilyManifest(man, usage) {
     for (const [id, ok] of Object.entries(want)) { const p = pairs.find((x) => x.id === id); if (!p) f.push(`manifest.pairings lacks ${id}`); else { if (!ok(p)) f.push(`manifest.pairings ${id} states the wrong steps`); if (!usage.includes(p.rule)) f.push(`USAGE.md does not carry the ${id} rule`); } } }
   return f;
 }
+// Stage both the invalid requests and their valid neighbours. Only exit 2
+// means a refusal. A crash must never count as a negative control biting.
+let badIndex = 0;
+function refusal(name, rq) {
+  const job = systems.add(name, { ...rq, extraModes: false, tonal: false, alpha: false, series: false, dtcg: false });
+  job.expectInvalid = true;
+  return job;
+}
 function checkBadRequests(list) {
-  const f = [];
-  list.forEach((rq, i) => { try { runSystem({ ...rq, extraModes: false, tonal: false, alpha: false, series: false, dtcg: false }, join(tmp, `bad-${i}-${Math.random().toString(36).slice(2, 8)}`)); f.push(`${JSON.stringify(rq)} was accepted`); } catch (e) { if (e.status !== 2) f.push(`${JSON.stringify(rq)} exited ${e.status}, not 2`); } });
-  return f;
+  const jobs = list.map(rq => refusal('bad-' + badIndex++, rq));
+  return () => list.flatMap((rq, i) => jobs[i].status === 2 ? [] : [`${JSON.stringify(rq)} was accepted`]);
 }
 // A familyNames rename to a role name would write --colors-<role>-on-solid into a family file over the role's variable in index.css.
 function checkFamilyRoleCollision() {
-  const f = [];
-  for (const role of ROLE_NAMES) {
-    const rq = join(tmp, `collide-${role}.request.json`); writeFileSync(rq, JSON.stringify({ familyNames: { amber: role }, extraModes: false, tonal: false, alpha: false, series: false, dtcg: false }));
-    try { execFileSync(process.execPath, [here + 'system.mjs', '--request', rq, '--out', join(tmp, 'collide-' + role)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); f.push(`familyNames { amber: ${role} } was accepted`); }
-    catch (e) { const err = String(e.stderr ?? ''); if (e.status !== 2) f.push(`familyNames { amber: ${role} } exited ${e.status}, not 2`); else if (!err.includes('familyNames.amber') || !err.includes(`name ${role}`) || !/role name/.test(err)) f.push(`familyNames { amber: ${role} } exited 2 without naming the family and the role: ${err.trim()}`); }
-  }
-  return f;
+  const jobs = ROLE_NAMES.map(role => refusal('collide-' + role, { familyNames: { amber: role } }));
+  return () => ROLE_NAMES.flatMap((role, i) => {
+    const { status, stderr } = jobs[i];
+    if (status === 0) return [`familyNames { amber: ${role} } was accepted`];
+    return stderr.includes('familyNames.amber') && stderr.includes(`name ${role}`) && /role name/.test(stderr)
+      ? [] : [`familyNames { amber: ${role} } exited 2 without naming the family and the role: ${stderr.trim()}`];
+  });
 }
 // 10. Series CVD: present for every mode, and the unsimulated minimum recomputed (OKLab ΔE × 100 on the sRGB fallback).
 function checkCvd(j) {
@@ -1170,9 +1179,7 @@ writeFileSync(ULP_PRELOAD, `const f64 = new Float64Array(1), u64 = new BigUint64
 const up = (y) => { if (!Number.isFinite(y) || y === 0) return y; f64[0] = y; u64[0] += 1n; return f64[0]; };
 for (const k of ['pow', 'cbrt', 'exp', 'log', 'atan2', 'sin', 'cos', 'hypot']) { const g = Math[k]; Math[k] = (...a) => up(g(...a)); }
 `);
-function checkUlpStable(outRef) {
-  const out = join(tmp, 'default-ulp'), rq = out + '.request.json'; writeFileSync(rq, '{}');
-  execFileSync(process.execPath, [here + 'system.mjs', '--request', rq, '--out', out], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require "${ULP_PRELOAD}"` } });
+function checkUlpStable(outRef, out) {
   return ['system.css', 'system.json'].flatMap((f) => { const a = readFileSync(join(outRef, f), 'utf8'), b = readFileSync(join(out, f), 'utf8'); if (a === b) return [];
     const la = a.split('\n'), lb = b.split('\n'), i = la.findIndex((x, n) => x !== lb[n]); return [`${f} changes under a one-ulp Math perturbation (line ${i + 1}: ${la[i]?.trim().slice(0, 80)} → ${lb[i]?.trim().slice(0, 80)})`]; });
 }
@@ -1349,9 +1356,13 @@ if (process.argv.includes('--browser-modes')) {
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────────────────
-let failed = false;
+let failed = false, interrupted = false;
+const systems = systemCases(tmp);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => {
+  interrupted = true;
+  systems.stop(new Error('interrupted by ' + signal));
+});
 try {
-  const out1 = join(tmp, 'default'), out2 = join(tmp, 'light-dark'), out3 = join(tmp, 'showcase'), out4 = join(tmp, 'showcase-scoped'), out5 = join(tmp, 'apca-anchored');
   const LD = { brightHues: false, lightDark: true, split: true, figma: true, tonalRoles: true, showcase: true, extraModes: [{ id: 'dim', scheme: 'dark', settings: { darkTone: 14 } }, { id: 'light-contrast', scheme: 'light', contrast: true }, { id: 'dark-contrast', scheme: 'dark', contrast: true }] };
   // Showcase runs: the default system, and a scoped attribute-selector sRGB system with an out-of-order and a clipped anchor.
   const SC = { showcase: true, selectors: 'attribute', scope: '.brand', extraModes: false, settings: { target: 'srgb' }, anchors: [{ role: 'primary', value: '#0a4dff', step: 5 }, { role: 'success', value: 'color(display-p3 0 0.8 0.3)' }] };
@@ -1360,45 +1371,64 @@ try {
   const AN = { showcase: true, extraModes: [{ id: 'light-contrast', scheme: 'light', contrast: true }], apca: { solid: 60, hint: 60, contrast: { solid: 75 } }, anchors: [{ role: 'primary', value: '#0a4dff', step: 9, dark: '#3d6bff', darkStep: 9 }, { role: 'secondary', value: '#8a4b00', step: 11 }] };
   // Neutrals split: Radix Sand page and Slate cards crossed in dark (showcase); generated tinted neutrals (light-dark, split,
   // Figma); ground, ink and surface anchors with a card colour too close to the page (a separation miss).
-  const out6 = join(tmp, 'neutrals-cross'), out7 = join(tmp, 'neutrals-tinted'), out8 = join(tmp, 'neutrals-anchored');
   const NA = { showcase: true, neutrals: { ground: { from: 'Sand' }, surface: { from: 'Slate' }, cross: true } };
   const NB = { emphasis: 1.5, diverging: true, lightDark: true, split: true, figma: true, extraModes: [{ id: 'dim', scheme: 'dark', settings: { darkTone: 14 } }], neutrals: { ground: { tint: 20, neutralFrom: 6 }, surface: { tint: 60 }, ink: { hue: 280 } } };
   const NC = { showcase: true, extraModes: false, neutrals: { ground: { from: 'Sand' } }, anchors: [{ role: 'ground', value: '#f6f2ea', dark: '#e9e4da' }, { role: 'ink', value: '#1c1a17', dark: '#121110' }, { role: 'surface', value: '#f7f3eb', dark: '#24221f' }] };
-  const line1 = runSystem({}, out1);
+  const TR = { tonal: false, series: false, translucent: { 'veil-a': { of: 'neutral-12', alpha: 0.12, darkOf: '#000000', darkAlpha: 0.36 }, 'veil-b': { of: '#ffffff', alpha: 0.5, darkAlpha: 0.125 }, 'veil-c': { of: ['surface', 'bg'], alpha: 0.62 } } };
+  const def = systems.add('default', {}), out1 = def.out;
+  const ulp = systems.add('default-ulp', {}, undefined, `${process.env.NODE_OPTIONS || ''} --require "${ULP_PRELOAD}"`);
+  const live = systems.add('live', { seeded: true });
+  const output = (name, request, script) => systems.add(name, request, script).out;
+  const out2 = output('light-dark', LD), out3 = output('showcase', { showcase: true }), out4 = output('showcase-scoped', SC);
+  const out5 = output('apca-anchored', AN), out6 = output('neutrals-cross', NA), out7 = output('neutrals-tinted', NB), out8 = output('neutrals-anchored', NC);
+  const outT = output('translucent', TR);
+  const outE = output('endpoints', { extraModes: false, tonal: false, endpoints: { white: 'pure', black: 'pure' } });
+  const outE2 = output('endpoints-white', { extraModes: false, tonal: false, endpoints: { white: 'pure' } });
+  const family = systems.add('family-anchors', FAMILY_REQ), p3 = systems.add('p3-anchors', P3_REQ), low = systems.add('p3-low', { ...P3_LOW, p3: 'exact' });
+  const outHM = output('hover-min', HOVER_MIN_REQ), outHA = output('hover-min-anchored', HOVER_MIN_FA), outH0 = output('hover-min-unset', { settings: { hueSet: 'radix' } });
+  const outRC = output('radix-compare', RADIX_REQ), outPC = output('contrast-pins', PIN_REQ);
+  const tint = systems.add('page-tint', PAGE_REQ), ref = systems.add('page-tint-ref', PAGE_REF), warn = systems.add('page-tint-warn', PAGE_WARN);
+  const outB = output('brand', BRAND), outBL = output('brand-loose', { ...BRAND, brandExact: false, autoDark: true, extraModes: false });
+  const alpha = output('light-alpha', { tonal: false, series: false, dtcg: false, settings: { hueSet: 'radix' } });
+  const missing = systems.add('pair-missing', { ...promptAt({}), contrastPairs: [{ fg: 'nope', bg: 'bg', intent: 'hint' }] });
+  missing.expectInvalid = true;
+
+  // Requested contrast pairs, and a selector list in scope against the single scope it must match.
+  const PAIRS2 = [PAIR, { ...PAIR, bg: 'bg-muted' }];
+  const TWO = { ...promptAt({ alpha: 0.6, darkAlpha: 1 }), extraModes: [{ id: 'light-contrast', scheme: 'light', contrast: true }] };
+  const pairs = [
+    ['none', promptAt({})], ['hint', { ...promptAt({}), contrastPairs: [PAIR] }],
+    ['opaque-none', promptAt({ alpha: 1 })], ['opaque', { ...promptAt({ alpha: 1 }), contrastPairs: [PAIR] }],
+    ['two-none', TWO], ['two', { ...TWO, contrastPairs: PAIRS2 }],
+    ['dark-none', promptAt({ darkAlpha: 1 })], ['dark', { ...promptAt({ darkAlpha: 1 }), contrastPairs: [PAIR] }],
+    ...['dropPair', 'opaqueFg'].map(m => [MUTANTS[m][0], { ...promptAt({}), contrastPairs: [PAIR] }, mutantSystem(...MUTANTS[m])])
+  ].map(([name, rq, script]) => output('pairs-' + name, rq, script));
+  const scopes = [
+    ['contrast-list', { scope: '.toolbar, .panel' }], ['contrast-mutant', {}, mutantSystem(...MUTANTS.ownP3)],
+    ['single', { scope: '.brand' }], ['list', { scope: LIST_SCOPE.scope }], ['mutant', { scope: LIST_SCOPE.scope }, mutantSystem(...MUTANTS.lastBranch)],
+    ['single-ld', { scope: '.brand', selectors: 'attribute', lightDark: true }], ['list-ld', { scope: LIST_SCOPE.scope, selectors: 'attribute', lightDark: true }]
+  ].map(([name, rq, script]) => output('scope-' + name, { ...SCOPE_BASE, ...rq }, script));
+
+  await systems.run();
   seedCases(readJson(join(out1, 'system.json')));
   linkedSeedCases(tmp, join(out1, 'system.json'));
-  seededCase(tmp, checkGenerated);
-  const line2 = runSystem(LD, out2); runSystem({ showcase: true }, out3); runSystem(SC, out4); runSystem(AN, out5); runSystem(NA, out6); runSystem(NB, out7); runSystem(NC, out8);
-  console.log('ran system.mjs on {}, a light-dark request, two showcase requests, an APCA-override anchored request and three neutrals requests in ' + tmp + '\n  ' + line1.trim().slice(0, 160) + '…');
+  checkSeeded(live.out, live.stdout, checkGenerated);
+  console.log('ran system.mjs on {}, a light-dark request, two showcase requests, an APCA-override anchored request and three neutrals requests in ' + tmp + '\n  ' + def.stdout.trim().slice(0, 160) + '…');
   const j6 = readJson(join(out6, 'system.json')), j7 = readJson(join(out7, 'system.json')), j8 = readJson(join(out8, 'system.json')), sc6 = readFileSync(join(out6, 'showcase.html'), 'utf8'), sc8 = readFileSync(join(out8, 'showcase.html'), 'utf8');
-  // Requested translucent roles: a role with a dark base and alpha, a given colour, and a list that falls back (surface is split-only).
-  const outT = join(tmp, 'translucent'), TR = { tonal: false, series: false, translucent: { 'veil-a': { of: 'neutral-12', alpha: 0.12, darkOf: '#000000', darkAlpha: 0.36 }, 'veil-b': { of: '#ffffff', alpha: 0.5, darkAlpha: 0.125 }, 'veil-c': { of: ['surface', 'bg'], alpha: 0.62 } } };
-  runSystem(TR, outT);
-  // Requested contrast pairs, and a selector list in scope against the single scope it must match.
-  const pairRun = (name, rq, script) => { const o = join(tmp, 'pairs-' + name); runSystem(rq, o, script); return [readJson(join(o, 'system.json')), readFileSync(join(o, 'system.css'), 'utf8')]; };
-  const PAIRS2 = [PAIR, { ...PAIR, bg: 'bg-muted' }], [pr0, pr0Css] = pairRun('none', promptAt({})), [pr1, pr1Css] = pairRun('hint', { ...promptAt({}), contrastPairs: [PAIR] }), [prA0, prA0Css] = pairRun('opaque-none', promptAt({ alpha: 1 })), [prA, prACss] = pairRun('opaque', { ...promptAt({ alpha: 1 }), contrastPairs: [PAIR] });
-  const TWO = { ...promptAt({ alpha: 0.6, darkAlpha: 1 }), extraModes: [{ id: 'light-contrast', scheme: 'light', contrast: true }] }, [pr20, pr20Css] = pairRun('two-none', TWO), [pr2, pr2Css] = pairRun('two', { ...TWO, contrastPairs: PAIRS2 });
-  const [prD0, prD0Css] = pairRun('dark-none', promptAt({ darkAlpha: 1 })), [prD, prDCss] = pairRun('dark', { ...promptAt({ darkAlpha: 1 }), contrastPairs: [PAIR] });
-  const mutantPair = (m) => pairRun(MUTANTS[m][0], { ...promptAt({}), contrastPairs: [PAIR] }, mutantSystem(...MUTANTS[m])), [prM1, prM1Css] = mutantPair('dropPair'), [prM2, prM2Css] = mutantPair('opaqueFg');
-  const scopeRun = (name, rq, script) => { const o = join(tmp, 'scope-' + name); runSystem({ ...SCOPE_BASE, ...rq }, o, script); return readFileSync(join(o, 'system.css'), 'utf8'); };
-  const scD = scopeRun('contrast-list', { scope: '.toolbar, .panel' }), scC = scopeRun('contrast-mutant', {}, mutantSystem(...MUTANTS.ownP3));
-  const scS = scopeRun('single', { scope: '.brand' }), scL = scopeRun('list', { scope: LIST_SCOPE.scope }), scM = scopeRun('mutant', { scope: LIST_SCOPE.scope }, mutantSystem(...MUTANTS.lastBranch));
-  const scSld = scopeRun('single-ld', { scope: '.brand', selectors: 'attribute', lightDark: true }), scLld = scopeRun('list-ld', { scope: LIST_SCOPE.scope, selectors: 'attribute', lightDark: true });
-  // Endpoints: both pure (the inverse pair follows them), and white alone (only that side follows).
-  const outE = join(tmp, 'endpoints'), outE2 = join(tmp, 'endpoints-white'); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure', black: 'pure' } }, outE); runSystem({ extraModes: false, tonal: false, endpoints: { white: 'pure' } }, outE2);
+  const [[pr0, pr0Css], [pr1, pr1Css], [prA0, prA0Css], [prA, prACss], [pr20, pr20Css], [pr2, pr2Css], [prD0, prD0Css], [prD, prDCss], [prM1, prM1Css], [prM2, prM2Css]] =
+    pairs.map(o => [readJson(join(o, 'system.json')), readFileSync(join(o, 'system.css'), 'utf8')]);
+  const [scD, scC, scS, scL, scM, scSld, scLld] = scopes.map(o => readFileSync(join(o, 'system.css'), 'utf8'));
   const jE = readJson(join(outE, 'system.json')), jE2 = readJson(join(outE2, 'system.json'));
-  const outFA = join(tmp, 'family-anchors'); writeFileSync(outFA + '.line', runSystem(FAMILY_REQ, outFA)); const outFF = join(tmp, 'family-files'); execFileSync(process.execPath, [here + 'families.mjs', '--from', outFA, '--out', outFF], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); const jFA = readJson(join(outFA, 'system.json')), cssFA = readFileSync(join(outFA, 'system.css'), 'utf8');
+  const outFA = family.out, lineFA = family.stdout; const outFF = join(tmp, 'family-files'); execFileSync(process.execPath, [here + 'families.mjs', '--from', outFA, '--out', outFF], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); const jFA = readJson(join(outFA, 'system.json')), cssFA = readFileSync(join(outFA, 'system.css'), 'utf8');
   const outFL = join(tmp, 'family-anchors-flipped'), jFL = structuredClone(jFA), famFL = jFL.families.all[0], outFFL = join(tmp, 'family-files-flipped'); jFL.modes.dark.solidLabels[famFL].label = jFL.modes.dark.solidLabels[famFL].label === 'light' ? 'dark' : 'light';
   cpSync(outFA, outFL, { recursive: true }); writeFileSync(join(outFL, 'system.json'), JSON.stringify(jFL)); execFileSync(process.execPath, [here + 'families.mjs', '--from', outFL, '--out', outFFL], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const outP3 = join(tmp, 'p3-anchors'), lineP3 = runSystem(P3_REQ, outP3), jP3 = readJson(join(outP3, 'system.json')), outFFP3 = join(tmp, 'family-files-p3'), outFFP3x = join(tmp, 'family-files-p3-both');
+  const outP3 = p3.out, lineP3 = p3.stdout, jP3 = readJson(join(outP3, 'system.json')), outFFP3 = join(tmp, 'family-files-p3'), outFFP3x = join(tmp, 'family-files-p3-both');
   execFileSync(process.execPath, [here + 'families.mjs', '--from', outFA, '--from-p3', outP3, '--out', outFFP3], { stdio: ['ignore', 'pipe', 'pipe'] }); execFileSync(process.execPath, [here + 'families.mjs', '--from', outP3, '--from-p3', outP3, '--out', outFFP3x], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const lineFA = readFileSync(outFA + '.line', 'utf8'), outLow = join(tmp, 'p3-low'), lineLow = runSystem({ ...P3_LOW, p3: 'exact' }, outLow), jLow = readJson(join(outLow, 'system.json'));
-  const outHM = join(tmp, 'hover-min'), outHA = join(tmp, 'hover-min-anchored'), outH0 = join(tmp, 'hover-min-unset'); runSystem(HOVER_MIN_REQ, outHM); runSystem(HOVER_MIN_FA, outHA); runSystem({ settings: { hueSet: 'radix' } }, outH0);
+  const lineLow = low.stdout, jLow = readJson(join(low.out, 'system.json'));
   const jHM = readJson(join(outHM, 'system.json')), jHA = readJson(join(outHA, 'system.json')), jH0 = readJson(join(outH0, 'system.json'));
-  const outRC = join(tmp, 'radix-compare'); runSystem(RADIX_REQ, outRC); const outPC = join(tmp, 'contrast-pins'); runSystem(PIN_REQ, outPC); const jPC = readJson(join(outPC, 'system.json'));
-  const outPG = join(tmp, 'page-tint'), outPR = join(tmp, 'page-tint-ref'), outPW = join(tmp, 'page-tint-warn'), linePG = runSystem(PAGE_REQ, outPG), linePR = runSystem(PAGE_REF, outPR), linePW = runSystem(PAGE_WARN, outPW);
+  const jPC = readJson(join(outPC, 'system.json'));
+  const outPG = tint.out, outPR = ref.out, linePG = tint.stdout, linePR = ref.stdout, linePW = warn.stdout;
   const jPG = readJson(join(outPG, 'system.json')), jPR = readJson(join(outPR, 'system.json')); const jRC = readJson(join(outRC, 'system.json')), htmlRC = readFileSync(join(outRC, 'preview.html'), 'utf8');
-  const outB = join(tmp, 'brand'), outBL = join(tmp, 'brand-loose'); runSystem(BRAND, outB); runSystem({ ...BRAND, brandExact: false, autoDark: true, extraModes: false }, outBL);
   const jB = readJson(join(outB, 'system.json')), cssB = readFileSync(join(outB, 'system.css'), 'utf8'), jBL = readJson(join(outBL, 'system.json'));
   const jT = readJson(join(outT, 'system.json')), cssT = readFileSync(join(outT, 'system.css'), 'utf8');
   const json1Text = readFileSync(join(out1, 'system.json'), 'utf8');
@@ -1435,6 +1465,7 @@ try {
   const krWorst = []; const kr = (j) => { const r = checkKeyRun(j); krWorst.push(r.worst); return r.f; };
 
   console.log('\nChecks');
+  const badPairs = checkBadRequests(BAD_PAIRS);
   const checks = {
     'fixture: raw HCT ramps at the fixture targets (ΔE ≤ 0.1, all steps)': () => checkFixture(fx),
     'placement: unsolved steps at their APCA targets': () => checkPlacement(j1),
@@ -1442,7 +1473,7 @@ try {
     'floors (APCA): solids, hovers, control border, series (light-dark request)': () => checkFloors(j2),
     'floors (APCA): thresholds overridden by the request (apca)': () => checkFloors(j5),
     'apca request key: thresholds as requested, contrast mode +15 or its own': () => { const L = j5.modes.light.apca, C = j5.modes['light-contrast'].apca; return L.solid === 60 && L.hint === 60 && L.text === 45 && C.solid === 75 && C.hint === 75 && C.text === 60 ? [] : [`light ${JSON.stringify(L)}, light-contrast ${JSON.stringify(C)}`]; },
-    'apca and brightHues request keys: bad values exit 2': () => checkBadRequests(BAD_REQUESTS),
+    'apca and brightHues request keys: bad values exit 2': checkBadRequests(BAD_REQUESTS),
     'bright hues: default families in the window take the dark label (default)': () => { const M = j1.modes.light, b = j1.families.accents.filter((x) => M.solidLabels[x].brightHue); return b.length ? [] : ['no bright-hue family in the default run']; },
     'bright hues: brightHues false leaves every family white first (light-dark request)': () => (Object.values(j2.modes).some((M) => Object.values(M.solidLabels).some((e) => e.brightHue)) ? ['a brightHue mark with brightHues: false'] : []),
     'solids: white first, kept when passing, every later move recorded (default)': () => checkKeep(j1),
@@ -1461,7 +1492,7 @@ try {
     'light-dark: color-scheme per block, P3 light-dark complete, forced light and dark carry the pairs': () => checkLightDark(css2, j2),
     'contrast: on a P3 screen no contrast rule leaves a variable to its plain mode (default, scope list, light-dark)': () => [css1, scD, css2].flatMap((c) => checkContrastP3(c)),
     'scope: a selector list takes every marker and exclusion on each branch (class, attribute with light-dark)': () => [...checkScopeList(scL, scS, LIST_SCOPE), ...checkScopeList(scLld, scSld, LIST_SCOPE)],
-    'scope: an empty branch, an unclosed bracket, string or comment and a non-string exit 2': () => checkBadRequests(BAD_SCOPES),
+    'scope: an empty branch, an unclosed bracket, string or comment and a non-string exit 2': checkBadRequests(BAD_SCOPES),
     'split: base + per-mode files cover system.css': () => checkSplit(out2, j2),
     'figma: aliases resolve to their target colour': () => checkFigma(fg2),
     'host contrast: light and dark host by light and dark panel, plus a host override; painted, every pair holds (default, light-dark)': () => [...checkHostContrast(j1, true), ...checkHostContrast(j2, true)],
@@ -1490,7 +1521,7 @@ try {
     'showcase: scoped attribute sRGB request with failing anchors': () => checkShowcase(out4, j4),
     'showcase: APCA-override anchored request': () => checkShowcase(out5, j5),
     'neutrals: default run byte-identical to the recorded digest (system.css, system.json)': () => checkDigest(css1, json1Text),
-    'neutrals: default run byte-identical with every Math result one ulp off (system.css, system.json)': () => checkUlpStable(out1),
+    'neutrals: default run byte-identical with every Math result one ulp off (system.css, system.json)': () => checkUlpStable(out1, ulp.out),
     'neutrals: default run has no split families, roles or fields': () => checkNoSplit(j1),
     'neutrals: roles mapped to ground / surface / ink, gray an alias of ink (cross, tinted, anchored)': () => [...checkNeutralRoles(j6), ...checkNeutralRoles(j7), ...checkNeutralRoles(j8)],
     'neutrals: families regenerated from their specs, surface lifted, cross swaps in dark (cross, tinted)': () => [...checkNeutralSources(j6), ...checkNeutralSources(j7)],
@@ -1507,42 +1538,42 @@ try {
     'neutrals: css, light-dark, split and Figma (tinted)': () => [...checkCss(readFileSync(join(out7, 'system.css'), 'utf8')), ...checkLightDark(readFileSync(join(out7, 'system.css'), 'utf8'), j7), ...checkSplit(out7, j7), ...checkFigma(readJson(join(out7, 'figma-variables.json')))],
     'neutrals: preview shows the three families': () => { const h = readFileSync(join(out6, 'preview.html'), 'utf8'); return ['ground', 'surface', 'ink'].filter((x) => !h.includes(`var(--colors-${x}-12)`)).map((x) => 'preview lacks the ' + x + ' strip'); },
     'neutrals: showcase (24 specimens, flags incl. separation, panels, colours) and its Neutral & surfaces group': () => [...checkShowcase(out6, j6), ...checkShowcase(out8, j8), ...checkShowcaseNeutrals(sc6, j6), ...checkShowcaseNeutrals(sc8, j8)],
-    'neutrals: bad values exit 2': () => checkBadRequests(BAD_NEUTRALS),
+    'neutrals: bad values exit 2': checkBadRequests(BAD_NEUTRALS),
     'translucent: requested roles emitted in every mode at the requested alpha and base; none without the key': () => checkTranslucent(jT, cssT, TR.translucent, j1),
-    'alpha: light a1 to a8 translucent and rising, each over white its solid step': () => { const o = join(tmp, 'light-alpha'); runSystem({ tonal: false, series: false, dtcg: false, settings: { hueSet: 'radix' } }, o); return checkLightAlpha(readJson(join(o, 'system.json'))); },
+    'alpha: light a1 to a8 translucent and rising, each over white its solid step': () => checkLightAlpha(readJson(join(alpha, 'system.json'))),
     'contrastPairs: a 1% hint adds one failed row per mode in both gamuts (58), the same hint opaque passes': () => [...checkRequestedPairs(pr1, pr1Css, pr0, pr0Css, [PAIR]), ...pairTotals(pr1, { light: [58, 1], dark: [58, 1] }), ...checkRequestedPairs(prA, prACss, prA0, prA0Css, [PAIR]), ...pairTotals(prA, { light: [58, 0], dark: [58, 0] })],
     'contrastPairs: darkAlpha 1 changes only the dark row': () => [...checkRequestedPairs(prD, prDCss, prD0, prD0Css, [PAIR]), ...pairTotals(prD, { light: [58, 1], dark: [58, 0] }), ...(JSON.stringify(prD.modes.light.contrast) === JSON.stringify(pr1.modes.light.contrast) ? [] : ['light: the report changed with darkAlpha'])],
     'contrastPairs: a second ground is measured on its own, a contrast mode at its own threshold': () => [...checkRequestedPairs(pr2, pr2Css, pr20, pr20Css, PAIRS2), ...checkContrast(pr2), ...Object.entries(pr2.modes).filter(([, M]) => new Set(M.contrast.pairs.filter((p) => p.fg === PAIR.fg).map((p) => p.lc)).size !== 2).map(([id]) => `${id}: both grounds report one Lc`)],
-    'contrastPairs: bad shapes, names and intents exit 2; a missing role names the pair and the mode': () => [...checkBadRequests(BAD_PAIRS), ...checkMissingRoleMessage()],
-    'translucent: bad values exit 2': () => checkBadRequests(BAD_TRANSLUCENT),
+    'contrastPairs: bad shapes, names and intents exit 2; a missing role names the pair and the mode': () => [...badPairs(), ...checkMissingRoleMessage(missing)],
+    'translucent: bad values exit 2': checkBadRequests(BAD_TRANSLUCENT),
     'brand colours: accents exact at step 9 in every mode (brandExact), no auto-dark block, no data roles, a renamed family, anchored families off the cusp': () => checkBrand(jB, cssB, jBL),
-    'brand colours: bad roles, anchor steps, autoDark and familyNames exit 2': () => checkBadRequests(BAD_BRAND),
-    'family names: a family renamed to a role name exits 2 naming the family and the role (every role, derived from ROLE_NAMES)': () => checkFamilyRoleCollision(),
+    'brand colours: bad roles, anchor steps, autoDark and familyNames exit 2': checkBadRequests(BAD_BRAND),
+    'family names: a family renamed to a role name exits 2 naming the family and the role (every role, derived from ROLE_NAMES)': checkFamilyRoleCollision(),
     'hoverMin 4: every family\'s step 9 to 10 ΔE ≥ 4 in every mode (Radix hues, alone and with the 25 Radix step 9s pinned)': () => [...checkHoverMin(jHM, 4), ...checkHoverMin(jHA, 4)],
     'hoverMin 4: floors and key run hold with the moved hovers (Radix hues, alone and pinned)': () => [...checkFloors(jHM), ...checkFloors(jHA), ...kr(jHM), ...kr(jHA)],
-    'hoverMin: negative, non-number and out-of-range values exit 2': () => checkBadRequests(BAD_HOVER_MIN),
+    'hoverMin: negative, non-number and out-of-range values exit 2': checkBadRequests(BAD_HOVER_MIN),
     'family anchors: exact at step 9 in every scheme, roles untouched, no internal names in the output': () => checkFamilyAnchors(jFA, cssFA),
     'family files: every variable resolves in both schemes, step 9 exact to the system, manifest hashes current (families.mjs)': () => checkFamilyFiles(outFF, jFA),
     'family files: manifest steps (12, group ids match stepGroups) and pairings (the four rules), each rule in USAGE.md': () => checkFamilyManifest(readJson(join(outFF, 'manifest.json')), readFileSync(join(outFF, 'USAGE.md'), 'utf8')),
-    'family anchors and role names: unknown roles, unknown families, a family a role anchor pins and bad keys exit 2': () => checkBadRequests(BAD_FAMILY),
+    'family anchors and role names: unknown roles, unknown families, a family a role anchor pins and bad keys exit 2': checkBadRequests(BAD_FAMILY),
     'P3 anchors: "edge" family anchors keep lightness and hue, saturated ones outside sRGB, muted ones scaled, requested and lifted in anchorReport': () => checkP3Anchors(jP3),
     'P3 usage: counts recounted from the ramps, the effectively-sRGB warning on exactly the modes under 5% (P3 anchors, family anchors, low chroma)': () => [...checkP3Usage(jP3, lineP3), ...checkP3Usage(jFA, lineFA, Object.fromEntries(Object.entries(jFA.modes).map(([id, M]) => [id, usageCount(M)]))), ...checkP3Usage(jLow, lineLow)],
     'P3 usage: the low-chroma run has a mode to warn about': () => (/^WARNING effectively sRGB/m.test(lineLow) ? [] : ['no effectively-sRGB warning in the low-chroma run']),
     'P3 usage: in system.json only when the request names p3 (default, family anchors)': () => [...checkNoP3Usage(j1), ...checkNoP3Usage(jFA)],
-    'P3 option: bad values exit 2': () => checkBadRequests(BAD_P3),
+    'P3 option: bad values exit 2': checkBadRequests(BAD_P3),
     'family files: each family file carries --colors-<family>-on-solid, the label solidLabels names in each scheme (css, json, dtcg; one run, --from-p3, both from P3)': () => [...checkFamilyOnSolid(outFF, Object.fromEntries((jFA.target === 'display-p3' ? ['colors-p3', 'colors'] : ['colors']).map((d) => [d, jFA]))), ...checkFamilyOnSolid(outFFP3, { 'colors-p3': jP3, colors: jFA }), ...checkFamilyOnSolid(outFFP3x, { 'colors-p3': jP3, colors: jP3 })],
     'family files: a family whose label differs by scheme gets --colors-<family>-on-solid-light, -dark and the light-dark() form': () => { const d = jFL.target === 'display-p3' ? ['colors-p3', 'colors'] : ['colors'], t = readFileSync(join(outFFL, 'colors', famFL + '.css'), 'utf8');
       return [...checkFamilyOnSolid(outFFL, Object.fromEntries(d.map((x) => [x, jFL]))), ...['-light:', '-dark:', ': light-dark('].filter((x) => !t.includes(`--colors-${famFL}-on-solid${x}`)).map((x) => `colors/${famFL}.css: no --colors-${famFL}-on-solid${x}`)]; },
     'family files: --from-p3 lays colors-p3/ out from the P3 run and colors/ from the sRGB run; manifest and README carry the P3 usage': () => [...checkFamilyFiles(outFFP3, jP3), ...checkFromP3(outFFP3, jFA, jP3), ...checkP3Usage(jFA, null, readJson(join(outFF, 'manifest.json')).p3Usage).map((x) => 'manifest without --from-p3: ' + x), ...[outFF, outFFP3].filter((d) => !/ramp swatches/.test(readFileSync(join(d, 'README.md'), 'utf8'))).map((d) => `${d}: README.md does not state the P3 usage`)],
     'radix data: 31 scales × 8 variants × 12 steps, the package version and tarball sha256 named, the scales at their recorded hash': () => checkRadixData(RADIX),
     'compare radix: every Radix-named family compared in every mode (ΔE, ΔL recomputed), a familyAnchors step-9 pin at ΔE 0, the preview column; none without the key': () => [...checkRadixCompare(jRC, Object.keys(RADIX_PIN), j1, readFileSync(join(out1, 'preview.html'), 'utf8')), ...(htmlRC.match(/class="rdx"/g) || []).length === 2 * jRC.families.all.length ? [] : ['the preview lacks a Radix column on some family row']],
-    'compare: values other than "radix" exit 2': () => checkBadRequests(BAD_COMPARE),
+    'compare: values other than "radix" exit 2': checkBadRequests(BAD_COMPARE),
     'pinned step 9 in the contrast modes: within ΔE 10 of the pin, or the move recorded in anchorReport (solidMove), forced by the floor and no farther than a label\'s least move': () => checkContrastPins(jPC),
     'pageTint: accent step 1 is the page in every mode, steps 2–8 keep their Lc and take the page tint, pinned 9–12 unchanged, tones from the anchors': () => checkPageTint(jPG, jPR),
     'pageTint: dim keeps its own tone 14, its page is not dark\'s, and every dim accent step 1 is dim\'s page': () => checkDimPage(jPG),
     'pageTint: placement and the contrast matrix recomputed on the re-based ramps, no floor missed that the matched-tone run meets': () => { const ref = new Set(checkFloors(jPR)); return [...checkPlacement(jPG), ...checkContrast(jPG), ...checkFloors(jPG).filter((x) => !ref.has(x)).map((x) => 'new with pageTint: ' + x)]; },
-    'pageTint: the tone-gap WARNING without the key, none with it or at matched tones': () => checkToneGap(linePW, [['pageTint', linePG], ['matched tones', linePR], ['default', line1]]),
-    'pageTint: a bad value, or a value above 0 with no ground or ink anchor, exits 2': () => checkBadRequests(BAD_PAGE_TINT),
+    'pageTint: the tone-gap WARNING without the key, none with it or at matched tones': () => checkToneGap(linePW, [['pageTint', linePG], ['matched tones', linePR], ['default', def.stdout]]),
+    'pageTint: a bad value, or a value above 0 with no ground or ink anchor, exits 2': checkBadRequests(BAD_PAGE_TINT),
     'named data: 148 CSS Color 4 names, 6-digit hex, the colors at their recorded hash, source, URL and licence named': () => checkNamedData(NAMED),
     'named css: 148 tokens, each hex the bundled value, $type color, sRGB components, named.css, provenance; red at its published HCT': () => [...checkNamedRoundTrip(nCss, nCssText, NAMED_CSS, 'css', Object.keys(NAMED.colors)), ...checkNamedHct(nCss)],
     'named fixtures: JSON, Markdown and an API cache round-trip offline, repeated names and slug clashes get distinct keys, provenance kept': () => [...checkNamedRoundTrip(nJson, nJsonText, NAMED_FIXTURE, 'encycolorpedia', NAMED_KEYS), ...checkNamedRoundTrip(nMd, nMdText, NAMED_FIXTURE, 'encycolorpedia', NAMED_KEYS), ...checkNamedRoundTrip(nCache, nCacheText, NAMED_FIXTURE, 'encycolorpedia', NAMED_KEYS),
@@ -1550,13 +1581,8 @@ try {
     'named token: --source encycolorpedia with no ENCYCOLORPEDIA_TOKEN and no cache exits 2, names the variable, writes nothing': () => [...(namedNoToken.status === 2 ? [] : [`exit ${namedNoToken.status}, not 2`]), ...(/ENCYCOLORPEDIA_TOKEN/.test(namedNoToken.stderr) ? [] : ['the error does not name ENCYCOLORPEDIA_TOKEN']), ...(existsSync(join(tmp, 'named-none.json')) || existsSync(join(tmp, 'named-none')) ? ['a cache or output was written'] : [])],
     'showcase: the runs have anchor, APCA-miss and key-run flags to check': () => (/data-flag="anchor-order"/.test(sc4) && /data-flag="anchor-clip"/.test(sc4) && /data-flag="lc-miss"/.test(sc5) && /data-flag="keyrun"/.test(sc5) ? [] : ['a showcase run lacks the failures the controls need']),
   };
-  for (const [name, fn] of Object.entries(checks)) record(name, fn());
-  console.log(`  (key run: largest distance from even spacing ${Math.max(...krWorst).toFixed(3)} Lc, tolerance ${KEYRUN_TOL})`);
-
-  // Negative controls: a mutated copy must fail its check. A control that passes means the check doesn't bite.
-  console.log('\nNegative controls (each must FAIL)');
-  const bites = [];
-  const control = (name, fn) => { let f; try { f = fn(); } catch (e) { f = ['threw: ' + e.message]; } const ok = f.length > 0; bites.push({ name, ok }); console.log(`${ok ? 'bites' : 'DOES NOT BITE'}  ${name}${ok ? ' — ' + f[0] : ''}`); };
+  const controls = [];
+  const control = (name, fn) => controls.push([name, fn]);
   const clone = (x) => structuredClone(x);
   const labelFam = (M, lbl, extra = () => true) => Object.keys(M.solidLabels).find((k) => M.solidLabels[k].label === lbl && extra(M.solidLabels[k], k));
   control('fixture with one step moved by ΔL 0.02', () => { const x = clone(fx); x.light.indigo[5] = x.light.indigo[5].replace(/oklch\(([\d.]+)/, (_, L) => 'oklch(' + (+L + 0.02)); return checkFixture(x); });
@@ -1578,7 +1604,7 @@ try {
   control('a role labelled with the other label', () => { const x = clone(j1); const M = x.modes.light; M.variables['--colors-primary-on-solid'] = x.labelColors.dark.css; return checkFloors(x); });
   control('the request\'s apca solid raised to 75 (floors read the request)', () => { const x = clone(j5); x.request.apca.solid = 75; x.modes.light.apca.solid = 75; return checkFloors(x); });
   control('a control border under apca.ui', () => { const x = clone(j1); x.modes.light.ramps.gray[7].oklch = [...x.modes.light.ramps.gray[1].oklch]; return checkFloors(x); });
-  control('a valid apca value in the bad list', () => checkBadRequests([{ apca: { solid: 50 } }]));
+  control('a valid apca value in the bad list', checkBadRequests([{ apca: { solid: 50 } }]));
   control('a brand accent off its anchor in the dark section', () => { const x = clone(jB); const r = x.modes['on-dark'].anchorReport.find((a) => a.role === 'primary'); x.modes['on-dark'].ramps[r.family][8].oklch[0] -= 0.05; return checkBrand(x, cssB, jBL); });
   control('an auto-dark block written with autoDark false', () => checkBrand(jB, cssB + '\n@media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }', jBL));
   control('a renamed family emitted under its hue name', () => checkBrand(jB, cssB + '\n:root { --colors-indigo-9: red; }', jBL));
@@ -1596,10 +1622,10 @@ try {
   control('a family anchor off its step 9', () => { const x = clone(jFA); x.modes.light.ramps.orange[8].oklch[0] -= 0.05; return checkFamilyAnchors(x, cssFA); });
   control('a family anchor that moved a role', () => { const x = clone(jFA); x.modes.dark.roles.primary = 'orange'; return checkFamilyAnchors(x, cssFA); });
   control('an internal family: role in the output', () => checkFamilyAnchors(jFA, cssFA + '\n--colors-family:orange-solid: red;'));
-  control('a valid family anchor in the bad list', () => checkBadRequests([{ settings: { hueSet: 'radix' }, familyAnchors: { orange: { value: '#f76b15' } } }]));
+  control('a valid family anchor in the bad list', checkBadRequests([{ settings: { hueSet: 'radix' }, familyAnchors: { orange: { value: '#f76b15' } } }]));
   control('a P3 usage count that does not match the ramps', () => { const x = clone(jP3); x.modes.dark.p3Usage.outsideSrgb += 1; return checkP3Usage(x, lineP3); });
   control('an "edge" anchor that stayed inside sRGB', () => { const x = clone(jP3); const c = x.modes.light.ramps.orange[8].oklch; c[1] = clampChroma(c[0], c[1], c[2], 'srgb'); return checkP3Anchors(x); });
-  control('a valid p3 value in the bad list', () => checkBadRequests([{ p3: 'relative' }]));
+  control('a valid p3 value in the bad list', checkBadRequests([{ p3: 'relative' }]));
   control('the effectively-sRGB warning dropped from the CLI', () => checkP3Usage(jLow, lineLow.replace(/^WARNING effectively sRGB.*$/m, '')));
   control('a p3Usage written without a p3 key', () => { const x = clone(j1); x.modes.light.p3Usage = usageCount(x.modes.light); return checkNoP3Usage(x); });
   control('colors/ laid out from the P3 run', () => checkFromP3(outFFP3x, jFA, jP3));
@@ -1613,13 +1639,13 @@ try {
   control('pageTint: dim collapsed onto dark (dark\'s page and accent step 1s in dim)', () => { const x = clone(jPG); for (const fam of ['gray', ...x.families.accents]) x.modes.dim.ramps[fam][0] = clone(x.modes.dark.ramps[fam][0]); return checkDimPage(x); });
   control('pageTint: step 2 left at its own tint (light cyan 2 as without the key)', () => { const x = clone(jPG); x.modes.light.ramps.cyan[1] = clone(jPR.modes.light.ramps.cyan[1]); return checkPageTint(x, jPR); });
   control('pageTint: the tone-gap warning dropped', () => checkToneGap(linePW.replace(TONE_GAP, ''), []));
-  control('pageTint: a valid value in the bad list', () => checkBadRequests([{ anchors: PAGE_ANCHORS, settings: { pageTint: 50 } }]));
-  control('a valid role hue in the bad list', () => checkBadRequests([{ roles: { primary: 'h85.5' } }, { roles: { primary: 'oklch:84' } }]));
+  control('pageTint: a valid value in the bad list', checkBadRequests([{ anchors: PAGE_ANCHORS, settings: { pageTint: 50 } }]));
+  control('a valid role hue in the bad list', checkBadRequests([{ roles: { primary: 'h85.5' } }, { roles: { primary: 'oklch:84' } }]));
   control('a requested translucent role at another alpha', () => { const x = clone(jT); x.modes.dark.variables['--colors-veil-a'] = x.modes.dark.variables['--colors-veil-a'].replace(/\/ [\d.]+\)$/, '/ 0.5)'); return checkTranslucent(x, cssT, TR.translucent, j1); });
   control('a requested translucent role missing from one mode', () => { const x = clone(jT); delete x.modes.dim.variables['--colors-veil-b']; return checkTranslucent(x, cssT, TR.translucent, j1); });
   control('a requested translucent role on another base', () => { const x = clone(jT); x.modes.light.variables['--colors-neutral-12'] = 'oklch(0.9 0 0)'; return checkTranslucent(x, cssT, TR.translucent, j1); });
   control('a system without the key that reports translucent roles', () => { const x = clone(j1); x.modes.light.translucent = {}; return checkTranslucent(jT, cssT, TR.translucent, x); });
-  control('a valid translucent request in the bad list', () => checkBadRequests([{ translucent: { ok: { of: 'bg', alpha: 0.5 } } }]));
+  control('a valid translucent request in the bad list', checkBadRequests([{ translucent: { ok: { of: 'bg', alpha: 0.5 } } }]));
   control('a concept whose term the docs never use', () => { const x = clone(TERMS); x.concepts.push({ id: 'zebra', term: 'Zebra stripe', layer: 'system', definition: 'x', intent: 'x' }); return checkTermsInDocs(x, DOCS, REFS, [j1]); });
   control('an avoided phrase planted in SKILL.md', () => checkTermsInDocs(TERMS, DOCS, [REFS[0] + '\nThe tonal layer stays put.'], [j1, j2, j6, j7]));
   control('a concept naming a variable no run emits', () => { const x = clone(TERMS); x.concepts.find((c) => c.id === 'backdrop').names.push('--colors-bg-veil'); return checkTermsInDocs(x, DOCS, REFS, [j1, j2, j6, j7]); });
@@ -1643,8 +1669,8 @@ try {
   control('the multiple-selection tint left under apca.ui', () => { const x = clone(j2); x.modes['dark-contrast'].variables['--colors-bg-selected-multiple'] = 'var(--colors-neutral-5)'; return checkSelection(x, 1, false); });
   control('emphasis 1 written as a colour instead of an alias', () => { const x = clone(j1); x.modes.light.variables['--colors-bg-selected'] = 'oklch(0.99 0 0)'; return checkSelection(x, 1, false); });
   control('a translucent split role pointing at the wrong step', () => { const x = clone(j6); const V = x.modes.light.variables; V['--colors-bg-control'] = resolveVar(V, 'var(--colors-surface-6)').replace(/\)$/, ' / 0.12)'); return checkNeutralRoles(x); });
-  control('a valid emphasis value in the bad list', () => checkBadRequests([{ emphasis: 1.5 }]));
-  control('a valid brightHues value in the bad list', () => checkBadRequests([{ brightHues: [80, 110] }]));
+  control('a valid emphasis value in the bad list', checkBadRequests([{ emphasis: 1.5 }]));
+  control('a valid brightHues value in the bad list', checkBadRequests([{ brightHues: [80, 110] }]));
   control('a bright-hue family on the light label', () => { const x = clone(j1); const M = x.modes.light, fam = Object.keys(M.solidLabels).find((k) => M.solidLabels[k].brightHue); M.solidLabels[fam].label = 'light'; return checkKeep(x); });
   control('a family outside the window marked bright', () => { const x = clone(j1); const M = x.modes.light; M.solidLabels.indigo.brightHue = true; return checkKeep(x); });
   control('the bright-hue window ignored (brightHues false read as default)', () => { const x = clone(j2); delete x.request.brightHues; return checkKeep(x); });
@@ -1674,11 +1700,11 @@ try {
   control('contrast: --colors-indigo-3 left out of the dark contrast P3 rule', () => checkContrastP3(dropFrom(css1, '(prefers-color-scheme: dark) and (prefers-contrast: more)', ':where(:root):not(.light):not(.dark):not(.dim)', '--colors-indigo-3')));
   control('contrast: P3 rules with only their own P3 colours (system.mjs)', () => checkContrastP3(scC));
   control('scope: only the last branch qualified (system.mjs)', () => checkScopeList(scM, scS, LIST_SCOPE));
-  control('scope: a valid list in the bad list', () => checkBadRequests([{ scope: LIST_SCOPE.scope }]));
+  control('scope: a valid list in the bad list', checkBadRequests([{ scope: LIST_SCOPE.scope }]));
   control('contrastPairs: the requested row dropped (system.mjs)', () => checkRequestedPairs(prM1, prM1Css, pr0, pr0Css, [PAIR]));
   control('contrastPairs: the opaque foreground measured (system.mjs)', () => checkRequestedPairs(prM2, prM2Css, pr0, pr0Css, [PAIR]).filter((x) => /composited/.test(x)));
   control('contrastPairs: a requested miss left out of the totals', () => { const x = clone(pr1); x.modes.dark.contrast.summary.failP3 = 0; return checkRequestedPairs(x, pr1Css, pr0, pr0Css, [PAIR]); });
-  control('contrastPairs: a valid pair in the bad list', () => checkBadRequests([{ contrastPairs: [{ fg: 'fg', bg: 'bg', intent: 'text' }] }]));
+  control('contrastPairs: a valid pair in the bad list', checkBadRequests([{ contrastPairs: [{ fg: 'fg', bg: 'bg', intent: 'text' }] }]));
   control('a split mode file missing a role variable', () => { const d = join(tmp, 'neg-split'); cpSync(out2, d, { recursive: true }); const p = join(d, 'system.dim.css'); writeFileSync(p, readFileSync(p, 'utf8').replace(/\n  --colors-primary-solid: [^\n]*/g, '')); return checkSplit(d, j2); });
   control('a Figma alias pointed at the wrong step', () => { const x = clone(fg2); const v = x.collections[0].variables.find((y) => y.valuesByMode.light?.type === 'VARIABLE_ALIAS'); v.valuesByMode.light.id = v.valuesByMode.light.id.replace(/\/(\d+)$/, (_, n) => '/' + (n === '1' ? 2 : 1)); return checkFigma(x); });
   control('an APCA Lc misreported', () => { const x = clone(j1); x.modes.light.contrast.pairs[0].lc += 1; return checkContrast(x); });
@@ -1732,15 +1758,15 @@ try {
   control('the ink strip dropped from the showcase', () => checkShowcaseNeutrals(sc6.replace(/var\(--colors-ink-7\)/g, 'var(--colors-gray-7)'), j6));
   control('a dark card drawn on the wrong role', () => checkShowcaseNeutrals(sc6.replace(/(data-mode-panel="dark"><div class="sc-page" style="background:var\(--colors-bg\)"><div class="sc-card2" style="background:var\(--colors-)surface/, '$1bg-subtle'), j6));
   control('hoverMin dropped (the same Radix request without the key)', () => checkHoverMin(jH0, 4));
-  control('a valid hoverMin in the bad list', () => checkBadRequests([{ hoverMin: 4 }]));
-  control('a valid neutrals value in the bad list', () => checkBadRequests([{ neutrals: { ground: { from: 'Sand' }, cross: true } }]));
+  control('a valid hoverMin in the bad list', checkBadRequests([{ hoverMin: 4 }]));
+  control('a valid neutrals value in the bad list', checkBadRequests([{ neutrals: { ground: { from: 'Sand' }, cross: true } }]));
   // Radix comparison.
   control('a family with no pin (teal) held to Radix ΔE 0 at step 9', () => checkRadixCompare(jRC, ['teal'], j1, ''));
   control('a compared ΔE misreported', () => { const x = clone(jRC); x.modes.dark.radix.families.indigo.steps[2].dE += 1; return checkRadixCompare(x, Object.keys(RADIX_PIN), j1, ''); });
   control('a default run that carries the comparison', () => { const x = clone(j1); x.compare = jRC.compare; return checkRadixCompare(jRC, Object.keys(RADIX_PIN), x, ''); });
   control('a Radix scale with a step dropped', () => { const x = clone(RADIX); x.scales.sky.darkP3.pop(); x.provenance.scalesSha256 = sha(JSON.stringify(x.scales)); return checkRadixData(x); });
   control('a Radix value edited by hand', () => { const x = clone(RADIX); x.scales.mint.light[8] = '#86ead5'; return checkRadixData(x); });
-  control('a valid compare in the bad list', () => checkBadRequests([{ compare: 'radix' }]));
+  control('a valid compare in the bad list', checkBadRequests([{ compare: 'radix' }]));
   control('the panel fills removed, held to the painted expectation', () => checkHostContrast(j1, false, true));
   control('the panel fills restored, held to the transparent expectation', () => checkHostContrast(j1, true, false));
   // Named colors.
@@ -1751,9 +1777,17 @@ try {
   control('a bundled CSS named color edited by hand', () => { const x = clone(NAMED); x.colors.rebeccapurple = '#663398'; return checkNamedData(x); });
   control('red HCT off by one degree of hue', () => { const x = clone(nCss); x.named.css.red.$extensions['ui-colors'].hct[0] += 1; return checkNamedHct(x); });
 
+  await systems.run();
+  for (const [name, fn] of Object.entries(checks)) record(name, fn());
+  console.log(`  (key run: largest distance from even spacing ${Math.max(...krWorst).toFixed(3)} Lc, tolerance ${KEYRUN_TOL})`);
+
+  // Negative controls: a mutated copy must fail its check. A control that passes means the check doesn't bite.
+  console.log('\nNegative controls (each must FAIL)');
+  const bites = [];
+  for (const [name, fn] of controls) { let f; try { f = fn(); } catch (e) { f = ['threw: ' + e.message]; } const ok = f.length > 0; bites.push({ name, ok }); console.log(`${ok ? 'bites' : 'DOES NOT BITE'}  ${name}${ok ? ' — ' + f[0] : ''}`); }
   const bad = results.filter((r) => r.failures.length), soft = bites.filter((b) => !b.ok);
   failed = bad.length > 0 || soft.length > 0;
   console.log(`\n${results.length - bad.length}/${results.length} checks pass; ${bites.length - soft.length}/${bites.length} negative controls bite` + (failed ? ' — FAILED' : ' — ok'));
 } catch (e) { console.error('check failed to run: ' + (e.stderr ? String(e.stderr) : e.message)); failed = true; }
-finally { if (keep) console.log('kept ' + tmp); else rmSync(tmp, { recursive: true, force: true }); }
+finally { if (keep && !interrupted) console.log('kept ' + tmp); else rmSync(tmp, { recursive: true, force: true }); }
 process.exit(failed ? 1 : 0);

@@ -15,6 +15,10 @@ export function seededCase(tmp, checkGenerated) {
   const request = join(tmp, 'seeded.json'), out = join(tmp, 'live');
   writeFileSync(request, JSON.stringify({ seeded:true }));
   const output = execFileSync(process.execPath, [fileURLToPath(new URL('system.mjs', import.meta.url)), '--request', request, '--out', out], {encoding:'utf8',stdio:'pipe'});
+  return checkSeeded(out, output, checkGenerated);
+}
+
+export function checkSeeded(out, output, checkGenerated) {
   const system = JSON.parse(read(join(out, 'system.json')));
   const css = read(join(out, 'system.css')), live = read(join(out, 'system.seeded.css'));
   const report = JSON.parse(read(join(out, 'seed-report.json')));
