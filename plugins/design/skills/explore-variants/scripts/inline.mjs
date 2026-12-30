@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 const page = process.argv[2]
 if (!page) { console.error('usage: node inline.mjs <page.html>'); process.exit(1) }
 const assets = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets')
-let html = readFileSync(page, 'utf8').replace(/\/\*@board-source:[\w.: -]+\*\/\n/g, '')
+let html = readFileSync(page, 'utf8').replace(/\/\*@board-source:[\w.: -]+\*\/\r?\n/g, '')
 for (const [name, tag] of [['feedback.css', 'style'], ['feedback.js', 'script']]) {
   const body = readFileSync(join(assets, name), 'utf8').trim()
   const fenced = `/*@begin ${name}*/\n${body}\n/*@end ${name}*/`

@@ -92,18 +92,19 @@
   const said = (e) => [e.verdict && 'verdict ' + ((VERDICTS.find(([k]) => k === e.verdict) || [])[1] || e.verdict),
     (e.works || []).length && 'works: ' + e.works.join(', '), (e.doesnt || []).length && 'does not: ' + e.doesnt.join(', '),
     e.placements?.map((x) => `${x.destination} ${x.order}: ${x.part}`).join(', '), e.note && `note “${e.note}”`].filter(Boolean).join('; ');
+  // an answer already held is not lost to a newer one: it goes with it, as a note
+  const keep = (id, e) => { state.held[id] = state.held[id] ? Object.assign({}, e, { note: [e.note, 'Earlier answer: ' + said(state.held[id])].filter(Boolean).join('\n') }) : e; };
   let changed = false;
   // an answered variant that left the page: its answer waits in held, in case the variant comes back
   for (const id of Object.keys(state.variants)) if (!(id in revOf)) {
-    if (filled(state.variants[id])) { changed = true; state.held[id] = state.variants[id]; }
+    if (filled(state.variants[id])) { changed = true; keep(id, state.variants[id]); }
     delete state.variants[id];
   }
   for (const id of Object.keys(revOf)) {
     const e = state.variants[id];
     if (e && (e.revision !== revOf[id] || gone(e, id).length)) {
       changed = true;
-      // an answer already held is not lost to a newer one: it goes with it, as a note
-      if (filled(e)) state.held[id] = state.held[id] ? Object.assign({}, e, { note: [e.note, 'Earlier answer: ' + said(state.held[id])].filter(Boolean).join('\n') }) : e;
+      if (filled(e)) keep(id, e);
       delete state.variants[id];
     }
     const old = legacy && legacy.variants && legacy.variants[id];
