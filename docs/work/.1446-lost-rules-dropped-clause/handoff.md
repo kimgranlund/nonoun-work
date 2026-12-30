@@ -3,7 +3,7 @@ id: T-1446
 issue: 889
 title: "context: the comparison of a shortened guide reports a dropped part of a sentence"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,9 @@ The script calls a sentence kept when the new guide holds one with 90 percent of
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/context/skills/context-system/scripts/lost_rules.py`, `plugins/context/skills/context-system/tests/test_lost_rules.py`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #892, checked by nonoun-author at c50e02774, merged with 8f6bb7cf8. Conditions beside a changed word are found now. I added when, until, while, before, after, without and or to the list, with cases.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1448
 issue: 894
 title: "dev-tools: compare_outputs says what each list from before holds"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ claimed_by: codex 2026-12-29
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py`, `plugins/dev-tools/skills/repo-organization/scripts/test_compare_outputs.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #899, checked by nonoun-author at 5535b6811, merged with 8f6bb7cf8. Read in full, 49 tests pass here.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

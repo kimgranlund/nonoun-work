@@ -3,7 +3,7 @@ id: T-1449
 issue: 895
 title: "sdlc: a rule proof that fails by itself leaves its child programs running"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ No program that a rule proof started is left when that proof has ended.
 - Stop only the group that the script itself started.
 - Files: `plugins/sdlc/scripts/rule_proofs.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #900, checked by nonoun-author at 10929f3c9, merged with 8f6bb7cf8. 400 runs on this Mac with children that had ended, still ran or were left behind: no error and no process left.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
