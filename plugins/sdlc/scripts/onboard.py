@@ -7061,6 +7061,8 @@ def gate_start(swaps):
             rc, out, err = _said(run_start, root, yes=True)
             expect(rc == 0 and _text(root, SETTINGS_PATH) == '{"agent": "mine"}\n' and 'Session agent: mine, which is not from sdlc.' in out
                    and out.rstrip().endswith('--replace-agent'), 'another agent stays: exit %d, %r' % (rc, out))
+            rc, out, err = _said(run_start, root, 'live', replace=True, read=nobody)
+            expect(rc == 1 and err.endswith('onboard.py start --mode live --replace-agent --yes\n'), 'no answer about another agent: exit %d, %r' % (rc, err))
             rc, out, err = _said(run_start, root, 'live', replace=True, yes=True)
             expect(rc == 0 and _is_mode(root, 'live', 'sdlc:live'), 'start --replace-agent: exit %d, %r' % (rc, err))
         with _fixture({SETTINGS_PATH: '[]\n'}) as root:
