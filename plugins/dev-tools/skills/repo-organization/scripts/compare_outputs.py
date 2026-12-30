@@ -271,18 +271,33 @@ def tried(record):
     return found
 
 
+def describe(role, numbered):
+    label = role.upper().ljust(8)
+    summaries = [(number, state(item), told(item), inside(item['entries'])) for number, item in numbered]
+    if len({row[1:] for row in summaries}) == 1:
+        _, _, revision, counts = summaries[0]
+        each = ' each' if len(summaries) > 1 else ''
+        print(f'{label}{revision}, {len(summaries)} stored: {counts}{each}')
+        return
+    for number, (_, changes), revision, counts in summaries:
+        if changes != 'edits:none':
+            revision += f' ({changes})'
+        print(f'{label}{role}-{number}.json: {revision}, {counts}')
+        label = ' ' * 8
+
+
 def compare(args):
     before, after = lists(args.record, 'before'), lists(args.record, 'after')
     if not before or not after:
         raise Stop(f'{args.record}: needs a list from before the move and one from after it')
-    same = [stored for stored in after if state(stored) == state(after[-1])]
+    same = [(i, stored) for i, stored in enumerate(after, 1) if state(stored) == state(after[-1])]
     (rows, moves), used, found_uses = accepted(args.record), set(), tried(args.record)
-    kinds, n_old, after_names = differences([follow(stored['entries'], moves, used) for stored in before], [stored['entries'] for stored in same])
-    print(f'BEFORE  {told(before[0])}, {len(before)} stored: {inside(before[0]["entries"])}')
-    print(f'AFTER   {told(after[-1])}, {len(same)} stored: {inside(after_names)}')
+    kinds, n_old, after_names = differences([follow(stored['entries'], moves, used) for stored in before], [stored['entries'] for _, stored in same])
+    describe('before', enumerate(before, 1))
+    describe('after', same)
     if len(after) > len(same):
         print(f'  not compared: {len(after) - len(same)} earlier lists of another state after the move')
-    if state(before[0]) == state(after[-1]):
+    if all(state(item) == state(after[-1]) for item in before):
         print('  Both are the same state. This shows whether a build repeats, and nothing about a move.')
     open_rows, taken = 0, []
     whole = any(key.startswith('files/') for key in before[0]['entries'])  # the repository itself, not a build
