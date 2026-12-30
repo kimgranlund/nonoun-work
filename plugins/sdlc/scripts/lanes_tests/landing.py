@@ -1243,9 +1243,7 @@ def case_hand_checks(script, base, only=None):
     """T-1527: stop on the original conflict, resolve it in finish/<lane> and retry on that commit."""
     beside(script)
     fails = []
-    for label in ('marker', 'main', 'lane', 'clean', 'protected', 'replacement', 'both', 'moved'):
-        if only not in (None, label):
-            continue
+    for label in ((only,) if only else ('marker', 'main', 'lane', 'clean', 'protected', 'replacement', 'both', 'moved')):
         protected = label in ('protected', 'replacement', 'both', 'moved')
         path = 'gate.sh' if protected else 'test_hand.py'
         log = base / f'hand-{label}-{Path(script).parent.name}.runs'
@@ -1258,6 +1256,11 @@ def case_hand_checks(script, base, only=None):
                 lane = common + '    # lane\n'
             else:
                 main = common + '    # main\n'
+        elif label == 'equal':
+            resolved = main  # same total as either side, but the lane's assertion vanished
+        elif label == 'equal_case':
+            main, lane = common + 'def test_main(): pass\n', common + 'def test_lane(): pass\n'
+            resolved = lane
         elif label == 'marker':
             resolved += '<<<<<<< left\n'
         elif protected:
@@ -1284,14 +1287,14 @@ def case_hand_checks(script, base, only=None):
             t.commit('follow-up', {'fin.txt': 'still here\n'}, cwd=at)
         rc, o = t.lanes('finish', leaf, env=FIN_ENV)
         want = {'marker': 'test_hand.py:5', 'main': 'fewer test cases', 'lane': 'fewer test cases',
-                'protected': REFUSED, 'replacement': 'settle: stopped:'}.get(label)
+                'equal': 'lost or changed', 'equal_case': 'lost or changed', 'protected': REFUSED, 'replacement': 'settle: stopped:'}.get(label)
         runs = log.read_text().splitlines() if log.is_file() else []
         if want and (rc != 1 or want not in o or t.g('rev-parse', 'main') != old):
             fails.append(f'resolve {label}: want {want} and main unmoved, got {rc}: {o}')
             continue
         if protected and runs != (['main'] if label == 'protected' else ['main', 'resolved']):
             fails.append(f'resolve {label}: wrong gate order {runs}: {o}')
-        if label in ('main', 'lane', 'protected'):
+        if label in ('main', 'lane', 'protected', 'equal', 'equal_case'):
             if '--approved' not in o:
                 fails.append(f'resolve {label}: missing approval route: {o}')
             rc, o = t.lanes('finish', leaf, '--approved', 'fixture: reviewed', env=FIN_ENV)
@@ -1306,8 +1309,10 @@ def case_hand_checks(script, base, only=None):
 RESOLUTION_MUTANTS = (
     ('HAND-MARKER', 'hit = diff_markers(diff, numbered=True)' + '  # HAND-MARKER', 'hit = None',
      lambda s, b: case_hand_checks(s, b, 'marker'), 'resolve marker:', 'without it a conflict marker reaches main'),
-    ('HAND-LOOSE', 'why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip))' + '  # HAND-LOOSE', 'why = None',
+    ('HAND-LOOSE', 'why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip, resolved))' + '  # HAND-LOOSE', 'why = None',
      lambda s, b: case_hand_checks(s, b, 'lane'), 'resolve lane:', 'without it a resolution loses a lane assertion without approval'),
+    ('HAND-IDENTITY', 'if expected - resolution_tests(ctx.top, tip, path):' + '  # HAND-IDENTITY', 'if False:',
+     lambda s, b: case_hand_checks(s, b, 'equal'), 'resolve equal:', 'without it the same total hides a lost assertion'),
     ('HAND-GATE', 'why = main_checks(ctx, run.d, start, ref, run.say, run.rfolder, run.approved, target)' + '  # HAND-GATE', 'why = None',
      lambda s, b: case_hand_checks(s, b, 'protected'), 'resolve protected:', "without it a resolution replaces main's failing gate with echo ok"),
 )
@@ -2625,6 +2630,11 @@ def register_selftest(script, base, cases, need, each_mutant):
     @cases(115)
     def hand_resolution():
         need('hand resolution', case_hand_checks(script, base), 'a manual resolution passes marker, loosening and protected checks before settle (T-1527)')
+
+    @cases(36)
+    def hand_equal_counts():
+        need('hand equal counts', case_hand_checks(script, base, 'equal') + case_hand_checks(script, base, 'equal_case'),
+             'keeping only one parent loses a distinct assertion or test even when both sides have the same count (T-1527)')
 
     @cases(50)
     def resolution_mutants():

@@ -1,7 +1,8 @@
 """lane_landing.py: lanes.py finish, with and without a ticket: its gates, the merge and the backup push.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import argparse, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, ast, json, os, re, shlex, shutil, subprocess, sys, tempfile
+from collections import Counter
 from typing import Callable, NamedTuple, Optional
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
@@ -736,11 +737,13 @@ def rule_by_hand(run):
     if not manual:
         return 0
     wt, loose = finish_tree(run.top, integ) or run.top, set()
+    resolved = set()
     try:
         for c in manual:
             if not ctx.cfg['write_areas']:  # HAND-SETTING
                 continue
             paths, conflicts, merged = hand_changes(wt, c)
+            resolved.update(conflicts)
             for p in sorted(paths):
                 run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))
             extra = sorted(paths - conflicts) if conflicts else []
@@ -759,10 +762,10 @@ def rule_by_hand(run):
         return run.stop('land', f'commits made by hand in {wt} change {len(names)} file{"s" if len(names) > 1 else ""} {run.name} did not claim: {", ".join(names)}; claim '
                                 f'with `lanes.py claim {shlex.join([run.name, *names])}` (--append for one it only adds lines to), or take the change out of those '
                                 f'commits; {run.into} did not move')
-    return check_resolution(run, out(run.top, 'rev-parse', f'refs/heads/{integ}'))
+    return check_resolution(run, out(run.top, 'rev-parse', f'refs/heads/{integ}'), resolved)
 
 
-def check_resolution(run, tip):
+def check_resolution(run, tip, resolved):
     """T-1527: check the final finish tree, including any follow-up commits. Neither its first parent nor the lane need be main."""
     top, ctx = run.top, run.ctx
     target = out(top, 'rev-parse', f'refs/heads/{run.into}')
@@ -775,7 +778,7 @@ def check_resolution(run, tip):
     hit = diff_markers(diff, numbered=True)  # HAND-MARKER
     if hit:
         return run.stop('land', f'conflict marker in {hit[1]}: {hit[2]}; {run.into} did not move')
-    why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip))  # HAND-LOOSE
+    why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip, resolved))  # HAND-LOOSE
     if why:
         return run.stop('loosened', why)
     # If main moved, check its merge with this resolution, as settle --forward will do.
@@ -1213,6 +1216,29 @@ def gate_stop(ctx, d, say):
     return None
 
 
+def resolution_tests(top, rev, path):
+    """Cases by identity in a conflicted file. Equal totals alone cannot tell whether one side was discarded."""
+    ext = Path(path).suffix
+    if ext not in ('.py', *loosened.OTHERS) or not loosened.git(top, '--literal-pathspecs', 'ls-tree', rev, '--', path):
+        return Counter()
+    text = loosened.git(top, 'show', f'{rev}:{path}')
+    if ext != '.py':
+        if not (loosened.TEST_NAME.search(path) or loosened.SELFTEST.search(text)):
+            return Counter()
+        pattern = loosened.OTHERS[ext][0]
+        return Counter(line.strip() for line in text.splitlines() if pattern.match(line))
+    tree = loosened.tested(path, text)
+    checks = Counter()
+    if tree:
+        cases = loosened.Python({path: tree})
+        for node in cases.nodes:
+            if loosened.named(node):
+                checks[node.name] += 1
+            elif loosened.labelled(node) or (isinstance(node, ast.Assert) and any(parent in cases.own for parent in cases.above(node))):
+                checks[ast.dump(node)] += 1
+    return checks
+
+
 def loosened_stop(ctx, d, say, passes, folder, approved, resolution=None):
     """T-1297: why finish may not land lane d with write_areas: on, or None: a passing verifier result (passes) says nothing under
     ## Loosened checks, or it or loosened.signs names a loosened check, each said first, and approved ("<who: why>") is not given.
@@ -1230,9 +1256,13 @@ def loosened_stop(ctx, d, say, passes, folder, approved, resolution=None):
         base = out(ctx.top, 'merge-base', f'refs/heads/{d["into"]}', f'refs/heads/{d["branch"]}')
         lines += [x for _, x in loosened.signs(ctx.top, base, snapshot(d['path'])[1])]  # LOOSE-SIGNS
         if resolution:
-            main, lane, tip = resolution
+            main, lane, tip, resolved = resolution
             for side in (main, lane):
                 lines += [x for _, x in loosened.signs(ctx.top, side, tip) if x not in lines]
+            for path in sorted(resolved):
+                expected = resolution_tests(ctx.top, main, path) | resolution_tests(ctx.top, lane, path)
+                if expected - resolution_tests(ctx.top, tip, path):  # HAND-IDENTITY
+                    lines.append(f'{path}: the resolution lost or changed a test case or assertion')
         for x in lines:
             say(f'loosened: {x}')
         if lines and not approved:  # LOOSE-STOP
