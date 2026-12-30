@@ -166,7 +166,8 @@ Gate class (T-0481; docs/references/sdlc-internals.md, fanout gate class)
   solo close reason ends `; gate: <class>`. --light-gate with no `merge_gate: light` line refuses (exit 2, nothing
   created) in run, prep and land; land_command passes each --light-gate on; roll has no flag and is always full.
   Before each gate the merge and `cover` ask gate_receipt.reuse for a green receipt of the same command on the merged
-  tree (T-1269); one prints `gate reused: <gate> (receipt <path>, log <path>)` in place of the run, and a merge whose
+  tree (T-1269). A gate is skipped only when every later gate is covered too. A later gate that runs may need what
+  this gate installs or builds (T-1312). Reuse prints `gate reused: <gate> (receipt <path>, log <path>)` in place of the run, and a merge whose
   tree differs from the tested one runs the gate. `gate_receipts: off` in .sdlc/config turns that off.
   A light merge into an integration tree with a package.json and no node_modules first runs the full set's install-only
   gates (`npm ci`, `pnpm install` and the like) unless a light gate installs itself (T-0742, issue #70); prep and the
@@ -6735,6 +6736,16 @@ def selftest(spec=None, listing=False):
 
     @cases(20)
     def t1269():
+        from unittest.mock import patch
+        condition = 'a gate is skipped only when every later gate is covered too'
+        for command in ('run', 'land', 'cover'):
+            help_text = subprocess.run([sys.executable, str(SCRIPTS / 'fanout.py'), command, '--help'],
+                                       env=ENV, capture_output=True, text=True).stdout
+            expect(f'{command} help explains receipt coverage', condition in ' '.join(help_text.lower().split()))
+        expect('receipt help agrees with reuse', condition in __doc__.lower() and condition in gate_receipt.reuse.__doc__)
+        with patch.object(gate_receipt, 'covers', side_effect=lambda cmd, *a, **kw: (cmd[-1] != 'missing', None)):
+            expect('even a third gate without coverage forces the first to run',
+                   gate_receipt.reuse('.', ['build', 'test']) and not gate_receipt.reuse('.', ['build', 'test', 'missing']))
         # T-1269: land and cover take a green receipt of the same command on the merged tree in place of the gate, say
         # which, and run the gate for any other tree or with `gate_receipts: off`
         def receipts(name, script):
@@ -7685,6 +7696,9 @@ def selftest(spec=None, listing=False):
     return 0
 
 
+REUSE_HELP = (' A gate is skipped only when every later gate is covered too. '
+              'An uncovered gate may need what this gate installs or builds.')
+
 USAGE = ('usage: fanout.py run <spec>... [--root .sdlc] [--base REF] [--integration BRANCH] '
          '[--lanes-dir DIR] [--gate CMD]... [--driver CMD] [--rewrite-refs] [--dry-run] '
          '[--lane auto|solo|full] [--max-lanes N] [--yes-many] [--stagger SECS] [--allow-overlap] [--allow-empty-gate] '
@@ -7784,7 +7798,7 @@ def main(argv):
         cp.add_argument('--root', default='.sdlc', help='ticket root, relative to the cwd (default .sdlc)')
         cp.add_argument('--lanes-dir', help='where merge.lock and logs/ are (default: the integration worktree\'s parent)')
         cp.add_argument('--gate', action='append', metavar='CMD', help='the full gate set, run in the integration '
-                        'worktree at its tip (repeatable, in order; the first red one stops)')
+                        'worktree at its tip (repeatable, in order; the first red one stops)' + REUSE_HELP)
         cp.add_argument('--gate-need', action='append', metavar='[PREFIX::]RES=N', help='as for run')
         cp.add_argument('--no-gate-lock', action='store_true', help='as for run')
         cp.add_argument('--allow-empty-gate', action='store_true', help='as for run')
@@ -7822,7 +7836,7 @@ def main(argv):
         lp.add_argument('--lanes-dir', help='where the integration worktree, logs and report go '
                         '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout)')
         lp.add_argument('--gate', action='append', metavar='CMD', help='run in the integration worktree after the '
-                        'merge; red resets the merge (repeatable, in order)')
+                        'merge; red resets the merge (repeatable, in order)' + REUSE_HELP)
         lp.add_argument('--receipt', action='store_true', help='keep a receipt of each gate run, which `settle --records` reads (T-1303)')
         lp.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate when '
                         'every merged path outside the ticket root matches a light_scope glob and the project settings declare '
@@ -7847,7 +7861,7 @@ def main(argv):
                     '(default <worktree root>/fanout: the sibling <main checkout>.wt/fanout, outside the repo); '
                     'inside the repo it must be gitignored (add the dir to .gitignore) or run refuses with exit 2')
     ap.add_argument('--gate', action='append', metavar='CMD', help='run in the integration worktree after each merge; '
-                    'red resets the merge (repeatable, in order)')
+                    'red resets the merge (repeatable, in order)' + REUSE_HELP)
     ap.add_argument('--light-gate', action='append', metavar='CMD', help='the light set, run instead of --gate for a '
                     'merge whose paths outside the ticket root all match a light_scope glob; needs `merge_gate: light` '
                     'in the project settings (else exit 2; repeatable, T-0481)')

@@ -764,6 +764,14 @@ def case_open_identity_kept(script, base):
     h.write_text(was.replace('created: ', 'branch: lane/T-1-moved\ncreated: '))
     both(t, fails, 'kept ticket branch line', *tk, tell='branch lane/T-1-one, asked lane/T-1-moved', env=cl)
     h.write_text(was)
+    # T-1470: take the branch from the ticket on both calls. Its name differs from the default.
+    second = t.top / '.sdlc' / '0002-t' / 'handoff.md'
+    second.write_text(second.read_text().replace('created: ', 'branch: claude/T-2-owned\ncreated: '))
+    args = ('two', '--ticket', 'T-2', '--kind', 'solo')
+    rc, o = t.lanes('open', *args, env=as_agent('claude'))
+    if rc or '(branch claude/T-2-owned,' not in o:
+        fails.append(f'kept declared branch: want claude/T-2-owned, got {rc}: {o}')
+    both(t, fails, 'kept declared branch', *args, want=0, env=cl)
     conf = t.top / '.sdlc' / 'config'
     for root, line in (('repo.worktrees', 'worktree_root'), ('special', 'lanes_root')):
         conf.write_text(f'{line}: ../{root}\n')
