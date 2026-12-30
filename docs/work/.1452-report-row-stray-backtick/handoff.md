@@ -3,7 +3,7 @@ id: T-1452
 issue: 902
 title: "sdlc: a stray backtick in a release report hides no failure"
 type: bug             # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -37,3 +37,9 @@ It then counts as unreadable, and its `fail` does not reach the first line of th
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/digest.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-29 · lane: full L1 · verdict: closed by reason (Built by codex in PR #910, checked by nonoun-author at f3a85320b, merged with 1cd7423d6. Read in full. The comparison over ten releases and the rows from GitHub settle it.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
