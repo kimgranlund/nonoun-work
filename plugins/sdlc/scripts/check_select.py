@@ -641,25 +641,27 @@ def proof_cases(env):
 
     top = fixture(False)
     try:
-        # check.sh's own job registration with no sibling plugin: its job lines evaluated with a job() that
-        # only prints the name, so no job runs.
+        # Read the real queue before selection, without running the jobs.
         def registered():
-            return subprocess.run(['bash', '-c', 'job(){ shift; echo "$1"; }; root="$1"; tier=fast; '
-                                   'eval "$(sed -n "/^job full fanout-1 /,/^if command -v shellcheck/p" '
-                                   '"$root/scripts/check.sh" | grep -v "^if command -v shellcheck")"',
-                                   'x', os.path.join(top, PREFIX.rstrip('/'))], capture_output=True, text=True)
+            with open(os.path.join(top, PREFIX, 'scripts', 'check.sh')) as fh:
+                code = fh.read().split('if command -v shellcheck', 1)[0]
+            code += 'for f in "$list"/*; do read -r -d "" name <"$f"; echo "$name"; done; exit "$broken"'
+            return subprocess.run(['bash', '-c', code, os.path.join(top, PREFIX, 'scripts', 'check.sh'), '--fast'],
+                                  capture_output=True, text=True)
 
         r = registered()
-        names = r.stdout.split()
+        names = r.stdout.splitlines()
         cases.append(('plugin tests: standalone sdlc registers no job of the list',
                       not {'plugin-tests', 'plugin-tests-selftest'} & set(names), names))
         os.makedirs(os.path.join(top, 'scripts'))  # T-1350: a list, first in a repository, then in a copy without git
         open(os.path.join(top, 'scripts', 'plugin-tests.json'), 'w').close()
+        with open(os.path.join(top, 'scripts', 'plugin-tests.py'), 'w') as fh:
+            fh.write('print(0)\n')
         os.rename(os.path.join(top, '.git'), os.path.join(top, 'was-git'))
-        cases.append(('plugin tests: a copy without git registers no job of the list', 'plugin-tests' not in registered().stdout.split(), None))
+        cases.append(('plugin tests: a copy without git registers no job of the list', 'plugin-tests' not in registered().stdout.splitlines(), None))
         os.rename(os.path.join(top, 'was-git'), os.path.join(top, '.git'))
         cases.append(('plugin tests: a repository with the list registers its two jobs',
-                      {'plugin-tests', 'plugin-tests-selftest'} <= set(registered().stdout.split()), None))
+                      {'plugin-tests', 'plugin-tests-selftest'} <= set(registered().stdout.splitlines()), None))
         shutil.rmtree(os.path.join(top, 'scripts'))
         cases.append(('proofs: standalone sdlc registers neither proof job',
                       r.returncode == 0 and 'check_select' in names and not set(PROOFS) & set(names),
@@ -674,6 +676,15 @@ def proof_cases(env):
         rc, out = changed_run(top)
         cases.append(('proofs: standalone sdlc, an unrelated edit checks nothing',
                       rc == 0 and 'nothing to check (base HEAD)' in out, (rc, out)))
+        gate = os.path.join(top, PREFIX, 'scripts', 'check.sh')
+        with open(gate) as fh:
+            code = fh.read()
+        with open(gate, 'w') as fh:
+            fh.write(code.replace('job full fanout-1 ', 'job fast absent python3 "$root/../../scripts/absent.py"\njob full fanout-1 '))
+        subprocess.run(['git', '-C', top, 'commit', '-qm', 'new check', '--no-gpg-sign', '--', gate], check=True, env=env)
+        rc, out = changed_run(top)
+        cases.append(('repository jobs: a new job skips its missing script in a small copy',
+                      rc == 0 and 'skip: absent (scripts/absent.py' in out and 'absent' not in registered().stdout.splitlines(), (rc, out)))
     finally:
         shutil.rmtree(top, ignore_errors=True)
 
@@ -723,6 +734,10 @@ def proof_cases(env):
         cases.append(('packaging: a changed check-packaging.py runs the check and its selftest',
                       rc == 0 and 'changed: check.py packaging packaging-selftest' in out and 'stub packaging ran []' in out
                       and "stub packaging ran ['--selftest']" in out, (rc, out)))
+        os.remove(os.path.join(top, 'scripts', 'check-packaging.py'))
+        rc, out = changed_run(top)
+        cases.append(('repository jobs: removing a repository script is red',
+                      rc != 0 and 'packaging missing scripts/check-packaging.py' in out, (rc, out)))
     finally:
         shutil.rmtree(top, ignore_errors=True)
 
@@ -770,7 +785,8 @@ def proof_cases(env):
         shutil.rmtree(os.path.join(top, home))
         for name in ('py', 'json'):
             os.remove(os.path.join(top, 'scripts', 'plugin-tests.' + name))
-            case('a deleted scripts/plugin-tests.%s is red' % name, 1, 'changed: ', 'plugin-tests', 'plugin-tests.' + name)
+            diagnostic = 'plugin-tests missing scripts/plugin-tests.py' if name == 'py' else 'changed: '
+            case('a deleted scripts/plugin-tests.%s is red' % name, 1, diagnostic, 'plugin-tests', 'plugin-tests.' + name)
             subprocess.run(['git', '-C', top, 'checkout', '-q', '--', '.'], check=True)
     finally:
         shutil.rmtree(top, ignore_errors=True)
@@ -818,7 +834,7 @@ def landing_cases(env, source):
         with open(os.path.join(HERE, 'check.sh')) as fh:
             lines = fh.read().splitlines(keepends=True)
         gone = re.compile(r'job (?:fast|full) (?!(?:check\.py|steps|lanes-1) )')
-        put(PREFIX + 'scripts/check.sh', ''.join('' if gone.match(x) else x.replace('job fast shellcheck', 'true') for x in lines))
+        put(PREFIX + 'scripts/check.sh', ''.join('' if gone.match(x) and '$root/../../scripts/' not in x else x.replace('job fast shellcheck', 'true') for x in lines))
         for f in ('check_select.py', 'check_pool.py', 'roots.py'):
             shutil.copy(os.path.join(HERE, f), os.path.join(top, PREFIX, 'scripts', f))
         for f in STUBS:
