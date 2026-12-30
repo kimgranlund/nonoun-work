@@ -5,7 +5,7 @@
 //
 // scripts/build.mjs renders the forms and the actions as plain HTML; this module binds them. Answers are kept in
 // localStorage under "ship-digest:answers:<repo>", the same for every period, as { saved: [answer, ...], done: [key, ...] }.
-// An answer is { k, id, revision, decision, note, aside, words, source, at }: k its own key, id the learning's stable name,
+// An answer is { k, id, revision, decision, note, aside, words, source, at, twin }: k its own key, id the learning's stable name,
 // revision what the learning said, and words, source and at to show it or find it again when the page has no such id.
 // Per learning at most one answer is not aside. It is active when its revision is the one on the page. Every other one is
 // offered with Recover it and Discard it, and is not counted or copied. A learning whose words changed has a new id; it
@@ -69,8 +69,16 @@
     } catch (e) { /* no storage */ }
     return out;
   }
-  // The learning an answer belongs to: by name, else the only one with its evidence and time.
+  // Identical words can share a stable name when only a line number differs. Its suffix
+  // can change on a rebuild. Remember that ambiguity even if just one answer was saved.
+  const twin = (x) => data.learnings.some((l) => l.words === x.words && l.source !== x.source);
+  // Otherwise use the stable name, then the only learning with this evidence and time.
   function learningOf(x) {
+    if (!x.old && (x.twin || (twin(x) && data.learnings.some((l) => l.words === x.words && l.source === x.source)) ||
+        store.saved.some((y) => y.words === x.words && y.source !== x.source))) {
+      const exact = data.learnings.filter((l) => l.source === x.source && l.words === x.words);
+      return exact.length === 1 ? exact[0] : null;
+    }
     if (learnings.has(x.id)) return learnings.get(x.id);
     const like = data.learnings.filter((l) => l.source === x.source && l.at === x.at);
     return like.length === 1 ? like[0] : null;
@@ -84,7 +92,7 @@
     const l = learnings.get(id), now = activeOf(id);
     if (now) { now.decision = decision; now.note = note; return; }
     for (const o of all()) if (o.l === l) o.x.aside = true;
-    store.saved.push({ k: Date.now().toString(36) + Math.random().toString(36).slice(2), id, revision: l.revision, decision, note, words: l.words, source: l.source, at: l.at });
+    store.saved.push({ k: Date.now().toString(36) + Math.random().toString(36).slice(2), id, revision: l.revision, decision, note, words: l.words, source: l.source, at: l.at, twin: twin(l) });
   }
   // Recovering over an active answer sets that one aside.
   const recover = (id, x) => change(() => { drop(x); const now = activeOf(id); if (now) now.aside = true; put(id, x.decision, x.note); });
