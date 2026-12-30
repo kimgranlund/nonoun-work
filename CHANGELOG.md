@@ -4,6 +4,37 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.99] - 2026-12-30
+
+Report: [docs/reports/2026-12-30-release-1-0-99.md](docs/reports/2026-12-30-release-1-0-99.md)
+
+Marketplace release: `sdlc` 1.29.0, `design` 0.32.0 and `dev-tools` 0.16.1; `brand-design` 0.25.0, `code-projects` 0.5.1, `context` 0.18.1 and `rsi` 0.3.0 unchanged. Colors you can edit in the browser, one command to close several tickets, and faults that show up in the fast check.
+
+### Added
+
+- Packaging checks release reports for missing version headings in plugin change histories (T-1416).
+- Check one skill guide with `--sizes` and see which guides have fewer than 300 characters left during packaging (T-1487).
+- Maintainers can preview verdicts and ticket updates for an accepted batch, then resume the same plan after an interruption (T-1493)
+- Catch missing or repeated replacement text in removal tests during the fast check (T-1495).
+- Show the reason for failed checks and the path to their full output while other jobs still run (T-1496).
+- Close several tickets with individual reasons from a file or stdin and refresh the roadmap once (T-1498).
+- After a repair, the local release check can rerun failed and affected jobs, verify full coverage and finish the design and browser checks in one command (T-1502).
+- Maintainers can preview and fill pending release verification rows from saved check results, a Linux run and the published release read-back (T-1503).
+- The first local release check can run the browser suite and print the same verification rows as a resumed run (T-1505).
+
+### Changed
+
+- The local release check runs the browser suite three checks at a time, which took 1,165 s against 1,657 s with two (T-1459).
+
+### Fixed
+
+- Keep answers separate for identically worded digest entries, explain newer collector fields, locate the installed Codex setup script and allow for slow consent tests (T-1488).
+- The design landing runs repository browser checks that read a changed skill and explains why they were selected (T-1492)
+- Skip unavailable repository checks in small plugin copies and report missing scripts in the checkout (T-1494).
+- Run full checks for affected files in joined trials and include removal tests that edit those files (T-1497).
+- Reading back a release now shows verified catalogs and the missing attachment step, and explains tag, network and sign-in failures (T-1504).
+- The lane review test now catches selection of an integration tree regardless of Git worktree order (T-1506).
+
 ## [1.0.98] - 2026-12-29
 
 Report: [docs/reports/2026-12-29-release-1-0-98.md](docs/reports/2026-12-29-release-1-0-98.md)

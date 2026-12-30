@@ -4,6 +4,24 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-30
+
+Released in marketplace 1.0.99.
+
+### Added
+
+- The ui-colors family exporter can write optional palette classes for a page or region, with named slots and an optional CSS layer (T-1489)
+- The ui-colors skill fits one table for mixing accent seeds with neutral steps and reports the color differences, lightness reversals and lost contrast pairs (T-1490)
+- The ui-colors skill can write a second stylesheet with one editable seed per accent, with a report on the tradeoffs for each palette (T-1491)
+
+### Changed
+
+- Brand System and UI Design System now default to American English in guidance and generated prose while preserving product copy and identifiers (T-1485)
+
+### Fixed
+
+- Keep generated contrast pairs in both default high-contrast modes of the editable ui-colors stylesheet and name losses after seed edits (T-1500).
+
 ## [0.31.1] - 2026-12-29
 
 Released in marketplace 1.0.98.
