@@ -49,6 +49,8 @@ land_gate: make test
 
 The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in the [project settings](#project-settings) wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
 
+In a bare clone, `probe` and `open` take the default branch from the bare repository's own `HEAD`. The order of linked checkouts does not matter. If `HEAD` is detached, names a missing branch or points to a lane, choose a target with `--into` or `lane_into:`. In that case the lane starts from the chosen target unless you give `--base`.
+
 | Work | Branch | Folder in the root |
 |---|---|---|
 | Ticket | `lane/T-1234-fix-picker` | `T-1234-fix-picker` |

@@ -325,6 +325,71 @@ def case_open_local_finish(script, base):
     return fails
 
 
+def case_bare_target(script, base):
+    """T-1536: a bare repository's HEAD is independent of checkout names and the caller's HEAD."""
+    fails = []
+    for folder in ('aaa', 'zzz'):
+        t = Fixture(base, script, folder)
+        bare, main, lanes = t.dir / 'kit.git', t.dir / folder, t.dir / 'lanes'
+        t.g('clone', '-q', '--bare', str(t.top), str(bare))
+        t.g('worktree', 'add', '-q', str(main), 'main', cwd=bare)
+        for name in ('a', 'b'):
+            rc, o = t.lanes('open', name, '--kind', 'live', cwd=main)
+            rec = read_json(lanes / name / RECORD) or {}
+            if rc or (rec.get('into'), rec.get('base'), rec.get('base_sha')) != ('main', 'main', t.g('rev-parse', 'HEAD')):
+                fails.append(f'{folder} {name}: expected main as target and base: {rc}: {o}')
+            if name == 'a' and not rc:
+                t.work(lanes / 'a')
+    return fails
+
+
+def case_bare_direct(script, base):
+    t = Fixture(base, script, 'direct')
+    bare = t.dir / 'kit.git'
+    t.g('clone', '-q', '--bare', str(t.top), str(bare))
+    rc, o = t.lanes('open', 'alpha', '--agent', 'codex', cwd=bare)
+    if rc or (read_json(t.dir / 'lanes' / 'alpha' / RECORD) or {}).get('into') != 'main':
+        return [f'direct open: expected success without a checkout: {rc}: {o}']
+    return []
+
+
+def case_bare_unknown(script, base):
+    t = Fixture(base, script, 'unknown')
+    bare, tree, lanes = t.dir / 'kit.git', t.dir / 'linked', t.dir / 'lanes'
+    t.g('clone', '-q', '--bare', str(t.top), str(bare))
+    t.g('worktree', 'add', '-q', '-b', 'feature', str(tree), 'main', cwd=bare)
+    t.g('branch', 'trunk', 'main', cwd=bare)
+    t.work(tree)
+    fails = []
+
+    def opened(name, target, start, *args):
+        rc, o = t.lanes('open', name, '--kind', 'live', *args, cwd=tree)
+        rec = read_json(lanes / name / RECORD) or {}
+        if rc or (rec.get('into'), rec.get('base')) != (target, start):
+            fails.append(f'{name}: expected {target} from {start}: {rc}: {o}')
+
+    t.g('symbolic-ref', 'HEAD', 'refs/heads/trunk', cwd=bare)
+    opened('default', 'trunk', 'trunk')
+    opened('override', 'main', 'trunk', '--into', 'main', '--branch', 'custom')
+    for ref in ('missing', 'lane/default', 'custom', 'detached'):
+        if ref == 'detached':
+            t.g('update-ref', '--no-deref', 'HEAD', t.g('rev-parse', 'main'), cwd=bare)
+        else:
+            t.g('symbolic-ref', 'HEAD', 'refs/heads/' + ref, cwd=bare)
+        for cmd in ('probe', 'open'):
+            rc, o = t.lanes(cmd, 'unsafe', '--kind', 'live', cwd=tree)
+            if rc != 1 or '--into' not in o or (lanes / 'unsafe').exists() or t.ok('show-ref', '--verify', 'refs/heads/lane/unsafe', cwd=bare):
+                fails.append(f'{ref} {cmd}: expected refusal asking for --into without a branch or tree: {rc}: {o}')
+    opened('chosen', 'main', 'main', '--into', 'main')
+    t.write({'.sdlc/config': 'lane_into: trunk\n'}, cwd=tree)
+    opened('configured', 'trunk', 'trunk')
+    t.g('worktree', 'add', '-q', '-b', 'other', str(t.dir / 'other'))
+    rc, o = t.lanes('open', 'normal', '--kind', 'live', cwd=t.dir / 'other')
+    if rc or (read_json(t.tree('normal') / RECORD) or {}).get('into') != 'main':
+        fails.append(f'normal clone: linked checkout lost primary branch: {rc}: {o}')
+    return fails
+
+
 def case_bare_root(script, base):
     """T-0561: in a bare clone (lanes beside the bare dir) the default lanes root and the runner tmp dir sit outside the lane."""
     t = Fixture(base, script, 'bare')
@@ -1048,8 +1113,34 @@ MUTANTS_3 = (
 )
 
 
+BARE_MUTANTS = (
+    ('BARE-DIRECT', "pre = [] if not ids and ctx.wts[0]['bare'] and not ctx.current else porcelain(rtop)", "pre = porcelain(rtop)",
+     case_bare_direct, 'direct open', 'asking for ticket changes fails after creating a lane directly in a bare clone'),
+    ('BARE-MAIN', "self.main = self.bare_main(first['path'])", "self.main = self.wts[1]['branch']", case_bare_target,
+     'zzz b', 'using the first linked tree makes the second lane target the first'),
+    ('BARE-REF', "or not has_ref(repo, ref):", ":", case_bare_unknown, 'missing open',
+     'an unborn HEAD needs the target prompt too'),
+    ('BARE-LANE', "if branch.startswith('lane/') or any(w['branch'] == branch and lane_of(self, w)['owner'] for w in self.wts):",
+     "if branch.startswith('lane/'):", case_bare_unknown, 'custom open', 'a registered lane with a custom branch cannot be the default'),
+    ('BARE-INTO', 'into_ = into or (base if kind', 'into_ = (base if kind', case_bare_unknown, 'override: expected',
+     'an explicit target wins over the bare default'),
+    ('PRIMARY-CHECKOUT', "self.main = first['branch'] or first['head']", "self.main = out(cwd, 'branch', '--show-current')",
+     case_bare_unknown, 'normal clone', 'a linked checkout in a normal clone keeps the primary target'),
+)
+
+
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(18)
+    def bare_target():
+        need('bare target', case_bare_target(script, base), 'both lanes start from and land in main in either worktree order')
+        need('bare direct', case_bare_direct(script, base), 'a ticketless lane opens before the first checkout')
+        need('bare unknown', case_bare_unknown(script, base), 'an unknown target needs an explicit choice, normal clones use the primary checkout')
+
+    @cases(65)
+    def bare_mutants():
+        each_mutant(BARE_MUTANTS)
+
     @cases(61)
     def checks_c1_to_c13():
         need('C1', case_c1_nested(script, base) + case_c1_outside(script, base),

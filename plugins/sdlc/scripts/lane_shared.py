@@ -262,8 +262,7 @@ class Ctx:
         self.refresh()
         first = self.wts[0]
         self.top = first['path'] if not first['bare'] else (out(cwd, 'rev-parse', '--show-toplevel') or first['path'])
-        main = next((w for w in self.wts if not w['bare']), first)
-        self.main = main['branch'] or main['head']
+        self.main = first['branch'] or first['head']  # PRIMARY-CHECKOUT
         self.cfg = config(self.top)
         self.root = self.cfg['lanes_root']
         cd = out(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir') or out(cwd, 'rev-parse', '--git-common-dir')
@@ -271,6 +270,18 @@ class Ctx:
         cur = out(cwd, 'rev-parse', '--show-toplevel')
         self.current = os.path.realpath(cur) if cur else None
         self.fetched = {}
+        if first['bare']:
+            self.main = self.bare_main(first['path'])  # BARE-MAIN
+
+    def bare_main(self, repo):
+        """Only the bare repo's own HEAD names its default branch. Linked trees sort by path."""
+        ref = out(repo, 'symbolic-ref', '-q', 'HEAD')
+        if not ref or not ref.startswith('refs/heads/') or not has_ref(repo, ref):
+            return None
+        branch = short_branch(ref)
+        if branch.startswith('lane/') or any(w['branch'] == branch and lane_of(self, w)['owner'] for w in self.wts):
+            return None
+        return branch
 
     def refresh(self):
         self.wts = worktrees(self.cwd)
@@ -387,6 +398,8 @@ def find(ctx, lanes, target):
 
 def resolve_into(ctx, into, fetch=True):
     """(full ref or sha, note); the ref is None when into does not resolve. A remote-tracking ref is fetched first."""
+    if not into:
+        return None, 'no target: name a branch with --into'
     top, note = ctx.top, ''
     remotes = (out(top, 'remote') or '').split()
     if into.startswith('refs/'):

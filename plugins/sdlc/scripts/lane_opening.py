@@ -47,7 +47,8 @@ it, and nothing here changes it. Old and new branch names are read alike; owners
   --branch, the clash test over refs/heads (a flat lane beside lane/x, and the reverse) and refuses a tree path that
   exists or is a lanes dir, so a refusal leaves no directory and no record. A legacy fanout lane's into is the branch
   of <lanes-dir>/integration, else main; the integration tree's into is lane_into:, else main. Main is the branch of
-  the first git worktree list entry.
+  the primary checkout. In a bare clone it is the local branch named by the bare repository's HEAD. If that
+  branch is unknown or a lane, name the target with --into or lane_into: and optionally the starting ref with --base.
 
   Mapping (T-1254, lane_names): lane/<leaf> names the tree <leaf>, and a prefix the name already carries (lane/, the
   ticket id, the agent's own claude/ or codex/) is not doubled. An explicit branch wins: --branch, else the `branch:`
@@ -570,9 +571,11 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
     tree = Path(os.path.abspath(os.path.join(ctx.cwd, str(path)))) if path else ctx.root / leaf
     if path:
         leaf = tree.name
-    base_ref = base or ctx.main
     into_ = into or (base if kind == 'fanout' and base else None) or ctx.cfg['lane_into'] or ctx.main
+    base_ref = base or ctx.main or into_
     res.update(lane=leaf, path=str(tree), branch=b, base=base_ref, into=into_, task=task)
+    if not into_:
+        return done('blocked', 'cannot identify the main branch: name a target with --into or lane_into:')
     why = bad_target(ctx, into_)  # INTO-FIRST
     if why:
         return done('blocked', why)
@@ -797,7 +800,8 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
         if note:
             lines.append(note)
     with integration_lock(top, rtop) if rtop != top else contextlib.nullcontext():  # T-0725: never under a land
-        pre = porcelain(rtop)
+        # A ticketless open directly in a bare repository has no checkout to inspect.
+        pre = [] if not ids and ctx.wts[0]['bare'] and not ctx.current else porcelain(rtop)
         written, handoffs = [], []
         for t in ids if record_branch and roots.in_use(rrootp) else ():
             if LOCAL_ID.fullmatch(t):
@@ -858,7 +862,7 @@ def open_lane(name, base=None, into=None, tickets=(), kind='fanout', title=None,
 def host_record(name, branch, into, tickets, base=None, cwd='.'):
     """Write <lanes root>/host/<name>.lane.json (kind host, every FIELDS key), overwriting one of that name; return it."""
     ctx = Ctx(cwd)
-    base_ref = base or ctx.main
+    base_ref = base or ctx.main or into
     ids = [tickets] if isinstance(tickets, str) else list(tickets or ())
     rec = dict(lane=name, kind='host', branch=branch, base=base_ref,
                base_sha=out(ctx.top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}'), into=into, tickets=ids,
