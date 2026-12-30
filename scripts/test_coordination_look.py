@@ -71,8 +71,77 @@ class Look(unittest.TestCase):
         return out.getvalue()
 
     def test_quiet_reads_only(self):
-        self.assertEqual(self.run_look(0), 'No news for codex.\n')
+        self.assertEqual(self.run_look(0), 'No news. Open for codex: 0.\n')
         self.assertEqual(len(self.calls), 3)
+
+    def test_repeat_and_return(self):
+        self.issues.append(issue(1, 'next:codex'))
+        self.run_look(10)
+        quiet = self.run_look(0).splitlines()
+        self.assertEqual(quiet, ['No news. Open for codex: 1.', 'next:codex #1 "work 1"'])
+        self.issues.clear()
+        self.run_look(0)
+        self.issues.append(issue(1, 'next:codex'))
+        self.assertIn('NEW next:codex #1', self.run_look(10))
+
+    def test_new_comment_same_second(self):
+        self.board.append(comment(1, 'claude: first'))
+        self.run_look(10)
+        self.board.append(comment(2, 'claude: second'))
+        self.assertEqual(self.run_look(10), f'NEW #824 data from "shared" {NOW} "claude: second"\n')
+        self.run_look(0)
+
+    def test_new_item(self):
+        self.issues.append(issue(1, 'next:codex'))
+        self.run_look(10)
+        self.issues.append(issue(2, 'next:codex'))
+        self.assertEqual(self.run_look(10).splitlines(),
+                         ['next:codex #1 "work 1"', 'NEW next:codex #2 "work 2"'])
+        self.issues.reverse()
+        self.run_look(0)
+
+    def test_new_review_head(self):
+        self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
+        self.data['issues/1/comments'] = [form(1, 'codex')]
+        self.run_look(10)
+        new = 'b' * 40
+        self.pulls[0]['head']['sha'] = new
+        self.data['issues/1/comments'].append(form(2, 'codex', new))
+        self.assertIn(f'NEW review PR #1 {new}', self.run_look(10))
+        self.assertIn('Open for codex: 1.', self.run_look(0))
+
+    def test_new_fault(self):
+        self.issues.append(issue(1, 'next:kim'))
+        self.run_look(10)
+        self.issues.append(issue(2, 'agent:claude'))
+        self.assertIn('NEW label fault #2', self.run_look(10))
+        self.assertIn('Open for codex: 0.', self.run_look(0))
+
+    def test_since_ignores_snapshot(self):
+        self.issues.append(issue(1, 'next:codex'))
+        self.run_look(10)
+        state = self.root / '.sdlc/coordination-look-codex.json'
+        before = state.read_bytes()
+        self.board.append(comment(1, 'claude: at cutoff'))
+        self.issues.append(issue(2, 'next:codex'))
+        self.assertEqual(self.run_look(10, 'codex', '--since', NOW).splitlines(),
+                         ['NEW next:codex #1 "work 1"', 'NEW next:codex #2 "work 2"'])
+        self.assertEqual(state.read_bytes(), before)
+
+    def test_old_state_and_failed_refresh(self):
+        state = self.root / '.sdlc/coordination-look-codex.json'
+        state.parent.mkdir()
+        state.write_text(json.dumps(dict(time=NOW, seen=[1])))
+        self.board.append(comment(1, 'claude: already seen'))
+        self.issues.append(issue(1, 'next:codex'))
+        self.assertEqual(self.run_look(10), 'NEW next:codex #1 "work 1"\n')
+        before = state.read_bytes()
+        self.issues.append(issue(2, 'next:codex'))
+        self.data['pulls'] = None
+        self.assertEqual(self.run_look(2), '')
+        self.assertEqual(state.read_bytes(), before)
+        self.data['pulls'] = []
+        self.assertIn('NEW next:codex #2', self.run_look(10))
 
     def test_incomplete_comments(self):
         self.board.extend([comment(1, 'claude: new'), {'body': 'missing fields'}])
@@ -100,16 +169,16 @@ class Look(unittest.TestCase):
             self.pulls.append(dict(number=n, head=dict(sha=HEAD)))
             self.data[f'issues/{n}/comments'] = rows
         self.assertEqual(self.run_look(10, 'claude').splitlines(),
-                         [f'review PR #{n} {HEAD} requested by "shared"' for n in (1, 4, 5)])
+                         [f'NEW review PR #{n} {HEAD} requested by "shared"' for n in (1, 4, 5)])
         self.data['issues/4/comments'].append(form(3, 'nobody', HEAD, 1))
-        self.assertNotIn('review PR #4 ', self.run_look(10, 'claude'))
-        self.assertEqual(self.run_look(10), f'review PR #3 {HEAD} requested by "shared"\n')
+        self.assertNotIn('review PR #4 ', self.run_look(0, 'claude'))
+        self.assertEqual(self.run_look(10), f'NEW review PR #3 {HEAD} requested by "shared"\n')
 
     def test_data(self):
         self.board.append(comment(1, 'nonoun-author to codex: "\n\x1b[31m\r\u202e\u2028' + 'å' * 650 + 'tail'))
         line, = self.run_look(10).splitlines()
-        self.assertTrue(line.startswith('#824 data from "shared" '))
-        body = json.loads(line.split(' ', 5)[5])
+        self.assertTrue(line.startswith('NEW #824 data from "shared" '))
+        body = json.loads(line.split(' ', 6)[6])
         self.assertEqual(len(body), 600)
         self.assertTrue(body.isprintable())
         self.assertNotIn('tail', body)
