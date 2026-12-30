@@ -1,4 +1,9 @@
 // node --test scripts/reconcile.test.mjs: a synthetic inventory of 174 rows, and every way one is refused.
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { reconcile } from './reconcile.mjs'
@@ -51,3 +56,47 @@ test('the illustrative control and the noted approval stay visible among 174 row
 })
 
 function first(change) { return reconcile(rows, [{ ...answers[0], ...change }, ...answers.slice(1)]) }
+
+function files(t) {
+  const cwd = mkdtempSync(join(tmpdir(), 'labels-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const put = (name, text) => writeFileSync(join(cwd, name), text)
+  const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('./reconcile.mjs', import.meta.url)), ...args], { cwd, encoding: 'utf8' })
+  put('source.json', JSON.stringify(rows))
+  put('decisions.json', JSON.stringify(answers))
+  return { put, run }
+}
+
+for (const [what, input, why] of [
+  ['missing file', undefined, /not found/], ['empty file', '  ', /empty/],
+  ['invalid JSON', '{', /invalid JSON/], ['wrong list', '{}', /array/],
+  ['null row', '[null]', /row 1/], ['broken after BOM', '\uFEFF[', /invalid JSON/]
+]) test('one error line for ' + what + ' on either side', t => {
+  const { put, run } = files(t)
+  if (input !== undefined) put('bad.json', input)
+  for (const args of [['bad.json', 'decisions.json'], ['source.json', 'bad.json']]) {
+    const { status, stderr, stdout } = run(...args)
+    assert.equal(status, 2)
+    assert.equal(stdout, '')
+    assert.match(stderr, /^bad\.json: [^\r\n]+\n$/)
+    assert.match(stderr, why)
+  }
+})
+
+test('missing arguments name the expected files', t => {
+  const { run } = files(t)
+  for (const args of [[], ['source.json']]) {
+    const { status, stderr } = run(...args)
+    assert.equal(status, 2)
+    assert.match(stderr, /^usage: .*source\.json decisions\.json\n$/)
+  }
+})
+
+test('a BOM on either list preserves the complete report', t => {
+  const { run, put } = files(t)
+  put('source.json', '\uFEFF' + JSON.stringify(rows))
+  put('decisions.json', '\uFEFF' + JSON.stringify(answers))
+  const { status, stdout } = run('source.json', 'decisions.json')
+  assert.equal(status, 0)
+  assert.deepEqual(JSON.parse(stdout), reconcile(rows, answers))
+})
