@@ -261,7 +261,8 @@ export function run(command,input,query) {
 }
 
 const exits={valid:0,found:0,invalid:2,missing:3,ambiguous:4,unresolved:5};
-if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } };
+if (isMain()) {
   const [command,input,raw,...extra]=process.argv.slice(2);
   let query, result;
   if (extra.length || (raw!==undefined && command!=='lookup')) result={status:'invalid',reason:'usage'};

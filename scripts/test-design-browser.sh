@@ -6,7 +6,7 @@
 # while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
 # window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
 # case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
-# Usage: bash scripts/test-design-browser.sh [--landing]   (about a minute; needs node, python3, curl)
+# Usage: bash scripts/test-design-browser.sh [--landing|--inventory]   (about a minute; needs node, python3, curl)
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -115,6 +115,19 @@ reset_ctl
 gate --changed-skills no-browser-check >"$T/empty.out" 2>&1; rc=$?
 check "an empty intersection never runs the full inventory" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/empty.out"
 if [ "${1:-}" = --landing ]; then exit "$fails"; fi
+# The command audit covers new entry points, not only the fixed list of linked commands.
+echo 'if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()' >"$tree/explore-variants/scripts/broken.mjs"
+land_test "$T/scratch"; rc=$?
+check "a lexical start test fails the design gate" '[ "$rc" = 1 ] && grep -q "broken.mjs: resolve the real entry path" "$T/land.out"' "$T/land.out"
+rm "$tree/explore-variants/scripts/broken.mjs"
+bash "$gate" --list >"$T/inventory.out" 2>&1; rc=$?
+check "guide-probe is left out with a reason" '[ "$rc" = 0 ] && grep -q "^left out ui-design-system: guide-probe.mjs: ." "$T/inventory.out"' "$T/inventory.out"
+echo "import { chromium } from 'playwright'" >"$S/ui-design-system/scripts/new-probe.mjs"
+gate --list >"$T/missing.out" 2>&1; rc=$?
+check "unlisted browser probe fails the inventory" '[ "$rc" = 1 ] && grep -q "^FAIL ui-design-system: new-probe.mjs" "$T/missing.out"' "$T/missing.out"
+rm "$S/ui-design-system/scripts/new-probe.mjs"
+if [ "${1:-}" = --inventory ]; then exit "$fails"; fi
+
 # mid_stub <from>: true when the newest stub started after line <from> of exec.log (so by this call) is mid-run: at
 # least two progress ticks (0.1 s in) and at least 0.5 s short of its planned sleep, so a TERM sent now lands inside it
 # whatever the gate's per-check overhead was. Lines from earlier calls never count.
