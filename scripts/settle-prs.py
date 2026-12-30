@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Report a batch of reviewed heads on main. Only --go applies the supplied decisions."""
+"""Report a batch of reviewed heads on main. Only --go applies the supplied decisions.
+
+Each batch row with keep_open requires "next" (claude, codex or kim).
+Omit "next" when closing the ticket.
+"""
 import argparse
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 SDLC = ROOT / 'plugins/sdlc/scripts'
@@ -47,8 +52,15 @@ def review(comments, head):
                  and row['form']['project'] == 'nonoun-work'), None)
 
 
-def label_present(item):
-    return any(label['name'] == 'next:claude' for label in item['labels'])
+def plan_labels(actions, path, item, wanted=None):
+    labels = [label['name'] for label in item['labels']]
+    # Add first so a stopped run leaves the ticket assigned. A retry reads both labels.
+    if wanted and wanted not in labels:
+        actions.append((f'add {wanted} to {path}', lambda: api(path + '/labels', '-f', 'labels[]=' + wanted)))
+    for name in labels:
+        if (wanted and name.startswith('next:') and name != wanted) or (not wanted and name == 'next:claude'):
+            endpoint = path + '/labels/' + quote(name, safe=':')
+            actions.append((f'remove {name} from {path}', lambda p=endpoint: api(p, '-X', 'DELETE')))
 
 
 def settle(row, go, login):
@@ -94,10 +106,8 @@ def settle(row, go, login):
     actions = []
     if not answer:
         actions.append(('post verdict', lambda: api(conversation + '/comments', '-f', 'body=' + body)))
-    for path, obj in [(conversation, detail), ('issues/' + issue, item)]:
-        if label_present(obj):
-            actions.append(('remove next:claude from ' + path, lambda p=path:
-                            api(p + '/labels/next:claude', '-X', 'DELETE')))
+    plan_labels(actions, conversation, detail)
+    plan_labels(actions, 'issues/' + issue, item, 'next:' + row['next'] if keep else None)
     if close_ticket:
         actions.append(('close ticket', lambda: run(sys.executable, '-B', SDLC / 'tickets.py',
                                                     'close', folder, '--reason', note.replace('\n\n', ' '))))
@@ -110,7 +120,7 @@ def settle(row, go, login):
             action()
     plan = ', '.join(name for name, _ in actions) or 'already settled'
     if keep:
-        plan += ', keep ticket open: ' + keep
+        plan += f", keep ticket open (next:{row['next']}): {keep}"
     return True, status + ', ' + plan
 
 
@@ -124,8 +134,13 @@ def batch(path):
                 or not re.fullmatch(r'T-[0-9]{4,}', str(row.get('ticket')))
                 or not isinstance(row.get('head'), str) or not re.fullmatch('[0-9a-f]{40}', row['head'])
                 or row.get('verdict') != 'pass' or row['pr'] in seen
-                or set(row) - {'pr', 'head', 'ticket', 'verdict', 'sentence', 'keep_open'}):
+                or set(row) - {'pr', 'head', 'ticket', 'verdict', 'sentence', 'keep_open', 'next'}):
             raise ValueError('expected unique PR numbers, full heads, ticket ids and explicit pass decisions')
+        if 'keep_open' in row:
+            if row.get('next') not in ('claude', 'codex', 'kim'):
+                raise ValueError(f"#{row['pr']}: keep_open requires next (claude, codex or kim)")
+        elif 'next' in row:
+            raise ValueError(f"#{row['pr']}: next requires keep_open")
         for field in ('sentence', 'keep_open'):
             value = row.get(field, '' if field == 'sentence' else 'absent')
             if not isinstance(value, str) or not value.strip() or value.splitlines() != [value]:
