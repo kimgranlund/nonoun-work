@@ -170,7 +170,7 @@ def run(root, check, slow):
         lines = [line for line in lines if line.startswith('FAIL')] or lines
     elif len(lines) > 15 and not check.command.startswith(('python3 scripts/check-', PEERS)):
         lines = lines[:5] + ['...'] + lines[-10:]
-    return 1, f'FAIL {" | ".join(lines)} — repair: {check.repair}'
+    return 1, f'FAIL {" | ".join(lines)}; repair: {check.repair}'
 
 
 def report(root, check, slow):
@@ -204,7 +204,7 @@ def main():
         print(f'not checked: {error}')
         statuses = [2]
     print(f'{statuses.count(0)} passed, {statuses.count(1)} failed, {statuses.count(2)} not checked'
-          + (' — result not complete' if 2 in statuses else ''))
+          + (', result not complete' if 2 in statuses else ''))
     return max(statuses)
 
 
