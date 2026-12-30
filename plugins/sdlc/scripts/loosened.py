@@ -16,7 +16,8 @@ in one file hides a row lost in another: ROWS = (1, 2) now (1, 2, 5) in a.py and
   c job gone      a `job` line of check.sh is gone: no line has its name, and none runs its command
   d job moved     a `job` line went from fast to full
   e config        in the project settings: write_areas: or land_gate: changed or gone, max_writers: raised (default 4), a shared_paths:
-                  entry added; or their block in the root AGENTS.md cannot be used, before or now. The settings are those of the block, else
+                  entry added; a gate_files: pattern, an area, its alone flag or a pattern removed;
+                  or their block in the root AGENTS.md cannot be used, before or now. The settings are those of the block, else
                   of .sdlc/config (roots.settings_text), so moving them from one to the other is no sign (T-1337).
 
 What a case is (cases()), in Python, in a test file or a script with a selftest (Python.count):
@@ -254,16 +255,21 @@ def jobs(text):
 
 
 def config(text):
-    """({key: value}, max_writers, shared paths) of the text of the settings, read as lanes.config reads it: the last line of a key wins,
-    a max_writers: that is no positive number is 4, and every shared_paths: line counts."""
-    vals, shared = {}, []
-    for k, v in re.findall(r'(?m)^[ \t]*(write_areas|land_gate|max_writers|shared_paths)[ \t]*:[ \t]*(.*?)[ \t]*$', text):
-        if k == 'shared_paths':
-            shared += [x for x in re.split(r'[\s,]+', v) if x]
+    """({key: value}, max_writers, shared paths, gate files, areas) of the text of the settings, read as lanes.config reads it: the last line of a key wins,
+    a max_writers: that is no positive number is 4, and every shared_paths:, gate_files: and area: line counts."""
+    from lane_shared import read_areas
+    vals, shared, gates, parts = {}, [], [], []
+    for k, v in re.findall(r'(?m)^[ \t]*(write_areas|land_gate|max_writers|shared_paths|gate_files|area)[ \t]*:[ \t]*(.*?)[ \t]*$', text):
+        if k == 'area':
+            parts.append(v)
+        elif k in ('shared_paths', 'gate_files'):
+            paths = shared if k == 'shared_paths' else gates
+            paths += [x for x in re.split(r'[\s,]+', v) if x]
         else:
             vals[k] = v
     top = vals.get('max_writers', '')
-    return vals, int(top) if re.fullmatch(r'0*[1-9]\d*', top) else 4, shared
+    areas, _ = read_areas(parts)
+    return vals, int(top) if re.fullmatch(r'0*[1-9]\d*', top) else 4, shared, gates, {name: (alone, globs) for name, alone, globs in areas}
 
 
 def fewer(was, now, name, note=''):
@@ -321,11 +327,23 @@ def setting_signs(was, now):
     if old is None:
         return []
     path = place if new is None else path
-    (v0, top0, shared0), (v1, top1, shared1) = config(old), config(new or '')
+    (v0, top0, shared0, gates0, areas0), (v1, top1, shared1, gates1, areas1) = config(old), config(new or '')
     out = [('e', f'{path}: {k}: {v0[k]} ' + (f'is now {v1[k]}' if k in v1 else 'is gone'))
            for k in ('write_areas', 'land_gate') if k in v0 and v1.get(k) != v0[k]]
     if top1 > top0:
         out.append(('e', f'{path}: max_writers: raised from {top0} to {top1}'))
+    for pattern in sorted(set(gates0) - set(gates1)):
+        out.append(('e', f'{path}: gate_files: {pattern} is gone'))
+    for name, (alone, patterns) in areas0.items():
+        prefix = f'{path}: area: {name}'
+        if name not in areas1:
+            out.append(('e', f'{prefix} is gone'))
+            continue
+        still_alone, remaining = areas1[name]
+        if alone and not still_alone:
+            out.append(('e', f'{prefix}: alone is gone'))
+        for pattern in sorted(set(patterns) - set(remaining)):
+            out.append(('e', f'{prefix}: {pattern} is gone'))
     return out + [('e', f'{path}: shared_paths: {x} added') for x in dict.fromkeys(shared1) if x not in shared0]
 
 
@@ -506,7 +524,15 @@ def block(text):
 
 
 CUT = block(CFG).replace(roots.SETTINGS_END, '')
+PROTECTED = 'gate_files: a,b\ngate_files: c\narea: api alone x,y\narea: ui z\n'
 SETTINGS = (  # name, the root AGENTS.md and .sdlc/config before, the two now, how each line starts
+    ('gate pattern', (None, PROTECTED), (None, PROTECTED.replace('a,b', 'a')), ['.sdlc/config: gate_files: b is gone']),
+    ('gate line', (block(PROTECTED), None), (block(PROTECTED.replace('gate_files: c\n', '')), None), ['AGENTS.md: gate_files: c is gone']),
+    ('area gone', (None, PROTECTED), (None, PROTECTED.replace('area: ui z\n', '')), ['.sdlc/config: area: ui is gone']),
+    ('area alone', (block(PROTECTED), None), (block(PROTECTED.replace('alone ', '')), None), ['AGENTS.md: area: api: alone is gone']),
+    ('area pattern', (None, PROTECTED), (block(PROTECTED.replace('x,y', 'y')), None), ['AGENTS.md: area: api: x is gone']),
+    ('areas moved', (block(PROTECTED), None), (None, PROTECTED), []),
+    ('areas added', (None, PROTECTED), (block('area: ui alone z\narea: db data\narea: api alone y x\ngate_files: c b a d\n'), None), []),
     ('settings block gone', (block(CFG), None), ('Text.\n', None), ['AGENTS.md: write_areas: on is gone', 'AGENTS.md: land_gate: make test is gone', 'AGENTS.md: max_writers: raised']),
     ('settings AGENTS.md gone', (block(CFG), None), (None, None), ['AGENTS.md: write_areas: on is gone', 'AGENTS.md: land_gate: make test is gone', 'AGENTS.md: max_writers: raised']),
     ('settings moved and loosened', (None, CFG), (block(CFG.replace('make test', 'none')), None), ['AGENTS.md: land_gate: make test is now none']),
@@ -635,6 +661,14 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('writers lowered', 'if top1 > top0:', 'if top1 != top0:', 'e writers lowered'),
     ('writers default', 'else 4, shared', 'else 0, shared', 'e writers gone'),
     ('shared paths', 'for x in dict.fromkeys(shared1) if x not in shared0]', 'for x in ()]', 'e shared'),
+    ('gate pattern removed', 'set(gates0) - set(gates1)', 'set()', 'gate pattern'),
+    ('gate lines accumulate', 'paths +=', 'paths[:] =', 'gate pattern'),
+    ('gate line removed', 'set(gates0) - set(gates1)', 'set()', 'gate line'),
+    ('area removed', "out.append(('e', f'{prefix} is gone'))", 'pass', 'area gone'),
+    ('area alone removed', 'if alone and not still_alone:', 'if False:', 'area alone'),
+    ('area pattern removed', 'set(patterns) - set(remaining)', 'set()', 'area pattern'),
+    ('area tightened', 'if alone and not still_alone:', 'if alone != still_alone:', 'areas added'),
+    ('gate additions', 'set(gates0) - set(gates1)', 'set(gates0) ^ set(gates1)', 'areas added'),
     ('a deleted file', "if kind == 'D' else", "if False else", 'git'),
     ('a renamed file', "'-M', ", "'--no-renames', ", 'git'),
     ('a new file', "if kind == 'A' or ", 'if ', 'git'),
