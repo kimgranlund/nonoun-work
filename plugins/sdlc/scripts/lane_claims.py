@@ -1,10 +1,10 @@
 """lane_claims.py: the path claims and write areas of lanes.py: claim, claims check and owners, and what a lane changed.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import fnmatch, json, os, re, subprocess, sys, tempfile
+import fnmatch, json, os, re, shlex, shutil, subprocess, sys, tempfile, urllib.parse
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 from lane_shared import (
-    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, out, Path, read_json, resolve_into, result, RUN_RECORD,
+    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, out, Path, read_json, resolve_into, result, run, RUN_RECORD, short_branch,
     samepath, scope_text, snapshot, TICKETS, under, utcnow)
 
 USAGE = {'claim': """\
@@ -286,6 +286,92 @@ def lane_claims_of(claims, d):
     return {g: h['mode'] for g, hs in claims.items() for h in hs if samepath(h['path'], d['path'])}
 
 
+def has_remote(cwd):
+    return bool(out(cwd, 'remote'))
+
+
+def gh_pulls(cwd, state, branch):
+    """The pull requests of the checkout's GitHub repository whose head is branch on the owner's repository, by
+    REST (`gh api`, never GraphQL; T-0998), as a list of REST pull objects; None when gh, a remote or the call
+    fails."""
+    if not shutil.which('gh') or not has_remote(cwd):
+        return None
+    path = ('repos/{owner}/{repo}/pulls?state=%s&per_page=100&head={owner}:%s'
+            % (state, urllib.parse.quote(branch, safe='/')))
+    r = run(['gh', 'api', '-X', 'GET', path], cwd, timeout=30)
+    if r is None or r.returncode:
+        return None
+    try:
+        data = json.loads(r.stdout or '[]')
+    except ValueError:
+        return None
+    return data if isinstance(data, list) else None
+
+
+def pr_target(cwd, into):
+    """The branch name a pull request into the ref into would carry as its base (refs/remotes/<r>/<b> is <b>)."""
+    into = short_branch(into)
+    if into.startswith('refs/remotes/'):
+        return into.split('/', 3)[3] if into.count('/') > 2 else into
+    remote = into.split('/')[0]
+    return into[len(remote) + 1:] if '/' in into and remote in (out(cwd, 'remote') or '').split() else into
+
+
+def target_repos(cwd, into):
+    """The owner/name pairs, lower case, of the repository the ref into lives in, read from the remote URLs: its own remote
+    for a remote-tracking ref, the tracked remote for a local branch, else the one repository every remote names; when they name
+    several, none, since a merge in a fork proves nothing here (T-1281)."""
+    remotes = (out(cwd, 'remote') or '').split()
+    b = short_branch(into)
+    rem = b.split('/')[2] if b.startswith('refs/remotes/') else out(cwd, 'config', '--get', f'branch.{b}.remote')
+    use = [rem] if rem in remotes else remotes  # TARGET-REMOTE
+    urls = [out(cwd, 'remote', 'get-url', r) or '' for r in use]
+    hits = [re.search(r'(?:^\w[\w+.-]*://[^/]+/|^[^/:]+:)(?:.*/)?([^/]+/[^/]+?)(?:\.git)?/?$', u) for u in urls]
+    names = sorted({m.group(1).lower() for m in hits if m})
+    return names if rem in remotes or len(names) < 2 else []  # TARGET-ONE
+
+
+def pr_gap(cwd, branch, tip, into):
+    """None when a merged pull request from branch proves tip is in into, else why not (T-1254, T-1281): it must be in the
+    repository into lives in, have into as its base and exactly this tip as its head. gh_pulls asks for this branch only."""
+    data = gh_pulls(cwd, 'closed', branch)
+    if data is None:
+        return f'GitHub did not say whether a pull request from {branch} merged' if has_remote(cwd) else 'no remote to ask for a merged pull request'
+    pulls = [(x, x.get('base') or {}, x.get('head') or {}) for x in data if isinstance(x, dict) and x.get('merged_at')]
+    if not pulls:
+        return f'no merged pull request from {branch}'
+    name = lambda base: str((base.get('repo') or {}).get('full_name') or 'an unnamed repository')  # noqa: E731
+    repos, target = target_repos(cwd, into), pr_target(cwd, into)
+    here = [x for x in pulls if name(x[1]).lower() in repos]  # PR-REPO
+    if not here:
+        return f'its merged pull request is in {name(pulls[0][1])}, not in this repository ({", ".join(repos) or "no one repository is known: set the upstream of the target"})'
+    aimed = [x for x in here if x[1].get('ref') == target]  # PR-TARGET
+    if not aimed:
+        return f'its merged pull request went into {here[0][1].get("ref")}, not {target}'
+    if not any(x[2].get('sha') == tip for x in aimed):  # PR-HEAD
+        return f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}'
+    return None
+
+
+def close_command(d):
+    return f'lanes.py close {shlex.quote(d["lane"])}'
+
+
+def finished_hint(ctx, d, ask):
+    """Advice only on a refusal. A merged PR can explain a reservation, never release one (T-1532)."""
+    if not d.get('head') or not d['branch'] or d.get('tree_branch') != d['branch'] or not d['exists']:
+        return ''
+    if d['head'] == d['base_sha'] or out(d['path'], 'status', '--porcelain') != '':
+        return ''
+    if not has_landed(ctx, d):
+        if not ask:  # open can be holding lanes.lock
+            return ''
+        ref = resolve_into(ctx, d['into'] or ctx.main, fetch=False)[0]
+        if not ref or not target_repos(ctx.top, ref) or pr_gap(ctx.top, d['branch'], d['head'], ref):
+            return ''
+    return f'lane {d["lane"]} is finished. Run {close_command(d)}'
+
+
 def made_here(ctx, branch, ref):
     """T-1320: True when ref holds a commit made on branch, by the branch's reflog. After a fast-forward nothing else tells a landed lane
     from one with no commit that took a newer main in. A merge is no commit of the lane's own, and a rebase counts when it left the
@@ -317,12 +403,19 @@ def lane_areas(ctx, claims, d):
     return [] if got and has_landed(ctx, d) else got  # AREAS-LANDED
 
 
-def areas_refused(ctx, lanes, claims, want):
+def areas_refused(ctx, lanes, claims, want, holders):
     """T-1320: one line per area marked alone that the claims want {glob: mode} write in while one of lanes writes there too."""
     alone = [name for name, only, _ in config_areas(ctx) if only]  # AREAS-ALONE
     mine = [a for a in areas_of(ctx, want) if a in alone]
-    return [f'area refused: {a} takes one writer at a time, and lane {d["lane"]} writes there: wait until it lands'
-            for d in (lanes if mine else ()) for a in lane_areas(ctx, claims, d) if a in mine]
+    conflicts = [(d, a) for d in (lanes if mine else ()) for a in lane_areas(ctx, claims, d) if a in mine]
+    holders.update(os.path.realpath(d['path']) for d, _ in conflicts)
+    return [f'area refused: {a} takes one writer at a time, and lane {d["lane"]} writes there'
+            + (': wait until it lands' if d.get('head') == d.get('base_sha') else '') for d, a in conflicts]
+
+
+def handover_lines(ctx, lanes, holders, ask=False):
+    """One hint per blocking lane. Only an explicit claim asks GitHub, after releasing lanes.lock."""
+    return [hint for d in lanes if holders and os.path.realpath(d['path']) in holders and (hint := finished_hint(ctx, d, ask))]
 
 
 def area_glob(ctx, p):
@@ -430,12 +523,14 @@ def area_refused(ctx, lanes, claims, area):
     WRITERS kind is a writer, claims or not; one with a ticket and no claim, or with WHOLE, may write anything."""
     if area['bad']:
         return area['bad']
+    holders = set()
     writers = open_writers(lanes)
     names, res, whole = ', '.join(d['lane'] for d in writers), [], False
     for d in writers:
         mine = lane_claims_of(claims, d)
         if mine.get(WHOLE) == 'own' or (d['tickets'] and not mine):  # AREA-BESIDE
             whole = True
+            holders.add(os.path.realpath(d['path']))
             res.append(f'lane {d["lane"]} {"claims the whole repository" if mine else "holds no claim"}, so it may write anything and no '
                        f'other writer lane opens beside it: add a `Files:` line to {", ".join(map(str, d["tickets"])) or "its ticket"} and '
                        f'run lanes.py claim {d["lane"]} <path>...' + (f", then lanes.py claim --release {d['lane']} '{WHOLE}'" if mine else ''))
@@ -443,11 +538,11 @@ def area_refused(ctx, lanes, claims, area):
         res.append(f'{"; ".join(area["gaps"]) or "the ticket lists the whole repository"}, so it may write anything and opens only when no '
                    f'other writer lane is open; open now: {names}. Add a `- Files:` line with the paths it writes')
     elif not whole:
-        res += claims_meeting(ctx, claims, area['want'])[1]
-        res += areas_refused(ctx, lanes, claims, area['want'])  # AREAS-OPEN
+        res += claims_meeting(ctx, claims, area['want'], holders=holders)[1]
+        res += areas_refused(ctx, lanes, claims, area['want'], holders)  # AREAS-OPEN
     if len(writers) >= ctx.cfg['max_writers']:  # AREA-MAX
         res.append(f'max_writers: {len(writers)} writer lanes are open, the limit is {ctx.cfg["max_writers"]}: {names}; land or close one first')
-    return res
+    return res + handover_lines(ctx, lanes, holders)
 
 
 def held_claims(ctx, lanes):
@@ -459,7 +554,7 @@ def held_claims(ctx, lanes):
     return live_claims(read_claims(ctx), lanes)
 
 
-def claims_meeting(ctx, claims, want, me=None):
+def claims_meeting(ctx, claims, want, me=None, holders=None):
     """(warnings, refusals) of the claims want {glob: mode} against those of every lane but the one at real path me."""
     pairs = [(g, mode, o, h) for g, mode in want.items() for o, hs in sorted(claims.items()) for h in hs
              if os.path.realpath(h['path']) != me]
@@ -470,6 +565,8 @@ def claims_meeting(ctx, claims, want, me=None):
         if not hit:
             continue
         if mode == 'own' or h['mode'] != 'append':  # CLAIM-OWNER
+            if holders is not None:
+                holders.add(os.path.realpath(h['path']))
             refused.append(f'claim refused: {g} meets {o}, claimed {h["mode"]} by {h["lane"]}')
         else:
             lines.append(f'warn: {g} meets {o}, also claimed append by {h["lane"]}; expect conflicts')
@@ -508,13 +605,16 @@ def claim_paths(target, globs, append=False, cwd='.'):
         ctx.refresh()  # CLAIM-FRESH
         lanes = discover(ctx)
         claims = held_claims(ctx, lanes)
-        lines, refused = claims_meeting(ctx, claims, want, me)
+        holders = set()
+        lines, refused = claims_meeting(ctx, claims, want, me, holders)
         if open_writers([d]):  # AREAS-CLAIMANT
             shared = {g: mode for g, mode in lane_claims_of(claims, d).items() if mode == 'append'}  # AREAS-SHARED
-            refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want})  # AREAS-CLAIM
-        if refused:
-            return result(1, '\n'.join(refused), lane=d['lane'], path=d['path'], branch=d['branch'])
-        lines += hold_claims(ctx, claims, want, d['lane'], d['path'])
+            refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want}, holders)  # AREAS-CLAIM
+        if not refused:
+            lines += hold_claims(ctx, claims, want, d['lane'], d['path'])
+    if refused:
+        refused += handover_lines(ctx, lanes, holders, ask=True)
+        return result(1, '\n'.join(refused), lane=d['lane'], path=d['path'], branch=d['branch'])
     return result(0, '\n'.join(lines), lane=d['lane'], path=d['path'], branch=d['branch'])
 
 

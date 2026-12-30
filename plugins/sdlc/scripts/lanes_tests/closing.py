@@ -2,7 +2,7 @@
 import contextlib, fcntl, io, json, os, re, shlex, shutil, subprocess, sys, time
 import wtroot
 from lanes import HERE, Path, read_json, RECORD, samepath, still_open, utcnow
-from lanes_tests.fixtures import FIN_ENV, Fixture, as_agent, everything, finish_fixture, fixed, load_script, replace, ticket_file, today
+from lanes_tests.fixtures import FIN_ENV, Fixture, area_fixture, area_ticket, as_agent, everything, finish_fixture, fixed, judge, load_script, replace, ticket_file, today
 
 
 def case_row1(script, base):
@@ -692,6 +692,65 @@ def retire_fixture(script, base, label, names, **status):
     return t, ls
 
 
+def case_reserved(script, base, methods=('ancestor', 'squash', 'rebase')):
+    """A finished lane keeps its file until close, and a squash or rebase also keeps its area (T-1532)."""
+    fails = []
+    for how in methods:
+        t = area_fixture(script, base, 'reserved-' + how, 'area: code alone src/**')
+        ticket = area_ticket(t, 1, '- Files: `src/a.py`')
+        lane, tree, branch = t.open('one', ticket, '--kind', 'solo')
+        other, _, _ = t.open('other', None, '--kind', 'live')
+        t.work(tree, {'src/a.py': 'done\n'})
+        env = as_agent()
+        if how == 'rebase':
+            t.commit('main moved', {'README': 'new\n'})
+            t.g('cherry-pick', branch)
+        else:
+            t.merge(branch, squash=how == 'squash')
+        area_ticket(t, 1, '- Files: `src/a.py`', status='done', claimed=False)
+        hint = f'lane {lane} is finished. Run lanes.py close {lane}'
+        if how == 'ancestor':
+            area_ticket(t, 2, '- Files: `src/a.py`')
+            fixed(t, fails, 'reserved open', 'open', 'two', '--ticket', 'T-0002', '--kind', 'solo', tell=hint, env=env)
+        else:
+            env.update(pull(t, base, branch, 'closed', '0' * 40))
+            stale = fixed(t, fails, 'reserved stale', 'claim', other, 'src/b.py', tell='area refused:', env=env)
+            if 'is finished' in stale:
+                fails.append(f'reserved stale: a different head counted: {stale}')
+            env.update(pull(t, base, branch, 'closed', t.g('rev-parse', branch)))
+            # The stub returns merge evidence only if the query can take the lock itself.
+            checker = t.dir / 'gh'
+            checker.write_text(f'#!{sys.executable}\nimport fcntl, os, sys\n'
+                               f'lock = open({str(tree.parent / "lanes.lock")!r})\n'
+                               'fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n'
+                               f'os.execv({shutil.which("gh")!r}, sys.argv)\n')
+            checker.chmod(0o755)
+            env['PATH'] = str(t.dir) + os.pathsep + os.environ['PATH']
+            fixed(t, fails, 'reserved area', 'claim', other, 'src/b.py', tell=hint, env=env)
+            del env['PATH']
+        for flags in ((), ('--apply', '--delete-branches')):
+            fixed(t, fails, 'reserved sweep', 'sweep', *flags, want=0, env=env,
+                  tell=f'kept {lane}: active path claim: src/a.py; run lanes.py close {lane}')
+        fixed(t, fails, 'reserved file', 'claim', other, 'src/a.py', tell=hint, env=env)
+        rc, o = t.lanes('close', lane, env=env)
+        if rc or tree.exists() or f'released {lane} src/a.py' not in o or t.lanes('claim', other, 'src/a.py', env=env)[0]:
+            fails.append(f'reserved close {how}: want a named close to free the file, got {rc}: {o}')
+    return fails
+
+
+def case_reserved_finish(script, base):
+    t, lane, tree, branch = finish_fixture(script, base, 'reserved-finish', verdict=None, gate='true', config=['write_areas: on'],
+                                          body='- Files: `fin.txt`, `fin2.txt`\n')
+    judge(t, script, tree, branch)('verifier-L2')
+    claims = tree.parent / 'claims.json'
+    if lane not in claims.read_text():
+        return ['reserved finish: no claim before finish']
+    rc, o = t.lanes('finish', lane, env=FIN_ENV)
+    if rc or tree.exists() or lane in claims.read_text():
+        return [f'reserved finish: want finish to drop the claims, got {rc}: {o}']
+    return []
+
+
 def case_retire_evidence(script, base):
     """What proves a tip landed: ancestry, or a merged pull request with this head and target. A commit after the merge,
     equal files alone (T-1281), another target or another tip keeps the tree. An open pull request and an open ticket keep it too."""
@@ -1335,7 +1394,7 @@ MUTANTS = (
      'without the symbolic HEAD test sweep takes a tree detached at the merged tip (T-1278)'),
     ('RECORD-PATH', "if rec.get('path') and not samepath(rec['path'], path):" + '  # RECORD-PATH', 'if False:  # RECORD-PATH', case_live_checkout,
      'live elsewhere', 'without the path test sweep takes a tree whose record belongs to another (T-1278)'),
-    ('PATH-CLAIM', 'why = path_claims(ctx, path)' + '  # PATH-CLAIM', 'why = None  # PATH-CLAIM', case_live_checkout, 'live claimed',
+    ('PATH-CLAIM', 'why = path_claims(ctx, d)' + '  # PATH-CLAIM', 'why = None  # PATH-CLAIM', case_live_checkout, 'live claimed',
      'without the claim test sweep takes a lane that holds a path claim (T-1278)'),
     ('CLOSE-IDENTITY', 'moved = identity_block(ctx, d, sha)' + '  # CLOSE-IDENTITY', 'moved = None  # CLOSE-IDENTITY', case_live_race,
      'a stopped removal changed a ref or carried', 'without the recheck a close has carried the records before it stops (T-1278)'),
@@ -1425,8 +1484,30 @@ MUTANTS_3 = (
 )
 
 
+RESERVED_MUTANTS = (
+    ('RESERVED-FILE', 'refused += handover_lines(ctx, lanes, holders, ask=True)', 'pass',
+     lambda s, b: case_reserved(s, b, ('ancestor',)), 'reserved file', 'without the hint a file refusal gives no close command'),
+    ('RESERVED-AREA', 'refused += handover_lines(ctx, lanes, holders, ask=True)', 'refused += handover_lines(ctx, lanes, holders)',
+     lambda s, b: case_reserved(s, b, ('squash',)), 'reserved area', 'without merge evidence an area refusal misses the squash'),
+    ('RESERVED-RELEASE', "released = drop_claims(ctx, d['path']) if retire is None else []", 'released = []',
+     lambda s, b: case_reserved(s, b, ('ancestor',)), 'reserved close', 'without release a named close leaves the claims behind'),
+)
+
+
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(40)
+    def reserved():
+        need('reserved', case_reserved(script, base), 'sweep keeps claimed files and refusals show the named close (T-1532)')
+
+    @cases(40)
+    def reserved_mutants():
+        each_mutant(RESERVED_MUTANTS)
+
+    @cases(10)
+    def reserved_finish():
+        need('reserved finish', case_reserved_finish(script, base), 'finish releases the files (T-1532)')
+
     @cases(50)
     def truth_table():
         rows = (('row 1', case_row1, 'a manual tree refuses with exit 2'), ('row 2', case_row2, 'no lane <name>'),

@@ -396,7 +396,7 @@ def case_area_store(script, base):
 
 
 def case_area_sweep(script, base):
-    """T-1286: the claims open made for a ticket do not hold its finished lane in sweep; a ticketless lane's claim does."""
+    """T-1532: sweep keeps a finished ticket's automatic claims and a live lane's manual claims."""
     t, fails, env = area_fixture(script, base, 'area-sweep'), [], as_agent()
     area_ticket(t, 1, '- Files: `src/a.py`')
     lanes = [t.open('n1', 'T-0001', '--kind', 'solo'), t.open('talk', None, '--kind', 'live')]
@@ -405,9 +405,13 @@ def case_area_sweep(script, base):
         t.work(tree, {('src/a.py', 'lib/x.py')[i]: 'done\n'})
         t.merge(b)
     area_ticket(t, 1, '- Files: `src/a.py`', status='done', claimed=False)
+    leaf, tree, _ = lanes[0]
+    t.g('worktree', 'lock', str(tree))
+    fixed(t, fails, 'area sweep locked', 'sweep', want=0, tell=f'When finished, run lanes.py close {leaf}', env=env)
+    t.g('worktree', 'unlock', str(tree))
     rc, o = t.lanes('sweep', '--apply', env=env)
-    if rc or lanes[0][1].exists() or not lanes[1][1].exists():
-        fails.append(f'area sweep: want the finished ticket lane gone and the claimed live lane kept, got {rc}: {o}')
+    if rc or any(not tree.exists() or f'lanes.py close {leaf}' not in o for leaf, tree, _ in lanes):
+        fails.append(f'area sweep: want both claimed lanes kept with close commands, got {rc}: {o}')
     return fails
 
 
@@ -734,7 +738,7 @@ AREAS_MUTANTS = (  # T-1320
      "'api/schema/**': 'append'}", "without it the lane's own Shared: path counts in an area (T-1320)"),
     ('AREAS-ALONE', 'alone = [name for name, only, _ in config_areas(ctx) if only]' + '  # AREAS-ALONE', 'alone = [name for name, only, _ in config_areas(ctx)]  # AREAS-ALONE',
      case_areas_open, 'areas opened 4', 'without the mark every area takes one writer (T-1320)'),
-    ('AREAS-OPEN', "res += areas_refused(ctx, lanes, claims, area['want'])" + '  # AREAS-OPEN', 'pass  # AREAS-OPEN', case_areas_open,
+    ('AREAS-OPEN', "res += areas_refused(ctx, lanes, claims, area['want'], holders)" + '  # AREAS-OPEN', 'pass  # AREAS-OPEN', case_areas_open,
      'areas alone, files differ, open', 'without it a second writer opens in an area marked alone (T-1320)'),
     ('AREAS-SAY', "if ids and ctx.cfg['areas']:" + '  # AREAS-SAY', 'if False:  # AREAS-SAY', case_areas_open,
      'areas opened 1', 'without it open does not name the areas (T-1320)'),
@@ -744,7 +748,7 @@ AREAS_MUTANTS = (  # T-1320
      'areas off 9', 'without the test list rows carry areas where no area: line is (T-1320)'),
     ('LIST-AREAS', "held = read_claims(ctx) if ctx.cfg['areas'] else None" + '  # LIST-AREAS', 'held = None  # LIST-AREAS', case_areas_open,
      'areas list', 'without it list shows no areas (T-1320)'),
-    ('AREAS-CLAIM', "refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want})" + '  # AREAS-CLAIM', 'pass  # AREAS-CLAIM',
+    ('AREAS-CLAIM', "refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want}, holders)" + '  # AREAS-CLAIM', 'pass  # AREAS-CLAIM',
      case_areas_claim, 'areas claim: want exit 1', 'without it a further file brings a second writer into the area (T-1320)'),
     ('AREAS-ITSELF', "[x for x in lanes if not samepath(x['path'], me)]", 'lanes', case_areas_claim,
      'areas claim own', 'without it a lane is refused by its own claim (T-1320)'),
@@ -830,8 +834,8 @@ AREA_MUTANTS = (  # T-1286
      'area race claim', 'without the refresh a claim drops the claims of a lane opened since (T-1286)'),
     ('OWNERS-FRESH', 'ctx.refresh()' + '  # OWNERS-FRESH', 'pass  # OWNERS-FRESH', lambda s, b: case_area_race(s, b, ('owners',)),
      'area race owners', 'without the refresh owners drops the claims of a lane opened since (T-1286)'),
-    ('AREA-SWEEP', "if not (ctx.cfg['write_areas'] and d['tickets']):" + '  # AREA-SWEEP', 'if True:  # AREA-SWEEP', case_area_sweep,
-     'area sweep', 'without it no finished ticket lane is swept (T-1286)'),
+    ('AREA-SWEEP', 'why = path_claims(ctx, d)' + '  # PATH-CLAIM', "why = None if ctx.cfg['write_areas'] and d['tickets'] else path_claims(ctx, d)",
+     case_area_sweep, 'area sweep', 'the former ticket exception takes a lane that still reserves files (T-1532)'),
     ('AREA-GLOBS', "met = [globs_meet(*x) for x in names] if ctx.cfg['write_areas'] else meets(ctx.top, names)" + '  # AREA-GLOBS', 'met = meets(ctx.top, names)  # AREA-GLOBS', lambda s, b: case_area_open(s, b, 'meets'),
      'area meets gen/a*', 'without it two wildcards that share a file both open (T-1286)'),
 )
@@ -872,7 +876,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('area claim', case_area_claim(script, base),
              'claim makes a shared path append and refuses a wildcard pair, a path outside and an unreadable claims.json (T-1286)')
         need('area store', case_area_store(script, base), 'the lists of a ticket only its issue holds refuse before it is claimed (T-1286)')
-        need('area sweep', case_area_sweep(script, base), 'a finished ticket lane is swept with its claims, a claimed live lane is kept (T-1286)')
+        need('area sweep', case_area_sweep(script, base), 'a finished ticket and a live lane keep their claimed paths (T-1532)')
         need('area off', case_area_off(script, base), 'without the setting, or from fanout.py, nothing is claimed or refused (T-1286)')
 
     @cases(179)

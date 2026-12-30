@@ -51,7 +51,7 @@ Onboarding for Codex and Claude Code, with copyable commands, the name mapping a
 - Before removal keep the branch reachable as `refs/archive/<date>/<branch>` and archive its untracked records.
 - Never delete unmerged work. A locked worktree (`git worktree lock`) is a running lane: skip it.
 - Names for new work: `lane/<ticket>-<slug>`, `wave/<N>`, `release/<X.Y.Z>`, annotated tags `vX.Y.Z`. Existing branches keep their names.
-- `lanes.py sweep` previews every worktree with its remove or keep reason; `--apply` checks again and removes the retired trees unforced. The branch stays unless `--delete-branches` is given. `lanes.py close <lane>` retires one lane with its branch. `close` and `finish` stop at sweep's ignored-file and process checks unless `--force` is given. All three keep a tree that is detached, on another branch or off its record, `--force` or not; `sweep` also keeps a lane that holds a path claim, except a ticket's lane with `write_areas: on`. No script prunes worktrees globally: each unregisters only the ones it removed (T-1262).
+- `lanes.py sweep` previews every worktree with its remove or keep reason; `--apply` checks again and removes the retired trees unforced. The branch stays unless `--delete-branches` is given. `lanes.py close <lane>` retires one lane with its branch. `close` and `finish` stop at sweep's ignored-file and process checks unless `--force` is given. All three keep a tree that is detached, on another branch or off its record, `--force` or not; `sweep` also keeps a lane that holds a path claim, even on a done ticket with `write_areas: on`, and shows the named close command. No script prunes worktrees globally: each unregisters only the ones it removed (T-1262).
 
 ## Verification
 
