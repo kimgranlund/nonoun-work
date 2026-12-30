@@ -215,6 +215,7 @@ job fast release-check-local python3 "$root/../../scripts/release-check-local.py
 job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"
 job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
 job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
+job fast fill-release-report python3 -B "$root/../../scripts/test_fill_release_report.py"
 job fast spelling python3 "$root/../../scripts/check_spelling.py"
 job fast settle-prs python3 -B "$root/../../scripts/test_settle_prs.py"
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
