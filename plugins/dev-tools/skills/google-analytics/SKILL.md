@@ -1,13 +1,13 @@
 ---
 name: google-analytics
-description: "Plan and check a site's Google Analytics (GA4): which event answers which question, what the code sends, whether consent holds. NOT for reading reports or charting their numbers."
+description: "Plan, set up and check a site's Google Analytics (GA4): events, property, dashboard, what the code sends, whether consent holds. NOT for interpreting report numbers."
 ---
 
 # google-analytics
 
 Answer two questions about a site, with evidence: what does it measure and what for, and does it send anything without permission? The result is one report, made from [the form](templates/report.md).
 
-This skill does not create a property, change settings in Google Analytics or read reports. It says which steps there are left for somebody with access.
+It can also guide a new property and a first dashboard: [setting up](references/set-up.md). That part changes things in the user's account, so each step there needs the user's yes. The audit itself changes no setting and reads no report. It says which steps are left for somebody with access.
 
 ## Rules
 
@@ -74,5 +74,7 @@ Both scripts end with 0 for no finding, 1 for findings and 2 when they could not
 ## After the report
 
 Offer the fixes in this order: anything sent before a yes or after a no, then wrong and double events, then gaps, then events nobody uses. Test a fix with `--from` before it goes live. A release needs its own yes from the user.
+
+When the site has moved, or shares a domain with other sites, read [one domain, several sites](references/plan.md#one-domain-several-sites) first.
 
 For a site that starts from nothing, [the example's script](examples/site/analytics.js) is a small starter to copy: it loads Google's library only after a yes, keeps the cookies on the site's path and sends no query. Change the ID, the address and the events, then run step 4.

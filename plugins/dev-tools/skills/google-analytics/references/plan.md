@@ -26,6 +26,16 @@ One JSON file says what the site measures and why. Both scripts read it, and bot
 
 A leading dot in `cookieDomain` means every host below the domain. Google's setting `cookie_domain: 'auto'` does that. `'none'` keeps the cookie on the one host.
 
+## One domain, several sites
+
+`one.example.com` and `two.example.com` are two sites with one parent. Google's default, `'auto'`, [stores the cookie on the parent](https://developers.google.com/analytics/devguides/collection/ga4/reference/config), so each site gets the other's cookies, and a no on one leaves or deletes what the other set. Unless the user wants one visitor counted across all of them, write the site's own host in `cookieDomain`, without a leading dot, and set `cookie_domain: 'none'` in the code. The consent test then names every cookie that lands on the parent.
+
+**After a move to a new address** look at three things there, because each fails without an error:
+
+- Does the tag still run? Many sites measure only on a fixed address, like the example's `BASE`. The consent test on the new address then says "no page_view after accepting".
+- Is the visitor asked again? A choice is saved for one host, so the new one does not know it.
+- Do the stream's address in Google Analytics, the privacy text and the plan's `site` name the new address?
+
 ## Steps
 
 `steps` say how to try the event, one after the other: `click #demo`, or a DOM event and a selector, such as `ended video` or `change #size`. The first step's selector is also how the scripts find the pages that have the control. Choose the event the code listens to, and use its own events for what a test cannot do by hand, such as watching a video to its end.
