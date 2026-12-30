@@ -95,6 +95,17 @@ class Report(unittest.TestCase):
         (self.root / "plugins/example/script.py").write_text("pass")
         self.call(log=self.log.replace(self.head, self.commit()), error="plugins/example/script.py")
 
+    def test_generated_ticket_records(self):
+        work = self.root / "docs/work"
+        work.mkdir(parents=True)
+        for name in ("ROADMAP.md", "NOTES.md"):
+            (work / name).write_text("ticket records")
+        self.git("add", "docs")
+        self.call(log=self.log.replace(self.head, self.commit()), write=False)
+        (work / "unrelated.md").write_text("other changes")
+        self.git("add", "docs")
+        self.call(log=self.log.replace(self.head, self.commit()), error="docs/work/unrelated.md")
+
     def test_extra_row(self):
         self.report.write_text(self.original + "| Something new | PENDING |\n")
         self.commit()

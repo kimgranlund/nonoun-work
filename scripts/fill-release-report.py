@@ -33,7 +33,7 @@ def git(*args):
 
 def permitted(path, base, head):
     if re.fullmatch(r"(?:plugins/[\w-]+/)?(?:CHANGELOG\.md|changelog\.d/[^/]+\.md)|"
-                    r"docs/(?:reports/[^/]+\.md|work/\.?\d+-[^/]+/.+\.md)", path):
+                    r"docs/(?:work/(?:ROADMAP|NOTES)\.md|reports/[^/]+\.md|work/\.?\d+-[^/]+/.+\.md)", path):
         return True
     manifest = re.fullmatch(r"plugins/[\w-]+/\.(?:claude|codex)-plugin/plugin\.json", path)
     generated = re.fullmatch(r"plugins/sdlc/adapters/codex/agents/sdlc-[\w-]+\.toml", path)
