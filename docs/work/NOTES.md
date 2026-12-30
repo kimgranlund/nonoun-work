@@ -2663,3 +2663,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `README.md:35` names the folder of `onboard.sh` for Claude Code and a clone, not for a Codex install.
 - note: `redck.py deviations` printed no process deviation; `git diff --check`, `check-packaging.py`, `prompt_lint.py`, `docs_check.py` and `check.py plugins/sdlc` reported no errors.
 - decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`.
+
+## T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29)
+
+- decide: plugins/sdlc/scripts/digest.py:117 `cells()` treats a pipe in a code span as text, but GitHub splits there. A stray backtick can then pair with one in a later cell: ``| T-1163 | an open ` tick | `fail` |`` reads as unreadable and the headline says `release CI passed`, while GitHub shows `fail`. No real report since 2026-12-19 has such a row.
+- decide: plugins/design/skills/ship-digest/scripts/build.mjs `headline`: an unreadable Contents row that says "fail" does not reach the headline, and its `independent check not recorded` means "the report does not say who checked" in SKILL.md, which is not the reason here.
+- decide: plugins/design/skills/ship-digest/references/digest.schema.json: the base `build.mjs` refuses the new collector's output (try 1: `unknown key not_tested`), so an older design plugin beside a newer sdlc plugin builds no page.
+- decide: plugins/design/skills/ship-digest/SKILL.md: "whatever the period" holds for the learnings in the JSON; `collect` gathers only its window, so older open ones need an earlier `--since`.
+- fix-now: plugins/design/AGENTS.md:26 still describes the old page; the paragraph appended at the end says it replaces this.
+- note: scripts/check-design-browser.sh: ship-digest's browser half is in no gate.
+- note: plugins/sdlc/scripts/check.sh: neither round 2 of the builder nor this run ran the sdlc gate at `54b28aa`; no criterion names it and the land gate runs it.

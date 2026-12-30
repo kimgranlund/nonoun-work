@@ -69,9 +69,27 @@
               "sha": { "type": ["string", "null"] }
             }
           }
+        },
+        "upgrade_notes": { "$ref": "#/$defs/lines", "$comment": "What a user has to do, from the release report. Optional, like the three keys below (T-1399): absent in an older digest, null when the report has no such part" },
+        "not_tested": { "$ref": "#/$defs/lines", "$comment": "What the report lists as still untested" },
+        "known_limits": { "$ref": "#/$defs/lines" },
+        "changes": {
+          "$comment": "One entry per row of the report's Contents table, a row without a ticket too. check is the row's verifier cell as written, null when the table has none",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["tickets", "text", "check"],
+            "additionalProperties": false,
+            "properties": {
+              "tickets": { "type": "array", "items": { "$ref": "#/$defs/ticketId" } },
+              "text": { "type": "string", "minLength": 1 },
+              "check": { "type": ["string", "null"] }
+            }
+          }
         }
       }
     },
+    "lines": { "type": ["array", "null"], "items": { "type": "string", "minLength": 1 } },
     "ci": {
       "type": "object",
       "required": ["run_id", "url", "conclusion", "started_at", "finished_at", "jobs"],
@@ -140,6 +158,7 @@
         "kind": { "enum": ["plugin", "repo", "host", "process"] },
         "status": { "enum": ["open", "mitigated", "fixed", "accepted"] },
         "change": { "type": "string", "minLength": 1 },
+        "next": { "type": "string", "minLength": 1, "$comment": "Optional: the next step for an open learning, when a record names one" },
         "public": { "type": "boolean", "$comment": "false when the evidence is a path git ignores (e.g. .sdlc/runtime/...), which a reader of the repository cannot open; absent means not known" }
       }
     },
