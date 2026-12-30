@@ -5,6 +5,8 @@ description: Create, document, extend or audit a whole UI design system (brand, 
 
 # UI design system
 
+Write new guidance, examples and labels in American English. Keep product copy, quotations, official names and contract keys intact. Follow the user’s requested language or locale.
+
 Help someone make a concrete design decision, find the implementation that owns it and check the result in a real product. Leave the next agent a short route to do the same.
 
 Give every machine-readable deliverable (manifest, registry, taxonomy, lexicon) these properties, detailed in [agent-readable contracts](references/contracts.md):
@@ -30,18 +32,18 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 7. Make cascade precedence explicit and keep selectors easy to override intentionally.
 8. Bound context and inheritance. Adapt to the available space in each host.
 9. Specify combined states. Protect focus, geometry, accessibility and user preferences.
-10. Preserve design intent through colour conversion, optical adjustments and fallbacks.
+10. Preserve design intent through color conversion, optical adjustments and fallbacks.
 11. Trace each binding in both directions, from decision to consumer and back.
-12. Verify real behaviour, record exceptions and distinguish measured results from release claims.
+12. Verify real behavior, record exceptions and distinguish measured results from release claims.
 
 ## Choose the job
 
 - **Create** — Find representative product tasks, audiences, hosts and one brand application. Establish a small coherent example before expanding. Ask only about decisions with material consequences. Mark unresolved directions as proposals.
 - **Extend** — Find the closest existing family. Check whether a variant, composition or naming fix covers the request. Show the difference in a real task. Update the owning code, examples, contracts and consumers in scope.
 - **Document or extract** — Read existing authorities first. Generate the reference and agent index from them. Mark conflicting evidence. Preserve deliberate differences between hosts.
-- **Audit or migrate** — Compare the spec, computed appearance, actual behaviour, downloads and shipped build at named revisions. For a read-only request, report the smallest upstream fix and the verification steps. For a migration, retain aliases and document removals.
+- **Audit or migrate** — Compare the spec, computed appearance, actual behavior, downloads and shipped build at named revisions. For a read-only request, report the smallest upstream fix and the verification steps. For a migration, retain aliases and document removals.
 
-Create and audit also [ask what is missing](references/outside-list.md) against a list from outside, because a project's own checks see only what it already has. Ask once whether the project has a list of its own. If not, offer the Radix primitives as the list of parts and the twelve Radix colour steps as the jobs of a palette. For a small project say that this is probably too much, and stop at the parts the product uses. Answer with a table (part, present, missing on purpose with a reason, open), and create nothing without a yes.
+Create and audit also [ask what is missing](references/outside-list.md) against a list from outside, because a project's own checks see only what it already has. Ask once whether the project has a list of its own. If not, offer the Radix primitives as the list of parts and the twelve Radix color steps as the jobs of a palette. For a small project say that this is probably too much, and stop at the parts the product uses. Answer with a table (part, present, missing on purpose with a reason, open), and create nothing without a yes.
 
 In create, put the scales in order before any component: raw values with the sizes first, then roles, then parts. Each layer reads only the one below. To calculate the sizes use `ui-geometry` if it is installed; [the order of work](references/outside-list.md#order-of-work-when-you-create) says what to do without it.
 
@@ -56,12 +58,12 @@ In create, put the scales in order before any component: raw values with the siz
 | Finding a control by its visible words, or linking to one example state | [Search and state links](references/sheets.md#find-a-control-by-its-visible-words) |
 | Coverage, tiers, visual choices and layout | [Foundations](references/foundations.md) |
 | Naming, scales, alias hierarchy and context resolution | [Design tokens](references/tokens.md) |
-| Colour spaces, precision, gamut and contrast | [Colour management](references/colour.md) |
+| Color spaces, precision, gamut and contrast | [Color management](references/color.md) |
 | CSS ownership, cascade layers, selector budgets or host drift | [Style audit and shared regression suite](references/style-audit.md) |
 | Source, graph and release enforcement | [Lint strategy](references/lint.md) |
 | Labels, steps, errors and agent replies | Keep one term per thing in the UI, help and agent replies. Start an action with its verb and name the object where two are offered; name a field by its quantity, show the unit and keep the label visible after entry; make a repeated icon name its item; keep a toggle's name stable and its state separate; keep the visible words in the accessible name. Put a prerequisite or an irreversible consequence before the step, give one action per step and say what the reader should then see. Let a confirmation name the object, the consequence and a safe way out. Let an error say what went wrong, what was kept and the next valid action, promise undo only where it works, and let a reply say who acts, keep a suggestion, an attempt and a completed change apart, and report only a verified change. For more depth, use `ui-content` if it is installed. Record preferred terms, action, object, visible and accessible names, state, consequence and recovery in the existing component contract. Verify each affected surface. |
 | Editorial standards and content inventory | When available, use brand-design:brand-methodology-rules for the author brief and audit queue. Otherwise record audience, decision, evidence, canonical source, destinations, owner and retest. |
-| Component families, rich text, keyboard, states, motion | [Behaviour and content](references/behaviour.md) |
+| Component families, rich text, keyboard, states, motion | [Behavior and content](references/behavior.md) |
 | TS or JSON, ownership, naming, lookup and publication | [Agent-readable contracts](references/contracts.md) |
 | Release matrix, exceptions, browser probes and regression fixtures | [Conformance checks](references/conformance.md) |
 | Comparing one guide control with its product counterpart | [Matched controls](references/conformance.md#compare-the-same-control) |
@@ -70,10 +72,10 @@ In create, put the scales in order before any component: raw values with the siz
 | Proving adoption and finding drift | [Verification](references/verification.md) |
 | Checking the guide as packaged, below its real path | [Packaged guide](references/verification.md#check-the-packaged-guide) |
 | Documenting a product whose design is older than its guide | [Design archaeology](references/archaeology.md) |
-| Finding which parts and colour jobs are missing, and the order to build them in | [Ask what is missing](references/outside-list.md) |
+| Finding which parts and color jobs are missing, and the order to build them in | [Ask what is missing](references/outside-list.md) |
 | Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
-Use the project's specialist skills when available for deep work on colours, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
+Use the project's specialist skills when available for deep work on colors, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
 
 ## Compare the guide with the running product
 
@@ -113,7 +115,7 @@ A product-specific rule stays with its product. Import the method, then derive v
 
 ## Generate and check
 
-Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalogue, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalogue. Runtime compatibility needs the optional [paired check](references/contracts.md#check-a-release) with `context:agent-contracts`; without it, report runtime compatibility as not checked.
+Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalog, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalog. Runtime compatibility needs the optional [paired check](references/contracts.md#check-a-release) with `context:agent-contracts`; without it, report runtime compatibility as not checked.
 
 ### Optional token and action fixture
 

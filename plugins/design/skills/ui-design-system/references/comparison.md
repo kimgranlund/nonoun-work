@@ -15,9 +15,9 @@ Use this to decide what a guide should build next by looking at mature guides fo
 
 | Kind | Meaning | Can support |
 |---|---|---|
-| Live | You operated a running build that is not the public release, such as a working copy | Behaviour of that build |
-| Published | You used the release the public gets, and named its version | Behaviour of that release |
-| Frozen preview | You saw a screenshot, a recording or a static specimen | That the state is documented, and nothing about behaviour |
+| Live | You operated a running build that is not the public release, such as a working copy | Behavior of that build |
+| Published | You used the release the public gets, and named its version | Behavior of that release |
+| Frozen preview | You saw a screenshot, a recording or a static specimen | That the state is documented, and nothing about behavior |
 | Source only | You read the code or data and did not see it run | That something is written, not that it works or shipped |
 
 Mark anything you could not open as **unverified**, with the reason. It counts neither for nor against that guide. Source for a release you did not inspect leaves the release unknown.
@@ -35,7 +35,7 @@ The tasks:
 - **T1** Find Undo from the label people see.
 - **T2** Share a link to the "save failed" state.
 - **T3** Inspect a switch at its actual size.
-- **T4** Go from a colour token to a component that uses it.
+- **T4** Go from a color token to a component that uses it.
 
 ### Observations
 
@@ -54,7 +54,7 @@ The tasks:
 | O11 | Marlpit guide | T2 | Commit 9c1e04 | None, not run | Source only | A route accepts a state name |
 | O12 | Marlpit guide | T3 | Release 2.0 | Not opened | Unverified | Needs an account |
 | O13 | Marlpit guide | T4 | Release 2.0 | Not opened | Unverified | Needs an account |
-| O14 | Osier guide | Seen during T4 | 5.2 | Desktop browser | Published | A theme builder recolours every component |
+| O14 | Osier guide | Seen during T4 | 5.2 | Desktop browser | Published | A theme builder recolors every component |
 | O15 | Fernhill product | Seen during T2 | r418 | Desktop app | Live | One fixed theme, with no theme setting |
 
 Osier's failed save (O7) gets credit for documentation only. It does not show that failure or retry works. Marlpit release 2.0 is unknown on all four tasks, because O10 and O11 come from source and nobody opened the release.
@@ -64,7 +64,7 @@ Osier's failed save (O7) gets credit for documentation only. It does not show th
 | Id | Finding | Evidence | Gap | What transfers | What Fernhill chooses |
 |---|---|---|---|---|---|
 | F1 | Readers cannot find a command by its visible label | O1, against O6 | Missing in the guide | Search by visible label | Its own labels, taken from its menus |
-| F2 | The failure state exists in the product and cannot be found or shared | O2 and O3. O7 and O11 suggest approaches and prove no behaviour | Missing in the guide | A link that opens a named state | Its own message, wording and recovery |
+| F2 | The failure state exists in the product and cannot be found or shared | O2 and O3. O7 and O11 suggest approaches and prove no behavior | Missing in the guide | A link that opens a named state | Its own message, wording and recovery |
 | F3 | Readers cannot judge a control at the size people use | O4, against O8 | Missing in the guide | A 1:1 view | Which sizes and densities to show |
 | F4 | Token to component already works | O5 | Already present | Nothing needed | Nothing |
 | F5 | Osier has a theme builder and Fernhill has no themes | O15, against O14 | Inapplicable | Nothing | Nothing |
@@ -75,7 +75,7 @@ Osier's failed save (O7) gets credit for documentation only. It does not show th
 | Pass | Finding | User impact | Depends on | Scope | Deliverable | Done when |
 |---|---|---|---|---|---|---|
 | 1 | F1 | High: every reader starts by searching | Nothing | Commands in the Edit menu | Visible labels added to those records and to search | Searching "Undo" in the guide opens "History control", and a made-up word finds nothing |
-| 2 | F2 | High: failures are reviewed from memory today | Nothing | "Save failed" only | A linkable state, labelled as a simulation unless it runs the product's own code | The link, opened in a new window, shows the same message and wording as r418 |
+| 2 | F2 | High: failures are reviewed from memory today | Nothing | "Save failed" only | A linkable state, labeled as a simulation unless it runs the product's own code | The link, opened in a new window, shows the same message and wording as r418 |
 | 3 | F3 | Medium: size mistakes surface late | Pass 2, for links to a state | Switch and button | A 1:1 view beside the enlarged one | At 100% browser zoom, the switch in the guide measures the same as in r418 |
 
 Pass 1 can be verified alone: its check needs only the guide and its search box, and neither later pass.

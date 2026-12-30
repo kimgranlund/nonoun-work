@@ -10,10 +10,10 @@ Give each rule an ID, reason, owner, applicable files, severity, examples of pas
 | Names and graph | Invalid names, publication collisions, missing or circular aliases, wrong target kinds, ambiguous terms, unknown references, incomplete contexts | Block structural defects. Review unused roles and excessive aliases |
 | Values | Broken scale order, precision loss, gamut mapping, unexpected changes or disappearing steps. Check actual role pairs on declared backgrounds | Block invalid values and required contrast failures. Report mapping for review |
 | Source | Parse CSS, TS and JSX. Enforce semantic consumption, approved component imports, accessible attributes, roles, content keys and real action bindings. Isolate theme definitions and generated files | Block proven bypasses. Warn on unknown dynamic values |
-| Rendered result | Computed styles, rendered sizes and text, focus paths, pointer and keyboard behaviour, instant feedback, localisation, reduced motion, host overrides | Fail reproducible behavioural regressions. Attach screenshots or traces for interpretation |
+| Rendered result | Computed styles, rendered sizes and text, focus paths, pointer and keyboard behavior, instant feedback, localization, reduced motion, host overrides | Fail reproducible behavioral regressions. Attach screenshots or traces for interpretation |
 | Publication | Rebuild generated code and downloads, resolve anchors, check package imports, release scope, notices and private data | Reject drift, missing public assets or unsupported release claims |
 
-Use existing tools first. Implement project-specific CSS rules with [Stylelint plugins](https://stylelint.io/developer-guide/plugins/) and JS or JSX rules with [ESLint custom rules](https://eslint.org/docs/latest/extend/custom-rules). Resolve imported symbols where aliases matter. Do not treat text search as an AST or static lint as visual inspection. Limit auto-fixes to unambiguous, behaviour-preserving changes. A palette value shared by two roles requires a human or task-specific choice.
+Use existing tools first. Implement project-specific CSS rules with [Stylelint plugins](https://stylelint.io/developer-guide/plugins/) and JS or JSX rules with [ESLint custom rules](https://eslint.org/docs/latest/extend/custom-rules). Resolve imported symbols where aliases matter. Do not treat text search as an AST or static lint as visual inspection. Limit auto-fixes to unambiguous, behavior-preserving changes. A palette value shared by two roles requires a human or task-specific choice.
 
 ## Rollout and exceptions
 

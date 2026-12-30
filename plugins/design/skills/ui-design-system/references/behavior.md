@@ -15,7 +15,7 @@ Use the families as prompts. Only implement what the product needs. Record wheth
 
 ## Component sheet
 
-Give each item a stable ID, purpose, alternatives, anatomy, slots, variants, size rules, permitted children, forbidden combinations, API, events and defaults. Add realistic content, overflow, localisation, keyboard model, accessible name and value, implementation links, host limits, adoption and a testable example. Prefer semantic HTML. Use the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/) to review applicable widget behaviour and [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility evaluation. Inspect the installed library’s real behaviour. [Radix Primitives](https://www.radix-ui.com/primitives) is a useful reference for parts and composition. [Design System Gallery](https://designsystem.gallery/components) can reveal inventory gaps.
+Give each item a stable ID, purpose, alternatives, anatomy, slots, variants, size rules, permitted children, forbidden combinations, API, events and defaults. Add realistic content, overflow, localization, keyboard model, accessible name and value, implementation links, host limits, adoption and a testable example. Prefer semantic HTML. Use the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/) to review applicable widget behavior and [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility evaluation. Inspect the installed library’s real behavior. [Radix Primitives](https://www.radix-ui.com/primitives) is a useful reference for parts and composition. [Design System Gallery](https://designsystem.gallery/components) can reveal inventory gaps.
 
 ## Interaction design
 
@@ -27,10 +27,10 @@ Compare a live control with frozen states generated from its parts. Specify fore
 
 ## Content system
 
-Set voice, vocabulary, sentence case, numerals, units, dates, pluralisation, punctuation, keyboard hints and localisation ownership. Specify action verbs, instructions, confirmation, empty, waiting, error and recovery language. Give paired examples with a reason.
+Set voice, vocabulary, sentence case, numerals, units, dates, pluralization, punctuation, keyboard hints and localization ownership. Specify action verbs, instructions, confirmation, empty, waiting, error and recovery language. Give paired examples with a reason.
 
 Define the allowed semantic blocks and inline marks for rich text. Include heading order, paragraphs, emphasis, quotes and citations, code and preformatted text, links and visited states, ordered, unordered and nested lists, definitions, figures, captions, alternative text, tables, callouts and embeds. Set vertical rhythm at block boundaries. Test keyboard navigation, long URLs, wide code, translated text and table headers. For authored content specify paste handling, permitted URLs and markup, sanitisation, plain text fallback and round-trip export. Check screen reader reading order.
 
 ## Motion
 
-For each transition record purpose, trigger, affected parts, start and end, duration, delay, easing, interruption and reversal, completion event, reduced alternative and static fallback. Tie progress to real work. Specify re-entry, simultaneous triggers and priority. Preserve meaning if animation is cancelled, disabled or never starts. Test that reduced motion removes nonessential movement while feedback remains clear. Treat decorative logo motion separately from control feedback.
+For each transition record purpose, trigger, affected parts, start and end, duration, delay, easing, interruption and reversal, completion event, reduced alternative and static fallback. Tie progress to real work. Specify re-entry, simultaneous triggers and priority. Preserve meaning if animation is canceled, disabled or never starts. Test that reduced motion removes nonessential movement while feedback remains clear. Treat decorative logo motion separately from control feedback.

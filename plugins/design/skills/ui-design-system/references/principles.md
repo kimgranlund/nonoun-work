@@ -25,13 +25,13 @@ For a new policy record a stable ID, purpose, authority, owner, scope, requireme
 
 A useful starting path is **reference → semantic → optional component → rendered property**. A reference names a typed value or scale step. A semantic role expresses purpose across contexts. A component binding gives a variant or part its own contract. A component can consume a semantic role directly. Preserve established naming and alias structures when they support the same decisions.
 
-Use consistent segment order and controlled terms. Keep units, source precision and colour spaces intact. Retain the alias chain alongside resolved diagnostics. Treat published names as APIs. Check transformations for collisions, identify consumers before changing a role, preserve migration aliases and document removals. See [token design](tokens.md) for naming, ladders, resolution and interchange.
+Use consistent segment order and controlled terms. Keep units, source precision and color spaces intact. Retain the alias chain alongside resolved diagnostics. Treat published names as APIs. Check transformations for collisions, identify consumers before changing a role, preserve migration aliases and document removals. See [token design](tokens.md) for naming, ladders, resolution and interchange.
 
-For each ladder identify its purpose, anchors, progression, meaningful adjacent steps and justified exceptions. Check neighbouring samples together at intended sizes. Remove redundant steps only after checking their consumers.
+For each ladder identify its purpose, anchors, progression, meaningful adjacent steps and justified exceptions. Check neighboring samples together at intended sizes. Remove redundant steps only after checking their consumers.
 
 | Scale | What to test |
 |---|---|
-| Colour | Perceptual progression and actual foreground/background pairs after mapping and compositing |
+| Color | Perceptual progression and actual foreground/background pairs after mapping and compositing |
 | Spacing | Rhythm of related padding, gaps, margins and gutters across widths |
 | Typography | Hierarchy, fallback, optical size, weight, leading, tracking and legibility |
 | Geometry | Relationship between face, content, hit area, icon and alignment |
@@ -44,9 +44,9 @@ For each ladder identify its purpose, anchors, progression, meaningful adjacent 
 
 ## Separate physical and semantic decisions
 
-**Colour** describes chromatic values. **Surface** identifies the object's place in a hierarchy. **Material** combines face, ink, edge, shadow and texture. **State** describes the current interaction or value. **Mode** adapts these decisions to a context. Specify foreground with background, keep functional roles independent of decoration and test nested surfaces.
+**Color** describes chromatic values. **Surface** identifies the object's place in a hierarchy. **Material** combines face, ink, edge, shadow and texture. **State** describes the current interaction or value. **Mode** adapts these decisions to a context. Specify foreground with background, keep functional roles independent of decoration and test nested surfaces.
 
-Prefer OKLCH for designing perceptual ramps and floating-point sRGB for precise sRGB sources. Preserve an existing tagged master. Use hex when the output precision is sufficient. Check gamut, alpha and contrast on the rendered pair. See [colour management](colour.md).
+Prefer OKLCH for designing perceptual ramps and floating-point sRGB for precise sRGB sources. Preserve an existing tagged master. Use hex when the output precision is sufficient. Check gamut, alpha and contrast on the rendered pair. See [color management](color.md).
 
 For geometry, try a relationship before duplicating dimensions. In a compact text control, a 28 px face and 12 px type suggest an 8 px inline inset from half the difference. That example estimates horizontal breathing room. Check the line box, borders, glyphs, target and focus ring separately. Test long labels, actual sizes, zoom and both directions. Document optical corrections and their range. See [foundations](foundations.md#visual-decisions).
 

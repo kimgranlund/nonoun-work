@@ -74,7 +74,7 @@ const cases = [
   ['nothing', [], [], 0],
   // The three faults that projects reported.
   [
-    'the guide paints the accent, the product the text colour, under one name',
+    'the guide paints the accent, the product the text color, under one name',
     [['product.css', '--accent: color(srgb 0.113725 0.305882 0.847059)', '--accent: var(--text)']],
     both.flatMap((viewport) => [
       ...at('DIFFERS', 'Save button', ['rest'], ['light'], [viewport], `background-color: guide ${accent}, product ${text}`),
@@ -348,7 +348,7 @@ const cases = [
     1,
   ],
   [
-    'another colour in another notation',
+    'another color in another notation',
     [css('.bar .app-save { background: color(srgb 1 0 0) }'), small(['rest'])],
     one('DIFFERS', ['rest'], `background-color: guide ${accent}, product color(srgb 1 0 0)`),
     1,
@@ -375,13 +375,13 @@ const cases = [
     1,
   ],
   [
-    'colours of a border and an outline that are not drawn',
+    'colors of a border and an outline that are not drawn',
     [css('.bar .app-save { border-color: red; outline-color: red; outline-width: 5px; outline-offset: 5px }'), small(['rest'])],
     [],
     0,
   ],
   [
-    'one side of a border in another colour and notation',
+    'one side of a border in another color and notation',
     [
       ['guide.html', 'border: 1px solid var(--text); border-radius: 999px', 'border: 1px solid #000; border-radius: 999px'],
       ['product.css', 'border: 1px solid var(--text); border-radius: 999px', 'border: 1px solid #000; border-top-color: color(srgb 1 0 0); border-radius: 999px'],

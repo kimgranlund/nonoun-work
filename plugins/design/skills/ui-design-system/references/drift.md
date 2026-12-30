@@ -92,7 +92,7 @@ If the project already lists its components, do not write a second list. Describ
 - `selector` alone is a specimen that shows the state all the time.
 - `do` needs `shows`. Without proof that the state opened, a menu that stayed closed would count as compared.
 
-`light` and `dark` set the colour scheme that the browser reports. If a side switches its theme with an attribute or class on the root element, say so: `"themes": { "dark": { "set": { "data-theme": "dark" } } }`. A `class` is added to those that are there. Any other theme needs such an entry, with `"colorScheme": "dark"` if it is a dark one. A `--pair` cannot say this. If the report asks whether the theme was switched, compare with `--themes light` or write a list.
+`light` and `dark` set the color scheme that the browser reports. If a side switches its theme with an attribute or class on the root element, say so: `"themes": { "dark": { "set": { "data-theme": "dark" } } }`. A `class` is added to those that are there. Any other theme needs such an entry, with `"colorScheme": "dark"` if it is a dark one. A `--pair` cannot say this. If the report asks whether the theme was switched, compare with `--themes light` or write a list.
 
 ## Read the report
 
@@ -111,7 +111,7 @@ If the project already lists its components, do not write a second list. Describ
 | 1 | `DIFFERS`, `OUTDATED` or `not opened` |
 | 2 | A wrong argument or list, no Playwright, no browser, or a crash. Take nothing from it |
 
-It compares the values the browser computed, so the same token name with another result is a difference. It reads text colour, background, border, outline, shadow, opacity, filters, fill and stroke, type, padding, width and height, the text, and the role and name. `::before` and `::after` are read too. One colour in two notations, such as hex and `oklch()`, is no difference.
+It compares the values the browser computed, so the same token name with another result is a difference. It reads text color, background, border, outline, shadow, opacity, filters, fill and stroke, type, padding, width and height, the text, and the role and name. `::before` and `::after` are read too. One color in two notations, such as hex and `oklch()`, is no difference.
 
 ## Accept a difference
 
@@ -149,7 +149,7 @@ Name the source files under `copies`, and the command lists what is written in b
 ```
 
 - **Texts** of three words or more, between tags, in quotes, or in a Markdown line. Class names and comments are not counted.
-- **Values**: custom properties with the same name and value, and colours.
+- **Values**: custom properties with the same name and value, and colors.
 - **Formulas**: `calc()`, `clamp()`, `min()`, `max()`, `color-mix()` and calls of `Math`.
 
 Each line names the first place on both sides. For each one, ask whether the guide can load it from the product. A copy does not change the exit code, because some are right. If one records how things were, leave it out with a `text` or a `file` (relative to the list) and a reason. The report still counts it.
@@ -160,7 +160,7 @@ Each line names the first place on both sides. For each one, ask whether the gui
 - Controls, states, themes and widths that the list does not name. The report ends with the ones it looked at.
 - The elements inside a control. The report counts them. Give an icon or a label its own entry if its paint matters.
 - What lies behind or over a control, a gradient or shadow that is written differently but looks the same, and which font of a list was drawn.
-- Two colours outside sRGB in different notations, when they become the same colour inside it.
+- Two colors outside sRGB in different notations, when they become the same color inside it.
 - A copy that has already changed on one side, a short label, and a length without a name. The comparison finds the first one if a named control shows it.
 - A page behind a sign-in, unless the steps sign in, and a control in an `iframe`: open that page by its own address.
 - A change that comes late. A control that reads the same twice, 50 ms apart, counts as at rest.

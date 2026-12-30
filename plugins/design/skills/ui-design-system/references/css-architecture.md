@@ -63,10 +63,10 @@ Use the viewport for page structure and the allocated container for local arrang
 }
 ```
 
-The threshold belongs to this example. Derive the project's threshold from its content, density and translations. Confirm the result immediately below, at and above that width. Check fallbacks for unsupported CSS features, forced colours, reduced motion and constrained media.
+The threshold belongs to this example. Derive the project's threshold from its content, density and translations. Confirm the result immediately below, at and above that width. Check fallbacks for unsupported CSS features, forced colors, reduced motion and constrained media.
 
 ## Verify a change
 
-Compare the same component, part, variant, data, state and environment across hosts. Confirm the intended token drives the winning property using a temporary distinct value at its owner. Restore the original state. Check a neighbouring control for leakage. Preserve public names and migration aliases while consumers move.
+Compare the same component, part, variant, data, state and environment across hosts. Confirm the intended token drives the winning property using a temporary distinct value at its owner. Restore the original state. Check a neighboring control for leakage. Preserve public names and migration aliases while consumers move.
 
-Record each result as shared behaviour, approved variant, host layout, guide simulation, defect or unverified. A guide-only override that hides a product defect needs a correction at the product owner. The [shared regression exercise](style-audit.md#shared-regression-exercise) demonstrates this boundary.
+Record each result as shared behavior, approved variant, host layout, guide simulation, defect or unverified. A guide-only override that hides a product defect needs a correction at the product owner. The [shared regression exercise](style-audit.md#shared-regression-exercise) demonstrates this boundary.

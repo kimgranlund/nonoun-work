@@ -107,4 +107,4 @@ The checks prove the record and local PNG relationships, not visual taste,
 recognition, license validity, production state, historical decisions, remote
 source reachability or runtime host permissions. Source inspections and independent
 fresh-agent trials need separate receipts. This first contract does not author
-assets, alter projects, publish a catalogue or implement new integrations.
+assets, alter projects, publish a catalog or implement new integrations.

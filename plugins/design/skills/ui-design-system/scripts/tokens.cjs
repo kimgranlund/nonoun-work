@@ -129,7 +129,7 @@ function compile(data, pairs, css) {
       a?.alpha === 1 && b?.alpha === 1,
       'CLR003',
       fg + ' / ' + bg,
-      'contrast fixture needs two opaque colours, otherwise composite and test separately',
+      'contrast fixture needs two opaque colors, otherwise composite and test separately',
     );
     const ratio = a.contrastWCAG21(b);
     rule(ratio >= minimum, 'CLR004', fg + ' / ' + bg, 'ratio ' + ratio + ' below ' + minimum);
@@ -165,13 +165,13 @@ function compile(data, pairs, css) {
           'use a known role or component binding instead of ' + key,
         );
       }
-      if (node.type === 'word') rule(!node.value.startsWith('#'), 'CSS003', loc, 'use a colour role');
+      if (node.type === 'word') rule(!node.value.startsWith('#'), 'CSS003', loc, 'use a color role');
       if (node.type === 'function')
         rule(
           !/^(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)$/i.test(node.value),
           'CSS003',
           loc,
-          'use a colour role',
+          'use a color role',
         );
     });
     if (/^(?:color|background|.+-color)$/.test(decl.prop)) {
@@ -182,7 +182,7 @@ function compile(data, pairs, css) {
           tokens.get(names.get(name))?.$type === 'color',
         'CSS004',
         loc,
-        'expected a single colour token',
+        'expected a single color token',
       );
     }
   });

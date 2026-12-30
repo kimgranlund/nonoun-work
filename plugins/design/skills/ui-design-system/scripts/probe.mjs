@@ -371,7 +371,7 @@ async function exercise(browser, width, forcedColors) {
   try {
     await page.goto(new URL('../assets/conformance/probe.html', import.meta.url).href);
     const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
-    assert.equal(forced, forcedColors === 'active', 'Forced-colour emulation unavailable');
+    assert.equal(forced, forcedColors === 'active', 'Forced-color emulation unavailable');
     const guide = page.getByRole('region', { name: 'Guide' }).getByRole('heading');
     const product = page.getByRole('region', { name: 'Product' }).getByRole('heading');
     await compareType(guide, product);

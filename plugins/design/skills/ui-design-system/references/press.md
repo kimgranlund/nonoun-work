@@ -2,7 +2,7 @@
 
 `scripts/press.mjs` finds the controls of a page, activates each one by pointer and by keyboard, and reports those where nothing happens. It changes neither the page nor the project.
 
-**A reaction is no proof of the right reaction.** The command sees that something changed, not that it was the right thing. Read what each control did, and test the behaviour itself with the product's own tests.
+**A reaction is no proof of the right reaction.** The command sees that something changed, not that it was the right thing. Read what each control did, and test the behavior itself with the product's own tests.
 
 Contents: [Run it](#run-it) · [Use the list you have](#use-the-list-you-have) · [Read the report](#read-the-report) · [Mark an illustration](#mark-an-illustration) · [How it presses](#how-it-presses) · [What is blocked](#what-is-blocked) · [What it does not see](#what-it-does-not-see)
 
@@ -83,7 +83,7 @@ If the project has a mark of its own, name it with `--mark`. Tell the reader as 
 - **After** it, the command compares the page, its address, the focus, the accessibility tree and the scroll position. The page is every element with its attributes, text, value and checked state. If a text changes by itself, only the structure of the accessibility tree is compared, and if that changes by itself too, the tree is left out. The report says so. Attributes in which a library notes the pointer or the focus, such as `data-pressed`, do not count.
 - **By pointer** it clicks the middle. It drags a slider.
 - **By keyboard** it gives the control the focus and tries the keys of its kind until something follows: Enter and Space for a button, Enter for a link, Space for a checkbox, arrow keys for a slider, a list or a radio button, and a digit in a text field. The report names the key.
-- **Selects, dates and colours** open a list or a calendar that belongs to the browser and leaves no trace in the page. They count as reacted if the press arrives.
+- **Selects, dates and colors** open a list or a calendar that belongs to the browser and leaves no trace in the page. They count as reacted if the press arrives.
 - **A link to `#`**, or to a name that is not in the page, is no reaction. Use `#top` for a link that leads to the top.
 
 ## What is blocked

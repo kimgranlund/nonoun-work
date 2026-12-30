@@ -184,7 +184,7 @@ test('every value that differs is named with both values', () => {
   assert.deepEqual(compare(dot, reading()), [{ property: '::before', guide: '""', product: 'none' }]);
 });
 
-test('one colour in two notations is no difference; two colours in one notation are', () => {
+test('one color in two notations is no difference; two colors in one notation are', () => {
   const at = (color, pixel) => reading({ color }, { pixels: { color: pixel } });
   assert.deepEqual(compare(at('rgb(255, 0, 0)', '255,0,0,255'), at('oklch(0.628 0.2577 29.23)', '255,0,0,255')), []);
   assert.deepEqual(compare(at('oklab(0.628 0.2249 0.1258)', '255,0,0,255'), at('oklch(0.628 0.2577 29.23)', '255,0,0,255')), []);
@@ -364,7 +364,7 @@ test('copies: every kind of file that is named is read', (t) => {
   for (const name of files) assert.equal(copies({ guide: [name], product: ['p.css'] }, dir, refuse).found.length, 1, name);
 });
 
-test('copies: every form of a formula, a colour and a quoted text', () => {
+test('copies: every form of a formula, a color and a quoted text', () => {
   const kinds = (source) => extract(source, '.js').map(({ kind, text }) => [kind, text]);
   for (const text of ['Math.max(a, 2)', 'calc(1px + 2px)', 'clamp(1px, 2vw, 3px)', 'min(1px, 2vw)', 'max(1px, 2vw)', 'color-mix(in oklab, red, blue)'])
     assert.deepEqual(kinds(` ${text};`), [['formula', text]]);
@@ -414,7 +414,7 @@ test('copies: a text or a declaration covers what is in it', (t) => {
   );
 });
 
-test('copies: a declaration covers the colour in it', (t) => {
+test('copies: a declaration covers the color in it', (t) => {
   const dir = folder(t, { 'g.css': 'a{--x: #123456}', 'p.css': 'b{--x:#123456;color:#123456}' });
   const { found } = copies({ guide: ['g.css'], product: ['p.css'] }, dir, refuse);
   assert.deepEqual(found.map((c) => c.text), ['--x: #123456']);
