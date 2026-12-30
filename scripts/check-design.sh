@@ -30,6 +30,8 @@
 #                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
 #                      out with a printed line, not run against the real repository
 #   --jobs N           checks at once (default 4)
+# Local --changed also runs the selected design skills’ browser checks when DESIGN_PLAYWRIGHT points to a
+# Playwright project or Playwright is installed in the root. GitHub Actions leaves these to the local gate.
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
 # "skip <glob> (<files>): <reason>", and "skip <skill>: <command> (<s>s): <reason>" for a check that exits 0 with a line
 # "skip: <reason>" because this machine lacks a tool or the network. Exits 1 when a check fails or a check script
@@ -152,21 +154,23 @@ EOF
 
 # The skills to run.
 want=""
+browser_skills=""
 if [ -n "$changed" ]; then
   paths=$( { git -C "$repo" diff --name-only --no-renames "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
+  browser_skills=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
+  # Dependents: a skill B whose .mjs or .js code names a path inside a changed skill A is selected with A: A, then
+  # one of A's own top-level entries, joined by "/" or as quoted join() arguments ('A', 'scripts'). A list of skill
+  # names ('A', 'ui-colors') or a mention in prose is not a path. B is not followed in turn.
+  for a in $browser_skills; do
+    top=$(git -C "$repo" ls-files "plugins/design/skills/$a" | sed "s#^plugins/design/skills/$a/##" | cut -d/ -f1 | sort -u | paste -sd'|' -)
+    [ -n "$top" ] || continue
+    readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
+    browser_skills=$(printf '%s\n%s\n' "$browser_skills" "$readers" | sed '/^$/d' | sort -u)
+  done
   if printf '%s\n' "$paths" | grep -qx 'scripts/check-design.sh'; then
     want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   else
-    want=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
-    # Dependents: a skill B whose .mjs or .js code names a path inside a changed skill A is selected with A: A, then
-    # one of A's own top-level entries, joined by "/" or as quoted join() arguments ('A', 'scripts'). A list of skill
-    # names ('A', 'ui-colors') or a mention in prose is not a path. B is not followed in turn.
-    for a in $want; do
-      top=$(git -C "$repo" ls-files "plugins/design/skills/$a" | sed "s#^plugins/design/skills/$a/##" | cut -d/ -f1 | sort -u | paste -sd'|' -)
-      [ -n "$top" ] || continue
-      readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
-      want=$(printf '%s\n%s\n' "$want" "$readers" | sed '/^$/d' | sort -u)
-    done
+    want=$browser_skills
     if printf '%s\n' "$paths" | grep -qxE 'scripts/(test|check)-design-browser\.sh'; then
       want=$(printf '%s\n@repo\n' "$want" | sed '/^$/d' | sort -u)
     fi
@@ -255,6 +259,17 @@ while [ "$i" -le "$n" ]; do
   fi
   i=$((i + 1))
 done
+
+# Only changed design skills and their code readers, before adding headless
+# checks for shared files. Releases exercise the full browser suite separately.
+if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
+  pw=${DESIGN_PLAYWRIGHT:-$repo}
+  if [ ! -f "$pw/node_modules/playwright/package.json" ] || [ ! -f "$pw/node_modules/playwright-core/index.mjs" ]; then
+    echo "skip design browser checks: Playwright unavailable. Set DESIGN_PLAYWRIGHT to the scratch project."
+  else
+    bash "$repo/scripts/check-design-browser.sh" "$pw" --skills "$skills" --changed-skills "$browser_skills" || exit 1
+  fi
+fi
 
 echo "design gate: $n checks, $failed failed, $(( $(date +%s) - start ))s"
 [ "$failed" = 0 ] && [ "$unlisted" = 0 ]

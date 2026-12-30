@@ -13,6 +13,7 @@
 #   --jobs <n>        run up to 1 (default), 2 or 3 checks at once. See runs_alone for exceptions.
 #   --list             print the check inventory, "<id><TAB><where>: <command>" in run order, then the "left out" lines
 #   --results <dir>    record each finished check in <dir> (outside the checkout) so several calls make one run
+#   --changed-skills <names>  landing only: one skill per line, ignoring skills without browser checks
 #   --only <ids>       run only these comma-separated check ids, groups (a skill name: every id under it) or
 #                      "pending" (each id with no passing record in --results for the current inputs)
 #   --window <secs>    the caller's foreground limit in seconds (4 or more), counted from the script's start: stop
@@ -53,7 +54,7 @@
 set -u
 
 usage() {
-  echo "usage: check-design-browser.sh <scratch-playwright-project> [--jobs 1|2|3] [--skills <dir>] [--results <dir> [--reuse <dir> | --fresh] [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
+  echo "usage: check-design-browser.sh <scratch-playwright-project> [--jobs 1|2|3] [--skills <dir>] [--changed-skills <names>] [--results <dir> [--reuse <dir> | --fresh] [--summary | --only <ids>] [--window <secs>]] | --list [--skills <dir>]" >&2
   exit 2
 }
 die() { echo "check-design-browser.sh: $*" >&2; exit 2; }
@@ -61,7 +62,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 self="$repo/scripts/$(basename "$0")"
 skills="$repo/plugins/design/skills"
 jobs=1
-scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
+changed_skills="" scratch="" results="" only="" window="" list="" summary="" reuse="" fresh=""
 while [ $# -gt 0 ]; do
   case $1 in
     --jobs) case ${2:-} in 1|2|3) jobs=$2; shift ;; *) usage ;; esac ;;
@@ -69,6 +70,7 @@ while [ $# -gt 0 ]; do
     --results) [ -n "${2:-}" ] || usage; results=$2; shift ;;
     --reuse) [ -n "${2:-}" ] || usage; reuse=$2; shift ;;
     --fresh) fresh=1 ;;
+    --changed-skills) [ -n "${2:-}" ] || usage; changed_skills=$2; shift ;;
     --only) [ -n "${2:-}" ] || usage; only=$2; shift ;;
     --window) case ${2:-} in '' | *[!0-9]*) usage ;; esac; [ "$2" -ge 4 ] || usage; window=$2; shift ;;
     --list) list=1 ;;
@@ -78,6 +80,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+[ -z "$changed_skills" ] || [ -z "$list$summary$results$only$window" ] || usage
 [ "$jobs" = 1 ] || [ -z "$list$summary" ] || usage
 if [ -n "$reuse$fresh" ]; then
   [ -n "$results" ] && [ -z "$list$summary" ] || usage
@@ -565,6 +568,13 @@ if [ -n "$summary" ]; then
     echo "retry in calls that fit a window: $(retry_cmd pending) --window <host limit in s>, until the summary passes"
   fi
   [ "$oks" = "$total" ] && [ "$bad" = 0 ] && [ "$audit_failed" = 0 ] && [ -z "$stale_inputs" ]; exit
+fi
+
+# The landing passes one skill per line. Intersect with the inventory,
+# since some skills have no browser checks. Never turn an empty set into a full run.
+if [ -n "$changed_skills" ]; then
+  only=$(printf '%s\n' "$all_ids" | cut -d/ -f1 | sort -u | grep -xF -e "$changed_skills" | paste -sd, -)
+  [ -n "$only" ] || { echo "design browser gate: no matching checks"; exit 0; }
 fi
 
 # The selection, in inventory order.
