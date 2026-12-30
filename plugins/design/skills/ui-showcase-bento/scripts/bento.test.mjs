@@ -1,7 +1,9 @@
 // node --test
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadSpec, merge, pack, parseAreas, expand } from './lib.mjs'
@@ -427,4 +429,29 @@ const walkSkill = (rel = '') => readdirSync(join(SKILL, rel), { withFileTypes: t
 test('no file names a host project, and a planted name is caught', () => {
   assert.deepEqual(hostNames(walkSkill()), [])
   assert.equal(hostNames([['references/x.md', `Built for ${HOST_NAMES[0].toUpperCase()} UI.`]]).length, 1)
+})
+
+test('the geometry source command reproduces the chrome dimensions', (t) => {
+  const { tokens, chrome } = JSON.parse(readFileSync(new URL('../sources/ui-geometry.json', import.meta.url), 'utf8'))
+  const [node, script, ...args] = tokens.commands[0].split(' ')
+  assert.equal(node, 'node')
+  assert.equal(script, '{skills}/ui-geometry/scripts/derive.mjs')
+  const tool = fileURLToPath(new URL(script.replace('{skills}', '../..'), import.meta.url))
+  if (!existsSync(tool)) return t.skip('geometry skill absent from standalone installation')
+  const report = execFileSync(process.execPath, [tool, ...args], { encoding: 'utf8' })
+  const row = (label) => report.split('\n').find((line) => line.startsWith('| ' + label + ' ('))
+  const px = (line, label) => {
+    const cell = line.split(/<br>| \| /).find((part) => part.startsWith(label))
+    assert.ok(cell, label)
+    return Number(cell.match(/ = ([\d.]+)px( |$)/)[1])
+  }
+  const card = row('Card')
+  assert.equal(px(row('Page'), 'G'), chrome.gutter)
+  assert.equal(px(card, 'd ='), chrome.pad)
+  assert.equal(px(card, 'R ='), chrome.radius)
+  assert.equal(px(card, 'band → content'), chrome.titleGap)
+  assert.equal(px(card, 'groups d'), chrome.specimenGap)
+  assert.equal(px(card, 'group caption'), chrome.captionGap)
+  assert.equal(px(card, 'title row'), chrome.grid * chrome.gridMajor)
+  assert.match(report, /^n = 14px  q = 4px  density default /)
 })

@@ -708,7 +708,7 @@ export function derive({ preset = PRESETS.standard, n = 14, density = 'default',
   const lp = pageLevel(P, width), stepped = typeof P.levels.page !== 'number', M = lp * from('controls', i)
   // Under a probe, G reads I before its nudge: G has its own snap, so a nudge of I must not move it across a rounding.
   const iG = i - (P[SNAP]?.nudge?.[`inset.${density}`] ?? 0) / uT('controls')
-  let G = P.grid?.gutter ?? (exact ? (pageLevel(P) * from('controls', i)) / 2 : Math.round(pageLevel(P) * from('controls', iG)) / 2)
+  let G = pageGutter(P, from('controls', exact ? i : iG))
   if (P[SNAP] && P.grid?.gutter === undefined && !exact) {
     // G is M/2 snapped to ½q, half up: round(ℓ·I, q) / 2 in px, read by emit() from the snap of I.
     const pr = P[SNAP], uL = uT(T), dx = pr.nudge?.G ?? 0
@@ -780,6 +780,8 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
   const rk = Math.min(X.radius(k.card, density), P.soft), surfR = P.cardRadius === 'surface', levelR = P.cardRadius === 'level' || surfR
   const R = (x, lv = 1) => (surfR ? h / 2 + (lv - 1) * I : levelR ? r + lv * I : x === 0 || rk === 0 ? X.radius(k.card, density) : x + rk)
   const b = ({ ...PRESETS.standard.border, ...P.border }).width / u
+  const layoutUnit = stratumUnit(P, 'layout', n)
+  const pageGap = pageGutter(P, I * stratumUnit(P, 'controls', n) / layoutUnit) * layoutUnit / u
   const lvl = (l) => Math.min(P.levelGutterCap, l * I), L = P.levels
   const off = I + (S - a) / 2, nd = snap((1 - f) * d), nR = f === 0 ? 0 : levelR ? r : X.inward(R(d), d - nd)
   const c = (e, q) => ({ e, q })
@@ -820,7 +822,7 @@ export function containers({ preset = PRESETS.standard, n = 14, density = 'defau
     row('layout', 'Region', 'sidebar, toolbar band', [c(`${L.panel}·I`, L.panel * I)], [c(`${L.panel}·I / 2`, snap(L.panel * I / 2))], [c('0', 0)], []),
     // A page section shares the page's edge: it pads only above and below, so content never sits 2M in.
     row('layout', 'Page section', 'headings, text and actions in the flow of a page, spaced in F; shares the page edge', [c(`${fl.section}·F block`, flow(fl.section)), c('0 inline', 0)], [c(`flow: kicker → heading ${fl.kicker}·F`, flow(fl.kicker)), c(`flow: heading → text ${fl.heading}·F`, flow(fl.heading)), c(`flow: paragraphs ${fl.paragraph}·F`, flow(fl.paragraph)), c(`flow: text → actions ${fl.actions}·F`, flow(fl.actions)), c(`flow: action → note ${fl.note}·F`, flow(fl.note))], [c('0', 0)], []),
-    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [P.grid?.gutter === undefined ? c('G = M / 2', snap(pageLevel(P) * I / 2)) : c("G: the preset's own line", P.grid.gutter), ...(sp.surfaceGap === undefined ? [] : [c("between surfaces: the preset's own line", sp.surfaceGap)])], [c('0', 0)], []),
+    row('layout', 'Page', 'grid of columns', [c(`M = ${pageLevel(P)}·I`, pageLevel(P) * I)], [P.grid?.gutter === undefined ? c('G = M / 2', pageGap) : c("G: the preset's own line", pageGap), ...(sp.surfaceGap === undefined ? [] : [c("between surfaces: the preset's own line", sp.surfaceGap)])], [c('0', 0)], []),
   ]
 }
 
@@ -1165,6 +1167,12 @@ const css = ({ a, b }, u = '1em') => (a === 0 ? (num(b).startsWith('(') ? `calc(
 
 /** A row's stable id: stratum.group.symbol, lower-case, with runs of other characters as one hyphen. */
 export const rowId = (stratum, group, symbol) => [stratum, group, symbol].map((x) => String(x).toLowerCase().replace(/κ=[0-9.]+/g, '').replace(/[^a-z0-9_.+]+/g, '-').replace(/^-|-$/g, '')).join('.')
+
+// In layout units, half the base margin snaps to half a unit unless the preset is exact.
+function pageGutter(P, inset) {
+  const margin = pageLevel(P) * inset
+  return P.grid?.gutter ?? (P.exact ? margin : Math.round(margin)) / 2
+}
 
 /** The page level ℓ_page at a page width: a number, or the narrow, base or wide step of { narrow, base, wide } (base when no width is given). */
 export function pageLevel(P, W) {

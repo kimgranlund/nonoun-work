@@ -420,8 +420,8 @@ test('the Page row prints the gutter of layout › grid, by its own line where t
   const page = (preset, n) => { const u = system(preset).q(n), g = containers({ preset, n }).find((r) => r.container === 'Page').gap[0]; return { why: g.e, px: g.q * u, u } }
   const grid = (preset, n) => derive({ preset, n }).find((r) => r.id === 'layout.grid.g').px
   const own = ['affine', 'affine-square-dense', 'affine-editorial']
-  // No line of its own: the row keeps M/2 in whole px, at 10, 14 and 22.
-  const half = { standard: [6, 12, 24], ladder: [2, 12, 30], 'standard-32': [6, 12, 24] }
+  // No line of its own: the row keeps M/2 snapped to half a layout unit, at 10, 14 and 22.
+  const half = { standard: [6, 12, 24], ladder: [1.875, 11.25, 29.25], 'standard-32': [6, 12, 24] }
   assert.deepEqual([...own, ...Object.keys(half)].sort(), Object.keys(PRESETS).sort(), 'a new preset needs its case here')
   for (const name of own) for (const n of [10, 14, 22]) {
     const row = page(PRESETS[name], n)
@@ -432,9 +432,15 @@ test('the Page row prints the gutter of layout › grid, by its own line where t
     const row = page(PRESETS[name], n)
     assert.equal(row.why, 'G = M / 2', `${name} at ${n}`)
     close(row.px, px[i])
-    // The row rounds M/2 to whole px and the grid to ½q, so ladder's differ (12 and 11.25 at 14) by those two roundings at most.
-    assert.ok(Math.abs(row.px - grid(PRESETS[name], n)) <= 0.5 + row.u / 4 + 1e-9, `${name} at ${n}`)
+    close(row.px, grid(PRESETS[name], n))
   })
+  for (const preset of Object.values(PRESETS)) for (const density of Object.keys(preset.inset)) {
+    for (let n = preset.unit.nMin; n <= 24; n++) {
+      const opts = { preset, n, density }
+      const page = containers(opts).find((r) => r.container === 'Page')
+      close(page.gap[0].q * system(preset).q(n), derive(opts).find((r) => r.id === 'layout.grid.g').px)
+    }
+  }
   // A gutter of 0 is a line of its own; a grid that names no gutter is not.
   assert.deepEqual([page({ ...P, grid: { gutter: 0 } }, 14).why, page({ ...P, grid: { gutter: 0 } }, 14).px], ["G: the preset's own line", 0])
   assert.deepEqual([page({ ...P, grid: { columns: 12 } }, 14).why, page({ ...P, grid: { columns: 12 } }, 14).px], ['G = M / 2', 12])

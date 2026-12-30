@@ -28,7 +28,7 @@
  },
  "tokens": {
   "commands": [
-   "node {skills}/ui-geometry/scripts/derive.mjs --n 14 --card 5 --containers"
+   "node {skills}/ui-geometry/scripts/derive.mjs --preset standard --n 14 --card 5 --containers"
   ]
  },
  "acceptance": [
