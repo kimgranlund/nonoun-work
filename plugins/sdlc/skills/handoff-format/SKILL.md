@@ -118,6 +118,7 @@ Written by `tickets.py close`, never by hand: one header line (`<date> · lane: 
 ```
 
 Generated files, several targets or separate installers: [example](references/multi-target-release.md).
+Moving work to another session or account? Use the [handoff example](references/session-move.md).
 
 ## Step handoff (`<records dir>/step-<n>/handoff.md`)
 
