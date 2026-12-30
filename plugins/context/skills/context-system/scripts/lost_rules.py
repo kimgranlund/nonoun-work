@@ -24,13 +24,17 @@ def signature(sentence):
     return (NUMBER.findall(text), bool(BAN.search(text)), duty), tokens
 
 
+# Words that begin a condition, an exception or a further duty.
+JOINS = {"unless", "if", "when", "while", "until", "before", "after", "not", "only", "except", "without", "and", "or"}
+
+
 def missing_parts(match, tokens):
     """A shorter substitution can swallow a condition next to a reworded phrase."""
     for op, i, j, a, b in match.get_opcodes():
         part = tokens[i:j]
         if op == "delete" and set(part) - {"a", "an", "the"}:
             yield " ".join(part)
-        elif op == "replace" and len(part) > b - a and set(part) & {"unless", "if", "not", "only", "except", "and"}:
+        elif op == "replace" and len(part) > b - a and set(part) & JOINS:
             yield " ".join(part)
 
 

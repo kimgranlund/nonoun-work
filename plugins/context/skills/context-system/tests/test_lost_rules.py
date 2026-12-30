@@ -71,7 +71,7 @@ class LostRules(unittest.TestCase):
         start = ("Before you publish the page, always run the full check on the final commit, "
                  "read its last line, compare the number of jobs with the previous run")
         (self.root / "new").write_text(start.removesuffix("run") + "check.")
-        for part in ("unless red", "if ready", "and save"):
+        for part in ("unless red", "if ready", "when red", "until green", "while red", "before noon", "after noon", "or stop", "and save"):
             with self.subTest(part=part):
                 (self.root / "old").write_text(f"{start} {part}.")
                 self.assertIn(part + ")", self.compare(1, "old", "new"))
