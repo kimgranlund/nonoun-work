@@ -149,6 +149,7 @@ job fast changelog python3 "$root/scripts/changelog.py" selftest
 job fast settings_check python3 "$root/scripts/settings_check.py" selftest
 job fast loosened python3 "$root/scripts/loosened.py" selftest
 job fast budget python3 "$root/scripts/budget.py" selftest
+job fast removal-sites python3 -B "$root/scripts/removal_sites.py"
 job fast gate_receipt python3 "$root/scripts/gate_receipt.py" selftest
 job fast check_select python3 "$root/scripts/check_select.py" selftest
 job fast check_pool python3 "$root/scripts/check_pool.py" selftest
