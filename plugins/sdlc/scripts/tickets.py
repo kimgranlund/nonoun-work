@@ -11069,13 +11069,13 @@ def selftest():
         commit('a.txt', 'three\n', 'later edit')  # content now differs, so only the patch test can land the lane
         inv = repo / '.sdlc'
         today = datetime.date.today()
-        for folder, tid, status, outcome in (('0001-a', 'T-0001', 'claimed', ''), ('0002-b', 'T-0002', 'ready', ''),
+        for folder, tid, state, outcome in (('0001-a', 'T-0001', 'claimed', ''), ('0002-b', 'T-0002', 'ready', ''),
                                              ('.0003-c', 'T-0003', 'done', f'{today.isoformat()} · lane: solo L1'),
                                              ('.0004-d', 'T-0004', 'done',
                                               f'{(today - datetime.timedelta(days=30)).isoformat()} · lane: solo L1')):
             (inv / folder).mkdir(parents=True)
             (inv / folder / 'handoff.md').write_text(
-                f'---\nid: {tid}\ntitle: "{folder}"\ntype: feature\nstatus: {status}\nsize: L1\npriority: P2\n'
+                f'---\nid: {tid}\ntitle: "{folder}"\ntype: feature\nstatus: {state}\nsize: L1\npriority: P2\n'
                 f'depends: []\ncreated: 2026-01-01\n---\n\n## Goal\nx\n' + (f'\n## Outcome\n\n{outcome}\n' if outcome else ''),
                 encoding='utf-8')
         (inv / 'config').write_text('ticket_folders: numbered\n', encoding='utf-8')
