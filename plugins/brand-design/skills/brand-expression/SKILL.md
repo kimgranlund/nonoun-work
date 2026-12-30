@@ -5,6 +5,8 @@ description: Turn a brief, working product or settled brand idea into recognizab
 
 # Brand expression
 
+Use American English by default. Follow the user's or brand's language and spelling first. Preserve quotations, official names and approved copy verbatim.
+
 Start with a thing someone will encounter. What should they recognize, and what should they be able to do with it? Give them something to judge in that medium. A single commissioned piece can use an existing direction without another strategy exercise.
 
 ## Find the idea in the material

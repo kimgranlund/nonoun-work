@@ -1,0 +1,100 @@
+{
+  "roots": [
+    "plugins/brand-design"
+  ],
+  "words": {
+    "artefact": "artifact",
+    "authorised": "authorized",
+    "behaviour": "behavior",
+    "catalogue": "catalog",
+    "colour": "color",
+    "colours": "colors",
+    "recolour": "recolor",
+    "defence": "defense",
+    "grey": "gray",
+    "labelled": "labeled",
+    "metres": "meters",
+    "neighbours": "neighbors",
+    "patronises": "patronizes",
+    "recognise": "recognize",
+    "recognised": "recognized",
+    "recognisable": "recognizable",
+    "cancelled": "canceled",
+    "judgement": "judgment",
+    "marshalled": "marshaled",
+    "sceptical": "skeptical"
+  },
+  "keep": {
+    "plugins/brand-design/scripts/brand_corpus_mcp.py": [
+      {
+        "phrase": "notifications/cancelled",
+        "count": 1,
+        "reason": "MCP method name"
+      }
+    ],
+    "plugins/brand-design/scripts/calibration_check_deliberation.py": [
+      {
+        "phrase": "DEFENCE",
+        "count": 5,
+        "reason": "Python identifier"
+      }
+    ],
+    "plugins/brand-design/skills/brand-methodology-rules/references/editorial-process.md": [
+      {
+        "phrase": "## How to review the entire back catalogue",
+        "count": 1,
+        "reason": "section title"
+      }
+    ],
+    "plugins/brand-design/skills/brand-methodology-rules/references/team-operations-by-phase.md": [
+      {
+        "phrase": "keeps its neighbours' shape",
+        "count": 1,
+        "reason": "quoted example record"
+      },
+      {
+        "phrase": "'the same shape as its neighbours, filled",
+        "count": 1,
+        "reason": "quotation inside that record"
+      }
+    ],
+    "plugins/brand-design/skills/brand-voice-facts/references/failure-modes.md": [
+      {
+        "phrase": "Marshalled half-truth",
+        "count": 1,
+        "reason": "named test"
+      },
+      {
+        "phrase": "smell a marshalled half-truth",
+        "count": 1,
+        "reason": "David A. quote"
+      }
+    ],
+    "plugins/brand-design/skills/brand-voice-facts/references/vocabulary.md": [
+      {
+        "phrase": "Marshalled half-truth",
+        "count": 1,
+        "reason": "test name"
+      }
+    ],
+    "plugins/brand-design/skills/check-brand-council/references/critics/critic-david-a.md": [
+      {
+        "phrase": "smell a marshalled half-truth",
+        "count": 1,
+        "reason": "quoted critic"
+      }
+    ],
+    "plugins/brand-design/skills/check-brand-council/references/critics/critic-tim-d.md": [
+      {
+        "phrase": "more sceptical",
+        "count": 1,
+        "reason": "quoted critic"
+      },
+      {
+        "phrase": "their judgement",
+        "count": 1,
+        "reason": "quoted critic"
+      }
+    ]
+  }
+}

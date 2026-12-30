@@ -38,7 +38,7 @@ Corpus directory: `$ARGUMENTS` (default `./brand-corpus`, the same default `file
    `{{TOKEN}}`-templated structure (never write to that path itself — it's the bundled template,
    shared by every brand and overwritten on the next plugin update), into
    `<corpus-dir>/brand-stack.md` (the same `<corpus-dir>` the inventory step read). Monochrome,
-   text-only, one sheet. Any polish (colour, logo, PDF) happens downstream in a publishing tool,
+   text-only, one sheet. Any polish (color, logo, PDF) happens downstream in a publishing tool,
    never in the template.
 4. **Show maturity honestly.** A tier whose layer the corpus hasn't reached → render
    `— not yet defined (layer NN missing)` and name what's missing, with no `Sources:` line, no

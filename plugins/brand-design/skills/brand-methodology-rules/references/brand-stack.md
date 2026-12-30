@@ -35,7 +35,7 @@ spine); **Expression** is the *expression* stage condensed to its idea; **Produc
    (`## 1 · Root`), each with its thesis in bold, its elaboration, and a visible `Sources:` line naming
    the corpus document and section behind each decision. `make-brand-stack`, if it is installed, has a
    fill-in template and writes the file; without it the sheet is written by hand to this shape. Keep
-   it monochrome and text-only — any polish (colour, logo, PDF) happens downstream in a
+   it monochrome and text-only — any polish (color, logo, PDF) happens downstream in a
    publishing tool, never in the template.
 4. **[inferred]** (this project's own practitioner rule, not an externally verified standard)
    **Maturity is honest, not blocking.** A corpus that hasn't reached a layer can't fill its tier —

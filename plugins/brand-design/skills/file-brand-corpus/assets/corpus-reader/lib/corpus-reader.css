@@ -417,7 +417,7 @@ cr-ui-diagram-viewer {
   line-height: 1.35;
 }
 /* search-phrase highlight in nav titles — amber wash (--hue-caution), theme-aware,
-   inherits the link's text colour so an active/hovered link stays legible. */
+   inherits the link's text color so an active/hovered link stays legible. */
 .cr-side-nav mark.cr-mark {
   background: light-dark(
     oklch(0.92 var(--chroma-muted) var(--hue-caution)),

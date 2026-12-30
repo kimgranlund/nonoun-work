@@ -5,6 +5,8 @@ description: Use to record how one person or product writes in a voice.manifest.
 
 # Authoring voice
 
+Use American English by default. Follow the user's or brand's language and spelling first. Preserve quotations, official names and approved copy verbatim.
+
 One `voice.manifest.json` per project holds the choices that make one person or product sound like itself. Writers,
 reviewers and scripts read the same file. Read only the guide for the job in hand.
 

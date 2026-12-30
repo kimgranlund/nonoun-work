@@ -10,6 +10,8 @@ user-invocable: true
 
 # Brand Methodology
 
+Use American English by default. Follow the user's or brand's language and spelling first. Preserve quotations, official names and approved copy verbatim.
+
 A brand is not a logo, a palette, or a personality deck. It is the **meaning a customer borrows to become someone**. This skill encodes how senior practitioners build that meaning: dig for cultural roots, decide a position, express it editorially, and steward it so it compounds.
 
 This file is a table of contents. Load the reference and the role knowledge on demand.

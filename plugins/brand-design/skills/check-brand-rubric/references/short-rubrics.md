@@ -117,7 +117,7 @@ For a headline, a paragraph or an excerpt. Score 0, 1 or 2; never convert these 
 |---|---|---|---|
 | Title in isolation | the reader guesses the subject | subject clear, point unclear from the title alone | the reader can say the subject and the claim, question or task |
 | Value | lists a feature | a generic benefit | a consequential choice, outcome or change |
-| Reader agency | patronises or promises magic | a result without control | what the reader can try, judge or change, with any relevant limits |
+| Reader agency | patronizes or promises magic | a result without control | what the reader can try, judge or change, with any relevant limits |
 | Evidence | unfounded, invented, or the body contradicts the title | plausible with an unclear boundary, or the body proves only part of the title | the body delivers the title's promise, the source fits the precise claim, uncertainty is explicit |
 | Practitioner voice | decorative jargon, a vague imperative or implausible dialogue | accurate but interchangeable | natural, with a detail particular to the work |
 | Expressive force | an abstract mood or a borrowed metaphor | a concrete scene without a point | a memorable detail that reveals the idea |
