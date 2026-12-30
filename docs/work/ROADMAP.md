@@ -22,7 +22,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🟡 claimed |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
@@ -45,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1570 | [1570-setup-template-gates](https://github.com/kimgranlund/nonoun-work/issues/1139) | repository: a change to a frozen setup text is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 
-Closed: 1488 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1489 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -86,14 +85,13 @@ Closed: 1488 done, 35 dropped (git log or .NNNN-* folders)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1570 repository: a change to a frozen setup text is found before the hand over (1570-setup-template-gates)
-- claimed: 4
+- claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1488
+- done: 1489
 - dropped: 35
 
 ## Open follow-ups
@@ -290,3 +288,5 @@ Closed: 1488 done, 35 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
 - decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
 - decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
+- decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
+- decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))

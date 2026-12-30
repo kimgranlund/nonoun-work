@@ -4,7 +4,7 @@ issue: 787
 slug: product-metadata-p1-audit
 title: "product-metadata P1 — portable contract, discovery and read-only audit"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -49,3 +49,25 @@ Keep this phase to one focused PR. Follow `AGENTS.md`, the maintainer guide and 
 - Files: `plugins/dev-tools/skills/product-metadata/**`, `README.md`, `scripts/context_review_probes.json`, `plugins/dev-tools/skills/*/SKILL.md` (descriptions only)
 - Shared: `plugins/dev-tools/AGENTS.md`, `changelog.d/**`
 
+
+## Outcome
+
+2026-12-30 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: dbe4863b112f
+- Changed: see commits
+- Commits: c28eeed T-1402: a listing without a recorded version is called that, not another version; 919b5c9 T-1402: every rule of the input has a case, and an address that cannot be read is named; 58a6b80 T-1402: product-metadata, a read-only audit of what a site says about a product
+- Check: 1 Manifest references the authorities, states are kept apart, missing evidence stays unknown or blo...: pass
+- Check: 2 Offline inventory separates indexable, unlisted and private routes and checks the raw HTML: pass
+- Check: 3 Image checks, provenance trace, stale video and unsupported store claim: pass
+- Check: 4 CLI explains expected, observed and remedy, offline by default, inputs unchanged, private materia...: pass
+- Check: 5 Clean fixture, planted faults each alone, round trip of special characters: pass
+- Check: 6 Qualify on a current Element Capture revision, private receipt, sanitized gaps, standalone withou...: pass
+- Check: 7 Nested `VideoObject` under `WebPage.video` is read as valid: pass
+- Check: 8 Subpath keeps the three robots cases apart: pass
+- Check: 9 A sparse unlisted route may lack canonical and description: pass
+- Check: 10 Discovery finds WXT and Figma, publication unknown: pass
+- Check: 11 Python 3.9 and standard library: pass
+- Deviation: loosened check approved: kim: "Raise the limit again" (the description limit of dev-tools, 2750 to 2978, for the new skill product-metadata): plugins/dev-tools/AGENTS.md: the limit on dev-tools model-visible description characters no longer stops totals from 2,751 to 2,978 (raised from 2,750; the handoff says the maintainer allows it).
+- Follow-up: note: bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f named... -> notes.md
+- Follow-up: decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6... -> notes.md
+- Follow-up: note: .sdlc/runtime/tasks/1402-product-metadata-p1-audit/trial-receipt.md... -> notes.md
+- Follow-up: decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the... -> notes.md

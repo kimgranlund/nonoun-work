@@ -2679,3 +2679,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`.
 - decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion.
 - decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it.
+
+## T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30)
+
+- note: `bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f` (named under Verification, not a criterion) did not run: it waited about 10 minutes in the gate queue at load 40 to 48 and I stopped it. The builder's run predates the last repair and the merge of main; the land gate still has to run.
+- decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them.
+- note: .sdlc/runtime/tasks/1402-product-metadata-p1-audit/trial-receipt.md the trial audited pages an adapter assembled from source text, so it shows the workflow fits the project's data, not that a built or published page is right.
+- decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this.
