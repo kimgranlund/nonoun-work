@@ -5545,14 +5545,16 @@ def check_lane_guides(check):
                                               'docs/specs/repo-onboarding/design.md'))
     for path in guides:
         text = path.read_text(encoding='utf-8')
+        if path.name == 'onboard.py':  # the 1.0.21 text for old repos is frozen, and gate_legacy_bytes holds it
+            text, frozen = re.subn(r'(?ms)^ROOT_AGENTS_TEMPLATE = \"\"\".*?^\"\"\"', '', text)
+            check('the frozen template is left out of the lane guides once', frozen == 1)
         lists = re.findall(r'steps\.py lane [^\n]*?prints ([^.\n]+)\.', text)
-        count = 2 if path.name == 'onboard.py' else 1
         check(f'{path.relative_to(repo)} lists {sorted(lanes)} from lane_action',
-              claims_match(text) and len(lists) == count
+              claims_match(text) and len(lists) == 1
               and all(set(re.split(r', (?:or )?', line.replace('`', ''))) == lanes
                       for line in lists))
         check(f'{path.relative_to(repo)} reserves /fix for user requests',
-              text.count('only when the user asks.') + text.count('only when the user asks for it.') >= count)
+              text.count('only when the user asks.') + text.count('only when the user asks for it.') >= 1)
     for path in ('skills/fix/SKILL.md', 'skills/fix/agents/openai.yaml'):
         text = (plugin / path).read_text(encoding='utf-8')
         check(f'{path} description requires a user request',
