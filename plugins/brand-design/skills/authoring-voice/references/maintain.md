@@ -18,7 +18,7 @@ node scripts/author.mjs test
 | The test asks | A fault means |
 |---|---|
 | Is each Don't caught by its own card, on every surface the card names? | The check is too narrow, or the example shows something else |
-| Does each Do pass its own card on every surface, and the whole voice on at least one? | Two rules contradict each other |
+| Does each Do pass the rules on every shared surface, allowing capitals to vary between titles and labels? Does a Don’t repeat an approved example? | Two rules contradict each other |
 | Does each approved example pass every rule of its surface? | The rule is wrong, or the approval is out of date. Ask the owner |
 
 A card with `by: reader` is listed as not tested. A script cannot catch its Don't, so ask a person: show them the Do and

@@ -102,11 +102,35 @@ const CHECKS = {
     ['no Don\'t to catch', (m) => { card(m, 'no-hype').dont = ['The valve is open'] }, /^rules\[0\]\.dont\[0\] \(no-hype\): .* not caught by its own rule on (article|title|bio)$/],
     ['a Don\'t that only another rule catches', (m) => { card(m, 'one-name-for-a-plan').dont = ["The plan does not open"] }, /^rules\[1\]\.dont\[0\] \(one-name-for-a-plan\)/],
     ['a Don\'t missed on one surface', (m) => { m.banned.forEach((b) => { b.surfaces = ['article', 'title'] }) }, /^rules\[0\]\.dont\[[01]\] \(no-hype\): .* on bio$/],
-    ['a Do that breaks its own rule', (m) => { card(m, 'short-steps').do = card(m, 'short-steps').dont }, /^rules\[2\]\.do\[0\] \(short-steps\): .* breaks its own rule/],
-    ['a Do that breaks another rule', (m) => { card(m, 'one-grower').do = ['Effortless.'] }, /^rules\[3\]\.do\[0\] \(one-grower\): .* breaks another on every surface: no-hype/],
+    ['a Do that breaks its own rule', (m) => { card(m, 'short-steps').do = [long(100)] }, /^rules\[2\]\.do\[0\] \(short-steps\): .* breaks its own rule/],
+    ['a Do that breaks another rule', (m) => { card(m, 'one-grower').do = ['Effortless.'] }, /^rules\[3\]\.do\[0\] \(one-grower\): .* breaks rules\[0\] \(no-hype\) on article/],
     ['an approved text that breaks a rule', (m) => { m.examples[0].text = 'Seamless beds' }, /^examples\[0\]: .* breaks no-hype/],
   ].flatMap(([what, change, re]) => { const { faults } = c.testManifest(edit(PELLWICK, change)); return faults.length && faults.every((x) => re.test(x)) ? [] : [`${what}: ${q(faults)}`] })
     .concat(c.testManifest(PELLWICK).reader.map((r) => r.id).join() === 'one-grower' ? [] : ['a card only a reader can judge is not listed as one']),
+  conflicts(c) {
+    const m = copy(PELLWICK), r = card(m, 'one-grower'), faults = () => c.testManifest(m).faults.join('\n'), f = []
+    r.dont = [...r.do]
+    if (!/rules\[3\]\.do\[0\].*rules\[3\]\.dont\[0\]/.test(faults())) f.push('identical reader examples passed')
+    r.dont = ['Different']; r.do = ['Effortless.']; r.surfaces = ['article', 'interface']
+    if (!/rules\[3\]\.do\[0\].*rules\[0\].*article/.test(faults())) f.push('a single shared surface passed')
+    r.surfaces = ['interface']
+    if (faults()) f.push('disjoint cards conflict')
+    m.banned.push({ phrase: 'watering plan', surfaces: ['interface'] })
+    if (!/terms\[1\].write.*banned\[2\].phrase.*interface/.test(faults())) f.push('a ban masked by a preferred term passed')
+    return f
+  },
+  advice(c) {
+    const m = copy(PELLWICK), f = []
+    m.banned.push({ phrase: 'press', instead: 'Click here', surfaces: ['article'] })
+    m.terms.push({ write: 'click', not: ['choose'], surfaces: ['article'] })
+    for (const t of ['press', 'choose']) {
+      const hits = c.checkWriting(m, 'article', t)
+      if (!hits.some((h) => /rules disagree/.test(h.say)) || hits.some((h) => h.write || /click/i.test(h.say))) f.push('unsafe advice for ' + t)
+    }
+    const asks = (flag) => c.checkWriting(m, 'article', 'Do not pay twice.', flag).some((h) => h.by === 'contractions')
+    if (asks(true) || !asks(false)) f.push('warning treated like ordinary prose')
+    return f
+  },
   reading: (c) => READING.flatMap(([setting, text, want]) => { const got = reads(c, setting, text); return q(got).toLowerCase() === q(want).toLowerCase() ? [] : [`${q(text)}: found ${q(got)}, not ${q(want)}`] }),
   // Whatever nobody stated is marked, with the count that led to it. An answer nobody gave is asked for, not made up.
   propose(c) {
@@ -127,6 +151,8 @@ const CHECKS = {
     for (const n of readdirSync(TMP)) rmSync(at(n), { recursive: true })
     run(2, 'usage:'); run(2, 'usage:', 'check', 'title'); run(2, `no ${voice.FILE}`, 'test')
     writeFileSync(M, q(PELLWICK)); run(0, 'agrees with itself; 3 cards tested, 1 left to a reader', 'test')
+    run(0, 'no fault a script can find', 'check', 'article', '--warning', '--text', 'Do not pay twice.')
+    run(1, 'use the contraction', 'check', 'article', '--text', 'Do not pay twice.')
     writeFileSync(at('bad.json'), q(edit(PELLWICK, (m) => { card(m, 'no-hype').dont = ['The valve is open'] }))); run(1, 'fault rules[0].dont[0] (no-hype)', 'test', at('bad.json'))
     writeFileSync(at('a.md'), '---\nx: seamless\n---\n\nIt is `seamless`.\n\nA seamless bed.\n')
     run(1, 'fault line 7: no-hype: "seamless"', 'check', 'article', at('a.md')); run(0, 'no fault a script can find; 1 question', 'check', 'interface', '--text', 'Edit watering plan'); run(2, 'surfaces: article, title', 'check', 'advert', '--text', 'a')
@@ -163,6 +189,8 @@ const CONTROLS = {
   opposite: [[using({ checkText: () => [] }), /title: false,false/]],
   scope: [[using({ checkText: (m, s, t) => voice.checkText(edit(m, (x) => x.rules.concat(x.banned).forEach((r) => { r.surfaces = Object.keys(m.surfaces) })), s, t) }), /reaches interface/], [using({ forReader: (m) => voice.forReader(m, 'article') }), /one-grower is a question for interface/]],
   cards: [[using({ testManifest: (m) => ({ ...author.testManifest(m), faults: [] }) }), /no Don't to catch: \[\]/], [using({ testManifest: (m) => ({ ...author.testManifest(m), reader: [] }) }), /not listed as one/]],
+  conflicts: [[using({ testManifest: () => ({ faults: [] }) }), /identical reader examples passed/]],
+  advice: [[using({ checkWriting: voice.checkText }), /unsafe advice/], [using({ checkWriting: (m, s, t) => author.checkWriting(m, s, t) }), /warning treated/]],
   reading: [[using({ checkText: (m, s, t) => voice.checkText(m, s, t).filter((x) => x.write !== 'click') }), /^"Now choose it"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.map((x) => ({ ...x, not: x.not.filter((n) => n.toLowerCase() !== x.write.toLowerCase()) })) }, s, t) }), /Tideline settings, TIDELINE/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.filter((x) => /\p{Lu}/u.test(x.write)) }, s, t) }), /^"tideline settings"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: [] }, s, t) }), /spare plan/], [using({ checkText: (m, s, t) => voice.checkText(m, s, t.replace(/\n/g, '\n\n')) }), /word word word\\nword/]],
   propose: [[using({ propose: (a) => author.propose({ ...a, heard: voice.choices(PELLWICK) }) }), /marks , not/], [using({ propose: (a) => { const r = author.propose(a); return { ...r, manifest: { ...r.manifest, casing: { title: 'sentence' } } } } }), /from two titles/]],
   headline: [[using({ headline: (r) => author.headline({ ...r, readings: r.readings.map((x) => ({ ...x, kind: 'person' })) }) }), /m1 true/], [using({ headline: (r) => { const x = author.headline(r); return { verdict: x.verdict === 'pending' && x.right >= 2 ? 'pass' : x.verdict } } }), /pass, not pending/]],

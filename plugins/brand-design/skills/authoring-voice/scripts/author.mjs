@@ -9,7 +9,7 @@ import { CASINGS, FILE, SCHEMA, VoiceError, against, casingHits, checkText, choi
 const USAGE = `usage: node scripts/author.mjs <command>
   propose <answers.json> [--out <file>]       a manifest from an interview, with every choice nobody stated marked as inferred
   test [<manifest>]                           does each card catch its own Don't and pass its own Do
-  check <surface> [--voice <manifest>] <file> | --text "<text>"
+  check <surface> [--warning] [--voice <manifest>] <file> | --text "<text>"
   guide [<manifest>] [--out <file>] [--check] write the style guide, or compare it with the manifest
   headline <readings.json>                    count what three people said a title is about
   schema                                      print the format as JSON Schema
@@ -54,6 +54,22 @@ export function propose({ heard = [], ...answers }) {
 // each Do and approved text must be clean under the whole voice. A reader's card is listed, never passed.
 export function testManifest(m) {
   const faults = [], reader = [], why = (list) => list.map((f) => `${f.rules[0] ?? f.by} ("${f.found}")`).join(', ')
+  const flat = (t) => t.trim().replace(/\s+/g, ' ').replace(/[‘’]/g, "'")
+  const opposed = (text, surfaces, field) => m.rules.forEach((r, i) => {
+    const overlap = surfaces.filter((s) => r.surfaces.includes(s))
+    if (overlap.length) r.dont.forEach((t, j) => {
+      if (flat(t) === flat(text)) faults.push(`${field}: same example as rules[${i}].dont[${j}] (${r.id}) on ${overlap.join(', ')}`)
+    })
+  })
+  // A required term masks matches inside its name. Check exact bans separately.
+  const requested = (text, surfaces, field) => m.banned.forEach((ban, i) => {
+    const overlap = surfaces.filter((s) => ban.surfaces.includes(s))
+    if (overlap.length && flat(text).toLowerCase() === flat(ban.phrase).toLowerCase())
+      faults.push(`${field}: ${q(text)} conflicts with banned[${i}].phrase on ${overlap.join(', ')}`)
+  })
+  m.terms.forEach((t, i) => requested(t.write, t.surfaces, `terms[${i}].write`))
+  m.banned.forEach((b, i) => { if (b.instead) requested(b.instead, b.surfaces, `banned[${i}].instead`) })
+  m.examples.forEach((x, i) => opposed(x.text, [x.surface], `examples[${i}].text`))
   let scripted = 0
   m.rules.forEach((r, i) => {
     const own = (t, s) => checkText(m, s, t).filter((f) => f.rules.includes(r.id)), at = (k, j) => `rules[${i}].${k}[${j}] (${r.id})`
@@ -63,14 +79,37 @@ export function testManifest(m) {
       for (const s of r.surfaces) r.dont.forEach((t, j) => { if (!own(t, s).length) faults.push(`${at('dont', j)}: ${q(t)} is not caught by its own rule on ${s}`) })
     }
     r.do.forEach((t, j) => {
-      const broken = r.surfaces.filter((s) => own(t, s).length)
-      if (broken.length) return faults.push(`${at('do', j)}: ${q(t)} breaks its own rule on ${broken.join(', ')}`)
+      const field = at('do', j)
+      opposed(t, r.surfaces, field)
       const all = r.surfaces.map((s) => checkText(m, s, t))
-      if (all.every((x) => x.length)) faults.push(`${at('do', j)}: ${q(t)} passes its own rule and breaks another on every surface: ${why(all[0])}`)
+      all.forEach((hits, k) => {
+        const surface = r.surfaces[k]
+        for (const hit of hits) {
+          if (hit.rules.includes(r.id)) faults.push(`${field}: ${q(t)} breaks its own rule on ${surface}`)
+          else {
+            // A multi-surface example may need different capitals for a title and a label.
+            if (hit.by === 'casing' && !hit.rules.length && all.some((x) => !x.length)) continue
+            const other = hit.rules.map((id) => `rules[${m.rules.findIndex((x) => x.id === id)}] (${id})`)
+            if (!other.length && hit.by === 'banned') other.push(`banned[${m.banned.findIndex((x) => flat(x.phrase).toLowerCase() === flat(hit.found).toLowerCase() && x.surfaces.includes(surface))}]`)
+            faults.push(`${field}: ${q(t)} breaks ${other.join(', ') || hit.by} on ${surface}`)
+          }
+        }
+      })
     })
   })
   m.examples.forEach((x, i) => { const f = checkText(m, x.surface, x.text); if (f.length) faults.push(`examples[${i}]: the approved ${x.surface} ${q(x.text)} breaks ${why(f)}`) })
   return { faults, scripted, reader }
+}
+
+// Advice for writers. A warning is explicitly marked by the caller, never guessed from prose.
+export function checkWriting(m, surface, text, warning = false) {
+  const safe = (word) => !/\bclick\b/i.test(word) && !/^(?:go|here|learn more|more|more info|read more|submit)[.:…]*$/i.test(word)
+  return checkText(m, surface, text).flatMap((fault) => {
+    if (warning && fault.by === 'contractions' && m.contractions[surface] === 'use') return []
+    if (!fault.write || safe(fault.write.trim().replace(/\s+/g, ' '))) return [fault]
+    const { write, ...rest } = fault
+    return [{ ...rest, say: 'the voice and accessibility rules disagree. Name the action for keyboard, touch and mouse users.' }]
+  })
 }
 
 // Text for Markdown: nothing in a manifest can open a tag, a link or a table cell.
@@ -113,7 +152,8 @@ function main([command, ...rest]) {
   const opt = {}, args = []
   for (let i = 0; i < rest.length; i++) {
     const k = rest[i]
-    if (k === '--check') opt.check = true
+    if (k === '--warning' && command === 'check') opt.warning = true
+    else if (k === '--check') opt.check = true
     else if (['--out', '--voice', '--text'].includes(k)) { if (rest[i + 1] === undefined) return usage(); opt[k.slice(2)] = rest[++i] } else if (k.startsWith('--')) return usage()
     else args.push(k)
   }
@@ -144,7 +184,7 @@ function main([command, ...rest]) {
     let t = opt.text, left = t
     if (t === undefined) { try { t = readFileSync(file, 'utf8') } catch { throw new VoiceError(`${file}: cannot be read`) } t = left = t.replace(/\r\n/g, '\n'); if (/\.(md|markdown|mdx)$/i.test(file)) { t = prose(t); left = t.replace(/[\uFFFC#>*_|~-]/g, '') } }
     if (!left.trim()) throw new VoiceError(`${file ?? 'the text'}: holds nothing to judge`)
-    const faults = checkText(m, surface, t), ask = forReader(m, surface)
+    const faults = checkWriting(m, surface, t, opt.warning), ask = forReader(m, surface)
     console.log(`voice: ${m.name}; surface: ${surface}; manifest: ${p}`)
     lines(faults.map((f) => `fault line ${t.slice(0, f.at).split('\n').length}: ${f.rules.join(', ') || f.by}: "${f.found}": ${f.say}${f.inferred ? ' (inferred rule, not confirmed)' : ''}`))
     lines(ask.map((x) => `for a reader: ${x.rule}: ${x.ask}`))
