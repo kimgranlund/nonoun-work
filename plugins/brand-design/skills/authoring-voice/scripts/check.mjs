@@ -133,6 +133,7 @@ const CHECKS = {
   },
   fences(c) {
     const f = []
+    if (c.prose('Use `<!--` here.\n~~~\nseamless\n~~~').includes('seamless')) f.push('inline code hid a fence')
     for (const sample of ['<!--\n  ~~~\n-->\nseamless', '~~~\n<!--\n~~~\nseamless']) {
       if (!c.prose(sample).endsWith('seamless')) f.push('comment and fence confused')
     }

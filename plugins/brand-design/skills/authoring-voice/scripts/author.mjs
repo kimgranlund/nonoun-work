@@ -141,7 +141,10 @@ export function prose(t) {
     // Fences inside an HTML comment are examples too. A comment marker inside code is literal.
     if (!fence && (comment || !run)) {
       const inside = comment
-      for (const [token] of line.matchAll(/<!--|-->/g)) comment = token === '<!--'
+      for (const [token] of line.matchAll(/`[^`\n]+`|<!--|-->/g)) {
+        if (token === '<!--') comment = true
+        if (token === '-->') comment = false
+      }
       if (inside) return line
     }
     if (fence) {
