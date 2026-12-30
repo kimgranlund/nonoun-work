@@ -216,6 +216,7 @@ job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py
 job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
 job fast read-release-back python3 -B "$root/../../scripts/test_read_release_back.py"
 job fast spelling python3 "$root/../../scripts/check_spelling.py"
+job fast settle-prs python3 -B "$root/../../scripts/test_settle_prs.py"
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then

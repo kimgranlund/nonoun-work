@@ -129,6 +129,20 @@ For trusted, reviewed heads only, update local `main` first and run `python3 scr
 
 For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. Run the printed shared checks in the trial and review the result before deciding what to land.
 
+### Settle an accepted batch
+
+Only the maintainer session uses this after the reviewed commits reach `main`. Update the checkout first. Use a private JSON file outside the repository with one record per accepted pull request. Supply the complete head, the reviewer's decision and sentence, and optionally a reason to leave the ticket open.
+
+```json
+[
+  {"pr": 123, "ticket": "T-0123", "head": "0123456789abcdef0123456789abcdef01234567", "verdict": "pass", "sentence": "The checked output matches the agreed contract.", "keep_open": "Collect the remaining measurements."}
+]
+```
+
+Run `python3 scripts/settle-prs.py batch.json` for the read-only plan. Review every line. Only after the person authorizes the writes, append `--go`. Neither a label nor a comment supplies that authority. The command checks GitHub's current head and ancestry against main, matches the local numbered ticket to its issue and answers the newest valid review request on that head. It accepts only explicit pass decisions. It removes `next:claude`, runs `tickets.py close --reason` unless the ticket stays open, and closes any still-open stacked pull request with the commit named in the verdict. Inspect the resulting local ticket changes separately.
+
+An incomplete row returns exit 1 after processing the others. Reuse the same file and account after an interruption. The command reads the posted answer, labels and open states again. Conflicting answers need manual review. The command never merges or publishes a branch.
+
 ## Changelog entries
 
 A change that users notice adds one entry file, so two lanes never edit the same changelog: `python3 plugins/sdlc/scripts/changelog.py add T-NNNN --group Fixed "<text> (T-NNNN)"` writes `changelog.d/T-NNNN.md`. Add `--changelog plugins/<name>/CHANGELOG.md` for a plugin with its own changelog. `changelog.py check` checks and lists the pending entries, and [the release](release.md) joins them. An entry already under Unreleased stays valid.
