@@ -14,7 +14,7 @@ It prints names and which hold the same value. Lines that are no plain `NAME=val
 
 ## Replace a Cloudflare token
 
-"Roll" keeps the permissions, makes a new value and [invalidates the old one](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/). That page describes a user's own tokens. Tokens of an account, which this skill uses, have the same choice in their list under Manage Account. Expect the old one to stop at once. So find every place that uses the token first: the GitHub environment, a local env file, another machine. Between the roll and the last place, deploys fail. The running Worker does not need the token and keeps answering.
+"Roll" keeps the permissions, makes a new value and [invalidates the old one](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/). That page describes a user's own tokens. For tokens of an account, which this skill uses, the [API has the same call](https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/subresources/value/methods/update/). Expect the old one to stop at once. So find every place that uses the token first: the GitHub environment, a local env file, another machine. Between the roll and the last place, deploys fail. The running Worker does not need the token and keeps answering.
 
 1. Ask for a yes, and name the places.
 2. The user opens the token in Cloudflare, chooses Roll and copies the new value. It is shown once. Do not look at that page.
@@ -28,7 +28,7 @@ It prints names and which hold the same value. Lines that are no plain `NAME=val
    python3 SKILL/scripts/env_keys.py set /path/to/.env CLOUDFLARE_API_TOKEN
    ```
 
-   The second one is an exception, for a project that already keeps the token in a local file: GitHub alone is better. It asks for the value and hides it, and changes one line. It refuses a file that Git would commit, and one with a key over several lines. Give the user the full path in place of SKILL.
+   The second one is an exception, for a project that already keeps the token in a local file: GitHub alone is better. It asks for the value and hides it, and changes one line. It refuses a file that Git would commit, and one with a line it can't read for sure, such as a key over several lines. Beside a bare repository it always refuses, because Git can't answer there. Give the user the full path in place of SKILL.
 4. Prove it with a deploy, after a yes. A saved secret is not yet a working one.
 
 **To give two projects a token each:** the user makes a new token for each of them, puts each in its places, and proves both with a deploy. Then the user deletes the shared one.

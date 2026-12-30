@@ -8,21 +8,22 @@ Usage:
 It reads plain lines, NAME=value, and never prints a value, a part of one, its length or a hash. What it can't read for
 sure is named by its line number only, because a piece of a key can look like a name. `set` needs a person at a terminal,
 refuses a file with such lines, and refuses a file that Git would commit.
+A kill -9 or a power cut in the middle of `set` can leave a draft beside the file, named like it with a dot and letters.
 Exit 0: done. 1: list found something to look at. 2: could not read, or refused. macOS and Linux, Python 3.9 or later.
 """
 import argparse
-import getpass
 import os
 import re
+import select
 import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import termios
 
 BREAK = re.compile(r'(\r\n|\n|\r)')  # not splitlines, which also breaks at signs that may stand inside a value
 LINE = re.compile(r'(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)(\s*=[^\S\r\n]*)(.*)', re.S)
-VALUE = re.compile(r'''("[^"]*"|'[^']*'|[^"'\s#][^"']*?|)((?:\s+\#.*)?\s*)''', re.S | re.X)
 RUNS = re.compile(r'[\s;&|<>()`$\\]')
 KEY = re.compile(r'[A-Za-z0-9_.+/=:@~-]+')
 MOST = 1_000_000
@@ -50,6 +51,28 @@ def read(path, which):
         raise Refused(f'{which} cannot be read ({type(error).__name__})')
 
 
+def divide(sign, rest):
+    """What follows a name, as sign, value and tail (spaces and a comment). None when it is no plain value."""
+    if rest[:1] in ('"', "'"):
+        end = rest.find(rest[0], 1) + 1
+        value, tail = rest[:end], rest[end:]
+        return (sign, value, tail) if end and (not tail.strip() or re.match(r'\s+#', tail)) else None
+    if rest[:1] == '#':
+        bare = sign.rstrip()
+        return (bare, '', sign[len(bare):] + rest) if bare != sign else None
+    comment = re.search(r'\s#', rest)
+    value = (rest[:comment.start()] if comment else rest).rstrip()
+    return None if re.search('["\']', value) else (sign, value, rest[len(value):])
+
+
+def goes_on(part):
+    """Whether a shell would read the next line as a part of this one. Better once too often than a piece of a key shown."""
+    if part[:1] == "'" and part.count("'") == 2:
+        return False
+    return (part.endswith('\\') or any(part.count(sign) % 2 for sign in '"\'`')
+            or part.count('(') != part.count(')') or part.count('{') != part.count('}'))
+
+
 def parse(text):
     """Rows of [start, name, sign, value, tail, line break]. A row that is no plain setting has None as its name."""
     parts = BREAK.split(text)
@@ -60,14 +83,14 @@ def parse(text):
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         whole = LINE.fullmatch(line)
-        value = whole and VALUE.fullmatch(whole[4])
-        if value:
-            rows[-1] = [whole[1], whole[2], whole[3], value[1], value[2], end]
+        plain = whole and divide(whole[3], whole[4])
+        if goes_on(plain[1] if plain else line):
+            return rows, [*odd, (i // 2 + 1, False)], i // 2 + 1  # what follows may be the key itself
+        if plain:
+            rows[-1] = [whole[1], whole[2], *plain, end]
         # "ABCD==" is the last line of many keys, and "ABCD=" may be one too.
-        if not value or not value[1].strip('=\'"'):
-            odd.append((i // 2 + 1, bool(value) and not value[1].startswith('=')))
-        if not value and whole and whole[4][:1] in ('"', "'"):
-            return rows, odd, i // 2 + 1  # a quote stays open: what follows may be the key itself
+        if not plain or not plain[1].strip('=\'"'):
+            odd.append((i // 2 + 1, bool(plain) and not plain[1].startswith('=')))
     return rows, odd, None
 
 
@@ -92,7 +115,7 @@ def show(paths):
         for number, empty in odd:
             notes.append(f'{which}, line {number}: ' + ('nothing is set here' if empty else 'no plain NAME=value'))
         if stopped:
-            notes.append(f'{which}: a quote opens in line {stopped} and stays open, so the rest was not read')
+            notes.append(f'{which}: line {stopped} may go on in the next one, so the rest was not read')
         if stat.S_IMODE(os.stat(path).st_mode) & 0o077:
             notes.append(f'{which}: other users of this computer can open it. chmod 600 closes it')
     for line in lines:
@@ -165,11 +188,36 @@ def prepare(path, name):
         raise Refused('the file is read-only, or has a second name on the disk (a hard link)')
     guard(real)
     rows, odd, _ = parse(text)
-    if any(not empty for _, empty in odd):
-        raise Refused('the file holds lines that are no plain NAME=value, such as a key over several lines. Change it by hand')
+    hard = [number for number, empty in odd if not empty]
+    if hard:
+        raise Refused(f'line {hard[0]} is no plain NAME=value, or may go on in the next line. Change the file by hand')
     if sum(row[1] == name for row in rows) > 1:
         raise Refused(f'{name} is there more than once. Remove all but one first')
     return real, rows, text
+
+
+def ask(prompt):
+    """One hidden line. Unlike getpass, it notices when a second one was pasted, which would leave half a key in the file."""
+    terminal = os.open('/dev/tty', os.O_RDWR | os.O_NOCTTY)
+    try:
+        before = termios.tcgetattr(terminal)
+        hidden = list(before)
+        hidden[3] &= ~termios.ECHO
+        try:
+            termios.tcsetattr(terminal, termios.TCSAFLUSH, hidden)
+            os.write(terminal, prompt.encode())
+            line = os.read(terminal, 65536)
+            hidden[3] &= ~termios.ICANON  # else a second line without an Enter stays unseen
+            termios.tcsetattr(terminal, termios.TCSANOW, hidden)
+            more = select.select([terminal], [], [], 0.3)[0]
+        finally:
+            termios.tcsetattr(terminal, termios.TCSAFLUSH, before)
+            os.write(terminal, b'\n')
+    finally:
+        os.close(terminal)
+    if more:
+        raise Refused('nothing changed: that was more than one line')
+    return line.decode().strip()
 
 
 def put(real, rows, before, name, value):
@@ -184,15 +232,16 @@ def put(real, rows, before, name, value):
         rows.append(['', name, '=', value, '', '\n'])
     text = ''.join(''.join(part or '' for part in row) for row in rows)
     # mkstemp makes the file for this user alone. No signal may stop it between the draft and the file.
-    held = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM, signal.SIGHUP})
+    held = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT})
     try:
-        if before is not None and read(real, 'the file') != before:
+        if os.path.lexists(real) if before is None else read(real, 'the file') != before:
             raise Refused('nothing changed: somebody else wrote the file in the meantime')
         handle, draft = tempfile.mkstemp(dir=os.path.dirname(real), prefix=os.path.basename(real) + '.')
         try:
             with os.fdopen(handle, 'wb') as out:
                 out.write(text.encode())
             os.replace(draft, real)
+            signal.signal(signal.SIGINT, signal.SIG_IGN)  # from here on "nothing changed" would be wrong
         except BaseException:
             os.unlink(draft)
             raise
@@ -215,7 +264,7 @@ def main():
         if not sys.stdin.isatty():
             raise Refused('set asks a person in a terminal. Give this command to the user')
         ready = prepare(args.file, args.name)
-        print(f'{args.name}: {put(*ready, args.name, getpass.getpass(f"{args.name} (hidden, one line): ").strip())}')
+        print(f'{args.name}: {put(*ready, args.name, ask(f"{args.name} (hidden, one line): "))}')
         return 0
     except Refused as error:
         print(error, file=sys.stderr)

@@ -74,12 +74,31 @@ class EnvKeys(unittest.TestCase):
                                           '  B_TOKEN: set, the same value as A_TOKEN in file 1\n  C_TOKEN: set\n'))
 
     def test_a_piece_of_a_key_is_never_a_name(self):
-        for text, line in (('K="-----BEGIN\nQUJDREVGRw==\n-----END"\nQUJDX=1\n', 'a quote opens in line 1'), ('QUJDREVGRw==\n', 'line 1: no plain'),
+        for text, line in (('K="-----BEGIN\nQUJDREVGRw==\n-----END"\nQUJDX=1\n', 'line 1 may go on'), ('QUJDREVGRw==\n', 'line 1: no plain'),
                            ('QUJDREVGRw=\n', 'line 1: nothing is set'), ('QUJDREVGRw=\'\'\n', 'line 1: nothing is set'), ('QUJD REVG\n', 'line 1: no plain')):
             with self.subTest(text):
                 code, out = self.run_tool('list', self.file(text))
                 self.assertEqual(code, 1)
                 self.assertIn(line, out)
+
+    def test_nothing_is_read_after_a_line_that_goes_on(self):
+        for text in ('K=abc\\', "K=$'-----BEGIN", 'K=ab"c', 'K=`x', 'K="`x"', 'K=$(x', 'K=${x', 'K="a"\\', 'loose "words', "K=don't"):
+            with self.subTest(text):
+                code, out = self.run_tool('list', self.file(text + '\nQUJDpart=more\n'))
+                self.assertEqual(code, 1)
+                self.assertIn('line 1 may go on', out)
+                self.refuses(self.file('KEY=1\n' + text + '\nQUJDpart=more\n'), why='line 2 is no plain')
+
+    def test_signs_in_single_quotes_end_nothing(self):
+        path = self.file("P='ab(c`{\\'\nKEY=1\n")
+        self.assertEqual(self.run_tool('list', path)[0], 0)
+        self.assertEqual(self.type_in(NEW, path, 'KEY')[0], 0)
+
+    def test_a_value_quoted_in_part_is_not_plain(self):
+        self.refuses(self.file('KEY=a"b"c\n'), why='line 1 is no plain')
+
+    def test_long_lines_are_read_at_once(self):
+        self.assertEqual(self.run_tool('list', self.file('K=a' + ' ' * 200_000 + 'b"\n'))[0], 1)
 
     def test_list_says_what_a_shell_would_run(self):
         for text in (f'K= {OLD}', f'K ={OLD}', f'K=one {OLD}', f'K=a;{OLD}', f'K=$({OLD})', f'K="$({OLD})"', f'K="`{OLD}`"'):
@@ -123,10 +142,10 @@ class EnvKeys(unittest.TestCase):
         self.assertTrue(path.read_bytes().endswith(f'\nMORE={NEW}\nLAST={NEW}\n'.encode()))
 
     def test_set_fills_an_empty_one(self):
-        path = self.file('KEY=\nB=""\n')
-        self.type_in(NEW, path, 'KEY')
-        self.type_in(NEW, path, 'B')
-        self.assertEqual(path.read_text(), f'KEY={NEW}\nB={NEW}\n')
+        path = self.file('KEY=\nB=""\nC=  # fill in\n')
+        for name in ('KEY', 'B', 'C'):
+            self.type_in(NEW, path, name)
+        self.assertEqual(path.read_text(), f'KEY={NEW}\nB={NEW}\nC={NEW}  # fill in\n')
 
     def test_set_makes_a_file_for_the_user_alone(self):
         path = self.dir / '.env.new'
@@ -155,21 +174,38 @@ class EnvKeys(unittest.TestCase):
 
     def test_set_refuses_a_value_that_is_no_key(self):
         path = self.file(f'KEY={OLD}\n')
-        for typed in ('', 'two words', 'a"b', '$(id)', b'\x03', b'\x04', b'\xff\xfe\n'):
+        for typed in ('', 'two words', 'a"b', '$(id)', b'\x03', b'\x04', b'\xff\xfe\n', b'cfat_\nNEWvalue\n', b'cfat_\nNEWvalue'):
             with self.subTest(typed):
                 self.refuses(path, typed=typed, asked=True, why='nothing changed')
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ['.env', '.git', '.gitignore'])
 
+    def patched(self, path, lines):
+        """Run `set` with a prompt that answers by itself, and with `lines` put in first."""
+        code = ('import os, signal, sys\nfrom pathlib import Path\nsys.path.insert(0, sys.argv.pop(1))\nimport env_keys as e\n'
+                'class Terminal:\n    isatty = lambda self: True\nsys.stdin, path = Terminal(), Path(sys.argv[2])\n'
+                'signal.signal(signal.SIGINT, signal.default_int_handler)\n' + lines + '\nsys.exit(e.main())')
+        done = subprocess.run([sys.executable, '-B', '-c', code, str(SCRIPT.parent), 'set', str(path), 'KEY'], capture_output=True, text=True, timeout=10)
+        return done.returncode, done.stdout + done.stderr
+
     def test_set_keeps_what_somebody_else_wrote(self):
+        for path in (self.file('KEY=1\n'), self.dir / '.env.new'):
+            code, out = self.patched(path, 'e.ask = lambda _: path.write_text("OTHER=2\\n") and "x"')
+            self.assertEqual(code, 2, out)
+            self.assertIn('somebody else', out)
+            self.assertEqual(path.read_text(), 'OTHER=2\n')
+
+    def test_a_late_stop_does_not_deny_the_change(self):
         path = self.file('KEY=1\n')
-        code = ('import sys, getpass; from pathlib import Path; sys.path.insert(0, sys.argv.pop(1)); import env_keys as e\n'
-                'def ask(_): Path(sys.argv[2]).write_text("KEY=1\\nB=2\\n"); return "x"\n'
-                'e.getpass.getpass = ask; sys.stdin.isatty = lambda: True; sys.exit(e.main())')
-        done = subprocess.run([sys.executable, '-B', '-c', 'import sys\nclass T:\n isatty = lambda s: True\nsys.stdin = T()\n' + code.replace('sys.stdin.isatty = lambda: True; ', ''),
-                               str(SCRIPT.parent), 'set', str(path), 'KEY'], capture_output=True, text=True)
-        self.assertEqual(done.returncode, 2, done.stderr)
-        self.assertIn('somebody else', done.stderr)
-        self.assertEqual(path.read_text(), 'KEY=1\nB=2\n')
+        code, out = self.patched(path, 'e.ask, real = lambda _: "x", os.replace\ne.os.replace = lambda *a: (real(*a), os.kill(os.getpid(), signal.SIGINT))')
+        self.assertEqual((code, out), (0, 'KEY: replaced\n'))
+        self.assertEqual(path.read_text(), 'KEY=x\n')
+
+    def test_a_stop_while_writing_leaves_no_draft(self):
+        path = self.file('KEY=1\n')
+        for name in ('SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT'):
+            path.write_text('KEY=1\n')
+            self.patched(path, f'e.ask, real = lambda _: "x", os.replace\ne.os.replace = lambda *a: (os.kill(os.getpid(), signal.{name}), real(*a))')
+            self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ['.env', '.git', '.gitignore'])
 
     def test_set_needs_a_person(self):
         code, out = self.run_tool('set', self.file('KEY=x\n'), 'KEY')
