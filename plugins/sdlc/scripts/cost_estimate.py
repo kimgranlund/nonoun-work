@@ -24,6 +24,9 @@ PRICES = HERE.parent / 'adapters' / 'claude' / 'prices.json'
 BASIS = 'tokens x blended'
 BASIS_USAGE = 'usage fields x rates'
 TOKEN_KEYS = ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens')
+WRITE = 'cache_creation_input_tokens'
+HOUR = 'ephemeral_1h_input_tokens'
+SHORT = 'ephemeral_5m_input_tokens'
 TOLERANCE = 0.35
 
 
@@ -56,6 +59,16 @@ def usage_calibration(path=PRICES):
     return {k: v for k, v in c.items() if _num(v)} if isinstance(c, dict) else {}
 
 
+def cache_writes(usage):
+    """Return (all writes, one-hour writes). Older transcripts only report the five-minute total."""
+    split = usage.get('cache_creation')
+    split = split if isinstance(split, dict) else {}
+    hour = split[HOUR] if _num(split.get(HOUR)) else 0
+    short = split[SHORT] if _num(split.get(SHORT)) else 0
+    total = usage[WRITE] if _num(usage.get(WRITE)) else hour + short
+    return total, min(hour, total)
+
+
 def transcript_usage(path):
     """Summed usage fields over a sub-agent or session transcript (jsonl), one count per message id; None if unreadable.
 
@@ -74,10 +87,16 @@ def transcript_usage(path):
         u = msg.get('usage') if isinstance(msg, dict) else None
         if isinstance(u, dict):
             last[msg.get('id')] = u
+    hours = 0
     for u in last.values():
+        total, hour = cache_writes(u)
+        tot[WRITE] += total
+        hours += hour
         for k in TOKEN_KEYS:
-            if _num(u.get(k)):
+            if k != WRITE and _num(u.get(k)):
                 tot[k] += u[k]
+    if hours:
+        tot['cache_creation'] = {HOUR: hours, SHORT: tot[WRITE] - hours}
     return tot if any(tot.values()) else None
 
 
@@ -205,7 +224,10 @@ def tokens(usage):
         return None
     if _num(usage.get('subagent_tokens')):
         return usage['subagent_tokens']
-    vals = [usage[k] for k in TOKEN_KEYS if _num(usage.get(k))]
+    vals = [usage[k] for k in TOKEN_KEYS if k != WRITE and _num(usage.get(k))]
+    total, _ = cache_writes(usage)
+    if total or _num(usage.get(WRITE)):
+        vals.append(total)
     return sum(vals) if vals else None
 
 
@@ -220,7 +242,10 @@ def estimate(model, usage, table=None, by_field=True):
     if by_field and not _num(usage.get('subagent_tokens')) and fam in rates and _num(rates[fam]) and any(k in mult for k in TOKEN_KEYS):
         # Per-field usage (input, output, cache read and write): each field at its own rate, not one blended rate.
         cal = usage_calibration()
-        usd = sum(usage[k] * cal.get(k, 1) * mult.get(k, 1) for k in TOKEN_KEYS if _num(usage.get(k))) * rates[fam] / 1e6
+        total, hour = cache_writes(usage)
+        weighted = sum(usage[k] * cal.get(k, 1) * mult.get(k, 1) for k in TOKEN_KEYS if k != WRITE and _num(usage.get(k)))
+        weighted += (total - hour) * mult.get(WRITE, 1.25) + hour * mult.get(HOUR, 2)
+        usd = weighted * rates[fam] / 1e6
         return round(usd, 6), BASIS_USAGE, None
     if fam is None or not _num(table.get(fam)):
         return None, None, 'no price for model %s' % model
@@ -327,6 +352,29 @@ def selftest():
         expect('transcript_usage sums the last line once per message id', transcript_usage(tf) ==
                {'input_tokens': 2, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0, 'output_tokens': 15})
         expect('transcript_usage: missing file is None', transcript_usage(pathlib.Path(t2) / 'nope') is None)
+
+        def write_line(mid, **usage):
+            return json.dumps({'message': {'id': mid, 'usage': usage}})
+
+        mixed = {'cache_creation_input_tokens': 500, 'cache_creation': {
+            'ephemeral_1h_input_tokens': 300, 'ephemeral_5m_input_tokens': 200}}
+        tf.write_text('\n'.join([write_line('a', **mixed), write_line('a', **mixed),
+                                 write_line('b', cache_creation_input_tokens=100),
+                                 write_line('c', cache_creation={'ephemeral_1h_input_tokens': 100,
+                                                                 'ephemeral_5m_input_tokens': 50})]), encoding='utf-8')
+        got = transcript_usage(tf)
+        expect('mixed transcript counts each write once including legacy and split-only rows',
+               tokens(got) == 750 and got.get('cache_creation') == {HOUR: 400, SHORT: 350})
+        expect('mixed transcript prices one-hour writes at 2x and five-minute writes at 1.25x',
+               estimate('opus', got) == (round((400 * 2 + 350 * 1.25) * rates['opus'] / 1e6, 6), BASIS_USAGE, None))
+        from unittest.mock import patch
+        with patch(__name__ + '.usage_rates', return_value=(rates, {'input_tokens': 1})):
+            expect('an incomplete price file still prices both cache lifetimes',
+                   estimate('opus', mixed)[0] == round((300 * 2 + 200 * 1.25) * rates['opus'] / 1e6, 6))
+        expect('malformed split falls back to the five-minute total',
+               cache_writes({WRITE: 100, 'cache_creation': 'bad'}) == (100, 0))
+        expect('one-hour writes cannot exceed the reported total',
+               cache_writes({WRITE: 100, 'cache_creation': {HOUR: 110}}) == (100, 100))
 
     # T-0995: a derived duration ends at the transcript's last line, not at record time.
     with tempfile.TemporaryDirectory() as t4:
