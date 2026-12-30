@@ -108,6 +108,12 @@ Run commands from the repository root. Select checks for the affected behavior; 
 | A script or test of `context`, `dev-tools`, `brand-design`, `rsi` or `code-projects` | `bash plugins/sdlc/scripts/check.sh --changed <base>`, which starts its test commands ([rule](#plugin-tests)) |
 | New or changed check/gate | A positive case and an observed negative control proving the gate rejects the defect |
 
+### Before handover
+
+As the last step before handing over a trusted change, run `python3 scripts/check-handover.py [<base>]` from the repository root. It compares the working tree, including untracked files, with `origin/main` by default. It runs the relevant quick checks in parallel in a temporary copy, including headless checks for changed design skills. Browser checks and the full gates stay with the maintainer.
+
+Each line gives the time and command. Fix any reported faults and run it again. Exit 1 means a check failed. Exit 2 means the result is incomplete, including when another check failed. Install missing tools or add `--slow` for checks known to take over 60 seconds and for any that hit that limit here. Report any remaining gaps with the handover.
+
 ### What a landing leaves to the release
 
 The single-ticket land gate is the `land_gate:` line in the root `AGENTS.md`: `check.sh --fast --changed main` and `check-design.sh --changed main`, run on the merge that would become main (T-1351). It starts the fast jobs known to read what the lane changed. A file it does not know, a file of the `sdlc` plugin, a script that judges other files, a deleted or renamed file and an error while selecting each start every fast job. So does a new file, except in `docs/`, `changelog.d/`, `plugins/design/changelog.d/` and `plugins/design/skills/`. There it starts its own jobs and those that list the whole repository, unless it is a symbolic link, a skill's `plugin-tests.json` or a file whose name starts with `.git`.
