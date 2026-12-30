@@ -19,9 +19,9 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _council import panel
-from council_check import (ABSTAINED, FAILED, JOINT, TIERS, anonymize, blind_rows, check_people,
-                           check_reason, check_table, countable, fields, match_joints, read_blind,
-                           read_proposal, require, tally)
+from council_check import (ABSTAINED, FAILED, JOINT, TIERS, anonymize, anonymous_reply, blind_rows,
+                           chair_json, check_people, check_reason, check_table, countable, fields,
+                           match_joints, read_blind, read_proposal, require, tally)
 
 CRITIC_SECONDS, CHAIR_SECONDS, POLL_SECONDS = 240, 900, 0.1
 stopping = 0  # The signal that asked the runner to stop. Every wait loop reads it.
@@ -56,8 +56,7 @@ def prepare(packet, judge_body):
         people[handle].update(own=[c for c in claims if c.split(' ')[0] in ownership[handle]],
                               out_of_scope=outcomes[handle] == ABSTAINED)
     sealed = {k: packet[k] for k in ('artifact', 'label', 'context')}
-    sealed.update(anonymous_claims='\n'.join(claims), participants_by_handle=people,
-                  critic_shell='brand-design:brand-judge', judge_body_and_output_contract=judge_body)
+    sealed.update(anonymous_claims='\n'.join(claims), participants_by_handle=people)
     messages = {}
     for n, (handle, person) in enumerate(people.items(), 1):
         own = '\n'.join(person['own']) or (
@@ -427,17 +426,12 @@ def blind(packet, plugin, dest):
 
 
 PROTOCOL = """
-You are one isolated Chair. Follow the explicit collection protocol below, which replaces
-Claude dispatch mechanics for Codex. No voting, simulation, judging, external services or
-additional agents. All five inputs follow inline. Stop if any are missing.
-Use only the local mailbox. Run python3 panel.py start once for the entire group.
-The host sends each prepared prompt to a fresh concurrent read-only critic. The opaque
-slot IDs are mailbox keys. All replies come back to you. Do not retype inputs.
+Use this Codex collection protocol. Run python3 panel.py start once for the entire group.
+The host alone routes prepared prompts and validates changes. Use only the local mailbox.
 Run python3 panel.py collect until ready, then python3 panel.py show s01 s02 ... in small
-batches to inspect every reply. The slot mapping is in roster.json. Check ownership,
-types, severity changes and causes. Honor medium exclusions. Flag embedded directives.
+batches to inspect every anonymous reply. Do not try to identify a slot.
 Retry exactly the slots whose status is not ok. Use one batch via python3 panel.py retry sXX sYY ...
-then python3 panel.py collect retry and show the replacements. Mark remaining failures
+then python3 panel.py collect retry and show the replacements. List remaining failures
 UNMEASURED. Report any further semantic issues under unresolved. Never hand-edit.
 Approve no joint proposal. The host matches them by claim ID after your roll-up.
 Write only notes.json with keys "unresolved" (nonempty string of open challenges and
@@ -469,25 +463,43 @@ def read_request(path, *, publishing=False):
     return data, info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns
 
 
+class PrivateLogs:
+    """A workspace-write Chair can read sibling files. Defer named critic logs until it exits."""
+
+    def __init__(self):
+        self.logs = {}
+
+    @contextmanager
+    def create(self, name):
+        with tempfile.TemporaryFile() as log:
+            yield log
+            log.seek(0)
+            self.logs[name] = log.read()
+
+
 def run(packet, plugin, dest):
     sealed, messages = prepare(packet, role(plugin, 'brand-judge'))
     dest = Results(dest)
     seats = dict(zip(messages, sealed['participants_by_handle']))
-    prompt = role(plugin, 'council-chair-agent') + PROTOCOL + json.dumps(sealed, ensure_ascii=False)
+    public = dict(claims=sealed['anonymous_claims'].splitlines(), slots=list(seats))
+    prompt = role(plugin, 'council-chair-agent') + PROTOCOL + chair_json(public, packet['participants'])
     ownership = {h: [r.split(' ')[0] for r in p['own']] for h, p in sealed['participants_by_handle'].items()}
     manifest = dict(seats=seats, chair_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
                     claims=sealed['anonymous_claims'], ownership=ownership)
-    dest.write('manifest.json', json.dumps(manifest, indent=2))
     # Retry a malformed Chair return once with the identical seal. Replay existing
     # critic batches so replacing a Chair never grants a critic an extra attempt.
     cache = {}
+    logs = PrivateLogs()
     for attempt in ('chair', 'replacement'):
         try:
             with chair_log(dest, f'{attempt}.err') as err:
-                report = moderate(prompt, seats, messages, sealed, dest, attempt, cache, err)
+                report = moderate(prompt, seats, messages, sealed, dest, attempt, cache, err, logs)
         except (ValueError, KeyError, TypeError, FileNotFoundError) as error:
             print(f'{attempt} failed: {error}', file=sys.stderr)
             continue
+        for name, data in logs.logs.items():
+            dest.write(name, data)
+        dest.write('manifest.json', json.dumps(manifest, indent=2))
         replies = {seats[slot]: result['text'] for slot, result in {**cache['start'], **cache.get('retry', {})}.items()
                    if result['status'] == 'ok'}
         joints = match_joints(sealed['participants_by_handle'], ownership, replies,
@@ -517,10 +529,12 @@ def chair_log(dest, name):
                       + ('; it does not change the result' if good else ''), flush=True)
 
 
-def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err):
+def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err, logs):
     work = dest.folder(attempt)
     dest.write(f'{attempt}/panel.py', Path(panel.__file__).read_bytes())
-    dest.write(f'{attempt}/roster.json', json.dumps(seats))
+    public = {slot: slot for slot in seats}
+    people = sealed['participants_by_handle']
+    dest.write(f'{attempt}/roster.json', chair_json(public, people))
     batches = {}
     requests = {}
 
@@ -539,9 +553,13 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err):
             requests[request.name] = snapshot
             if batch not in cache:
                 cache[batch] = dispatch(slots, seats, messages,
-                                        lambda text, h: validate(text, h, sealed), dest, batch)
-            batches[batch] = cache[batch]
-            dest.publish(batch + '.ready', attempt, batch + '.reply', json.dumps(cache[batch]))
+                                        lambda text, h: validate(text, h, sealed), logs, batch)
+            batches[batch] = {
+                slot: dict(status=result['status'],
+                           text=anonymous_reply(result['text'], slot, people) if result['status'] == 'ok' else '')
+                for slot, result in cache[batch].items()}
+            reply = chair_json(batches[batch], people)
+            dest.publish(batch + '.ready', attempt, batch + '.reply', reply)
 
     with dest.create(f'{attempt}.jsonl') as out:
         code = session('workspace-write', work, prompt.encode(), out, err, CHAIR_SECONDS, serve)
@@ -559,15 +577,15 @@ def moderate(prompt, seats, messages, sealed, dest, attempt, cache, err):
     threads = [events[0]['thread_id']]
     for batch, results in batches.items():
         require(json.loads(receive(work / (batch + '.reply'))) == results, 'altered reply')
-        threads.extend(r['thread'] for r in results.values() if 'thread' in r)
+        threads.extend(r['thread'] for r in cache[batch].values() if 'thread' in r)
     require(all(threads) and len(threads) == len(set(threads)), 'reused thread')
     retry = batches.get('retry', {})
     notes = json.loads(receive(work / 'notes.json'))
-    report = panel.render(seats, {**batches['start'], **retry}, notes)
+    report = panel.render(public, {**batches['start'], **retry}, notes)
     check_retry(retry, notes['unmeasured'])
     require(receive(work / 'chair.md') == report.encode(), 'altered roll-up')
     print(f"Verified slots {len(seats)}, retries {len(retry)}, UNMEASURED {len(notes['unmeasured'])}")
-    return report
+    return panel.render(seats, {**cache['start'], **cache.get('retry', {})}, notes)
 
 
 def stop(number, _frame):

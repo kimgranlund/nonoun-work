@@ -49,6 +49,8 @@ land_gate: make test
 
 The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in the [project settings](#project-settings) wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
 
+In a bare clone, `probe` and `open` take the default branch from the bare repository's own `HEAD`. The order of linked checkouts does not matter. If `HEAD` is detached, names a missing branch or points to a lane, choose a target with `--into` or `lane_into:`. In that case the lane starts from the chosen target unless you give `--base`.
+
 | Work | Branch | Folder in the root |
 |---|---|---|
 | Ticket | `lane/T-1234-fix-picker` | `T-1234-fix-picker` |
@@ -99,11 +101,11 @@ Off unless the [project settings](#project-settings) have `write_areas: on` (T-1
 
 | `open` refuses, and makes nothing, when | What to do |
 |---|---|
-| another open lane claims a `Files:` path, or owns a `Shared:` one | wait until the named lane lands, or open another ticket |
+| another open lane claims a `Files:` path, or owns a `Shared:` one | finish or close the named lane, or open another ticket |
 | the ticket names no `Files:` path and another writer lane is open | add the line, or run the ticket alone |
 | an open lane may write anything: its ticket names no `Files:` path, or it holds no claim | add the line to that ticket, claim its files in that lane, then `lanes.py claim --release <lane> '**'` |
 | `max_writers: <n>` writer lanes are open (default 4) | land or close one |
-| another writer lane writes in an area marked `alone` ([Areas](#areas-of-a-project)) | wait until the named lane lands |
+| another writer lane writes in an area marked `alone` ([Areas](#areas-of-a-project)) | wait for it to land, or close it after a squash or rebase |
 | a path is outside the repository | correct the path |
 
 Before you start several tickets, ask which of them can run together (T-1390):
@@ -260,7 +262,7 @@ area: app src/** api/**
 - A folder or a glob in a claim counts in every area it can reach: `api/**` writes in `contracts` and `app`. List files, or claim the files and release the folder.
 - In an area marked `alone` a second writer lane is refused, by `open` and by `claim`, also when the files differ. The other areas go by files.
 - `Shared:` and `shared_paths:` paths, and `claim --append`, never count as writing in an area.
-- A lane holds its areas until it is closed, or until its target branch has its commits, by a merge or a fast-forward, and its tree is clean. A lane with no commit of its own keeps them, also after it took in a newer main. Two landings do not show, so close those lanes: a squash merge, and a fast-forward when the branch's reflog has expired or is off.
+- A lane holds its areas until it is closed, or until its target branch has its commits, by a merge or a fast-forward, and its tree is clean. A lane with no commit of its own keeps them, also after it took in a newer main. After a squash, a rebase that rewrites the commits, or a fast-forward with no reflog left, close the lane to free the area.
 - `open` prints the areas of the ticket, and `lanes.py list` those of each open writer lane. A ticket that crosses areas is never refused for that; `open` adds a line, with the advice to split from size L3 up:
 
 ```text
@@ -381,7 +383,7 @@ Equal files are not proof (T-1281). A squash or rebase made locally leaves no re
 
 The checkout itself must match its record too (T-1278). `sweep`, `close` and `finish` keep a tree whose HEAD is detached, that is on another branch or off the branch tip, that is registered elsewhere or to another repository, or whose lane record changed during the command or names another path. The line starts `kept <lane>:` and says which. `--force` and `--discard` do not pass this check, because they archive the lane's branch and not the commit that tree is at. Put the work on a branch, run `git switch <lane branch>` in the tree, and close again.
 
-A path claim (`lanes.py claim`) means someone still works in the lane, so an unattended `sweep` keeps the lane, however old the claim is, and never releases it. Naming the lane is the authority to drop it: `close` and `finish` release its claims after the tree is gone, and `lanes.py claim --release <lane>` releases them alone. With `write_areas: on` every ticket's lane holds claims from the start, so there `sweep` goes by the ticket's status instead; a claim still keeps a lane with no ticket.
+A path claim keeps the lane in `sweep`, even when the ticket is done and `write_areas: on` made the claim at open (T-1532). The reason shows `lanes.py close <lane>`. A refused claim names the finished lane and shows the same command, including after a squash or rebase proved by a merged pull request. The merge itself never frees the paths. A named `close` or `finish` releases the claims after the tree is gone. To release them alone, use `lanes.py claim --release <lane>`.
 
 `sweep` also collects the leftover scratch folders of this repository's dead runs, never another repository's. It keeps, with its reason, a folder that holds a checkout this repository does not register, or one that is locked, in use, at a commit no ref holds, or holding a file no commit has. The scratch of a deleted repository is left to the system's temp cleanup. The leftovers of a killed `run.sh` run are judged by the same rules when the next run starts. A run that ends normally drops its own throwaway worktrees, edited or not, but keeps and names a folder with a locked one, one in use, or another repository's checkout (T-1283).
 

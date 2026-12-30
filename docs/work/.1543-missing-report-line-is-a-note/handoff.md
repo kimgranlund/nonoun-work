@@ -3,7 +3,7 @@ id: T-1543
 issue: 1087
 title: "sdlc: a rule that is only missing in the report is a note, not a failed check"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Decided by the maintainer on 2026-12-30: "Yes, a note (Recommended)". Measured i
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/agents/verifier*.md`, the guides under `plugins/sdlc/skills/**` and `plugins/sdlc/references/**` that repeat the rule, `docs/references/sdlc-internals.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1543: Read in full. In batch 3 the long check (46 jobs) and the design check passed on the joined commit. It loosens one check, with the maintainer's own yes: kim: "Yes, a note (Recommended)". Commit 6b6fe6c4e577d9ec6e195dfa2143899399c60a48 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

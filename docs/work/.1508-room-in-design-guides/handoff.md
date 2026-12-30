@@ -3,7 +3,7 @@ id: T-1508
 issue: 1013
 title: "design, brand-design: four guides that are full get room for the next rule"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The next rule for these skills fits, and nobody has to cut other text in a hurry
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: the four skill folders under `plugins/design/skills/` and `plugins/brand-design/skills/`, `SKILL.md` and `references/**` only
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1508: Read in full. In batch 3 the long check (46 jobs) and the design check passed on the joined commit. Commit b6392d73b27ea745e5723a656b131d6d73733d0e is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

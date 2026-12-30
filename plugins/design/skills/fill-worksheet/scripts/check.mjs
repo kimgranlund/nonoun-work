@@ -1207,10 +1207,21 @@ const CHECKS = [
       if (cx.errors.splice(0).length || /could not be measured/.test((await toldIn(p))[0])) return 'the template broke the page'
       if (after !== before) return 'the worksheet changed'
       return (await both(p, 'r', 'q')).value === 'Lights' && eq(await shownIn(p), ['Lights']) || 'the answer is lost' } },
+  { name: 'a form with fields named like browser methods shows each edit in the preview',
+    strict: true, checkConsole: true, spec: inPlace([{ label: 'Card', width: 300, lines: 1, template: 't' }], { t: {
+      html: '<form data-value><input name="replaceChildren"><input name="append"><input name="remove"><input name="submit"></form>' } }),
+    controls: [{ expect: 'a field hid replaceChildren', places: (t) => edit(t, 'Element.prototype.replaceChildren.call(slot, text)', 'slot.replaceChildren(text)') }],
+    fn: async (p, cx) => {
+      await own(p, 'r', 'q', 'Light')
+      const shown = () => p.locator('.fw-place-frame').evaluate((f) => f.contentDocument.querySelector('form')?.textContent)
+      if (cx.errors.length === 1 && cx.errors[0].includes('replaceChildren')) { cx.errors.pop(); return 'a field hid replaceChildren' }
+      if (await shown() !== 'Light') return 'missing first edit'
+      await editor(p, 'r', 'q').press('s')
+      return await shown() === 'Lights' || 'missing second edit' } },
   { name: 'a template with no element for the text says so, breaks nothing, and the answer is kept on reload',
     strict: true, spec: inPlace(NO_SLOT.map((html, i) => ({ label: 'a' + i, width: 300, lines: 1, template: 't' + i })), Object.fromEntries(NO_SLOT.map((html, i) => ['t' + i, { html }]))),
     controls: [
-      { expect: 'the page broke', places: (t) => edit(t, "querySelector('[data-value]')?.replaceChildren", "querySelector('[data-value]').replaceChildren") },
+      { expect: 'the page broke', places: (t) => edit(t, 'if (slot) Element.prototype.replaceChildren', 'Element.prototype.replaceChildren') },
       { expect: 'wrong words', places: (t) => edit(t, "if (!t.text.isConnected) return say('', 'This template has no element for the text, so nothing is shown or measured here.');", '') },
     ],
     fn: async (p, cx) => { const wrong = async () => (await toldIn(p)).some((x) => x !== 'This template has no element for the text, so nothing is shown or measured here.')
@@ -1583,6 +1594,7 @@ for (const name of engines) {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => (refuse ? Promise.reject(new Error('refused')) : (window.__copied.push(t), Promise.resolve())) } }) }, !!c.refuse)
     await ctx.route(/^https?:/, (r) => r.abort())
     p.on('pageerror', (e) => cx.errors.push(String(e)))
+    if (c.checkConsole) p.on('console', (m) => { if (m.type() === 'error') cx.errors.push(m.text()) })
     p.on('request', (r) => { if (r.url() !== url && !r.url().startsWith('data:')) cx.requests.push(r.url()) })
     let got = false, note = ''
     try { await p.goto(url); got = await Promise.race([c.fn(p, cx), new Promise((r) => setTimeout(() => r('timed out'), c.strict ? 30000 : 10000))]) } catch (e) { got = 'threw'; note = ' (' + String(e.message).split('\n')[0].slice(0, 80) + ')' }

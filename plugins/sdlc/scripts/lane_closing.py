@@ -1,7 +1,7 @@
 """lane_closing.py: how lanes.py ends a lane: the landed test, the reasons to keep one, close, sweep, archive and orphans.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import contextlib, datetime, fcntl, fnmatch, json, os, pathlib, re, shlex, shutil, time, urllib.parse
+import contextlib, datetime, fcntl, fnmatch, json, os, pathlib, re, shlex, shutil, time
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
@@ -9,7 +9,7 @@ import roots  # same scripts/ dir: the work-root record prefixes (T-0626)
 from lane_shared import (
     blank, commit_new, Ctx, discover, err, find, flock, git, has_ref, host_of, in_use, LaneError, LOCAL_ID, local_tickets, out, owner_text, Path,
     plain_under, porcelain, port_free, read_json, READY_REFS, RECORD, resolve_into, result, run, samepath, short_branch, TICKETS, utcnow, worktrees)
-from lane_claims import claims_file, drop_claims, read_claims
+from lane_claims import claims_file, close_command, drop_claims, gh_pulls, lane_claims_of, pr_gap, read_claims
 from lane_ready import live_pin
 
 USAGE = {'close': """\
@@ -88,8 +88,10 @@ Truth table for close and sweep; the first matching row wins.
   unproven   (T-1281, proof_gap) sweep and close: the evidence of row 9 or pr merged is resolved again before the tree goes and
              before the branch goes; a target that no longer holds the tip, or that moved under a pull request, keeps what is left
   user files  an ignored file no commit, cache rule or copy in the primary checkout holds
-  active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age (T-1278, path_claims; not a ticket's lane with write_areas: on; a
-             named close or finish releases the claims once the lane is gone, a sweep never does)
+  active     a ticket of the record is not done or dropped, or the lane holds a path claim, of any age, even on a done ticket
+             with write_areas: on. sweep prints lanes.py close <lane>. A named close or finish releases claims once the
+             lane is gone. A refused claim names a finished lane and prints the same command, also after a squash or
+             rebase proved by a merged pull request. The merge itself never releases a path claim (T-1532).
   open pr    a pull request from the branch is open, or GitHub cannot say
   in use     also a process whose working directory is in the tree, a live .owner.json, a *.running marker
   primary    the primary checkout; manual: a tree with no lane record, or a runner tmp tree: listed, never touched
@@ -162,73 +164,6 @@ def landed_and_gone(top, path, branch, into, commit=None):
 
 def blob(cwd, ref, path):
     return out(cwd, 'rev-parse', '-q', '--verify', f'{ref}:{path}')
-
-
-def has_remote(cwd):
-    return bool(out(cwd, 'remote'))
-
-
-def gh_pulls(cwd, state, branch):
-    """The pull requests of the checkout's GitHub repository whose head is branch on the owner's repository, by
-    REST (`gh api`, never GraphQL; T-0998), as a list of REST pull objects; None when gh, a remote or the call
-    fails."""
-    if not shutil.which('gh') or not has_remote(cwd):
-        return None
-    path = ('repos/{owner}/{repo}/pulls?state=%s&per_page=100&head={owner}:%s'
-            % (state, urllib.parse.quote(branch, safe='/')))
-    r = run(['gh', 'api', '-X', 'GET', path], cwd, timeout=30)
-    if r is None or r.returncode:
-        return None
-    try:
-        data = json.loads(r.stdout or '[]')
-    except ValueError:
-        return None
-    return data if isinstance(data, list) else None
-
-
-def pr_target(cwd, into):
-    """The branch name a pull request into the ref into would carry as its base (refs/remotes/<r>/<b> is <b>)."""
-    into = short_branch(into)
-    if into.startswith('refs/remotes/'):
-        return into.split('/', 3)[3] if into.count('/') > 2 else into
-    remote = into.split('/')[0]
-    return into[len(remote) + 1:] if '/' in into and remote in (out(cwd, 'remote') or '').split() else into
-
-
-def target_repos(cwd, into):
-    """The owner/name pairs, lower case, of the repository the ref into lives in, read from the remote URLs: its own remote
-    for a remote-tracking ref, the tracked remote for a local branch, else the one repository every remote names; when they name
-    several, none, since a merge in a fork proves nothing here (T-1281)."""
-    remotes = (out(cwd, 'remote') or '').split()
-    b = short_branch(into)
-    rem = b.split('/')[2] if b.startswith('refs/remotes/') else out(cwd, 'config', '--get', f'branch.{b}.remote')
-    use = [rem] if rem in remotes else remotes  # TARGET-REMOTE
-    urls = [out(cwd, 'remote', 'get-url', r) or '' for r in use]
-    hits = [re.search(r'(?:^\w[\w+.-]*://[^/]+/|^[^/:]+:)(?:.*/)?([^/]+/[^/]+?)(?:\.git)?/?$', u) for u in urls]
-    names = sorted({m.group(1).lower() for m in hits if m})
-    return names if rem in remotes or len(names) < 2 else []  # TARGET-ONE
-
-
-def pr_gap(cwd, branch, tip, into):
-    """None when a merged pull request from branch proves tip is in into, else why not (T-1254, T-1281): it must be in the
-    repository into lives in, have into as its base and exactly this tip as its head. gh_pulls asks for this branch only."""
-    data = gh_pulls(cwd, 'closed', branch)
-    if data is None:
-        return f'GitHub did not say whether a pull request from {branch} merged' if has_remote(cwd) else 'no remote to ask for a merged pull request'
-    pulls = [(x, x.get('base') or {}, x.get('head') or {}) for x in data if isinstance(x, dict) and x.get('merged_at')]
-    if not pulls:
-        return f'no merged pull request from {branch}'
-    name = lambda base: str((base.get('repo') or {}).get('full_name') or 'an unnamed repository')  # noqa: E731
-    repos, target = target_repos(cwd, into), pr_target(cwd, into)
-    here = [x for x in pulls if name(x[1]).lower() in repos]  # PR-REPO
-    if not here:
-        return f'its merged pull request is in {name(pulls[0][1])}, not in this repository ({", ".join(repos) or "no one repository is known: set the upstream of the target"})'
-    aimed = [x for x in here if x[1].get('ref') == target]  # PR-TARGET
-    if not aimed:
-        return f'its merged pull request went into {here[0][1].get("ref")}, not {target}'
-    if not any(x[2].get('sha') == tip for x in aimed):  # PR-HEAD
-        return f'stale merge evidence: no merged pull request into {target} has the tip {tip[:12]}'
-    return None
 
 
 def patch_landed(top, into, ref):
@@ -545,14 +480,13 @@ def hold_head(path):
             lock.unlink()
 
 
-def path_claims(ctx, path):
-    """Why the path claims of the lane at path keep an unattended sweep off it, or None (T-1278): a claim says someone
-    still works there, and only a named close or finish, or claim --release, may drop it."""
+def path_claims(ctx, d):
+    """Why a reservation keeps this lane, even after its ticket is done. Only close, finish or claim --release may drop it."""
     p = claims_file(ctx)
     if p.exists() and read_json(p) is None:
         return f'cannot read the path claims in {p}'
-    held = sorted(g for g, hs in read_claims(ctx).items() if any(samepath(h['path'], path) for h in hs))
-    return f'active path claim: {", ".join(held)}; lanes.py close or claim --release drops it' if held else None
+    held = sorted(lane_claims_of(read_claims(ctx), d))
+    return f'active path claim: {", ".join(held)}; run {close_command(d)}' if held else None
 
 
 def tree_block(ctx, path, asked=False):
@@ -590,9 +524,7 @@ def retire_block(ctx, d, into, lanes):
     why = unfinished(ctx, d, into)  # ACTIVE-CLAIM
     if why:
         return 'active', why
-    # T-1286: open claimed for the ticket, whose status was just read
-    if not (ctx.cfg['write_areas'] and d['tickets']):  # AREA-SWEEP
-        why = path_claims(ctx, path)  # PATH-CLAIM
+    why = path_claims(ctx, d)  # PATH-CLAIM
     if why:
         return 'active', why
     pulls = gh_pulls(ctx.top, 'open', b)
@@ -1138,6 +1070,10 @@ def sweep(apply=False, cwd='.', branches=False):
     lanes = discover(ctx)
 
     def kept(d, line, reason, row=None, **kw):
+        # A lock, age or another earlier check can hide the reservation.
+        if d['owner'] and row != 'host-owned' and close_command(d) not in reason and lane_claims_of(read_claims(ctx), d):
+            hint = f"; paths reserved. When finished, run {close_command(d)}"
+            line, reason = line + hint, reason + hint
         res.append(sweep_row(ctx, d, result(0, line, lane=d['lane'], path=d['path'], branch=d['branch'], row=row, **kw), 'keep', reason))
     for w in ctx.wts:
         if not w['bare'] and samepath(w['path'], ctx.top):

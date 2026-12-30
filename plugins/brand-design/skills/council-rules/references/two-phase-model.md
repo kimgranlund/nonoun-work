@@ -38,8 +38,9 @@ This section is the one definition. Every other file links here.
 
 **Ids.** Each anonymous claim gets an opaque id (`F001`, `F002`, in shuffled order) that stays the
 same for the whole round. Only the moderator holds the map from ids to names. The moderator is the
-procedure that convened the council. Its Chair gets the ownership lists only to route each critic's
-own claims. A critic is told which ids are its own and nothing about the owner of any other.
+procedure that convened the council. It gives each critic the common claims
+and separately only that critic's own IDs, findings and original severities. No other critic
+or Chair gets the assignments.
 
 **Proposal.** Each critic ends with exactly one line, with one own id, one peer id and the
 conclusion both claims share, or `none`:
@@ -65,43 +66,36 @@ compares wording.
 
 ## The Chair: orchestrates, never judges
 
-Phase 2 is run by a **Chair** — a strict router seat, patterned on
-`teamwork:fleet-marshal`'s own contract (a named mention in prose, never a cross-plugin preload or
-`${CLAUDE_PLUGIN_ROOT}` path across plugins; the pattern is borrowed, the implementation is local
-to whatever plugin hosts the council). The Chair:
-
-- Routes the anonymized phase-1 finding set to each participating critic.
-- Collects each critic's deliberation-round response.
-- Rolls up the collected responses (revisions with stated cause, joint findings, unresolved
-  cross-examinations) for the orchestrating procedure's own final synthesis.
-- **Never** judges an artifact itself, never revises a critic's severity on its own authority, and
-  never casts a vote in the 2-of-3 sense (`severity-and-voting.md`) — those stay the critics' own.
+The convening procedure collects and validates the original replies privately. It checks that
+only the critic responsible for a finding revises its severity and that every revision states
+a cause. It keeps the originals for synthesis. A separate Chair sees only anonymous claims
+and responses by neutral slot. It orders findings by severity and evidence, relays revisions,
+joint proposals and unresolved challenges, and never rates, votes or approves a proposal.
 
 ## Collection depends on the host
 
-The Chair must receive each final reply itself. Choose the collection protocol before
-dispatch. In Claude Code a named teammate's completion goes to the root. Use unnamed,
-synchronous `Agent` calls there. This restriction concerns the return channel. A neutral
-Codex task name alone says nothing about where the result arrives.
+In Claude Code the procedure dispatches the critics concurrently with unnamed synchronous
+calls, retries a failed slot once and then dispatches the isolated Chair. In the
+[Codex protocol](../../check-brand-council/references/codex.md) the Chair requests batches
+by slot and the host privately handles dispatch, validation and the same bounded retry.
 
-An explicit collection protocol may instead let the Chair request a batch and inspect
-a local record of replies. The [brand Codex procedure](../../check-brand-council/references/codex.md)
-uses this route. The host transports complete prompts and responses. The Chair owns
-the round, and only the orchestrating procedure owns synthesis. For any other transport,
-verify isolation, complete delivery, capacity and actual returns to the Chair before use.
-A short round-trip test alone cannot establish fidelity for large prompts.
+On both hosts strip signatures, handles and display names even inside prose. Check the
+finished round data including any mailbox replies for critic names and
+assignment lists before delivery. Never send the roster, personas, private maps or raw
+logs. If the check fails or is unavailable, disclose that anonymity could not be ensured
+and leave phase 2 UNMEASURED. After the Chair exits, restore names from private records
+for the final report. A replacement Chair sees the same anonymous inputs.
 
 ## The Project single-context degraded mode
 
 At the corpus-resolution ladder's Project rung — no `Agent` tool, no filesystem, a single
 continuous context (the same run-mode convention every brand-design procedure declares per S2's
-portability work) — neither phase can dispatch anything. Both phases run as **sequential persona
+portability work) — neither phase can dispatch anything. Phase 1 runs as **sequential persona
 simulation**: the model embodies each persona in turn, in-context, producing that persona's blind
 read before moving to the next (never letting an earlier persona's simulated read leak into a
 later one's — the same independence requirement, honored by discipline instead of dispatch
-isolation). The Chair, in this mode, is **an in-context role** rather than a dispatched agent: the
-model narrates the routing/collection/roll-up steps itself, disclosed as the degraded substitute
-for a real Chair dispatch, never presented as equivalent. A council instance's own procedure states
+isolation). A shared context cannot hide attribution. Run phase 1 alone, declaring phase 2
+UNMEASURED when requested. A council instance's own procedure states
 which rung it is running at explicitly (never inferred from a transient tool-call failure, which is
 a failure branch, not a mode switch) — the same discipline `make-brand-guidelines`' own Run modes
 section already established for this plugin's Project-mode declarations.

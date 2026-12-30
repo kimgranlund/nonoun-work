@@ -269,11 +269,12 @@ class Preparation(unittest.TestCase):
 
     def test_display_name_leak(self):
         self.people["sam-q"] = participant("sam-q", "Sam Q. found this")
-        self.people["ink"] = participant("ink", "SAM  Q and sam-q agree with Sam Quinn")
+        self.people["ink"] = participant("ink", "SAM  Q and sam-q agree with Sam Quinn and Samwise")
         sealed, _ = prepare(self.packet, "Judge instructions")
         claims = sealed["anonymous_claims"]
-        self.assertEqual(claims.count("[redacted]"), 3)
-        self.assertIn("Sam Quinn", claims)
+        self.assertEqual(claims.count("[redacted]"), 4)
+        self.assertNotRegex(claims, r"(?i)\bsam\b")
+        self.assertIn("[redacted] Quinn and Samwise", claims)
 
 
     def test_a_critic_who_abstains_in_the_blind_round_is_excluded(self):
@@ -812,6 +813,42 @@ class Host(unittest.TestCase):
         self.assertIn("chair failed: Chair failed or skipped dispatch", err.getvalue())
         self.assertNotIn("canary", out.getvalue() + err.getvalue())
 
+    def test_only_the_host_can_attribute_the_round(self):
+        self.scenario = "joint"
+        self.packet["participants"]["ink"] = participant("ink", "I, Paula, see no title. Signed @ink.")
+        self.packet["participants"]["ink"]["persona"] = "# Paula S. — Design\nPrivate lens for ink"
+        run(self.packet, RUNNER.parents[1], self.root)
+        folder = self.root / "chair"
+        for name in ("prompt", "roster.json", "start.reply", "chair.md"):
+            text = (folder / name).read_text()
+            self.assertNotRegex(text, r"(?i)\b(ink|scale|paula|ownership|participants_by_handle|persona)\b")
+        self.assertIn("[redacted]", (folder / "prompt").read_text())
+        self.assertIn("[redacted] sees no order", (folder / "start.reply").read_text())
+        self.assertIn("ink sees no order", (self.root / "chair.md").read_text())
+
+    def test_project_display_names_do_not_collide_with_the_chair_guide(self):
+        self.scenario = "joint"
+        for n, display in enumerate(("The Skeptic", "Host", "Critic One", "A Guest", "Claims Lawyer")):
+            with self.subTest(display=display):
+                dest = self.root / str(n)
+                dest.mkdir()
+                self.packet["participants"]["ink"]["persona"] = f"# {display} — Design\nPrivate lens for ink"
+                run(self.packet, RUNNER.parents[1], dest)
+                self.assertIn("Missing title", (dest / "chair/prompt").read_text())
+
+    def test_finished_chair_prompt_checked_before_dispatch(self):
+        # Inject the leak after preparation into the actual data handed to the Chair.
+        for display in ("The Skeptic", "Host", "Critic One", "A Guest", "Claims Lawyer", "Paula S."):
+            self.packet["participants"]["ink"]["persona"] = f"# {display} — Design"
+            for leak in ("INK", display, "My assignments: s01 owns F001, s02 owns F002.",
+                         'ownership: {"s01": ["F001"]}'):
+                sealed, messages = prepare(self.packet, "Judge instructions")
+                sealed["anonymous_claims"] += "\n" + leak
+                with patch("council_codex.prepare", return_value=(sealed, messages)):
+                    with self.assertRaisesRegex(ValueError, "cannot anonymize"):
+                        run(self.packet, self.root, self.root)
+                self.assertFalse((self.root / "chair").exists())
+
     def test_full_exchange(self):
         run(self.packet, self.root, self.root)
         report = (self.root / "chair.md").read_text(encoding="utf-8")
@@ -926,9 +963,12 @@ def stub(args):
         elif scenario == "plant-second":
             plant("../replacement")
             sys.exit(1)
+        Path("prompt").write_text(prompt)
         panel("start")
         panel("collect")
         if scenario == "joint":
+            if Path("../manifest.json").exists() or list(Path("..").glob("start-*.jsonl")):
+                raise ValueError("private records published before the Chair finished")
             Path("notes.json").write_text(json.dumps(dict(unresolved="none", unmeasured=[])))
             panel("rollup")
             print(json.dumps(dict(type="turn.completed")))
