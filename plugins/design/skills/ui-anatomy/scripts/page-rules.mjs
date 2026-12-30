@@ -176,7 +176,15 @@ export function look(rules) {
 
     'popup-name'() {
       const popups = shown.filter((el) => ['dialog', 'grid', 'listbox', 'menu', 'tree'].includes(role(el)))
-      for (const el of popups) if (!named(el)) finding('popup-name', el, `a ${role(el)} without a name`, 'aria-labelledby that points to its title or to the control that opens it, or aria-label', role(el) === 'menu' ? `${APG}practices/names-and-descriptions/#accessiblenameguidancebyrole` : `${ARIA}${role(el)}`)
+      for (const el of popups) {
+        if (named(el)) continue
+        const kind = role(el)
+        if (kind === 'grid' && el.localName === 'table' && el.getAttribute('summary')?.trim()) {
+          finding('popup-name', el, 'a grid named only by the obsolete summary attribute', 'a <caption>, aria-labelledby or aria-label', `${HTML}obsolete.html#attr-table-summary`)
+        } else {
+          finding('popup-name', el, `a ${kind} without a name`, 'aria-labelledby that points to its title or to the control that opens it, or aria-label', kind === 'menu' ? `${APG}practices/names-and-descriptions/#accessiblenameguidancebyrole` : `${ARIA}${kind}`)
+        }
+      }
       return popups.length
     },
 

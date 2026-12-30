@@ -303,6 +303,18 @@ try {
         expected: 'aria-labelledby that points to its title or to the control that opens it, or aria-label',
         source: 'https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/#accessiblenameguidancebyrole', states: ['as loaded', 'again'],
       }], ['half-combobox', 'relation-target', 'double-role', 'label-target', 'nested-interactive', 'tab-stops', 'focus-redraw']])
+      const grids = await run(page(`
+        <table role="grid" id="old" summary="Sales"><tr><td>x</td></tr></table>
+        <table role="grid" id="unnamed"><tr><td>x</td></tr></table>
+        <table role="grid" summary="Sales" aria-label="Sales"><tr><td>x</td></tr></table>
+        <table role="grid" summary="Sales"><caption>Sales</caption><tr><td>x</td></tr></table>
+      `), 'popup-name', [])
+      expect(`${engine} grid names from summary, nothing, a label and a caption`, [
+        grids.counts['popup-name'], grids.failures, elements(grids), grids.findings.map(({ is, expected }) => [is, expected]),
+      ], [4, [], ['#old', '#unnamed'], [
+        ['a grid named only by the obsolete summary attribute', 'a <caption>, aria-labelledby or aria-label'],
+        ['a grid without a name', 'aria-labelledby that points to its title or to the control that opens it, or aria-label'],
+      ]])
       const four = await run(page(`<div role="toolbar">${FOCUSABLE}${FOCUSABLE}</div>`), 'tab-stops', [])
       expect(`${engine} four tab stops, three named`, four.findings[0].is, `4 tab stops in one toolbar: ${[1, 2, 3].map((n) => `html > body > div > b:nth-of-type(${n})`).join(', ')} and more`)
       const to = async (js) => (await run(page(`${T}<button id="o">o</button>`), 'focus-redraw', redraw('#g', '#b', js))).findings[0].is
