@@ -83,7 +83,13 @@ def generators(root, files):
 
 def entries(root, move):
     changed = git(root, "diff", "--cached", "--name-only", "-z", "HEAD").split("\0")
-    plugins = {p.split("/")[1] for p in changed if p.startswith("plugins/")}
+    plugin_files = [p for p in changed if p.startswith("plugins/")]
+    scripts = sum(p.startswith("scripts/") for p in changed)
+    # Repository checks often mention the plugin they check in their entry.
+    if scripts > len(plugin_files):
+        return
+    plugins = {p.split("/")[1] for p in plugin_files}
+    other = any(p and not p.startswith(("plugins/", "changelog.d/")) for p in changed)
     homes = {p.parent.name for p in root.glob("plugins/*/CHANGELOG.md")}
     for path in changed:
         src = root / path
@@ -91,8 +97,11 @@ def entries(root, move):
             continue
         text = src.read_text()
         named = {n for n in homes if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)}
-        choices = plugins if len(plugins) == 1 else named
-        if len(choices) != 1 or not choices <= homes:
+        choices = (plugins & homes) | named
+        if not choices:
+            continue
+        if other or len(plugins | choices) > 1:
+            print(f"{path}: keep in root or move to {', '.join(sorted(choices))}?")
             continue
         dest = Path("plugins") / next(iter(choices)) / path
         if (root / dest).resolve() != root / dest or (root / dest).exists():
@@ -102,6 +111,27 @@ def entries(root, move):
         if move:
             (root / dest.parent).mkdir(exist_ok=True)
             git(root, "mv", "--", path, str(dest))
+
+
+def quick_checks(root):
+    checks = (
+        ("scripts/check-packaging.py",),
+        ("plugins/sdlc/scripts/docs_check.py", "--root", "."),
+        ("plugins/sdlc/scripts/changelog.py", "check"),
+        ("plugins/sdlc/scripts/loosened.py", "signs", "main", "HEAD"),
+    )
+    failed = False
+    for command in checks:
+        result = subprocess.run([sys.executable, *command], cwd=root, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace")
+        status = "PASS"
+        if result.returncode:
+            failed = True
+            detail = " ".join(result.stdout.splitlines())
+            status = f"FAIL (exit {result.returncode}) {detail}"
+        print("quick", shlex.join(command), status, flush=True)
+    if failed:
+        raise ValueError("fix the trial and rerun with --continue")
 
 
 def state_file(root):
@@ -161,6 +191,7 @@ def trial(root, name, specs, resume, move):
         state["joined"].append(state["remaining"].pop(0))
         save(path, state)
     print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
+    quick_checks(trial_dir)
     print("Run both checks in the trial before landing the batch")
     print('''bash plugins/sdlc/scripts/check.sh --changed main
 DESIGN_PLAYWRIGHT="${DESIGN_PLAYWRIGHT:?Set DESIGN_PLAYWRIGHT to the Playwright project}" bash scripts/check-design.sh --changed main''')
