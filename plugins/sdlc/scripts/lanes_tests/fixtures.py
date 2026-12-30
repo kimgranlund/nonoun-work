@@ -1,7 +1,40 @@
 """The fixtures that the lanes.py cases of more than one area use: a throwaway repository, tickets, verdicts, agents and mutant copies."""
-import importlib.util, json, os, re, subprocess, sys, time
+import importlib.util, json, multiprocessing, os, re, runpy, shutil, subprocess, sys, tempfile, threading, time
 import tickets, order, wtroot
 from lanes import HERE, LaneError, Path, READY_REFS, utcnow
+
+
+def _cli(argv, cwd, env, out, err):
+    """A fresh CLI in a forked interpreter. Keep the standard library, never a previous case's scripts."""
+    os.chdir(cwd)
+    os.environ.clear()
+    os.environ.update(env)
+    os.dup2(out.fileno(), 1)
+    os.dup2(err.fileno(), 2)
+    sys.argv = argv
+    sys.path[0] = str(Path(argv[0]).parent)
+    scripts = {p.stem for p in HERE.glob('*.py')}
+    for name in scripts.intersection(sys.modules):
+        del sys.modules[name]
+    runpy.run_path(argv[0], run_name='__main__')
+
+
+def _fork_cli(argv, cwd, env):
+    with tempfile.TemporaryFile(mode='w+') as out, tempfile.TemporaryFile(mode='w+') as err:
+        child = multiprocessing.get_context('fork').Process(target=_cli, args=(argv, cwd, env, out, err))
+        child.start()
+        try:
+            child.join(300)
+            if child.exitcode is None:
+                raise subprocess.TimeoutExpired(argv, 300)
+            out.seek(0)
+            err.seek(0)
+            return child.exitcode, (out.read() + err.read()).strip()
+        finally:
+            if child.is_alive():
+                child.kill()
+                child.join()
+            child.close()
 
 
 class Fixture:
@@ -10,9 +43,21 @@ class Fixture:
 
     def __init__(self, base, script, label):
         Fixture.n += 1
-        self.dir = Path(base) / f'{label}-{Fixture.n}'
-        self.dir.mkdir(parents=True)
+        dest = Path(base) / f'{label}-{Fixture.n}'
         self.script = script
+        # Build the initial commit and push once per temporary base. Never link writable
+        # objects, worktrees or remotes between fixtures, even on the same filesystem.
+        seed = Path(base) / 'seed'
+        if not seed.exists():
+            self._init(seed)
+        self.dir = dest
+        shutil.copytree(seed, self.dir)
+        self.top = self.dir / 'repo'
+        self.g('remote', 'set-url', 'origin', str(self.dir / 'origin.git'))
+
+    def _init(self, seed):
+        self.dir = seed
+        self.dir.mkdir(parents=True)
         self.sh(['git', 'init', '-q', '--bare', 'origin.git'], self.dir)
         self.sh(['git', 'init', '-q', '-b', 'main', 'repo'], self.dir)
         self.top = Path(os.path.realpath(str(self.dir / 'repo')))
@@ -50,6 +95,10 @@ class Fixture:
     def lanes(self, *a, cwd=None, env=None):
         e = dict(os.environ)
         e.update(env or {})
+        # Keep exec for platforms unsafe to fork, capture wrappers and interpreter settings read on startup.
+        if (sys.platform == 'linux' and threading.active_count() == 1 and sys.stdout is sys.__stdout__
+                and sys.stderr is sys.__stderr__ and not any(k.startswith('PYTHON') for k in (env or {}))):
+            return _fork_cli([str(self.script), *a], cwd or self.top, e)
         r = subprocess.run([sys.executable, str(self.script), *a], cwd=str(cwd or self.top), capture_output=True,
                            text=True, env=e, timeout=300)
         return r.returncode, (r.stdout + r.stderr).strip()
@@ -129,12 +178,20 @@ def fixed(t, fails, label, *a, want=1, tell='', cwd=None, env=None):
 
 def load_script(script):
     """A copy of lanes.py with lane_*.py modules of its own, from the folder of script. `lanes` keeps the ones it was loaded with."""
-    for n in [n for n in sys.modules if n.startswith('lane_')]:
-        del sys.modules[n]
-    spec = importlib.util.spec_from_file_location('lanes_race', str(script))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+    saved = {n: m for n, m in sys.modules.items() if n.startswith('lane_')}
+    path = sys.path[:]
+    try:
+        for n in saved:
+            del sys.modules[n]
+        spec = importlib.util.spec_from_file_location('lanes_race', str(script))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+    finally:
+        sys.path[:] = path
+        for n in [n for n in sys.modules if n.startswith('lane_')]:
+            del sys.modules[n]
+        sys.modules.update(saved)
 
 
 def replace(m, **names):
