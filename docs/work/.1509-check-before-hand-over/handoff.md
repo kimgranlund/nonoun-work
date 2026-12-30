@@ -3,7 +3,7 @@ id: T-1509
 issue: 1015
 title: "repository: one command checks a change before the hand over"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ The batch after 1.0.98 had four faults that quick checks would have shown at onc
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `scripts/check-handover.py`, `scripts/test_check_handover.py`, `plugins/sdlc/scripts/check.sh` (one job), `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1509: One command now checks a change before the hand over, and it is in use. The joined batch passed all 169 selected checks on the Mac. Commit e827eb8ce9092d4141a2815d793a39fa0e111dd7 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
