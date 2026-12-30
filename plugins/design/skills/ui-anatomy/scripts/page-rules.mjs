@@ -179,7 +179,7 @@ export function look(rules) {
       for (const el of popups) {
         if (named(el)) continue
         const kind = role(el)
-        if (kind === 'grid' && el.localName === 'table' && el.getAttribute('summary')?.trim()) {
+        if (kind === 'grid' && el.localName === 'table' && !el.caption && el.getAttribute('summary')?.trim()) {
           finding('popup-name', el, 'a grid named only by the obsolete summary attribute', 'a <caption>, aria-labelledby or aria-label', `${HTML}obsolete.html#attr-table-summary`)
         } else {
           finding('popup-name', el, `a ${kind} without a name`, 'aria-labelledby that points to its title or to the control that opens it, or aria-label', kind === 'menu' ? `${APG}practices/names-and-descriptions/#accessiblenameguidancebyrole` : `${ARIA}${kind}`)

@@ -315,6 +315,12 @@ try {
         ['a grid named only by the obsolete summary attribute', 'a <caption>, aria-labelledby or aria-label'],
         ['a grid without a name', 'aria-labelledby that points to its title or to the control that opens it, or aria-label'],
       ]])
+      const captions = await run(page(`
+        <table role="grid" summary="Sales"><caption> </caption><tr><td>x</td></tr></table>
+        <table role="grid" summary="Sales"><caption hidden>Totals</caption><tr><td>x</td></tr></table>
+      `), 'popup-name', [])
+      expect(`${engine} an empty or hidden caption blocks summary`, captions.findings.map(({ is }) => is),
+        ['a grid without a name', 'a grid without a name'])
       const four = await run(page(`<div role="toolbar">${FOCUSABLE}${FOCUSABLE}</div>`), 'tab-stops', [])
       expect(`${engine} four tab stops, three named`, four.findings[0].is, `4 tab stops in one toolbar: ${[1, 2, 3].map((n) => `html > body > div > b:nth-of-type(${n})`).join(', ')} and more`)
       const to = async (js) => (await run(page(`${T}<button id="o">o</button>`), 'focus-redraw', redraw('#g', '#b', js))).findings[0].is
