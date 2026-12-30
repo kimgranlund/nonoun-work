@@ -4,8 +4,8 @@ A part of lanes.py (T-1305), which is the command and passes these names on. USA
 import fnmatch, json, os, re, shlex, shutil, subprocess, sys, tempfile, urllib.parse
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 from lane_shared import (
-    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, out, Path, read_json, resolve_into, result, run, RUN_RECORD, short_branch,
-    samepath, scope_text, snapshot, TICKETS, under, utcnow)
+    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, local_tickets, out, Path, read_json, resolve_into,
+    result, run, RUN_RECORD, short_branch, samepath, scope_text, snapshot, TICKETS, under, utcnow)
 
 USAGE = {'claim': """\
   lanes.py claim <lane> <glob>... [--append]   T-0874 (#102): record that the lane will create or change the paths a git
@@ -357,13 +357,24 @@ def close_command(d):
     return f'lanes.py close {shlex.quote(d["lane"])}'
 
 
+def empty_finished(ctx, d):
+    """A new lane and a finished no-change lane both point at the base. Check every recorded ticket locally."""
+    if not d.get('head') or d['head'] != d['base_sha'] or not d['tickets']:
+        return False
+    done = {m.get('id') for _, m in local_tickets(ctx.top) if m.get('status') in ('done', 'dropped')}
+    return all(str(ticket) in done for ticket in d['tickets'])
+
+
 def finished_hint(ctx, d, ask):
     """Advice only on a refusal. A merged PR can explain a reservation, never release one (T-1532)."""
     if not d.get('head') or not d['branch'] or d.get('tree_branch') != d['branch'] or not d['exists']:
         return ''
-    if d['head'] == d['base_sha'] or out(d['path'], 'status', '--porcelain') != '':
+    if out(d['path'], 'status', '--porcelain') != '':
         return ''
-    if not has_landed(ctx, d):
+    if d['head'] == d['base_sha']:
+        if not empty_finished(ctx, d):
+            return ''
+    elif not has_landed(ctx, d):
         if not ask:  # open can be holding lanes.lock
             return ''
         ref = resolve_into(ctx, d['into'] or ctx.main, fetch=False)[0]
@@ -410,11 +421,11 @@ def areas_refused(ctx, lanes, claims, want, holders):
     conflicts = [(d, a) for d in (lanes if mine else ()) for a in lane_areas(ctx, claims, d) if a in mine]
     holders.update(os.path.realpath(d['path']) for d, _ in conflicts)
     return [f'area refused: {a} takes one writer at a time, and lane {d["lane"]} writes there'
-            + (': wait until it lands' if d.get('head') == d.get('base_sha') else '') for d, a in conflicts]
+            + (': wait until it lands' if d.get('head') == d.get('base_sha') and not empty_finished(ctx, d) else '') for d, a in conflicts]
 
 
 def handover_lines(ctx, lanes, holders, ask=False):
-    """One hint per blocking lane. Only an explicit claim asks GitHub, after releasing lanes.lock."""
+    """One hint per blocking lane. Ask GitHub only in the open preflight or after a refused claim releases lanes.lock."""
     return [hint for d in lanes if holders and os.path.realpath(d['path']) in holders and (hint := finished_hint(ctx, d, ask))]
 
 
@@ -518,7 +529,7 @@ def open_writers(lanes):
     return writers
 
 
-def area_refused(ctx, lanes, claims, area):
+def area_refused(ctx, lanes, claims, area, *, ask=False):
     """T-1286: why a lane with this area cannot open beside lanes, one line each, [] when it can. Every open lane of a
     WRITERS kind is a writer, claims or not; one with a ticket and no claim, or with WHOLE, may write anything."""
     if area['bad']:
@@ -542,7 +553,7 @@ def area_refused(ctx, lanes, claims, area):
         res += areas_refused(ctx, lanes, claims, area['want'], holders)  # AREAS-OPEN
     if len(writers) >= ctx.cfg['max_writers']:  # AREA-MAX
         res.append(f'max_writers: {len(writers)} writer lanes are open, the limit is {ctx.cfg["max_writers"]}: {names}; land or close one first')
-    return res + handover_lines(ctx, lanes, holders)
+    return res + handover_lines(ctx, lanes, holders, ask=ask)
 
 
 def held_claims(ctx, lanes):

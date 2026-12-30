@@ -627,7 +627,7 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
         return done('blocked', f'cannot resolve base {base_ref}')
     area = write_area(ctx, kind, ids, rootp, sha) if steer else None  # AREA-STEER
     if area:  # T-1286: the answer for probe, --dry-run and before --claim claims; open_lane asks again under the lock
-        refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area)  # AREA-FIRST
+        refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area, ask=True)  # AREA-FIRST
         if refused:
             return done('blocked', '\n'.join(refused))
     return done('open', 'nothing holds this path or branch', base_sha=sha)

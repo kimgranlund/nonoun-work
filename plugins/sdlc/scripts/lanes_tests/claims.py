@@ -809,7 +809,7 @@ AREA_MUTANTS = (  # T-1286
      'area max', 'without it any number of writers opens (T-1286)'),
     ('AREA-READ', "if ctx.cfg['write_areas'] and p.exists() and read_json(p) is None:" + '  # AREA-READ', 'if False:  # AREA-READ', case_area_claim,
      'area unreadable', 'without it a broken claims.json reads as no claim (T-1286)'),
-    ('AREA-FIRST', 'refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area)' + '  # AREA-FIRST', 'refused = []  # AREA-FIRST', case_area_store,
+    ('AREA-FIRST', 'refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area, ask=True)' + '  # AREA-FIRST', 'refused = []  # AREA-FIRST', case_area_store,
      'before any ticket claim', 'without the first look --claim claims the ticket of a refused lane (T-1286)'),
     ('AREA-LOCK', 'refused = [taken] if taken else area_refused(ctx, lanes, claims, area)' + '  # AREA-LOCK', 'refused = []  # AREA-LOCK', lambda s, b: case_area_race(s, b, ('open',)),
      'area race open', 'without the look under the lock two opens at once own one file (T-1286)'),

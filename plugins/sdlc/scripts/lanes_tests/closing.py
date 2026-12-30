@@ -709,10 +709,8 @@ def case_reserved(script, base, methods=('ancestor', 'squash', 'rebase')):
             t.merge(branch, squash=how == 'squash')
         area_ticket(t, 1, '- Files: `src/a.py`', status='done', claimed=False)
         hint = f'lane {lane} is finished. Run lanes.py close {lane}'
-        if how == 'ancestor':
-            area_ticket(t, 2, '- Files: `src/a.py`')
-            fixed(t, fails, 'reserved open', 'open', 'two', '--ticket', 'T-0002', '--kind', 'solo', tell=hint, env=env)
-        else:
+        area_ticket(t, 2, '- Files: `src/a.py`')
+        if how != 'ancestor':
             env.update(pull(t, base, branch, 'closed', '0' * 40))
             stale = fixed(t, fails, 'reserved stale', 'claim', other, 'src/b.py', tell='area refused:', env=env)
             if 'is finished' in stale:
@@ -727,7 +725,8 @@ def case_reserved(script, base, methods=('ancestor', 'squash', 'rebase')):
             checker.chmod(0o755)
             env['PATH'] = str(t.dir) + os.pathsep + os.environ['PATH']
             fixed(t, fails, 'reserved area', 'claim', other, 'src/b.py', tell=hint, env=env)
-            del env['PATH']
+        fixed(t, fails, 'reserved open', 'open', 'two', '--ticket', 'T-0002', '--kind', 'solo', tell=hint, env=env)
+        env.pop('PATH', None)
         for flags in ((), ('--apply', '--delete-branches')):
             fixed(t, fails, 'reserved sweep', 'sweep', *flags, want=0, env=env,
                   tell=f'kept {lane}: active path claim: src/a.py; run lanes.py close {lane}')
@@ -735,6 +734,27 @@ def case_reserved(script, base, methods=('ancestor', 'squash', 'rebase')):
         rc, o = t.lanes('close', lane, env=env)
         if rc or tree.exists() or f'released {lane} src/a.py' not in o or t.lanes('claim', other, 'src/a.py', env=env)[0]:
             fails.append(f'reserved close {how}: want a named close to free the file, got {rc}: {o}')
+    return fails
+
+
+def case_reserved_empty(script, base):
+    """An empty lane may be finished only when its tickets say so and the tree is clean."""
+    t = area_fixture(script, base, 'reserved-empty', 'area: code alone src/**')
+    ticket = area_ticket(t, 1, '- Files: `src/a.py`')
+    lane, tree, _ = t.open('one', ticket, '--kind', 'solo')
+    other, _, _ = t.open('other', None, '--kind', 'live')
+    area_ticket(t, 2, '- Files: `src/a.py`')
+    fails = []
+    for state in ('active', 'done', 'dirty'):
+        if state == 'done':
+            area_ticket(t, 1, '- Files: `src/a.py`', status='done', claimed=False)
+        if state == 'dirty':
+            t.write({'src/a.py': 'new work\n'}, cwd=tree)
+        for args in (('claim', other, 'src/b.py'), ('open', 'two', '--ticket', 'T-0002', '--kind', 'solo')):
+            o = fixed(t, fails, 'reserved empty', *args, tell='area refused:')
+            hint = f'lane {lane} is finished. Run lanes.py close {lane}'
+            if (hint in o) != (state == 'done') or (state == 'done' and 'wait until it lands' in o):
+                fails.append(f'reserved empty {state}: {o}')
     return fails
 
 
@@ -1485,6 +1505,10 @@ MUTANTS_3 = (
 
 
 RESERVED_MUTANTS = (
+    ('RESERVED-OPEN', 'area_refused(ctx, lanes, held_claims(ctx, lanes), area, ask=True)', 'area_refused(ctx, lanes, held_claims(ctx, lanes), area)',
+     lambda s, b: case_reserved(s, b, ('rebase',)), 'reserved open', 'without preflight evidence an automatic claim misses a rebase'),
+    ('RESERVED-EMPTY', 'if not empty_finished(ctx, d):', 'if True:', case_reserved_empty, 'reserved empty done',
+     'without local ticket status a finished lane with no commit gets no advice'),
     ('RESERVED-FILE', 'refused += handover_lines(ctx, lanes, holders, ask=True)', 'pass',
      lambda s, b: case_reserved(s, b, ('ancestor',)), 'reserved file', 'without the hint a file refusal gives no close command'),
     ('RESERVED-AREA', 'refused += handover_lines(ctx, lanes, holders, ask=True)', 'refused += handover_lines(ctx, lanes, holders)',
@@ -1503,6 +1527,10 @@ def register_selftest(script, base, cases, need, each_mutant):
     @cases(40)
     def reserved_mutants():
         each_mutant(RESERVED_MUTANTS)
+
+    @cases(10)
+    def reserved_empty():
+        need('reserved empty', case_reserved_empty(script, base), 'only a clean empty lane on a done ticket gets close advice (T-1532)')
 
     @cases(10)
     def reserved_finish():
