@@ -71,10 +71,11 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
             from the start), YYYY-MM-DDTHH:MM or now; --from defaults to now. The end is required, at most 4 h after the
             start, and the start at most 7 days ahead; a time that overlaps another booking is refused (exit 3). While a booking
             is active no queued job starts but the booker's own: a job of the same session (CLAUDE_CODE_SESSION_ID, else
-            CODEX_THREAD_ID, which the sub-agents of one session share), or one run with --booking ID. A waiting job says
+            CODEX_THREAD_ID, which helpers share). Only for a booking made without a session id, use run --booking ID.
+            Save that private ID when booking: it is printed once and is also needed to release. A waiting job says
             who booked and until when, and its --timeout keeps counting. A job that already runs is never stopped: the
             booker's own jobs wait until it ends, and `quiet book` and `quiet list` name it. A booking counts for nothing
-            once its end has passed (wall clock, so also after sleep) or the computer restarted. Anyone may release one.
+            once its end has passed (wall clock, so also after sleep) or the computer restarted. Anyone with its ID may release one.
             It binds only jobs started through `gate_lock.py run`: not other programs, a run with --slots 0, a job
             inside a running grant, or the waiter of an older plugin version. `quiet list` needs only Python 3 and this
             one file, no plugin, project or session; status shows the same rows.
@@ -139,6 +140,9 @@ RSS_SECS = 2.0
 SHORT_MAX_S = 300  # a job whose --expect is at most this many seconds is short (policy key short_max_s overrides it)
 QUIET_MAX_S = 4 * 3600  # the longest quiet time one booking may hold
 QUIET_AHEAD_S = 7 * 86400  # the furthest ahead a quiet time may start
+QUIET_OWNER = 'only the session that booked may use this time, including its helpers'  # QUIET-MESSAGE
+QUIET_HELP = (f'{QUIET_OWNER}. For a booking made without a session id, save the private ID printed once '
+              'for run --booking ID and quiet release ID.')
 QUIET_BINDS = 'a quiet time binds only jobs started through gate_lock.py run; other programs are not looked at and not held'
 
 
@@ -700,8 +704,8 @@ def quiet_active(ledger):
 
 
 def quiet_own(e, b):
-    """True when the queue entry or grant belongs to who booked: the same session, or a run that named the booking."""
-    if b['session'] and e.get('session') == b['session']: return True  # QUIET-SESSION
+    """Only a booking made without a session uses the ID as proof of ownership."""
+    if b['session']: return e.get('session') == b['session']  # QUIET-SESSION
     return e.get('booking') == b['id']  # QUIET-ID
 
 
@@ -716,13 +720,19 @@ def quiet_time(t):
     return time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(t))
 
 
+def quiet_id(b):
+    """The public ID for lists and messages. A sessionless booking has no public ID."""
+    return b['id'] if b['session'] else '[private]'  # QUIET-PUBLIC
+
+
 def quiet_note(ledger, e):
     """What an active booking means for the waiting entry e, to follow the holders in its waiting and timeout lines."""
     b = quiet_active(ledger)
     if b is None:
         return ''
     if not quiet_own(e, b):
-        return f"; quiet time {b['id']} booked by {b['name']} until {quiet_time(b['end'])}: {b['reason']}"
+        rule = QUIET_OWNER if b['session'] else 'requires the private ID from quiet book'
+        return f"; quiet time {quiet_id(b)} booked by {b['name']} until {quiet_time(b['end'])}: {b['reason']}; {rule}"  # QUIET-WAIT
     waits = quiet_waits(ledger, b)
     return f"; your quiet time waits for {', '.join(waits)}, already running" if waits else ''
 
@@ -1308,10 +1318,11 @@ def cmd_status(argv):
     return 0
 
 
-def quiet_view(ledger, legacy):
+def quiet_view(ledger, legacy, only=None):
     """The bookings that count as rows for `quiet list`, `quiet book` and `status`; an active one carries waits_for."""
     active, old = quiet_active(ledger), [f"{h['name']} (pid {h['pid']})" for h in legacy]
-    return [dict(b, active=b is active, waits_for=quiet_waits(ledger, b) + old if b is active else []) for b in quiet_live(ledger)]
+    return [dict(b, id=quiet_id(b), active=b is active, waits_for=quiet_waits(ledger, b) + old if b is active else [])  # QUIET-VIEW
+            for b in quiet_live(ledger) if only is None or b is only]
 
 
 def quiet_rows(view):
@@ -1358,15 +1369,16 @@ def quiet_book(root, a):
         live = quiet_live(L)
         for o in live:
             if start < o['end'] and o['start'] < end:  # QUIET-OVERLAP
-                raise GateError('booked', f"that time overlaps quiet time {o['id']}, booked by {o['name']} from {quiet_time(o['start'])} "
+                raise GateError('booked', f"that time overlaps quiet time {quiet_id(o)}, booked by {o['name']} from {quiet_time(o['start'])} "  # QUIET-CONFLICT
                                           f"until {quiet_time(o['end'])}: {o['reason']}")
         L['quiet'] = live + [b]
-        view = [v for v in quiet_view(L, legacy) if v['id'] == b['id']]
+        view = quiet_view(L, legacy, only=b)
     print('\n'.join(quiet_rows(view)))
     me = f'python3 {shlex.quote(os.path.abspath(__file__))}'
-    print(f"your own jobs: started from this session, or with {me} run --booking {b['id']} -- <cmd>" if b['session'] else
-          f"your own jobs: this shell has no session id, so start them with {me} run --booking {b['id']} -- <cmd>")
-    print(f"release it: {me} quiet release {b['id']}\nsee the list: {me} quiet list\n{QUIET_BINDS}")
+    print(f"your own jobs: {QUIET_OWNER}" if b['session'] else
+          f"your own jobs: no session id, save this private ID now: {me} run --booking {b['id']} -- <cmd>")  # QUIET-ONCE
+    release_id = b['id'] if b['session'] else '<private-ID>'  # QUIET-REPEAT
+    print(f"release it: {me} quiet release {release_id}\nsee the list: {me} quiet list\n{QUIET_BINDS}")
     return 0
 
 
@@ -1386,16 +1398,16 @@ def quiet_release(root, bid):
     with txn(root) as L:
         live = quiet_live(L)
         gone = next((b for b in live if b['id'] == bid), None)
-        if gone is None: raise ValueError(f'no quiet time {bid} is booked')  # QUIET-UNKNOWN
+        if gone is None: raise ValueError(f'no quiet time is booked with that ID')  # QUIET-UNKNOWN
         L['quiet'] = [b for b in live if b is not gone]
-    print(f"released quiet time {bid}, booked by {gone['name']} until {quiet_time(gone['end'])}")
+    print(f"released quiet time {quiet_id(gone)}, booked by {gone['name']} until {quiet_time(gone['end'])}")  # QUIET-RELEASE
     return 0
 
 
 def cmd_quiet(argv):
-    ap = argparse.ArgumentParser(prog='gate_lock.py quiet', description=f'book, list or release a quiet time; {QUIET_BINDS}')
+    ap = argparse.ArgumentParser(prog='gate_lock.py quiet', description=f'{QUIET_HELP} {QUIET_BINDS}')
     sub = ap.add_subparsers(dest='sub', required=True)
-    p = sub.add_parser('book', help='book a quiet time')
+    p = sub.add_parser('book', help='book a quiet time', description=QUIET_HELP)
     p.add_argument('--name', required=True, help='who needs the computer quiet')
     p.add_argument('--reason', required=True, help='why')
     p.add_argument('--from', dest='start', default='now', metavar='TIME', help='HH:MM, +DUR, YYYY-MM-DDTHH:MM or now (the default)')
@@ -2547,6 +2559,15 @@ def case_quiet(py, base, label):
         got = mod.schedule(L, pol)
         return want(got == ['o2'], got) or want([e['id'] for e in L['queue']] == ['f1'], f"the blocked job lost its place, queue {L['queue']}")
     check('only the own job starts', hold)
+
+    def upgraded():
+        old = job('g3', 'T', booking='aa')
+        L = ledger([booking()], [own], [old])
+        got = mod.schedule(L, pol)
+        return want(not got and L['grants'] == [old], L)
+    check('a grant admitted by ID before upgrade stays and the owner waits', upgraded)
+    check('another session naming the booking waits',
+          lambda: want(not starts([booking()], [job('f1', 'T', booking='aa')]), 'started'))
     for what, got, right in (
             ('a job of another session waits', lambda: starts([booking()], [other]), []),
             ('a run that names the booking starts', lambda: starts([booking(session='')], [job('o2', '', booking='aa')]), ['o2']),
@@ -2568,7 +2589,7 @@ def case_quiet(py, base, label):
         got = mod.quiet_note(ledger(quiet, [e], grants), e)
         return want(got == text, got)
     until = mod.quiet_time(booking()['end'])
-    for what, args in (('no booking', ([], other, '')), ('another job', ([booking()], other, f'; quiet time aa booked by Ann until {until}: timing')),
+    for what, args in (('no booking', ([], other, '')), ('another job', ([booking()], other, f'; quiet time aa booked by Ann until {until}: timing; {QUIET_OWNER}')),
                        ('the own job', ([booking()], own, f'; your quiet time waits for g3 (pid {me}), already running', [job('g3', 'T')])),
                        ('the own job with nothing to wait for', ([booking()], own, '', [job('g3', 'S')]))):
         check(f'the waiting line, {what}', lambda: note(*args))
@@ -2663,7 +2684,7 @@ def case_quiet(py, base, label):
         b = book('--from', '+2h', '--until', '+1h', name='Bob', CLAUDE_CODE_SESSION_ID='', CODEX_THREAD_ID='')
         q = listed()
         rows = [f"quiet     {q[0]['id']}  now  by An n B  from {mod.quiet_time(q[0]['start'])}  until {mod.quiet_time(q[0]['end'])}  reason timing",
-                f"quiet     {q[1]['id']}  later  by Bob  from {mod.quiet_time(q[1]['start'])}  until {mod.quiet_time(q[1]['end'])}  reason timing"]
+                f"quiet     [private]  later  by Bob  from {mod.quiet_time(q[1]['start'])}  until {mod.quiet_time(q[1]['end'])}  reason timing"]
         g3, tail = f'  waits for g3 (pid {me})', ', already running'
         if a[1].splitlines()[0] != rows[0] + g3 + f', oldholder (pid {me})' + tail or QUIET_BINDS not in a[1]:
             return f'book does not name the running jobs {a!r}'
@@ -2671,9 +2692,10 @@ def case_quiet(py, base, label):
             return f'list or status does not name the holder of an older version {old!r}'
         if b[1].splitlines()[0] != rows[1] or not b[1].splitlines()[1].startswith('your own jobs'):
             return f'book prints more than its own row {b!r}'
-        if 'no session id' in a[1] or 'no session id' not in b[1] or f"run --booking {q[1]['id']} --" not in b[1]:
+        bid = mod.read_ledger(root)['quiet'][1]['id']
+        if QUIET_OWNER not in a[1] or '--booking' in a[1] or 'no session id' not in b[1] or f"run --booking {bid} --" not in b[1] or b[1].count(bid) != 1:
             return f'book does not say how own jobs start {a!r} {b!r}'
-        if [x.split(': ')[0] for x in b[1].splitlines()[2:4]] != ['release it', 'see the list'] or f"quiet release {q[1]['id']}" not in b[1]:
+        if [x.split(': ')[0] for x in b[1].splitlines()[2:4]] != ['release it', 'see the list'] or "quiet release <private-ID>" not in b[1]:
             return f'book does not say how to release it and see the list {b!r}'
         text = cli('quiet', 'list')
         if text[1].splitlines() != [rows[0] + g3 + tail, rows[1], QUIET_BINDS]:
@@ -2682,13 +2704,28 @@ def case_quiet(py, base, label):
         if [x for x in st[1].splitlines() if x.startswith('quiet')] != [rows[0] + g3 + tail, rows[1]] or js.get('quiet') != q:
             return f'status {st!r}'
         got = cli('quiet', 'release', 'nope'), cli('quiet', 'release', q[0]['id'])
-        if got[0][0] != 2 or 'no quiet time nope' not in got[0][2] or got[1][0] or 'booked by An n B' not in got[1][1] or listed() != q[1:]:
+        if got[0][0] != 2 or 'no quiet time is booked' not in got[0][2] or got[1][0] or 'booked by An n B' not in got[1][1] or listed() != q[1:]:
             return f'release {got!r} left {listed()!r}'
         save(ledger([], []))
         st, text = cli('status'), cli('quiet', 'list')
         return want('quiet' not in st[1] and 'quiet' not in json.loads(cli('status', '--json')[1])
                     and text[1].splitlines() == ['no quiet time booked', QUIET_BINDS], (st, text))
     check('book, list, status and release', shown)
+
+    def private():
+        save(ledger([], []))
+        receipt = book('--until', '+1h', CLAUDE_CODE_SESSION_ID='', CODEX_THREAD_ID='')
+        bid = mod.read_ledger(root)['quiet'][0]['id']
+        messages = [cli('quiet', 'list'), cli('quiet', 'list', '--json'), cli('status'), cli('status', '--json'),
+                    book('--until', '+30m'), cli('quiet', 'release', bid), cli('quiet', 'release', bid)]
+        note = mod.quiet_note(ledger([booking(session='', id=bid)], [other]), other)
+        return want([r[0] for r in messages] == [0, 0, 0, 0, 3, 0, 2] and bid not in str(messages) + note
+                    and receipt[1].count(bid) == 1, 'missing or repeated private ID')
+    check('private ID printed once and absent from other output', private)
+    for args in [('quiet',), ('quiet', 'book'), ('run',)]:
+        help_text = ' '.join(cli(*args, '--help')[1].split())
+        check(f'{args} help describes the private ID', lambda: want('without a session id' in help_text
+              and (args == ('run',) or QUIET_OWNER in help_text), help_text))
     return bad
 
 
@@ -2708,8 +2745,8 @@ def case_quiet_run(py, base, label):
         if r.returncode or 'waits for Hrun (pid ' not in r.stdout:
             return [f'book does not name the running job, got rc={r.returncode} {r.stdout!r} {r.stderr!r}']
         q = json.loads(gl(py, none, 'quiet', 'list', '--json').stdout)['quiet'][0]
-        said = f"quiet time {q['id']} booked by Ann until {quiet_time(q['end'])}: timing"
-        procs += [holder(py, ann, m, 'own', '--need', 'compute_units=1'), holder(py, bob, m, 'other', '--need', 'compute_units=1')]
+        said = f"quiet time {q['id']} booked by Ann until {quiet_time(q['end'])}: timing; {QUIET_OWNER}"
+        procs += [holder(py, ann, m, 'own', '--need', 'compute_units=1'), holder(py, bob, m, 'other', '--booking', q['id'], '--need', 'compute_units=1')]
         waitfor(lambda: waiting_lines(m / 'err-own') and waiting_lines(m / 'err-other'), 10)
         if said not in err('other'):
             bad.append(f'the waiting job does not say who booked, got {err("other")!r}')
@@ -2720,10 +2757,7 @@ def case_quiet_run(py, base, label):
         (m / 'go-run').touch()
         if not waitfor(lambda: (m / 'started-own').exists()) or procs[0].wait() != 0:
             bad.append('the own job did not start after the running job ended by itself')
-        r = gl(py, none, 'run', '--booking', q['id'], '--need', 'compute_units=1', '--timeout', '3', '--', 'true')
-        if r.returncode:
-            bad.append(f'a run that names the booking did not start, got rc={r.returncode} {r.stderr!r}')
-        r = gl(py, dict(none, SDLC_GATE_REPORT_SECS='60'), 'run', '--need', 'compute_units=1', '--timeout', '1', '--', 'true')
+        r = gl(py, dict(none, SDLC_GATE_REPORT_SECS='60'), 'run', '--booking', q['id'], '--need', 'compute_units=1', '--timeout', '1', '--', 'true')
         if r.returncode != 3 or said not in r.stderr or not r.stderr.endswith('; command not run\n') or len(r.stderr.splitlines()) != 1:
             bad.append(f'the timeout does not say who booked, got rc={r.returncode} {r.stderr!r}')
         if (m / 'started-other').exists():
@@ -2738,6 +2772,12 @@ def case_quiet_run(py, base, label):
         gl(py, bob, 'quiet', 'release', q['id'])
         if not waitfor(lambda: (m / 'started-other').exists()):
             bad.append('the waiting job did not start after the release')
+        shell = env_for(base, label + '-shell', CLAUDE_CODE_SESSION_ID='', CODEX_THREAD_ID='')
+        r = gl(py, shell, 'quiet', 'book', '--name', 'Shell', '--reason', 'timing', '--until', '+1h')
+        bid = r.stdout.split('run --booking ')[1].split()[0]
+        r = gl(py, shell, 'run', '--booking', bid, '--need', 'compute_units=1', '--timeout', '3', '--', 'true')
+        if r.returncode:
+            bad.append(f'a run that names the booking did not start, got rc={r.returncode} {r.stderr!r}')
         return bad
     finally:
         release_all(m, procs)
@@ -2753,7 +2793,16 @@ QUIET_RULES = (
     ('LIST', 'got if isinstance(got, list) else [None]', 'got', 'a list that is a number'), ('LIST', '[None]', '[]', 'a list that is text'),
     ('END', " and b['end'] > now", '', 'whose end has passed'), ('END', 'quiet_ok(b) and ', '', 'an entry that is text'),
     ('END', "b['start']", "-b['start']", 'book, list, status'), ('START', " if b['start'] <= time.time()", '', 'that has not started'),
-    ('SESSION', None, 'pass', 'only the own job starts'), ('SESSION', "b['session'] and ", '', 'not one session'),
+    ('SESSION', None, 'pass', 'only the own job starts'), ('SESSION', "if b['session']:", "if True:", 'not one session'),
+    ('SESSION', "if b['session']:", "if b['session'] and not e.get('booking'):", 'another session naming'),
+    ('MESSAGE', 'only the session that booked', 'any session', 'another job'),
+    ('PUBLIC', "if b['session'] else '[private]'", '', 'private ID printed once'),
+    ('VIEW', 'id=quiet_id(b), ', '', 'private ID printed once'),
+    ('WAIT', 'quiet_id(b)', "b['id']", 'private ID printed once'),
+    ('CONFLICT', 'quiet_id(o)', "o['id']", 'private ID printed once'),
+    ('ONCE', "{b['id']}", 'ID', 'private ID printed once'),
+    ('REPEAT', " if b['session'] else '<private-ID>'", '', 'private ID printed once'),
+    ('RELEASE', 'quiet_id(gone)', 'bid', 'private ID printed once'),
     ('ID', "e.get('booking') == b['id']", 'False', 'names the booking'), ('OTHERS', ' if not quiet_own(g, b)', '', 'beside an own running job'),
     ('LIVE', None, 'pass', 'a dead holder'), ('HOLD', None, 'pass', 'a job of another session waits'),
     ('RUNNING', None, 'pass', 'waits for a running job'), ('LEGACY', None, 'pass', 'older version'), ('KEEP', None, 'pass', 'lost its place'),
@@ -3225,7 +3274,7 @@ def main(argv):
     ap.add_argument('--nice', action='store_true', help='run the command at nice 10')
     ap.add_argument('--timeout', type=float, help=f'seconds to wait for a grant (default {DEFAULT_TIMEOUT:g}, land gates {LAND_TIMEOUT:g}); exit 3 on timeout')
     ap.add_argument('--receipt', nargs='?', const='', metavar='FILE', help='record a receipt gate_receipt.py covers can find, with the output as its log; FILE gets a copy')
-    ap.add_argument('--booking', metavar='ID', help='this job belongs to the quiet time ID, so it may start during it')
+    ap.add_argument('--booking', metavar='ID', help='private ID for a booking made without a session id only')
     a = ap.parse_args(argv[1:cut])
     cmd = argv[cut + 1:]
     if not cmd:
