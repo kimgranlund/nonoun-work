@@ -4,6 +4,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+import sys
+import tempfile
 from pathlib import Path
 import subprocess
 import unittest
@@ -32,7 +35,7 @@ class Readback(unittest.TestCase):
         self.calls = []
         self.asset = b"builder"
 
-    def fake(self, command):
+    def fake(self, command, *, stderr=None):
         self.calls.append(command)
         prefix = ["gh", "release", "download", TAG, "-R", readback.REPO, "-p"]
         if command == prefix + ["fill-worksheet.mjs", "-O", "-"]:
@@ -60,6 +63,49 @@ class Readback(unittest.TestCase):
         with patch.object(subprocess, "check_output", self.fake), redirect_stdout(out):
             readback.main(TAG)
         return out.getvalue()
+
+    def test_early_cli(self):
+        # Replay the successful requests up to a chosen failure using a real CLI process.
+        self.read()
+        responses = [self.fake(cmd).decode() for cmd in list(self.calls)]
+        cases = [
+            (0, "gh: Not Found (HTTP 404)", "tag v1.0.3 does not exist"),
+            (0, "gh: No commit found for SHA (HTTP 422)", "tag v1.0.3 does not exist"),
+            (0, "error connecting to api.github.com\ncheck your internet connection", "network"),
+            (0, "To get started with GitHub CLI, please run: gh auth login", "sign in"),
+            (7, "gh: Bad credentials (HTTP 401)", "sign in"),
+            (7, "release not found", "node scripts/worksheet-bundle.mjs attach v1.0.3"),
+            (8, "no assets match the file pattern", "node scripts/worksheet-bundle.mjs attach v1.0.3"),
+            (7, "unexpected error\nprivate detail", "download failed"),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            gh = Path(folder) / "gh"
+            gh.write_text("""#!/bin/sh
+read n <counter
+echo $((n + 1)) >counter
+if [ "$n" = "$STOP" ]; then printf '%b\\n' "$MESSAGE" >&2; exit 1; fi
+cat "answer$n"
+""")
+            gh.chmod(0o755)
+            for i, answer in enumerate(responses):
+                (Path(folder) / f"answer{i}").write_text(answer)
+            for stop, message, reason in cases:
+                with self.subTest(message=message):
+                    (Path(folder) / "counter").write_text("0\n")
+                    env = dict(os.environ, PATH=folder + os.pathsep + os.environ["PATH"], STOP=str(stop), MESSAGE=message)
+                    result = subprocess.run([sys.executable, str(Path(readback.__file__).resolve()), TAG],
+                                            cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    lines = result.stdout.splitlines()
+                    self.assertIn(reason, lines[-1])
+                    self.assertNotIn("['gh'", result.stdout)
+                    self.assertNotIn("private detail", result.stdout)
+                    if " attach " in reason:
+                        self.assertEqual(len(lines), 2)
+                        self.assertIn("2 manifests match, both catalogs name 1 plugin", lines[0])
+                    else:
+                        self.assertEqual(len(lines), 1)
+                        self.assertNotIn(" attach ", result.stdout)
 
     def test_rows(self):
         text = self.read()
