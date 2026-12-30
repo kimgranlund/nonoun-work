@@ -2,7 +2,7 @@
 """Check a review that compares several repositories. Reads the repositories, never changes them.
 
 Usage:
-  review.py pin REVIEW_DIR              write the present commit of each repository that has none into review.json
+  review.py pin REVIEW_DIR              write the commit of each repository that has none into review.json
   review.py check REVIEW_DIR [CAPTURE]  check the captures and findings.json, or one capture alone
   review.py table REVIEW_DIR            write table.md from the captures, when they pass
   review.py names REVIEW_DIR FILE...    fail when a text for the public names something private
@@ -20,7 +20,7 @@ from pathlib import Path
 MAX_FILE = 2_000_000
 NEAR = 3
 ANSWERS = ('found', 'absent', 'unclear')
-SHOWS = ('practice', 'rule', 'check')
+SHOWS = ('practice', 'rule', 'check', 'history')
 VERDICTS = ('deliberate', 'harmless', 'harmful', 'contradictory')
 ADVICE = ('keep', 'default', 'change')
 HOME_PATH = re.compile(r'(?:/Users|/home)/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[^\\\s]+')
@@ -87,8 +87,10 @@ class Repo:
         wanted = [s.strip('/') for s in scope if s.strip('/') not in ('', '.')]
         return [p for p in self.files() if not wanted or any(p == w or p.startswith(w + '/') for w in wanted)]
 
-    def search(self, pattern, scope):
-        """First hit as path:line or None, and the files that were not searched."""
+    def search(self, pattern, scope, names=False):
+        """First hit as path:line or None, and the files that were not searched. With names, only the paths are searched."""
+        if names:
+            return next((p for p in self.under(scope) if pattern.search(p)), None), []
         skipped = []
         for path, text in self.texts(self.under(scope)).items():
             if text is None:
@@ -122,7 +124,7 @@ def shape(value, fields, where, out):
 
 QUOTE = {'ref': (str, True, None), 'quote': (str, True, None)}
 CITED = dict(QUOTE, repo=(str, True, None))
-SEARCH = {'pattern': (str, True, None), 'paths': (list, True, None), 'control': (str, True, None)}
+SEARCH = {'pattern': (str, True, None), 'paths': (list, True, None), 'control': (str, True, None), 'in': (str, False, ('text', 'names'))}
 RECORD = {'question': (str, True, None), 'answer': (str, True, ANSWERS), 'label': (str, True, None),
           'claim': (str, True, None), 'shows': (str, False, SHOWS), 'evidence': (list, False, None),
           'searches': (list, False, None), 'needs': (str, False, None)}
@@ -133,7 +135,7 @@ FINDING = {'id': (str, True, None), 'questions': (list, True, None), 'difference
 REVIEW = {'schema_version': (int, True, (1,)), 'decision': (str, True, None), 'packs': (list, True, None),
           'repos': (list, True, None), 'private_terms': (list, False, None)}
 REPO = {'name': (str, True, None), 'path': (str, True, None), 'visibility': (str, True, ('public', 'private')),
-        'commit': (str, False, None)}
+        'commit': (str, False, None), 'ref': (str, False, None)}
 
 
 def quote_problem(repo, item):
@@ -178,10 +180,11 @@ def search_problems(repo, item):
     for scope in item['paths']:
         if not repo.under([scope]):
             out.append(f'search path "{scope}" holds no file at the pinned commit')
-    hit, skipped = repo.search(compiled['pattern'], item['paths'])
+    names = item.get('in') == 'names'
+    hit, skipped = repo.search(compiled['pattern'], item['paths'], names)
     if hit:
         out.append(f'said to be absent, but "{item["pattern"]}" is at {hit}')
-    if repo.search(compiled['control'], item['paths'])[0] is None:
+    if repo.search(compiled['control'], item['paths'], names)[0] is None:
         out.append(f'the control "{item["control"]}" finds nothing either, so the search proves nothing')
     return out, skipped
 
@@ -315,11 +318,12 @@ def pin(review):
         if entry.get('commit'):
             print(f'{entry["name"]}: stays at {entry["commit"][:12]}')
             continue
-        head = git(entry['path'], 'rev-parse', '--verify', 'HEAD^{commit}')
+        ref = entry.get('ref', 'HEAD')
+        head = git(entry['path'], 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}')
         if head is None:
-            raise Unreadable(f'{entry["name"]}: no commit in {entry["path"]}')
+            raise Unreadable(f'{entry["name"]}: no commit {ref} in {entry["path"]}')
         entry['commit'] = head.decode().strip()
-        print(f'{entry["name"]}: pinned at {entry["commit"][:12]}, the commit that is checked out')
+        print(f'{entry["name"]}: pinned at {entry["commit"][:12]}, {ref}')
     review.file.write_text(json.dumps(review.data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return 0
 
@@ -367,7 +371,7 @@ def table(review):
 
 def names(review, files):
     """Names, addresses and quotes of the private repositories, and home folders, in texts for the public."""
-    terms, quotes = set(review.data.get('private_terms', [])), set()
+    terms, quotes = set(review.data.get('private_terms', [])), {}
     for name, repo in review.repos.items():
         if not repo.private:
             continue
@@ -378,7 +382,10 @@ def names(review, files):
         capture = review.captures()[name]
         if capture.exists():
             for record in load(capture).get('records', []):
-                quotes |= {e['quote'].strip() for e in record.get('evidence', []) if len(e['quote'].strip()) >= 20}
+                quotes.update({e['quote'].strip(): f'{name} {e["ref"]}' for e in record.get('evidence', []) if len(e['quote'].strip()) >= 20})
+    public = [r for r in review.repos.values() if not r.private and not r.problem()]
+    # What a public repository says as well is no secret.
+    quotes = {q: ref for q, ref in quotes.items() if not any(r.search(re.compile(re.escape(q)), [])[0] for r in public)}
     patterns = [(t, re.compile(r'(?<!\w)' + re.escape(t) + r'(?!\w)', re.I)) for t in sorted(terms) if t.strip()]
     hits = 0
     for file in files:
@@ -388,7 +395,7 @@ def names(review, files):
             raise Unreadable(f'{file}: {error}')
         for n, line in enumerate(text.split('\n'), 1):
             why = [f'names "{t}"' for t, p in patterns if p.search(line)]
-            why += ['quotes a private repository' for q in quotes if q in line][:1]
+            why += [f'quotes a private repository, {ref}: "{q}"' for q, ref in quotes.items() if q in line][:1]
             why += [f'has the home folder {m}' for m in HOME_PATH.findall(line)]
             for w in why:
                 hits += 1

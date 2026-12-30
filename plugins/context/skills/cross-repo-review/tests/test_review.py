@@ -121,6 +121,15 @@ class ReviewTest(unittest.TestCase):
                 self.record(1)['searches'][0] = {**good, **change}
                 self.fails(reason)
 
+    def test_search_for_a_file_name(self):
+        search = {'pattern': 'glossary', 'paths': [], 'control': r'docs/rules\.md$', 'in': 'names'}
+        self.record(1)['searches'] = [search]
+        self.assertEqual(self.run_tool('check')[0], 0)
+        search['pattern'] = r'api\.md$'
+        self.fails('is at docs/api.md')
+        search.update(pattern='glossary', control='A rule MUST')
+        self.fails('the search proves nothing')
+
     def test_search_in_a_misspelled_folder(self):
         self.record(1)['searches'][0]['paths'] = ['docs', 'dosc']
         self.fails('search path "dosc" holds no file')
@@ -166,6 +175,15 @@ class ReviewTest(unittest.TestCase):
         got = json.loads((self.dir / 'review.json').read_text())['repos']
         self.assertEqual([r['commit'] for r in got], ['a' * 40, self.heads['meadow']])
 
+    def test_pin_takes_the_named_ref(self):
+        subprocess.run(['git', '-C', str(self.repos['quarry']), 'update-ref', 'refs/remotes/origin/main', self.heads['quarry']], check=True)
+        self.review['repos'] = [{'name': 'quarry', 'path': str(self.repos['quarry']), 'visibility': 'public', 'ref': 'origin/main'}]
+        self.assertIn('origin/main', self.run_tool('pin')[1])
+        self.review['repos'][0]['ref'] = 'origin/none'
+        code, out = self.run_tool('pin')
+        self.assertEqual(code, 2)
+        self.assertIn('no commit origin/none', out)
+
     def test_unpinned_or_foreign_commit(self):
         self.review['repos'][1].pop('commit')
         self.fails('meadow: no full commit is pinned')
@@ -187,9 +205,11 @@ class ReviewTest(unittest.TestCase):
 
     def test_names(self):
         text = self.dir / 'public.md'
+        self.captures['harbor']['records'][0]['evidence'].append({'ref': 'docs/rules.md:3', 'quote': 'A command MUST have a dotted name, area first.'})
         self.review['private_terms'] = ['Blue Whale']
         cases = [('Two projects differ. Meadow uses shall.', None), ('As in Harbor, use dots.', 'names "harbor"'), ('The blue whale app does.', 'names "Blue Whale"'),
-                 ('It says: A rule MUST use the word MUST.', 'quotes a private repository'), ('See /Users/someone/work.', 'has the home folder /Users/someone')]
+                 ('It says: A command MUST have a dotted name, area first.', 'quotes a private repository, harbor docs/rules.md:3'),
+                 ('It says: A rule MUST use the word MUST.', None), ('See /Users/someone/work.', 'has the home folder /Users/someone')]
         for words, reason in cases:
             with self.subTest(words):
                 text.write_text('First line.\n' + words + '\n')

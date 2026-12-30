@@ -9,6 +9,7 @@
 | `contradictory` | two binding rules can't both be followed, in one repository or in one that ships rules to another | both rules |
 | `harmless` | none of the above | the difference |
 
+- When two fit, take the stronger one: `harmful` before `contradictory`, and both before `deliberate`. Say the other in `reason`.
 - Look for a decision before you call anything a fault: decision records, closed issues, commit messages and comments. Ask the owner when a difference looks chosen but nothing says so.
 - A difference between two repositories is not a contradiction by itself. It is one when the same person, agent or program must follow both rules in the same work.
 - "Could confuse people" is a guess. Call it harmless and say what you would watch for.

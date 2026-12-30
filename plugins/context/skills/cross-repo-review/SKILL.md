@@ -9,7 +9,7 @@ description: >-
 
 # Cross-repo review
 
-Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. The result is advice and one prepared text for each repository. It changes none of them.
+Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. The result is advice, and a prepared text for each repository that should do something. It changes none of them.
 
 ## Start small
 
@@ -21,11 +21,11 @@ Two or three repositories and at most 15 questions. More only when the first rou
 
 1. **Frame.** Write down the one decision this review should make easier, the repositories, and which of them are private. Ask the person only for what you can't find out. Make a review folder from `templates/review.json`, outside all of the repositories. Run `review.py pin`.
 2. **Choose the questions.** Copy a pack from `packs/` to `questions.json` in the review folder and delete what the decision doesn't need. For a new topic write your own in the same form. Ask how something is done, never whether it is good.
-3. **Read past decisions first.** In each repository look through decision records, closed issues and the history for this topic. Without this step you will advise something that the owner has already refused.
+3. **Read decisions and plans first.** In each repository look through decision records, open and closed issues, and the history for this topic. Without this step you will advise something that the owner has already refused or already planned.
 4. **Capture.** Answer every question for every repository in the form of [references/format.md](references/format.md). For other readers use [references/reader-brief.md](references/reader-brief.md).
 5. **Check.** Run `review.py check`. It opens every quote at the pinned commit, runs every search again, and refuses a search whose control finds nothing. Then run `review.py table`.
 6. **Judge.** Read the table row by row and write `findings.json` by the rules in [references/judging.md](references/judging.md). A second reader opens the evidence of every harmful or contradictory finding and of every change you advise. Run `review.py check` again.
-7. **Hand over.** Show the person the answer first, then the findings, then the decisions they have to make. Prepare one text for each repository that should do something. Before a text goes to a public place, run `review.py names` on it and read it once more for details that point to a private project. File or send nothing without the person's yes.
+7. **Hand over.** Show the person the answer first, then the findings, then the decisions they have to make. Prepare one text for each repository that should do something. Before a text goes to a public place, run `review.py names` on it and read it once more for details that point to a private project. If the text describes a security fault, find out first whether it is still open. An open one goes to the owner in private, never into a public issue. File or send nothing without the person's yes.
 
 ## Rules
 

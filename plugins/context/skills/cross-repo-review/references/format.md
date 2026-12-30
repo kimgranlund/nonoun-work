@@ -10,7 +10,7 @@ One folder for each review, outside the repositories it reads and outside any pu
 | `findings.json` | you, after comparing |
 | `table.md` | `review.py table` |
 
-`review.json` names each repository with `name`, `path`, `visibility` (`public` or `private`) and `commit`. Call it private when you are not sure. `private_terms` holds more words that must not get out, such as product or customer names. Paths in `packs` start at the review folder.
+`review.json` names each repository with `name`, `path`, `visibility` (`public` or `private`) and `commit`. `pin` takes the commit from `ref`, such as `origin/main`, or from what is checked out when there is no `ref`. A local folder is often behind or on somebody's branch, so look before you pin. A repository without a remote has no `origin/main`: take `ref` out. Call it private when you are not sure. `private_terms` holds more words that must not get out, such as product or customer names. Paths in `packs` start at the review folder.
 
 ## A capture
 
@@ -32,9 +32,9 @@ One folder for each review, outside the repositories it reads and outside any pu
 ```
 
 - A question may have several records. `label` is the short answer for the table.
-- `shows`: `practice` (files or code do it), `rule` (a text asks for it) or `check` (a program refuses anything else). A rule is no proof of practice, so record both when they differ.
+- `shows`: `practice` (files or code do it), `rule` (a text asks for it), `check` (a program refuses anything else, and something starts that program) or `history` (a recorded decision, mistake or argument). A rule is no proof of practice, so record both when they differ.
 - `ref`: `path:line`, `commit:HASH` for a commit message, or a web address. The script looks for the quote within three lines, at the pinned commit. It can't open web addresses and says so.
-- `pattern` and `control` are Python regular expressions, without regard to capitals, matched line by line for `^` and `$`. `paths` are files or folders, and an empty list means the whole repository. They search text, not file names.
+- `pattern` and `control` are Python regular expressions, without regard to capitals (write `(?-i:MUST)` where capitals count), matched line by line for `^` and `$`. `paths` are files or folders, and an empty list means the whole repository. They search the text of files. To prove that a file or folder is missing, add `"in": "names"`: then both search the paths.
 - `control` must be something that surely stands in the same paths. If it isn't found either, the search was broken and proves nothing.
 
 ## A finding

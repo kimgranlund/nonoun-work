@@ -3,8 +3,8 @@
   "decision": "Which one decision this review should make easier, in one sentence",
   "packs": ["questions.json"],
   "repos": [
-    {"name": "first", "path": "/absolute/path/to/first", "visibility": "public"},
-    {"name": "second", "path": "/absolute/path/to/second", "visibility": "private"}
+    {"name": "first", "path": "/absolute/path/to/first", "ref": "origin/main", "visibility": "public"},
+    {"name": "second", "path": "/absolute/path/to/second", "ref": "origin/main", "visibility": "private"}
   ],
   "private_terms": []
 }
