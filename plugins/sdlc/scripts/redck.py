@@ -485,6 +485,10 @@ def selftest():
         # A single record call can have equal exit codes with different verdicts.
         cases = [('./no-such-command.sh; false', 1, 'not-run'),
                  ('./no-such-command.sh && : || exit 1', 1, 'not-run'),
+                 ('grep -q x < new.md', 1, 'red'),
+                 ('while read l; do :; done < new.md; false', 1, 'red'),
+                 ('cd newdir && ls', 1, 'red'),
+                 ('source ./new.sh', 1, 'red'),
                  ('if then fi', 2, 'not-run'), ('sh -c "exit 2"', 2, 'red'),
                  ('sh -c "exit 127"', 127, 'red'), ('sh -c "echo not found; exit 1"', 1, 'red')]
         d = task(*(f'- (red) `{span}`' for span, _, _ in cases))
