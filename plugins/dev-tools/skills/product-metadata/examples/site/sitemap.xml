@@ -1,0 +1,5 @@
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://lantern.example/</loc></url>
+<url><loc>https://lantern.example/de/</loc></url>
+<url><loc>https://lantern.example/guides?a=1&amp;b=2</loc></url>
+</urlset>

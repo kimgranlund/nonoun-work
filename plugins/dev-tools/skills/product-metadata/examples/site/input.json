@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "authority": {
+    "identity": {
+      "source": "brand sheet, invented",
+      "revision": "r1"
+    },
+    "content": {
+      "source": "content table, invented",
+      "revision": "r1"
+    },
+    "assets": {
+      "source": "picture register, invented",
+      "revision": "r1"
+    },
+    "releases": {
+      "source": "release notes, invented",
+      "revision": "r1"
+    }
+  },
+  "identity": "identity.json",
+  "content": "routes.json",
+  "evidence": "evidence.json",
+  "sitemap": [
+    "sitemap.xml"
+  ],
+  "robots": "robots.txt",
+  "llms": "llms.txt"
+}

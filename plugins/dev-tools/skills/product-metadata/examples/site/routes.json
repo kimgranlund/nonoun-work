@@ -1,0 +1,59 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "html": "index.html",
+      "visibility": "indexable",
+      "title": "Pack for a night hike",
+      "description": "Read the \"dry & warm\" checklist <before> dusk.",
+      "lang": "en",
+      "alternates": {
+        "en": "/",
+        "de": "/de/"
+      },
+      "image": "https://lantern.example/card.png",
+      "store": "lantern",
+      "video": "intro",
+      "jsonld": [
+        "VideoObject"
+      ]
+    },
+    {
+      "path": "/de/",
+      "html": "de.html",
+      "visibility": "indexable",
+      "title": "Für die Nachtwanderung packen",
+      "description": "Eine Packliste für kühle Abende.",
+      "lang": "de",
+      "alternates": {
+        "en": "/",
+        "de": "/de/"
+      },
+      "image": "https://lantern.example/card.png"
+    },
+    {
+      "path": "/guides?a=1&b=2",
+      "html": "guide.html",
+      "visibility": "indexable",
+      "title": "Pick a headlamp",
+      "description": "Compare beams in the rain.",
+      "lang": "en"
+    },
+    {
+      "path": "/invite",
+      "html": "invite.html",
+      "visibility": "unlisted",
+      "title": "Trail preview",
+      "description": "An advance view of the route.",
+      "lang": "en"
+    },
+    {
+      "path": "/vault",
+      "html": "restricted.html",
+      "visibility": "private",
+      "title": "Restricted",
+      "description": "Restricted content",
+      "lang": "en"
+    }
+  ]
+}
