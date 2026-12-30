@@ -56,7 +56,11 @@ const SHAPES = {
 
 /** The day of a date, or null when it is not a real one (JavaScript turns 30 February into 2 March). */
 export function day(text) {
-  const only = /^(\d{4}-\d\d-\d\d)(T[\d:.]+(Z|[+-]\d\d:\d\d)?)?$/.exec(text)?.[1]
+  // Validate the time separately so an offset cannot move the date across midnight.
+  const match = /^(\d{4}-\d\d-\d\d)(?:T(\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(?:Z|[+-](\d\d):(\d\d))?)?$/.exec(text)
+  if (!match) return null
+  const [, only, hour, minute, second, offsetHour, offsetMinute] = match
+  if (hour > 23 || minute > 59 || second > 59 || offsetHour > 23 || offsetMinute > 59) return null
   const date = new Date(only)
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(only) ? only : null
 }
@@ -66,10 +70,12 @@ export function order(a, b) {
   const [x, y] = [a, b].map((v) => v.trim().replace(/^v(?=\d)/i, ''))
   if (x === y) return 0
   if (![x, y].every((v) => /^\d+(\.\d+)*$/.test(v))) return null
-  const [p, q] = [x, y].map((v) => v.split('.').map(Number))
+  const [p, q] = [x, y].map((v) => v.split('.').map((part) => part.replace(/^0+(?=\d)/, '')))
   for (let i = 0; i < Math.max(p.length, q.length); i++) {
-    const step = Math.sign((p[i] ?? 0) - (q[i] ?? 0))
-    if (step) return step
+    const left = p[i] ?? '0'
+    const right = q[i] ?? '0'
+    if (left.length !== right.length) return Math.sign(left.length - right.length)
+    if (left !== right) return left < right ? -1 : 1
   }
   return 0
 }

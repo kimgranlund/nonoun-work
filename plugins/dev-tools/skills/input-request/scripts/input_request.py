@@ -303,6 +303,8 @@ def main(argv=None):
             data = fetch(args.issue, args.repo)
         if not isinstance(data, dict):
             raise ValueError(f'expected one JSON object with the fields {FIELDS}')
+        if args.saved and not isinstance(data.get('comments'), list):
+            raise ValueError('expected the comments field in the saved file to be a list')
         print(collect(data))
         return 0
     except (OSError, ValueError) as error:

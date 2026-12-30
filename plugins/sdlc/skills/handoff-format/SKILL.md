@@ -56,22 +56,7 @@ A role dispatched as a sub-agent on Claude (`dispatch.py prepare <role> <level> 
 
 A live step dir is exactly `step-<digits>`; a replan renames replaced dirs to `step-<n>.superseded-<k>/` (k is the first free number); the board and scripts do not count these as steps.
 
-If the project commits the `.sdlc/` trail, ignore these instead so `/board` and role runs don't dirty the tree:
-
-```
-.sdlc/**/.run.lock
-.sdlc/runtime/
-.sdlc/messages/
-.sdlc/supervisor/hosts.local.json
-.sdlc/supervisor/status.json
-.sdlc/supervisor/state.json
-.sdlc/supervisor/lock
-.sdlc/supervisor/STOP
-.sdlc/supervisor/wakes/
-```
-
-- Board cache: lives in `${XDG_CACHE_HOME:-~/.cache}/sdlc/board-state/`, outside the repo, so `/board` writes nothing into the tree. Ignoring `.sdlc/.board-state.json` only matters for older versions that wrote it there.
-- `.sdlc/messages/`: the local mailbox written by `scripts/messages.py`; never committed, even when the trail is.
+If you commit the `.sdlc/` trail or use an older board cache, [check what to ignore](references/records.md#local-files).
 
 The task folder (`handoff.md`, `skips.md`) is committed; records are local and ignored. A `fanout.py land` close commit keeps only `handoff.md`, a committed `skips.md` and what the folder tracked before the merge, and moves the folder's other files, an untracked `skips.md` included, into its records dir. A role result that must outlive the ticket is promoted to `docs/` before the close, because the records dir never reaches git. How to write the handoff and its `## Outcome`: [writing rules](references/writing-rules.md).
 

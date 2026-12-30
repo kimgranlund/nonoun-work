@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -218,6 +219,37 @@ class ValidateQuestionsTests(unittest.TestCase):
 
 
 class CompileQuestionsTests(unittest.TestCase):
+    def test_output_preserves_inputs_and_matches_stdout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            vocab, form, history = root / 'vocabulary.yaml', root / 'template.yaml', root / 'run.json'
+            vocab.write_bytes((ROOT / 'fixtures/support.vocabulary.yaml').read_bytes())
+            form.write_bytes((ROOT / 'templates/question-set.yaml').read_bytes())
+            history.write_bytes(b'{"results": []}')
+            args = (vocab, '--template', form, '--shape', 'single-choice', '--run', history)
+            command = [sys.executable, '-B', COMPILE, *args]
+            screen = subprocess.run(command, capture_output=True)
+            self.assertEqual(screen.returncode, 0, screen.stderr)
+            out = root / 'output'
+            result = run(COMPILE, *args, '--out', out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(out.read_bytes(), screen.stdout)
+
+            hard, link = root / 'hard', root / 'link'
+            os.link(vocab, hard)
+            link.symlink_to(vocab)
+            nested = root / 'nested'
+            nested.mkdir()
+            originals = {p: p.read_bytes() for p in (vocab, form, history)}
+            targets = [(p, p) for p in originals]
+            targets.extend([(vocab, hard), (vocab, link), (vocab, nested / '..' / vocab.name)])
+            for source, target in targets:
+                with self.subTest(target=target):
+                    result = run(COMPILE, *args, '--out', target)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(str(source), result.stderr)
+                    self.assertEqual({p: p.read_bytes() for p in originals}, originals)
+
     @unittest.skipUnless(KOS_TEMPLATE.exists(), 'context-system is not installed beside this skill')
     def test_kos_template_vocabulary_compiles_to_a_valid_set(self):
         out = Path(tempfile.mkdtemp()) / 'compiled.yaml'

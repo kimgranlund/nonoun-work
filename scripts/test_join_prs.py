@@ -28,6 +28,14 @@ else:
 """
 
 
+QUICK = {
+    "scripts/check-packaging.py": [],
+    "plugins/sdlc/scripts/docs_check.py": ["--root", "."],
+    "plugins/sdlc/scripts/changelog.py": ["check"],
+    "plugins/sdlc/scripts/loosened.py": ["signs", "main", "HEAD"],
+}
+
+
 class Trial(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -41,6 +49,16 @@ class Trial(unittest.TestCase):
         self.write(AGENT, "generated")
         for host in ("codex", "claude"):
             self.write(f"plugins/sdlc/scripts/{host}_roles.py", STUB % AGENT)
+        for script, args in QUICK.items():
+            self.write(script, f"""
+import sys
+from pathlib import Path
+assert sys.argv[1:] == {args!r}
+assert Path.cwd().name == 'trial'
+if Path('fault').exists() and Path(__file__).name == 'docs_check.py':
+    sys.exit('bad document')
+print('verbose check output')
+""")
         self.write("plugins/design/CHANGELOG.md", "history")
         self.write("ordinary", "base")
         self.write(".gitignore", ".worktrees/\n")
@@ -179,6 +197,69 @@ for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
             self.assertIn(f"git mv -- changelog.d/{name}.md", out)
             self.assertTrue((self.tree / f"plugins/design/changelog.d/{name}.md").exists())
         self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+
+    def test_repository_entries(self):
+        one = self.head(987, {
+            "changelog.d/T-1492.md": "### Fixed\n\n- The design landing runs repository browser checks that read "
+                                     "a changed skill and explains why they were selected (T-1492)\n",
+            "scripts/check-design-browser.sh": "browser", "scripts/check-design.sh": "gate"})
+        two = self.head(1003, {
+            "changelog.d/T-1502.md": "### Added\n\n- After a repair, the local release check can rerun failed and "
+                                     "affected jobs, verify full coverage and finish the design and browser checks "
+                                     "in one command (T-1502).\n",
+            "docs/references/release.md": "guide", "scripts/release-check-local.py": "check"})
+        three = self.head(3, {"scripts/a": "a", "scripts/b": "b", "plugins/design/example": "fixture",
+                              "changelog.d/c.md": "design check"})
+        out = self.command(one, two, three, "--move-entries")
+        self.assertNotIn("changelog.d/", out)
+        for name in ("T-1492", "T-1502", "c"):
+            self.assertTrue((self.tree / f"changelog.d/{name}.md").exists())
+
+    def test_ambiguous_entries(self):
+        one = self.head(1, {"scripts/check": "gate", "plugins/design/example": "fix",
+                            "changelog.d/a.md": "design checks"})
+        two = self.head(2, {"plugins/context/CHANGELOG.md": "history", "plugins/design/another": "fix",
+                            "changelog.d/b.md": "design and context"})
+        out = self.command(one, two, "--move-entries")
+        self.assertNotIn("git mv", out)
+        for name in ("a", "b"):
+            self.assertRegex(out, rf"changelog.d/{name}.md.*\?")
+            self.assertTrue((self.tree / f"changelog.d/{name}.md").exists())
+
+    def test_signs_need_approval(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('removed test')\nprint('raised limit')\nraise SystemExit(1)\n"})
+        for args in [(head,), ("--continue",)]:
+            out = self.command(*args)
+            self.assertIn("loosened.py signs main HEAD needs approval: removed test raised limit", out)
+            self.assertTrue(out.rstrip().endswith(CHECKS))
+
+    def test_signs_error(self):
+        head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
+                             "print('cannot compare')\nraise SystemExit(2)\n"})
+        out = self.command(head, ok=False)
+        self.assertIn("loosened.py signs main HEAD FAIL (exit 2) cannot compare", out)
+        self.assertNotIn(CHECKS, out)
+
+    def test_quick_checks(self):
+        one = self.head(1, {"first": "one"})
+        two = self.head(2, {"fault": "two"})
+        out = self.command(one, two, ok=False)
+        self.assertIn("bad document", out)
+        self.assertNotIn(CHECKS, out)
+        tip = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.assertIn("bad document", self.command("--continue", ok=False))
+        (self.tree / "fault").unlink()
+        retry = self.command("--continue")
+        self.assertEqual(tip, self.git("rev-parse", "HEAD", tree=self.tree))
+        self.assertTrue(retry.rstrip().endswith(CHECKS))
+        for result in (out, retry):
+            self.assertNotIn("verbose check output", result)
+            lines = [line for line in result.splitlines() if line.startswith("quick ")]
+            self.assertEqual(len(lines), len(QUICK))
+            for line, script in zip(lines, QUICK):
+                self.assertIn(script, line)
+                self.assertIn("FAIL" if result == out and "docs_check" in script else "PASS", line)
 
     def test_refuse_ordinary(self):
         with patch.object(subprocess, "run") as run, self.assertRaisesRegex(ValueError, "ordinary"):

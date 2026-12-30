@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,statSync} from 'node:fs';
 import vm from 'node:vm';
 import {staticReview} from './static-review.mjs';
 import {loadUI} from './ui-kit.mjs';
@@ -12,7 +12,17 @@ const args=process.argv.slice(2), ci=args.indexOf('--controller');
 let controllerPath=null;if(ci>=0){controllerPath=args[ci+1];if(!controllerPath)throw Error('--controller requires a JavaScript file');args.splice(ci,2);}
 const [source,destination,reviewPath]=args;
 if(!source||!destination){console.error('Usage: node build.mjs manifest.json wireframes.html [review.json] [--controller controller.js]');process.exit(2);}
+function checkDestination(){
+  // stat follows symlinks; device and inode also catch hard links.
+  const target=statSync(destination,{bigint:true,throwIfNoEntry:false});
+  if(!target)return;
+  for(const file of [source,reviewPath,controllerPath].filter(Boolean)){
+    const input=statSync(file,{bigint:true});
+    if(target.dev===input.dev&&target.ino===input.ino)throw Error(`Cannot write ${destination} over input ${file}`);
+  }
+}
 try{
+  checkDestination();
   const kit=await loadUI(),bundle=kit.api.getAssetBundle(),compileControls=kit.api.compileControls;
   const read=p=>readFileSync(join(root,p),'utf8'),manifestSchema=JSON.parse(read('references/manifest.schema.json')),feedbackSchema=JSON.parse(read('references/feedback.schema.json'));
   const manifest=validateManifest(JSON.parse(readFileSync(source,'utf8')),manifestSchema);
@@ -28,6 +38,8 @@ try{
   new vm.Script(safeScript,{filename:'escaped-wireframe.js'});
   const html=compileControls(read('assets/shell.html')).replace('@@STYLE@@',()=>bundle.foundationCSS+'\n'+read('assets/shell.css')).replace('@@SCRIPT@@',()=>safeScript).replace('@@STATIC@@',()=>staticReview(manifest,bundle.css));
   const localized=html.replace('<html lang="en"',`<html lang="${manifest.language||'en'}"`);
-  mkdirSync(dirname(resolve(destination)),{recursive:true});writeFileSync(destination,localized);
+  // Creating a missing directory can make a dangling link resolve.
+  if(mkdirSync(dirname(resolve(destination)),{recursive:true}))checkDestination();
+  writeFileSync(destination,localized);
   console.log(`Compiled draft (delivery requires generate.mjs): ${resolve(destination)} (${manifest.units.length} decision units, ${manifest.units.reduce((n,u)=>n+u.variants.length,0)} proposals)`);
 }catch(e){console.error(e.message);process.exit(1);}

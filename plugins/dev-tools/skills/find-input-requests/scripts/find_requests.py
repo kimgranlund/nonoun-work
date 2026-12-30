@@ -123,13 +123,17 @@ def report(name, issues, label, comments_of):
             maybe.append(f"  {issue.get('number')} [{hit}] | {title}")
     out = [f'{name}: {len(issues)} open issues, {len(found)} ask for input with a form']
     for issue, title, questions in found:
-        comments = comments_of(issue) or []
-        count, own, unsure = answers(comments, label)
         body = issue.get('body')
         out += ['', f"{issue.get('number')} | {title}", f"  {issue.get('url') or 'no link'}"]
         out += quoted('stays open', section(body, 'how long it stays open'))
         out += quoted('goal', section(body, 'goal'))
         out += quoted('asks for', [x for x in section(body, 'who should answer') if KIND.match(x)])
+        comments = comments_of(issue)
+        if not isinstance(comments, list):
+            out.append(f'  questions: {len(questions)}; answers: unknown, comments unavailable')
+            out.append('  your answer: unknown')
+            continue
+        count, own, unsure = answers(comments, label)
         out.append(f'  questions: {len(questions)}; answers: {count} with the form, {len(comments)} comments in all')
         out.append('  your answer: ' + (', '.join(own) or 'none yet' if label else 'unknown, no --label given'))
         if unsure:
@@ -152,7 +156,7 @@ def from_github(repo, label):
     issues = gh('issue', 'list', '--repo', repo, '--state', 'open', '--limit', str(LIMIT),
                 '--json', 'number,title,url,state,labels,body')
     text = report(repo, issues, label, lambda i: gh('issue', 'view', str(i['number']), '--repo', repo,
-                                                    '--json', 'comments')['comments'])
+                                                    '--json', 'comments')['comments'] or [])
     return text + (f'\n\nOnly the newest {LIMIT} open issues were read; there may be more.' if len(issues) >= LIMIT else '')
 
 

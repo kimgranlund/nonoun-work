@@ -22,33 +22,30 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🔵 ready |
+| T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🟡 claimed |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
-| T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
-| T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
-| T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
-| T-1507 | [1507-room-in-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1012) | sdlc: two guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
 | T-1508 | [1508-room-in-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1013) | design, brand-design: four guides that are full get room for the next rule | chore | L2 | P2 | none | 🔵 ready |
-| T-1509 | [1509-check-before-hand-over](https://github.com/kimgranlund/nonoun-work/issues/1015) | repository: one command checks a change before the hand over | feature | L2 | P2 | none | 🔵 ready |
-| T-1510 | [1510-join-prs-entries-and-quick-checks](https://github.com/kimgranlund/nonoun-work/issues/1016) | repository: joining pull requests names the right place of an entry and shows faults at once | bug | L1 | P2 | none | 🔵 ready |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
-| T-1512 | [1512-landing-browser-checks-side-by-side](https://github.com/kimgranlund/nonoun-work/issues/1018) | repository: a landing runs its browser checks side by side | feature | L1 | P2 | none | 🔵 ready |
-| T-1513 | [1513-coordination-look-command](https://github.com/kimgranlund/nonoun-work/issues/1019) | repository: one command shows what is new between the agent sessions | feature | L1 | P2 | none | 🔵 ready |
-| T-1514 | [1514-file-tickets-command](https://github.com/kimgranlund/nonoun-work/issues/1020) | repository: one command files several tickets from a data file | feature | L2 | P2 | none | 🔵 ready |
-| T-1515 | [1515-landing-gaps-with-proof](https://github.com/kimgranlund/nonoun-work/issues/1021) | sdlc: find out whether six suspected gaps in the landing are real | spike | L2 | P2 | none | 🔵 ready |
-| T-1516 | [1516-quiet-design-gate-output](https://github.com/kimgranlund/nonoun-work/issues/1022) | repository: the design gate says its result in a few lines | chore | L1 | P2 | none | 🔵 ready |
-| T-1517 | [1517-ticket-cost-table](https://github.com/kimgranlund/nonoun-work/issues/1023) | repository: a script counts the checks and the cost of each ticket | feature | L2 | P2 | none | 🔵 ready |
-| T-1518 | [1518-open-choices-to-few-questions](https://github.com/kimgranlund/nonoun-work/issues/1024) | repository: 55 open choices become a few questions for the maintainer | spike | L2 | P2 | none | 🔵 ready |
-| T-1519 | [1519-notes-without-verdict](https://github.com/kimgranlund/nonoun-work/issues/1025) | repository: the notes without a verdict get one | spike | L2 | P2 | none | 🔵 ready |
-| T-1520 | [1520-ideas-from-codex](https://github.com/kimgranlund/nonoun-work/issues/1026) | repository: codex proposes its own next tickets | spike | L1 | P2 | none | 🔵 ready |
+| T-1532 | [1532-claims-until-close](https://github.com/kimgranlund/nonoun-work/issues/1050) | sdlc: files stay reserved until the workspace is closed | feature | L2 | P2 | none | 🔵 ready |
+| T-1534 | [1534-council-chair-without-names](https://github.com/kimgranlund/nonoun-work/issues/1052) | brand-design: the chair of a council does not learn who said what | feature | L2 | P2 | none | 🔵 ready |
+| T-1535 | [1535-digest-real-day-in-browser](https://github.com/kimgranlund/nonoun-work/issues/1053) | design: ship-digest is checked in the browser with a real day | chore | L1 | P2 | none | 🔵 ready |
+| T-1536 | [1536-bare-clone-lane-target](https://github.com/kimgranlund/nonoun-work/issues/1055) | sdlc: a lane in a bare clone always goes to main | bug | L2 | P2 | none | 🔵 ready |
+| T-1537 | [1537-digest-names-needed-version](https://github.com/kimgranlund/nonoun-work/issues/1056) | sdlc, design: a digest that is too new for the page builder says so | bug | L1 | P2 | none | 🔵 ready |
+| T-1538 | [1538-worksheet-field-names](https://github.com/kimgranlund/nonoun-work/issues/1057) | design: fill-worksheet works with a field named like a method of the browser | bug | L1 | P2 | none | 🔵 ready |
+| T-1539 | [1539-list-shows-bad-area](https://github.com/kimgranlund/nonoun-work/issues/1059) | sdlc: lanes.py list says when an area line cannot be used | bug | L1 | P2 | none | 🔵 ready |
+| T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
+| T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
+| T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
+| T-1543 | [1543-missing-report-line-is-a-note](https://github.com/kimgranlund/nonoun-work/issues/1087) | sdlc: a rule that is only missing in the report is a note, not a failed check | feature | L1 | P2 | none | 🔵 ready |
+| T-1544 | [1544-term-cleanup-left-over](https://github.com/kimgranlund/nonoun-work/issues/1090) | sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1462 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -71,35 +68,32 @@ Closed: 1435 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 22
-  - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit)
-  - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
+- ready: 17
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
-  - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
-  - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
-  - T-1507 sdlc: two guides that are full get room for the next rule (1507-room-in-sdlc-guides)
   - T-1508 design, brand-design: four guides that are full get room for the next rule (1508-room-in-design-guides)
-  - T-1509 repository: one command checks a change before the hand over (1509-check-before-hand-over)
-  - T-1510 repository: joining pull requests names the right place of an entry and shows faults at once (1510-join-prs-entries-and-quick-checks)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
-  - T-1512 repository: a landing runs its browser checks side by side (1512-landing-browser-checks-side-by-side)
-  - T-1513 repository: one command shows what is new between the agent sessions (1513-coordination-look-command)
-  - T-1514 repository: one command files several tickets from a data file (1514-file-tickets-command)
-  - T-1515 sdlc: find out whether six suspected gaps in the landing are real (1515-landing-gaps-with-proof)
-  - T-1516 repository: the design gate says its result in a few lines (1516-quiet-design-gate-output)
-  - T-1517 repository: a script counts the checks and the cost of each ticket (1517-ticket-cost-table)
-  - T-1518 repository: 55 open choices become a few questions for the maintainer (1518-open-choices-to-few-questions)
-  - T-1519 repository: the notes without a verdict get one (1519-notes-without-verdict)
-  - T-1520 repository: codex proposes its own next tickets (1520-ideas-from-codex)
-- claimed: 2
+  - T-1532 sdlc: files stay reserved until the workspace is closed (1532-claims-until-close)
+  - T-1534 brand-design: the chair of a council does not learn who said what (1534-council-chair-without-names)
+  - T-1535 design: ship-digest is checked in the browser with a real day (1535-digest-real-day-in-browser)
+  - T-1536 sdlc: a lane in a bare clone always goes to main (1536-bare-clone-lane-target)
+  - T-1537 sdlc, design: a digest that is too new for the page builder says so (1537-digest-names-needed-version)
+  - T-1538 design: fill-worksheet works with a field named like a method of the browser (1538-worksheet-field-names)
+  - T-1539 sdlc: lanes.py list says when an area line cannot be used (1539-list-shows-bad-area)
+  - T-1540 design: ui-anatomy tells an old way of naming a table from no name (1540-grid-name-warning)
+  - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
+  - T-1543 sdlc: a rule that is only missing in the report is a note, not a failed check (1543-missing-report-line-is-a-note)
+  - T-1544 sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine (1544-term-cleanup-left-over)
+- claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
+  - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1435
+- done: 1462
 - dropped: 35
 
 ## Open follow-ups

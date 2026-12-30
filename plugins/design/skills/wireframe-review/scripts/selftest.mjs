@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {linkSync,readFileSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {clone,newReview,selectVariant,setVariantState,resolveParts,validateManifest,validateReview,now} from '../assets/model.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
@@ -42,5 +42,31 @@ test('legacy review without context remains readable',()=>{const x=clone(r);x.sc
 test('context snapshot cannot be silently replaced',()=>{const x=clone(r);x.context.intent.outcome='Different goal';invalid(()=>validateReview(x,fs,m),/context does not match/);});
 test('decision feedback needs no vote and cannot carry an element anchor',()=>{const x=newReview(m),c=comment();c.target={scope:'decision',pageId:'home',unitId:'hero',variantId:null,elementId:null,viewport:'all',position:null};x.comments.push(c);validateReview(x,fs,m);assert.equal(x.choices.hero.selectedVariant,null);c.target.elementId='headline';invalid(()=>validateReview(x,fs,m),/invalid decision/);});
 const temp=mkdtempSync(join(tmpdir(),'wireframe-build-test-'));
-try{test('build emits standalone artifact without template placeholders',()=>{const out=join(temp,'review.html');execFileSync(process.execPath,[join(root,'scripts/build.mjs'),join(root,'assets/example.manifest.json'),out]);const html=readFileSync(out,'utf8');assert(!html.includes('@@SCRIPT@@'));assert(!html.includes('@@STYLE@@'));assert(!/\bsrc="https?:/.test(html));assert(html.includes('Sample service'));});}finally{rmSync(temp,{recursive:true,force:true});}
+try{
+  test('build preserves the manifest, feedback and controller through every output alias',()=>{
+    const source=join(temp,'manifest.json'),review=join(temp,'feedback.json'),controller=join(temp,'controller.js');
+    writeFileSync(source,JSON.stringify(m));
+    writeFileSync(review,JSON.stringify(r));
+    writeFileSync(controller,'// custom controller\n');
+    const build=out=>spawnSync(process.execPath,[join(root,'scripts/build.mjs'),source,out,review,'--controller',controller],{encoding:'utf8'});
+    for(const input of [source,review,controller]){
+      const before=readFileSync(input);
+      linkSync(input,input+'.hard');
+      symlinkSync(input,input+'.sym');
+      for(const out of [input,input+'.hard',input+'.sym',input.replace(temp,temp+'/.')]){
+        const result=build(out);
+        assert(readFileSync(input).equals(before),input);
+        assert.equal(result.status,1);
+        assert(result.stderr.includes(input),result.stderr);
+      }
+    }
+    const page=join(temp,'separate.html');
+    for(let run=0;run<2;run++){
+      const result=build(page);
+      assert.equal(result.status,0,result.stderr);
+      assert(readFileSync(page,'utf8').includes('// custom controller'));
+    }
+  });
+  test('build emits standalone artifact without template placeholders',()=>{const out=join(temp,'review.html');execFileSync(process.execPath,[join(root,'scripts/build.mjs'),join(root,'assets/example.manifest.json'),out]);const html=readFileSync(out,'utf8');assert(!html.includes('@@SCRIPT@@'));assert(!html.includes('@@STYLE@@'));assert(!/\bsrc="https?:/.test(html));assert(html.includes('Sample service'));});
+}finally{rmSync(temp,{recursive:true,force:true});}
 console.log(`${checks} checks passed`);

@@ -29,6 +29,10 @@ The steps for a ticket, from first to last (T-1338). Run every command from the 
 4. Work done elsewhere, with no verdict: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "<why>"`.
 5. Several at once: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close --batch <file>` reads one ticket ID or folder and its reason per line, `-` reads stdin. Each line is a close with `--reason`. Only `--dry-run` goes with it. A ticket that is refused is named, the others close and the exit is not 0. After an interrupt run the same command again: finished tickets are skipped.
 
+## Delivered work
+
+Delivered work is detected, not trusted to memory: `check` warns (exit 0) for each open ticket whose id starts a commit subject (`T-NNNN:`) on the default branch (`origin/HEAD`, else `main`, else `master`; a commit on an unmerged branch never counts) and prints its `close <folder> --reason "delivered in <sha>"` line. Lane records (`<ids>: record lane <leaf>`, `<id>: lane <name> closed`) changing only handoffs, roadmap and router are skipped. An optional `successor: T-NNNN` (or `<repo>:T-NNNN` for another repository) records one ticket superseded, delivered under another, verified by an integration ticket, or fixed elsewhere; when the local successor is `done`, `check` prints the ready-to-run `close <folder> --reason "..."` line, and a cross-repository successor is shown but not resolved. The roadmap Status cell carries `(successor <ref>)`. `check` fails a malformed `successor:` or a local id no ticket has.
+
 ## What lies where
 
 In a project with its settings in the root `AGENTS.md`, a `work_root:` among them and typed folder files in `docs/layout.md` (what `onboard.py setup --init` makes in a new repository):

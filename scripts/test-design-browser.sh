@@ -6,12 +6,13 @@
 # while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
 # window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
 # case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
-# Usage: bash scripts/test-design-browser.sh [--landing|--inventory]   (about a minute; needs node, python3, curl)
+# Usage: bash scripts/test-design-browser.sh [--output|--landing|--inventory]   (about a minute; needs node, python3, curl)
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 gate="$repo/scripts/check-design-browser.sh"
 T=$(mktemp -d "${TMPDIR:-/tmp}/test-design-browser.XXXXXX")
+T=$(cd "$T" && pwd)  # a TMPDIR that ends in a slash (macOS) would leave // in the expected paths
 trap 'rm -rf "$T"' EXIT
 fails=0
 ok() { echo "ok - $1"; }
@@ -48,6 +49,15 @@ let act = 'sleep 0';
 for (const l of (fs.existsSync(`${ctl}/plan`) ? fs.readFileSync(`${ctl}/plan`, 'utf8') : '').split('\n')) {
   const [k, ...rest] = l.trim().split(/\s+/);
   if (k === id) act = rest.join(' ');
+}
+// A fast failure can otherwise finish before a sibling has logged its start.
+if (act === 'fail-with-peers') {
+  for (let i = 0; i < 100; i++) {
+    const events = fs.readFileSync(`${ctl}/events`, 'utf8');
+    if (events.match(/^begin creative-team\//gm)?.length === 3) break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  act = 'fail';
 }
 if (act === 'fail') { console.log(`FAIL stub ${id}: planned failure`); process.exit(1); }
 const secs = Number(act.split(' ')[1] || 0), progress = `${ctl}/progress-${id.replace(/[/:]/g, '_')}`;
@@ -91,6 +101,7 @@ cp "$T/stub.mjs" "$tree/explore-variants/scripts/check.mjs"
 cp "$T/stub.mjs" "$tree/ui-interaction-dev/scripts/check-inputs.mjs"
 git -C "$landing" init -q && git -C "$landing" add scripts plugins/design/skills/explore-variants/scripts/input.txt plugins/design/skills/ui-interaction-dev/scripts/reader.js &&
   git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm base || exit 1
+unset DESIGN_BROWSER_JOBS
 land_test() {
   GITHUB_ACTIONS=${2:-false} DESIGN_PLAYWRIGHT="$1" bash "$landing/scripts/check-design.sh" --changed HEAD >"$T/land.out" 2>&1
 }
@@ -99,21 +110,132 @@ touch "$landing/README.md"
 land_test "$T/scratch"; rc=$?
 check "outside design skills starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
 echo changed >>"$tree/explore-variants/scripts/input.txt"
-land_test "$T/missing"; rc=$?
+DESIGN_BROWSER_JOBS=bad land_test "$T/missing"; rc=$?
 check "no Playwright is an explicit skip" '[ "$rc" = 0 ] && grep -q "skip.*browser.*Playwright" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+# Keep the ordinary landing intact while exercising several faults in one run.
+output_cases() (
+  landing="$T/output cases"
+  cp -R "$T/landing" "$landing"
+  tree="$landing/plugins/design/skills"
+  git -C "$landing" add -f plugins/design/skills/explore-variants/scripts/check.mjs
+  touch "$landing/scripts/plugin-tests.py"
+  cat >"$landing/scripts/check-skill-tests.py" <<'PY'
+import sys
+from pathlib import Path
+if sys.argv[1] == 'prepare':
+    (Path(sys.argv[2]) / 'trace.cjs').touch()
+else:
+    print('plugins/design/skills/example/scripts/example.test.mjs\tnone')
+    if Path('audit-error').exists():
+        print('FAIL skill-tests: plugins/design/skills/example/scripts/example.test.mjs: no job ran this script and no reason is listed')
+        sys.exit(1)
+    print('skill-tests: 1 scripts, 0 observed, 0 errors')
+PY
+  git -C "$landing" add scripts/check-skill-tests.py
+  git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm "audit fixture" || exit 1
+  output_gate() {
+    (cd "$landing" && GITHUB_ACTIONS=false DESIGN_PLAYWRIGHT="$T/missing" bash scripts/check-design.sh --changed HEAD "$@") >"$T/output" 2>&1
+  }
+  output_gate; rc=$?
+  check "compact coverage and stable release result" '[ "$rc" = 0 ] && grep -q "^design: 1 scripts left out" "$T/output" && ! grep -Eq "^(skip explore|selected |plugins/design/skills/)" "$T/output" && tail -1 "$T/output" | grep -Eq "^design gate: 2 checks, 0 failed, [0-9]+s$"' "$T/output"
+  output_gate --verbose; rc=$?
+  check "verbose retains skip reasons, selection and script rows" '[ "$rc" = 0 ] && grep -q "^skip explore-variants/scripts/check.mjs (1): browser check" "$T/output" && grep -q "^selected ui-interaction-dev:" "$T/output" && grep -q "^plugins/design/skills/example/" "$T/output"' "$T/output"
+  touch "$landing/audit-error"
+  output_gate; rc=$?
+  check "an unstarted script still fails in full" '[ "$rc" = 1 ] && [ "$(grep -cxF "FAIL skill-tests: plugins/design/skills/example/scripts/example.test.mjs: no job ran this script and no reason is listed" "$T/output")" = 2 ]' "$T/output"
+  touch "$tree/explore-variants/scripts/check-unlisted.mjs"
+  git -C "$landing" add -f plugins/design/skills/explore-variants/scripts/check-unlisted.mjs
+  git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm "unlisted fixture" || exit 1
+  echo 'console.error("FAIL peer detail"); process.exit(1)' >"$tree/ui-geometry/scripts/peer-copies.mjs"
+  echo 'throw Error("input detail")' >"$tree/ui-interaction-dev/input.test.mjs"
+  output_gate; rc=$?
+  sed '1,/^Design failures:$/d' "$T/output" >"$T/end"
+  check "all faults together before the final result" '[ "$rc" = 1 ] && grep -q "^FAIL explore-variants/scripts/check-unlisted.mjs: a check script the gate neither runs nor skips" "$T/end" && grep -q "^FAIL skill-tests:" "$T/end" && grep -q "peer detail" "$T/end" && grep -q "input detail" "$T/end" && tail -1 "$T/end" | grep -Eq "^design gate: 2 checks, 2 failed, [0-9]+s$"' "$T/output"
+  sed -n 's/^retry: //p' "$T/end" >"$T/retries"
+  head -1 "$T/retries" | bash >"$T/first" 2>&1
+  tail -1 "$T/retries" | bash >"$T/second" 2>&1
+  check "pasted commands reproduce one failure each, including a path with spaces" '[ "$(wc -l <"$T/retries")" -eq 2 ] && grep -q "input detail" "$T/first" && ! grep -q "peer detail" "$T/first" && grep -q "peer detail" "$T/second" && ! grep -q "input detail" "$T/second"' "$T/output"
+  # The gate supplies this path. A pasted pair command runs in a fresh shell.
+  unset AGENT_CONTRACTS
+  mkdir -p "$tree/ui-design-system/scripts"
+  touch "$tree/ui-design-system/input.txt"
+  cat >"$tree/ui-design-system/scripts/check-packages.mjs" <<'JS'
+if (process.argv[2] === 'pair') {
+  console.error('FAIL pair: ' + process.env.AGENT_CONTRACTS);
+  process.exit(1);
+}
+JS
+  output_gate
+  sed -n '/^retry: .*check-packages.mjs pair/s/^retry: //p' "$T/output" | bash >"$T/pair" 2>&1; rc=$?
+  check "pasted pair command keeps the default companion path" '[ "$rc" = 1 ] && grep -qxF "FAIL pair: $landing/plugins/context/skills/agent-contracts" "$T/pair"' "$T/output"
+  exit "$fails"
+)
+output_cases; fails=$?
+if [ "${1:-}" = --output ]; then exit "$fails"; fi
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
 check "a broken reader page blocks landing by check id" '[ "$rc" = 1 ] && grep -q "FAIL.*ui-interaction-dev/check-inputs" "$T/land.out"' "$T/land.out"
 check "only the changed skill and its reader ran" '[ "$(sort "$STUB_CTL/exec.log" | paste -sd, -)" = "explore-variants/check,ui-interaction-dev/check-inputs" ]' "$T/land.out"
+check "browser failure details precede a release-format result" 'grep -q "planned failure" "$T/land.out" && tail -1 "$T/land.out" | grep -Eq "^design gate: [0-9]+ checks, 1 failed, [0-9]+s$"' "$T/land.out"
+sed -n 's/^retry: //p' "$T/land.out" >"$T/browser-retry"
+reset_ctl
+bash "$T/browser-retry" >"$T/replayed" 2>&1; rc=$?
+check "browser retry runs only the failed id" '[ "$rc" = 0 ] && [ "$(cat "$STUB_CTL/exec.log")" = ui-interaction-dev/check-inputs ]' "$T/land.out"
 reset_ctl
 
-land_test "$T/scratch" true; rc=$?
+DESIGN_BROWSER_JOBS=bad land_test "$T/scratch" true; rc=$?
 check "GitHub Actions starts no browser" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
 land_test "$T/scratch"; rc=$?
 check "repaired pages let the landing continue" '[ "$rc" = 0 ] && grep -q "design browser gate: 2 checks, 0 failed" "$T/land.out"' "$T/land.out"
 reset_ctl
 gate --changed-skills no-browser-check >"$T/empty.out" 2>&1; rc=$?
 check "an empty intersection never runs the full inventory" '[ "$rc" = 0 ] && [ ! -s "$STUB_CTL/exec.log" ]' "$T/empty.out"
+# Exercise the real landing and scheduler with a controlled online CPU count.
+mkdir -p "$T/cpu" "$tree/creative-team/scripts"
+printf '%s\n' '#!/bin/sh' 'echo "$TEST_CORES"' >"$T/cpu/getconf"
+chmod +x "$T/cpu/getconf"
+touch "$tree/creative-team/scripts/reconcile.test.mjs" "$tree/creative-team/input.txt"
+for bad in '' 0 4 02 '1 2' auto; do
+  DESIGN_BROWSER_JOBS="$bad" land_test "$T/scratch"; rc=$?
+  check "browser jobs '$bad' refused before launch" '[ "$rc" = 2 ] && grep -q "DESIGN_BROWSER_JOBS.*1, 2 or 3" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+done
+
+landing_width() {
+  local cores=$1 width=$2 why="$1 cores" rc pid live=0
+  reset_ctl
+  printf 'creative-team/workflow:%s sleep 0.5\n' chromium firefox webkit >"$STUB_CTL/plan"
+  if [ -n "${3:-}" ]; then
+    local DESIGN_BROWSER_JOBS=$3
+    export DESIGN_BROWSER_JOBS
+    why=DESIGN_BROWSER_JOBS
+  fi
+  if [ "$cores" = 12 ] && [ "$width" = 3 ]; then
+    printf 'creative-team/workflow:%s sleep 2\n' chromium firefox >"$STUB_CTL/plan"
+    echo 'creative-team/workflow:webkit fail-with-peers' >>"$STUB_CTL/plan"
+  fi
+  PATH="$T/cpu:$PATH" TEST_CORES=$cores land_test "$T/scratch"; rc=$?
+  check "browser jobs set to $width from $why" 'grep -q "browser jobs: $width .*$why" "$T/land.out"' "$T/land.out"
+  check "peak $width, input check alone ($why)" 'awk -v want="$width" '\''
+    $1=="begin" { n++; if (n>peak) peak=n; if ($2=="ui-interaction-dev/check-inputs") solo++ }
+    solo && n!=1 { bad=1 }
+    $1=="end" { n--; if ($2=="ui-interaction-dev/check-inputs") solo-- }
+    END { exit bad || n || peak!=want || NR!=10 }
+  '\'' "$STUB_CTL/events"' "$T/land.out"
+  if [ "$cores" = 12 ] && [ "$width" = 3 ]; then
+    while read -r _ _ pid; do
+      if kill -0 "$pid" 2>/dev/null; then live=1; fi
+    done <"$STUB_CTL/events"
+    check "parallel failure blocks landing by id and leaves no workers" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[creative-team/workflow:webkit\]" "$T/land.out" && [ "$live" = 0 ]' "$T/land.out"
+  else
+    check "landing passed ($width from $why)" '[ "$rc" = 0 ]' "$T/land.out"
+  fi
+}
+landing_width 11 1
+landing_width 12 3
+landing_width 12 1 1
+landing_width 11 2 2
+landing_width 11 3 3
+reset_ctl
 if [ "${1:-}" = --landing ]; then exit "$fails"; fi
 # The command audit covers new entry points, not only the fixed list of linked commands.
 echo 'if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()' >"$tree/explore-variants/scripts/broken.mjs"
