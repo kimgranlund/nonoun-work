@@ -32,6 +32,8 @@
 #   --jobs N           checks at once (default 4)
 # Local --changed also runs the selected design skills’ browser checks when DESIGN_PLAYWRIGHT points to a
 # Playwright project or Playwright is installed in the root. GitHub Actions leaves these to the local gate.
+# Browser checks run up to three at once on 12 or more online cores, otherwise one.
+# Set DESIGN_BROWSER_JOBS to 1, 2 or 3 to override this independently of --jobs.
 # Prints one line per check: "ok   <skill>: <command> (<s>s)", "FAIL <skill>: ..." (with the log tail) or
 # "skip <glob> (<files>): <reason>", and "skip <skill>: <command> (<s>s): <reason>" for a check that exits 0 with a line
 # "skip: <reason>" because this machine lacks a tool or the network. Exits 1 when a check fails or a check script
@@ -310,7 +312,23 @@ if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
   if [ ! -f "$pw/node_modules/playwright/package.json" ] || [ ! -f "$pw/node_modules/playwright-core/index.mjs" ]; then
     echo "skip design browser checks: Playwright unavailable. Set DESIGN_PLAYWRIGHT to the scratch project."
   else
-    bash "$repo/scripts/check-design-browser.sh" "$pw" --skills "$skills" --changed-skills "$browser_skills" --direct-skills "$direct_skills" || exit 1
+    if [ "${DESIGN_BROWSER_JOBS+x}" = x ]; then
+      case $DESIGN_BROWSER_JOBS in
+        1|2|3) browser_jobs=$DESIGN_BROWSER_JOBS; reason=DESIGN_BROWSER_JOBS ;;
+        *) echo "DESIGN_BROWSER_JOBS must be 1, 2 or 3" >&2; exit 2 ;;
+      esac
+    else
+      cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || cores=""
+      if [ "$cores" -ge 12 ] 2>/dev/null; then
+        browser_jobs=3; reason="$cores cores, at least 12"
+      elif [ "$cores" -gt 0 ] 2>/dev/null; then
+        browser_jobs=1; reason="$cores cores, fewer than 12"
+      else
+        browser_jobs=1; reason="core count unavailable"
+      fi
+    fi
+    echo "design browser jobs: $browser_jobs ($reason)"
+    bash "$repo/scripts/check-design-browser.sh" "$pw" --jobs "$browser_jobs" --skills "$skills" --changed-skills "$browser_skills" --direct-skills "$direct_skills" || exit 1
   fi
 fi
 
