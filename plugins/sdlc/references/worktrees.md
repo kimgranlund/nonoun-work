@@ -186,6 +186,7 @@ finish tree: 1a2b3c4 changed src/parser.py (it was in conflict)
 - The roadmap, `lane_generated:` files and the ticket's own records need no claim. The commits `finish` makes there itself are not checked.
 - Needing no claim does not let the roadmap or a `lane_generated:` file into a commit that resolves a conflict in another file (T-1340). Change it in the lane, or there in a commit of its own.
 
+- To add or change a host file at the repository root (`.mcp.json`, `AGENTS.md`, `CLAUDE.md` or a file under `.claude/`, `.codex/` or `.agents/`), list its path or a matching glob on a `Files:` or `Shared:` line under `## Constraints`. For example, `- Files: .claude/agents/*.md` permits Markdown files directly in that folder. If the handoff mentions the file only in an example or in the goal, `finish` stops before committing.
 - No claim is needed for the ticket's own `handoff.md`, `skips.md` and run records, for files that a `lane_generated: <glob>` line lists, or for files that came with main.
 - A lane opened for a ticket with no `Files:` path claimed the whole repository, so it is not stopped. An integration lane is not either. A live or standalone lane is: `finish --no-ticket` follows the same rules.
 - The gate runs on a finished merge commit, so a command that tests only what changed must compare with main, for example `check.sh --changed main`, not with `HEAD`.
