@@ -25,9 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1402 | [1402-product-metadata-p1-audit](https://github.com/kimgranlund/nonoun-work/issues/787) | product-metadata P1 — portable contract, discovery and read-only audit | feature | L3 | P2 | none | 🟡 claimed |
 | T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | ⏳ proposed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
-| T-1413 | [1413-are-rule-proofs-enough](https://github.com/kimgranlund/nonoun-work/issues/804) | sdlc: find out whether rule proofs reduced the number of checks | spike | L1 | P3 | none | 🔵 ready |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
-| T-1420 | [1420-why-two-tickets-cost-a-third](https://github.com/kimgranlund/nonoun-work/issues/811) | sdlc: find out why two tickets cost a third of a release | spike | L1 | P3 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1432 | [1432-gate-allows-added-prompts](https://github.com/kimgranlund/nonoun-work/issues/862) | sdlc: a landing does not stop for test prompts that a new skill only adds | chore | L2 | P2 | none | 🔵 ready |
@@ -64,7 +62,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1540 | [1540-grid-name-warning](https://github.com/kimgranlund/nonoun-work/issues/1060) | design: ui-anatomy tells an old way of naming a table from no name | bug | L1 | P2 | none | 🔵 ready |
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 
-Closed: 1440 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1442 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -87,10 +85,8 @@ Closed: 1440 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 36
-  - T-1413 sdlc: find out whether rule proofs reduced the number of checks (1413-are-rule-proofs-enough)
+- ready: 34
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
-  - T-1420 sdlc: find out why two tickets cost a third of a release (1420-why-two-tickets-cost-a-third)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
@@ -131,7 +127,7 @@ Closed: 1440 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1440
+- done: 1442
 - dropped: 35
 
 ## Open follow-ups
