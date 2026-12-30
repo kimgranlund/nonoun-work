@@ -2,7 +2,7 @@
 import json, os, subprocess, sys
 import order
 from lanes import HERE, READY_REFS
-from lanes_tests.fixtures import FIN_ENV, Fixture, beside, finish_fixture, finish_state, judge, load_script
+from lanes_tests.fixtures import FIN_ENV, Fixture, beside, finish_fixture, finish_state, judge, load_script, replace
 from lanes_tests.closing import (
     case_host_landed_integration, case_host_landed_locked, case_host_owned, case_host_removed_integration, case_host_removed_unmerged,
     case_sweep_mergelock, case_sweep_other_repo)
@@ -143,6 +143,10 @@ def case_pin_review(script, base):
     t, leaf, tree, b, _ = pin_fixture(script, base, 'pin-review')
     fails, mod, ref = [], load_script(script), READY_REFS + 'T-0001'
     t.open('integ', 'T-0001', '--kind', 'integration')
+    # PIN-KIND must see the integration tree first, regardless of Git's
+    # worktree order. Keep the real records and change only their order.
+    discover = mod.discover
+    replace(mod, discover=lambda ctx: sorted(discover(ctx), key=lambda d: d['kind'] != 'integration'))
     start, before = t.g('rev-parse', f'{b}~1'), t.g('status', '--porcelain', cwd=tree)
     got = mod.pin_review(str(tree), 'T-0001', start)
     one = t.g('rev-parse', ref)
