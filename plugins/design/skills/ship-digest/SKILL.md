@@ -38,6 +38,8 @@ sdlc owns the data; this skill never reads `.sdlc/`. From the repository whose r
 python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--link LABEL=URL]... > digest.json
 ```
 
+If the builder reports an unknown key, your `design` plugin may be older than the file, so use your plugin manager to update it to at least the version `digest.py collect` prints on stderr and rebuild.
+
 Without sdlc, write the JSON yourself from the release tags and notes, in the shape of `assets/sample.digest.json`: a value you
 cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
 

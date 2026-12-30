@@ -31,14 +31,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
-| T-1535 | [1535-digest-real-day-in-browser](https://github.com/kimgranlund/nonoun-work/issues/1053) | design: ship-digest is checked in the browser with a real day | chore | L1 | P2 | none | 🔵 ready |
-| T-1537 | [1537-digest-names-needed-version](https://github.com/kimgranlund/nonoun-work/issues/1056) | sdlc, design: a digest that is too new for the page builder says so | bug | L1 | P2 | none | 🔵 ready |
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1544 | [1544-term-cleanup-left-over](https://github.com/kimgranlund/nonoun-work/issues/1090) | sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine | bug | L1 | P2 | none | 🔵 ready |
-| T-1545 | [1545-look-tells-new-from-open](https://github.com/kimgranlund/nonoun-work/issues/1091) | repository: a coordination look says news only when something changed | bug | L1 | P2 | none | 🔵 ready |
-| T-1546 | [1546-settle-names-who-is-next](https://github.com/kimgranlund/nonoun-work/issues/1092) | repository: a ticket that stays open after its pull request says who is next | bug | L1 | P2 | none | 🔵 ready |
-| T-1547 | [1547-app-as-cli-tool-list-shapes](https://github.com/kimgranlund/nonoun-work/issues/1098) | dev-tools: app-as-cli names three shapes for the tool list and how to make one smaller | feature | L2 | P2 | none | 🔵 ready |
 | T-1548 | [1548-model-gateway-long-tool-lists](https://github.com/kimgranlund/nonoun-work/issues/1099) | dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once | feature | L2 | P2 | none | 🔵 ready |
 | T-1549 | [1549-lane-script-never-prints-fix](https://github.com/kimgranlund/nonoun-work/issues/1102) | sdlc: no guide waits for an answer that the lane script never gives | bug | L1 | P2 | none | 🔵 ready |
 | T-1550 | [1550-unknown-setting-names-the-update](https://github.com/kimgranlund/nonoun-work/issues/1103) | sdlc: a setting that is newer than the installed plugin says that an update helps | bug | L2 | P2 | none | 🔵 ready |
@@ -50,8 +44,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1556 | [1556-handoff-example-session-move](https://github.com/kimgranlund/nonoun-work/issues/1115) | sdlc: an example handoff for work that moves to another session or account | feature | L2 | P2 | none | 🔵 ready |
 | T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
 | T-1558 | [1558-cross-repo-review-skill](https://github.com/kimgranlund/nonoun-work/issues/1117) | context: the new skill cross-repo-review compares several repositories on one topic | feature | L2 | P2 | none | 🔵 ready |
+| T-1559 | [1559-shell-imports-select-jobs](https://github.com/kimgranlund/nonoun-work/issues/1120) | sdlc: a changed script also starts the tests of the shell scripts that use it | bug | L1 | P2 | none | 🔵 ready |
+| T-1560 | [1560-own-setup-check-clean](https://github.com/kimgranlund/nonoun-work/issues/1121) | repository: our own setup check has nothing left to report about the folder indexes | chore | L1 | P2 | none | 🔵 ready |
+| T-1561 | [1561-keys-and-analytics-set-up](https://github.com/kimgranlund/nonoun-work/issues/1123) | dev-tools: compare and replace keys without showing them, and set up Google Analytics | feature | L2 | P2 | none | 🔵 ready |
+| T-1562 | [1562-add-after-own-commit](https://github.com/kimgranlund/nonoun-work/issues/1127) | repository: a joined batch takes a later pull request also after a commit of the maintainer | bug | L1 | P2 | none | 🔵 ready |
+| T-1563 | [1563-python-39-syntax-check](https://github.com/kimgranlund/nonoun-work/issues/1128) | repository: a file that Python 3.9 cannot read is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 
-Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -74,19 +73,13 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 23
+- ready: 22
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
-  - T-1535 design: ship-digest is checked in the browser with a real day (1535-digest-real-day-in-browser)
-  - T-1537 sdlc, design: a digest that is too new for the page builder says so (1537-digest-names-needed-version)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1544 sdlc: a stopped run leaves nothing in the folder for throwaway worktrees, also on a busy machine (1544-term-cleanup-left-over)
-  - T-1545 repository: a coordination look says news only when something changed (1545-look-tells-new-from-open)
-  - T-1546 repository: a ticket that stays open after its pull request says who is next (1546-settle-names-who-is-next)
-  - T-1547 dev-tools: app-as-cli names three shapes for the tool list and how to make one smaller (1547-app-as-cli-tool-list-shapes)
   - T-1548 dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once (1548-model-gateway-long-tool-lists)
   - T-1549 sdlc: no guide waits for an answer that the lane script never gives (1549-lane-script-never-prints-fix)
   - T-1550 sdlc: a setting that is newer than the installed plugin says that an update helps (1550-unknown-setting-names-the-update)
@@ -98,6 +91,11 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1556 sdlc: an example handoff for work that moves to another session or account (1556-handoff-example-session-move)
   - T-1557 sdlc: the document check shows which warnings a change adds (1557-docs-check-shows-new-warnings)
   - T-1558 context: the new skill cross-repo-review compares several repositories on one topic (1558-cross-repo-review-skill)
+  - T-1559 sdlc: a changed script also starts the tests of the shell scripts that use it (1559-shell-imports-select-jobs)
+  - T-1560 repository: our own setup check has nothing left to report about the folder indexes (1560-own-setup-check-clean)
+  - T-1561 dev-tools: compare and replace keys without showing them, and set up Google Analytics (1561-keys-and-analytics-set-up)
+  - T-1562 repository: a joined batch takes a later pull request also after a commit of the maintainer (1562-add-after-own-commit)
+  - T-1563 repository: a file that Python 3.9 cannot read is found before the hand over (1563-python-39-syntax-check)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
@@ -105,7 +103,7 @@ Closed: 1470 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1470
+- done: 1476
 - dropped: 35
 
 ## Open follow-ups

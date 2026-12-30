@@ -84,6 +84,7 @@ def look(side, since):
     state = ROOT / '.sdlc' / f'coordination-look-{side}.json'
     start = datetime.now(timezone.utc).replace(microsecond=0)
     seen = set()
+    previous = set()
     if since is not None:
         cutoff = timestamp(since)
     elif state.exists():
@@ -92,6 +93,10 @@ def look(side, since):
         if not isinstance(saved['seen'], list) or any(type(n) is not int for n in saved['seen']):
             raise ValueError('invalid comment IDs in last look')
         seen = set(saved['seen'])
+        queue = saved.get('queue', [])  # Earlier looks saved only time and comment IDs.
+        if not isinstance(queue, list) or any(not isinstance(line, str) for line in queue):
+            raise ValueError('invalid queue in last look')
+        previous = set(queue)
     else:
         cutoff = datetime.min.replace(tzinfo=timezone.utc)
 
@@ -105,21 +110,28 @@ def look(side, since):
         if made < cutoff or comment['id'] in seen or (since is not None and made == cutoff):
             continue
         if re.match(rf'^(?:{other})(?: to [^:\n]+)?:', comment['body'].lstrip(), re.I):
-            lines.append(f'#824 data from {quote(comment["login"])} {comment["made"]} {quote(comment["body"])}')
-    lines.extend(queues(side))
-    print('\n'.join(lines) or f'No news for {side}.', flush=True)
+            lines.append(f'NEW #824 data from {quote(comment["login"])} {comment["made"]} {quote(comment["body"])}')
+    current = list(queues(side))
+    added = set(current) - previous
+    changed = bool(lines or added)
+    if not changed:
+        count = sum(line.startswith((f'next:{side} ', 'review PR ')) for line in current)
+        lines.append(f'No news. Open for {side}: {count}.')
+    lines.extend(('NEW ' if line in added else '') + line for line in current)
+    print('\n'.join(lines), flush=True)
     if since is None:
         roots.make(state.parent)
         with tempfile.NamedTemporaryFile(mode='w', dir=state.parent, delete=False) as out:
-            json.dump({'time': start.isoformat(), 'seen': boundary}, out)
+            json.dump({'time': start.isoformat(), 'seen': boundary, 'queue': current}, out)
         Path(out.name).replace(state)
-    return 10 if lines else 0
+    return 10 if changed else 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--as', dest='side', choices=NAMES, required=True)
-    parser.add_argument('--since', help='show comments after this ISO time with zone, leaving the last look unchanged')
+    parser.add_argument('--since', help='count matching comments after this ISO time with zone and all current '
+                        'queue lines as new, without reading or updating the saved look')
     args = parser.parse_args()
     try:
         return look(args.side, args.since)

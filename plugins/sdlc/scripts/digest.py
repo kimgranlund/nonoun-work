@@ -5,7 +5,7 @@ Usage: digest.py collect --since DATE [--until DATE] [--link LABEL=URL]... [--re
        digest.py selftest [FIXTURE]
 
 `collect` prints the object of the contract table in docs/specs/ship-digest.md ("The JSON contract").
-The JSON covers the requested window. On stderr collect counts older open learning bullets explicitly marked in NOTES.md and gives the --since that includes them.
+The JSON covers the requested window. On stderr collect names the minimum design plugin version and counts older open learning bullets explicitly marked in NOTES.md and gives the --since that includes them.
 DATE is YYYY-MM-DD in the machine's local time zone; --until defaults to --since. --repo defaults to the
 current directory's checkout. Read-only: git (log, blame), `gh run list`, `gh run view --json` and `gh issue list`, and files.
 
@@ -60,7 +60,7 @@ ship-digest page's test input) it also checks that file's shape, its schema and 
 
 Exit 0 printed, 2 usage. Standard library only.
 """
-import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import order, results, roots  # same scripts/ dir: records dir rule, the recorded verdict, state and work root
@@ -1167,6 +1167,17 @@ def selftest(fixture=None):
             f.write(FAKE_GH)
         os.chmod(fake, 0o755)
         d = collect(top, day1, day1, [('Plan', 'https://example.com/plan')], gh=fake, tz=utc)
+        # T-1399 first shipped in design 0.31.0. Pin its whole contract, including optional
+        # fields absent from the sample. Recheck the minimum against released builders on change.
+        with open(SCHEMA, encoding='utf-8') as f:
+            contract = hashlib.sha256(json.dumps(json.load(f), sort_keys=True).encode()).hexdigest()
+        check('review the minimum design version for a changed digest schema',
+              contract == '8595bc2a72d9b0a41479da9d1d6bf0b9164495a8e7fa17d788e74b752b40aaf7', contract)
+        cli = subprocess.run([sys.executable, os.path.abspath(__file__), 'collect', '--repo', top, '--since', day1.isoformat()],
+                             capture_output=True, text=True, env=dict(os.environ, PATH=tmp + os.pathsep + os.environ['PATH'], TZ='UTC'))
+        check('collect names the minimum builder on stderr and leaves stdout as digest JSON',
+              cli.returncode == 0 and 'design plugin 0.31.0 or later' in cli.stderr
+              and not contract_errors(json.loads(cli.stdout)), cli.stderr)
         errs = shape_errors(d)
         check('(a) every field of the contract table is present with its type', not errs, errs)
         errs = contract_errors(d)
@@ -1429,6 +1440,7 @@ def main(argv):
     top = (git(a.repo, 'rev-parse', '--show-toplevel') or '').strip()
     if not top:
         ap.error('not a git checkout: %s' % a.repo)
+    print('To build the page, use the design plugin 0.31.0 or later.', file=sys.stderr)
     notice = older_notice(top, a.since, until)
     if notice:
         print(notice, file=sys.stderr)

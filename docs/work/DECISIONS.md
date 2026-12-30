@@ -56,6 +56,7 @@ Also on 2026-12-30, two new skills:
 
 - "Yes, assign it (Recommended)": an outside contributor builds the skill for the chat between a person and an app's agent (#1084). The pull request gets the full check and merges only after a separate yes.
 - "Yes, merge it (Recommended)": the skill `cross-repo-review` (#1085, T-1558) joins the context plugin.
+- "Yes, merge it (Recommended)": the key tool and the Google Analytics set-up guide (#1118, T-1561) join dev-tools.
 
 ## Live caveats and open decisions
 

@@ -198,7 +198,11 @@ want=""
 browser_skills=""
 if [ -n "$changed" ]; then
   paths=$( { git -C "$repo" diff --name-only --no-renames "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
-  browser_skills=$(printf '%s\n' "$paths" | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p' | sort -u)
+  # The recorded day is also a browser input, even when no skill file changed.
+  browser_skills=$(printf '%s\n' "$paths" | sed -n '
+    s#^plugins/design/skills/\([^/]*\)/.*#\1#p
+    s#^plugins/sdlc/scripts/fixtures/digest-2026-12-19\.json$#ship-digest#p
+  ' | sort -u)
   # Dependents: a skill B whose .mjs or .js code names a path inside a changed skill A is selected with A: A, then
   # one of A's own top-level entries, joined by "/" or as quoted join() arguments ('A', 'scripts'). A list of skill
   # names ('A', 'ui-colors') or a mention in prose is not a path. B is not followed in turn.
@@ -339,8 +343,7 @@ if [ -n "$audit" ]; then
   fi
   grep '^FAIL ' "$logs/report" >>"$faults" || :
 fi
-# Only changed design skills and their code readers, before adding headless
-# checks for shared files. Releases exercise the full browser suite separately.
+# Releases exercise the full browser suite separately.
 if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
   pw=${DESIGN_PLAYWRIGHT:-$repo}
   if [ ! -f "$pw/node_modules/playwright/package.json" ] || [ ! -f "$pw/node_modules/playwright-core/index.mjs" ]; then
