@@ -4,6 +4,35 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-29
+
+Released in marketplace 1.0.97.
+
+### Added
+
+- ui-geometry: proposal JSON includes the number of sizes explained by the proposed rule, matching the text report (T-1425)
+- **`creative-team`.** Give it one sentence or an existing piece of work. It puts together the few disciplines the decision needs, tests the brief and the claims, and compares a revision with what came before. A small script checks a long review of labels and lists every owner note that was cleared.
+- **`ui-design-system` measures a control and follows a journey.** `anatomy` and `gutter` report icon, gap, padding and gutter. `journey` checks that a choice survives links, reload and reset. `run-journey.mjs` repeats a journey on a running site.
+
+### Changed
+
+- ship-digest opens with the newest release: each check, what to do, what is not tested yet, known limits and what changed. The open learnings come second, each with three answers that a page of another period finds again. The trend, the last ten releases and the closed rest follow, and each release and learning has an address (T-1399)
+- **`explore-variants` keeps more of a reader's answers, and never applies a stale one.** Editing one option holds only the answers to that option and to any that draw from it. A change to anything the options share, such as a style, a script or the introduction, holds every answer. So does the first rebuild of a page made with an earlier version, once. A held answer stays readable, and the reader applies or discards it.
+- **A changed option, or an answered one that leaves the page, clears the next step** such as "Build it". The page asks the reader to choose again and keeps the overall note.
+- **`explore-variants` can ask where each part goes.** With `data-destinations`, a reader places parts of the options in order, by destination.
+- **`brand-system` sends a creative request to the right skill** and keeps ownership, permission, approval and publication apart.
+
+### Fixed
+
+- ui-geometry: conditions and neighbours now run through a symlink to the skill and report the same faults as the direct command (T-1421)
+- SVG figures refuse dangling output links and unknown keys in spec allow entries before writing (T-1423)
+- The parts search skips hex-like IDs and URL fragments and finds viewport, character and percentage sizes (T-1435).
+- Worksheets now name unanswered wrong questions beside Copy and take readers to the missing reasons. The build flags more external template loads (T-1437).
+- Design commands run when the skill folder is a symbolic link, including links whose names contain spaces (T-1439).
+- Concurrent press checks now count requests on separate ports, so a neighbouring page cannot change a result (T-1441).
+- Geometry checks refuse nonfinite sizes and rounding steps and identify formulas that overflow (T-1451).
+- Panel drawings now check that dimensions join from edge to edge and that slider zero marks match the table (T-1454).
+
 ## [0.30.0] - 2026-12-29
 
 Released in marketplace 1.0.96.
