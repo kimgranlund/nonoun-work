@@ -5,7 +5,7 @@ ID: sdlc/solo-lane
 Deliver one ticket of level L1 or L2 end to end in a single session, with the cost recorded and an independent check where the size calls for one, so small and medium work does not pay for a planner, per-step builders and a filer.
 
 ## Terms and boundaries
-Route: the way a ticket takes, printed by `steps.py lane <task dir>` as `solo`, `fix` or `full`.
+Route: the way a ticket takes, printed by `steps.py lane <task dir>` as `solo`, `lean` or `full`.
 Level: L1, L2, or L3, taken from the ticket level (its `size:`); it selects the model and effort.
 Not in scope: tickets of level L3 and above (they route to `full`), the `/fix` fast route, publishing, pushing, opening a pull request, and filing tickets.
 

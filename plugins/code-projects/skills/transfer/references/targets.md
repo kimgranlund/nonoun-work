@@ -61,7 +61,7 @@ Proof status (2026-12-19): the pickup route for this target is proven only in si
 Same host, same account: a thread that grew too long, a different model, a new thread for the next phase. Host parts stay where they are, so only the session layer moves.
 
 1. Apply the authorization and sharing rules in steps 1–3 to session state alone. Keep the host and repository layout unchanged.
-2. Use the [pickup prompt](pickup-prompt.md) with the root entry file, branch and commit details, current work, open decisions and first task.
+2. Use the [pickup prompt](pickup-prompt.md) with the root entry file, branch and commit details, current work, open decisions and first task. For unfinished work, point to the brief described in `code-projects:memory` under “Start fresh” when the recipient can access it.
 3. Give the person the prompt for the new thread. Include a source thread link only if the audience can use it.
 4. Use a shorter proof in place of step 7. Compare the new session’s account of current work and its first step with the prompt. Keep the old thread available until this passes.
 

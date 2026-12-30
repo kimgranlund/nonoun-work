@@ -50,7 +50,7 @@ A long thread carries old guesses along with the facts. Start a new one when:
 Write down first, because the new thread sees nothing of this one:
 1. The facts, through the audit below.
 2. Every safety rule that was only said in chat, such as "never touch the live patches". It goes to its home in the table as soon as it is said, not only now.
-3. For unfinished work, a new brief (`code-projects:instructions`, `references/agent-work.md`): the last commit, what was tried, why each try failed, and what is left.
+3. For unfinished work, a new brief (`code-projects:instructions`, `references/agent-work.md`): the last commit, what was tried, why each try failed, and what is left. If you use the pickup prompt from `code-projects:transfer`, point it to this brief.
 
 ## End of thread: audit and promote
 Before resolving a thread, take five minutes:

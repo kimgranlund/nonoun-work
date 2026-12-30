@@ -36,7 +36,7 @@ One command returns one prompt that the person pastes into a manual `/compact <p
 | STATE | branch, dirty files, open PRs, running agents and lanes, failing checks, the open ticket and its status | commands: `git status`, `gh pr list`, `dispatch.py status`, `tickets.py`, or the report record when present |
 | OPEN | unanswered questions, held items, user-only actions | commands and the last open question in the transcript; the report `needs` list when present |
 | NEXT | the single next action, `planned` or `intended` | `steps.py next` and the ticket `depends:` order; the report `next` when present |
-| POINT | `locator -> what it answers`: the ticket handoff, the plan doc, `plan-state.json`, the report snapshot when present | commands |
+| POINT | `locator -> what it answers`: the ticket handoff, the plan doc, [the plan’s `plan-state.<plan file name>.json` and legacy lookup](../references/sdlc-internals.md#scriptsplan_donepy), the report snapshot when present | commands |
 
 Drop what one command recovers: keep the command, not its output. Plan docs and ticket folders already survive compaction, so the prompt points to them and never copies them.
 

@@ -88,7 +88,7 @@ Every test command of `context`, `dev-tools`, `brand-design`, `rsi` and `code-pr
 
 ## Agent access
 
-`scripts/agent-access.json` lists every `plugins/*/agents/*.md` as `reader` or `writer`, with a reason of one line (T-1299). A new agent gets its entry in the same change. A reader's tool line must leave out Edit, NotebookEdit and Write; the `sdlc` readers keep Write, because a hook limits it to their report, and they must match `SDLC_READONLY_ROLES` in `plugins/sdlc/hooks/_role.sh`. What a reader does through a shell command is not checked.
+`scripts/agent-access.json` lists every `plugins/*/agents/*.md` as `reader` or `writer`, with a reason of one line (T-1299). A new agent gets its entry in the same change. A reader's tool line must leave out Edit, NotebookEdit and Write; the `sdlc` readers keep Write, because a hook limits it to their report, and they must match `SDLC_READONLY_ROLES` in `plugins/sdlc/hooks/_role.sh`. This check does not inspect shell commands. For changes during a reader run, see [the dispatch attempt’s `tree_changed` record](sdlc-internals.md#scriptsdispatchpy).
 `python3 scripts/check_agent_access.py` checks the list, and `selftest` runs its cases; `scripts/check-packaging.py` runs both.
 
 ## Validation proportional to the change
