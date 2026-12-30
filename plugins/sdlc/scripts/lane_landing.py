@@ -75,6 +75,8 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               a refused lane on the normal gate alone, kept as in step 2; when the approval already covers loosened checks, only a refusal an
               earlier finish printed for the same lane content. A rerun skips this once finish/<lane> holds the lane and into.
               finish --no-ticket runs it too, on its scratch merge, with no --approved.
+              With gate_prompts: skip this extra run if the only changed gate file is listed and only adds JSON probes for
+              plugin:skill pairs whose plugins/<plugin>/skills/<skill>/SKILL.md is new in this merge. The normal gate still runs.
   4. land     fanout.py land <branch> --ticket <id> --integration finish/<lane> --lanes-dir <lanes root>/finish/<lane>
               --base <into> --rewrite-refs (--lane solo for a solo lane, --gate <land_gate:> when the settings set it,
               default none): the merge with its conflict rules, the record carry, the gate and the ticket close stay
@@ -1026,6 +1028,68 @@ def fail_line(text):
 GATE_FILES = 'gate files: '  # T-1298: how the approval line of main_checks starts, beside those of loosened_stop
 
 
+def probe_list(tree, rev, path):
+    """Read the committed probe file. Duplicate keys, ambiguous IDs or malformed entries cannot qualify."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError('duplicate JSON key')
+        return obj
+
+    entry = out(tree, '--literal-pathspecs', 'ls-tree', rev, '--', path)
+    if not entry or not entry.startswith('100644 blob '):
+        raise ValueError('not a regular data file')
+    blob = git(tree, 'cat-file', 'blob', f'{rev}:{path}')  # out() strips whitespace that JSON forbids
+    if blob.returncode:
+        raise ValueError('cannot read probe file')
+    data = json.loads(blob.stdout, object_pairs_hook=unique)
+    probes = data.pop('probes') if isinstance(data, dict) else None
+    if not isinstance(probes, list):
+        raise ValueError('missing probe list')
+    rows = {}
+    for p in probes:
+        if not isinstance(p, dict) or set(p) != {'id', 'set', 'skill', 'request', 'expected'}:
+            raise ValueError('invalid probe')
+        if not isinstance(p['expected'], list) or not p['expected'] or not all(
+                isinstance(x, str) and x.strip() for x in (p['id'], p['request'], *p['expected'])):
+            raise ValueError('invalid prompt or route')
+        if p['id'] in rows or p['set'] not in ('negative', 'positive', 'near-miss'):
+            raise ValueError('invalid probe id or set')
+        if p['set'] == 'negative':
+            if p['skill'] is not None:
+                raise ValueError('negative probe has a skill')
+        elif not isinstance(p['skill'], str) or not re.fullmatch(r'[\w-]+:[\w-]+', p['skill']):
+            raise ValueError('invalid skill name')
+        rows[p['id']] = p
+    return json.dumps(data, sort_keys=True, allow_nan=False), rows
+
+
+def added_prompts(tree, base, path):
+    """T-1432: only insertions for skills added between into and the actual merge."""
+    try:
+        before, old = probe_list(tree, base, path)
+        after, new = probe_list(tree, 'HEAD', path)
+        if before != after or not old.keys() <= new.keys():
+            return False
+        if any(old[k] != new[k] for k in new if k in old):
+            return False
+        if [k for k in new if k in old] != [k for k in old if k in new]:
+            return False
+        skills = {new[k]['skill'] for k in new.keys() - old.keys()}
+        if not skills or None in skills:
+            return False
+        for skill in skills:
+            plugin, name = skill.split(':')
+            guide = f'plugins/{plugin}/skills/{name}/SKILL.md'
+            if out(tree, 'ls-tree', base, '--', guide) != '':
+                return False
+            if not (out(tree, 'ls-tree', 'HEAD', '--', guide) or '').startswith('100644 blob '):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return False
+
+
 def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
     """T-1298: why finish may not land lane d, or None. When the lane changes, deletes or renames a gate_files: file, land_gate: runs on the
     merged code with each such file as into has it, in a tree of its own that is always removed. start is into's commit, which ref (the
@@ -1066,6 +1130,9 @@ def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
         if r.returncode:
             return f'cannot compare the gate_files: of {into} with the merged code: {err(r)}'
         files = [x for x in r.stdout.split('\0') if x]
+        if len(files) == 1 and files[0] in ctx.cfg['gate_prompts'] and added_prompts(tree, base, files[0]):
+            say(f'gate files: {files[0]} only adds prompts for new skills; the normal land gate alone decides')
+            files = []
         if not files:  # CHECKS-NONE
             shutil.rmtree(str(home), ignore_errors=True)
             return None
