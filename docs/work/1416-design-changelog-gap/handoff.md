@@ -29,4 +29,5 @@ The maintainer chose "Ticket it" for learning 16 on the What shipped page on 202
 ## Constraints
 - This ticket may edit `plugins/design/CHANGELOG.md`, for these two sections only. The other history files stay as they are.
 - Files: `plugins/design/CHANGELOG.md`, `scripts/check-packaging.py`
+- Build on the branch of T-1487 (#975), which changes `scripts/check-packaging.py` too.
 - Shared: `changelog.d/**`

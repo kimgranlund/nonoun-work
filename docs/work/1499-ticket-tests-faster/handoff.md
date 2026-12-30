@@ -15,12 +15,12 @@ created: 2026-12-29
 The full check before a release gets shorter, with the same faults found.
 
 ## Intent
-- Do: the seven parts of `ticket_issues.py selftest`, the longest jobs of the full check.
+- Do: the seven parts of `ticket_issues.py selftest`, among the longest jobs of the full check.
 - Non-goals: fewer removal tests, a looser one, a different number of parts, a shorter time by more jobs at once.
 - Done when: the criteria below hold.
 
 ## Context
-In the release checks of 1.0.97 and 1.0.98 each part took between 1,145 and 1,701 seconds on a busy machine with 20 cores, and the whole check 42 minutes. For each of the 92 removal tests `run_mutant` copies the whole `scripts/` folder, starts a new Python and runs the case `new` besides its own. Other long jobs are the six parts of `lanes.py`.
+In the release checks of 1.0.97 and 1.0.98 each part took between 1,145 and 1,701 seconds on a busy machine with 20 cores, and the whole check 42 minutes. For each of the 92 removal tests `run_mutant` copies the whole `scripts/` folder, starts a new Python and runs the case `new` besides its own. The six parts of `lanes.py` take even longer (2,100 to 2,512 seconds) and have a ticket of their own, so this one alone does not shorten the wait.
 
 ## Acceptance criteria
 - [ ] 1. A profile first: where the time of one part goes, in seconds for copying, starting Python, starting Git and the stand-in for `gh`, and the cases.
