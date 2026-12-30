@@ -1,11 +1,43 @@
 #!/usr/bin/env python3
 """Check both host catalogs and packaged entry points without installing anything."""
+import sys
+
+SKILL_LIMIT = 18000
+
+
+def guide_size(skill, text, *, always=False):
+    """The limit is exclusive, as in the original packaging check."""
+    size = len(text)
+    room = SKILL_LIMIT - size
+    if not always and room >= 300:
+        return True, ''
+    message = f'{skill}: {size} characters, limit {SKILL_LIMIT}, room {room}'
+    if room <= 0:
+        return False, message + ' (must be below the limit, move detail into references/)'
+    return True, message
+
+
+def single_guide(path):
+    try:
+        with open(path, encoding='utf-8') as file:
+            fits, line = guide_size(path, file.read(), always=True)
+    except (OSError, ValueError) as exc:
+        print('FAIL:', exc, file=sys.stderr)
+        return 1
+    print(line)
+    return 0 if fits else 1
+
+
+# The one-file command needs none of the repository validators or their imports.
+if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] == '--sizes' and not sys.argv[2].startswith('-'):
+    sys.exit(single_guide(sys.argv[2]))
+
+
 import argparse
 import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 from urllib.parse import unquote
 
@@ -14,7 +46,6 @@ import check_agent_access
 import check_skill_independence
 import context_review
 
-SKILL_LIMIT = 18000
 # claude.ai cuts a skill description at 1024 characters and strips angle-bracket tags from it (T-0891).
 DESCRIPTION_LIMIT = 1024
 # A plugin whose entry skill is not named after it (the context plugin kept its skill name, T-0793).
@@ -53,7 +84,10 @@ def check(root):
             text = skill.read_text()
             require(text.startswith('---\n'), f'{skill}: missing frontmatter')
             # The host re-injects a skill body after compaction, capped at 20,000 characters (T-0659).
-            require(len(text) < SKILL_LIMIT, f'{skill}: {len(text)} characters, limit {SKILL_LIMIT:,}; move detail into references/')
+            fits, message = guide_size(skill, text)
+            if fits and message:
+                print('NOTICE:', message)
+            require(fits, message)
             errors.extend(check_description(skill, text))
         entry = ENTRY_SKILL.get(name, name)  # None: a skill collection with no skill named after the plugin
         require(entry is None or (plugin / 'skills' / entry / 'SKILL.md').is_file(), f'{name}: missing entry point')
@@ -306,6 +340,13 @@ def selftest():
             '[x](../../../Projects/ui-kit/none.md)']
     cases = broken + [('SKILL.md', body, None) for body in fine]
     failures = []
+    for room, expected, notice in [(300, True, False), (299, True, True), (0, False, True), (-1, False, True)]:
+        text = 'é' * (SKILL_LIMIT - room)
+        fits, message = guide_size('SKILL.md', text)
+        single, line = guide_size('SKILL.md', text, always=True)
+        if (fits, bool(message), single) != (expected, notice, expected) or (notice and message != line) or not (
+                f'{len(text)} characters, limit {SKILL_LIMIT}, room {room}' in line):
+            failures.append(f'guide with {room} left: {fits}, {message!r}, {single}, {line!r}')
     for name, body, target in cases:
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp).resolve() / 'design/skills/a'
@@ -323,7 +364,7 @@ def selftest():
     for failure in failures + markers:
         print('FAIL:', failure, file=sys.stderr)
     if not failures and not markers:
-        print(f'PASS: {len(cases)} design link cases and the conflict marker cases')
+        print(f'PASS: {len(cases)} design link cases, four guide sizes and the conflict marker cases')
     return not failures and not markers
 
 
@@ -375,11 +416,15 @@ def marker_failures():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument('--selftest', action='store_true', help='test the design link check and the search for conflict markers on scratch files')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--selftest', action='store_true', help='test sizes, links and conflict markers on scratch files')
+    mode.add_argument('--sizes', type=Path, metavar='PATH', help='check just one skill guide')
     args = parser.parse_args()
     if args.selftest:
         sys.exit(0 if selftest() else 1)
     try:
+        if args.sizes:
+            sys.exit(single_guide(args.sizes))
         errors = check_agent_access.selftest_failures() + check_wired(args.root)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         errors = [str(exc)]
