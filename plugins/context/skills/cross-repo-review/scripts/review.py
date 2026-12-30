@@ -12,6 +12,8 @@ references/format.md. Standard library only, Python 3.9 or later; git must be in
 """
 import argparse
 import json
+import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -37,9 +39,15 @@ def load(path):
         raise Unreadable(f'{path}: {error}')
 
 
+# A variable such as GIT_DIR, set inside a hook, would send git to another repository. Replaced objects are not what was
+# pinned, and a clone that lacks objects must not fetch them.
+ENV = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+ENV.update(GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+
+
 def git(repo, *args, data=None):
     """The output of a git command that only reads, or None when it fails."""
-    done = subprocess.run(['git', '--no-optional-locks', '-C', str(repo), *args], input=data, capture_output=True)
+    done = subprocess.run(['git', '-C', str(repo), *args], input=data, capture_output=True, env=ENV)
     return done.stdout if done.returncode == 0 else None
 
 
@@ -51,7 +59,17 @@ class Repo:
         self.private = entry['visibility'] == 'private'
         self._files, self._texts = None, {}
 
+    def place_problem(self):
+        """Git climbs to the folder above when the path is no repository, and would then read the wrong one."""
+        inside = git(self.path, 'rev-parse', '--show-toplevel') or git(self.path, 'rev-parse', '--absolute-git-dir')
+        if inside is None:
+            return f'{self.name}: {self.path} is no git repository'
+        top = os.path.realpath(inside.decode().rstrip('\n'))
+        return None if top == os.path.realpath(self.path) else f'{self.name}: {self.path} is a folder inside {top}, not a repository'
+
     def problem(self):
+        if self.place_problem():
+            return self.place_problem()
         if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', self.commit):
             return f'{self.name}: no full commit is pinned, run pin'
         if git(self.path, 'cat-file', '-e', self.commit + '^{commit}') is None:
@@ -59,33 +77,40 @@ class Repo:
         return None
 
     def files(self):
-        """Path to blob id, for ordinary files."""
+        """Path to blob id. A symbolic link or a submodule has None: its name counts, its text is not read."""
         if self._files is None:
             self._files = {}
             for row in (git(self.path, 'ls-tree', '-r', '-z', '--full-tree', self.commit) or b'').split(b'\0'):
                 if row:
                     meta, name = row.split(b'\t', 1)
                     mode, kind, blob = meta.split()
-                    if kind == b'blob' and mode != b'120000':
-                        self._files[name.decode('utf-8', 'replace')] = blob.decode()
+                    self._files[name.decode('utf-8', 'replace')] = blob.decode() if kind == b'blob' and mode != b'120000' else None
         return self._files
 
     def texts(self, paths):
-        """Path to text. None stands for a file that is no text or is too large to search."""
+        """Path to text. None stands for a link, a submodule, or a file that is too large or not in UTF-8."""
+        self._texts.update({p: None for p in paths if self.files()[p] is None})
         missing = [p for p in paths if p not in self._texts]
         out = git(self.path, 'cat-file', '--batch', data=''.join(self.files()[p] + '\n' for p in missing).encode()) or b''
         at = 0
         for p in missing:
-            end = out.index(b'\n', at)
-            size = int(out[at:end].split()[2])
+            end = out.find(b'\n', at)
+            head = out[at:end].split() if end >= 0 else []
+            if len(head) != 3:
+                raise Unreadable(f'{self.name}: the content of {p} is not in this clone. Fetch it yourself, this script never does.')
+            size = int(head[2])
             raw, at = out[end + 1:end + 1 + size], end + size + 2
-            self._texts[p] = None if b'\0' in raw[:8000] or size > MAX_FILE else raw.decode('utf-8', 'replace')
+            try:
+                text = None if b'\0' in raw or size > MAX_FILE else raw.decode('utf-8-sig')
+            except UnicodeDecodeError:
+                text = None
+            self._texts[p] = text and text.replace('\r\n', '\n').replace('\r', '\n')
         return {p: self._texts[p] for p in paths}
 
     def under(self, scope):
         """The files in the named files and folders, or all."""
-        wanted = [s.strip('/') for s in scope if s.strip('/') not in ('', '.')]
-        return [p for p in self.files() if not wanted or any(p == w or p.startswith(w + '/') for w in wanted)]
+        wanted = [posixpath.normpath(s.strip().strip('/') or '.') for s in scope]
+        return [p for p in self.files() if not wanted or '.' in wanted or any(p == w or p.startswith(w + '/') for w in wanted)]
 
     def search(self, pattern, scope, names=False):
         """First hit as path:line or None, and the files that were not searched. With names, only the paths are searched."""
@@ -141,6 +166,8 @@ REPO = {'name': (str, True, None), 'path': (str, True, None), 'visibility': (str
 def quote_problem(repo, item):
     """Why the quote does not stand where it is said to stand; '' when it does; None when it cannot be checked here."""
     ref, quote = item['ref'], item['quote']
+    if '\n' in quote:
+        return 'a quote must stand on one line'
     if len(quote.strip()) < 8:
         return 'the quote is under 8 characters'
     if re.match(r'https?://', ref):
@@ -159,7 +186,7 @@ def quote_problem(repo, item):
         return f'no file {path} at the pinned commit'
     text = repo.texts([path])[path]
     if text is None:
-        return f'{path} is no text, or over {MAX_FILE} bytes'
+        return f'{path} is a link, a submodule, over {MAX_FILE} bytes or not in UTF-8'
     at = [n for n, row in enumerate(text.split('\n'), 1) if quote in row]
     if any(abs(n - line) <= NEAR for n in at):
         return ''
@@ -171,10 +198,12 @@ def search_problems(repo, item):
     for part in ('pattern', 'control'):
         try:
             compiled[part] = re.compile(item[part], re.I | re.M)
-        except re.error as error:
+        except (re.error, OverflowError, RecursionError) as error:
             out.append(f'search {part} "{item[part]}": {error}')
     if out:
         return out, []
+    if compiled['control'].search('') or not re.search(r'\w\w', re.sub(r'\\.', ' ', item['control'])):
+        return [f'the control "{item["control"]}" fits almost anything, so it proves nothing: use a real word'], []
     if not all(isinstance(p, str) for p in item['paths']):
         return ['search paths must be text'], []
     for scope in item['paths']:
@@ -207,11 +236,18 @@ class Review:
         if out:
             raise Unreadable('\n'.join(out))
         self.repos = {e['name']: Repo(e) for e in self.data['repos']}
+        for repo in self.repos.values():
+            if repo.place_problem():
+                raise Unreadable(repo.place_problem())
+            if Path(os.path.realpath(repo.path)) in [Path(os.path.realpath(self.dir)), *Path(os.path.realpath(self.dir)).parents]:
+                raise Unreadable(f'the review folder is inside {repo.name}, which must stay unchanged: move it out')
         self.questions = {}
         for name in self.data['packs']:
             pack = load(self.dir / name)
             try:
                 for q in pack['questions']:
+                    if not isinstance(q['id'], str) or not isinstance(q['ask'], str):
+                        raise TypeError
                     if q['id'] in self.questions:
                         raise Unreadable(f'{name}: question {q["id"]} is there twice')
                     self.questions[q['id']] = q['ask']
@@ -223,7 +259,7 @@ class Review:
     def captures(self):
         return {name: self.dir / 'captures' / f'{name}.json' for name in self.repos}
 
-    def check_capture(self, path, notes):
+    def check_capture(self, path, notes, expected=None):
         """The problems of one capture, and its records."""
         out, data = [], load(path)
         if not shape(data, {'repo': (str, True, None), 'commit': (str, True, None), 'records': (list, True, None)}, path.name, out):
@@ -231,6 +267,8 @@ class Review:
         repo = self.repos.get(data['repo'])
         if repo is None:
             return [f'{path.name}: {data["repo"]} is not in review.json'], []
+        if expected and data['repo'] != expected:
+            return [f'{path.name}: holds the answers of {data["repo"]}'], []
         if data['commit'] != repo.commit:
             return [f'{path.name}: was made at {data["commit"][:12]}, the review is pinned at {repo.commit[:12]}'], []
         good = []
@@ -259,7 +297,7 @@ class Review:
                     bad, skipped = search_problems(repo, item)
                     out.extend(f'{where}: {b}' for b in bad)
                     if skipped:
-                        notes.append(f'{where}: {len(skipped)} files were not searched (no text, or too large), such as {skipped[0]}')
+                        notes.append(f'{where}: {len(skipped)} files were not searched (links, submodules, too large or not in UTF-8), such as {skipped[0]}')
         answered = {r['question'] for r in good}
         out.extend(f'{repo.name} {q}: no record' for q in self.questions if q not in answered)
         return out, good
@@ -287,19 +325,21 @@ class Review:
             if f['id'] in seen:
                 out.append(f'{where}: the id is used twice')
             seen.add(f['id'])
-            out.extend(f'{where}: no question {q}' for q in f['questions'] if q not in self.questions)
-            cited = 0
+            out.extend(f'{where}: no question {q}' for q in f['questions'] if not isinstance(q, str) or q not in self.questions)
+            if not f['questions']:
+                out.append(f'{where}: names no question')
+            places = set()
             for item in f['evidence']:
                 if not shape(item, CITED, f'{where} evidence', out):
                     continue
                 if item['repo'] not in self.repos:
                     out.append(f'{where}: {item["repo"]} is not in review.json')
                     continue
-                cited += 1
+                places.add((item['repo'], item['ref']))
                 self.cite(self.repos[item['repo']], item, where, out, notes)
             least = {'deliberate': (1, 'the recorded decision'), 'harmful': (1, 'the failure somebody saw'),
-                     'contradictory': (2, 'both rules')}.get(f['verdict'])
-            if least and cited < least[0]:
+                     'contradictory': (2, 'both rules, from two places'), 'harmless': (1, 'the difference')}[f['verdict']]
+            if len(places) < least[0]:
                 out.append(f'{where}: {f["verdict"]} needs evidence of {least[1]}')
             if f['advice'] == 'change':
                 if not f.get('cost', '').strip():
@@ -328,7 +368,7 @@ def pin(review):
     return 0
 
 
-def check(review, only=None, quiet=False):
+def check(review, only=None):
     """Print the result, and give back the exit code and the records of each repository."""
     problems = [p for p in (r.problem() for r in review.repos.values()) if p]
     notes, records = [], {}
@@ -337,23 +377,22 @@ def check(review, only=None, quiet=False):
             if not path.exists():
                 problems.append(f'{path.name}: no capture yet')
                 continue
-            bad, good = review.check_capture(path, notes)
+            bad, good = review.check_capture(path, notes, None if only else name)
             problems.extend(bad)
             records[name] = good
         if not only:
             problems.extend(review.check_findings(notes))
     for line in problems:
         print('problem: ' + line)
-    if not quiet:
-        for line in notes:
-            print('note: ' + line)
+    for line in notes:
+        print('note: ' + line)
     count = sum(len(r) for r in records.values())
     print(f'{"FAIL" if problems else "PASS"}: {len(records)} captures, {count} records, {len(problems)} problems, {len(notes)} notes')
     return (1 if problems else 0), records
 
 
 def table(review):
-    code, records = check(review, quiet=True)
+    code, records = check(review)
     if code:
         return code
     def cell(text):
@@ -369,41 +408,85 @@ def table(review):
     return 0
 
 
-def names(review, files):
-    """Names, addresses and quotes of the private repositories, and home folders, in texts for the public."""
-    terms, quotes = set(review.data.get('private_terms', [])), {}
+def remote_parts(repo):
+    """Owner and name in the address of origin, without a user or a token."""
+    remote = (git(repo.path, 'remote', 'get-url', 'origin') or b'').decode('utf-8', 'replace').strip()
+    parts = [p for p in re.sub(r'\.git/?$', '', re.sub(r'^\w+://[^/]*', '', remote).replace(':', '/')).split('/') if p]
+    return (parts[-2] if len(parts) > 1 and not remote.startswith(('/', '.')) else ''), (parts[-1] if parts else '')
+
+
+def term_hits(term, text):
+    """Where a name stands in the text, also written as blue-whale, BlueWhale or over two lines."""
+    words = [re.escape(w) for w in re.split(r'[\W_]+', term) if w]
+    for hit in re.finditer(r'[\W_]{0,4}'.join(words), text, re.I) if words else ():
+        before, after = text[:hit.start()][-1:], text[hit.end():][:1]
+        first, last = hit[0][0], hit[0][-1]
+        if (not before.isalpha() or before.islower() and first.isupper()) and (not after.isalpha() or last.islower() and after.isupper()):
+            yield hit
+
+
+def private_quotes(review, problems):
+    """Every quote of a private repository, in captures and findings, with its place."""
+    quotes, sources = {}, []
     for name, repo in review.repos.items():
-        if not repo.private:
-            continue
-        terms |= {name, Path(repo.path).name}
-        remote = git(repo.path, 'remote', 'get-url', 'origin')
-        if remote:
-            terms.add(re.sub(r'\.git$', '', remote.decode().strip()).replace(':', '/').rsplit('/', 1)[-1])
-        capture = review.captures()[name]
-        if capture.exists():
-            for record in load(capture).get('records', []):
-                quotes.update({e['quote'].strip(): f'{name} {e["ref"]}' for e in record.get('evidence', []) if len(e['quote'].strip()) >= 20})
-    public = [r for r in review.repos.values() if not r.private and not r.problem()]
+        if repo.private:
+            path = review.captures()[name]
+            if path.exists():
+                sources += [(name, r) for r in load(path).get('records', [])]
+            else:
+                problems.append(f'{name}: no capture, so its quotes cannot be compared')
+    path = review.dir / 'findings.json'
+    if path.exists():
+        sources += [(None, f) for f in load(path).get('findings', [])]
+    for name, holder in sources:
+        for item in holder.get('evidence', []):
+            owner = name or item['repo']
+            if review.repos[owner].private and len(item['quote'].strip()) >= 8:
+                quotes[item['quote'].strip()] = f'{owner} {item["ref"]}'
     # What a public repository says as well is no secret.
-    quotes = {q: ref for q, ref in quotes.items() if not any(r.search(re.compile(re.escape(q)), [])[0] for r in public)}
-    patterns = [(t, re.compile(r'(?<!\w)' + re.escape(t) + r'(?!\w)', re.I)) for t in sorted(terms) if t.strip()]
-    hits = 0
+    public = [r for r in review.repos.values() if not r.private and not r.problem()]
+    return {q: ref for q, ref in quotes.items() if not any(r.search(re.compile(re.escape(q)), [])[0] for r in public)}
+
+
+def names(review, files):
+    """Names, commits and quotes of the private repositories, and home folders, in texts for the public."""
+    problems, notes = [], []
+    terms, commits = set(review.data.get('private_terms', [])), []
+    shared = {remote_parts(r)[0].lower() for r in review.repos.values() if not r.private}
+    for name, repo in review.repos.items():
+        if repo.private:
+            owner, project = remote_parts(repo)
+            terms |= {name, Path(repo.path).name, project} | ({owner} if owner.lower() not in shared else set())
+            commits += [repo.commit] if repo.commit else []
+    terms = sorted(t for t in terms if t.strip())
+    try:
+        quotes = private_quotes(review, problems)
+    except (AttributeError, KeyError, TypeError):
+        raise Unreadable('a capture or findings.json has the wrong form: run check first')
     for file in files:
         try:
             text = Path(file).read_text(encoding='utf-8')
         except (OSError, ValueError) as error:
             raise Unreadable(f'{file}: {error}')
-        for n, line in enumerate(text.split('\n'), 1):
-            why = [f'names "{t}"' for t, p in patterns if p.search(line)]
-            why += [f'quotes a private repository, {ref}: "{q}"' for q, ref in quotes.items() if q in line][:1]
-            why += [f'has the home folder {m}' for m in HOME_PATH.findall(line)]
-            for w in why:
-                hits += 1
-                print(f'problem: {file}:{n}: {w}')
-    print(f'{"FAIL" if hits else "PASS"}: {len(files)} texts, {len(patterns)} private names, {len(quotes)} private quotes, {hits} problems')
-    if not hits:
+        hits = [(h.start(), f'names "{t}"') for t in terms for h in term_hits(t, text)]
+        hits += [(h.start(), f'has the home folder {h[0]}') for h in HOME_PATH.finditer(text)]
+        hits += [(h.start(), 'has a commit of a private repository') for h in re.finditer(r'\b[0-9a-f]{7,64}\b', text, re.I)
+                 if any(c.startswith(h[0].lower()) for c in commits)]
+        def say(at, why):
+            return f'{file}:{text.count(chr(10), 0, at) + 1}: {why}'
+        problems += [say(at, why) for at, why in sorted(hits)]
+        for quote, ref in quotes.items():
+            # A quote may be wrapped, and each line of it may start with a mark such as "> ".
+            for h in re.finditer(r'\s+(?:[>*#/|-]+\s+)*'.join(map(re.escape, quote.split())), text, re.I):
+                (problems if len(quote) >= 20 else notes).append(say(h.start(), f'quotes a private repository, {ref}: "{quote}"'))
+    for line in problems:
+        print('problem: ' + line)
+    for line in notes:
+        print('note: ' + line)
+    print(f'{"FAIL" if problems else "PASS"}: {len(files)} texts, {len(terms)} private names, {len(quotes)} private quotes, {len(problems)} problems, {len(notes)} notes')
+    if not problems:
         print('note: a number, a feature or a story can still point to a private repository. Read the text for that yourself.')
-    return 1 if hits else 0
+    return 1 if problems else 0
 
 
 def main():

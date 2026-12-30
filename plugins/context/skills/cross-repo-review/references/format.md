@@ -1,6 +1,6 @@
 # The files of a review
 
-One folder for each review, outside the repositories it reads and outside any public folder, because captures quote private code.
+One folder for each review, outside any public folder, because captures quote private code. The script refuses a folder inside a repository of the review.
 
 | File | Written by |
 |---|---|
@@ -33,9 +33,10 @@ One folder for each review, outside the repositories it reads and outside any pu
 
 - A question may have several records. `label` is the short answer for the table.
 - `shows`: `practice` (files or code do it), `rule` (a text asks for it), `check` (a program refuses anything else, and something starts that program) or `history` (a recorded decision, mistake or argument). A rule is no proof of practice, so record both when they differ.
-- `ref`: `path:line`, `commit:HASH` for a commit message, or a web address. The script looks for the quote within three lines, at the pinned commit. It can't open web addresses and says so.
+- `ref`: `path:line`, `commit:HASH` for a commit message, or a web address. A quote is exact text from one line. The script looks for it within three lines of the place you name, at the pinned commit. It can't open web addresses and says so.
 - `pattern` and `control` are Python regular expressions, without regard to capitals (write `(?-i:MUST)` where capitals count), matched line by line for `^` and `$`. `paths` are files or folders, and an empty list means the whole repository. They search the text of files. To prove that a file or folder is missing, add `"in": "names"`: then both search the paths.
-- `control` must be something that surely stands in the same paths. If it isn't found either, the search was broken and proves nothing.
+- `control` must be a real word that surely stands in the same paths. If it isn't found either, the search was broken and proves nothing.
+- Links, submodules, files over 2 MB and files that are not in UTF-8 are never searched for text. The script counts them in a note: read that note before you trust `absent`.
 
 ## A finding
 
