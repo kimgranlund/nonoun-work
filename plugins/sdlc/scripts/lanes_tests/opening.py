@@ -343,6 +343,32 @@ def case_bare_target(script, base):
     return fails
 
 
+def case_bare_refs(script, base):
+    """A tag can shadow a short branch name, and the lane's tree may have left its recorded branch."""
+    t = Fixture(base, script, 'refs')
+    bare, main, lanes = t.dir / 'kit.git', t.dir / 'main', t.dir / 'lanes'
+    t.g('clone', '-q', '--bare', str(t.top), str(bare))
+    t.g('worktree', 'add', '-q', str(main), 'main', cwd=bare)
+    rc, o = t.lanes('open', 'a', '--kind', 'live', '--branch', 'custom', cwd=main)
+    if rc:
+        return [f'opening custom failed: {o}']
+    t.work(lanes / 'a')
+    t.g('tag', 'main', 'custom', cwd=bare)
+    fails = []
+    rc, o = t.lanes('open', 'b', '--kind', 'live', cwd=main)
+    rec = read_json(lanes / 'b' / RECORD) or {}
+    expected = t.g('rev-parse', 'refs/heads/main', cwd=bare)
+    if rc or rec.get('base_sha') != expected or t.g('rev-parse', 'HEAD', cwd=lanes / 'b') != expected:
+        fails.append(f'shadowed main: expected branch tip as base: {rc}: {o}')
+    t.g('symbolic-ref', 'HEAD', 'refs/heads/custom', cwd=bare)
+    for name, args in [('detached', ['--detach']), ('switched', ['-c', 'other'])]:
+        t.g('switch', *args, cwd=lanes / 'a')
+        rc, o = t.lanes('open', name, '--kind', 'live', cwd=main)
+        if rc != 1 or '--into' not in o or (lanes / name).exists() or t.ok('show-ref', '--verify', 'refs/heads/lane/' + name, cwd=bare):
+            fails.append(f'{name} lane: expected refusal of recorded branch: {rc}: {o}')
+    return fails
+
+
 def case_bare_direct(script, base):
     t = Fixture(base, script, 'direct')
     bare = t.dir / 'kit.git'
@@ -1120,8 +1146,12 @@ BARE_MUTANTS = (
      'zzz b', 'using the first linked tree makes the second lane target the first'),
     ('BARE-REF', "or not has_ref(repo, ref):", ":", case_bare_unknown, 'missing open',
      'an unborn HEAD needs the target prompt too'),
-    ('BARE-LANE', "if branch.startswith('lane/') or any(w['branch'] == branch and lane_of(self, w)['owner'] for w in self.wts):",
-     "if branch.startswith('lane/'):", case_bare_unknown, 'custom open', 'a registered lane with a custom branch cannot be the default'),
+    ('BARE-LANE', "if lane['owner'] and branch in (lane['tree_branch'], lane['record_branch']):",
+     'if False:', case_bare_unknown, 'custom open', 'a registered lane with a custom branch cannot be the default'),
+    ('BARE-REGISTERED', "branch in (lane['tree_branch'], lane['record_branch'])", "branch == lane['tree_branch']",
+     case_bare_refs, 'detached lane', 'a detached lane still owns the branch it opened'),
+    ('BARE-BASE', "ref = f'refs/heads/{ctx.main}' if ctx.wts[0]['bare'] and not base and ctx.main else base_ref", "ref = base_ref",
+     case_bare_refs, 'shadowed main', 'a tag with the same name would replace the default starting commit'),
     ('BARE-INTO', 'into_ = into or (base if kind', 'into_ = (base if kind', case_bare_unknown, 'override: expected',
      'an explicit target wins over the bare default'),
     ('PRIMARY-CHECKOUT', "self.main = first['branch'] or first['head']", "self.main = out(cwd, 'branch', '--show-current')",
@@ -1131,6 +1161,10 @@ BARE_MUTANTS = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(7)
+    def bare_refs():
+        need('bare refs', case_bare_refs(script, base), 'a tag cannot shadow the base, and a detached or switched lane still owns its branch')
+
     @cases(18)
     def bare_target():
         need('bare target', case_bare_target(script, base), 'both lanes start from and land in main in either worktree order')

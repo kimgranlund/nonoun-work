@@ -545,6 +545,12 @@ def lane_names(ctx, name, kind, ids, agent, branch, rootp):
     return (leaf, branch or f'lane/{leaf}'), None
 
 
+def opening_sha(ctx, base, base_ref):
+    # Keep the short branch name in the record, but never resolve a same-named tag as the bare default.
+    ref = f'refs/heads/{ctx.main}' if ctx.wts[0]['bare'] and not base and ctx.main else base_ref
+    return out(ctx.top, 'rev-parse', '--verify', '-q', ref + '^{commit}')
+
+
 def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None, into=None, path=None, branch=None, rootp=None,
            steer=False):
     """Where work called name belongs, decided without writing anything (T-1254); probe prints it and open acts on it.
@@ -625,7 +631,7 @@ def locate(ctx, name, kind, ids=(), agent='', who='', explicit=False, base=None,
     refusal = name_refusal(ctx, b, tree)  # NAME-FIRST
     if refusal:
         return done('blocked', refusal)
-    sha = out(top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}')
+    sha = opening_sha(ctx, base, base_ref)
     if not sha:
         return done('blocked', f'cannot resolve base {base_ref}')
     area = write_area(ctx, kind, ids, rootp, sha) if steer else None  # AREA-STEER
@@ -865,7 +871,7 @@ def host_record(name, branch, into, tickets, base=None, cwd='.'):
     base_ref = base or ctx.main or into
     ids = [tickets] if isinstance(tickets, str) else list(tickets or ())
     rec = dict(lane=name, kind='host', branch=branch, base=base_ref,
-               base_sha=out(ctx.top, 'rev-parse', '--verify', '-q', base_ref + '^{commit}'), into=into, tickets=ids,
+               base_sha=opening_sha(ctx, base, base_ref), into=into, tickets=ids,
                port=None, opened=utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), run_id=os.environ.get('SDLC_RUN_ID') or None,
                setup=None, path=None)
     hp = ctx.root / 'host' / f'{name}.lane.json'

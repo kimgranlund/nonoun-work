@@ -279,8 +279,14 @@ class Ctx:
         if not ref or not ref.startswith('refs/heads/') or not has_ref(repo, ref):
             return None
         branch = short_branch(ref)
-        if branch.startswith('lane/') or any(w['branch'] == branch and lane_of(self, w)['owner'] for w in self.wts):
+        if branch.startswith('lane/'):
             return None
+        for w in self.wts:
+            if w['bare']:
+                continue
+            lane = lane_of(self, w)
+            if lane['owner'] and branch in (lane['tree_branch'], lane['record_branch']):
+                return None
         return branch
 
     def refresh(self):
