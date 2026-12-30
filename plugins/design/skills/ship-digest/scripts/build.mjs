@@ -371,7 +371,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   try { d = JSON.parse(readFileSync(src, 'utf8')) } catch (e) { console.error(`${src}: ${e.message}`); process.exit(1) }
   const bad = problems(d)
   if (bad.some((line) => line.includes(': unknown key '))) {
-    console.error('Unknown digest fields. Update the design plugin to match the sdlc collector, then rebuild.')
+    console.error('The design plugin may be older than this file. Update the design plugin through your plugin manager to at least the version printed by digest.py collect, then rebuild.')
   }
   if (bad.length) { for (const line of bad) console.error(line); console.error(`${bad.length} problem(s); no page written`); process.exit(1) }
   // stat follows symlinks; device and inode also catch hard links.
