@@ -529,6 +529,14 @@ node scripts/families.mjs --from SYSTEM_OUTPUT_DIR [--from-p3 P3_SYSTEM_OUTPUT_D
 
 Two modes go in, one light-scheme and one dark-scheme (`--light`, `--dark`; default `light` and `dark`): each variable that differs is written as `--x-light`, `--x-dark` and `--x: light-dark(var(--x-light), var(--x-dark))`, one that is equal in both is written once. Contrast and extra modes are not laid out (light-dark() has two schemes). `light-dark()` needs Chrome 123, Safari 17.5, Firefox 120. Checked by `check.mjs` (every variable resolves in both schemes, step 9 exact to the system, each family's on-solid the label its `solidLabels` names in each scheme, manifest hashes current).
 
+## Editable stylesheet
+
+Use `"seeded": true` for a theme that people recolor in the browser. The request still writes `system.css`. Load **one** of the two files. Prefer the generated one when exact steps, gamut mapping, contrast or older browser support matter.
+
+In `system.seeded.css` edit an accent seed in the first rule. For example, change `--colors-indigo-seed` there to `oklch(0.56 0.18 270)`. All twelve numbered steps use it across schemes. Step 9 takes it directly. The rest mix in OKLab with gray. The role label switches between black and white at lightness 0.65 using relative OKLCH and `sign()`. Keep the seed on the element that defines the ramp. The browser resolves inherited custom properties there.
+
+Only this sheet is exempt from the generated-color rule. It uses the target colors directly without a separate sRGB fallback pass. Alpha overlays, tonal stops and other fixed values keep their generated values. Check these against the edited palette. Read `seed-report.json` for light and dark before shipping. It describes the starting seeds. After editing, rerun the fit with the new values as shown below and verify real controls, including any extra modes.
+
 ## Fitting one seed per accent
 
 Run `node scripts/fit-seeds.mjs output/system.json > fit.json` inside the skill. A second argument can name a JSON file of trial OKLCH seeds, for example `{"yellow":[0.97,0.13,100],"indigo":[0.6,0.004,270]}`. This changes the report, leaving the fitted table alone.

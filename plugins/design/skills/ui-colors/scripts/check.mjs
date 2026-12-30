@@ -15,6 +15,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
+import { browserSeeded, seededCase } from './live-cases.mjs';
 import { browserMix, seedCases } from './seed-cases.mjs';
 import { ROLE_NAMES } from './system/roles.js';
 
@@ -750,7 +751,7 @@ const resolveVar = (V, x) => { for (let d = 0; d < 8 && /^var\(/.test(x || ''); 
 // Generated, not derived: every value in the CSS files and the JSON variables is a colour or an alias, never color-mix(),
 // calc() or relative colour syntax (`from`), which would leave the browser to derive the colour.
 const DERIVED = /color-mix\(|calc\(|\(\s*from\s/;
-const checkGenerated = (texts) => texts.flatMap(([name, t]) => t.split('\n').filter((l) => /^\s*--/.test(l) && DERIVED.test(l)).slice(0, 3).map((l) => `${name}: ${l.trim().slice(0, 110)}`));
+const checkGenerated = (texts) => texts.filter(([name]) => name !== 'system.seeded.css').flatMap(([name, t]) => t.split('\n').filter((l) => /^\s*--/.test(l) && DERIVED.test(l)).slice(0, 3).map((l) => `${name}: ${l.trim().slice(0, 110)}`));
 const checkGeneratedJson = (j, name) => Object.entries(j.modes).flatMap(([id, M]) => Object.entries(M.variables).filter(([, x]) => DERIVED.test(String(x))).slice(0, 3).map(([k, x]) => `${name} ${id} ${k}: ${x}`));
 // Selection fills by emphasis e (0–2), recomputed: light neutral 3 → neutral 1 (t = clamp(e)) → primary 3 (t = clamp(e − 1));
 // dark neutral 4 → bg-inverse (t = clamp(e)) → primary solid (t = clamp(e − 1)), text neutral 12 → fg-inverse → the solid's label;
@@ -1313,6 +1314,11 @@ async function browserModes(from) {
     }
   } finally { await browser.close(); }
 }
+if (process.argv[2] === '--browser-seeded') {
+  try { await browserSeeded(tmp, checkGenerated, process.argv[3], process.argv[4] || 'chromium'); }
+  finally { rmSync(tmp, { recursive:true, force:true }); }
+  process.exit(0);
+}
 if (process.argv.includes('--browser-modes')) {
   const from = process.argv[process.argv.indexOf('--browser-modes') + 1]; let bad = true;
   try { if (!from || from.startsWith('--')) throw new Error('--browser-modes needs the folder of an installed Playwright package, or of a project that has one');
@@ -1339,6 +1345,7 @@ try {
   const NC = { showcase: true, extraModes: false, neutrals: { ground: { from: 'Sand' } }, anchors: [{ role: 'ground', value: '#f6f2ea', dark: '#e9e4da' }, { role: 'ink', value: '#1c1a17', dark: '#121110' }, { role: 'surface', value: '#f7f3eb', dark: '#24221f' }] };
   const line1 = runSystem({}, out1);
   seedCases(readJson(join(out1, 'system.json')));
+  seededCase(tmp, checkGenerated);
   const line2 = runSystem(LD, out2); runSystem({ showcase: true }, out3); runSystem(SC, out4); runSystem(AN, out5); runSystem(NA, out6); runSystem(NB, out7); runSystem(NC, out8);
   console.log('ran system.mjs on {}, a light-dark request, two showcase requests, an APCA-override anchored request and three neutrals requests in ' + tmp + '\n  ' + line1.trim().slice(0, 160) + '…');
   const j6 = readJson(join(out6, 'system.json')), j7 = readJson(join(out7, 'system.json')), j8 = readJson(join(out8, 'system.json')), sc6 = readFileSync(join(out6, 'showcase.html'), 'utf8'), sc8 = readFileSync(join(out8, 'showcase.html'), 'utf8');

@@ -27,8 +27,8 @@ Words that mean the system generator: *theme*, *light and dark*, *modes*, *roles
 
 ## Invariants
 
-- **Display P3 by default** in every generator; sRGB only when the user asks ([Gamut](#gamut)). Checked by `check.mjs` (default targets).
-- **Generated, not derived.** Every variable is a color or an alias, never `color-mix()`, `calc()` or relative color syntax. Checked by `check.mjs` (generated).
+- **Display P3 by default** in all generators; sRGB on request ([Gamut](#gamut)). Checked by `check.mjs` (default targets).
+- **Generated, not derived.** Only `system.seeded.css` (`seeded: true`) may use `color-mix()`, `calc()` or relative colors. See system.md.
 - **Light and dark are generated separately**, never inverted; every mode shares one contract. The CLI rejects a mode that breaks it (exit 2).
 - **Contrast is reported, never fixed.** APCA only, at its most lenient level per use; a miss is reported as found. Checked by `check.mjs` (floors, contrast matrix).
 - **Vocabulary is data.** Terms, roles and the names the system emits stay in step with [terms.json](references/terms.json). Checked by `check.mjs` (terms).
