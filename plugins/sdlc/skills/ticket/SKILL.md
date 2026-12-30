@@ -26,13 +26,13 @@ Arguments: `$ARGUMENTS`
 | `<issue> <state>` | With `mark`: a plain issue's number, and `claimed` or `free` | - | `mark 612 claimed` |
 | `--claimed` | With `issues`: list the open marked issues with no claimed ticket | - | `issues --claimed` |
 | `--tickets ID,ID` | With `claim`: claim these comma-separated ids in order after any `<id>`, duplicates dropped; every id is tried and the exit is 1 if any claim fails. `lanes.py open` takes the same flag | none | `claim --tickets T-0042,T-0043 --by claude` |
-| `--by AGENT` | With `claim`: the agent taking the ticket, written as `claimed_by: <agent> <YYYY-MM-DD>`. In git the claim also creates `refs/sdlc/claims/<id>` (create only if absent), so a second claim from any worktree refuses naming the holder; release and close delete it | `$SDLC_HOST`, else `claude` or `codex` with `:<session>` from the host | `--by codex` |
+| `--by AGENT` | With `claim`: the agent taking the ticket, written as `claimed_by: <agent> <YYYY-MM-DD>`. In git the claim also creates `refs/sdlc/claims/<id>`, so a second claim from any worktree refuses naming the holder; release and close delete it | `$SDLC_HOST`, else `claude` or `codex` with `:<session>` from the host | `--by codex` |
 | `--handover` | With `claim`: take over a held claim, replacing the value and appending one dated body line; needs `--reason` | off | `claim T-0042 --by codex --handover --reason "claude session ended"` |
 | `--force` | With `close`: close over open Warnings and leave citing files. With `archive`: archive and leave citing files | off | `close board-crash --force` |
 | `--filer` | With `close`: close through the filer's draft (warnings and follow-ups from `filer-L*.md`) instead of the verifier `## Notes`; run only when a filer draft was asked for (`/file`) | off | `close board-crash --filer` |
 | `--changed TEXT` | With `close`: the `- Changed:` line of the `## Outcome` | `see commits` | `close board-crash --changed "board renders an empty root"` |
 | `--lessons TEXT` | With `close`, repeatable: one `- Lessons:` line of the `## Outcome` per use; route each lesson to a named repo skill or NOTES.md | none | `close board-crash --lessons "rtl: logical props"` |
-| `--batch FILE` | With `close`, read one ticket ID or folder followed by whitespace and its own reason per line. Use `-` for stdin. Only `--dry-run` combines with it. Each row follows `--reason`. Refusals give a nonzero exit and the other rows continue. After an interrupt repeat the command to skip finished tickets. | off | `close --batch reasons.txt --dry-run` |
+| `--batch FILE` | With `close`: one ticket and its reason per line (`references/procedures.md`) | - | `--batch reasons.txt` |
 | `--reason TEXT` | With `close`: close a ticket finished by other work, with no verifier gate and no filer; follow-ups file as on a plain close; the `## Outcome` verdict reads `closed by reason (TEXT)`. With `claim --handover`: why the claim changes hands | - | `close board-crash --reason "done by T-0101"` |
 | `--ack-warnings TEXT` | With `close --filer`: close while filer Warnings are open, with the reason they no longer apply | - | `close board-crash --ack-warnings "fixed since"` |
 | `--dry-run` | With `close`, `archive`, `number`, `migrate-layout`, or `migrate-work-root`: list what would happen and write nothing | off | `close board-crash --dry-run` |
@@ -40,7 +40,7 @@ Arguments: `$ARGUMENTS`
 | `--ticket N` | With `close`: file follow-up N, a `decide:` item, as the one ticket; needs `--expect` | no ticket filed | `--ticket 1` |
 | `--expect DIGEST` | With `close`: the digest from the last line of the dry run | - | `--expect 3fa9c1` |
 | `--rewrite-refs` | With `close`, `archive`, `migrate-layout`, or `migrate-work-root`: rewrite files that cite a moved folder | off | `archive --rewrite-refs` |
-| `--preflight` | With `close`: read-only; print `ready` (exit 0) or one line per item close will demand (exit 1), writing nothing | off | `close board-crash --preflight` |
+| `--preflight` | With `close`: only print `ready` (exit 0) or one line per item close will demand (exit 1) | off | `close board-crash --preflight` |
 | `--keep-refs` | With `close`: leave citing files as they are and list them on a `- Deviation:` line of the `## Outcome`, without overriding open Warnings | off | `close board-crash --keep-refs` |
 | `--to PATH` | With `migrate-work-root`: the work root the tracked records move to, relative to the repo top | `docs/work` | `migrate-work-root --to docs/work --dry-run` |
 | `--into BRANCH` | With `inventory`: a branch to test landing against; repeat it for more | the default branch | `inventory --into integration` |
@@ -51,7 +51,7 @@ Arguments: `$ARGUMENTS`
 
 Config note for the store: `ticket_store: github` makes each ticket a GitHub issue; `list`, `push` and the store: `references/layout-and-router.md`.
 
-Files `close` leaves out of the citation scan (`citation_skip:`, `rewrite_skip:`): the same reference.
+Files left out of the citation scan (`citation_skip:`, `rewrite_skip:`): the same reference.
 
 Plain GitHub issues a ticket solves go in its front matter, `source_issues: [612, 613]`: each has the label `status:claimed` while a claimed ticket names it. With tickets in files this needs `issue_labels: on` in the settings. More: the same reference.
 
