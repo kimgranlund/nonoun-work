@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { apcaLc, generateSpectrum, normalizeSpectrum, spectrumOverrides } from './system/index.js';
 import { clampChroma, shapeKeys } from './system/anchors.js';
+import { browserMix, seedCases, linkedSeedCases } from './seed-cases.mjs';
 import { ROLE_NAMES } from './system/roles.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -1284,6 +1285,7 @@ async function browserModes(from) {
     for (const [name, rq, targets] of [['default CSS', {}, [':root']], ['scope .toolbar, .panel', { scope: '.toolbar, .panel' }, ['.toolbar', '.panel']]]) {
       const run = (script) => { const o = join(tmp, 'contrast-p3-' + n++); runSystem(rq, o, script); return [readFileSync(join(o, 'system.css'), 'utf8'), readJson(join(o, 'system.json'))]; };
       const [css, j] = run(), on = targets.at(-1), read = (c, k = j) => contrastP3(page, cdp, c, k, targets);
+      if (name === 'default CSS') await browserMix(page, j, seedCases(j).table);
       record(`${name}: increased contrast on a P3 screen reads the contrast value of every variable`, p3Lines(await read(css)));
       const [oldCss, oldJ] = run(mutant.ownP3), lost = await read(oldCss, oldJ), ramp = new Set(lost.map((x) => x.name).filter((k) => /-a?\d+$/.test(k)));
       bites(`${name}: a contrast P3 rule with only its own P3 colours (${new Set(lost.map((x) => x.name)).size} variables, ${ramp.size} of them numbered steps, under ${[...new Set(lost.map((x) => x.state))].join(' and ')})`, p3Lines(lost));
@@ -1356,7 +1358,10 @@ try {
   const NA = { showcase: true, neutrals: { ground: { from: 'Sand' }, surface: { from: 'Slate' }, cross: true } };
   const NB = { emphasis: 1.5, diverging: true, lightDark: true, split: true, figma: true, extraModes: [{ id: 'dim', scheme: 'dark', settings: { darkTone: 14 } }], neutrals: { ground: { tint: 20, neutralFrom: 6 }, surface: { tint: 60 }, ink: { hue: 280 } } };
   const NC = { showcase: true, extraModes: false, neutrals: { ground: { from: 'Sand' } }, anchors: [{ role: 'ground', value: '#f6f2ea', dark: '#e9e4da' }, { role: 'ink', value: '#1c1a17', dark: '#121110' }, { role: 'surface', value: '#f7f3eb', dark: '#24221f' }] };
-  const line1 = runSystem({}, out1), line2 = runSystem(LD, out2); runSystem({ showcase: true }, out3); runSystem(SC, out4); runSystem(AN, out5); runSystem(NA, out6); runSystem(NB, out7); runSystem(NC, out8);
+  const line1 = runSystem({}, out1);
+  seedCases(readJson(join(out1, 'system.json')));
+  linkedSeedCases(tmp, join(out1, 'system.json'));
+  const line2 = runSystem(LD, out2); runSystem({ showcase: true }, out3); runSystem(SC, out4); runSystem(AN, out5); runSystem(NA, out6); runSystem(NB, out7); runSystem(NC, out8);
   console.log('ran system.mjs on {}, a light-dark request, two showcase requests, an APCA-override anchored request and three neutrals requests in ' + tmp + '\n  ' + line1.trim().slice(0, 160) + '…');
   const j6 = readJson(join(out6, 'system.json')), j7 = readJson(join(out7, 'system.json')), j8 = readJson(join(out8, 'system.json')), sc6 = readFileSync(join(out6, 'showcase.html'), 'utf8'), sc8 = readFileSync(join(out8, 'showcase.html'), 'utf8');
   // Requested translucent roles: a role with a dark base and alpha, a given colour, and a list that falls back (surface is split-only).

@@ -534,6 +534,16 @@ node scripts/families.mjs --from SYSTEM_OUTPUT_DIR [--from-p3 P3_SYSTEM_OUTPUT_D
 
 Two modes go in, one light-scheme and one dark-scheme (`--light`, `--dark`; default `light` and `dark`): each variable that differs is written as `--x-light`, `--x-dark` and `--x: light-dark(var(--x-light), var(--x-dark))`, one that is equal in both is written once. Contrast and extra modes are not laid out (light-dark() has two schemes). `light-dark()` needs Chrome 123, Safari 17.5, Firefox 120. Checked by `check.mjs` (every variable resolves in both schemes, step 9 exact to the system, each family's on-solid the label its `solidLabels` names in each scheme, manifest hashes current).
 
+## Fitting one seed per accent
+
+Run `node scripts/fit-seeds.mjs output/system.json > fit.json` inside the skill. A second argument can name a JSON file of trial OKLCH seeds, for example `{"yellow":[0.97,0.13,100],"indigo":[0.6,0.004,270]}`. This changes the report, leaving the fitted table alone.
+
+The seed is light step 9 for both schemes. Each table row gives a fraction of seed and a gray step in the current scheme. For each of twelve possible gray steps the script solves least squares in OKLab over all accents and both schemes. It keeps the smallest root mean square distance, breaking ties by the first gray step. Step 9 uses the seed alone. The minimum share is 1% so even step 1 responds to edits. Using a stronger gray can keep the lightness while damping chroma. Compare the fitted errors to 25% with gray 1 at step 3 and 60% with gray 6 at step 8 in `examples`.
+
+Distances use OKLab with L from 0 to 1. For each family and scheme check the largest and median distances, repeated or reversed lightness steps, chroma through step 8 and lost APCA pairs by display gamut. A solid label uses black for seed L at least 0.65 and white otherwise. Check `unmeasured` for unsupported pairs. Reasons also flag seeds with chroma below 0.025 or L outside 0.2–0.9 and ramps with distance over 0.1. These are warnings, not accessibility guarantees.
+
+Run `node scripts/seed-cases.mjs output/system.json <playwright-project>` on the default output for the calculations and a Chromium comparison against `color-mix(in oklab, …)`. The distance must be below 0.00001, including out-of-sRGB inputs.
+
 ## Showcase
 
 With `showcase: true`, `showcase.html` is one self-contained page (it inlines `system.css`) laid out per [showcase.md](showcase.md): Ramps, Neutral & surfaces, Roles, Transparency, Modes, Brand, Data, Scales & checks, three specimens each. The sheet is the forced light mode; every panel that shows another mode carries that mode's forced selector (`.dark`, `.light.contrast-more`, `[data-color-mode=dim]`…, with the scope's classes or attributes), so it takes that mode's variables, `light-dark()` values included. The Modes group shows light, dark and the first extra mode in run order. With `neutrals`, Neutral & surfaces shows the ground, surface and ink strips and a card (surface) on the page per shown mode with its separation, the mode cards sit on `surface`, and the ramp tiles keep the accents and gray (= ink). A feature the run turned off (alpha, series, tonal, anchors, diverging, extra modes, a P3 target) keeps its specimen as a labelled empty state. With more than 16 families (Radix hues) the ramp tiles show the families the roles use.
