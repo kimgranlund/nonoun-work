@@ -272,6 +272,33 @@ Released in marketplace 1.0.92.
 
 - `explore-variants` and `fill-worksheet`: the feedback code they share (the form styles, copy with a clipboard fallback, the two-press Clear) has one home in `shared/page-kit/`, generated into each skill's `assets/feedback.css` and `feedback.js` by `shared/page-kit/sync.mjs`, with a drift check as the `@page-kit` row of `scripts/check-design.sh` (T-1169).
 
+## [0.15.1] - 2026-12-19
+
+Marketplace [release 1.0.61](https://github.com/kimgranlund/nonoun-work/blob/main/docs/reports/2026-12-19-release-1-0-61.md). This entry was added on 2026-12-30 (T-1416).
+
+### Changed
+
+- `AGENTS.md` names the row of the design gate that tries the browser runner, and says about how long a whole gate takes. No skill changed.
+
+## [0.15.0] - 2026-12-19
+
+Marketplace [release 1.0.59](https://github.com/kimgranlund/nonoun-work/blob/main/docs/reports/2026-12-19-release-1-0-59.md). This entry was added on 2026-12-30 (T-1416).
+
+### Added
+
+- `ui-kit-inspector`: `scripts/check-jig.mjs` checks that a view control or a window resize changes the canvas and leaves the exported change set as it was (T-1119, #310).
+- `ui-kit-inspector`: `scripts/check-token-inventory.mjs` compares a rendered token reference with its declarations in a browser, both ways, and finds a missing or duplicate token even when the counts agree (T-1120, #311).
+- `scripts/check-design-browser.sh` runs the browser suite in calls of limited length, with `--list`, `--only`, `--window`, `--results` and `--summary` (T-1136, #336).
+
+### Changed
+
+- `ui-colors` links the token inventory check of `ui-kit-inspector` where a color system is delivered (T-1135, #335).
+
+### Fixed
+
+- `explore-variants` keeps the feedback draft of each exploration and round apart, and holds a draft whose variant changed (T-1116, #307).
+- `fill-worksheet` holds a saved answer whose field changed, with Recover and Discard, in place of restoring it (T-1124, #323).
+
 ## [0.14.0] - 2026-12-18
 
 ### Added

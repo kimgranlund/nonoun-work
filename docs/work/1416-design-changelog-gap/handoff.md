@@ -23,11 +23,11 @@ The change history of the design plugin has an entry for every version that was 
 The maintainer chose "Ticket it" for learning 16 on the What shipped page on 2026-12-28. `plugins/design/CHANGELOG.md` goes from 0.14.0 (2026-12-18) to 0.16.0 (2026-12-19). 0.15.0 came with release 1.0.59.
 
 ## Acceptance criteria
-- [ ] 1. Both sections stand in their place, each with its marketplace release and a link to its report.
+- [x] 1. (done on `main` by nonoun-author on 2026-12-30) Both sections stand in their place, each with its marketplace release and a link to its report.
 - [ ] 2. A check compares the versions of all release reports with the change history of each plugin and is red when one is missing. Other gaps that it finds are listed in the report.
 
 ## Constraints
-- This ticket may edit `plugins/design/CHANGELOG.md`, for these two sections only. The other history files stay as they are.
-- Files: `plugins/design/CHANGELOG.md`, `scripts/check-packaging.py`
-- Build on the branch of T-1487 (#975), which changes `scripts/check-packaging.py` too.
+- Criterion 1 is done. What is left is the check of criterion 2. It edits no history file. A gap that it finds goes into the report and into a short list in the check, so that it is green today and red for a new one.
+- Files: `scripts/check-packaging.py`
+- Build on the branch of T-1487 (#975) with the newest `main` merged in, which changes `scripts/check-packaging.py` too.
 - Shared: `changelog.d/**`
