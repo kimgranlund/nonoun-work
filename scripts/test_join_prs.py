@@ -143,6 +143,68 @@ print('verbose check output')
         self.assertEqual(self.draft(out), rows)
         self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
 
+    def test_add_after_commits(self):
+        self.command(self.head(1, {"one": "1"}))
+        two = self.head(2, {"two": "2"})
+        state = join.state_file(self.tree)
+        before = state.read_bytes()
+        commits = []
+        for n in (1, 2):
+            path = f"changelog.d/{n}.md"
+            self.write(self.tree / path, str(n))
+            self.git("add", path, tree=self.tree)
+            self.git("commit", "-qm", f"Record fix {n}", tree=self.tree)
+            commits.append(self.git("rev-parse", "trial"))
+        (self.tree / "one").write_text("pending")
+        self.assertIn("unrelated changes", self.command("--add", two, ok=False))
+        self.assertEqual(state.read_bytes(), before)
+        (self.tree / "one").write_text("1")
+        out = self.command("--add", two)
+        for n, sha in enumerate(commits, 1):
+            self.assertIn(f"{sha} Record fix {n}", out)
+        self.assertEqual(self.git("rev-parse", "trial^"), commits[-1])
+        self.assertEqual([row["pr"] for row in self.draft(out)], [1, 2])
+
+    def test_add_after_merging_main(self):
+        self.command(self.head(1, {"one": "1"}))
+        self.write("latest", "new main")
+        self.base = self.record()
+        self.git("merge", "-q", "--no-edit", "main", tree=self.tree)
+        head = self.git("rev-parse", "trial")
+        self.git("update-ref", "refs/pull/3/head", head)
+        self.assertIn("already joined", self.command("--add", "3@" + head, ok=False))
+        out = self.command("--add", self.head(2, {"two": "2"}))
+        self.assertNotIn("Bringing local main", out)
+        self.assertEqual(self.git("rev-parse", "trial^"), head)
+
+    def test_add_diverged(self):
+        self.command(self.head(1, {"one": "1"}))
+        two = self.head(2, {"two": "2"})
+        state = join.state_file(self.tree)
+        before = state.read_bytes()
+        tip = self.git("rev-parse", "trial")
+        self.git("commit", "--amend", "-qm", "Replace join", tree=self.tree)
+        head = self.git("rev-parse", "trial")
+        out = self.command("--add", two, ok=False)
+        self.assertIn(tip, out)
+        self.assertIn(head, out)
+        self.assertEqual(self.git("rev-parse", "trial"), head)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+        self.assertFalse((state.parent / "MERGE_HEAD").exists())
+
+    def test_missing_entries(self):
+        one = self.head(1, {"changelog.d/a.md": "a"})
+        two = self.head(2, {"two": "2"}, one.split("@")[1])
+        three = self.head(3, {"plugins/design/changelog.d/b.md": "b"})
+        four = self.head(4, {"four": "4"})
+        first = self.command(two, one)
+        self.assertIn("Note: #2 brings no changelog entry", first)
+        self.assertNotIn("Note: #1", first)
+        out = self.command("--add", three, four)
+        self.assertEqual(re.findall(r"^Note: #(\d+) brings no changelog entry$", out, re.M), ["2", "4"])
+        self.assertTrue(out.rstrip().endswith(CHECKS))
+
     def test_add_refusals(self):
         one = self.head(1, {"one": "1"})
         two = self.head(2, {"two": "2"})
