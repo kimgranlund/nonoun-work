@@ -1,7 +1,8 @@
 """lane_landing.py: lanes.py finish, with and without a ticket: its gates, the merge and the backup push.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import argparse, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, ast, json, os, re, shlex, shutil, subprocess, sys, tempfile
+from collections import Counter
 from typing import Callable, NamedTuple, Optional
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
@@ -73,7 +74,7 @@ steps are skipped` (exit 1). Each step skips itself when its effect is already t
               before anything merges: `gate files: stopped: main's own checks refused the change to <files>; ...`, its log beside that
               tree. It reads and writes no receipt, and step 4 runs the normal gate after a green one all the same. --approved "<who: why>" lands
               a refused lane on the normal gate alone, kept as in step 2; when the approval already covers loosened checks, only a refusal an
-              earlier finish printed for the same lane content. A rerun skips this once finish/<lane> holds the lane and into.
+              earlier finish printed for the same lane content. A retry checks a hand resolution against into before settle (T-1527).
               finish --no-ticket runs it too, on its scratch merge, with no --approved.
               With gate_prompts: skip this extra run if the only changed gate file is listed and only adds JSON probes for
               plugin:skill pairs whose plugins/<plugin>/skills/<skill>/SKILL.md is new in this merge. The normal gate still runs.
@@ -670,7 +671,7 @@ def rule_open_merge(run):
 def rule_own_checks(run):
     """Main's own checks (T-1298) on a merge main_checks makes. An approval kept in the ticket's folder lands with the lane."""
     ctx, d, top, tree, into, stop, integ = run.ctx, run.d, run.top, run.tree, run.into, run.stop, f'refs/heads/finish/{run.name}'
-    if is_in(top, run.tip, integ) and is_in(top, f'refs/heads/{into}', integ):  # CHECKS-AGAIN: finish/<lane> with both was made after these checks
+    if is_in(top, run.tip, integ) and (is_in(top, f'refs/heads/{into}', integ) or manual_commits(run)):  # CHECKS-AGAIN: rule_by_hand checks a manual resolution before settle
         return 0
     why = main_checks(ctx, d, out(top, 'rev-parse', f'refs/heads/{into}'), run.tip, run.say, run.rfolder, run.approved)
     if why:
@@ -721,18 +722,28 @@ def rule_land(run):
         say(line)
 
 
+def manual_commits(run):
+    note = run.ldir / 'commits'
+    made = note.read_text().split() if note.is_file() else []
+    return [c for c in finish_commits(run) if c not in made]  # HAND-MADE
+
+
 def rule_by_hand(run):
     """T-1311: with write_areas: on, what a commit in the finish tree that finish did not make changes beyond its merge is printed and needs the
     lane's claim, except the roadmap, which each land writes again, and what unclaimed() lets pass. A resolved conflict changes only the files that were in
     conflict, claimed, generated (T-1340) or not."""
     ctx, d, integ, trel, slug = run.ctx, run.d, f'finish/{run.name}', run.trel, run.slug
-    if not ctx.cfg['write_areas']:  # HAND-SETTING
+    manual = manual_commits(run)
+    if not manual:
         return 0
-    wt, note, loose = finish_tree(run.top, integ) or run.top, run.ldir / 'commits', set()
+    wt, loose = finish_tree(run.top, integ) or run.top, set()
+    resolved = set()
     try:
-        made = note.read_text().split() if note.is_file() else []
-        for c in [c for c in finish_commits(run) if c not in made]:  # HAND-MADE
+        for c in manual:
+            if not ctx.cfg['write_areas']:  # HAND-SETTING
+                continue
             paths, conflicts, merged = hand_changes(wt, c)
+            resolved.update(conflicts)
             for p in sorted(paths):
                 run.say(f'finish tree: {c[:7]} changed {p}' + (' (it was in conflict)' if p in conflicts else ''))
             extra = sorted(paths - conflicts) if conflicts else []
@@ -751,6 +762,30 @@ def rule_by_hand(run):
         return run.stop('land', f'commits made by hand in {wt} change {len(names)} file{"s" if len(names) > 1 else ""} {run.name} did not claim: {", ".join(names)}; claim '
                                 f'with `lanes.py claim {shlex.join([run.name, *names])}` (--append for one it only adds lines to), or take the change out of those '
                                 f'commits; {run.into} did not move')
+    return check_resolution(run, out(run.top, 'rev-parse', f'refs/heads/{integ}'), resolved)
+
+
+def check_resolution(run, tip, resolved):
+    """T-1527: check the final finish tree, including any follow-up commits. Neither its first parent nor the lane need be main."""
+    top, ctx = run.top, run.ctx
+    target = out(top, 'rev-parse', f'refs/heads/{run.into}')
+    base = target and tip and out(top, 'merge-base', target, tip)
+    if not base:
+        return run.stop('land', f'cannot compare the resolution with {run.into}; {run.into} did not move')
+    diff = git_text(top, 'diff', *DIFF_FLAGS, base, tip)
+    if diff is None:
+        return run.stop('land', f'cannot read the resolution at {tip}; {run.into} did not move')
+    hit = diff_markers(diff, numbered=True)  # HAND-MARKER
+    if hit:
+        return run.stop('land', f'conflict marker in {hit[1]}: {hit[2]}; {run.into} did not move')
+    why = loosened_stop(ctx, run.d, run.say, run.passes, run.rfolder, run.approved, (base, run.tip, tip, resolved))  # HAND-LOOSE
+    if why:
+        return run.stop('loosened', why)
+    # If main moved, check its merge with this resolution, as settle --forward will do.
+    start, ref = (tip, None) if target == base else (target, tip)
+    why = main_checks(ctx, run.d, start, ref, run.say, run.rfolder, run.approved, target)  # HAND-GATE
+    if why:
+        return run.stop('gate files', why)
 
 
 def rule_settle(run):
@@ -1090,10 +1125,10 @@ def added_prompts(tree, base, path):
         return False
 
 
-def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
+def main_checks(ctx, d, start, ref, say, folder=None, approved=None, target=None):
     """T-1298: why finish may not land lane d, or None. When the lane changes, deletes or renames a gate_files: file, land_gate: runs on the
     merged code with each such file as into has it, in a tree of its own that is always removed. start is into's commit, which ref (the
-    lane's) is merged into here as a land does; or with ref None the merge itself. No receipt is read or written: the normal gate still runs.
+    lane's) is merged into here as a land does; or with ref None the merge itself (target defaults to its first parent). No receipt is read or written: the normal gate still runs.
     A red run stops until approved ("<who: why>"), which goes into the skips.md of the ticket's records dir (folder). An approval that
     already covers loosened checks does not cover a refusal nobody was shown, so that one stops once more."""
     gate, globs = land_gate(ctx), ctx.cfg['gate_files']
@@ -1125,7 +1160,7 @@ def main_checks(ctx, d, start, ref, say, folder=None, approved=None):
             r = git(tree, 'commit', '-q', '--no-verify', '-m', f'Merge {d["branch"]}') if m is None else r
             if r.returncode:
                 return f'merging {d["branch"]} into {into}: {err(r)}'
-        base = start if ref else out(tree, 'rev-parse', 'HEAD^1')
+        base = start if ref else target or out(tree, 'rev-parse', 'HEAD^1')
         r = git(tree, 'diff', '-z', '--name-only', '--no-renames', '--diff-filter=a', base, 'HEAD', '--', *(':(top,glob)' + g for g in globs))
         if r.returncode:
             return f'cannot compare the gate_files: of {into} with the merged code: {err(r)}'
@@ -1181,7 +1216,30 @@ def gate_stop(ctx, d, say):
     return None
 
 
-def loosened_stop(ctx, d, say, passes, folder, approved):
+def resolution_tests(top, rev, path):
+    """Cases by identity in a conflicted file. Equal totals alone cannot tell whether one side was discarded."""
+    ext = Path(path).suffix
+    if ext not in ('.py', *loosened.OTHERS) or not loosened.git(top, '--literal-pathspecs', 'ls-tree', rev, '--', path):
+        return Counter()
+    text = loosened.git(top, 'show', f'{rev}:{path}')
+    if ext != '.py':
+        if not (loosened.TEST_NAME.search(path) or loosened.SELFTEST.search(text)):
+            return Counter()
+        pattern = loosened.OTHERS[ext][0]
+        return Counter(line.strip() for line in text.splitlines() if pattern.match(line))
+    tree = loosened.tested(path, text)
+    checks = Counter()
+    if tree:
+        cases = loosened.Python({path: tree})
+        for node in cases.nodes:
+            if loosened.named(node):
+                checks[node.name] += 1
+            elif loosened.labelled(node) or (isinstance(node, ast.Assert) and any(parent in cases.own for parent in cases.above(node))):
+                checks[ast.dump(node)] += 1
+    return checks
+
+
+def loosened_stop(ctx, d, say, passes, folder, approved, resolution=None):
     """T-1297: why finish may not land lane d with write_areas: on, or None: a passing verifier result (passes) says nothing under
     ## Loosened checks, or it or loosened.signs names a loosened check, each said first, and approved ("<who: why>") is not given.
     The approval and its lines go into the skips.md of the ticket's records dir, which tickets.py close reads. A lane with nothing left to
@@ -1197,6 +1255,14 @@ def loosened_stop(ctx, d, say, passes, folder, approved):
     try:
         base = out(ctx.top, 'merge-base', f'refs/heads/{d["into"]}', f'refs/heads/{d["branch"]}')
         lines += [x for _, x in loosened.signs(ctx.top, base, snapshot(d['path'])[1])]  # LOOSE-SIGNS
+        if resolution:
+            main, lane, tip, resolved = resolution
+            for side in (main, lane):
+                lines += [x for _, x in loosened.signs(ctx.top, side, tip) if x not in lines]
+            for path in sorted(resolved):
+                expected = resolution_tests(ctx.top, main, path) | resolution_tests(ctx.top, lane, path)
+                if expected - resolution_tests(ctx.top, tip, path):  # HAND-IDENTITY
+                    lines.append(f'{path}: the resolution lost or changed a test case or assertion')
         for x in lines:
             say(f'loosened: {x}')
         if lines and not approved:  # LOOSE-STOP
@@ -1271,24 +1337,28 @@ def git_text(cwd, *args):
     return r.stdout if r.returncode == 0 else None
 
 
-def diff_markers(text):
+def diff_markers(text, numbered=False):
     """T-0872 (#92): (commit, path, line) of the first conflict-marker line (MARKER_RE: a `<<<<<<< ` or `>>>>>>> ` line,
     with `++` in a combined diff) a git diff or `git log --format=%x00%h %s -p` output adds; commit is `<sha7> <subject>`
     from the log's NUL-led line, '' for a plain diff. None when there is none or text is None. A bare `=======` alone is
     not a marker (a setext heading)."""
-    commit, path, head = '', '', False
+    commit, path, head, number = '', '', False, 0
     for line in (text or '').splitlines():
         if line.startswith('\x00'):
             commit, path, head = line[1:].strip(), '', False
         elif line.startswith('diff '):
             head, path = True, line.split(' ')[-1]
         elif head and line.startswith('+++ '):
-            p = line[4:].strip('"')
+            p = line[4:].rstrip('\t').strip('"')
             path = p[2:] if p.startswith('b/') else p
         elif line.startswith('@@'):
             head = False
+            if numbered:  # single-parent diff
+                number = int(re.match(r'@@ -[0-9,]+ \+(\d+)', line)[1])
         elif not head and MARKER_RE.match(line):
-            return commit, path, line.lstrip('+')[:60]
+            return commit, f'{path}:{number}' if numbered else path, line.lstrip('+')[:60]
+        elif numbered and line.startswith(('+', ' ')):
+            number += 1
     return None
 
 
