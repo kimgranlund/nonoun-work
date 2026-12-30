@@ -49,10 +49,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1471 | [1471-route-trials-one-word](https://github.com/kimgranlund/nonoun-work/issues/938) | context: the route trial compares one-word conclusions, and the skill names its two newest routes | bug | L1 | P2 | none | 🟡 claimed |
 | T-1472 | [1472-linux-check-before-tag](https://github.com/kimgranlund/nonoun-work/issues/941) | repository: the release steps ask for a check on Linux before the tag | chore | L1 | P2 | none | 🟡 claimed |
 | T-1473 | [1473-limit-proof-runs](https://github.com/kimgranlund/nonoun-work/issues/942) | sdlc: a builder proves each rule once, and the guides close four small gaps | chore | L2 | P2 | none | 🟡 claimed |
-| T-1474 | [1474-codex-verdict-names-commit](https://github.com/kimgranlund/nonoun-work/issues/945) | sdlc: a verdict from Codex names the commit it judged | bug | L2 | P2 | none | 🔵 ready |
-| T-1475 | [1475-ordered-answers-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/946) | design: an explore-variants page says why Copy waits, and shows earlier answers as they were written | bug | L2 | P2 | none | 🔵 ready |
-| T-1476 | [1476-brand-system-linked-folder](https://github.com/kimgranlund/nonoun-work/issues/949) | design: brand-system answers through a linked folder, and two design checks say what they cover | bug | L1 | P2 | none | 🔵 ready |
+| T-1474 | [1474-codex-verdict-names-commit](https://github.com/kimgranlund/nonoun-work/issues/945) | sdlc: a verdict from Codex names the commit it judged | bug | L2 | P2 | none | 🟡 claimed |
+| T-1475 | [1475-ordered-answers-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/946) | design: an explore-variants page says why Copy waits, and shows earlier answers as they were written | bug | L2 | P2 | none | 🟡 claimed |
+| T-1476 | [1476-brand-system-linked-folder](https://github.com/kimgranlund/nonoun-work/issues/949) | design: brand-system answers through a linked folder, and two design checks say what they cover | bug | L1 | P2 | none | 🟡 claimed |
 | T-1477 | [1477-ticket-commit-own-files](https://github.com/kimgranlund/nonoun-work/issues/950) | sdlc: a ticket commit takes only the files of the ticket | bug | L2 | P2 | none | 🔵 ready |
+| T-1478 | [1478-light-setup-small-gaps](https://github.com/kimgranlund/nonoun-work/issues/955) | sdlc: a light live setup stays in order after its first ticket, and setup names no mode nobody chose | bug | L2 | P2 | none | 🔵 ready |
+| T-1479 | [1479-together-from-subfolder](https://github.com/kimgranlund/nonoun-work/issues/956) | sdlc: the answer which tickets can run together is right from any folder | bug | L1 | P2 | none | 🔵 ready |
+| T-1480 | [1480-worksheet-attach-old-tag](https://github.com/kimgranlund/nonoun-work/issues/957) | repository: attaching the worksheet builder to an older release uses the code of that release | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -87,11 +90,11 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1432 sdlc: a landing does not stop for test prompts that a new skill only adds (1432-gate-allows-added-prompts)
   - T-1460 sdlc: a command that could not run is no proof of a red check (1460-red-first-real-failure)
-  - T-1474 sdlc: a verdict from Codex names the commit it judged (1474-codex-verdict-names-commit)
-  - T-1475 design: an explore-variants page says why Copy waits, and shows earlier answers as they were written (1475-ordered-answers-small-gaps)
-  - T-1476 design: brand-system answers through a linked folder, and two design checks say what they cover (1476-brand-system-linked-folder)
   - T-1477 sdlc: a ticket commit takes only the files of the ticket (1477-ticket-commit-own-files)
-- claimed: 17
+  - T-1478 sdlc: a light live setup stays in order after its first ticket, and setup names no mode nobody chose (1478-light-setup-small-gaps)
+  - T-1479 sdlc: the answer which tickets can run together is right from any folder (1479-together-from-subfolder)
+  - T-1480 repository: attaching the worksheet builder to an older release uses the code of that release (1480-worksheet-attach-old-tag)
+- claimed: 20
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1429 design: a ticket runs the browser checks of its skill before it merges (1429-browser-checks-before-merge), claimed by codex 2026-12-29
   - T-1455 repository: every test of a skill is run by a check (1455-skill-tests-all-run), claimed by codex 2026-12-29
@@ -109,6 +112,9 @@ Closed: 1386 done, 35 dropped (git log or .NNNN-* folders)
   - T-1471 context: the route trial compares one-word conclusions, and the skill names its two newest routes (1471-route-trials-one-word), claimed by codex 2026-12-29
   - T-1472 repository: the release steps ask for a check on Linux before the tag (1472-linux-check-before-tag), claimed by codex 2026-12-29
   - T-1473 sdlc: a builder proves each rule once, and the guides close four small gaps (1473-limit-proof-runs), claimed by codex 2026-12-29
+  - T-1474 sdlc: a verdict from Codex names the commit it judged (1474-codex-verdict-names-commit), claimed by codex 2026-12-29
+  - T-1475 design: an explore-variants page says why Copy waits, and shows earlier answers as they were written (1475-ordered-answers-small-gaps), claimed by codex 2026-12-29
+  - T-1476 design: brand-system answers through a linked folder, and two design checks say what they cover (1476-brand-system-linked-folder), claimed by codex 2026-12-29
 - paused: 0
 - blocked: 0
 - done: 1386
