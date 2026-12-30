@@ -3,7 +3,7 @@ id: T-1553
 issue: 1106
 title: "sdlc: a test run leaves no dead processes behind in a container"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Learning 82 of the release page: on 2026-12-30 a Codex cloud machine held over 3
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_pool.py`, `plugins/sdlc/scripts/reap_children.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1553: Read in full and tested in batch 5. The Linux part was not tried on this Mac. Commit c60e7ed85c2ad30b4c3f492ebf0ee1da06a9dd9f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1556
 issue: 1115
 title: "sdlc: an example handoff for work that moves to another session or account"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A new session can go on safely without the earlier chat, and does not take over 
 ## Constraints
 - Files: `plugins/sdlc/skills/handoff-format/SKILL.md`, `plugins/sdlc/skills/handoff-format/references/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1556: Read in full and tested in batch 5. The example and the five practice cases follow the rules for a moved session. Commit 0a64a13a6d3560465867d736a4116160ac515943 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

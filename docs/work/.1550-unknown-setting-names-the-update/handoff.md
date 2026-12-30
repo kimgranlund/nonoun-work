@@ -3,7 +3,7 @@ id: T-1550
 issue: 1103
 title: "sdlc: a setting that is newer than the installed plugin says that an update helps"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ On 2026-12-30 the root `AGENTS.md` got the key `gate_prompts:`, which no release
 ## Constraints
 - Files: `plugins/sdlc/scripts/roots.py`, `plugins/sdlc/scripts/plugin_min.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/hooks/warn-risky-change.sh`, `plugins/sdlc/scripts/hook-selftest.sh`, `scripts/prepare-release.py`, `docs/references/release.md`, `scripts/test_prepare_release.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1550: Read in full and tested in batch 5. A setting newer than the installed plugin says that an update helps. Commit e63e3fc68e667bf4522691093a9f6b332c428016 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

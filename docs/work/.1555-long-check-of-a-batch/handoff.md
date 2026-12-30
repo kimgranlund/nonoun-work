@@ -3,7 +3,7 @@ id: T-1555
 issue: 1111
 title: "repository: the long check of a batch is one command in the repository"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The check of a batch is a private shell script on one machine today. It runs `ch
 ## Constraints
 - Files: `scripts/release-check-local.py`, `scripts/join-prs.py`, `docs/references/release.md`, `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1555: Read in full and used for the long check of batch 5 itself. Commit c9c255889ea2bcdcacfcb90af157ce0f79cda375 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

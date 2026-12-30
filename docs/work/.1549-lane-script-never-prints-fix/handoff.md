@@ -3,7 +3,7 @@ id: T-1549
 issue: 1102
 title: "sdlc: no guide waits for an answer that the lane script never gives"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Checked on 2026-12-30: `lane_action` in `plugins/sdlc/scripts/steps.py` returns 
 ## Constraints
 - Files: `AGENTS.md`, `docs/references/maintainer-guide.md`, `plugins/sdlc/agents/factory.md`, `plugins/sdlc/adapters/codex/**`, `plugins/sdlc/skills/fix/**`, `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/steps.py`, `docs/specs/repo-onboarding/design.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1549: Read in full and tested in batch 5. No guide waits for the missing answer any more. Commit fc4eb7acae6794d76400a2729bc8611f0dd7ade7 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

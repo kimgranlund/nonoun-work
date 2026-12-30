@@ -3,7 +3,7 @@ id: T-1551
 issue: 1104
 title: "sdlc: an independent check never starts on an older copy of the ticket"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Learning 69 of the release page: on 2026-12-28 the first check of T-1384 failed 
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/solo_run.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1551: Read in full and tested in batch 5. An independent check stops when the ticket in the lane differs from the one on main. Commit d91677c5c784741de4264a42c984f797fd174260 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

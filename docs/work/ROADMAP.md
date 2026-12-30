@@ -33,20 +33,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
 | T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1548 | [1548-model-gateway-long-tool-lists](https://github.com/kimgranlund/nonoun-work/issues/1099) | dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once | feature | L2 | P2 | none | 🔵 ready |
-| T-1549 | [1549-lane-script-never-prints-fix](https://github.com/kimgranlund/nonoun-work/issues/1102) | sdlc: no guide waits for an answer that the lane script never gives | bug | L1 | P2 | none | 🔵 ready |
-| T-1550 | [1550-unknown-setting-names-the-update](https://github.com/kimgranlund/nonoun-work/issues/1103) | sdlc: a setting that is newer than the installed plugin says that an update helps | bug | L2 | P2 | none | 🔵 ready |
-| T-1551 | [1551-check-reads-the-newest-ticket](https://github.com/kimgranlund/nonoun-work/issues/1104) | sdlc: an independent check never starts on an older copy of the ticket | bug | L1 | P2 | none | 🔵 ready |
-| T-1552 | [1552-ask-the-person-early](https://github.com/kimgranlund/nonoun-work/issues/1105) | sdlc: a yes that only the person can give is asked for as soon as the builder is done | feature | L2 | P2 | none | 🔵 ready |
-| T-1553 | [1553-tests-leave-no-dead-processes](https://github.com/kimgranlund/nonoun-work/issues/1106) | sdlc: a test run leaves no dead processes behind in a container | bug | L2 | P2 | none | 🔵 ready |
-| T-1554 | [1554-join-reviewed-pull-requests](https://github.com/kimgranlund/nonoun-work/issues/1110) | repository: a joined batch takes a later pull request and writes the list for its verdicts | feature | L1 | P2 | none | 🔵 ready |
-| T-1555 | [1555-long-check-of-a-batch](https://github.com/kimgranlund/nonoun-work/issues/1111) | repository: the long check of a batch is one command in the repository | feature | L2 | P2 | none | 🔵 ready |
-| T-1556 | [1556-handoff-example-session-move](https://github.com/kimgranlund/nonoun-work/issues/1115) | sdlc: an example handoff for work that moves to another session or account | feature | L2 | P2 | none | 🔵 ready |
 | T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
-| T-1558 | [1558-cross-repo-review-skill](https://github.com/kimgranlund/nonoun-work/issues/1117) | context: the new skill cross-repo-review compares several repositories on one topic | feature | L2 | P2 | none | 🔵 ready |
 | T-1559 | [1559-shell-imports-select-jobs](https://github.com/kimgranlund/nonoun-work/issues/1120) | sdlc: a changed script also starts the tests of the shell scripts that use it | bug | L1 | P2 | none | 🔵 ready |
-| T-1560 | [1560-own-setup-check-clean](https://github.com/kimgranlund/nonoun-work/issues/1121) | repository: our own setup check has nothing left to report about the folder indexes | chore | L1 | P2 | none | 🔵 ready |
-| T-1561 | [1561-keys-and-analytics-set-up](https://github.com/kimgranlund/nonoun-work/issues/1123) | dev-tools: compare and replace keys without showing them, and set up Google Analytics | feature | L2 | P2 | none | 🔵 ready |
 | T-1562 | [1562-add-after-own-commit](https://github.com/kimgranlund/nonoun-work/issues/1127) | repository: a joined batch takes a later pull request also after a commit of the maintainer | bug | L1 | P2 | none | 🔵 ready |
 | T-1563 | [1563-python-39-syntax-check](https://github.com/kimgranlund/nonoun-work/issues/1128) | repository: a file that Python 3.9 cannot read is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 | T-1564 | [1564-faster-dispatch-tests](https://github.com/kimgranlund/nonoun-work/issues/1130) | sdlc: the tests of dispatch.py take much less time | feature | L2 | P2 | none | 🔵 ready |
@@ -57,7 +45,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1570 | [1570-setup-template-gates](https://github.com/kimgranlund/nonoun-work/issues/1139) | repository: a change to a frozen setup text is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 
-Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1488 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -80,27 +68,15 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 29
+- ready: 17
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1548 dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once (1548-model-gateway-long-tool-lists)
-  - T-1549 sdlc: no guide waits for an answer that the lane script never gives (1549-lane-script-never-prints-fix)
-  - T-1550 sdlc: a setting that is newer than the installed plugin says that an update helps (1550-unknown-setting-names-the-update)
-  - T-1551 sdlc: an independent check never starts on an older copy of the ticket (1551-check-reads-the-newest-ticket)
-  - T-1552 sdlc: a yes that only the person can give is asked for as soon as the builder is done (1552-ask-the-person-early)
-  - T-1553 sdlc: a test run leaves no dead processes behind in a container (1553-tests-leave-no-dead-processes)
-  - T-1554 repository: a joined batch takes a later pull request and writes the list for its verdicts (1554-join-reviewed-pull-requests)
-  - T-1555 repository: the long check of a batch is one command in the repository (1555-long-check-of-a-batch)
-  - T-1556 sdlc: an example handoff for work that moves to another session or account (1556-handoff-example-session-move)
   - T-1557 sdlc: the document check shows which warnings a change adds (1557-docs-check-shows-new-warnings)
-  - T-1558 context: the new skill cross-repo-review compares several repositories on one topic (1558-cross-repo-review-skill)
   - T-1559 sdlc: a changed script also starts the tests of the shell scripts that use it (1559-shell-imports-select-jobs)
-  - T-1560 repository: our own setup check has nothing left to report about the folder indexes (1560-own-setup-check-clean)
-  - T-1561 dev-tools: compare and replace keys without showing them, and set up Google Analytics (1561-keys-and-analytics-set-up)
   - T-1562 repository: a joined batch takes a later pull request also after a commit of the maintainer (1562-add-after-own-commit)
   - T-1563 repository: a file that Python 3.9 cannot read is found before the hand over (1563-python-39-syntax-check)
   - T-1564 sdlc: the tests of dispatch.py take much less time (1564-faster-dispatch-tests)
@@ -117,7 +93,7 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1476
+- done: 1488
 - dropped: 35
 
 ## Open follow-ups

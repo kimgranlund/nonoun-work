@@ -3,7 +3,7 @@ id: T-1554
 issue: 1110
 title: "repository: a joined batch takes a later pull request and writes the list for its verdicts"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A joined batch can still take a pull request that was read later, and the list f
 ## Constraints
 - Files: `scripts/join-prs.py`, `scripts/test_join_prs.py`, `scripts/test_settle_prs.py`, `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1554: Read in full and used for batch 5 itself. Adding a later pull request and the draft of verdicts both worked. The case after a commit of mine is #1127. Commit a34a3cf0276a492bde1d2b798c4f2641071636ad is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

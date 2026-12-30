@@ -3,7 +3,7 @@ id: T-1548
 issue: 1099
 title: "dev-tools: model-gateway explains long tool lists and accepts a schema part that is stated once"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ Read issue #1083 first. The pages of the two providers are the source: read them
 ## Constraints
 - Files: `plugins/dev-tools/skills/model-gateway/references/tools.md`, `plugins/dev-tools/skills/model-gateway/references/openai-responses.md`, `plugins/dev-tools/skills/model-gateway/references/anthropic-messages.md`, `plugins/dev-tools/skills/model-gateway/references/cost.md`, `plugins/dev-tools/skills/model-gateway/references/not-tried.md`, `plugins/dev-tools/skills/model-gateway/core/schema.ts`, `plugins/dev-tools/skills/model-gateway/core/catalog.ts`, `plugins/dev-tools/skills/model-gateway/tests/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1548: Read in full and tested in batch 5. The guide explains long tool lists, and the adapter accepts the schema part. Commit 7c1838be30c7076b5560b0e27b1e4871962243d0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

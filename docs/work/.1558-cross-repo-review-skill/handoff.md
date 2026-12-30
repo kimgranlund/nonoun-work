@@ -3,7 +3,7 @@ id: T-1558
 issue: 1117
 title: "context: the new skill cross-repo-review compares several repositories on one topic"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ Somebody with several repositories learns where they differ, which differences w
 ## Constraints
 - Files: `plugins/context/skills/cross-repo-review/**`, `plugins/context/AGENTS.md`, `scripts/context_review_probes.json`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (PR #1085 at 97b2bbe28, read in full, merged with 754c3687e after the long check of batch 5. The maintainer approved the merge.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

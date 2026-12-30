@@ -3,7 +3,7 @@ id: T-1560
 issue: 1121
 title: "repository: our own setup check has nothing left to report about the folder indexes"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Seen on 2026-12-30 with `python3 plugins/sdlc/scripts/onboard.py check`: edited 
 ## Constraints
 - Files: `docs/planning/**`, `docs/archive/**`
 - Shared: none
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1560: Read in full and tested in batch 5. The setup check has nothing left to report under docs. Commit 77f98bd199939cc563d6d49415cbc3e697420736 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
