@@ -202,7 +202,7 @@ def release(node_env, project, results, reuse, resume):
         if clean() != sha:
             raise Refused('release commit changed during the design gate')
         started = time.monotonic()
-        rc = run_check('browser suite', browser + previous, re.compile(r'^design browser gate: (\d+) checks'), node_env, rows)
+        rc = run_check('browser suite', browser + previous + ['--jobs', '3'], re.compile(r'^design browser gate: (\d+) checks'), node_env, rows)
         if rc:
             return rc
         # The runner may have reused every result. Its summary checks the
@@ -519,13 +519,13 @@ class Selector:
         prefix = f'browser stand-in args [{repo}/browser project --results {repo}/current'
         check('resume runs the selected jobs, whole design gate, browser reuse and summary',
               rc == 0 and calls == ['full stand-in args [--rerun]', 'design stand-in args [] node v22.9.1',
-                                    prefix + f' --reuse {repo}/previous]', prefix + ' --summary]'], out)
+                                    prefix + f' --reuse {repo}/previous --jobs 3]', prefix + ' --summary]'], out)
         rows = out.splitlines()[-3:]
         check('resume finishes with three rows for this commit',
               len(rows) == 3 and all(row.startswith('release report: ') and row.endswith('s, commit ' + tip) for row in rows)
               and '2 jobs, tier full' in rows[0] and '5 checks' in rows[1] and '5 checks, 3 ran, 2 reused' in rows[2], out)
         rc, out = go(*args[:-2], '--fresh')
-        check('fresh skips reuse', rc == 0 and prefix + ' --fresh]' in out and '--reuse' not in out, out)
+        check('fresh skips reuse', rc == 0 and prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out, out)
         rc, out = go(*args, STAND_IN_PASSES='4')
         check('an incomplete browser summary is red even on exit zero', rc == 2 and 'incomplete summary' in out, out)
         for k, step in enumerate(('FULL', 'DESIGN', 'BROWSER', 'SUMMARY'), 1):

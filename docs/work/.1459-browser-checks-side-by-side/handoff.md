@@ -3,7 +3,7 @@ id: T-1459
 issue: 909
 title: "design: the browser suite runs two or three checks at once"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ Split from T-1428 on 2026-12-29. At 1.0.94 the 51 checks took 2,974 s, one after
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `scripts/check-design-browser.sh`, `scripts/test-design-browser.sh`
 - Shared: `changelog.d/**`, `plugins/design/AGENTS.md`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (Built in #909, in main since 1.0.98. Criterion 5 measured on 2026-12-30: three whole runs at two (1726, 1773, 1657 s) and three at three (1168, 1165, 1164 s), no failure.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
