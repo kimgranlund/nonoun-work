@@ -32,6 +32,8 @@ Run `/sdlc:onboard` in your repository. It asks one question, shows a short prev
 - **Hybrid**: small things you do together at once; big ones run in the background.
 - **Factory**: every change gets a ticket; other agents build it and check it for you.
 
+It suggests one of them and says why. Live starts with three files, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`; your first ticket, or a switch to another mode, adds the rest.
+
 Switch later with `/sdlc:onboard mode live` (or `hybrid`, `factory`), then start a new session. In a terminal without an agent, run `sh <path>/onboard.sh` inside your repository. With the plugin installed in Claude Code, `<path>` is `~/.claude/plugins/cache/nonoun-work/sdlc/<newest version>/scripts`; in a clone of this repository it is `plugins/sdlc/scripts`.
 
 ## Issues and pull requests

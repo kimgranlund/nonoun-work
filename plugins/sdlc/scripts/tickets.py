@@ -3418,7 +3418,11 @@ def write_roadmap(root, ts, merged=None):
     """Write the roadmap and the router from ts, then the mailbox entries and the declared routes. In the github store
     (T-0997) both render the merged set with issue links: merged is (ts, links) from merged_set, fetched here when
     None, and a gh failure then prints `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr and skips
-    the roadmap and router instead of failing the command."""
+    the roadmap and router instead of failing the command. In a light setup (onboard.grow, T-1401) the first ticket brings the other files
+    first; without a ticket nothing is written and the result is None."""
+    if onboard.no_ticket_yet(str(file_base(root))):  # T-1401
+        return None
+    onboard.grow(str(file_base(root)))
     path = layout_paths(root).roadmap
     links = None
     if merged is None and config_ticket_store(root) == 'github':
@@ -5412,7 +5416,8 @@ def cmd_roadmap(root, numbered=False):
     router_preflight(root)
     if not roots.local_state(root):  # T-1338: a roadmap writes nothing there
         root.mkdir(parents=True, exist_ok=True)
-    return f'wrote {write_roadmap(root, ts, merged)}'
+    path = write_roadmap(root, ts, merged)
+    return f'wrote {path}' if path else 'light setup: no ticket yet, so there is no roadmap to write'
 
 
 def cmd_check(root, numbered=False):
@@ -5425,7 +5430,7 @@ def cmd_check(root, numbered=False):
         raise Fail('\n'.join(errs))
     if merged is None and stale(root, ts):  # the github store skips it: other sessions change the issue set
         raise Fail(f'{layout_paths(root).roadmap.name}: stale or missing, run tickets.py --root {root} roadmap')
-    errs = router_problems(root, merged or ts, check_stale=merged is None)
+    errs = [] if onboard.no_ticket_yet(str(file_base(root))) else router_problems(root, merged or ts, check_stale=merged is None)
     if errs:
         raise Fail('\n'.join(errs))
     errs = skip_problems(td, ts)

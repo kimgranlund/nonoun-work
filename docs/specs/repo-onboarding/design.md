@@ -90,12 +90,26 @@ Claude Code loads a nested `AGENTS.md` only through an `@` import in a `CLAUDE.m
 | `onboard.py setup --dry-run` | Prints the diff of every change and writes nothing. |
 | `onboard.py setup [--force]` | Writes the changes. Without `--init` it refreshes only the managed blocks files already hold (rows 4 with `--force` and 6) and lists on stderr each file `--init` would create or append to. |
 | `onboard.py setup --init [--force] [--local] [--mode factory\|hybrid\|live]` | Also creates missing files (row 1, `docs/layout.md`, which in a new repo declares `## Folder contracts`, so the v2 set is written; T-0920) and appends to unmanaged ones (row 8), creates `.sdlc/config` as `work_root: docs/tickets` in a new repo with no config file (T-0857, was `ticket_root: tickets` under T-0814; `tickets.new_repo`), so the root block names `docs/tickets/` and `docs/layout.md` and the docs entry name the work home `tickets/` (an existing `.sdlc/config` is never changed), and declares `"agent": "sdlc:factory"` in `.claude/settings.json` (`--local`: `.claude/settings.local.json`), keeping every other key and any `agent` value already set (T-0813). `--mode hybrid` or `--mode live` declares `sdlc:hybrid` or `sdlc:live` instead; an unknown mode is refused before any write, and a mode that cannot be applied, because the repository names another agent or the root block cannot follow, is exit 1 with nothing written and the command that helps (T-0816, T-1400). In a typed repo the root block's Work records section follows the session mode (T-1183, [icm-layout.md](icm-layout.md#typed-folder-files)). `check` reports the declaration as `current` (any of the three, naming the mode on stderr), `other`, `malformed` or `missing` without changing its exit code, and names the root block's mode on stderr with a mismatch line when it differs from the declared agent's. |
-| `onboard.py ask` | Prints the question about the three modes, or exits 3 when a session agent is set or the host is Codex (T-1400). |
-| `onboard.py start [--mode M] [--preview \| --dry-run \| --yes]` | Does what `setup --init --mode M` does, then the check, in one run that writes everything or nothing; it also switches a mode that is set. `--preview` is a short summary, `--dry-run` the full diff (T-1400). |
+| `onboard.py ask` | Prints the question about the three modes, the suggested one first, and the suggestion with its reason; or exits 3 when a session agent is set or the host is Codex (T-1400, T-1401). |
+| `onboard.py start [--mode M] [--preview \| --dry-run \| --yes]` | Does what `setup --init --mode M` does, then the check, in one run that writes everything or nothing; it also switches a mode that is set. `--preview` is a short summary, `--dry-run` the full diff (T-1400). With no mode given and none set it takes the suggestion of `ask` and says so (T-1401). |
 | `onboard.py mode M` | Switches the session agent and the matching text of the root block, both or neither (T-1400). |
 | `onboard.py check` | Reports the state of each file and writes nothing. |
 
 The skill asks for the mode, shows the preview of `start`, asks the user once, and then runs `start --yes`. With `setup` as its argument it shows the diff, asks once, and runs setup.
+
+### Suggested mode and light setup
+
+The rules of the suggestion are the table `SUGGESTIONS` in `scripts/onboard.py`; the first one that holds wins (T-1401).
+
+| Fact | Suggestion |
+| --- | --- |
+| The block in `AGENTS.md` is already for a mode | That mode |
+| There are tickets | Factory |
+| Three or more people in the last 90 days, with tests and a remote | Factory |
+| Two or more people in the last 90 days | Hybrid |
+| None of these | Live |
+
+A first setup as `live` writes only the root `AGENTS.md`, `CLAUDE.md` and the session agent. One line in the root block, `roots.LIGHT`, marks this light setup, and `check` calls it complete. The first ticket (`tickets.write_roadmap` calls `onboard.grow`) and a switch to another mode create the other files; from then on the repository has all files in every mode. A repository that has tickets, a `docs/layout.md` or an older block never becomes light.
 
 Setup and check parse `docs/layout.md` when it exists, to tell topics from homes, to find frozen paths, and to see whether the repo is declared. On a parse error they stop, name the file and line number, and write nothing.
 
