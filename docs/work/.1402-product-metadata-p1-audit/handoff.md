@@ -67,5 +67,4 @@ Keep this phase to one focused PR. Follow `AGENTS.md`, the maintainer guide and 
 - Deviation: loosened check approved: kim: "Raise the limit again" (the description limit of dev-tools, 2750 to 2978, for the new skill product-metadata): plugins/dev-tools/AGENTS.md: the limit on dev-tools model-visible description characters no longer stops totals from 2,751 to 2,978 (raised from 2,750; the handoff says the maintainer allows it).
 - Follow-up: note: bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f named... -> notes.md
 - Follow-up: decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6... -> notes.md
-- Follow-up: note: .sdlc/runtime/tasks/1402-product-metadata-p1-audit/trial-receipt.md... -> notes.md
 - Follow-up: decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the... -> notes.md

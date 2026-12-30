@@ -2684,5 +2684,4 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f` (named under Verification, not a criterion) did not run: it waited about 10 minutes in the gate queue at load 40 to 48 and I stopped it. The builder's run predates the last repair and the merge of main; the land gate still has to run.
 - decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them.
-- note: .sdlc/runtime/tasks/1402-product-metadata-p1-audit/trial-receipt.md the trial audited pages an adapter assembled from source text, so it shows the workflow fits the project's data, not that a built or published page is right.
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this.
