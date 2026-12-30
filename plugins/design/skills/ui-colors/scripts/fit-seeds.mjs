@@ -15,7 +15,7 @@ const distance = (a,b) => Math.hypot(...minus(a,b));
 const chroma = ([,a,b]) => Math.hypot(a,b);
 
 function samples(system) {
-  return schemes.flatMap(mode => system.families.accents.map(family => {
+  return Object.keys(system.modes).flatMap(mode => system.families.accents.map(family => {
     const ramps = system.modes[mode].ramps;
     return { mode, family, seed: lab(system.modes.light.ramps[family][8].oklch),
       target: ramps[family].map(s => lab(s.oklch)), neutral: ramps.gray.map(s => lab(s.oklch)) };
@@ -92,15 +92,17 @@ export function fitSeeds(system, overrides = {}) {
     if (!system.families.accents.includes(family) || !Array.isArray(seed) || seed.length !== 3 ||
         !seed.every(Number.isFinite) || seed[0] < 0 || seed[0] > 1 || seed[1] < 0) throw Error('Invalid OKLCH seed for ' + family);
   }
-  const rows = samples(system);
+  // Extra modes use the same table, but must never influence its fit.
+  const all = samples(system);
+  const rows = all.filter(row => schemes.includes(row.mode));
   const table = Array.from({length:12}, (_,i) => fit(rows,i));
   const examples = [{step:3,share:.25,neutral:1},{step:8,share:.6,neutral:6}].map(e => ({
     example: fit(rows,e.step-1,e), fitted: table[e.step-1],
     reason: 'Minimize RMS OKLab distance over all accents and both schemes. Moving the neutral changes lightness without needing as much seed chroma.'
   }));
   const modes = {};
-  for (const id of schemes) {
-    const group = rows.filter(row => row.mode === id);
+  for (const [id,mode] of Object.entries(system.modes)) {
+    const group = all.filter(row => row.mode === id);
     const ramps = {}, families = {};
     for (const {family,neutral,target} of group) {
       const source = overrides[family] ?? system.modes.light.ramps[family][8].oklch;
@@ -110,7 +112,7 @@ export function fitSeeds(system, overrides = {}) {
       const distances = ramp.map((x,i) => distance(x,target[i])).sort((a,b) => a-b);
       const outOfOrder = [], reasons = [];
       for (let i=1; i<12; i++) {
-        if ((ramp[i][0]-ramp[i-1][0]) * (id === 'light' ? -1 : 1) <= 0) outOfOrder.push(i+1);
+        if ((ramp[i][0]-ramp[i-1][0]) * (mode.scheme === 'light' ? -1 : 1) <= 0) outOfOrder.push(i+1);
       }
       if (chroma(chosen) < .025) reasons.push('near-gray seed has little accent chroma');
       if (chosen[0] > .9) reasons.push('very light seed leaves little room for light tints');
@@ -125,7 +127,10 @@ export function fitSeeds(system, overrides = {}) {
       stats.missed = missed.filter(pair => pair.families.includes(family));
       if (stats.missed.length) stats.reasons.push('lost contrast');
     }
-    modes[id] = {families,unmeasured};
+    // Count a pair once per display even when it touches two families.
+    const lost = { srgb:0, 'display-p3':0 };
+    for (const pair of missed) lost[pair.gamut]++;
+    modes[id] = {families,unmeasured,lost};
   }
   return { metric:'OKLab Euclidean distance (0–1 lightness)',table,examples,modes };
 }

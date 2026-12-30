@@ -183,6 +183,7 @@ inventory() {
   echo "ui-materials/check-paint|ui-materials|node scripts/check-paint.mjs <scratch>"
   echo "component-variants/check-build|component-variants|node scripts/check-build.mjs <scratch>"
   for e in round-trip view effects; do echo "ui-kit-inspector/check-jig:$e|ui-kit-inspector|node scripts/check-jig.mjs --fixtures $e (in <scratch>)"; done
+  for e in chromium firefox webkit; do echo "ui-colors/seeded:$e|ui-colors|node scripts/check.mjs --browser-seeded <scratch> $e"; done
   echo "ui-colors/browser-modes|ui-colors|node scripts/check.mjs --browser-modes <scratch>"
   for e in chromium firefox webkit; do echo "ui-design-system/drift-probe:$e|ui-design-system|node scripts/drift-probe.mjs <scratch> $e"; done
   echo "ui-design-system/press-probe|ui-design-system|node scripts/press-probe.mjs <scratch> chromium"
@@ -391,7 +392,7 @@ local = set("""explore-variants/check fill-worksheet/check ship-digest/check
 ui-kit-inspector/inspector-panel ui-kit-inspector/check-jig ui-kit-inspector/check-token-inventory
 ui-interaction-dev/check-inputs ui-iconographer/check-type-specimen ui-anatomy/check-rules
 ui-anatomy/check-records ui-content/check-examples-browser ui-geometry/check-fit-browser
-ui-geometry/check-conditions-browser component-variants/check-build ui-colors/browser-modes
+ui-geometry/check-conditions-browser component-variants/check-build ui-colors/browser-modes ui-colors/seeded
 ui-design-system/drift-probe ui-design-system/press-probe""".split())
 peers = {'ui-frameworks/probe-hosts': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
          'ui-frameworks/check-structure': ['ui-geometry', 'ui-colors', 'ui-materials', 'ui-anatomy'],
@@ -756,6 +757,8 @@ launch() {
     ui-frameworks/verify-kit:*)
       cd "$skills/ui-frameworks" || exit 127
       PW="$scratch" PYTHONDONTWRITEBYTECODE=1 exec python3 scripts/verify-kit.py "${1#*:}" ;;
+    ui-colors/seeded:*)
+      cd "$skills/ui-colors" || exit 127; exec node scripts/check.mjs --browser-seeded "$scratch" "${1#*:}" ;;
     ui-colors/browser-modes)
       cd "$skills/ui-colors" || exit 127; exec node scripts/check.mjs --browser-modes "$scratch" ;;
     ui-design-system/drift-probe:*)
