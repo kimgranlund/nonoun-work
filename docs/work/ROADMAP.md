@@ -49,6 +49,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1561 | [1561-keys-and-analytics-set-up](https://github.com/kimgranlund/nonoun-work/issues/1123) | dev-tools: compare and replace keys without showing them, and set up Google Analytics | feature | L2 | P2 | none | 🔵 ready |
 | T-1562 | [1562-add-after-own-commit](https://github.com/kimgranlund/nonoun-work/issues/1127) | repository: a joined batch takes a later pull request also after a commit of the maintainer | bug | L1 | P2 | none | 🔵 ready |
 | T-1563 | [1563-python-39-syntax-check](https://github.com/kimgranlund/nonoun-work/issues/1128) | repository: a file that Python 3.9 cannot read is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
+| T-1564 | [1564-faster-dispatch-tests](https://github.com/kimgranlund/nonoun-work/issues/1130) | sdlc: the tests of dispatch.py take much less time | feature | L2 | P2 | none | 🔵 ready |
+| T-1565 | [1565-faster-fanout-tests](https://github.com/kimgranlund/nonoun-work/issues/1131) | sdlc: the tests of fanout.py take much less time | feature | L2 | P2 | none | 🔵 ready |
+| T-1566 | [1566-faster-onboard-tests](https://github.com/kimgranlund/nonoun-work/issues/1132) | sdlc: the tests of onboard.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -73,7 +76,7 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 22
+- ready: 25
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -96,6 +99,9 @@ Closed: 1476 done, 35 dropped (git log or .NNNN-* folders)
   - T-1561 dev-tools: compare and replace keys without showing them, and set up Google Analytics (1561-keys-and-analytics-set-up)
   - T-1562 repository: a joined batch takes a later pull request also after a commit of the maintainer (1562-add-after-own-commit)
   - T-1563 repository: a file that Python 3.9 cannot read is found before the hand over (1563-python-39-syntax-check)
+  - T-1564 sdlc: the tests of dispatch.py take much less time (1564-faster-dispatch-tests)
+  - T-1565 sdlc: the tests of fanout.py take much less time (1565-faster-fanout-tests)
+  - T-1566 sdlc: the tests of onboard.py take much less time (1566-faster-onboard-tests)
 - claimed: 4
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1402 product-metadata P1 — portable contract, discovery and read-only audit (1402-product-metadata-p1-audit), claimed by nonoun-author 2026-12-30
