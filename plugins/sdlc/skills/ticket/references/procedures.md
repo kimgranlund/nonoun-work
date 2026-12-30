@@ -12,7 +12,7 @@ The steps for a ticket, from first to last (T-1338). Run every command from the 
 
 1. Open its `handoff.md`. A `claimed_by:` line means that somebody works on it: pick another ticket or ask the user.
 2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <agent>`. It reserves `refs/sdlc/claims/<id>` first, so a second claim from any worktree is refused and names the holder. To take over a stale claim, add `--handover --reason "<why>"`.
-3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints `solo`, `lean`, or `full`. Use the solo agent for `solo` and `/sdlc:chain <work>/<folder>` for either chain. Run `/sdlc:fix` only when the user asks. Progress shows on `/sdlc:board`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints `solo`, `lean`, or `full`. Run `/sdlc:fix` only when the user asks. Progress shows on `/sdlc:board`.
 4. To give it back: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc release <id>`. To pause it: set `status: paused`, add a one-line `paused_reason:`, and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap`.
 
 ## Open a lane
