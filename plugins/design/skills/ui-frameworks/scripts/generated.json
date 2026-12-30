@@ -2,6 +2,8 @@
   "$description": "The generated files of this skill and the source of each. Do not edit them: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.",
   "files": {
     "scripts/peers/ui-colors/scripts/system.mjs": "plugins/design/skills/ui-colors/scripts/system.mjs",
+    "scripts/peers/ui-colors/scripts/fit-seeds.mjs": "plugins/design/skills/ui-colors/scripts/fit-seeds.mjs",
+    "scripts/peers/ui-colors/scripts/seeded.mjs": "plugins/design/skills/ui-colors/scripts/seeded.mjs",
     "scripts/peers/ui-colors/scripts/generate.cjs": "plugins/design/skills/ui-colors/scripts/generate.cjs",
     "scripts/peers/ui-colors/scripts/system/LICENSE": "plugins/design/skills/ui-colors/scripts/system/LICENSE",
     "scripts/peers/ui-colors/scripts/system/package.json": "plugins/design/skills/ui-colors/scripts/system/package.json",

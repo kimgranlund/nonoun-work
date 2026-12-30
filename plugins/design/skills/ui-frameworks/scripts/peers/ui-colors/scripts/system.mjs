@@ -11,6 +11,8 @@
 // simulated colour-vision deficiency, and how closely the tonal 050–950 layer agrees with the 12-step ramps.
 // Usage: node system.mjs --request request.json --out NEW_DIRECTORY
 // Exit codes: 0 written, 1 generation failed, 2 bad arguments or request.
+import { fitSeeds } from './fit-seeds.mjs';
+import { seededVariables } from './seeded.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
@@ -35,10 +37,10 @@ try { req = JSON.parse(readFileSync(values.request, 'utf8')); } catch (e) { fail
 if (!req || typeof req !== 'object' || Array.isArray(req)) fail(2, 'request: must be a JSON object');
 
 // ── Request ───────────────────────────────────────────────────────────────────────────────────────────────
-const KEYS = ['apca', 'brightHues', 'neutrals', 'settings', 'roles', 'anchors', 'endpoints', 'scope', 'modes', 'extraModes', 'selectors', 'lightDark', 'p3Fallback', 'alpha', 'series', 'tonal', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'preset', 'familyNames', 'tonalRoles', 'showcase', 'emphasis', 'translucent', 'autoDark', 'brandExact', 'familyAnchors', 'hoverMin', 'compare', 'p3', 'contrastPairs'];
+const KEYS = ['apca', 'brightHues', 'neutrals', 'settings', 'roles', 'anchors', 'endpoints', 'scope', 'modes', 'extraModes', 'selectors', 'lightDark', 'p3Fallback', 'alpha', 'series', 'tonal', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'preset', 'familyNames', 'tonalRoles', 'showcase', 'emphasis', 'translucent', 'autoDark', 'brandExact', 'familyAnchors', 'hoverMin', 'compare', 'p3', 'contrastPairs', 'seeded'];
 const unknown = Object.keys(req).filter((k) => !KEYS.includes(k));
 if (unknown.length) fail(2, 'request: unknown key(s) ' + unknown.join(', ') + ' (allowed: ' + KEYS.join(', ') + ')');
-for (const k of ['autoDark', 'brandExact', 'lightDark', 'p3Fallback', 'alpha', 'series', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'tonalRoles', 'showcase']) if (k in req && typeof req[k] !== 'boolean') fail(2, 'request: ' + k + ' must be true or false');
+for (const k of ['autoDark', 'brandExact', 'lightDark', 'p3Fallback', 'alpha', 'series', 'primes', 'diverging', 'tailwind', 'figma', 'dtcg', 'split', 'tonalRoles', 'showcase', 'seeded']) if (k in req && typeof req[k] !== 'boolean') fail(2, 'request: ' + k + ' must be true or false');
 // hoverMin (opt-in): the least OKLab ΔE × 100 from every solid's step 9 to its step 10 (the hover), in every mode; unset, step 10 is
 // placed by the key run alone. See respace › hoverMin.
 if ('hoverMin' in req && !(typeof req.hoverMin === 'number' && Number.isFinite(req.hoverMin) && req.hoverMin >= 0 && req.hoverMin <= 100)) fail(2, 'request: hoverMin must be a number from 0 to 100 (OKLab ΔE × 100 from a solid to its hover; 4 is the hover report threshold)');
@@ -72,6 +74,7 @@ const ids = new Set();
 for (const m of MODES) {
   if (!m || typeof m.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(m.id)) fail(2, 'request: every mode needs an id of lowercase letters, digits and hyphens');
   if (ids.has(m.id)) fail(2, 'request: duplicate mode ' + m.id); ids.add(m.id);
+  if (m.id === 'seeded' && eff.split && eff.seeded) fail(2, 'request: split mode seeded would overwrite system.seeded.css');
   if (m.id === 'base' && eff.split) fail(2, 'request: a mode may not be called "base" with split (system.base.css is the shared file)');
   if (m.scheme !== 'light' && m.scheme !== 'dark') fail(2, 'request: mode ' + m.id + ' needs scheme "light" or "dark"');
   const bad = Object.keys(m).filter((k) => !['id', 'scheme', 'contrast', ...MODE_KEYS].includes(k)); if (bad.length) fail(2, 'request: mode ' + m.id + ' has unknown key(s) ' + bad.join(', '));
@@ -1126,22 +1129,22 @@ const SHARED = new Set(Object.keys(V.light).filter((k) => [...ids].every((id) =>
 // One pass of the stylesheet as parts: valueOf maps a value (sRGB fallback or as-is); onlyChanged keeps what differs in P3.
 // The P3 pass comes after every sRGB rule, and a contrast mode's automatic rule has the selector of its scheme's plain one: a
 // contrast mode therefore also re-declares what an earlier mode of its scheme changes in P3, or that mode's colour would win.
-function parts(valueOf, onlyChanged, strip) {
+function parts(valueOf, onlyChanged, strip, source = V) {
   const keep = (x) => !onlyChanged || toSrgbCss(x) !== x;
-  const order = [...ids], beaten = (id, k) => modes[id].contrast && order.slice(0, order.indexOf(id)).some((e) => modes[e].scheme === modes[id].scheme && k in V[e] && keep(V[e][k]));
-  const vv = Object.fromEntries(Object.entries(V).map(([id, vars]) => [id, Object.fromEntries(Object.entries(vars).filter(([k, x]) => (keep(x) || beaten(id, k)) && !(strip && strip.has(k))).map(([k, x]) => [k, valueOf(x)]))]));
+  const order = [...ids], beaten = (id, k) => modes[id].contrast && order.slice(0, order.indexOf(id)).some((e) => modes[e].scheme === modes[id].scheme && k in source[e] && keep(source[e][k]));
+  const vv = Object.fromEntries(Object.entries(source).map(([id, vars]) => [id, Object.fromEntries(Object.entries(vars).filter(([k, x]) => (keep(x) || beaten(id, k)) && !(strip && strip.has(k))).map(([k, x]) => [k, valueOf(x)]))]));
   const out = { ld: '', modes: {}, tonal: '', shared: '' };
   if (opt.lightDark) {
     // Every key that changes in either scheme (P3 pass: a light-only P3 colour still needs its light-dark() pair).
-    const keys = [...new Set([...Object.keys(vv.light), ...Object.keys(vv.dark)])].filter((k) => k in V.light && k in V.dark), ld = onlyChanged ? {} : { 'color-scheme': 'light dark' };
-    for (const k of keys) { const a = valueOf(V.light[k]), b = valueOf(V.dark[k]); ld[k] = a === b ? a : `light-dark(${a}, ${b})`; }
+    const keys = [...new Set([...Object.keys(vv.light), ...Object.keys(vv.dark)])].filter((k) => k in source.light && k in source.dark), ld = onlyChanged ? {} : { 'color-scheme': 'light dark' };
+    for (const k of keys) { const a = valueOf(source.light[k]), b = valueOf(source.dark[k]); ld[k] = a === b ? a : `light-dark(${a}, ${b})`; }
     // The pairs go on the forced light and dark sections too: a custom property inherits, so inside a dim or contrast block, which
     // holds plain values, a section that only set its color-scheme would keep the block's colours.
     out.ld = [Object.keys(ld).length ? block([R, forced('light'), forced('dark')].join(', '), ld) : '', onlyChanged ? '' : block(forced('light'), { 'color-scheme': 'light' }) + '\n' + block(forced('dark'), { 'color-scheme': 'dark' })].filter(Boolean).join('\n');
   }
   for (const id of ids) if (!(opt.lightDark && (id === 'light' || id === 'dark'))) out.modes[id] = emit(rulesFor(id, vv[id]));
   const tv = Object.entries(tonalVars).filter(([, x]) => keep(x)); if (tv.length) out.tonal = block(R, Object.fromEntries(tv.map(([k, x]) => [k, valueOf(x)])));
-  if (strip) { const sv = [...strip].filter((k) => keep(V.light[k])); if (sv.length) out.shared = block(R, Object.fromEntries(sv.map((k) => [k, valueOf(V.light[k])]))); }
+  if (strip) { const sv = [...strip].filter((k) => keep(source.light[k])); if (sv.length) out.shared = block(R, Object.fromEntries(sv.map((k) => [k, valueOf(source.light[k])]))); }
   return out;
 }
 const p3 = target === 'display-p3' && eff.p3Fallback !== false;
@@ -1284,6 +1287,24 @@ const r6 = (x) => (Number.isInteger(x) ? x : Math.round(x * 1e6) / 1e6 || 0);
 const stable6 = (k, v) => (typeof v === 'number' && Number.isFinite(v) ? r6(v) : typeof v === 'string' ? v.replace(/-?\d+\.\d{7,}/g, (t) => String(r6(Number(t)))) : v);
 const jsonText = JSON.stringify(json, stable6, 2) + '\n';
 writeFileSync(values.out + '/system.json', jsonText);
+if (eff.seeded) {
+  const system = JSON.parse(jsonText);
+  const report = fitSeeds(system);
+  for (const [id,{lost}] of Object.entries(report.modes)) {
+    if (lost.srgb || lost['display-p3']) {
+      console.log('WARNING seeded ' + id + ' lost contrast pairs: sRGB ' + lost.srgb + ', Display P3 ' + lost['display-p3']);
+      const missed = Object.values(report.modes[id].families).flatMap(f => f.missed);
+      for (const pair of new Set(missed.map(p => p.gamut + ' ' + p.fg + ' on ' + p.bg + ' (' + p.intent + ')'))) {
+        console.log('  ' + id + ' ' + pair);
+      }
+    }
+  }
+  const live = seededVariables(system, report);
+  const sheet = whole(parts(x => x, false, null, live.modes));
+  writeFileSync(values.out + '/system.seeded.css', '/* Edit the accent seeds here. See seed-report.json for tradeoffs. */\n' +
+    block(R, live.seeds) + '\n' + sheet + '\n');
+  writeFileSync(values.out + '/seed-report.json', JSON.stringify(report, null, 2) + '\n');
+}
 if (opt.dtcg) writeFileSync(values.out + '/tokens.dtcg.json', JSON.stringify(dtcg, null, 2) + '\n');
 if (tailwind) writeFileSync(values.out + '/tailwind.css', tailwind);
 if (figma) writeFileSync(values.out + '/figma-variables.json', JSON.stringify(figma, null, 2) + '\n');

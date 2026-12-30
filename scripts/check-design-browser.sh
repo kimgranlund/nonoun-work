@@ -294,6 +294,7 @@ manual = {
 # Helpers, artifact commands and headless tests which mention the browser.
 support = {
     'ui-anatomy': 'check-arguments check-page compare-record draft-record page-check page-rules parts-page',
+    'ui-colors': 'live-cases seed-cases',
     'ui-content': 'check',
     'ui-design-system': 'drift-browser drift package press-page press',
     'ui-frameworks': 'verify-kit-browser',

@@ -59,6 +59,7 @@ Every key is optional; `{}` is the default system. Unknown keys reject.
 | `selectors` | `class` | `class`: `.light`, `.dark`, `.dim`, `.light.contrast-more`, `.dark.contrast-more`. `attribute`: `[data-color-mode=light\|dark\|dim]`, plus `[data-contrast=more]` |
 | `lightDark` | false | Light and dark as one block of `light-dark()` values that follow `color-scheme`; extra modes stay override blocks (Light-dark) |
 | `split` | false | Also write `system.base.css` and one `system.<mode>.css` per mode (Split CSS) |
+| `seeded` | false | Also write `system.seeded.css`, whose accent seeds can be edited, and `seed-report.json` (Editable stylesheet) |
 | `scope` | none | A selector; every variable is declared on it (and its forced variants) instead of `:root`. A list (`.toolbar, .panel`) works: each region keeps its own mode (Scope lists). A malformed one exits 2 |
 | `p3Fallback` | true | With `target: display-p3`: sRGB first, P3 upgrade under `@media (color-gamut: p3)`. `false` emits P3 values only |
 | `alpha` | true | `--colors-<family>-a1…a12` per mode |

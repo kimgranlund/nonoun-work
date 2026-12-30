@@ -150,7 +150,7 @@ copy('design:ui-kit-inspector/examples/inspector-panel/geometry-runtime/provenan
 COPIES.push(['design:wireframe-review/scripts/lib/chrome.mjs', 'findChrome() of plugins/design/skills/ui-geometry/scripts/check-emit-browser.mjs, chromeFlags() of plugins/design/skills/ui-showcase-bento/scripts/check-fixtures.mjs', chrome])
 copy('design:ui-materials/scripts/contrast.mjs', 'design:ui-colors/scripts/system/contrast.js')
 // The files ui-colors' system.mjs reads for any request: its modules, their data, and the tonal generator it runs.
-tree('design:ui-frameworks', 'scripts/peers/ui-colors/', 'design:ui-colors', ['scripts/system.mjs', 'scripts/generate.cjs',
+tree('design:ui-frameworks', 'scripts/peers/ui-colors/', 'design:ui-colors', ['scripts/system.mjs', 'scripts/fit-seeds.mjs', 'scripts/seeded.mjs', 'scripts/generate.cjs',
   ...['LICENSE', 'package.json', 'alpha.js', 'anchors.js', 'config.js', 'contrast.js', 'correct.js', 'index.js', 'oklch.js', 'roles.js', 'showcase.js', 'runtime.json', 'radix-colors.json'].map((f) => `scripts/system/${f}`)])
 tree('design:ui-frameworks', 'scripts/peers/ui-geometry/', 'design:ui-geometry', ['scripts/derive.mjs', 'references/archetypes.json'])
 copy('design:ui-frameworks/scripts/peers/ui-materials/references/fills.md', 'design:ui-materials/references/fills.md', baseBlock)
