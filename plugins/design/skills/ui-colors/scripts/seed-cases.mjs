@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { fitSeeds, lab, mix } from './fit-seeds.mjs';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { fitSeeds, isMain, lab, mix } from './fit-seeds.mjs';
 
 export function seedCases(system) {
   const report = fitSeeds(system);
@@ -65,7 +66,27 @@ export async function browserMix(page, system, table) {
   console.log(tests.length + ' pairs, maximum OKLab distance ' + max);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export function linkedSeedCases(tmp, source) {
+  const link = join(tmp, 'linked colors');
+  symlinkSync(fileURLToPath(new URL('../', import.meta.url)), link, 'dir');
+  for (const command of ['fit-seeds.mjs','seed-cases.mjs']) {
+    const path = join(link, 'scripts', command);
+    const result = spawnSync(process.execPath, [path, source], {encoding:'utf8'});
+    assert.equal(result.status, 0, result.stderr);
+    if (command === 'fit-seeds.mjs') {
+      assert.deepEqual(JSON.parse(result.stdout), fitSeeds(JSON.parse(readFileSync(source,'utf8'))));
+      const empty = spawnSync(process.execPath, [path], {encoding:'utf8'});
+      assert.equal(empty.status, 2);
+      assert.match(empty.stderr, /^usage: node fit-seeds\.mjs [^\n]+\n$/);
+    } else assert.equal(result.stdout, 'ok: seed fit\n');
+  }
+}
+
+if (isMain(import.meta.url)) {
+  if (!process.argv[2]) {
+    console.error('usage: node seed-cases.mjs system.json [playwright-project]');
+    process.exit(2);
+  }
   const system = JSON.parse(readFileSync(process.argv[2],'utf8'));
   const report = seedCases(system);
   if (process.argv[3]) {

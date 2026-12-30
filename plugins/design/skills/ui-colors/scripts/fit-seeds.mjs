@@ -1,7 +1,7 @@
 // Fit one OKLab line segment per step over every family and both schemes.
 // One editable seed per family: the light solid also drives the dark ramp.
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { apcaLc } from './system/contrast.js';
 import { toneOfY } from './system/anchors.js';
 
@@ -130,7 +130,16 @@ export function fitSeeds(system, overrides = {}) {
   return { metric:'OKLab Euclidean distance (0–1 lightness)',table,examples,modes };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export function isMain(url) {
+  try { return realpathSync(process.argv[1]) === fileURLToPath(url); }
+  catch { return false; } // imports from stdin or an inline Node program
+}
+
+if (isMain(import.meta.url)) {
+  if (process.argv.length < 3 || process.argv.length > 4) {
+    console.error('usage: node fit-seeds.mjs system.json [seeds.json]');
+    process.exit(2);
+  }
   const read = path => JSON.parse(readFileSync(path,'utf8'));
   console.log(JSON.stringify(fitSeeds(read(process.argv[2]), process.argv[3] ? read(process.argv[3]) : {}),null,2));
 }
