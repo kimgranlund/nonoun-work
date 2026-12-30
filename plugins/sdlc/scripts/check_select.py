@@ -113,6 +113,10 @@ RECORD = os.path.join('.sdlc', 'runtime', 'check-last.json')
 JOB_RE = re.compile(r'\bjob\s+(fast|full)\s+(\S+)\s+(.*)$')
 IMPORT_RE = re.compile(r'^\s*(?:from\s+(\w+)\s+import\b|import\s+([\w\s,.]+))')
 ROOT_TOKEN = re.compile(r'\$root/(\S+)')
+# Files read by the fast removal-site check, verified against the tables in its selftest.
+REMOVAL_INPUTS = {PREFIX + rel for rel in (
+    'scripts/ticket_issues.py', 'scripts/tickets.py', 'scripts/gate_receipt.py', 'scripts/gate_lock.py',
+    'scripts/check_select.py', 'scripts/settings_check.py', 'scripts/records.sh', 'hooks/warn-risky-change.sh')}
 TESTS_RE = re.compile(r'scripts/(\w+_tests)/')
 
 
@@ -285,6 +289,8 @@ class Selector:
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
+            if p.removeprefix('./') in REMOVAL_INPUTS:
+                want.add('removal-sites')
             got = self.one(p, landing)
             if got is ALL:
                 return list(self.names)
