@@ -33,6 +33,7 @@ On 2026-12-30 the maintainer asked: "review and import ui-docs-site to ship in o
 - [ ] 8. Faults of the skill found on the way are listed in the report. A small one is repaired with a case, a larger one becomes a proposal.
 
 ## Constraints
+- The lines for `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/context_review_probes.json` and the root `README.md` belong to this ticket, but another lane holds those files. Try them in a copy, take them out again, and give them as one patch in the report. The factory puts them in when the files are free, before the check of the ticket.
 - In Bash calls use full literal paths, for your own files and in what you report.
-- Files: `plugins/design/skills/ui-docs-site/**`, `plugins/design/AGENTS.md`, `plugins/design/skills/ui-design-system/SKILL.md`, `plugins/design/skills/ui-kit-inspector/SKILL.md`, `plugins/design/skills/ui-showcase-bento/SKILL.md`, `scripts/check-design.sh`, `scripts/check-design-browser.sh`, `scripts/context_review_probes.json`, `README.md`
+- Files: `plugins/design/skills/ui-docs-site/**`, `plugins/design/AGENTS.md`, `plugins/design/skills/ui-design-system/SKILL.md`, `plugins/design/skills/ui-kit-inspector/SKILL.md`, `plugins/design/skills/ui-showcase-bento/SKILL.md`
 - Shared: `plugins/design/changelog.d/**`
