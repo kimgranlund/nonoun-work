@@ -4,6 +4,14 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-29
+
+Released in marketplace 1.0.98.
+
+### Fixed
+
+- Workflow reviews now name a fallback when Opus built the change. Fresh sessions can follow the pickup prompt to the unfinished-work brief (T-1464)
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
