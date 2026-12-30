@@ -184,10 +184,14 @@ if [ -n "$changed" ]; then
   # Dependents: a skill B whose .mjs or .js code names a path inside a changed skill A is selected with A: A, then
   # one of A's own top-level entries, joined by "/" or as quoted join() arguments ('A', 'scripts'). A list of skill
   # names ('A', 'ui-colors') or a mention in prose is not a path. B is not followed in turn.
-  for a in $browser_skills; do
+  direct_skills=$browser_skills
+  for a in $direct_skills; do
     top=$(git -C "$repo" ls-files "plugins/design/skills/$a" | sed "s#^plugins/design/skills/$a/##" | cut -d/ -f1 | sort -u | paste -sd'|' -)
     [ -n "$top" ] || continue
     readers=$(git -C "$repo" grep -lE "(^|[^A-Za-z0-9_-])$a(/|['\"\`] *, *['\"\`])($top)" -- 'plugins/design/skills/*.mjs' 'plugins/design/skills/*.js' | sed -n 's#^plugins/design/skills/\([^/]*\)/.*#\1#p')
+    for reader in $readers; do
+      [ "$reader" = "$a" ] || echo "selected $reader: code reads $a"
+    done
     browser_skills=$(printf '%s\n%s\n' "$browser_skills" "$readers" | sed '/^$/d' | sort -u)
   done
   if printf '%s\n' "$paths" | grep -qxE 'scripts/(check-design\.sh|check-skill-tests\.py)'; then
@@ -306,7 +310,7 @@ if [ -n "$browser_skills" ] && [ "${GITHUB_ACTIONS:-}" != true ]; then
   if [ ! -f "$pw/node_modules/playwright/package.json" ] || [ ! -f "$pw/node_modules/playwright-core/index.mjs" ]; then
     echo "skip design browser checks: Playwright unavailable. Set DESIGN_PLAYWRIGHT to the scratch project."
   else
-    bash "$repo/scripts/check-design-browser.sh" "$pw" --skills "$skills" --changed-skills "$browser_skills" || exit 1
+    bash "$repo/scripts/check-design-browser.sh" "$pw" --skills "$skills" --changed-skills "$browser_skills" --direct-skills "$direct_skills" || exit 1
   fi
 fi
 
