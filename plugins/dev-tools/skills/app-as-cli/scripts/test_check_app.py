@@ -153,6 +153,12 @@ print(%r)
         self.finding('wrote only to standard error', f'import sys; print({self.names!r}, file=sys.stderr)')
         self.finding('exceeded 1 MiB', f'print({self.names!r}, " " * 1048576)')
 
+    def test_colored_help(self):
+        colored = ' '.join(f'\x1b[36m{name}\x1b[0m' for name in self.names.split())
+        out = self.invoke(0, SOUND, '--cli', sys.executable, '-S', '-c', f'print({colored!r})')
+        self.assertIn('help: pass', out)
+        self.finding('was empty', r'print("\x1b[1;36m  \x1b[0m")')
+
     def test_every_name_on_stdout(self):
         for other in ('', 'list.exports', 'listXexport', 'list.export.csv', 'my-list.export'):
             with self.subTest(other=other):

@@ -30,7 +30,7 @@ Add `--cli` after the input file. The checker **executes the program you name** 
 python3 -B scripts/check_app.py examples/sound/app.json --cli python3 -c 'import argparse; argparse.ArgumentParser(description="item.add item.rename item.remove item.list list.export").parse_args()'
 ```
 
-The program starts in an empty temporary folder with no input. A launch failure, more than three seconds, a nonzero exit or any files or folders left there count as findings. Help must appear on standard output within 1 MiB. Empty output and help only on standard error get separate findings. Each registry name must appear in full, with the same case. For example, `item.add.more` cannot stand for `item.add`. Read the wording yourself.
+The program starts in an empty temporary folder with no input. A launch failure, more than three seconds, a nonzero exit or any files or folders left there count as findings. Help must appear on standard output within 1 MiB. Empty output and help only on standard error get separate findings. Each registry name must appear in full, with the same case. ANSI color codes are ignored. For example, `item.add.more` cannot stand for `item.add`. Read the wording yourself.
 
 Use a trusted program. The temporary folder is no sandbox. The program inherits your environment and can use the network or write elsewhere. The checker sees only what remains in that folder when the program ends.
 

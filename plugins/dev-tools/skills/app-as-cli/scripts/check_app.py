@@ -283,12 +283,13 @@ def check_help(app, command):
         err.seek(0)
         limit = 1024 * 1024
         text = out.read(limit + 1)
+        # Ignore ANSI styling, including the final "m" immediately before a name.
+        help_text = re.sub(r'\x1b\[[0-9;:]*m', '', text.decode('utf-8', errors='replace'))
         if len(text) > limit:
             findings.append('--help exceeded 1 MiB on standard output')
-        elif not text.strip():
+        elif not help_text.strip():
             findings.append('--help wrote only to standard error' if err.read(limit).strip() else '--help was empty')
         else:
-            help_text = text.decode('utf-8', errors='replace')
             for entry in app['commands']:
                 name = entry['name']
                 if not re.search(r'(?<![\w.-])' + re.escape(name) + r'(?![\w-]|\.\w)', help_text):
