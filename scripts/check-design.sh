@@ -197,6 +197,7 @@ PY
 
 # The skills to run.
 want=""
+partial_audit=0
 browser_skills=""
 if [ -n "$changed" ]; then
   paths=$( { git -C "$repo" diff --name-only --no-renames "$changed" -- && git -C "$repo" ls-files --others --exclude-standard --full-name; } ) || exit 2
@@ -221,6 +222,7 @@ if [ -n "$changed" ]; then
   if printf '%s\n' "$paths" | grep -qxE 'scripts/(check-design\.sh|check-skill-tests\.py)'; then
     want=$(printf '%s\n' "$CHECKS" | cut -d'|' -f1 | sort -u)
   else
+    partial_audit=1
     want=$browser_skills
     if printf '%s\n' "$paths" | grep -qxE 'scripts/(test|check)-design-browser\.sh'; then
       want=$(printf '%s\n@repo\n' "$want" | sed '/^$/d' | sort -u)
@@ -270,7 +272,9 @@ audit="$repo/scripts/check-skill-tests.py"
 if [ ! -f "$repo/scripts/plugin-tests.py" ] || [ -n "$scratch" ]; then audit=""; fi
 if [ -n "$audit" ]; then
   python3 "$audit" prepare "$logs" --design || exit 2
-  if [ -n "$changed" ]; then printf '%s\n' "$want" >"$logs/selected"; fi
+  # When the gate changes, audit the full inventory. CHECKS may have lost
+  # the last row for a skill that still has tests (T-1578).
+  if [ "$partial_audit" = 1 ]; then printf '%s\n' "$want" >"$logs/selected"; fi
 fi
 n=0; running=0
 while IFS='|' read -r skill dir cmd; do

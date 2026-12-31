@@ -171,6 +171,47 @@ JS
   exit "$fails"
 )
 output_cases; fails=$?
+# T-1578: test.mjs is visible to the execution audit but not the check*.mjs
+# or *.test.mjs globs. Keep that audit real in a two-row gate.
+removed_row() (
+  mkdir -p "$T/row/scripts" && cd "$T/row" || exit 1
+  cp "$repo/scripts/"{check-design.sh,check-design-browser.sh,check-skill-tests.py,plugin-tests.py} scripts/ || exit 1
+  python3 - <<'PY' || exit 1
+from pathlib import Path
+import runpy
+
+gate = Path('scripts/check-design.sh')
+before, table = gate.read_text().split("CHECKS='", 1)
+_, after = table.split("'", 1)
+gate.write_text(before + "CHECKS='@repo|.|true\nexample|.|node scripts/test.mjs'" + after)
+# The audit requires every listed exception to exist, even for partial runs.
+for name, _ in runpy.run_path('scripts/check-skill-tests.py')['exceptions'](True):
+    path = Path(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+PY
+  skill=plugins/design/skills/example
+  mkdir -p "$skill/scripts" && touch "$skill/scripts/test.mjs" "$skill/SKILL.md" || exit 1
+  git init -q && git add . && git -c user.name=Test -c user.email=test@example.org commit -qm base || exit 1
+  row_gate() { GITHUB_ACTIONS=true bash scripts/check-design.sh --jobs 1 "$@" >"$T/row.out" 2>&1; }
+  row_gate; rc=$?
+  check "the only row runs the skill test" '[ "$rc" = 0 ] && grep -q "^ok   example:" "$T/row.out"' "$T/row.out"
+  sed "/^example|/d; /^CHECKS='/s/$/'/" scripts/check-design.sh >"$T/gate"
+  mv "$T/gate" scripts/check-design.sh || exit 1
+  for mode in full changed; do
+    if [ "$mode" = full ]; then row_gate; else row_gate --changed HEAD; fi
+    rc=$?
+    check "$mode audit names the skill after its last row is removed" '[ "$rc" = 1 ] && grep -qF "FAIL skill-tests: $skill/scripts/test.mjs: no job ran" "$T/row.out"' "$T/row.out"
+  done
+  git rm -q "$skill/scripts/test.mjs" || exit 1
+  row_gate --changed HEAD; rc=$?
+  check "skill without tests needs no row" '[ "$rc" = 0 ]' "$T/row.out"
+  git rm -q "$skill/SKILL.md" || exit 1
+  row_gate --changed HEAD; rc=$?
+  check "deleted skill needs no row" '[ "$rc" = 0 ]' "$T/row.out"
+  exit "$fails"
+)
+removed_row; fails=$?
 if [ "${1:-}" = --output ]; then exit "$fails"; fi
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
