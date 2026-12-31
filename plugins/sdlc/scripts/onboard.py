@@ -9,7 +9,7 @@ Usage: onboard.py ask [--git-init]                       print the question abou
        onboard.py migrate-context [--dry-run | --apply] [--rewrite-refs] [--path P]...   move a repo to the typed folder files
        onboard.py remove [--yes] [--force]               take out what setup added (a dry run without --yes)
        onboard.py move-state [--apply | --finish]        move a project out of the tracked .sdlc/ folder (a dry run without --apply)
-       onboard.py selftest                               run the gates on temp fixtures
+       onboard.py selftest                               run the gates on temp fixtures (its own help names how to run one)
 
 Design: docs/specs/repo-onboarding/design.md. Standard library only; runs on Python 3.9.
 The .sdlc layout is read through a function-local import of the sibling tickets.py, and the root
@@ -7720,17 +7720,25 @@ GIT_LOCATION_ENV = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DI
                     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_PREFIX')
 
 
-def selftest():
+def selftest(names=None):
     saved = dict((k, os.environ.pop(k)) for k in GIT_LOCATION_ENV + ('SDLC_BACKEND', 'CODEX_THREAD_ID', 'CODEX_SANDBOX') if k in os.environ)
     try:
-        return _selftest()
+        return _selftest(names)
     finally:
         os.environ.update(saved)
 
 
-def _selftest():
+def _selftest_options(parser):
+    """main() must not name GATES itself: settings_check.py reads what only a selftest uses as test code."""
+    parser.add_argument('--gate', action='append', choices=[row[0] for row in GATES], metavar='NAME',
+                        help='run only the named gate (repeatable, default: all)')
+
+
+def _selftest(names=None):
     failed = 0
     for name, gate, real, defects in GATES:
+        if names and name not in names:
+            continue
         problems = []
         try:
             gate(real)
@@ -7811,10 +7819,11 @@ def main(argv=None):
     mode = vp.add_mutually_exclusive_group()
     mode.add_argument('--apply', action='store_true', help='write the moves; a run that stopped is started again')
     mode.add_argument('--finish', action='store_true', help='remove the one-line .sdlc/config, once every machine runs sdlc %s or later' % MOVE_MIN)
-    sub.add_parser('selftest', help='run the gates on temp fixtures')
+    test = sub.add_parser('selftest', help='run the gates on temp fixtures')
+    _selftest_options(test)
     args = ap.parse_args(argv)
     if args.cmd == 'selftest':
-        return selftest()
+        return selftest(args.gate)
     for stream in (sys.stdout, sys.stderr):
         with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(encoding='utf-8', errors='surrogateescape')

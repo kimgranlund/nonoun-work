@@ -3,7 +3,7 @@ id: T-1562
 issue: 1127
 title: "repository: a joined batch takes a later pull request also after a commit of the maintainer"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Seen on 2026-12-30 with the batch of twelve pull requests: two of them had no ch
 ## Constraints
 - Files: `scripts/join-prs.py`, `scripts/test_join_prs.py`
 - Shared: `changelog.d/**`, `docs/references/maintainer-guide.md`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1562: A later pull request can join after a commit of the maintainer; read in full, its tests passed in the batch. Commit b4623b4346565294db9f2eab6dfbb1c8eb78c575 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

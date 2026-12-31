@@ -3,7 +3,7 @@ id: T-1574
 issue: 1147
 title: "design: the checks of ui-docs-site use the Playwright and browser you name, and clean up"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A person who names a Playwright project or a browser gets that one, and a test r
 ## Constraints
 - Files: `plugins/design/skills/ui-docs-site/scripts/lib/browser.mjs`, `plugins/design/skills/ui-docs-site/scripts/check-page.mjs`, `plugins/design/skills/ui-docs-site/scripts/test.mjs`, `plugins/design/skills/ui-docs-site/references/checks.md`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1574: A named Playwright or browser is the only one tried, and nothing is left behind; the full browser run passed on a Mac in 107 seconds, including the deliberate breaks that were not repeated in the cloud. Commit 7680a4189cc15ac1d67cdc9620dde017145882d6 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

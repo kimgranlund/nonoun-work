@@ -3,7 +3,7 @@ id: T-1557
 issue: 1116
 title: "sdlc: the document check shows which warnings a change adds"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Checked on 2026-12-30: every run ends with `0 errors, 61 warnings (B-2a 2, D-10 
 ## Constraints
 - Files: `plugins/sdlc/scripts/docs_check.py`, `scripts/join-prs.py`, `scripts/test_join_prs.py`, `scripts/check-handover.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1557: The document check shows only the warnings that a change adds; read in full and used on the batch itself. Commit 09634e3560df754991f9f6fb5709b37d11c571a4 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

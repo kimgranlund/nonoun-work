@@ -3,7 +3,7 @@ id: T-1571
 issue: 1141
 title: "repository: the verdicts of a batch are sent in two minutes and take a pull request without a ticket in its title"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ On 2026-12-30 the twelve verdicts of batch 5 took about eight minutes, some 40 s
 ## Constraints
 - Files: `scripts/settle-prs.py`, `scripts/test_settle_prs.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1571: Verdicts are sent faster and a title without a ticket number is accepted; read in full, its tests passed in the batch. Commit b5907221c1d7621e9ca9b16718663085bbe5d4aa is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

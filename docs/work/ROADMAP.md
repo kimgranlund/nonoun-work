@@ -22,7 +22,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | 🔵 ready |
+| T-1403 | [1403-product-metadata-p2-assets](https://github.com/kimgranlund/nonoun-work/issues/788) | product-metadata P2 — destination assets and Presence Proof Sheet | feature | L3 | P2 | T-1402 | 🟡 claimed |
 | T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
@@ -31,25 +31,23 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
-| T-1559 | [1559-shell-imports-select-jobs](https://github.com/kimgranlund/nonoun-work/issues/1120) | sdlc: a changed script also starts the tests of the shell scripts that use it | bug | L1 | P2 | none | 🔵 ready |
-| T-1562 | [1562-add-after-own-commit](https://github.com/kimgranlund/nonoun-work/issues/1127) | repository: a joined batch takes a later pull request also after a commit of the maintainer | bug | L1 | P2 | none | 🔵 ready |
-| T-1563 | [1563-python-39-syntax-check](https://github.com/kimgranlund/nonoun-work/issues/1128) | repository: a file that Python 3.9 cannot read is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
 | T-1564 | [1564-faster-dispatch-tests](https://github.com/kimgranlund/nonoun-work/issues/1130) | sdlc: the tests of dispatch.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1565 | [1565-faster-fanout-tests](https://github.com/kimgranlund/nonoun-work/issues/1131) | sdlc: the tests of fanout.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1566 | [1566-faster-onboard-tests](https://github.com/kimgranlund/nonoun-work/issues/1132) | sdlc: the tests of onboard.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1567 | [1567-faster-tickets-tests](https://github.com/kimgranlund/nonoun-work/issues/1135) | sdlc: the tests of tickets.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1568 | [1568-faster-small-checks](https://github.com/kimgranlund/nonoun-work/issues/1136) | sdlc: three checks of the tools take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
-| T-1570 | [1570-setup-template-gates](https://github.com/kimgranlund/nonoun-work/issues/1139) | repository: a change to a frozen setup text is found before the hand over | feature | L1 | P2 | none | 🔵 ready |
-| T-1571 | [1571-settle-a-batch-in-two-minutes](https://github.com/kimgranlund/nonoun-work/issues/1141) | repository: the verdicts of a batch are sent in two minutes and take a pull request without a ticket in its title | feature | L2 | P2 | none | 🔵 ready |
-| T-1572 | [1572-file-tickets-fast](https://github.com/kimgranlund/nonoun-work/issues/1142) | repository: filing three tickets takes less than half a minute | feature | L1 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
-| T-1574 | [1574-docs-site-browser-choice](https://github.com/kimgranlund/nonoun-work/issues/1147) | design: the checks of ui-docs-site use the Playwright and browser you name, and clean up | bug | L1 | P2 | none | 🔵 ready |
-| T-1575 | [1575-design-plugin-descriptions](https://github.com/kimgranlund/nonoun-work/issues/1148) | design: the plugin descriptions name every kind of work the plugin does | chore | L1 | P2 | none | 🔵 ready |
-| T-1576 | [1576-docs-site-examples-rebuild](https://github.com/kimgranlund/nonoun-work/issues/1149) | design: the two real examples of ui-docs-site can be built again from their kits | chore | L2 | P2 | none | 🔵 ready |
+| T-1577 | [1577-handover-rules-of-sdlc](https://github.com/kimgranlund/nonoun-work/issues/1150) | repository: the handover check runs the rule check of sdlc when its files change | feature | L1 | P2 | none | 🔵 ready |
+| T-1578 | [1578-design-gate-removed-row](https://github.com/kimgranlund/nonoun-work/issues/1151) | repository: a row taken out of the design gate is noticed | bug | L1 | P2 | none | 🔵 ready |
+| T-1579 | [1579-open-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1152) | docs: the open questions in the notes that are already answered get their answer | chore | L2 | P2 | none | 🔵 ready |
+| T-1580 | [1580-settings-check-selected](https://github.com/kimgranlund/nonoun-work/issues/1156) | sdlc: a change to a script starts the settings check that reads it | bug | L1 | P2 | none | 🔵 ready |
+| T-1581 | [1581-batch-report-real-failures](https://github.com/kimgranlund/nonoun-work/issues/1157) | repository: the end of the long check shows only what really failed | bug | L1 | P2 | none | 🔵 ready |
+| T-1582 | [1582-requirements-say-must](https://github.com/kimgranlund/nonoun-work/issues/1161) | context: context-system writes requirements with MUST | feature | L1 | P2 | none | 🔵 ready |
+| T-1583 | [1583-app-doors-for-cloud-agents](1583-app-doors-for-cloud-agents/handoff.md) | dev-tools: app-as-cli says how an agent in the cloud reaches an app | feature | L2 | P2 | none | 🔵 ready |
+| T-1584 | [1584-app-check-reads-help](1584-app-check-reads-help/handoff.md) | dev-tools: the check of app-as-cli tries the help of a command line | feature | L1 | P2 | none | 🔵 ready |
 
-Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1500 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -71,37 +69,35 @@ Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 24
-  - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets)
+- ready: 21
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
   - T-1511 design: the check of ui-colors takes half the time (1511-ui-colors-check-faster)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1557 sdlc: the document check shows which warnings a change adds (1557-docs-check-shows-new-warnings)
-  - T-1559 sdlc: a changed script also starts the tests of the shell scripts that use it (1559-shell-imports-select-jobs)
-  - T-1562 repository: a joined batch takes a later pull request also after a commit of the maintainer (1562-add-after-own-commit)
-  - T-1563 repository: a file that Python 3.9 cannot read is found before the hand over (1563-python-39-syntax-check)
   - T-1564 sdlc: the tests of dispatch.py take much less time (1564-faster-dispatch-tests)
   - T-1565 sdlc: the tests of fanout.py take much less time (1565-faster-fanout-tests)
   - T-1566 sdlc: the tests of onboard.py take much less time (1566-faster-onboard-tests)
   - T-1567 sdlc: the tests of tickets.py take much less time (1567-faster-tickets-tests)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
-  - T-1570 repository: a change to a frozen setup text is found before the hand over (1570-setup-template-gates)
-  - T-1571 repository: the verdicts of a batch are sent in two minutes and take a pull request without a ticket in its title (1571-settle-a-batch-in-two-minutes)
-  - T-1572 repository: filing three tickets takes less than half a minute (1572-file-tickets-fast)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
-  - T-1574 design: the checks of ui-docs-site use the Playwright and browser you name, and clean up (1574-docs-site-browser-choice)
-  - T-1575 design: the plugin descriptions name every kind of work the plugin does (1575-design-plugin-descriptions)
-  - T-1576 design: the two real examples of ui-docs-site can be built again from their kits (1576-docs-site-examples-rebuild)
-- claimed: 2
+  - T-1577 repository: the handover check runs the rule check of sdlc when its files change (1577-handover-rules-of-sdlc)
+  - T-1578 repository: a row taken out of the design gate is noticed (1578-design-gate-removed-row)
+  - T-1579 docs: the open questions in the notes that are already answered get their answer (1579-open-notes-answered)
+  - T-1580 sdlc: a change to a script starts the settings check that reads it (1580-settings-check-selected)
+  - T-1581 repository: the end of the long check shows only what really failed (1581-batch-report-real-failures)
+  - T-1582 context: context-system writes requirements with MUST (1582-requirements-say-must)
+  - T-1583 dev-tools: app-as-cli says how an agent in the cloud reaches an app (1583-app-doors-for-cloud-agents)
+  - T-1584 dev-tools: the check of app-as-cli tries the help of a command line (1584-app-check-reads-help)
+- claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets), claimed by nonoun-author 2026-12-30
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1490
+- done: 1500
 - dropped: 35
 
 ## Open follow-ups
@@ -300,4 +296,3 @@ Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
 - decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
 - decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
-- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites. (from T-1541: design: the new skill ui-docs-site makes documentation pages for a UI kit (2026-12-30))

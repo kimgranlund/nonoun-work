@@ -133,7 +133,7 @@ Issue [#824](https://github.com/kimgranlund/nonoun-work/issues/824) is the one p
 
 For trusted, reviewed heads only, update local `main` first and run `python3 scripts/join-prs.py trial 123@abcdef0 124@abcdef1` from the repository. Use the reviewed commits, preferably full hashes. The command checks the heads at origin, puts dependencies first and makes branch `trial` in `.worktrees/trial` from local `main`. It runs the trial's agent generators and their checks. It publishes nothing.
 
-To append more reviewed heads to a clean, finished trial, run `python3 scripts/join-prs.py trial --add 125@abcdef2`. The command checks the new heads at origin and joins any newer local `main` before them. Finish an interrupted join with `--continue` first.
+To append more reviewed heads to a clean, finished trial, run `python3 scripts/join-prs.py trial --add 125@abcdef2`. If the clean trial has advanced from its saved tip, `--add` lists the extra commits and continues from the current head. The command checks the new heads at origin and joins any newer local `main` before them. Finish an interrupted join with `--continue` first.
 
 After the quick checks (including spelling) pass, the command reads the PR titles with `gh` and prints the path of a fresh JSON draft for `settle-prs.py` in the trial's Git directory. It lists all joined PRs and full commits. If a title lacks a unique ticket, the command names the PR and leaves its ticket blank. Copy the draft outside the repository before removing the trial. Check the tickets and supply each verdict and sentence as described below.
 

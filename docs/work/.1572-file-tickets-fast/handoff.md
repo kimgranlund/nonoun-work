@@ -3,7 +3,7 @@ id: T-1572
 issue: 1142
 title: "repository: filing three tickets takes less than half a minute"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ On 2026-12-30 three tickets took about two minutes to file on a busy machine wit
 ## Constraints
 - Files: `scripts/file-tickets.py`, `scripts/test_file_tickets.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1572: Filing reads the history faster; read in full, its tests passed in the batch. Commit 717ee53db4442c4ad92194b283b93c536dd0b108 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

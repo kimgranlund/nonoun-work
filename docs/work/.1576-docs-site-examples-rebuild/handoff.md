@@ -3,7 +3,7 @@ id: T-1576
 issue: 1149
 title: "design: the two real examples of ui-docs-site can be built again from their kits"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The neutral example is rebuilt by the skill's test. The nowind and affine adapte
 ## Constraints
 - Files: `plugins/design/skills/ui-docs-site/examples/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1576: Both real examples were rebuilt byte for byte and the guide now gives each step; read in full. The live CDN mode was not tried here either and stays unverified. Commit 2565d529137259d8849ba28d73236e53d5fdda14 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

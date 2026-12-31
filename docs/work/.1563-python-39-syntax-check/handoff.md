@@ -3,7 +3,7 @@ id: T-1563
 issue: 1128
 title: "repository: a file that Python 3.9 cannot read is found before the hand over"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Seen on 2026-12-30 in #1122: `previous[key := value]` in `docs_check.py` is a `S
 ## Constraints
 - Files: `scripts/check-handover.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1563: A file that Python 3.9 cannot read is found before the hand over; read in full and seen with the real 3.9 compiler. Commit f68c12782276012ddcd2c5f64a0442121e81df25 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

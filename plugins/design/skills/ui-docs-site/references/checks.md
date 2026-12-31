@@ -1,6 +1,14 @@
 # Checks
 
+## Choose the browser
+
+By default the checks look for Playwright from the working folder and try installed Chrome first, then Playwright’s Chromium. Set `PLAYWRIGHT_FROM` to use only the packages in a particular project’s `node_modules`. Set `CHROME_PATH` to use only that browser executable. If a choice fails, the check names the variable, prints `NOT RUN` and exits 3. Unset the variable to restore the default.
+
+`node scripts/test.mjs --no-browser` tests those choices with stand-ins. With or without that flag, the test removes its own temporary folder on exit.
+
 ## `check-page.mjs`
+
+The result includes the Chromium version that ran the check.
 
 | It looks at | It finds |
 |---|---|

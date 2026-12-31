@@ -31,6 +31,31 @@ class Joining(unittest.TestCase):
         for text in (repair, *names):
             self.assertIn(text, message)
 
+    def test_frozen_setup(self):
+        path = self.root / 'plugins/sdlc/scripts/onboard.py'
+        original = path.read_text()
+        self.addCleanup(path.write_text, original)
+        path.write_text(original.replace('- Pick the lane first', '- Choose the lane first', 1))
+        self.fault(path, 'python3 plugins/sdlc/scripts/onboard.py selftest --gate legacy-bytes '
+                   '--gate legacy-docs-contract --gate legacy-hint',
+                   'restore', 'ROOT_AGENTS_TEMPLATE', 'WORK_RECORDS',
+                   'gate legacy-bytes: FAIL', '1.0.21 bytes: AGENTS.md')
+
+    def test_gate_selection(self):
+        command = [sys.executable, 'plugins/sdlc/scripts/onboard.py', 'selftest', '--gate', 'legacy-hint']
+        result = subprocess.run(command + ['--gate', 'legacy-bytes'], cwd=self.root,
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertCountEqual(result.stdout.splitlines(), [
+            'gate legacy-hint: positive ok, negative ok',
+            'gate legacy-bytes: positive ok, negative ok'])
+        bad = subprocess.run(command + ['--gate', 'missing'], cwd=self.root,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(bad.returncode, 2)
+        self.assertEqual(bad.stdout, '')
+        for name in ('missing', 'legacy-hint', 'legacy-bytes', 'legacy-docs-contract'):
+            self.assertIn(name, bad.stderr)
+
     def test_oversized(self):
         guide = self.colors / 'SKILL.md'
         guide.write_text(guide.read_text() + 'x' * 18000)
@@ -89,17 +114,134 @@ class Command(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result.stdout
 
+    def test_python_syntax(self):
+        self.write('old.py', 'match old:\n    case _: pass\n')
+        self.write('edited file.py', 'pass\n')
+        self.commit()
+        self.write('edited file.py', '# changed\nif previous[key := value]: pass\n')
+        self.write('new.py', '# new\nmatch x:\n    case _: pass\n')
+        self.git('add', 'new.py')
+        self.write('-except.py', 'try:\n    pass\nexcept* ValueError:\n    pass\n')
+        out = self.invoke('HEAD', status=1)
+        for name in ('edited file.py:2:', 'new.py:2:', '-except.py:3:'):
+            self.assertIn(name, out)
+        self.assertNotIn('old.py:', out)
+        if sys.version_info[:2] == (3, 9) or shutil.which('python3.9'):
+            self.assertIn('Python 3.9 compiler', out)
+        elif sys.platform != 'darwin' and os.path.samefile(sys.executable, shutil.which('python3')):
+            self.assertIn('ast.parse feature_version=(3, 9)', out)
+        for name in ('edited file.py', 'new.py', '-except.py'):
+            self.write(name, 'raise RuntimeError("must not run")\nprevious[(key := value)]\n')
+        self.assertIn('Python 3.9 syntax:', self.invoke('HEAD'))
+
+    def test_python_block_lines(self):
+        self.write('block.py', 'match x:\n case 1: pass\n\nx = 3\n')
+        self.write('trailing.py', 'match x:\n case 1: pass\n\n\n')
+        self.write('handler.py', 'try:\n pass\nexcept* ValueError:\n pass\n\nx = 3\n')
+        out = self.invoke('HEAD', status=1)
+        for name in ('block.py:1:', 'trailing.py:1:', 'handler.py:3:'):
+            self.assertIn(name, out)
+
     def test_selection_and_isolation(self):
         self.assertIn('nothing to check', self.invoke())
         self.write('new file', 'new')
         out = self.invoke('HEAD')
         self.assertRegex(out, r'\d+\.\d+s python3 scripts/check-packaging.py')
         self.assertIn('1 passed', out)
+        self.assertNotIn('Python 3.9', out)
         self.assertFalse((self.root / 'generated').exists())
         self.git('add', 'new file')
         self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'next')
         self.assertIn('nothing to check', self.invoke('HEAD'))
         self.assertIn('1 passed', self.invoke())
+
+    def docs(self, *args, status=0):
+        checker = handover.ROOT / 'plugins/sdlc/scripts/docs_check.py'
+        result = subprocess.run([sys.executable, checker, '--root', '.', '--only', 'D-10,D-11', *args],
+                                cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'change')
+
+    def test_warning_comparison(self):
+        path = 'docs/work/1234-example/handoff.md'
+        self.write(path, '[old](old.md)\n')
+        self.write('docs/guides/long.md', 'line\n' * 401)
+        self.write('docs/guides/a.md', '[one](1.md) [two](2.md)\n')
+        self.write('plugins/sdlc/scripts/docs_check.py', 'raise RuntimeError("base code ran")')
+        self.commit()
+        (self.root / path).parent.rename(self.root / 'docs/work/.1234-example')
+        self.write('docs/guides/long.md', 'line\n' * 402)
+        self.write('docs/guides/a.md', '[one](1.md) [one](1.md) [three](3.md)\n')
+        self.write('docs/guides/b.md', '[two](2.md)\n')
+        before = (self.root / '.git/index').read_bytes()
+        plain = self.docs()
+        self.assertIn('402 lines', plain)
+        self.assertIn('0 errors, 6 warnings (D-10 5, D-11 1)', plain)
+        self.assertNotIn('older warnings', plain)
+        output = self.docs('--base', 'HEAD')
+        self.assertEqual(output.splitlines(), [
+            'warning D-10 docs/guides/a.md: link does not resolve: 1.md',
+            'warning D-10 docs/guides/a.md: link does not resolve: 3.md',
+            'warning D-10 docs/guides/b.md: link does not resolve: 2.md',
+            'docs_check: 3 older warnings',
+            'docs_check: 0 errors, 3 warnings (D-10 3)'])
+        self.assertEqual((self.root / '.git/index').read_bytes(), before)
+        self.assertFalse((self.root / path).exists())
+        self.assertEqual(self.docs(), plain)
+
+    def install_docs_checker(self):
+        for script in ('docs_check', 'onboard', 'roots'):
+            path = 'plugins/sdlc/scripts/' + script + '.py'
+            self.write(path, (handover.ROOT / path).read_text())
+
+    def test_deleted_link_target(self):
+        self.install_docs_checker()
+        self.write('docs/guides/a.md', '[image](../../media/logo.png)\n')
+        self.write('media/logo.png', 'original')
+        self.commit()
+        logo = self.root / 'media/logo.png'
+        logo.write_text('updated')
+        self.assertNotIn('docs_check.py', self.invoke('HEAD'))
+        logo.unlink()
+        warning = 'warning D-10 docs/guides/a.md: link does not resolve: ../../media/logo.png'
+        self.assertIn(warning, self.docs('--base', 'HEAD'))
+        self.assertIn(warning, self.invoke('HEAD'))
+        self.write('media/new.png', 'original')
+        self.git('add', '-A')
+        self.assertIn(warning, self.invoke('HEAD'))
+
+    def test_uppercase_markdown(self):
+        self.install_docs_checker()
+        self.write('docs/references/glossary.md', '| Term | Aliases |\n|---|---|\n| ticket | `work card` |\n')
+        self.write('guide.MD', 'Use a ticket.')
+        self.commit()
+        self.write('guide.MD', 'Use a work card.')
+        self.assertIn('warning S-8 guide.MD:', self.invoke('HEAD'))
+
+    def test_warning_base(self):
+        self.assertIn('does not exist', self.docs('--base', 'no-such-ref', status=2))
+        self.install_docs_checker()
+        self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.git('checkout', '-qb', 'side')
+        self.write('side', 'different')
+        self.commit()
+        self.git('checkout', '-q', '--detach', 'origin/main')
+        self.assertIn('not an ancestor', self.docs('--base', 'side', status=2))
+        self.write('docs/work/1234-example/handoff.md', '[new](missing.md)\n')
+        out = self.invoke('side')
+        self.assertIn('common ancestor of side and HEAD', out)
+        self.assertIn('warning D-10 docs/work/1234-example/handoff.md: link does not resolve: missing.md', out)
+        self.assertIn('0 older warnings', out)
+        self.write('docs/unknown/oops.md', 'unexpected')
+        self.assertIn('error D-1 docs/unknown/', self.invoke(status=1))
+        self.git('checkout', '-q', '--orphan', 'unrelated')
+        self.commit()
+        self.assertIn('cannot find a common ancestor', self.invoke('side', status=2))
 
     def test_temp_probe_outside_checkout(self):
         local = self.root / 'tmp'
@@ -116,7 +258,8 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
             out = self.invoke(TMPDIR=str(local), TMP=str(local), TEMP=str(local))
         finally:
             self.assertEqual(local.stat().st_mtime_ns, before)
-        self.assertIn('1 passed', out)
+        self.assertIn('2 passed', out)
+        self.assertIn('Python 3.9 syntax:', out)
 
     def test_git_hook_environment(self):
         self.write('new file', 'untracked')
@@ -157,7 +300,8 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
             return [c.command for c in handover.select(handover.ROOT, {path})]
         self.assertIn('python3 scripts/check_spelling.py', commands('plugins/brand-design/new'))
         self.assertIn('python3 plugins/sdlc/scripts/changelog.py check', commands('changelog.d/T-1509.md'))
-        self.assertIn('python3 plugins/sdlc/scripts/docs_check.py', commands('docs/guide.md'))
+        self.assertIn('python3 plugins/sdlc/scripts/docs_check.py --base HEAD', commands('docs/guide.md'))
+        self.assertFalse(any('onboard.py selftest' in c for c in commands('scripts/check-handover.py')))
         geometry = commands('plugins/design/skills/ui-geometry/new')
         self.assertIn('node --test', geometry)
         self.assertFalse(handover.CHROME.intersection(geometry))

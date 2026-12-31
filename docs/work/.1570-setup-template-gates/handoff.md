@@ -3,7 +3,7 @@ id: T-1570
 issue: 1139
 title: "repository: a change to a frozen setup text is found before the hand over"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In batch 5 on 2026-12-30 #1108 changed the lane sentence in both setup templates
 ## Constraints
 - Files: `plugins/sdlc/scripts/onboard.py`, `scripts/check-handover.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1570: The frozen setup text is checked before the hand over. While joining I changed two lines: main() named GATES, which made check.py and settings_check red, and the usage text named a flag that only tests use. T-1577 (#1150) makes the handover check find this. Commit 6982cc77007a9c2d0d6c8780ce36a188225632c2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
