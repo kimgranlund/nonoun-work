@@ -107,6 +107,11 @@ def select(root, changed, base='HEAD'):
         yield Check(DOCS + base, 'correct the named document or link')
     if any('/changelog.d/' in '/' + p or Path(p).name in ('CHANGELOG.md', 'changelog.py') for p in changed):
         yield Check('python3 plugins/sdlc/scripts/changelog.py check', 'correct the named changelog entry')
+    if any(p.startswith('plugins/sdlc/') for p in changed):
+        # 26s idle, over a third of the quick timeout (T-1577).
+        yield Check('python3 plugins/sdlc/scripts/check.py plugins/sdlc',
+                    'fix the reported rule violations and keep selftest tables out of normal functions.',
+                    slow=True)
     if 'plugins/sdlc/scripts/onboard.py' in changed:
         yield Check('python3 plugins/sdlc/scripts/onboard.py selftest --gate legacy-bytes '
                     '--gate legacy-docs-contract --gate legacy-hint',
@@ -238,7 +243,7 @@ def request_keys():
 
 def run(root, check, slow):
     if check.slow and not slow:
-        return 2, 'not checked (over 60s, use --slow)'
+        return 2, 'not checked (slow check, use --slow)'
     env = dict(environment(), PYTHONDONTWRITEBYTECODE='1',
                AGENT_CONTRACTS=str(root / 'plugins/context/skills/agent-contracts'))
     try:
