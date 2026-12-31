@@ -56,8 +56,9 @@ cases.push(['narrow window: a fault between the defaults, then the same page wit
 
 cases.push(['media on sheets and nested rules, font units, ranges and unreadable CSS', async () => {
   const url = 'https://page.test/', other = 'https://styles.test/theme.css', missing = 'https://page.test/missing.css'
+  const imported = 'https://page.test/absent.css', aborted = 'https://page.test/aborted.css'
   const html = `<!doctype html><style media="(min-width:510px)">
-    @import "more.css";
+    @import "absent.css"; @import "aborted.css"; @import "more.css";
     html {font-size:10px}
     @supports (display:grid) { @media (35em <= width < 40rem) { body {margin:0} } }
     @container (width < 700px) { p {color:red} }
@@ -66,7 +67,8 @@ cases.push(['media on sheets and nested rules, font units, ranges and unreadable
     const context = await browser.newContext(options)
     await context.route('**/*', (route) => {
       const address = route.request().url()
-      if (address === missing) return route.abort()
+      if (address === missing || address === aborted) return route.abort()
+      if (address === imported) return route.fulfill({ status: 404, contentType: 'text/css', body: '' })
       if (address === url) return route.fulfill({ contentType: 'text/html', body: html })
       return route.fulfill({ contentType: 'text/css', body: '@media (max-width:800px) {p{color:green}}' })
     })
@@ -75,7 +77,7 @@ cases.push(['media on sheets and nested rules, font units, ranges and unreadable
   const p = await tryPage(open, url, readProject('{"off":["large-text","long-labels","narrow-container","low-window"]}'))
   assert.deepEqual([p.problems, p.findings], [[], []])
   assert.deepEqual(p.tried.slice(1).map((t) => t.had.width), [801, 800, 799, 768, 641, 640, 639, 561, 560, 559, 511, 510, 509, 480, 320])
-  for (const sheet of [other, missing]) assert.ok(p.notLooked.some((n) => n.includes(sheet)), sheet)
+  for (const sheet of [other, missing, imported, aborted]) assert.ok(p.notLooked.some((n) => n.includes(sheet)), sheet)
 }])
 
 cases.push(['a container is read at its own width first, with its own edge', async () => {

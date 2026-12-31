@@ -258,10 +258,20 @@ export function findPlaywright(folders) {
 export const openWith = (browser, wait) => async (url, container, scan) => {
   const context = await browser.newContext({ viewport: NORMAL }), page = await context.newPage(), close = () => context.close()
   try {
+    // A failed @import can leave an empty but readable CSSStyleSheet in Chromium.
+    const failed = new Set()
+    if (scan && page.on) {
+      const remember = (request) => {
+        if (request.resourceType() === 'stylesheet' && request.frame() === page.mainFrame()) failed.add(request.url())
+      }
+      page.on('requestfailed', remember)
+      page.on('response', (response) => { if (response.status() >= 400) remember(response.request()) })
+    }
     const answer = await page.goto(url, { waitUntil: 'load', timeout: 45000 }); await page.waitForTimeout(wait)
     await page.evaluate(readFileSync(join(HERE, 'conditions.js'), 'utf8'))
     const arrival = { asked: url, url: page.url(), status: answer?.status(), ...(await page.evaluate(() => uiGeometryConditions.arrive())) }
     const box = await page.evaluate(([c, scan]) => uiGeometryConditions.prepare(c, scan), [container, scan])
+    if (box.media && failed.size) box.media.unreadable = [...new Set([...box.media.unreadable, ...failed])]
     return {
       arrival, box, close,
       async set(name, value) {
