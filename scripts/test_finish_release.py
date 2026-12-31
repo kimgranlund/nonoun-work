@@ -197,6 +197,14 @@ class Finish(unittest.TestCase):
         self.assertNotIn("PENDING", self.report.read_text())
         self.assertEqual(self.report.read_text().count(WORDS), 1)
 
+        valid = self.report.read_text()
+        for fake in (valid.replace("4 manifests", "6 manifests").replace("2 plugins", "3 plugins"),
+                     valid.replace("run 43", "run 444").replace("runs/43", "runs/444")):
+            self.assertNotEqual(fake, valid)
+            self.report.write_text(fake)
+            self.call("read-back", "final report differs")
+            self.assertEqual(self.report.read_text(), fake)
+
     def test_tag_refusals(self):
         self.call("fill")
         self.call("commit")

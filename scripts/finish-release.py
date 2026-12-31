@@ -191,6 +191,9 @@ class Release:
                 print("tag CI success:", detail)
             except ValueError as exc:
                 self.problem = str(exc)
+        if self.finished and not self.problem:
+            require(self.done["attach"] and self.current == self.read_back(),
+                    "final report differs from published release")
         for step, action in STEPS.items():
             state = "done" if self.done[step] else "next" if step == self.next_step() else "later"
             print(f"{state} {step}: {action}")
@@ -200,14 +203,17 @@ class Release:
     def next_step(self):
         return next((step for step in STEPS if not self.done[step]), None)
 
+    def read_back(self):
+        output = subprocess.check_output([sys.executable, "-B", str(HERE / "read-release-back.py"), self.tag],
+                                         text=True)
+        values = fill["read_back"](output, self.names[-2:])
+        print(output, end="")
+        return self.checked.replace(self.table(self.results + ["PENDING"] * 2), self.table(self.results + values))
+
     def execute(self, step):
         text = None
         if step == "read-back":
-            output = subprocess.check_output([sys.executable, "-B", str(HERE / "read-release-back.py"), self.tag],
-                                             text=True)
-            values = fill["read_back"](output, self.names[-2:])
-            text = self.checked.replace(self.table(self.results + ["PENDING"] * 2), self.table(self.results + values))
-            print(output, end="")
+            text = self.read_back()
         elif step == "fill":
             text = self.checked
         require(git("rev-parse", "HEAD") == self.head and self.report.read_text() == self.current and
