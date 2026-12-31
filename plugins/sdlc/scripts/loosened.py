@@ -99,7 +99,7 @@ def simple_path(value):
 
 def prepares_files(loop, helpers):
     """Only direct file operations and simple names or paths (T-1629). Another call, even in an argument or map(), may run a case."""
-    if loop.orelse or any(isinstance(x, ast.Call) for x in ast.walk(loop.iter)):
+    if loop.orelse:
         return False
     made = False
     for stmt in loop.body:
@@ -113,7 +113,9 @@ def prepares_files(loop, helpers):
             return False
         if isinstance(value, ast.Call):
             fn = value.func
-            if dotted(fn) not in FILE_CALLS and not (isinstance(fn, ast.Attribute) and fn.attr in PATH_METHODS and fn.attr not in helpers):
+            if not isinstance(fn, ast.Attribute) or fn.attr in helpers:
+                return False
+            if dotted(fn) not in FILE_CALLS and fn.attr not in PATH_METHODS:
                 return False
             if not all(simple_path(arg) for arg in (fn, *value.args, *(k.value for k in value.keywords))):
                 return False
@@ -227,6 +229,22 @@ class Python:
             self.turns[loop] = None if all(r is None for r in got) else math.prod(len(r) for r in got if r is not None)
         return self.turns[loop]
 
+    def plain_table(self, loop):
+        """A literal table, inline or assigned to a name. Follow no other indirection: a map or generator may run the tests."""
+        table = loop.iter
+        if isinstance(table, ast.Name):
+            for scope in self.above(loop):
+                if isinstance(scope, FUNC) and any(a.arg == table.id for a in scope.args.args):
+                    return False
+                bindings = self.bound.get((scope, table.id))
+                if bindings:
+                    if len(bindings) != 1 or not isinstance(bindings[0][1], (ast.Assign, ast.AnnAssign)):
+                        return False
+                    table = bindings[0][1].value
+                    break
+        return isinstance(table, (ast.List, ast.Tuple, ast.Dict)) and not any(
+            isinstance(x, (ast.Call, ast.Starred, *LOOPS)) for x in ast.walk(table))
+
     def count(self, n, empty, off, own=False):
         """The cases under node n, without the functions of off. A loop over a table counts each case it holds once per row, or each
         row when it holds none. A test function that holds none is one case, or `empty` when it also tells nothing. So a case moved
@@ -238,7 +256,7 @@ class Python:
         if named(n):
             return held or (1 if tells(n) else empty)
         if own and isinstance(n, LOOPS) and self.times(n) is not None:
-            if not held and isinstance(n, (ast.For, ast.AsyncFor)) and prepares_files(n, self.helpers):
+            if not held and isinstance(n, (ast.For, ast.AsyncFor)) and prepares_files(n, self.helpers) and self.plain_table(n):
                 return 0
             return held * self.times(n) or (self.times(n) if hasattr(n, 'body') or tells(n) else 0)
         return held + (labelled(n) or own and isinstance(n, ast.Assert))
@@ -649,8 +667,10 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a test with another assertion', '(1 if tells(n) else empty)', 'empty', 'a another assertion'),
     ('file preparation', ' and prepares_files(n, self.helpers)', ' and False', f'file preparation with {COPY}'),
     ('a helper in a file operation', 'if not all(simple_path(arg)', 'if False and not all(simple_path(arg)', 'a row with dest.write_text(_run_gate(row))'),
-    ('a local file helper', ' and fn.attr not in helpers', '', 'a helper named mkdir'),
-    ('a helper in the table', 'or any(isinstance(x, ast.Call) for x in ast.walk(loop.iter))', '', 'a helper in map before a copy'),
+    ('a local file helper', ' or fn.attr in helpers', '', 'a helper named mkdir'),
+    ('a helper in the table', ' and self.plain_table(n)', '', 'a helper in map before a copy'),
+    ('a named table of files', 'if isinstance(table, ast.Name):', 'if False:', 'a table from ["a", "b", "c", "d"]'),
+    ('a named map of tests', ' and self.plain_table(n)', '', 'a table from map(_run_gate, rows)'),
     ('a table row', "len(r) for r in got", "1 for r in got", 'a table row'),
     ('a table by its loop, not its name', "own and isinstance(n, LOOPS) and", "isinstance(n, LOOPS) and", 'a table of the script'),
     ('two tables in one loop', 'math.prod(len(r) for r in got if r is not None)', 'next(len(r) for r in got if r is not None)', 'a loop over two tables'),
@@ -830,6 +850,12 @@ def values():
     yield 'a helper named mkdir', 'test_x.py', old, old.replace(', "d"', ''), 'a'
     old = FILES.replace('in [', 'in map(_run_gate, [').replace(']:', ']):') + COPY + '\n'
     yield 'a helper in map before a copy', 'test_x.py', old, old.replace(', "d"', ''), 'a'
+    old = 'class shutil:\n    @staticmethod\n    def copy(row):\n        _run_gate(row)\n\n\n' + FILES + 'shutil.copy(row)\n'
+    yield 'a local copy helper', 'test_x.py', old, old.replace(', "d"', ''), 'a'
+    for source, sign in (('["a", "b", "c", "d"]', ''), ('map(_run_gate, rows)', 'a'), ('(_run_gate(r) for r in rows)', 'a')):
+        old = FILES.replace('for row in ["a", "b", "c", "d"]:', 'rows = ["a", "b", "c", "d"]\n    verified = ' + source + '\n    for row in verified:')
+        old += 'dest.write_text(row)\n'
+        yield f'a table from {source}', 'test_x.py', old, old.replace(', "d"', ''), sign
     for i, old in enumerate(FORMS):
         for k, new in enumerate(FORMS):
             yield f'form {i} to {k}', 'tool.py', old, new, ''
