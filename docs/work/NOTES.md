@@ -2711,3 +2711,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - fix-now: plugins/dev-tools/AGENTS.md:27 ends "without a record of any channel", but the trial inputs of the first project held records that could not answer (no last day); `references/channels.md` says it correctly.
 - note: plugins/dev-tools/skills/product-metadata/tests/test_title.py:1 not run on a real Python newer than 3.10.17 (carried from try 1).
 - note: plugins/sdlc/scripts/check.sh `--changed` is unverified by me in both tries; no criterion names it. The land gate must run it.
+
+## T-1624: repository: the test of the browser check runner takes less time (2026-12-31)
+
+- note: scripts/test-design-browser.sh:220 the output group's `collect "$output"` is not in the rule list | pasted pair command keeps the default companion path | red: with `wait "$output"` and the case forced to fail, `--output` exit 0 although it printed `not ok` (run in the previous try on the same script)
+- note: scripts/test-design-browser.sh:220 the removed-row group's `collect "$row"` call is not listed by itself | deleted skill needs no row | red: with `wait "$row"` and the case forced to fail, `--output` exit 0 although it printed `not ok` (previous try)
+- note: scripts/test-design-browser.sh:630 the width group's `exit "$fails"` is not in the rule list | 1, 2 and 3 at once: only the planned failure | red: without it, with those cases forced to fail, three `not ok` lines printed but the tail did not count them (previous try)
+- note: .sdlc/runtime/tasks/1624-browser-runner-test-takes-less-time/1624-solo-L2.md:17 the report says the slowest run after against the fastest before saves 23.8 percent, below a quarter; medians, means and both in-turn pairs are above it.
+- note: scripts/test-design-browser.sh:220 when the whole script is started as a background job, "headless design queue" is not ok (INT is ignored); it passes in the foreground.
+- note: scripts/check-design.sh still estimates 176 s for this check; it only decides start order.
+- note: scripts/test-design-browser.sh:541 sample of listed rule proofs, reproduced in the previous try on the same script: without the `wait` after the four summaries all four rejection cases are not ok; with the refused call removing `run.env` and the earlier summary reused, the stale-inputs case passes.
+- decide: scripts/test-design-browser.sh:662 the builder reports that "no stub left running after the host kill" searches a path most stubs do not carry, so the case may see little; pre-existing, not tested by me.

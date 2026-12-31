@@ -25,14 +25,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1624-t1624) |
 | T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🔵 ready |
 | T-1628 | [1628-second-stop-leaves-a-checkout](https://github.com/kimgranlund/nonoun-work/issues/1260) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
 | T-1629 | [1629-copied-files-are-no-test-cases](https://github.com/kimgranlund/nonoun-work/issues/1264) | sdlc: a loop that only prepares files does not count as test cases | bug | L2 | P2 | none | 🔵 ready |
 | T-1630 | [1630-left-over-check-is-seen](https://github.com/kimgranlund/nonoun-work/issues/1265) | repository: the browser runner test sees a check that was left running | bug | L1 | P2 | none | 🔵 ready |
 | T-1631 | [1631-lanes-tests-in-more-jobs](https://github.com/kimgranlund/nonoun-work/issues/1267) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1562 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1563 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -62,12 +61,11 @@ Closed: 1562 done, 35 dropped (git log or .NNNN-* folders)
   - T-1629 sdlc: a loop that only prepares files does not count as test cases (1629-copied-files-are-no-test-cases)
   - T-1630 repository: the browser runner test sees a check that was left running (1630-left-over-check-is-seen)
   - T-1631 sdlc: the lanes tests no longer decide how long the full check takes (1631-lanes-tests-in-more-jobs)
-- claimed: 2
+- claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time), claimed by nonoun-author 2026-12-31, branch lane/T-1624-t1624
 - paused: 0
 - blocked: 0
-- done: 1562
+- done: 1563
 - dropped: 35
 
 ## Open follow-ups
@@ -128,3 +126,4 @@ Closed: 1562 done, 35 dropped (git log or .NNNN-* folders)
 - decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
 - decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`. (from T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
+- decide: scripts/test-design-browser.sh:662 the builder reports that "no stub left running after the host kill" searches a path most stubs do not carry, so the case may see little; pre-existing, not tested by me. (from T-1624: repository: the test of the browser check runner takes less time (2026-12-31))
