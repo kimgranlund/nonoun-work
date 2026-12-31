@@ -305,11 +305,13 @@ def release(node_env, project, results, reuse, resume, node, version):
                     saved['design'] = data.get('design')
         except (OSError, ValueError):
             pass
-    # Invalidate even on a fresh run interrupted before its first result.
-    try:
-        os.unlink(state)
-    except FileNotFoundError:
-        pass
+    # A stopped --rerun leaves the prior passes valid only while the full
+    # record still matches. A fresh run invalidates them before it starts.
+    if not resume:
+        try:
+            os.unlink(state)
+        except FileNotFoundError:
+            pass
 
     def verify():
         record = full_record()
@@ -333,13 +335,16 @@ def release(node_env, project, results, reuse, resume, node, version):
     result = 0
     inventory = None
 
-    def checkpoint():
+    def checkpoint(*untouched):
         if 'record' not in passed:
             return
         # Keep the last completed part even if interrupted during this write.
         with tempfile.NamedTemporaryFile('w', dir=os.path.dirname(state), delete=False,
                                          encoding='utf-8') as fh:
-            json.dump(passed, fh)
+            # Keep later results until their part starts. Only completed
+            # parts in this attempt belong in the final checkpoint.
+            pending = {key: saved[key] for key in untouched if key in saved}
+            json.dump({**pending, **passed}, fh)
         os.replace(fh.name, state)
 
     def failed(name, rc, reason):
@@ -437,8 +442,10 @@ def release(node_env, project, results, reuse, resume, node, version):
                 print(f'{name}: {exc}', file=sys.stderr)
                 failed(name, 2, 'verification' if name == full and 'record' in passed else 'not run')
 
-            if name != 'browser suite':
-                passed['pending_browser'] = name == 'design gate'
+            if name == full:
+                checkpoint('browser', 'run')
+            elif name == 'design gate':
+                passed['pending_browser'] = True
                 checkpoint()
 
         if clean() != sha or selector.snapshot() != (sha, tree):
@@ -1013,6 +1020,27 @@ class Selector:
                   and (option != '--fresh' or (prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out)), out)
             node('22.9.1')
             git('switch', '--detach', '-q', tip)
+
+        for retry_full in (True, False):
+            step = 'full' if retry_full else 'design'
+            fault = dict(STAND_IN_RECORD=red, STAND_IN_FULL='7') if retry_full else dict(
+                STAND_IN_RECORD=green, STAND_IN_DESIGN='1')
+            rc, out = go(*first, STAND_IN_RUN='untouched', **fault)
+            check('prime browser pass before retrying ' + step, rc == (7 if retry_full else 1)
+                  and 'release report: browser suite ok' in out, out)
+            stop = dict(STAND_IN_SIGNAL='INT') if retry_full else dict(
+                STAND_IN_GREEN=tip[:12], STAND_IN_DESIGN='130')
+            rc, out = go(*args, **stop)
+            check('interrupt retry of ' + step, rc == 130 and 'browser stand-in' not in out, out)
+            retry = dict(STAND_IN_RECORD=green) if retry_full else dict(STAND_IN_GREEN=tip[:12])
+            rc, out = go(*args, **retry)
+            check('keep untouched passes after interrupted ' + step + ' retry',
+                  rc == 0 and 'full stand-in args [--rerun]' in out
+                  and ('design stand-in' in out) != retry_full and ' --summary]' in out
+                  and ' --jobs 3]' not in out and reports(out, 'ok', 'ok', 'ok'), out)
+            os.unlink(os.path.join(repo, 'current', 'run.env'))
+            if retry_full:
+                os.unlink(os.path.join(repo, 'worker'))
 
         for interrupted in ('DESIGN', 'BROWSER', 'SUMMARY'):
             rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_RUN='partial',
