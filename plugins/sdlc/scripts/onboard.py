@@ -9,7 +9,7 @@ Usage: onboard.py ask [--git-init]                       print the question abou
        onboard.py migrate-context [--dry-run | --apply] [--rewrite-refs] [--path P]...   move a repo to the typed folder files
        onboard.py remove [--yes] [--force]               take out what setup added (a dry run without --yes)
        onboard.py move-state [--apply | --finish]        move a project out of the tracked .sdlc/ folder (a dry run without --apply)
-       onboard.py selftest [--gate NAME]...              run the gates on temp fixtures
+       onboard.py selftest                               run the gates on temp fixtures (its own help names how to run one)
 
 Design: docs/specs/repo-onboarding/design.md. Standard library only; runs on Python 3.9.
 The .sdlc layout is read through a function-local import of the sibling tickets.py, and the root
@@ -7728,6 +7728,12 @@ def selftest(names=None):
         os.environ.update(saved)
 
 
+def _selftest_options(parser):
+    """main() must not name GATES itself: settings_check.py reads what only a selftest uses as test code."""
+    parser.add_argument('--gate', action='append', choices=[row[0] for row in GATES], metavar='NAME',
+                        help='run only the named gate (repeatable, default: all)')
+
+
 def _selftest(names=None):
     failed = 0
     for name, gate, real, defects in GATES:
@@ -7814,8 +7820,7 @@ def main(argv=None):
     mode.add_argument('--apply', action='store_true', help='write the moves; a run that stopped is started again')
     mode.add_argument('--finish', action='store_true', help='remove the one-line .sdlc/config, once every machine runs sdlc %s or later' % MOVE_MIN)
     test = sub.add_parser('selftest', help='run the gates on temp fixtures')
-    test.add_argument('--gate', action='append', choices=[row[0] for row in GATES], metavar='NAME',
-                      help='run only the named gate (repeatable, default: all)')
+    _selftest_options(test)
     args = ap.parse_args(argv)
     if args.cmd == 'selftest':
         return selftest(args.gate)
