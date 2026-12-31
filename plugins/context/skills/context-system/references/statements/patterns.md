@@ -64,10 +64,10 @@ Each entry is a pattern as it would appear in `rules.json`, a source sentence it
 
 ### Software codebase: requirements
 
-The five EARS forms ship in `templates/rules.json`: ubiquitous (`The {system} shall {response}.`), event-driven (`When {trigger}, ...`), state-driven (`While {state}, ...`), unwanted behavior (`If {condition}, then ...`) and optional feature (`Where {feature}, ...`). Each has a concept slot for the system and text slots for the rest.
+The five EARS forms ship in `templates/rules.json`: ubiquitous (`The {system} MUST {response}.`), event-driven (`When {trigger}, ...`), state-driven (`While {state}, ...`), unwanted behavior (`If {condition}, then ...`) and optional feature (`Where {feature}, ...`). Each has a concept slot for the system and text slots for the rest.
 
-- Source: "When a webhook delivery fails, the delivery service shall retry it 3 times."
-- Rejected: "The system should handle failures gracefully." (`should` is a banned word, and the sentence fits no `shall` template.)
+- Source: "When a webhook delivery fails, the delivery service MUST retry it 3 times."
+- Rejected: "The system should handle failures gracefully." (`should` is a banned word, and the sentence fits no `MUST` template.)
 
 A response that names a limit can be tightened with a second pattern rather than a looser one:
 
@@ -76,7 +76,7 @@ A response that names a limit can be tightened with a second pattern rather than
   {
     "id": "ears-latency",
     "docType": "requirement",
-    "template": "The {system} shall {response} within {limit}.",
+    "template": "The {system} MUST {response} within {limit}.",
     "slots": {
       "system": {
         "type": "concept"
@@ -91,7 +91,7 @@ A response that names a limit can be tightened with a second pattern rather than
       }
     },
     "sources": [
-      "requirements/search.md:8: The search service shall return results within 300 milliseconds."
+      "requirements/search.md:8: The search service MUST return results within 300 milliseconds."
     ]
   }
 ]
@@ -180,7 +180,7 @@ One instruction per sentence (STE). The step names the action and its object; co
   {
     "id": "obligation",
     "docType": "policy",
-    "template": "The {role} shall {action} within {period}.",
+    "template": "The {role} MUST {action} within {period}.",
     "slots": {
       "role": {
         "type": "concept"
@@ -195,7 +195,7 @@ One instruction per sentence (STE). The step names the action and its object; co
       }
     },
     "sources": [
-      "policies/privacy.md:22: The privacy officer shall answer each data subject request within 30 days."
+      "policies/privacy.md:22: The privacy officer MUST answer each data subject request within 30 days."
     ]
   }
 ]

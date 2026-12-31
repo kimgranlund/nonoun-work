@@ -24,7 +24,7 @@
     {
       "id": "ears-ubiquitous",
       "docType": "requirement",
-      "template": "The {system} shall {response}.",
+      "template": "The {system} MUST {response}.",
       "slots": {
         "system": {
           "type": "concept"
@@ -35,13 +35,13 @@
         }
       },
       "sources": [
-        "requirements/checkout.md:3: The checkout service shall store each order."
+        "requirements/checkout.md:3: The checkout service MUST store each order."
       ]
     },
     {
       "id": "ears-event",
       "docType": "requirement",
-      "template": "When {trigger}, the {system} shall {response}.",
+      "template": "When {trigger}, the {system} MUST {response}.",
       "slots": {
         "trigger": {
           "type": "text",
@@ -59,7 +59,7 @@
     {
       "id": "ears-optional",
       "docType": "requirement",
-      "template": "Where {feature}, the {system} shall {response}.",
+      "template": "Where {feature}, the {system} MUST {response}.",
       "slots": {
         "feature": {
           "type": "text",
@@ -78,13 +78,13 @@
         }
       },
       "sources": [
-        "requirements/loyalty.md:1: Where loyalty points are enabled, the checkout service shall show the balance."
+        "requirements/loyalty.md:1: Where loyalty points are enabled, the checkout service MUST show the balance."
       ]
     },
     {
-      "id": "legacy-must",
+      "id": "legacy-refund",
       "docType": "requirement",
-      "template": "The {system} must {response}.",
+      "template": "For each refund, the {system} MUST {response}.",
       "slots": {
         "system": {
           "type": "concept"
@@ -95,7 +95,7 @@
         }
       },
       "sources": [
-        "requirements/refunds.md:2: The checkout service must log each refund."
+        "requirements/refunds.md:2: For each refund, the checkout service MUST log the amount."
       ],
       "deprecated": true,
       "replacedBy": "ears-ubiquitous"

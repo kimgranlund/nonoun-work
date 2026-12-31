@@ -128,7 +128,7 @@ def _banned(findings, path, raw, where):
 
 
 def _compile_template(template):
-    """Return (regex, slot names) for a template such as 'When {trigger}, the {system} shall {response}.'"""
+    """Return (regex, slot names) for a template such as 'When {trigger}, the {system} MUST {response}.'"""
     parts, names, pos = [], [], 0
     for m in SLOT_RE.finditer(template):
         parts.append(r'\s+'.join(re.escape(w) for w in template[pos:m.start()].split(' ')))
@@ -231,7 +231,7 @@ def load_rules(path, vocab, findings):
             continue
         template = item.get('template')
         if not isinstance(template, str) or not template.strip():
-            _schema(findings, path, line, f"pattern '{pid}' has no template.", 'write `template: "The {system} shall {response}."`.')
+            _schema(findings, path, line, f"pattern '{pid}' has no template.", 'write `template: "The {system} MUST {response}."`.')
             continue
         regex, names = _compile_template(' '.join(template.split()))
         raw_slots = item.get('slots') or {}

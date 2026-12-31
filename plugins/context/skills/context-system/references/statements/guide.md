@@ -7,8 +7,12 @@ Make statements that humans can read and tools can check. A governed document ty
 It draws on three traditions:
 
 - **ASD-STE100 (Simplified Technical English):** one word, one meaning; approved vocabulary; short sentences; active voice; one instruction per sentence.
-- **EARS (Easy Approach to Requirements Syntax):** templates by requirement type: ubiquitous ("The `<system>` shall `<response>`"), event-driven ("When `<trigger>`, ..."), state-driven ("While `<state>`, ..."), unwanted behavior ("If `<condition>`, then ..."), optional feature ("Where `<feature>`, ...").
+- **EARS (Easy Approach to Requirements Syntax):** templates by requirement type: ubiquitous ("The `<system>` MUST `<response>`"), event-driven ("When `<trigger>`, ..."), state-driven ("While `<state>`, ..."), unwanted behavior ("If `<condition>`, then ..."), optional feature ("Where `<feature>`, ...").
 - **Attempto Controlled English:** deterministic interpretation; each sentence has exactly one reading.
+
+EARS uses `shall` for obligations, and the starter template uses `MUST`. Choose one word per project and keep `shall` if your project already uses it consistently.
+
+To migrate, add the `MUST` patterns under new IDs in `rules.json` and use them for new and edited requirements first. Keep the old patterns until the last requirement using them changes. No bulk rewrite is needed.
 
 ## Hand-off: terms belong to the vocabulary layer
 
@@ -23,7 +27,7 @@ Add the term there with evidence, then come back. A term never goes into `rules.
 ## The model
 
 - A **governed document type** is a kind of document whose sentences must fit patterns: requirements, a runbook's steps, a policy's obligations, a findings list. A doc belongs to a type through a `paths` glob in `rules.json` or front matter `cnl: <doc type id>`.
-- A **pattern** is a template with typed slots, for example `When {trigger}, the {system} shall {response}.` Literal words are fixed; slots vary.
+- A **pattern** is a template with typed slots, for example `When {trigger}, the {system} MUST {response}.` Literal words are fixed; slots vary.
 - A **slot** is either a `concept` reference, resolved against the vocabulary by `id`, `prefLabel` or `altLabel` (optionally narrowed to listed concepts or a scheme), or constrained `text` (`maxWords`, a whole-value `pattern` regex).
 - Each pattern records `sources`: the real sentences it was derived from, with `path:line`.
 - A **banned word** list names words and phrases that caused misreadings, each with its fix.

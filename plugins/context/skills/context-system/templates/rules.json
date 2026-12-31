@@ -16,7 +16,7 @@
       "bannedWords": [
         {
           "word": "should",
-          "fix": "Write \"shall\" for a requirement; move a wish or rationale out of the requirement."
+          "fix": "Write \"MUST\" for a requirement; move a wish or rationale out of the requirement."
         },
         {
           "word": "as appropriate",
@@ -41,7 +41,7 @@
     {
       "id": "ears-ubiquitous",
       "docType": "requirement",
-      "template": "The {system} shall {response}.",
+      "template": "The {system} MUST {response}.",
       "slots": {
         "system": {
           "type": "concept"
@@ -58,7 +58,7 @@
     {
       "id": "ears-event",
       "docType": "requirement",
-      "template": "When {trigger}, the {system} shall {response}.",
+      "template": "When {trigger}, the {system} MUST {response}.",
       "slots": {
         "trigger": {
           "type": "text",
@@ -79,7 +79,7 @@
     {
       "id": "ears-state",
       "docType": "requirement",
-      "template": "While {state}, the {system} shall {response}.",
+      "template": "While {state}, the {system} MUST {response}.",
       "slots": {
         "state": {
           "type": "text",
@@ -100,7 +100,7 @@
     {
       "id": "ears-unwanted",
       "docType": "requirement",
-      "template": "If {condition}, then the {system} shall {response}.",
+      "template": "If {condition}, then the {system} MUST {response}.",
       "slots": {
         "condition": {
           "type": "text",
@@ -121,7 +121,7 @@
     {
       "id": "ears-optional",
       "docType": "requirement",
-      "template": "Where {feature}, the {system} shall {response}.",
+      "template": "Where {feature}, the {system} MUST {response}.",
       "slots": {
         "feature": {
           "type": "text",

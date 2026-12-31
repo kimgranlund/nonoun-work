@@ -55,7 +55,7 @@ Each governed doc type moves through the stages on its own. A corpus can have on
 
 ### Software codebase: Stage 2
 
-Requirements for an import job use the five EARS forms. Three sentences in `requirements/import.md` (lines 4, 9, 15) read "The import job shall finish within N minutes", and reviewers keep asking whether "finish" includes retries. The shape recurs 3 times, so Stage 2 allows one pattern: `ears-latency` from [patterns.md](patterns.md), with the three sentences in `sources`. The response slot's `maxWords: 12` and the `limit` regex make "within" mean a number with a unit. A shape seen once ("Import jobs are resumed after a crash") gets no pattern; it is rewritten to the ubiquitous form.
+Requirements for an import job use the five EARS forms. Three sentences in `requirements/import.md` (lines 4, 9, 15) read "The import job MUST finish within N minutes", and reviewers keep asking whether "finish" includes retries. The shape recurs 3 times, so Stage 2 allows one pattern: `ears-latency` from [patterns.md](patterns.md), with the three sentences in `sources`. The response slot's `maxWords: 12` and the `limit` regex make "within" mean a number with a unit. A shape seen once ("Import jobs are resumed after a crash") gets no pattern; it is rewritten to the ubiquitous form.
 
 ### Operations or policy corpus: retiring a pattern
 
@@ -101,9 +101,9 @@ A team keeps product requirements in `requirements/` and a vocabulary at the rep
 ```markdown
 # Sign-in
 The auth service should lock an account after repeated failures.
-When a sign-in fails, the login service shall record the attempt.
-If the identity provider is down, then the auth service shall show a maintenance page.
-The auth service shall respond quickly.
+When a sign-in fails, the login service MUST record the attempt.
+If the identity provider is down, then the auth service MUST show a maintenance page.
+The auth service MUST respond quickly.
 Accounts are unlocked by support.
 ```
 
@@ -124,17 +124,17 @@ Copy `templates/rules.json` to `rules.json`. The requirements show three shapes:
        response: {type: text, maxWords: 20}
      sources:
 -      - Replace with the real sentence this pattern came from and where, for example requirements/login.md:4.
-+      - "requirements/sign-in.md:5: The auth service shall respond quickly."
++      - "requirements/sign-in.md:5: The auth service MUST respond quickly."
 
    - id: ears-event
 @@
      sources:
 -      - Replace with the real sentence this pattern came from and where.
-+      - "requirements/sign-in.md:3: When a sign-in fails, the login service shall record the attempt."
++      - "requirements/sign-in.md:3: When a sign-in fails, the login service MUST record the attempt."
 
 -  - id: ears-state
 -    docType: requirement
--    template: "While {state}, the {system} shall {response}."
+-    template: "While {state}, the {system} MUST {response}."
 -    slots:
 -      state: {type: text, maxWords: 12}
 -      system: {type: concept}
@@ -149,14 +149,14 @@ Copy `templates/rules.json` to `rules.json`. The requirements show three shapes:
 -
 -  - id: ears-optional
 -    docType: requirement
--    template: "Where {feature}, the {system} shall {response}."
+-    template: "Where {feature}, the {system} MUST {response}."
 -    slots:
 -      feature: {type: text, maxWords: 12}
 -      system: {type: concept}
 -      response: {type: text, maxWords: 20}
 -    sources:
 -      - Replace with the real sentence this pattern came from and where.
-+      - "requirements/sign-in.md:4: If the identity provider is down, then the auth service shall show a maintenance page."
++      - "requirements/sign-in.md:4: If the identity provider is down, then the auth service MUST show a maintenance page."
 ```
 
 (The header comment block and banned-word list copied from the template are unchanged and omitted.) The rules alone pass:
@@ -170,11 +170,11 @@ rules.json: 0 error(s), 0 warning(s), 0 governed doc(s), 0 ungoverned file(s)
 
 ```text
 $ python3 lint_cnl.py rules.json vocabulary.json requirements
-ERROR banned-word requirements/sign-in.md:2: banned word 'should'. Fix: Write "shall" for a requirement; move a wish or rationale out of the requirement.
-ERROR no-pattern requirements/sign-in.md:2: sentence matches no pattern: "The auth service should lock an account after repeated failures." Fix: rewrite it to one of "The {system} shall {response}." | "When {trigger}, the {system} shall {response}." | "If {condition}, then the {system} shall {response}.", or add a pattern once this shape recurs 3 times (Stage 2).
+ERROR banned-word requirements/sign-in.md:2: banned word 'should'. Fix: Write "MUST" for a requirement; move a wish or rationale out of the requirement.
+ERROR no-pattern requirements/sign-in.md:2: sentence matches no pattern: "The auth service should lock an account after repeated failures." Fix: rewrite it to one of "The {system} MUST {response}." | "When {trigger}, the {system} MUST {response}." | "If {condition}, then the {system} MUST {response}.", or add a pattern once this shape recurs 3 times (Stage 2).
 ERROR hidden-label requirements/sign-in.md:3: 'login service' is a retired label of concept 'auth-service'. Fix: write 'auth service'.
 ERROR banned-word requirements/sign-in.md:5: banned word 'quickly'. Fix: State a measurable limit, for example "within 2 seconds".
-ERROR no-pattern requirements/sign-in.md:6: sentence matches no pattern: "Accounts are unlocked by support." Fix: rewrite it to one of "The {system} shall {response}." | "When {trigger}, the {system} shall {response}." | "If {condition}, then the {system} shall {response}.", or add a pattern once this shape recurs 3 times (Stage 2).
+ERROR no-pattern requirements/sign-in.md:6: sentence matches no pattern: "Accounts are unlocked by support." Fix: rewrite it to one of "The {system} MUST {response}." | "When {trigger}, the {system} MUST {response}." | "If {condition}, then the {system} MUST {response}.", or add a pattern once this shape recurs 3 times (Stage 2).
 rules.json: 5 error(s), 0 warning(s), 1 governed doc(s), 0 ungoverned file(s)
 ```
 
@@ -192,14 +192,14 @@ Then rewrite the doc in the same change. The product owner confirms the count (5
 ```diff
  # Sign-in
 -The auth service should lock an account after repeated failures.
--When a sign-in fails, the login service shall record the attempt.
-+When a sign-in fails 5 times in 10 minutes, the auth service shall lock the account for 15 minutes.
-+When a sign-in fails, the auth service shall record the attempt.
- If the identity provider is down, then the auth service shall show a maintenance page.
--The auth service shall respond quickly.
+-When a sign-in fails, the login service MUST record the attempt.
++When a sign-in fails 5 times in 10 minutes, the auth service MUST lock the account for 15 minutes.
++When a sign-in fails, the auth service MUST record the attempt.
+ If the identity provider is down, then the auth service MUST show a maintenance page.
+-The auth service MUST respond quickly.
 -Accounts are unlocked by support.
-+The auth service shall return the sign-in result within 2 seconds.
-+When support approves an unlock request, the auth service shall unlock the account.
++The auth service MUST return the sign-in result within 2 seconds.
++When support approves an unlock request, the auth service MUST unlock the account.
 ```
 
 ```text
