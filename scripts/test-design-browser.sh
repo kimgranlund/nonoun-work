@@ -564,26 +564,31 @@ one=$(sed -n 3p "$T/ids"); onef=$(printf '%s' "$one" | tr '/:' '.@')
 case_dir; rm "$T/c/records/$onef".*.rec
 gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
 check "a dropped id fails the summary with its retry command" '[ $rc = 1 ] && grep -qF "missing     $one" "$T/s.out" && grep -q "^retry: .* --only $one\$" "$T/s.out"' "$T/s.out"
-# Four bad records in one copy, each on its own id. The totals show that each one counts against the exit.
-case_dir
-rec_of() { ls "$T/c/records/$(printf '%s' "$1" | tr '/:' '.@')".*.rec; }
-twice=$(sed -n 4p "$T/ids"); cut=$(sed -n 5p "$T/ids"); unfinished=$(sed -n 6p "$T/ids"); foreign=$(sed -n 7p "$T/ids")
-f=$(rec_of "$twice"); cp "$f" "${f%.*.rec}.20990101T000000Z-1.rec"
-f=$(rec_of "$cut"); sed -i.bak '$d' "$f"; rm -f "$f.bak"
-f=$(rec_of "$unfinished"); cp "$f" "$T/c/records/.tmp.${f##*/}"
-f=$(rec_of "$foreign"); sed -i.bak 's/^run=.*/run=20000101T000000Z-1/' "$f"; rm -f "$f.bak"
-gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
-rejects() { [ "$rc" = 1 ] && grep -q "^design browser summary: $((total - 4)) of $total checks passed .*; 4 ids missing or bad;" "$T/s.out" && grep -qF "$1" "$T/s.out"; }
-check "a duplicate id fails the summary" 'rejects "duplicate   $twice"' "$T/s.out"
-check "a partial record (no end line) fails the summary" 'rejects "partial     $cut"' "$T/s.out"
-check "an unfinished write fails the summary" 'rejects "partial     $unfinished"' "$T/s.out"
-check "a record from another run fails the summary" 'rejects "foreign     $foreign"' "$T/s.out"
+# Four bad kinds of record, each alone in its own copy, so each one makes its summary fail by itself. The summaries
+# only read, so they run side by side.
+for kind in duplicate partial unfinished foreign; do
+  case_dir; mv "$T/c" "$T/c-$kind"; f=$(ls "$T/c-$kind/records/$onef".*.rec)
+  case $kind in
+    duplicate) cp "$f" "$T/c-$kind/records/$onef.20990101T000000Z-1.rec" ;;
+    partial) sed -i.bak '$d' "$f"; rm -f "$f.bak" ;;
+    unfinished) cp "$f" "$T/c-$kind/records/.tmp.${f##*/}" ;;
+    foreign) sed -i.bak 's/^run=.*/run=20000101T000000Z-1/' "$f"; rm -f "$f.bak" ;;
+  esac
+  { gate --results "$T/c-$kind" --summary >"$T/$kind.out" 2>&1; echo $? >"$T/$kind.rc"; } &
+done
+wait
+rejects() { [ "$(cat "$T/$1.rc")" = 1 ] && grep -qF "$2" "$T/$1.out"; }
+check "a duplicate id fails the summary" 'rejects duplicate "duplicate   $one"' "$T/duplicate.out"
+check "a partial record (no end line) fails the summary" 'rejects partial "partial     $one  partial record"' "$T/partial.out"
+check "an unfinished write fails the summary" 'rejects unfinished "partial     $one  unfinished write"' "$T/unfinished.out"
+check "a record from another run fails the summary" 'rejects foreign "foreign     $one"' "$T/foreign.out"
 case_dir; echo "// changed" >>"$S/fill-worksheet/scripts/check.mjs"
 gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
 check "changed input at the same HEAD fails the summary as stale" '[ $rc = 1 ] && grep -q "^stale inputs" "$T/s.out" && grep -q "c.skills" "$T/s.out" && [ "$(grep -c "^stale " "$T/s.out")" -gt 1 ]' "$T/s.out"
-gate --results "$T/c" --only pending >"$T/f.out" 2>&1; rc=$?
-check "a call on changed input is refused (exit 2)" '[ $rc = 2 ] && grep -q "inputs changed" "$T/f.out"' "$T/f.out"
+gate --results "$T/c" --only pending >"$T/s.out" 2>&1; rc=$?
+check "a call on changed input is refused (exit 2)" '[ $rc = 2 ] && grep -q "inputs changed" "$T/s.out"' "$T/s.out"
 # The stale summary's next: command, pasted as printed from the checkout root, runs every check into a new dir.
+gate --results "$T/c" --summary >"$T/s.out" 2>&1
 sed -n 's/^next: .*into a new results dir: //p' "$T/s.out" >"$T/paste.sh"
 (cd "$repo" && bash "$T/paste.sh") >"$T/p.out" 2>&1; rc=$?
 newdir=$(sed -n 's/.* --results \([^ ]*\) --only pending$/\1/p' "$T/paste.sh")
