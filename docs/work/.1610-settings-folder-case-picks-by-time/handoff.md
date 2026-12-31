@@ -3,7 +3,7 @@ id: T-1610
 issue: 1219
 title: "sdlc: the settings check does not depend on which file is newest"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The check `settings_check` gives the same answer on every machine.
 ## Constraints
 - Files: `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/board.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1610: Read in full. The board and settings checks passed in the long check. Commit 99d1c91d66dfcc33f8c933efff0f5187d88e1f88 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

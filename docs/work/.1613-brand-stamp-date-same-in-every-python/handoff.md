@@ -3,7 +3,7 @@ id: T-1613
 issue: 1226
 title: "brand-design: the date of a stamp is read alike in every Python version"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Python 3.9 refuses `20261231` and `2026-W53-4` there, and 3.13 accepts them. The
 ## Constraints
 - Files: `plugins/brand-design/scripts/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1613: Read in full. The brand stamp check passed here. Commit 79e19eca7d34966c66b8858ed91aa0e81532172b is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

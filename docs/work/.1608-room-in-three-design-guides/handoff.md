@@ -3,7 +3,7 @@ id: T-1608
 issue: 1216
 title: "design: room again in three more full guides"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A guide may hold 18,000 characters. `fill-worksheet` has 17,565, `ui-kit-inspect
 ## Constraints
 - Files: `plugins/design/skills/fill-worksheet/**`, `plugins/design/skills/ui-kit-inspector/**`, `plugins/design/skills/ui-colors/**`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1608: Read in full: the text moved unchanged. The design checks of the affected skills passed here on macOS. Commit 8e17d7c34608c0816f2bd785fadceb7a1f454a61 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

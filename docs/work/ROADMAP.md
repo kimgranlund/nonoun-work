@@ -25,20 +25,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1604 | [1604-ended-process-is-not-alive](https://github.com/kimgranlund/nonoun-work/issues/1207) | sdlc: a process that has ended but is still listed does not count as running | bug | L2 | P2 | none | 🔵 ready |
 | T-1605 | [1605-tests-that-depend-on-speed](https://github.com/kimgranlund/nonoun-work/issues/1208) | repository: tests that fail only on a slow or full machine are found | chore | L2 | P2 | none | 🔵 ready |
-| T-1608 | [1608-room-in-three-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1216) | design: room again in three more full guides | chore | L2 | P2 | none | 🔵 ready |
-| T-1610 | [1610-settings-folder-case-picks-by-time](https://github.com/kimgranlund/nonoun-work/issues/1219) | sdlc: the settings check does not depend on which file is newest | bug | L1 | P2 | none | 🔵 ready |
 | T-1611 | [1611-lanes-tests-cost-less](https://github.com/kimgranlund/nonoun-work/issues/1224) | sdlc: the tests of lanes.py take less time | chore | L2 | P2 | none | 🔵 ready |
-| T-1612 | [1612-room-in-handoff-format](https://github.com/kimgranlund/nonoun-work/issues/1225) | sdlc: room again in the guide for handoffs | chore | L2 | P2 | none | 🔵 ready |
-| T-1613 | [1613-brand-stamp-date-same-in-every-python](https://github.com/kimgranlund/nonoun-work/issues/1226) | brand-design: the date of a stamp is read alike in every Python version | bug | L1 | P2 | none | 🔵 ready |
 | T-1614 | [1614-claims-after-worktree-root-change](https://github.com/kimgranlund/nonoun-work/issues/1231) | sdlc: file claims stay known when the worktree folder setting changes | bug | L2 | P2 | none | 🔵 ready |
 | T-1615 | [1615-mode-inside-a-lane-worktree](https://github.com/kimgranlund/nonoun-work/issues/1232) | sdlc: switching the mode inside a lane changes the right files or says why not | bug | L1 | P2 | none | 🔵 ready |
 | T-1616 | [1616-what-a-repeated-release-check-costs](https://github.com/kimgranlund/nonoun-work/issues/1233) | repository: what a release check repeats although nothing changed | spike | L2 | P2 | none | 🔵 ready |
 | T-1617 | [1617-test-copies-follow-imports](https://github.com/kimgranlund/nonoun-work/issues/1234) | repository: a test that copies a script also copies what the script imports | chore | L2 | P2 | none | 🔵 ready |
-| T-1618 | [1618-design-checks-fill-free-slots](1618-design-checks-fill-free-slots/handoff.md) | repository: on a Mac the design checks start as soon as a slot is free | chore | L2 | P2 | none | 🔵 ready |
+| T-1618 | [1618-design-checks-fill-free-slots](https://github.com/kimgranlund/nonoun-work/issues/1240) | repository: on a Mac the design checks start as soon as a slot is free | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1543 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1548 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -59,17 +54,12 @@ Closed: 1543 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 15
+- ready: 10
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1604 sdlc: a process that has ended but is still listed does not count as running (1604-ended-process-is-not-alive)
   - T-1605 repository: tests that fail only on a slow or full machine are found (1605-tests-that-depend-on-speed)
-  - T-1608 design: room again in three more full guides (1608-room-in-three-design-guides)
-  - T-1610 sdlc: the settings check does not depend on which file is newest (1610-settings-folder-case-picks-by-time)
   - T-1611 sdlc: the tests of lanes.py take less time (1611-lanes-tests-cost-less)
-  - T-1612 sdlc: room again in the guide for handoffs (1612-room-in-handoff-format)
-  - T-1613 brand-design: the date of a stamp is read alike in every Python version (1613-brand-stamp-date-same-in-every-python)
   - T-1614 sdlc: file claims stay known when the worktree folder setting changes (1614-claims-after-worktree-root-change)
   - T-1615 sdlc: switching the mode inside a lane changes the right files or says why not (1615-mode-inside-a-lane-worktree)
   - T-1616 repository: what a release check repeats although nothing changed (1616-what-a-repeated-release-check-costs)
@@ -79,7 +69,7 @@ Closed: 1543 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1543
+- done: 1548
 - dropped: 35
 
 ## Open follow-ups

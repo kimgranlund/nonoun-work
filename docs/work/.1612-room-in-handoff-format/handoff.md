@@ -3,7 +3,7 @@ id: T-1612
 issue: 1225
 title: "sdlc: room again in the guide for handoffs"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A guide may hold 18,000 characters and this one has 17,550. Many roles read it b
 ## Constraints
 - Files: `plugins/sdlc/skills/handoff-format/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1612: Read in full: the template moved unchanged, and the guide has room again. Commit 8ad092c48fb5de8da1734d8d3f38124b3e7334d5 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
