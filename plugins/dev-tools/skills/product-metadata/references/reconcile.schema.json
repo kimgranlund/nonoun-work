@@ -1,0 +1,538 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "product-metadata claims, version 1",
+ "description": "What a product claims in each channel, and dated records of what the channel showed. references/channels.md explains it.",
+ "type": "object",
+ "required": [
+  "version",
+  "claims"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
+  "audit": {
+   "type": "string",
+   "description": "The descriptor of the audit, beside this file. A web or pwa claim needs it"
+  },
+  "claims": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "channel",
+     "audience"
+    ],
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "web",
+       "pwa",
+       "chrome",
+       "figma"
+      ]
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "public",
+       "private"
+      ]
+     },
+     "authority": {
+      "type": "object",
+      "properties": {
+       "source": {
+        "type": "string",
+        "description": "Where the authority is: a file, a service or a person"
+       },
+       "revision": {
+        "type": "string",
+        "description": "The commit, version or date that was read"
+       }
+      },
+      "additionalProperties": false
+     },
+     "route": {
+      "type": "string",
+      "description": "web and pwa: the path of an indexable route of the audit"
+     },
+     "package": {
+      "type": "string",
+      "description": "The built manifest, below --root"
+     },
+     "address": {
+      "type": "string",
+      "description": "pwa: the address of the manifest. chrome and figma: the public address of the listing"
+     },
+     "sitemap": {
+      "type": "string",
+      "description": "web: the address of the sitemap that names the page"
+     },
+     "facts": {
+      "type": "object",
+      "properties": {
+       "item": {
+        "type": "string",
+        "description": "The ID that the store or the browser knows"
+       },
+       "name": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "languages": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "string"
+        }
+       },
+       "icons": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "string"
+        }
+       },
+       "version": {
+        "type": "string",
+        "description": "The version that the source calls released"
+       },
+       "support": {
+        "type": "string",
+        "description": "An address, or a mail address"
+       },
+       "privacy": {
+        "type": "string"
+       },
+       "legal": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "pictures": {
+      "type": "object",
+      "required": [
+       "record",
+       "used"
+      ],
+      "properties": {
+       "record": {
+        "type": "string",
+        "description": "The exports.json of scripts/assets.py, below the folder of this file"
+       },
+       "used": {
+        "type": "object",
+        "description": "Each export and where it is used: an address of the audit's assets, or a file below --root",
+        "additionalProperties": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "records": {
+      "type": "object",
+      "properties": {
+       "deployed": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "sha256": {
+          "type": "string",
+          "description": "Of the bytes that the address answered"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "preview": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string",
+          "description": "Of the picture in the preview"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "fetched": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "fetched": {
+          "type": "boolean"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "processed": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "processed": {
+          "type": "boolean"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "indexed": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "indexed": {
+          "type": "boolean"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "canonical": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "selected": {
+          "type": "string",
+          "description": "The canonical address that the search engine chose"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "listing": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "public": {
+          "type": "boolean"
+         },
+         "item": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "languages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "type": "string"
+          }
+         },
+         "version": {
+          "type": "string"
+         },
+         "support": {
+          "type": "string"
+         },
+         "privacy": {
+          "type": "string"
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       },
+       "store": {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "description": "The complete address that was looked at"
+         },
+         "item": {
+          "type": "string"
+         },
+         "version": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "in-review",
+           "approved",
+           "published",
+           "rejected",
+           "taken-down"
+          ]
+         },
+         "evidence": {
+          "type": "string",
+          "description": "What was looked at",
+          "enum": [
+           "public-page",
+           "preview",
+           "dashboard",
+           "receipt",
+           "markup",
+           "manifest",
+           "note"
+          ]
+         },
+         "source": {
+          "type": "string",
+          "description": "Where the evidence is kept, or who looked"
+         },
+         "checked": {
+          "type": "string",
+          "description": "YYYY-MM-DD, or with the time as YYYY-MM-DDTHH:MMZ"
+         },
+         "validThrough": {
+          "type": "string",
+          "description": "The last day on which it counts, YYYY-MM-DD"
+         },
+         "unavailable": {
+          "type": "boolean",
+          "description": "true if somebody looked and got no answer, such as a 403"
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ },
+ "additionalProperties": false
+}

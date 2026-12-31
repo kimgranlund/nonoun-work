@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "audit": "input.json",
+  "claims": [
+    {
+      "channel": "web",
+      "audience": "public",
+      "route": "/",
+      "sitemap": "https://lantern.example/sitemap.xml",
+      "facts": {
+        "icons": [
+          "32x32 icon"
+        ],
+        "support": "https://lantern.example/help",
+        "privacy": "https://lantern.example/privacy",
+        "legal": "https://lantern.example/terms"
+      },
+      "records": {
+        "deployed": {
+          "at": "https://lantern.example/",
+          "sha256": "b8d01a7d66dab59b32f793dd56882fb0f425279484f5a68f2419754c26f58f3a",
+          "evidence": "public-page",
+          "source": "invented download",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "preview": {
+          "at": "https://lantern.example/",
+          "title": "Pack for a night hike",
+          "description": "Read the \"dry & warm\" checklist <before> dusk.",
+          "sha256": "8f2a45fb445fefcc727e790e62040bfe78f80cc68c59faa1a83b001a00018434",
+          "evidence": "preview",
+          "source": "invented chat preview",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "fetched": {
+          "at": "https://lantern.example/sitemap.xml",
+          "fetched": true,
+          "evidence": "dashboard",
+          "source": "invented Search Console note",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "processed": {
+          "at": "https://lantern.example/sitemap.xml",
+          "processed": true,
+          "evidence": "dashboard",
+          "source": "invented Search Console note",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "indexed": {
+          "at": "https://lantern.example/",
+          "indexed": true,
+          "evidence": "dashboard",
+          "source": "invented Search Console note",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "canonical": {
+          "at": "https://lantern.example/",
+          "selected": "https://lantern.example/",
+          "evidence": "dashboard",
+          "source": "invented Search Console note",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        }
+      }
+    },
+    {
+      "channel": "pwa",
+      "audience": "public",
+      "route": "/",
+      "package": "app.webmanifest",
+      "address": "https://lantern.example/app/lantern.webmanifest",
+      "facts": {
+        "item": "https://lantern.example/hike",
+        "description": "Packing lists that work without a signal",
+        "languages": [
+          "en"
+        ],
+        "icons": [
+          "192x192 any",
+          "512x512 maskable"
+        ]
+      },
+      "records": {
+        "deployed": {
+          "at": "https://lantern.example/app/lantern.webmanifest",
+          "sha256": "a54dc8e27e2f3b10e6841bab59e257e9c28618960c28b48d9a10fe10c188ed38",
+          "evidence": "public-page",
+          "source": "invented download",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        }
+      }
+    },
+    {
+      "channel": "chrome",
+      "audience": "public",
+      "authority": {
+        "source": "release notes, invented",
+        "revision": "r1"
+      },
+      "package": "chrome.json",
+      "address": "https://store.example/item/lantern",
+      "facts": {
+        "item": "lantern",
+        "name": "Lantern",
+        "description": "Keep a packing list beside any map.",
+        "languages": [
+          "en",
+          "de"
+        ],
+        "icons": [
+          "16",
+          "128"
+        ],
+        "version": "1.2",
+        "support": "https://lantern.example/help",
+        "privacy": "https://lantern.example/privacy"
+      },
+      "records": {
+        "listing": {
+          "at": "https://store.example/item/lantern",
+          "public": true,
+          "item": "lantern",
+          "name": "Lantern",
+          "description": "Keep a packing list beside any map.",
+          "languages": [
+            "en",
+            "de"
+          ],
+          "version": "1.2",
+          "support": "https://lantern.example/help",
+          "privacy": "https://lantern.example/privacy",
+          "evidence": "public-page",
+          "source": "invented look, signed out",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "store": {
+          "item": "lantern",
+          "version": "1.2",
+          "state": "published",
+          "evidence": "dashboard",
+          "source": "invented dashboard note",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        }
+      }
+    },
+    {
+      "channel": "figma",
+      "audience": "public",
+      "authority": {
+        "source": "release notes, invented",
+        "revision": "r1"
+      },
+      "package": "figma.json",
+      "address": "https://store.example/plugin/42",
+      "facts": {
+        "item": "000000000000000042",
+        "name": "Lantern Maps",
+        "description": "Draw a route on a map frame.",
+        "version": "3",
+        "support": "help@lantern.example",
+        "privacy": "https://lantern.example/privacy"
+      },
+      "records": {
+        "listing": {
+          "at": "https://store.example/plugin/42",
+          "public": true,
+          "item": "000000000000000042",
+          "name": "Lantern Maps",
+          "description": "Draw a route on a map frame.",
+          "version": "3",
+          "support": "help@lantern.example",
+          "privacy": "https://lantern.example/privacy",
+          "evidence": "public-page",
+          "source": "invented look, signed out",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        },
+        "store": {
+          "item": "000000000000000042",
+          "version": "3",
+          "state": "published",
+          "evidence": "receipt",
+          "source": "invented mail",
+          "checked": "2026-12-27T09:30Z",
+          "validThrough": "2027-01-03"
+        }
+      }
+    }
+  ]
+}
