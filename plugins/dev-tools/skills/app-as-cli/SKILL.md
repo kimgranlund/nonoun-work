@@ -115,6 +115,8 @@ Plans, script formats, the recording policy (a seeded sentinel found in any save
 
 ### D. The doors
 
+For [agents in the cloud](references/the-doors.md#agents-in-the-cloud), pick the lightest door that works.
+
 Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doors and doors as functions, self-description (D3) with its domain catalog, and the interactive budget (D4): read [the doors](references/the-doors.md), and for MCP, WebMCP or chat [the protocol notes](references/protocols.md), before building or auditing a door. Gesture-gated acts: [the policy gate](references/policy-gate.md).
 
 ### E. Growth

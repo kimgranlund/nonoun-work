@@ -60,6 +60,27 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
 - **The GUI door** shows what an agent touched: a control the agent changed carries a mark that fades after the turn, in its own colour, not the accent.
 - **MCP and WebMCP** have protocol rules of their own: [protocols](protocols.md).
 
+## Agents in the cloud
+
+First ask where the data may go. If the app promises that files stay on the device, keep the files and the commands that read them there. A cloud agent can still work on a public example. A laptop's stdio server alone gives it no access: with [MCP over stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) the client starts the server as a child process (read 31 December 2026).
+
+Stop at the first step that does the job. The examples are invented.
+
+1. **The project itself.** Stop if the agent can finish from issues and project sessions alone. A maintainer of Kite Log wants duplicate bug reports grouped by symptom.
+2. **A skill and a command line.** Stop if the agent can install and run the app in its own workspace with the inputs it has. Seed Grid turns a planting list into a printable garden plan.
+3. **An open connector.** Stop if the agent needs a remote tool that anyone can call without signing in and that stores nothing from the call. Tide Table looks up the next high tide from a live public feed.
+4. **A connector to a person's data.** Choose this only if the job needs the person's own records and they already live on a server. Shift Book lets a baker propose a swap on their hosted rota.
+
+**For step 2**, start in an empty workspace. The skill must show how to install from a public package or repository. The CLI must print complete `--help` and exit 0, create its first file on request, and check it without changing anything. Compare the workspace before and after the check. Keep the [agent's caller](policy-gate.md#never-give-a-door-a-run-a-command-line-tool) even at the shell.
+
+**For both connectors**, select a short list of generated tools for the jobs the connector serves. Leave the rest of the registry out. Separate reads from writes and give each tool a title and an explicit indication of whether it only reads (see [MCP annotations](protocols.md#mcp)). Keep decisions in the [policy gate](policy-gate.md#decide-by-effect-not-by-name-b3).
+
+**Step 4 also needs** a change feed and a preview before each risky write. Use the [level 3 revision check](policy-gate.md#a-person-and-an-agent-at-once-b2-b3) against the preview. If someone changes the rota after the preview, refuse the swap without writing and get a fresh preview. The open lookup in step 3 needs none of these.
+
+For Claude, see Anthropic's [hosting guidance](https://claude.com/docs/connectors/building) and [sign-in guidance](https://claude.com/docs/connectors/building/authentication) (both read 31 December 2026).
+
+**One trial only.** In [one Claude Duet trial on 30 December 2026](https://github.com/kimgranlund/nonoun-work/issues/1138), the agent loaded this skill, ran CLIs from a public npm package and a cloned public repository, and corrected a mistake from the CLI's error text. An open connector with two read-only tools worked in a chat and a routine without an approval prompt. Check those behaviours on the target host.
+
 ## One case file through every door
 
 A grep proves only that an adapter holds no model writes. It misses a door that formats an error differently, coerces an argument differently, or fails differently when the host lacks something. The main D2 check is a data file instead.
