@@ -9,6 +9,7 @@ def _cli(argv, cwd, env, out, err):
     os.chdir(cwd)
     os.environ.clear()
     os.environ.update(env)
+    tempfile.tempdir = None  # Honor this case's TMPDIR even if the parent already picked a directory.
     os.dup2(out.fileno(), 1)
     os.dup2(err.fileno(), 2)
     sys.argv = argv
