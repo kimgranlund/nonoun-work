@@ -6,7 +6,7 @@
 # while it sleeps, and sleeps or fails as plan says ("<id> sleep <s>" or "<id> fail"; default: no sleep). A short host
 # window is simulated by sending TERM to the call, as a foreground limit does. Prints "ok - ..." or "not ok - ..." per
 # case and a "# evidence: ..." line per host call (T-1162); exits 1 on any not ok.
-# Usage: bash scripts/test-design-browser.sh [--output|--landing|--inventory]   (about a minute; needs node, python3, curl)
+# Usage: bash scripts/test-design-browser.sh [--output|--landing|--inventory]   (about two minutes; needs node, python3, curl)
 set -u
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,6 +18,9 @@ fails=0
 ok() { echo "ok - $1"; }
 no() { echo "not ok - $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else no "$1"; [ -z "${3:-}" ] || sed 's/^/    | /' "$3" | tail -n 30; fi; }
+# A group of cases beside others: ( fails=0; <group> ) >"$T/<name>.cases" & with its own files and control folder.
+# collect <pid> waits for it and adds its failures; the caller prints the file in the group's place.
+collect() { wait "$1"; fails=$((fails + $?)); }
 
 # The fake scratch and the stub tree, from the real inventory (--list) and the real wireframe-review script names.
 mkdir -p "$T/scratch/node_modules/playwright" "$T/scratch/node_modules/playwright-core"
@@ -103,7 +106,7 @@ git -C "$landing" init -q && git -C "$landing" add scripts plugins/design/skills
   git -C "$landing" -c user.name=Test -c user.email=test@example.org commit -qm base || exit 1
 unset DESIGN_BROWSER_JOBS
 land_test() {
-  GITHUB_ACTIONS=${2:-false} DESIGN_PLAYWRIGHT="$1" bash "$landing/scripts/check-design.sh" --changed HEAD >"$T/land.out" 2>&1
+  GITHUB_ACTIONS=${2:-false} DESIGN_PLAYWRIGHT="$1" bash "$landing/scripts/check-design.sh" --changed HEAD >"${3:-$T/land.out}" 2>&1
 }
 echo "*.mjs" >>"$landing/.git/info/exclude"
 touch "$landing/README.md"
@@ -170,7 +173,6 @@ JS
   check "pasted pair command keeps the default companion path" '[ "$rc" = 1 ] && grep -qxF "FAIL pair: $landing/plugins/context/skills/agent-contracts" "$T/pair"' "$T/output"
   exit "$fails"
 )
-output_cases; fails=$?
 # T-1578: test.mjs is visible to the execution audit but not the check*.mjs
 # or *.test.mjs globs. Keep that audit real in a two-row gate.
 removed_row() (
@@ -211,8 +213,12 @@ PY
   check "deleted skill needs no row" '[ "$rc" = 0 ]' "$T/row.out"
   exit "$fails"
 )
-removed_row; fails=$?
-"$BASH" "$repo/scripts/test-check-design.sh" || no "headless design queue"
+# Three groups with a tree each. The queue test sends INT, which a background job ignores, so it stays in front.
+( fails=0; output_cases ) >"$T/output.cases" & output=$!
+( fails=0; removed_row ) >"$T/row.cases" & row=$!
+"$BASH" "$repo/scripts/test-check-design.sh" >"$T/queue.cases" 2>&1 || no "headless design queue" >>"$T/queue.cases"
+collect "$output"; collect "$row"
+cat "$T/output.cases" "$T/row.cases" "$T/queue.cases"
 if [ "${1:-}" = --output ]; then exit "$fails"; fi
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
@@ -237,9 +243,17 @@ mkdir -p "$T/cpu" "$tree/creative-team/scripts"
 printf '%s\n' '#!/bin/sh' 'echo "$TEST_CORES"' >"$T/cpu/getconf"
 chmod +x "$T/cpu/getconf"
 touch "$tree/creative-team/scripts/reconcile.test.mjs" "$tree/creative-team/input.txt"
+# These calls only read the landing tree, so they run side by side, each with its own output and status.
+k=0
 for bad in '' 0 4 02 '1 2' auto; do
-  DESIGN_BROWSER_JOBS="$bad" land_test "$T/scratch"; rc=$?
-  check "browser jobs '$bad' refused before launch" '[ "$rc" = 2 ] && grep -q "DESIGN_BROWSER_JOBS.*1, 2 or 3" "$T/land.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/land.out"
+  k=$((k + 1))
+  { DESIGN_BROWSER_JOBS="$bad" land_test "$T/scratch" false "$T/bad$k.out"; echo $? >"$T/bad$k.rc"; } &
+done
+wait
+k=0
+for bad in '' 0 4 02 '1 2' auto; do
+  k=$((k + 1)); rc=$(cat "$T/bad$k.rc")
+  check "browser jobs '$bad' refused before launch" '[ "$rc" = 2 ] && grep -q "DESIGN_BROWSER_JOBS.*1, 2 or 3" "$T/bad$k.out" && [ ! -s "$STUB_CTL/exec.log" ]' "$T/bad$k.out"
 done
 
 landing_width() {
@@ -309,6 +323,7 @@ mid_stub() {
 # but never more than HOST_BOUND seconds: then TERM goes anyway. HOST_END names the path that ended the call ("stub
 # mid-run", "fallback", or "gate exited during the wait", which is still 124: the call overran its window; empty when
 # the gate ended inside the window), and host appends a "host:" line naming it to <out>.
+# A window of 0 sends TERM as soon as a stub is mid-run; HOST_BOUND is then the whole time a slow start may take.
 HOST_BOUND=5
 GATE=$gate
 ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
@@ -352,7 +367,7 @@ host() {
   return "$st"
 }
 count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
-# recover <results> <tag> [first startup file]: "--only pending --window 8" calls, each under a 10 s host, until one exits 0. Allow one
+# recover <results> <tag> [first startup file]: $T/s.out must hold the current summary of <results>. "--only pending --window 8" calls, each under a 10 s host, until one exits 0. Allow one
 # startup deferral per pending id. A second in a row stalls, as does any other call passing no new id.
 # A host timeout, an unexpected exit or a spent budget still fails immediately.
 # $T/<tag>.calls keeps each call's evidence line and the reason it ended; $T/<tag>.stopped lists each id a call
@@ -360,7 +375,7 @@ count() { grep -cxF "$1" "$STUB_CTL/exec.log"; }
 recover() {
   local res=$1 ev="$T/$2.calls" pend="$T/$2.pending" i=0 budget rc new deferred=0 startup=${3:-}
   : >"$ev"; : >"$T/$2.stopped"
-  gate --results "$res" --summary 2>&1 | awk '$1 == "ok" { print $2 }' >"$T/$2.ok"
+  awk '$1 == "ok" { print $2 }' "$T/s.out" >"$T/$2.ok"
   grep -vxFf "$T/$2.ok" "$T/ids" >"$pend"
   budget=$(wc -l <"$pend" | tr -d ' ')
   echo "recover: $budget ids pending, so at most $((2 * budget)) calls" >>"$ev"
@@ -395,8 +410,10 @@ recover() {
 leftout=$(awk "/^WR_LEFT_OUT='/{f=1} f{n++} f&&/'\$/{exit} END{print n+0}" "$gate")
 
 # 1. One inventory: --list ids are unique and the same for the real and the stub tree; the full invocation runs each once.
-bash "$gate" --list | grep -v '^left out' | cut -f1 >"$T/ids.real"
-gate --list | grep -v '^left out' | cut -f1 >"$T/ids"
+# inventory.out holds the real tree's --list from above.
+gate --list >"$T/list.out"
+grep -v '^left out' "$T/inventory.out" | cut -f1 >"$T/ids.real"
+grep -v '^left out' "$T/list.out" | cut -f1 >"$T/ids"
 total=$(wc -l <"$T/ids" | tr -d ' ')
 check "--list ids are unique ($total)" '[ "$total" -gt 0 ] && [ -z "$(sort "$T/ids" | uniq -d)" ]'
 check "--list gives the same ids for the stub tree" 'cmp -s "$T/ids" "$T/ids.real"'
@@ -407,7 +424,7 @@ check "--list holds the comparison of a guide with a product, once per engine (T
 check "--list holds the press of every control of a guide, once (T-1372)" '[ "$(grep -cx "ui-design-system/press-probe" "$T/ids")" = 1 ]'
 check "--list holds the pages under difficult conditions (T-1374)" 'grep -qx "ui-geometry/check-conditions-browser" "$T/ids"'
 check "--list holds the cross-skill workflow cases, once per engine" '[ "$(grep -cxE "creative-team/workflow:(chromium|firefox|webkit)" "$T/ids")" = 3 ]'
-check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(gate --list | grep -c "^left out wireframe-review: ")" = "$leftout" ]'
+check "--list prints a left out line per WR_LEFT_OUT entry ($leftout)" '[ "$leftout" -gt 0 ] && [ "$(grep -c "^left out wireframe-review: " "$T/list.out")" = "$leftout" ]'
 gate >"$T/full.out" 2>&1; rc=$?
 check "full invocation exits 0 with one ok line per id" '[ $rc = 0 ] && [ "$(grep -c "^ok   " "$T/full.out")" = "$total" ]' "$T/full.out"
 check "full invocation runs every id exactly once" '[ "$(sort "$STUB_CTL/exec.log")" = "$(sort "$T/ids")" ]'
@@ -485,8 +502,9 @@ check "each id ran once across the calls, plus once per recorded interruption" '
 # 4. Equivalent coverage: the whole inventory in four group calls passes the summary with the full run's ids.
 reset_ctl
 r="$T/r2"
-gate --results "$r" --only explore-variants,fill-worksheet,ship-digest >"$T/g1.out" 2>&1 && gate --results "$r" --only wireframe-review >"$T/g2.out" 2>&1 && gate --results "$r" --only ui-kit-inspector >"$T/g3.out" 2>&1 &&
-  gate --results "$r" --only ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system,ui-docs-site,creative-team >"$T/g4.out" 2>&1; rc=$?
+group() { gate --jobs 3 --results "$r" --only "$@"; }
+group explore-variants,fill-worksheet,ship-digest >"$T/g1.out" 2>&1 && group wireframe-review >"$T/g2.out" 2>&1 && group ui-kit-inspector >"$T/g3.out" 2>&1 &&
+  group ui-interaction-dev,ui-anatomy,ui-content,ui-geometry,ui-frameworks,ui-materials,component-variants,ui-colors,ui-iconographer,ui-design-system,ui-docs-site,creative-team >"$T/g4.out" 2>&1; rc=$?
 check "four group calls exit 0" '[ $rc = 0 ]' "$T/g4.out"
 gate --results "$r" --summary >"$T/s.out" 2>&1; rc=$?
 grep '^ok ' "$T/s.out" | awk '{print $2}' >"$T/ids.parts"
@@ -514,13 +532,15 @@ check "the summary identifies and counts every reused pass" '[ "$rc" = 0 ] && [ 
 rm "$S/ui-geometry/new-input"
 sed -i.bak '$d' "$S/fill-worksheet/scripts/check.mjs"; rm "$S/fill-worksheet/scripts/check.mjs.bak"
 
-# Exercise each runtime input independently. Count the actual launches.
+# Exercise each runtime input independently. Count the actual launches. Three at once: the start lines give the
+# launch order, and the stubs' own log, sorted, gives what ran.
 repeat_all() {
   local what=$1 status
   shift
   reset_ctl
-  gate --results "$T/repeat-$what" --reuse "$r" "$@" >"$T/repeat.out" 2>&1; status=$?
-  check "$what: every check runs" '[ "$status" = 0 ] && cmp -s "$T/ids" "$STUB_CTL/exec.log"' "$T/repeat.out"
+  gate --jobs 3 --results "$T/repeat-$what" --reuse "$r" "$@" >"$T/repeat.out" 2>&1; status=$?
+  sed -n 's/^start //p' "$T/repeat.out" >"$T/repeat.ids"
+  check "$what: every check runs" '[ "$status" = 0 ] && cmp -s "$T/ids" "$T/repeat.ids" && [ "$(sort "$STUB_CTL/exec.log")" = "$(sort "$T/ids")" ]' "$T/repeat.out"
 }
 repeat_all forced --fresh
 mkdir "$T/bin"
@@ -544,18 +564,24 @@ one=$(sed -n 3p "$T/ids"); onef=$(printf '%s' "$one" | tr '/:' '.@')
 case_dir; rm "$T/c/records/$onef".*.rec
 gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
 check "a dropped id fails the summary with its retry command" '[ $rc = 1 ] && grep -qF "missing     $one" "$T/s.out" && grep -q "^retry: .* --only $one\$" "$T/s.out"' "$T/s.out"
-case_dir; f=$(ls "$T/c/records/$onef".*.rec); cp "$f" "$T/c/records/$onef.20990101T000000Z-1.rec"
-gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
-check "a duplicate id fails the summary" '[ $rc = 1 ] && grep -qF "duplicate   $one" "$T/s.out"' "$T/s.out"
-case_dir; f=$(ls "$T/c/records/$onef".*.rec); sed -i.bak '$d' "$f"; rm -f "$f.bak"
-gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
-check "a partial record (no end line) fails the summary" '[ $rc = 1 ] && grep -qF "partial     $one" "$T/s.out"' "$T/s.out"
-case_dir; f=$(ls "$T/c/records/$onef".*.rec); cp "$f" "$T/c/records/.tmp.${f##*/}"
-gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
-check "an unfinished write fails the summary" '[ $rc = 1 ] && grep -qF "partial     $one" "$T/s.out"' "$T/s.out"
-case_dir; f=$(ls "$T/c/records/$onef".*.rec); sed -i.bak 's/^run=.*/run=20000101T000000Z-1/' "$f"; rm -f "$f.bak"
-gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
-check "a record from another run fails the summary" '[ $rc = 1 ] && grep -qF "foreign     $one" "$T/s.out"' "$T/s.out"
+# Four bad kinds of record, each alone in its own copy, so each one makes its summary fail by itself. The summaries
+# only read, so they run side by side.
+for kind in duplicate partial unfinished foreign; do
+  case_dir; mv "$T/c" "$T/c-$kind"; f=$(ls "$T/c-$kind/records/$onef".*.rec)
+  case $kind in
+    duplicate) cp "$f" "$T/c-$kind/records/$onef.20990101T000000Z-1.rec" ;;
+    partial) sed -i.bak '$d' "$f"; rm -f "$f.bak" ;;
+    unfinished) cp "$f" "$T/c-$kind/records/.tmp.${f##*/}" ;;
+    foreign) sed -i.bak 's/^run=.*/run=20000101T000000Z-1/' "$f"; rm -f "$f.bak" ;;
+  esac
+  { gate --results "$T/c-$kind" --summary >"$T/$kind.out" 2>&1; echo $? >"$T/$kind.rc"; } &
+done
+wait
+rejects() { [ "$(cat "$T/$1.rc")" = 1 ] && grep -qF "$2" "$T/$1.out"; }
+check "a duplicate id fails the summary" 'rejects duplicate "duplicate   $one"' "$T/duplicate.out"
+check "a partial record (no end line) fails the summary" 'rejects partial "partial     $one  partial record"' "$T/partial.out"
+check "an unfinished write fails the summary" 'rejects unfinished "partial     $one  unfinished write"' "$T/unfinished.out"
+check "a record from another run fails the summary" 'rejects foreign "foreign     $one"' "$T/foreign.out"
 case_dir; echo "// changed" >>"$S/fill-worksheet/scripts/check.mjs"
 gate --results "$T/c" --summary >"$T/s.out" 2>&1; rc=$?
 check "changed input at the same HEAD fails the summary as stale" '[ $rc = 1 ] && grep -q "^stale inputs" "$T/s.out" && grep -q "c.skills" "$T/s.out" && [ "$(grep -c "^stale " "$T/s.out")" -gt 1 ]' "$T/s.out"
@@ -589,6 +615,27 @@ check "the other records are unchanged" '[ "$(find "$T/c/records" -name "*.rec" 
 # check it ran after others, and the next call retries only that and the rest.
 reset_ctl; r3="$T/r3"; cp -R "$r" "$r3"
 a=$(sed -n 12p "$T/ids"); b=$(sed -n 13p "$T/ids"); c=$(sed -n 14p "$T/ids")
+# T-1459. Compare stable fields only: run ids, clocks and call ids differ.
+widths() (
+  STUB_CTL="$T/ctl-widths"
+  for width in 1 2 3; do
+    reset_ctl
+    printf '%s sleep 1\n%s fail\n%s sleep 1\n' "$a" "$b" "$c" >"$STUB_CTL/plan"
+    gate --jobs "$width" --results "$T/p$width" --only "$a,$b,$c,ui-interaction-dev/check-inputs,ui-iconographer/check-type-specimen" >"$T/p.out" 2>&1; rc=$?
+    check "$width at once: only the planned failure" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[$b\]" "$T/p.out" && [ "$(grep -c "^ok   " "$T/p.out")" = 4 ]' "$T/p.out"
+    for rec in "$T/p$width/records/"*.rec; do grep -E '^(id|exit|status|position)=' "$rec"; done >"$T/records$width"
+    check "$width at once: same records as serial" 'cmp -s "$T/records1" "$T/records$width"'
+    check "$width at once: input check alone" 'awk '\''$1=="begin"{n++} $2=="ui-interaction-dev/check-inputs" && n!=1{bad=1} $1=="end"{n--} END{exit bad || n!=0}'\'' "$STUB_CTL/events"'
+  done
+  exit "$fails"
+)
+# The next two calls only wait for their window. The width cases and the parallel deadline of T-1459 mostly wait too,
+# so they run beside them, each with its own control folder and results; they are printed in their place below.
+( fails=0; widths ) >"$T/widths.cases" & widths=$!
+mkdir "$T/ctl-window2"
+printf '%s sleep 60\n%s sleep 60\n' "$a" "$b" >"$T/ctl-window2/plan"
+STUB_CTL="$T/ctl-window2" bash "$gate" "$T/scratch" --skills "$S" --jobs 2 --results "$T/window2" --only "$a,$b,$c" --window 12 >"$T/window2.out" 2>&1 &
+window2=$!
 printf '%s sleep 20\n' "$a" >"$STUB_CTL/plan"
 host 12 "$T/o.out" --results "$r3" --only "$a,$b" --window 8; rc=$?
 check "an overlong check alone: exit 1, FAIL over the window, the next check left" '[ $rc = 1 ] && grep -q "^FAIL .*over the window.*\[$a\]" "$T/o.out" && grep -q "^left: $b" "$T/o.out"' "$T/o.out"
@@ -599,6 +646,8 @@ printf '%s sleep 20\n' "$b" >"$STUB_CTL/plan"; : >"$STUB_CTL/exec.log"
 host 12 "$T/o.out" --results "$r3" --only "$a,$b,$c" --window 8; rc=$?
 check "launch order: the first check, then the second, and the third never started" '[ "$(paste -sd, - <"$STUB_CTL/exec.log")" = "$a,$b" ]' "$T/o.out"
 check "a suite over the window: exit 3, the check after others stopped, the rest left" '[ $rc = 3 ] && grep -q "^ok .*\[$a\]" "$T/o.out" && grep -q "^stop .*\[$b\]" "$T/o.out" && grep -q "^left: $b,$c" "$T/o.out" && grep -q "^next: .*--only pending" "$T/o.out"' "$T/o.out"
+wait "$window2"; window2=$?
+collect "$widths"
 gate --results "$r3" --summary >"$T/s.out" 2>&1
 check "the summary names it interrupted (the call ran out), not over-limit" 'grep -qF "interrupted $b" "$T/s.out" && grep -q "the call ran out" "$T/s.out" && ! grep -q "^over-limit" "$T/s.out"' "$T/s.out"
 printf '%s sleep 0.5\n%s sleep 0.5\n' "$b" "$c" >"$STUB_CTL/plan"
@@ -607,7 +656,7 @@ check "the retry of the interrupted call passes" '[ $rc = 0 ]' "$T/o.out"
 check "the retry did not run the check that had passed" '[ "$(count "$a")" = 1 ]'
 # The same split without --window: a host kill while one check runs first in its call reads as "may exceed alone".
 printf '%s sleep 20\n' "$c" >"$STUB_CTL/plan"
-host 2 "$T/o.out" --results "$r3" --only "$c"; rc=$?
+HOST_BOUND=7 host 0 "$T/o.out" --results "$r3" --only "$c"; rc=$?
 gate --results "$r3" --summary >"$T/s.out" 2>&1
 check "a host kill while a check runs first reads as 'may exceed the host limit alone'" '[ $rc = 124 ] && grep -qF "interrupted $c" "$T/s.out" && grep -q "ran first in it: it may exceed" "$T/s.out"' "$T/s.out"
 check "no stub left running after the host kill" '! pgrep -f "$S/" >/dev/null'
@@ -615,7 +664,7 @@ check "no stub left running after the host kill" '! pgrep -f "$S/" >/dev/null'
 # 8. The inspector server: a host kill during an inspector check leaves no server behind.
 reset_ctl
 printf '%s sleep 20\n' ui-kit-inspector/inspector-panel >"$STUB_CTL/plan"
-host 3 "$T/k.out" --results "$T/r4" --only ui-kit-inspector; rc=$?
+HOST_BOUND=8 host 0 "$T/k.out" --results "$T/r4" --only ui-kit-inspector; rc=$?
 u=$(head -n 1 "$STUB_CTL/urls" 2>/dev/null)
 check "a host kill during an inspector check stops its server" '[ $rc = 124 ] && [ -n "$u" ] && ! curl -fsS -o /dev/null "$u" 2>/dev/null' "$T/k.out"
 
@@ -628,16 +677,7 @@ echo "$z" >>"$STUB_CTL/exec.log"; echo 3 >"$STUB_CTL/progress-$(printf '%s' "$z"
 host 0.2 "$T/h.out" --results "$T/r5" --only "$d,$e"; rc=$?
 check "a gate that exits during host's wait: 124, named, an earlier call's stub ignored" '[ $rc = 124 ] && [ "$HOST_END" = "gate exited during the wait" ] && grep -q "^host: the gate exited with 0 after" "$T/h.out"' "$T/h.out"
 
-# T-1459. Compare stable fields only: run ids, clocks and call ids differ.
-for width in 1 2 3; do
-  reset_ctl
-  printf '%s sleep 1\n%s fail\n%s sleep 1\n' "$a" "$b" "$c" >"$STUB_CTL/plan"
-  gate --jobs "$width" --results "$T/p$width" --only "$a,$b,$c,ui-interaction-dev/check-inputs,ui-iconographer/check-type-specimen" >"$T/p.out" 2>&1; rc=$?
-  check "$width at once: only the planned failure" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[$b\]" "$T/p.out" && [ "$(grep -c "^ok   " "$T/p.out")" = 4 ]' "$T/p.out"
-  for rec in "$T/p$width/records/"*.rec; do grep -E '^(id|exit|status|position)=' "$rec"; done >"$T/records$width"
-  check "$width at once: same records as serial" 'cmp -s "$T/records1" "$T/records$width"'
-  check "$width at once: input check alone" 'awk '\''$1=="begin"{n++} $2=="ui-interaction-dev/check-inputs" && n!=1{bad=1} $1=="end"{n--} END{exit bad || n!=0}'\'' "$STUB_CTL/events"'
-done
+cat "$T/widths.cases"
 for width in 2 3; do
   reset_ctl
   : >"$STUB_CTL/children"
@@ -663,10 +703,7 @@ for width in 2 3; do
   gate --results "$T/kill$width" --summary >"$T/after.out" 2>&1
   check "summary names $width interrupted checks" '[ "$(grep -c "^interrupted " "$T/after.out")" = "$width" ]' "$T/after.out"
 done
-reset_ctl
-printf '%s sleep 60\n%s sleep 60\n' "$a" "$b" >"$STUB_CTL/plan"
-gate --jobs 2 --results "$T/window2" --only "$a,$b,$c" --window 12 >"$T/window2.out" 2>&1; rc=$?
-check "a parallel deadline names the first failure, the interruption and the deferred check" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[$a\]" "$T/window2.out" && grep -q "^stop .*\[$b\]" "$T/window2.out" && grep -q "^left: $b,$c" "$T/window2.out"' "$T/window2.out"
+check "a parallel deadline names the first failure, the interruption and the deferred check" '[ "$window2" = 1 ] && grep -q "^FAIL .*\[$a\]" "$T/window2.out" && grep -q "^stop .*\[$b\]" "$T/window2.out" && grep -q "^left: $b,$c" "$T/window2.out"' "$T/window2.out"
 gate --jobs 4 --only "$a" >"$T/bad.out" 2>&1; rc=$?
 check "a fourth worker is refused" '[ "$rc" = 2 ]'
 
