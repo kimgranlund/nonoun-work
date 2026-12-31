@@ -137,13 +137,27 @@ fi
 exec "$REAL_BASH" "$@"
 EOF
 chmod +x "$tmp/tbin/bash"
+# Reject any attempt to remove the checkout before its role has stopped.
+real_git=$(command -v git)
+cat >"$tmp/tbin/git" <<'EOF'
+#!/bin/bash
+if [[ -s "$STUB_READY" && " $* " == *" worktree remove "* ]]; then
+  read -r stub _ <"$STUB_READY"
+  if kill -0 "$stub" 2>/dev/null; then
+    echo "removal while the role was alive" >&2
+    exit 1
+  fi
+fi
+exec "$REAL_GIT" "$@"
+EOF
+chmod +x "$tmp/tbin/git"
 term_cleanup() {
   local peer=$1 before after elapsed total trc stub_pid
   before=$(git -C "$wrepo" worktree list --porcelain)
   rm -f "$tmp/term.ready" "$tmp/term.ready.sweep" "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
   # The outer lifecycle process writes records after the runner exits. Measure
   # both separately. A forced kill after five seconds also returns 143 outside.
-  REAL_BASH="$BASH" STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH" \
+  REAL_GIT="$real_git" REAL_BASH="$BASH" STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH" \
     python3 - "$wrepo" "$here/run.sh" >"$tmp/term.time" 2>"$tmp/terr" <<'PYTERM' ||
 import os, pathlib, subprocess, sys, time
 ready = pathlib.Path(os.environ["STUB_READY"])
