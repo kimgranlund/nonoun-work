@@ -37,6 +37,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 from urllib.parse import unquote
@@ -50,6 +51,31 @@ import context_review
 DESCRIPTION_LIMIT = 1024
 # A plugin whose entry skill is not named after it (the context plugin kept its skill name, T-0793).
 ENTRY_SKILL = {'context': 'context-system', 'dev-tools': None, 'design': None, 'brand-design': None, 'rsi': None, 'code-projects': None}
+
+
+def check_installs(readme):
+    """Check each marketplace add example, including the old /plugin shorthand."""
+    errors = []
+    text = readme.read_text().replace('\\\n', '')
+    for match in re.finditer(r'\bmarketplace\s+add\s+([^\n`;&|]+)', text):
+        args = match[1]
+        if not re.search(r'\bkimgranlund/nonoun-work(?![\w-])', args, re.I):
+            continue
+        try:
+            words = shlex.split(re.split(r'\s+#', args, maxsplit=1)[0])
+        except ValueError as exc:
+            errors.append(f'{readme}: invalid marketplace command: {exc}')
+            continue
+        source = next((w for w in words if 'kimgranlund/nonoun-work' in w.lower()), '')
+        codex = re.search(r'\bcodex\s+plugin\s+$', text[:match.start()])
+        if codex:
+            pinned = '#' not in source and ('--ref=stable' in words or
+                      any(pair == ('--ref', 'stable') for pair in zip(words, words[1:])))
+        else:
+            pinned = source.partition('#')[2] == 'stable'
+        if not pinned:
+            errors.append(f'{readme}: use stable for marketplace add {args.strip()}')
+    return errors
 
 
 def check(root):
@@ -74,6 +100,8 @@ def check(root):
             'catalogs must contain every peer plugin')
     for name in sorted(catalogs[0]):
         plugin = root / 'plugins' / name
+        if (plugin / 'README.md').is_file():
+            errors.extend(check_installs(plugin / 'README.md'))
         codex = json.loads((plugin / '.codex-plugin/plugin.json').read_text())
         claude = json.loads((plugin / '.claude-plugin/plugin.json').read_text())
         for key in ('name', 'version', 'description', 'author'):
@@ -409,11 +437,25 @@ def selftest():
         if history_errors(reports, {**histories, name: changed}) != [
                 f'plugins/{name}/CHANGELOG.md: missing [{version}] from {source}']:
             failures.append(f'missing {name} {version} must fail even with a mention in prose')
+    with tempfile.TemporaryDirectory() as tmp:
+        readme = Path(tmp) / 'README.md'
+        repo = 'kimgranlund/nonoun-work'
+        codex = f'codex plugin marketplace add https://github.com/{repo}.git'
+        claude = f'claude plugin marketplace add https://github.com/{repo}.git'
+        readme.write_text(f'{codex} --ref stable\n{claude}#stable --scope user\n')
+        if check_installs(readme):
+            failures.append('released marketplace commands must pass')
+        for command in (f'/plugin marketplace add {repo}', codex, f'{codex} --ref stable-old',
+                        f'{claude}#main --scope user', f'{claude} #stable',
+                        codex.replace('kimgranlund/', 'kimgranlund/\\\n'), f'{codex} # --ref stable'):
+            readme.write_text(f'{codex} --ref stable\n{command}\n')
+            if not check_installs(readme):
+                failures.append(f'unreleased marketplace command must fail: {command}')
     markers = marker_failures()
     for failure in failures + markers:
         print('FAIL:', failure, file=sys.stderr)
     if not failures and not markers:
-        print(f'PASS: {len(cases)} design link cases, four guide sizes and the history and conflict marker cases')
+        print(f'PASS: {len(cases)} design link cases, four guide sizes, marketplace installs and the history and conflict marker cases')
     return not failures and not markers
 
 
@@ -466,7 +508,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--selftest', action='store_true', help='test sizes, links, histories and conflict markers on scratch files')
+    mode.add_argument('--selftest', action='store_true', help='test sizes, links, installs, histories and conflict markers on scratch files')
     mode.add_argument('--sizes', type=Path, metavar='PATH', help='check just one skill guide')
     args = parser.parse_args()
     if args.selftest:

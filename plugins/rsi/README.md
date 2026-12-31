@@ -14,12 +14,23 @@ dissent preserved as a Minority Report. `rsi` is a peer of `sdlc`, never a part 
 
 ## Install
 
-```
-/plugin marketplace add kimgranlund/nonoun-work
-/plugin install rsi@nonoun-work
+Run the two commands for your host in a terminal to install the released version.
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable' --scope user
+claude plugin install --scope user rsi@nonoun-work
 ```
 
-For a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/kimgranlund/nonoun-work.git --ref stable
+codex plugin add rsi@nonoun-work
+```
+
+For updates, folder installs and cloud sessions, see [Install in the root README](../../README.md#install).
 
 Codex loads the same tree through `.codex-plugin/plugin.json` (see `HARNESS-NOTES.md` for the
 per-harness degradation ledger once the conductor Commands land). The repo-root `README.md` is

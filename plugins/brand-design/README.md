@@ -57,12 +57,23 @@ For a focused creative brief, use [brand-expression](skills/brand-expression/SKI
 
 ## Install
 
-```
-/plugin marketplace add kimgranlund/nonoun-work
-/plugin install brand-design@nonoun-work
+Run the two commands for your host in a terminal to install the released version.
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable' --scope user
+claude plugin install --scope user brand-design@nonoun-work
 ```
 
-For a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/kimgranlund/nonoun-work.git --ref stable
+codex plugin add brand-design@nonoun-work
+```
+
+For updates, folder installs and cloud sessions, see [Install in the root README](../../README.md#install).
 
 ## The routing-proof fix (Phase 4, 2026-08-19)
 

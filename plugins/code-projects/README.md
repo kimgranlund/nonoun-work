@@ -11,4 +11,22 @@ Four skills for setting up and running a Claude Code project:
 
 Worked example throughout: NOISE, a browser-native modular synth.
 
-To load this plugin in a Claude Code cloud session or a Claude Project thread, see [the root README install section](../../README.md#install).
+## Install
+
+Run the two commands for your host in a terminal to install the released version.
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable' --scope user
+claude plugin install --scope user code-projects@nonoun-work
+```
+
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/kimgranlund/nonoun-work.git --ref stable
+codex plugin add code-projects@nonoun-work
+```
+
+For updates, folder installs and cloud sessions, see [Install in the root README](../../README.md#install).
