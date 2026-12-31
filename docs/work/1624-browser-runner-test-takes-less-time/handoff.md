@@ -26,8 +26,8 @@ The design gate gets shorter, because its longest check no longer takes three mi
 The report of T-1616 measured about 176 seconds for this check on macOS. It uses only stand-ins and no browser. It is the longest single check of the design gate, before `ui-colors` with about 100 seconds. #1243 changes this test in one line, so please start from a main that holds it.
 
 ## Acceptance criteria
-- [ ] 1. The pull request shows the time of each group of cases before and after, from three runs each on the same machine.
-- [ ] 2. Every case that exists today still runs. The pull request lists them, or shows the printed names before and after.
+- [ ] 1. The builder's report shows the time of each group of cases before and after, from three runs each on the same machine.
+- [ ] 2. Every case that exists today still runs. The builder's report lists them, or shows the printed names before and after.
 - [ ] 3. For each place where cases now share a set-up, one planted fault shows that a case still fails when it should.
 - [ ] 4. A fixed wait is replaced only by waiting for an event, never by a shorter wait.
 - [ ] 5. It runs with Bash 3.2 and with a current Bash.
