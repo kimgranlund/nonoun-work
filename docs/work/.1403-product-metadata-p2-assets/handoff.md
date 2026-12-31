@@ -4,7 +4,7 @@ issue: 788
 slug: product-metadata-p2-assets
 title: "product-metadata P2 — destination assets and Presence Proof Sheet"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1402]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -47,3 +47,30 @@ Keep this phase to one focused PR. Follow `AGENTS.md`, the maintainer guide and 
 - Files: `plugins/dev-tools/skills/product-metadata/**`, `README.md`, `scripts/context_review_probes.json`
 - Shared: `plugins/dev-tools/AGENTS.md`, `changelog.d/**`
 
+
+## Outcome
+
+2026-12-31 · lane: solo L3 · verdict: pass · verifier: verifier-L3 (fable) · base: e0fdd2fd634b
+- Changed: see commits
+- Commits: 075e8bd T-1403: the record names the solo lane only; 7733960 T-1403: product-metadata makes icons, cards and posters with a proof sheet
+- Check: 1 An explicit destination profile records source URL, date checked, logical size, pixel density, bi...: pass
+- Check: 2 An offline export produces stable, independently fetchable PNG/ICO favicon fallbacks and a browse...: pass
+- Check: 3 Social cards and video posters from authorized product-native sources with alt text, safe crops a...: pass
+- Check: 4 The Presence Proof Sheet shows actual-size tab, bookmark and home-screen views, light and dark, s...: pass
+- Check: 5 Each export records master identity and hash, tool and font versions, crop and export parameters,...: pass
+- Check: 6 One invented and one authorized real example inspected, real proofs and receipts private, sanitiz...: pass
+- Check: 7 Pillow is optional: `audit.py`, `discover.py` and their tests run as before with Python 3.9 and t...: pass
+- Check: 8 The picture part runs with Python 3.9 and Pillow 10.1 or newer; the guide says which versions mus...: pass
+- Check: 9 A label that the font cannot draw is refused, not drawn as empty boxes, and an invented case hold...: pass
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: guard.py lets a test name one folder that can be written, because the picture command must write its exports, tests without a folder stop as before, and the compare by path text is repaired in T-1404; context_review_probes.json: the gate allows two positive prompts for a skill, so one audit prompt gave its place to a picture prompt, and p1 and the near miss still cover the audit: plugins/dev-tools/skills/product-metadata/tests/guard.py: when a test passes `folder=`, `os.mkdir` and a file opened for writing below that folder no longer end the test. The comparison is by the text of the path, so a write to `<folder>/../x` is not stopped either: seen, the file landed beside the folder. Without `folder=`, as in P1's tests, it stops as before (`test_the_guard_bites` goes red when `inside()` always says yes).
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: guard.py lets a test name one folder that can be written, because the picture command must write its exports, tests without a folder stop as before, and the compare by path text is repaired in T-1404; context_review_probes.json: the gate allows two positive prompts for a skill, so one audit prompt gave its place to a picture prompt, and p1 and the near miss still cover the audit: scripts/context_review_probes.json: the request "When I share our pages the preview shows an old picture and the wrong title..." is no longer probed. A picture request took its id `dev-tools.product-metadata.p2`, because the gate wants exactly two positives. `p1` still probes the audit route.
+- Follow-up: fix-now: plugins/dev-tools/skills/product-metadata/tests/guard.py:26 inside... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/check.sh the pool prints ok... -> notes.md
+- Follow-up: decide: plugins/dev-tools/skills/product-metadata/scripts/assets.py:222 the... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/product-metadata/references/destinations.m... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/product-metadata/scripts/assets.py:391... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/product-metadata/tests/test_optional.py:22... -> notes.md
+- Follow-up: note: rule proofs: 26 removals of my own, each alone in a copy of the... -> notes.md
+- Follow-up: note: Verification commands in the lane at the review sha... -> notes.md
+- Follow-up: note: the builder report names proofs-.tsv and check-changed-3.log, and... -> notes.md
+- Follow-up: note: unverified: routing in a fresh Claude or Codex session no paid... -> notes.md
