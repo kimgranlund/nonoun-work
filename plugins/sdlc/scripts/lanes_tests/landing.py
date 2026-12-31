@@ -855,6 +855,7 @@ def case_prompts(script, base, only=None):
                         for skill, n in [('old', 'a'), ('old', 'b'), ('new', 'c'), ('old', 'd')]]
     old = json.dumps(dict(probes=[a, b]))
     good = json.dumps(dict(probes=[a, new, b]))
+    deep = '{"rules":' + '[' * 600 + '0' + ']' * 600 + ','
     for label, before, after in (
             ('added', old, good), ('unset', old, good), ('second', old, good), ('red', old, good),
             ('changed', old, json.dumps(dict(probes=[dict(a, request='different'), new, b]))),
@@ -862,6 +863,7 @@ def case_prompts(script, base, only=None):
             ('moved', old, json.dumps(dict(probes=[b, new, a]))),
             ('existing', old, json.dumps(dict(probes=[a, new, b, extra]))),
             ('missing', old, json.dumps(dict(probes=[a, new, b, dict(extra, skill='p:absent')]))),
+            ('deep', deep + old[1:], deep + good[1:]),
             ('metadata', old, json.dumps(dict(probes=[a, new, b], rules='changed'))),
             ('duplicate', old, json.dumps(dict(probes=[a, new, b, b]))),
             ('nbsp', old, '\u00a0' + good), ('bad-base', '{', good), ('bad-merge', old, '{"probes": {}}')):

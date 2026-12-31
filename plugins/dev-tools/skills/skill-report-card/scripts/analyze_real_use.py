@@ -3,6 +3,7 @@
 import argparse,json,stat,os,sys,collections
 from pathlib import Path
 sys.dont_write_bytecode=True
+import json_limits
 from native_traces import parse,sha,SKILLS
 from scan import SKILL
 from report import render
@@ -24,7 +25,7 @@ MISSING={
 'delivery-integrity':'Logged delivery claims lack a complete correlated dependency/provenance/verification audit.'}
 
 def analyze(index,session_root,out):
-    records=json.loads(index.read_bytes());observations=[];sources=[];counts=collections.Counter();seen=set();total=0
+    records=json_limits.loads(index.read_bytes());observations=[];sources=[];counts=collections.Counter();seen=set();total=0
     for record in records[:100]:
         p=Path(record['path']).absolute()
         if session_root not in p.parents or p.resolve()!=p or any('holdout' in x.lower() or x.lower() in ('secrets','credentials') for x in p.parts):counts['excludedSources']+=1;continue

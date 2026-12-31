@@ -19,6 +19,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/sdlc/scripts'))
+import json_limits
 import order
 import results
 import roots
@@ -87,7 +88,7 @@ def failure(text):
 
 
 def record(line):
-    row = json.loads(line)
+    row = json_limits.loads(line)
     if not isinstance(row, dict) or not isinstance(row.get('role'), str) or not row['role']:
         raise ValueError
     return row

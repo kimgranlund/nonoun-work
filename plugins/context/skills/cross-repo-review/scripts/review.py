@@ -21,6 +21,7 @@ import unicodedata
 from pathlib import Path
 
 MAX_FILE = 2_000_000
+MAX_REGEX = 800  # At most 400 nested groups, below the recursion limit even in Python 3.9.
 NEAR = 3
 ANSWERS = ('found', 'absent', 'unclear')
 SHOWS = ('practice', 'rule', 'check', 'history')
@@ -224,8 +225,12 @@ def place_of(repo, item):
 def search_problems(repo, item):
     out, compiled = [], {}
     for part in ('pattern', 'control'):
+        expression = plain(item[part])
+        if len(expression) > MAX_REGEX:
+            out.append(f'search {part}: more than {MAX_REGEX} characters')
+            continue
         try:
-            compiled[part] = re.compile(plain(item[part]), re.I | re.M)
+            compiled[part] = re.compile(expression, re.I | re.M)
         except (re.error, OverflowError, RecursionError) as error:
             out.append(f'search {part} "{item[part]}": {error}')
     if out:

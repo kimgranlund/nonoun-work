@@ -1,10 +1,12 @@
 """Scoped native-session analysis. Never returns prompts, commands or tool output."""
 import json,re,hashlib,statistics,shlex,ast
+import json_limits
 SKILLS=('component-variants','wireframe-review')
 def sha(b):return hashlib.sha256(b).hexdigest()
 def command(text):
-    try:v=json.loads(text)
-    except (ValueError,TypeError):v=None
+    try:v=json_limits.loads(text)
+    except (json.JSONDecodeError,TypeError):v=None
+    except (ValueError,RecursionError):return None
     if isinstance(v,dict) and isinstance(v.get('cmd'),str):return v['cmd']
     if isinstance(v,dict) and isinstance(v.get('code'),str):return command(v['code'])
     matches=re.findall(r'\bcmd\s*:\s*("(?:[^"\\]|\\.)*")',text)
@@ -22,7 +24,7 @@ def parse(raw):
     def fresh():return {'id':None,'started':False,'complete':False,'category':'unclassified','model':None,'effort':None,'skills':set(),'calls':[],'userResponse':False}
     for lineno,b in enumerate(raw.splitlines(),1):
         if len(b)>2097152:continue
-        try:r=json.loads(b)
+        try:r=json_limits.loads(b)
         except (ValueError,UnicodeError,RecursionError):continue
         p=r.get('payload',{}) if isinstance(r,dict) else {}
         if not isinstance(p,dict):continue

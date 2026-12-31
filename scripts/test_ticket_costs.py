@@ -110,6 +110,15 @@ class Report(unittest.TestCase):
         self.assertEqual(row['first_failure']['rule_proof_missing'], 'no')
         self.assertEqual(row['check']['usd'], 2)
 
+    def test_nested_records(self):
+        deep = '{"role":"builder","status":"completed","extra":' + '[' * 600 + '0' + ']' * 600 + '}'
+        (self.task / 'runs.jsonl').write_text(deep + '\n')
+        (self.task / 'deep.attempt.json').write_text(deep)
+        self.add(self.task, 'builder')
+        report = self.data()
+        self.assertEqual(report['unreadable'], 2)
+        self.assertEqual(report['tickets'][0]['builders'], 1)
+
     def test_interruption_damage_unknown(self):
         self.add(self.task, 'builder', cost_usd=2, attempt_id='a')
         self.verify(self.task, 1, 'fail', 'Bad input', cost_usd=1)

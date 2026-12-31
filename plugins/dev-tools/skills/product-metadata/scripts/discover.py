@@ -9,12 +9,14 @@ A hint is a pattern in the text. It says where to look, not that the file is the
 Exit 0, or 2 if a name on the command line cannot be read.
 """
 import argparse
-import json
 import os
 import re
 import sys
 from collections import Counter
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+import json_limits
 
 MAX_FILE = 4_000_000
 SKIP = {'.git', 'node_modules', '__pycache__', '.venv', 'venv'}
@@ -39,7 +41,7 @@ MANIFESTS = {'wxt-project', 'figma-manifest'}
 
 def data(text):
     try:
-        value = json.loads(text)
+        value = json_limits.loads(text)
     except (ValueError, RecursionError):
         return {}
     return value if isinstance(value, dict) else {}
