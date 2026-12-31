@@ -42,6 +42,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1584 | [1584-app-check-reads-help](https://github.com/kimgranlund/nonoun-work/issues/1163) | dev-tools: the check of app-as-cli tries the help of a command line | feature | L1 | P2 | none | 🔵 ready |
 | T-1585 | [1585-lane-shows-roadmap-warning](https://github.com/kimgranlund/nonoun-work/issues/1169) | sdlc: open, finish and land show that the roadmap was not refreshed | bug | L1 | P2 | none | 🔵 ready |
 | T-1586 | [1586-conditions-reads-breakpoints](https://github.com/kimgranlund/nonoun-work/issues/1170) | design: the narrow window check also reads the widths at which the page changes | feature | L2 | P2 | none | 🔵 ready |
+| T-1587 | [1587-older-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1171) | docs: the older open questions in the notes get their answer or a next step | chore | L1 | P2 | none | 🔵 ready |
+| T-1588 | [1588-icon-verdict-per-size](1588-icon-verdict-per-size/handoff.md) | design: an icon review can keep a drawing at one size and send it back at another | feature | L1 | P2 | none | 🔵 ready |
+| T-1589 | [1589-landing-old-ledger-line](1589-landing-old-ledger-line/handoff.md) | sdlc: a landing during the move of the state writes its line to the right ledger | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -65,7 +68,7 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 17
+- ready: 20
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -83,6 +86,9 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
   - T-1584 dev-tools: the check of app-as-cli tries the help of a command line (1584-app-check-reads-help)
   - T-1585 sdlc: open, finish and land show that the roadmap was not refreshed (1585-lane-shows-roadmap-warning)
   - T-1586 design: the narrow window check also reads the widths at which the page changes (1586-conditions-reads-breakpoints)
+  - T-1587 docs: the older open questions in the notes get their answer or a next step (1587-older-notes-answered)
+  - T-1588 design: an icon review can keep a drawing at one size and send it back at another (1588-icon-verdict-per-size)
+  - T-1589 sdlc: a landing during the move of the state writes its line to the right ledger (1589-landing-old-ledger-line)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets), claimed by nonoun-author 2026-12-30
