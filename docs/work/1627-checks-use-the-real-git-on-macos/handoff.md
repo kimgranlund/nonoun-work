@@ -26,8 +26,9 @@ The full check on a Mac ends much sooner, with the same tests.
 - [ ] 1. On a Mac where `git` is `/usr/bin/git`, every job of `check.sh` and every check of `check-design.sh` finds the Git of that folder first, and no other program changes. A case shows both. A repository made in the check has its `hooks` and `info` folders.
 - [ ] 2. When `git --exec-path` fails, names no folder or a folder without a `git` that runs, on Linux, and when `git` is not `/usr/bin/git`, PATH stays as it is and the check runs. One case each.
 - [ ] 3. Nothing is written for this: no folder, no link and no setting of the user.
-- [ ] 4. The run record or the first lines of the output say which Git was used.
-- [ ] 5. The six lanes jobs, old and new on the same Mac at a comparable load: the report gives both times.
+- [ ] 4. `test_missing_node` in `scripts/test_check_handover.py` passes with either Git first on PATH. It links to the Git it finds, and today it fails with exit 128 from `git clone` when that is the one in the program folder.
+- [ ] 5. The run record or the first lines of the output say which Git was used.
+- [ ] 6. The six lanes jobs, old and new on the same Mac at a comparable load: the report gives both times.
 
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `scripts/check-design.sh`, `scripts/test-check-design.sh`, `plugins/sdlc/scripts/check_select.py`
