@@ -1108,6 +1108,19 @@ class Structured(Site):
                     self.assertEqual(self.finding('JSONLD_TYPES')['observed'], '"WebPage"; "WebPage"')
                 self.restore()
 
+    def test_the_same_depth_in_every_python(self):
+        # Python 3.12 and later parse 600 levels, and older ones stop there. A raised limit does the same here.
+        limit = sys.getrecursionlimit()
+        self.addCleanup(sys.setrecursionlimit, limit)
+        sys.setrecursionlimit(20000)
+        for levels in (100, 101, 600):
+            with self.subTest(levels):
+                text = '[' * (levels - 1) + '0' + ']' * (levels - 1)
+                if levels == 100:
+                    audit.parse_json(text, 'x')
+                else:
+                    self.assertRaises(audit.Bad, audit.parse_json, text, 'x')
+
     def test_text_that_is_no_json(self):
         index = (self.site / 'index.html').read_text('utf-8')
         for value in ('{"a": ', '7', '["a"]', '[' * 600 + ']' * 600, '</script>'):

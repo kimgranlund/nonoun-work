@@ -24,6 +24,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'references/input.schema.json').read_text('utf-8'))
 MAX_FILE = 16_000_000
+MAX_DEPTH = 100
 MAX_PIXELS = 64_000_000  # bytes of a decoded picture
 HIDDEN = 'a value that the public sources do not hold (--owner shows it)'
 KINDS = {'object': dict, 'array': list, 'string': str, 'integer': int, 'boolean': bool}
@@ -84,9 +85,16 @@ def parse_json(text, what):
             raise ValueError
         return dict(pairs)
     try:
-        return json.loads(text, object_pairs_hook=once)
+        value = json.loads(text, object_pairs_hook=once)
     except (ValueError, RecursionError):
         raise Bad(f'{what}: not valid JSON, or one key is there twice') from None
+    level, depth = [value], 0
+    while level:  # Python versions stop at different depths, so the limit is ours
+        depth += 1
+        if depth > MAX_DEPTH:
+            raise Bad(f'{what}: nested deeper than {MAX_DEPTH} levels')
+        level = [x for v in level if isinstance(v, (dict, list)) for x in (v.values() if isinstance(v, dict) else v)]
+    return value
 
 
 def validate(value, spec, what):
