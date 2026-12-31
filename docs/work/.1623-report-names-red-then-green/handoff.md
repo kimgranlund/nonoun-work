@@ -3,7 +3,7 @@ id: T-1623
 issue: 1250
 title: "repository: the release report names a check that was red before it was green"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The release guide says that a green repeat alone does not settle a failure. For 
 ## Constraints
 - Files: `scripts/release-check-local.py`, `scripts/fill-release-report.py`, `scripts/test_fill_release*.py`
 - Shared: `changelog.d/**`, `docs/references/release.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1623: Read in full and checked on a Mac together with #1261 and #1263. Every job of the long check passed. Commit cca6048ed605eb8a2ee8b2d78f24fe6d5a0d897b is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

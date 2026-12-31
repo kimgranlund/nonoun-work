@@ -3,7 +3,7 @@ id: T-1625
 issue: 1254
 title: "sdlc: one command writes the checker brief for a lane without a ticket"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A lane without a ticket that needs an independent check gets one without a hand-
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/worktrees.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1625: Read in full and checked on a Mac together with #1261 and #1262. Every job of the long check passed. Commit 1f48a76098312f65158cd6f81ef4b634d8abc15f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

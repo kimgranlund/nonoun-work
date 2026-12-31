@@ -3,7 +3,7 @@ id: T-1626
 issue: 1255
 title: "sdlc: a builder keeps its cache for one hour also when agent teams are on"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ T-1542 put `experimental: cacheTtl: 1h` into the four solo agents. In a session 
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/solo_run.py`, `plugins/sdlc/scripts/fanout.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/agents/factory.md`, `plugins/sdlc/agents/hybrid.md`, `plugins/sdlc/skills/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1626: Read in full and checked on a Mac together with #1262 and #1263. Every job of the long check passed. The live proof of the one hour cache goes to #1086, with the next real builder. Commit c36475ec7cef424482c5610841f7c702e8c97110 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

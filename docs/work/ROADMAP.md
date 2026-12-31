@@ -25,16 +25,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1623 | [1623-report-names-red-then-green](https://github.com/kimgranlund/nonoun-work/issues/1250) | repository: the release report names a check that was red before it was green | feature | L2 | P2 | none | 🔵 ready |
 | T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1624-t1624) |
-| T-1625 | [1625-brief-for-a-lane-without-a-ticket](https://github.com/kimgranlund/nonoun-work/issues/1254) | sdlc: one command writes the checker brief for a lane without a ticket | feature | L2 | P2 | none | 🔵 ready |
-| T-1626 | [1626-builder-cache-with-agent-teams](https://github.com/kimgranlund/nonoun-work/issues/1255) | sdlc: a builder keeps its cache for one hour also when agent teams are on | bug | L2 | P2 | none | 🔵 ready |
 | T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🔵 ready |
 | T-1628 | [1628-second-stop-leaves-a-checkout](https://github.com/kimgranlund/nonoun-work/issues/1260) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
 | T-1629 | [1629-copied-files-are-no-test-cases](https://github.com/kimgranlund/nonoun-work/issues/1264) | sdlc: a loop that only prepares files does not count as test cases | bug | L2 | P2 | none | 🔵 ready |
 | T-1630 | [1630-left-over-check-is-seen](https://github.com/kimgranlund/nonoun-work/issues/1265) | repository: the browser runner test sees a check that was left running | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1559 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1562 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -55,13 +52,10 @@ Closed: 1559 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 10
+- ready: 7
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1623 repository: the release report names a check that was red before it was green (1623-report-names-red-then-green)
-  - T-1625 sdlc: one command writes the checker brief for a lane without a ticket (1625-brief-for-a-lane-without-a-ticket)
-  - T-1626 sdlc: a builder keeps its cache for one hour also when agent teams are on (1626-builder-cache-with-agent-teams)
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos)
   - T-1628 sdlc: a second stop signal leaves no checkout behind (1628-second-stop-leaves-a-checkout)
   - T-1629 sdlc: a loop that only prepares files does not count as test cases (1629-copied-files-are-no-test-cases)
@@ -71,7 +65,7 @@ Closed: 1559 done, 35 dropped (git log or .NNNN-* folders)
   - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time), claimed by nonoun-author 2026-12-31, branch lane/T-1624-t1624
 - paused: 0
 - blocked: 0
-- done: 1559
+- done: 1562
 - dropped: 35
 
 ## Open follow-ups
