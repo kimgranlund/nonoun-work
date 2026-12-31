@@ -3,7 +3,7 @@ id: T-1575
 issue: 1148
 title: "design: the plugin descriptions name every kind of work the plugin does"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The description in both `plugin.json` files lists the kinds of work. It does not
 ## Constraints
 - Files: `plugins/design/.claude-plugin/plugin.json`, `plugins/design/.codex-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1575: The descriptions cover all 23 skills on both hosts; the packaging check passed on the joined tree. Commit 0db7ac738da4db317e7373ebef98857b5dbaecb3 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
