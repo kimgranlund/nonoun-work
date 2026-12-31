@@ -25,16 +25,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1600 | [1600-faster-fleet-tests](https://github.com/kimgranlund/nonoun-work/issues/1201) | sdlc: the tests of the fleet, supervisor and message tools take less time | chore | L2 | P2 | none | 🔵 ready |
-| T-1601 | [1601-faster-context-tests](https://github.com/kimgranlund/nonoun-work/issues/1202) | context: the tests of three skills take less time | chore | L2 | P2 | none | 🔵 ready |
-| T-1602 | [1602-faster-start-tests](https://github.com/kimgranlund/nonoun-work/issues/1203) | sdlc: the tests that start a builder or Codex take less time | chore | L2 | P2 | none | 🔵 ready |
-| T-1603 | [1603-rm-hook-same-in-every-python](https://github.com/kimgranlund/nonoun-work/issues/1206) | sdlc: the hook against deletions reads a command alike in every Python version | bug | L2 | P2 | none | 🔵 ready |
 | T-1604 | [1604-ended-process-is-not-alive](https://github.com/kimgranlund/nonoun-work/issues/1207) | sdlc: a process that has ended but is still listed does not count as running | bug | L2 | P2 | none | 🔵 ready |
 | T-1605 | [1605-tests-that-depend-on-speed](https://github.com/kimgranlund/nonoun-work/issues/1208) | repository: tests that fail only on a slow or full machine are found | chore | L2 | P2 | none | 🔵 ready |
-| T-1606 | [1606-release-settings-before-linux](https://github.com/kimgranlund/nonoun-work/issues/1211) | repository: a release says before the Linux check what must be on main | feature | L2 | P2 | none | 🔵 ready |
-| T-1607 | [1607-dates-same-in-every-python](https://github.com/kimgranlund/nonoun-work/issues/1212) | sdlc: a date is accepted or refused alike in every Python version | bug | L2 | P2 | none | 🔵 ready |
 | T-1608 | [1608-room-in-three-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1216) | design: room again in three more full guides | chore | L2 | P2 | none | 🔵 ready |
-| T-1609 | [1609-room-in-onboard-and-council-guides](https://github.com/kimgranlund/nonoun-work/issues/1218) | repository: room again in the onboard and brand council guides | chore | L2 | P2 | none | 🔵 ready |
 | T-1610 | [1610-settings-folder-case-picks-by-time](https://github.com/kimgranlund/nonoun-work/issues/1219) | sdlc: the settings check does not depend on which file is newest | bug | L1 | P2 | none | 🔵 ready |
 | T-1611 | [1611-lanes-tests-cost-less](https://github.com/kimgranlund/nonoun-work/issues/1224) | sdlc: the tests of lanes.py take less time | chore | L2 | P2 | none | 🔵 ready |
 | T-1612 | [1612-room-in-handoff-format](https://github.com/kimgranlund/nonoun-work/issues/1225) | sdlc: room again in the guide for handoffs | chore | L2 | P2 | none | 🔵 ready |
@@ -42,9 +35,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1614 | [1614-claims-after-worktree-root-change](https://github.com/kimgranlund/nonoun-work/issues/1231) | sdlc: file claims stay known when the worktree folder setting changes | bug | L2 | P2 | none | 🔵 ready |
 | T-1615 | [1615-mode-inside-a-lane-worktree](https://github.com/kimgranlund/nonoun-work/issues/1232) | sdlc: switching the mode inside a lane changes the right files or says why not | bug | L1 | P2 | none | 🔵 ready |
 | T-1616 | [1616-what-a-repeated-release-check-costs](https://github.com/kimgranlund/nonoun-work/issues/1233) | repository: what a release check repeats although nothing changed | spike | L2 | P2 | none | 🔵 ready |
-| T-1617 | [1617-test-copies-follow-imports](1617-test-copies-follow-imports/handoff.md) | repository: a test that copies a script also copies what the script imports | chore | L2 | P2 | none | 🔵 ready |
+| T-1617 | [1617-test-copies-follow-imports](https://github.com/kimgranlund/nonoun-work/issues/1234) | repository: a test that copies a script also copies what the script imports | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1536 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1543 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -65,20 +58,13 @@ Closed: 1536 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 21
+- ready: 14
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1600 sdlc: the tests of the fleet, supervisor and message tools take less time (1600-faster-fleet-tests)
-  - T-1601 context: the tests of three skills take less time (1601-faster-context-tests)
-  - T-1602 sdlc: the tests that start a builder or Codex take less time (1602-faster-start-tests)
-  - T-1603 sdlc: the hook against deletions reads a command alike in every Python version (1603-rm-hook-same-in-every-python)
   - T-1604 sdlc: a process that has ended but is still listed does not count as running (1604-ended-process-is-not-alive)
   - T-1605 repository: tests that fail only on a slow or full machine are found (1605-tests-that-depend-on-speed)
-  - T-1606 repository: a release says before the Linux check what must be on main (1606-release-settings-before-linux)
-  - T-1607 sdlc: a date is accepted or refused alike in every Python version (1607-dates-same-in-every-python)
   - T-1608 design: room again in three more full guides (1608-room-in-three-design-guides)
-  - T-1609 repository: room again in the onboard and brand council guides (1609-room-in-onboard-and-council-guides)
   - T-1610 sdlc: the settings check does not depend on which file is newest (1610-settings-folder-case-picks-by-time)
   - T-1611 sdlc: the tests of lanes.py take less time (1611-lanes-tests-cost-less)
   - T-1612 sdlc: room again in the guide for handoffs (1612-room-in-handoff-format)
@@ -91,7 +77,7 @@ Closed: 1536 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1536
+- done: 1543
 - dropped: 35
 
 ## Open follow-ups

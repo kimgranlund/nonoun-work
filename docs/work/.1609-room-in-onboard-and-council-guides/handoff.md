@@ -3,7 +3,7 @@ id: T-1609
 issue: 1218
 title: "repository: room again in the onboard and brand council guides"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A guide may hold 18,000 characters. `sdlc/onboard` has 17,439 and `brand-design/
 ## Constraints
 - Files: `plugins/sdlc/skills/onboard/**`, `plugins/brand-design/skills/check-brand-council/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1609: Read in full. Both guides are below the size limit and every moved link resolves. Commit b9295dca6d2ceab161a53875499aeecc538bff21 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

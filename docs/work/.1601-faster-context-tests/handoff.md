@@ -3,7 +3,7 @@ id: T-1601
 issue: 1202
 title: "context: the tests of three skills take less time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the release check of 31 December these jobs took 138, 103 and 92 seconds on a
 ## Constraints
 - Files: `plugins/context/skills/decision-questions/**`, `plugins/context/skills/cross-repo-review/**`, `plugins/context/skills/context-system/**`
 - Shared: `changelog.d/**`, `plugins/context/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1601: Read in full. All context checks passed in the long check. Commit d95ba8cf06b96af11ae8f6ee5ce2546c284c4ab6 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

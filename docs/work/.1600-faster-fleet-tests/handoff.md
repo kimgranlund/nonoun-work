@@ -3,7 +3,7 @@ id: T-1600
 issue: 1201
 title: "sdlc: the tests of the fleet, supervisor and message tools take less time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the release check of 31 December these jobs took 277, 202 and 172 seconds on 
 ## Constraints
 - Files: `plugins/sdlc/scripts/fleet_status.py`, `plugins/sdlc/scripts/supervisor.py`, `plugins/sdlc/scripts/messages.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1600: Read in full. On this Mac the fleet status test needs about 10% less CPU time. All changed tests passed in the long check. Commit 9d3aa39ce49db775f3c2f36fa76e41edb65de527 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

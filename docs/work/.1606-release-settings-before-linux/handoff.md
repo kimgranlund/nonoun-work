@@ -3,7 +3,7 @@ id: T-1606
 issue: 1211
 title: "repository: a release says before the Linux check what must be on main"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ For 1.0.100 the line `plugin_min:` in `.sdlc/config` was raised on the release b
 ## Constraints
 - Files: `scripts/prepare-release.py`, `scripts/test_prepare_release.py`, `scripts/fill-release-report.py`, `docs/references/release.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1606: Read in full. --check-settings reports a setting that the Linux check has not seen, which is the gap 1.0.100 hit. Commit 6fb6406585fdce6c597014fea5bffd91087761ad is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

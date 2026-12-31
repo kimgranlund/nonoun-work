@@ -3,7 +3,7 @@ id: T-1602
 issue: 1203
 title: "sdlc: the tests that start a builder or Codex take less time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the release check of 31 December these jobs took 118, 115 and 210 seconds on 
 ## Constraints
 - Files: `plugins/sdlc/scripts/solo_run.py`, `plugins/sdlc/scripts/redck.py`, `plugins/sdlc/scripts/codex-selftest.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1602: Read in full. The solo, redck and codex tests passed in the long check. Commit dc699fd4d24b907fe6906779366f55661c956aea is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
