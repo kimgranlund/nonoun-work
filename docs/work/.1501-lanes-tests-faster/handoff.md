@@ -3,7 +3,7 @@ id: T-1501
 issue: 1000
 title: "sdlc: the lane tests take half the time in the full check"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ In the release check of 1.0.98 on a busy machine with 20 cores the six parts too
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/lanes.py` (its selftest only), `plugins/sdlc/scripts/lanes_tests/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1501: The shortcut is gone and each test repository stays separate. The saving is about 2 percent in one pair of runs, so the goal of half the time was missed, and the three-run figures from before belong to the earlier head. While joining I kept the resolved path of the test repository. Commit 2f1a3bc93b961c467a0b87dec62f468a53d52564 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

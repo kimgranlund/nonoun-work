@@ -26,7 +26,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
-| T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1564 | [1564-faster-dispatch-tests](https://github.com/kimgranlund/nonoun-work/issues/1130) | sdlc: the tests of dispatch.py take much less time | feature | L2 | P2 | none | 🔵 ready |
@@ -37,7 +36,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1518 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1519 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -72,12 +71,11 @@ Closed: 1518 done, 35 dropped (git log or .NNNN-* folders)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
-- claimed: 2
+- claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1518
+- done: 1519
 - dropped: 35
 
 ## Open follow-ups
