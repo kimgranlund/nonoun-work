@@ -4,7 +4,7 @@ issue: 789
 slug: product-metadata-p3-reconciliation
 title: "product-metadata P3: channel adapters, live reconciliation and cross-project acceptance"
 type: feature        # feature | bug | chore | spike | idea
-status: claimed        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done        # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1403]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -46,3 +46,20 @@ Run `python3 scripts/plugin-tests.py run product-metadata`, the documented comma
 Follow `AGENTS.md`, the maintainer guide and `plugins/dev-tools/AGENTS.md`. Keep the skill self-contained in Claude and Codex, with its tests inside. Private evidence stays outside this repository. No change to a trial project, no deployment, publication, store submission or indexing request.
 - Files: `plugins/dev-tools/skills/product-metadata/**`, `README.md`
 - Shared: `plugins/dev-tools/AGENTS.md`, `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: solo L3 · verdict: closed by reason (delivered by the solo agent (level L3); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 97eb7dc06be0
+- Changed: see commits
+- Commits: 01f6527 T-1404: the guide says what the trial printed; c101949 T-1404: product-metadata compares its claims with what each channel showed
+- Check: 1 channel profiles with official pages, read days, fields and unknowns: pass
+- Check: 2 framework output, second authority, one public list with the audit: pass
+- Check: 3 separate fields per public claim, stale, unavailable and unknown kept: pass
+- Check: 4 fetched, processed, indexed, canonical as four observations: pass
+- Check: 5 private trial on two copies, public result without a private value: pass
+- Check: 6 requests nothing, starts no program, writes nothing; guard resolves paths: pass
+- Check: 7 Pillow 10.1.0 and the title comment: pass
+- Check: 8 earlier tests unchanged and green, Python 3.9 standard library: pass
+- Follow-up: fix-now: plugins/dev-tools/AGENTS.md:27 ends "without a record of any... -> notes.md
+- Follow-up: note: plugins/dev-tools/skills/product-metadata/tests/test_title.py:1 not... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh --changed is unverified by me in both... -> notes.md
