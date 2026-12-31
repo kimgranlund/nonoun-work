@@ -7767,7 +7767,11 @@ GATES = [
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
         ('shows every changed file', {'PREVIEW_FILES': 99}),
     ]),
-    ('mode-worktrees', gate_mode_worktrees, None, [('allows ' + kind, kind) for kind in ('lane', 'plain', 'bare')]),
+    ('mode-worktrees', gate_mode_worktrees, None, [
+        ('allows lane', 'lane'),
+        ('allows plain', 'plain'),
+        ('allows bare', 'bare'),
+    ]),
     ('mode-switch', gate_mode_switch, {}, [
         ('leaves half a switch', {'_write_together': _write_in_turn}),
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
