@@ -2559,7 +2559,9 @@ def _require_main(root, *args):
     first = _git_text(root, 'worktree', 'list', '--porcelain', '-z').partition('\0\0')[0].split('\0')
     if 'bare' in first:
         raise SetupError('this bare repository has no main checkout. Run in a non-bare clone:\n%s' % command)
-    main = first[0][len('worktree '):] if first[0].startswith('worktree ') else ''
+    # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
+    import wtroot
+    main = wtroot.main_top(root)
     if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
         raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
     raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
