@@ -8,6 +8,19 @@ from pathlib import Path
 import re
 
 
+# Keep the ISO forms shared by Python 3.9 and newer, plus the hosts' UTC Z.
+_STAMP = re.compile(
+    r'\d{4}-\d{2}-\d{2}(?:.\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
+    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII | re.DOTALL)
+
+
+def session_time(text):
+    text = text.replace('Z', '+00:00')
+    if not _STAMP.fullmatch(text):
+        raise ValueError('Invalid session timestamp')
+    return datetime.fromisoformat(text)
+
+
 def discover(repo, sessions, session_id=None, exclude_id=None):
     repo = Path(repo).resolve()
     matches = []
@@ -34,7 +47,7 @@ def discover(repo, sessions, session_id=None, exclude_id=None):
             if location != repo and repo not in location.parents:
                 continue
             stamp = meta.get('timestamp', record.get('timestamp', ''))
-            moment = datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+            moment = session_time(stamp)
             if moment.tzinfo is None:
                 moment = moment.replace(tzinfo=timezone.utc)
             matches.append({'id': identity, 'trace': str(path.resolve()), 'cwd': str(location), 'startedAt': stamp, '_time': moment.timestamp()})
@@ -67,7 +80,7 @@ def discover_claude(repo, sessions, session_id=None, exclude_id=None):
             if isinstance(r.get('cwd'),str):cwds.add(os.path.normpath(r['cwd']))
             if r.get('type') in ('user','assistant') and isinstance(r.get('timestamp'),str):
                 try:
-                    t=datetime.fromisoformat(r['timestamp'].replace('Z','+00:00'))
+                    t=session_time(r['timestamp'])
                     if t.tzinfo is None:t=t.replace(tzinfo=timezone.utc)
                     stamps.append((t.timestamp(),r['timestamp']))
                 except ValueError:pass

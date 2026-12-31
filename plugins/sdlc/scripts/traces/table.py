@@ -16,9 +16,10 @@ Join rules:
 Row order: attempt rows in input order, then the orphan run rows in runs.jsonl order.
 Every row holds every field of ROW_FIELDS (None when unknown).
 """
-import datetime, re
+import re
 
 import order  # same scripts/ dir: RESULT is the one <role>-L<n>(-<k>).md name rule
+import iso_dates
 
 ROW_FIELDS = ('attempt_id', 'ticket', 'task_dir', 'step', 'superseded', 'role', 'level',
               'attempt_k', 'status', 'verdict', 'plan_defect', 'turns', 'cost_usd', 'cost_estimated', 'secs',
@@ -58,7 +59,7 @@ def _stamp(value):
         return None
     text = value[:-1] + '+00:00' if value.endswith('Z') else value
     try:
-        return datetime.datetime.fromisoformat(text)
+        return iso_dates.timestamp(text)
     except ValueError:
         return None
 

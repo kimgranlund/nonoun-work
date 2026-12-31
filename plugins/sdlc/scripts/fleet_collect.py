@@ -81,6 +81,7 @@ import collections, datetime, json, math, os, re, shutil, signal, statistics, su
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dispatch  # noqa: E402
+import iso_dates
 import order  # noqa: E402
 import results  # noqa: E402
 import roots as sdlc_roots  # noqa: E402  (`roots` names the checkout list below)
@@ -148,7 +149,7 @@ def parse_ts(s):
         t = t[:-1] + '+00:00'
     t = re.sub(r'(\.\d{6})\d+', r'\1', t)
     try:
-        dt = datetime.datetime.fromisoformat(t)
+        dt = iso_dates.timestamp(t)
     except ValueError:
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)

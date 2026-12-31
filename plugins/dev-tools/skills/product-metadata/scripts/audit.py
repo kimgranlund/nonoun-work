@@ -701,9 +701,16 @@ def check_store(r, url, page, listings, today, report, row):
                         'Look at the public page and record it, or say that it is not out yet.')
 
 
+def calendar_day(text):
+    date = dt.date.fromisoformat(text)
+    if date.isoformat() != text:
+        raise ValueError('expected YYYY-MM-DD')
+    return date
+
+
 def current(listing, today):
     try:
-        return dt.date.fromisoformat(listing['checked']) <= today <= dt.date.fromisoformat(listing['validThrough'])
+        return calendar_day(listing['checked']) <= today <= calendar_day(listing['validThrough'])
     except (KeyError, ValueError):
         return False
 
@@ -782,7 +789,7 @@ def main():
     parser.add_argument('--root', type=Path, help='the folder with the pages, pictures and site files, if it is not the one of the descriptor')
     parser.add_argument('--owner', action='store_true', help='quote every value, also private ones: do not share this report')
     parser.add_argument('--json', action='store_true')
-    parser.add_argument('--as-of', type=dt.date.fromisoformat, help='judge dated evidence on this day, YYYY-MM-DD')
+    parser.add_argument('--as-of', type=calendar_day, help='judge dated evidence on this day, YYYY-MM-DD')
     args = parser.parse_args()
     try:
         report = audit(args.input, args.as_of or dt.date.today(), args.root, args.owner)

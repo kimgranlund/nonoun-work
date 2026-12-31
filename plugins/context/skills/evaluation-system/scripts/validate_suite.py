@@ -72,13 +72,20 @@ def read_yaml(path):
     return yaml.safe_load(text)
 
 
+def day(text):
+    date = datetime.date.fromisoformat(text)
+    if date.isoformat() != text:
+        raise ValueError(f'expected YYYY-MM-DD, got {text!r}')
+    return date
+
+
 def as_date(value):
     if isinstance(value, datetime.datetime):
         return value.date()
     if isinstance(value, datetime.date):
         return value
     try:
-        return datetime.date.fromisoformat(str(value))
+        return day(str(value))
     except ValueError:
         return None
 
@@ -621,7 +628,7 @@ def main(argv=None):
                         help='a run.json or a folder of them (repeatable); the latest per suite is checked for calibration')
     parser.add_argument('--max-validation-age', type=int, default=DEFAULT_MAX_AGE_DAYS, metavar='DAYS',
                         help=f'age after which validated_against is stale (default {DEFAULT_MAX_AGE_DAYS})')
-    parser.add_argument('--today', type=datetime.date.fromisoformat, help='date for staleness checks (YYYY-MM-DD)')
+    parser.add_argument('--today', type=day, help='date for staleness checks (YYYY-MM-DD)')
     parser.add_argument('--strict', action='store_true', help='exit 1 on warnings too')
     args = parser.parse_args(argv)
     try:

@@ -80,6 +80,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import roots  # noqa: E402
+import iso_dates
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -371,7 +372,7 @@ def parse(text):
         bad = 'occurrences'
     else:
         try:
-            datetime.date.fromisoformat(fields['created'])
+            iso_dates.day(fields['created'])
         except ValueError:
             bad = 'created'
         if bad is None and fields['pattern'].split(' ')[0] not in KINDS:
@@ -766,7 +767,8 @@ def selftest(plugin):
         d = t / ('neg-' + key)
         d.mkdir()
         (d / 'proposals.py').write_text(text, encoding='utf-8')
-        shutil.copyfile(str(Path(me).parent / 'roots.py'), str(d / 'roots.py'))
+        for dependency in ('roots.py', 'iso_dates.py'):
+            shutil.copyfile(Path(me).parent / dependency, d / dependency)
         return d / 'proposals.py', None
 
     def case(name, fn):

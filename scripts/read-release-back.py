@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Read the tagged release and print the last two verification rows without changing GitHub."""
 import argparse
-from datetime import datetime
 import hashlib
 import json
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/sdlc/scripts'))
+import iso_dates
 
 REPO = "kimgranlund/nonoun-work"
 HOSTS = ("claude", "codex")
@@ -105,7 +108,7 @@ def ci(tag, sha):
     run = max(matches, key=lambda r: r["id"])
     link = f"[run {run['id']}]({run['html_url']})"
     require(run["status"] == "completed", f"{link} for {tag} still {run['status']}")
-    start, end = [datetime.fromisoformat(run[k].replace("Z", "+00:00")) for k in ("run_started_at", "updated_at")]
+    start, end = [iso_dates.timestamp(run[k].replace("Z", "+00:00")) for k in ("run_started_at", "updated_at")]
     seconds = int((end - start).total_seconds())
     require(seconds >= 0, f"{link} invalid duration")
     return run["conclusion"], f"{link} in {seconds} s"

@@ -9,7 +9,6 @@ Exit 0: written, or the same. 1: refused, or stale. 2: it cannot run or compare 
 references/destinations.md explains the plan, the record and the sheet.
 """
 import argparse
-import datetime as dt
 import hashlib
 import html
 import io
@@ -23,7 +22,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from audit import Bad, Folder, parse_json, picture, public_url, validate
+from audit import Bad, Folder, calendar_day, parse_json, picture, public_url, validate
 
 try:
     import PIL
@@ -72,7 +71,7 @@ def sha(data):
 
 def day(text, what):
     try:
-        dt.date.fromisoformat(text)
+        calendar_day(text)
     except ValueError:
         raise Bad(f'{what}: must be a day, YYYY-MM-DD') from None
 

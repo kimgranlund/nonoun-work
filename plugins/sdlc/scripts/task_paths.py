@@ -66,6 +66,7 @@ import sys
 import tempfile
 
 import loosened
+import iso_dates
 import order
 import results
 import roots
@@ -498,7 +499,7 @@ def look_again(day, today):
     if not day:
         return 'no day is set; set one'
     try:
-        return day + (' (now)' if datetime.date.fromisoformat(day) <= today else '')
+        return day + (' (now)' if iso_dates.day(day) <= today else '')
     except ValueError:
         return f'"{day}" is no day of the form YYYY-MM-DD; set one'
 
@@ -1231,7 +1232,7 @@ def main(argv):
     p = sub.add_parser('waits')
     p.add_argument('--scope')
     p.add_argument('--list', action='append', default=[])
-    p.add_argument('--today', type=datetime.date.fromisoformat)
+    p.add_argument('--today', type=iso_dates.day)
     p.add_argument('--no-issues', action='store_true')
     p = sub.add_parser('dig')
     p.add_argument('path', nargs='?')

@@ -1336,6 +1336,13 @@ def quiet_rows(view):
             + (f"  waits for {', '.join(b['waits_for'])}, already running" if b['waits_for'] else '') for b in view]
 
 
+# This file runs alone. Keep the common Python 3.9 ISO forms, without
+# the record-only Z suffix, for quiet booking arguments.
+_QUIET_ISO = re.compile(
+    r'\d{4}-\d{2}-\d{2}(?:.\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
+    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII | re.DOTALL)
+
+
 def quiet_when(text, after):
     """Whole epoch seconds (what the list prints) from now, +DUR or HH:MM (both counted from `after`) or an ISO date and
     time; ValueError otherwise."""
@@ -1349,6 +1356,8 @@ def quiet_when(text, after):
             t = base.replace(hour=int(text.split(':')[0]), minute=int(text.split(':')[1]), second=0, microsecond=0)
             if t <= base: t += datetime.timedelta(days=1)  # QUIET-NEXT
             return int(t.timestamp())
+        if not _QUIET_ISO.fullmatch(text):
+            raise ValueError
         return int(datetime.datetime.fromisoformat(text).timestamp())
     except (ValueError, OverflowError, OSError):
         raise ValueError(f'{text!r} is not a time such as 14:30, +90m or 2026-12-31T14:30')

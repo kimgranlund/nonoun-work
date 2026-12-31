@@ -27,6 +27,7 @@ Flags per document: orphan, stale, duplicate, oversized, misplaced, broken_links
 with many documents and no AGENTS.md, CLAUDE.md or CONTEXT.md). Entry files and README.md are never orphans.
 """
 import argparse, collections, datetime, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
+import iso_dates
 
 DOC_EXT = ('.md', '.mdx', '.markdown', '.rst', '.adoc', '.txt')
 SKIP_PARTS = {'node_modules', 'dist', 'build', 'vendor', '.worktrees', '.git'}
@@ -135,7 +136,7 @@ def last_commit_dates(root):
 
 def parse_date(s):
     try:
-        return datetime.datetime.fromisoformat(s)
+        return iso_dates.timestamp(s)
     except (TypeError, ValueError):
         return None
 

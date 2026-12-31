@@ -64,6 +64,7 @@ import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import order, results, roots  # same scripts/ dir: records dir rule, the recorded verdict, state and work root
+import iso_dates
 
 TAG = re.compile(r'^v(\d+\.\d+\.\d+)$')
 TICKET = re.compile(r'\bT-(\d{3,5})\b')
@@ -87,7 +88,7 @@ def iso(s):
     if not s:
         return None
     try:
-        dt = datetime.datetime.fromisoformat(s.replace('Z', '+00:00'))
+        dt = iso_dates.timestamp(s.replace('Z', '+00:00'))
     except ValueError:
         return None
     # gh gives an unfinished job the zero time 0001-01-01: that is no time, so unknown
@@ -862,7 +863,7 @@ def older_notice(repo, since, until=None):
 
 def day(s):
     try:
-        return datetime.date.fromisoformat(s)
+        return iso_dates.day(s)
     except ValueError:
         raise argparse.ArgumentTypeError('not a YYYY-MM-DD date: %r' % s)
 

@@ -266,6 +266,7 @@ sys.path.insert(0, str(HERE))
 import budget  # noqa: E402
 import claude_roles  # noqa: E402
 import cost_estimate  # noqa: E402
+import iso_dates
 import order  # noqa: E402
 import plugin_min  # noqa: E402
 import results  # noqa: E402
@@ -1007,7 +1008,7 @@ def pid_reused(pid, started_at):
     """True when pid started after started_at (an ISO time): the host gave a dead parent's pid to a newer process.
     A start time that cannot be read on either side keeps today's answer (False)."""
     try:
-        began = datetime.fromisoformat(started_at).timestamp()
+        began = iso_dates.timestamp(started_at).timestamp()
     except (TypeError, ValueError):
         return False
     seen = proc_start_epoch(pid)
@@ -1160,7 +1161,7 @@ def role_minutes(role, level):
 def iso_epoch(text):
     """Epoch seconds of an ISO time (a trailing Z allowed), else None."""
     try:
-        return datetime.fromisoformat(str(text).replace('Z', '+00:00')).timestamp()
+        return iso_dates.timestamp(str(text).replace('Z', '+00:00')).timestamp()
     except (TypeError, ValueError):
         return None
 
