@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Behavioral Codex-backend tests with a stub CLI; no model calls."""
+import contextlib
+import functools
+import io
 import json
 import os
 from pathlib import Path
+import runpy
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import codex_roles
 import order
@@ -32,7 +38,36 @@ print(json.dumps({'type':'turn.completed','usage':{'input_tokens':10,'output_tok
 '''
 
 
+def local_command(script, *args, cwd=None, env=None, main=None):
+    """Run fixture commands with their own arguments and streams. Runner and exchange tests use children."""
+    argv = [str(script), *map(str, args)]
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(sys, 'argv', argv), patch.dict(os.environ, env or {}), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        here = os.getcwd()
+        try:
+            if cwd is not None:
+                os.chdir(cwd)
+            if main is None:
+                runpy.run_path(str(script), run_name='__main__')
+                rc = 0
+            else:
+                rc = main(argv[1:])
+        except SystemExit as exc:
+            rc = exc.code if exc.code is not None else 0
+        finally:
+            os.chdir(here)
+    return subprocess.CompletedProcess(argv, rc, out.getvalue(), err.getvalue())
+
+
 class CodexTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Only the original plugin's instruction sources are fixed. Package mutations use their own copy.
+        instructions = patch.object(codex_roles, 'instructions', functools.lru_cache(None)(codex_roles.instructions))
+        instructions.start()
+        cls.addClassCleanup(instructions.stop)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='sdlc native test ')
         self.base = Path(self.tmp.name)
@@ -271,7 +306,15 @@ class CodexTests(unittest.TestCase):
         plugin=self.base/'plugin';shutil.copytree(ROOT,plugin,ignore=shutil.ignore_patterns('__pycache__'))
         agents=plugin/'adapters/codex/agents';role='sdlc-builder-l2';packaged=agents/(role+'.toml');source=packaged.read_text()
         fresh=self.base/'fresh';fresh.mkdir()
-        run=lambda *a:subprocess.run(['python3','-B',str(plugin/'scripts/codex_roles.py'),*map(str,a)],capture_output=True,text=True,timeout=DEADLINE)
+        # Use the copy's imports and read its packaged files afresh on every mutation.
+        imports = patch.dict(sys.modules)
+        imports.start()
+        self.addCleanup(imports.stop)
+        for name in ('claude_roles', 'results'):
+            sys.modules.pop(name, None)
+        def run(*args):
+            with patch.object(sys, 'path', [str(plugin/'scripts'), *sys.path]):
+                return local_command(plugin/'scripts/codex_roles.py', *args)
         ready=lambda catalog=role:run('preflight',self.repo,role,'--catalog',catalog)
         snap=lambda root:{str(p.relative_to(root)):p.read_bytes() if p.is_file() else None for p in root.rglob('*') if '.git' not in p.parts}
         def complete():
@@ -1074,8 +1117,7 @@ class VerifierEvidenceTests(unittest.TestCase):
         (step/'builder-L2.md').write_text('## Status\ndone\n')
         for k,value in enumerate(verdicts,1):
             (step/('verifier-L2.md' if k==1 else f'verifier-L2-{k}.md')).write_text('## Verdict\n'+value+'\n')
-        p=subprocess.run(['python3',str(ROOT/'scripts/board.py'),'--root',str(root)],capture_output=True,text=True,
-                         env=dict(os.environ,SDLC_BOARD_STATE_DIR=str(root/'state')),timeout=DEADLINE)
+        p=local_command(ROOT/'scripts/board.py','--root',root,env={'SDLC_BOARD_STATE_DIR':str(root/'state')})
         self.assertEqual(p.returncode,0,p.stderr)
         row=next(l for l in p.stdout.splitlines() if l.startswith('| demo |'))
         return row.split(' | ')[2],row.split(' | ')[3].strip(' |')
@@ -1102,11 +1144,10 @@ class VerifierEvidenceTests(unittest.TestCase):
         # #496's fixture: builder, pass, builder, then (fresh) nothing, a fail, or a pass
         root=self.root/f'{layout}-{case}';root.mkdir()
         env=dict(os.environ,HOME=str(root),SDLC_BOARD_STATE_DIR=str(root/'state'),SDLC_BACKEND='codex')
-        tool=ROOT/'scripts/tickets.py'
+        import tickets
 
         def run(*args):
-            return subprocess.run(['python3','-B',str(tool),'--root','.sdlc',*args],cwd=root,env=env,
-                                  capture_output=True,text=True,timeout=DEADLINE)
+            return local_command(tickets.__file__,'--root','.sdlc',*args,cwd=root,env=env,main=tickets.main)
         self.assertEqual(run('new','feature','tk','Tk').returncode,0)
         t=root/'.sdlc/tickets/tk'
         s=t/'step-1' if layout=='ticket' else root/'.sdlc/runtime/tasks/tk/step-1'

@@ -767,6 +767,7 @@ def _run_locked(task_dir, tier, brief, backend, cwd, timeout, raw_out, argv, mod
 def selftest():
     sys.path.insert(0, str(SCRIPTS))
     import budget
+    from unittest.mock import patch
     fails = []
 
     def q(*a, **k):
@@ -1295,8 +1296,12 @@ def selftest():
             def disp(name, *extra):
                 d_ = ticket(name)
                 shutil.move(str(d_), str(wr2 / name))
-                cp_ = subprocess.run([sys.executable, str(me), 'run', '--task-dir', str(wr2 / name), '--tier', 'L1', '--brief', 'b',
-                                      '--cwd', str(wr2), *extra], capture_output=True, text=True, timeout=60)
+                # Only the worktree choice is under test here. Keep the real CLI launches above for --exec.
+                argv = [str(me), 'run', '--task-dir', str(wr2 / name), '--tier', 'L1', '--brief', 'b', '--cwd', str(wr2), *extra]
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(sys, 'argv', argv), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    rc = main()
+                cp_ = subprocess.CompletedProcess(argv, rc, out.getvalue(), err.getvalue())
                 return cp_, (json.loads(cp_.stdout) if cp_.stdout.strip() else {})
             c1, j1 = disp('par1')
             expect('default worktree: a single run keeps the checkout', c1.returncode == 0 and 'worktree' not in j1)
@@ -1472,8 +1477,10 @@ def selftest():
             pathlib.Path(disp['result']).write_text('## Report\ndone\n', encoding='utf-8')
 
         def rec(t, disp, *flags, cmd='record'):
-            return subprocess.run([sys.executable, str(SCRIPTS / 'dispatch.py'), cmd, *flags, str(order.records_dir(t) / f'{disp["name"]}.dispatch.json')],
-                                  capture_output=True, text=True, timeout=60)
+            # The CLI round trip above covers process startup. Exercise each scratch path through the same parser.
+            argv = [cmd, *flags, str(order.records_dir(t) / f'{disp["name"]}.dispatch.json')]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return subprocess.CompletedProcess(argv, dispatch.main(argv))
 
         t, disp, s = start('plain')
         sibling, outside = made(s.parent / 'another-run'), made(tmp / 'kept-by-link')
