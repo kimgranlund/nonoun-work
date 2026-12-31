@@ -34,6 +34,35 @@ class LintCnlTests(unittest.TestCase):
         self.assertEqual(rules(result.stdout), Counter())
         self.assertIn('1 governed doc(s)', result.stdout)
 
+    def test_template_rejects_should_and_recommends_must(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / 'doc.md'
+            doc.write_text('---\ncnl: requirement\n---\nThe checkout service should email a receipt.\n')
+            result = run('templates/rules.json', 'fixtures/vocabulary.json', str(doc))
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(rules(result.stdout), Counter({'banned-word': 1, 'no-pattern': 1}))
+            self.assertIn('Fix: Write "MUST" for a requirement', result.stdout)
+
+    def test_existing_project_keeps_its_own_word(self):
+        # Findings and exit codes from the original template, before the default changed.
+        original = (ROOT / 'templates' / 'rules.json').read_text().replace('MUST', 'shall')
+        cases = [
+            ('shall', 0, {}),
+            ('should', 1, {'banned-word': 1, 'no-pattern': 1}),
+            ('MUST', 1, {'no-pattern': 1}),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'rules.json').write_text(original)
+            for verb, status, findings in cases:
+                with self.subTest(verb=verb):
+                    (Path(tmp) / 'doc.md').write_text(
+                        f'---\ncnl: requirement\n---\nThe checkout service {verb} email a receipt.\n')
+                    result = run('rules.json', str(ROOT / 'fixtures' / 'vocabulary.json'), 'doc.md', cwd=tmp)
+                    self.assertEqual(result.returncode, status, result.stdout)
+                    self.assertEqual(rules(result.stdout), Counter(findings), result.stdout)
+                    if verb == 'should':
+                        self.assertIn('Fix: Write "shall" for a requirement', result.stdout)
+
     def test_violations_trip_every_rule_once(self):
         result = run(*FAIL_RUN)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -59,7 +88,7 @@ class LintCnlTests(unittest.TestCase):
     def test_warnings_fail_only_under_strict(self):
         with tempfile.TemporaryDirectory() as tmp:
             doc = Path(tmp) / 'doc.md'
-            doc.write_text('---\ncnl: requirement\n---\nThe checkout shall email a receipt.\n')
+            doc.write_text('---\ncnl: requirement\n---\nThe checkout MUST email a receipt.\n')
             args = ('fixtures/vocabulary.json', str(doc))
             rules_file = Path(tmp) / 'rules.json'
             rules_file.write_text((ROOT / 'templates' / 'rules.json').read_text())
@@ -74,9 +103,9 @@ class LintCnlTests(unittest.TestCase):
             req.mkdir(parents=True)
             (req / 'checkout.md').write_text(
                 '# Checkout\n\n'
-                'When a payment fails, the checkout service\nshall show the `cart service` error.\n\n'
+                'When a payment fails, the checkout service\nMUST show the `cart service` error.\n\n'
                 '```\nanything goes in code\n```\n\n'
-                '- The checkout service shall retry once for each one of the many many many many many many many '
+                '- The checkout service MUST retry once for each one of the many many many many many many many '
                 'many many many many many many failed payments.\n')
             (Path(tmp) / 'notes.md').write_text('Free prose is not governed.\n')
             result = run('rules.json', 'vocabulary.json', '.', cwd=tmp)
@@ -100,7 +129,7 @@ class LintCnlTests(unittest.TestCase):
                 {'id': 'defect', 'prefLabel': 'defect', 'scheme': 'main', 'definition': 'Behavior that differs from the agreed specification.'},
                 {'id': 'bug', 'prefLabel': 'bug', 'deprecated': True, 'replacedBy': 'defect', 'scheme': 'main', 'definition': 'Former name for a defect.'}]}))
             doc = Path(tmp) / 'doc.md'
-            doc.write_text('---\ncnl: requirement\n---\nThe defect shall block the release of bugs.\n')
+            doc.write_text('---\ncnl: requirement\n---\nThe defect MUST block the release of bugs.\n')
             result = run('templates/rules.json', str(vocab), str(doc))
             self.assertEqual(rules(result.stdout), Counter({'hidden-label': 1}), result.stdout)
             self.assertIn("Fix: write 'defect'.", result.stdout)
@@ -125,7 +154,7 @@ class LintCnlTests(unittest.TestCase):
     def test_decision_question_rules_stay_out_of_other_doc_types(self):
         with tempfile.TemporaryDirectory() as tmp:
             doc = Path(tmp) / 'doc.md'
-            doc.write_text('---\ncnl: requirement\n---\nThe checkout service shall store each order and refund.\n')
+            doc.write_text('---\ncnl: requirement\n---\nThe checkout service MUST store each order and refund.\n')
             result = run('templates/rules.json', 'fixtures/vocabulary.json', str(doc))
             self.assertEqual(result.returncode, 0, result.stdout)
 
@@ -150,7 +179,7 @@ class LintCnlTests(unittest.TestCase):
     def test_front_matter_is_read_without_a_yaml_parser(self):
         with tempfile.TemporaryDirectory() as tmp:
             doc = Path(tmp) / 'doc.md'
-            doc.write_text('---\ntitle: "Checkout"\ntags:\n  - pay\ncnl: \'requirement\'\n---\nThe checkout service shall email a receipt.\n')
+            doc.write_text('---\ntitle: "Checkout"\ntags:\n  - pay\ncnl: \'requirement\'\n---\nThe checkout service MUST email a receipt.\n')
             result = run('templates/rules.json', 'fixtures/vocabulary.json', str(doc))
             self.assertIn('1 governed doc(s)', result.stdout)
 
