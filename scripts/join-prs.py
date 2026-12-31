@@ -174,25 +174,46 @@ def draft(root, folder, joined):
     print("Settlement draft:", output.name)
 
 
+def note_missing_entries(root, joined):
+    # A PR can merge several earlier heads. Only count paths new to every base.
+    earlier = ["refs/heads/main"]
+    for number, sha in joined:
+        bases = git(root, "merge-base", "--all", sha, *earlier).splitlines()
+        additions = []
+        for base in bases:
+            paths = git(root, "diff", "--name-only", "-z", "--find-renames", "--diff-filter=A", base, sha,
+                        "--", ":(glob)changelog.d/*.md", ":(glob)plugins/*/changelog.d/*.md")
+            additions.append(set(paths.split("\0")) - {""})
+        if not set.intersection(*additions):
+            print(f"Note: #{number} brings no changelog entry")
+        earlier.append(sha)
+
+
 def extend(root, trial_dir, path, state, specs):
     if not specs:
         raise ValueError("--add needs reviewed PR heads")
     if state["remaining"] or (path.parent / "MERGE_HEAD").exists():
         raise ValueError("unfinished join, use --continue first")
-    if git(trial_dir, "rev-parse", "HEAD") != state["tip"]:
-        raise ValueError("unexpected trial HEAD")
+    head = git(trial_dir, "rev-parse", "HEAD")
+    tip = state["tip"]
+    if not ancestor(root, tip, head):
+        raise ValueError(f"saved tip {tip} is not an ancestor of trial HEAD {head}")
     if git(trial_dir, "status", "--porcelain", "--untracked-files=normal"):
         raise ValueError("trial has unrelated changes")
+    if head != tip:
+        print("Keeping trial commits:")
+        print(git(root, "log", "--reverse", "--format=%H %s", f"{tip}..{head}"))
     requested = heads(root, specs)
     joined = dict(state["joined"])
     for number, sha in requested.items():
-        if number in joined or ancestor(root, sha, state["tip"]):
+        if number in joined or ancestor(root, sha, head):
             raise ValueError(f"#{number} already joined")
     queue = ordered(root, requested)
     main = git(root, "rev-parse", "refs/heads/main")
-    if not ancestor(root, main, state["tip"]):
+    if not ancestor(root, main, head):
         print(f"Bringing local main at {main} into the trial first")
         queue.insert(0, (None, main))
+    state["tip"] = head
     state["remaining"] = queue
     save(path, state)
 
@@ -253,6 +274,7 @@ def trial(root, name, specs, resume, move, add=False):
             state["joined"].append((number, sha))
         save(path, state)
     print("Joined:", " ".join(f"#{n}@{s}" for n, s in state["joined"]))
+    note_missing_entries(root, state["joined"])
     quick_checks(trial_dir)
     draft(root, path.parent, state["joined"])
     print("In the trial, export DESIGN_PLAYWRIGHT for the Playwright project and run before landing")
