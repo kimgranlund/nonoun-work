@@ -8,6 +8,7 @@
 #         its dispatch record and model alone; not sdlc:factory or a bare role name); the
 #         0.21.x solo names solo-S, solo-M, solo-L pass as deprecated aliases for one release (ALIAS_OK);
 #      2. name is <role>-L<n>-<slug>[-<k>], the same <role>-L<n> as the subagent_type;
+#         only a solo recorded as unnamed_for_teams can omit name, with the exact recorded type and prompt;
 #      3. a dispatch record exists beside the handoff named by the prompt's "Handoff:" line (its path is the first token, or the whole text of a leading "double-quoted" locator; trailing text is ignored): the
 #         file <name>.dispatch.json, or any *.dispatch.json whose "name" is this name (dispatch.py
 #         prepare writes <role>-L<n>[-<k>].dispatch.json and puts the Agent name inside it);
@@ -73,7 +74,7 @@ if [[ "$sub" == sdlc:* || "$sub" =~ $re_bare ]]; then
   re_name='^[A-Za-z0-9][A-Za-z0-9_-]*$'
   # A solo dispatch (solo_run.py, fanout prep) names its own agent: the record check below is its gate.
   if [[ "$stem" =~ $re_solo ]]; then
-    [[ "$name" =~ $re_name ]] || deny "name '$name' is not a valid agent name. $prepare_hint"
+    [[ -z "$name" || "$name" =~ $re_name ]] || deny "name '$name' is not a valid agent name. $prepare_hint"
   elif [[ ! "$name" =~ ^.+-${stem}(-[0-9]+)?$ || ! "$name" =~ $re_name ]]; then
     deny "name '$name' does not match <ticket>-${stem}[-<k>] for subagent_type '$sub'. $prepare_hint"
   fi
@@ -107,7 +108,18 @@ if [[ "$sub" == sdlc:* || "$sub" =~ $re_bare ]]; then
   record=""
   for dir in "$artifacts" "$hdir"; do
     [[ -n "$dir" && -d "$dir" ]] || continue
-    if [[ -f "$dir/$name.dispatch.json" ]]; then
+    if [[ -z "$name" ]]; then
+      # Match the whole prompt including trailing newlines. An empty or null name is not an omitted field.
+      for f in "$dir"/*.dispatch.json; do
+        [[ -f "$f" ]] || continue
+        if jq -e --slurpfile records "$f" '
+            .tool_input as $call | ($call | has("name") | not) and
+            ($records | length == 1) and ($records[0] |
+              .role == "solo" and .unnamed_for_teams == true and (has("name") | not) and
+              .subagent_type == $call.subagent_type and .prompt == $call.prompt)
+          ' <<<"$input" >/dev/null 2>&1; then record="$f"; break; fi
+      done
+    elif [[ -f "$dir/$name.dispatch.json" ]]; then
       record="$dir/$name.dispatch.json"
     else
       for f in "$dir"/*.dispatch.json; do
@@ -122,6 +134,9 @@ if [[ "$sub" == sdlc:* || "$sub" =~ $re_bare ]]; then
   [[ -n "$record" ]] ||
     deny "no dispatch record for '$name' $where (looked for $name.dispatch.json and a *.dispatch.json naming it). $prepare_hint"
 
+  if [[ -n "$name" ]] && jq -e '.unnamed_for_teams == true' "$record" >/dev/null 2>&1; then
+    deny "this solo was prepared without a name for agent teams; omit name"
+  fi
   want="$(jq -r '.model // ""' "$record" 2>/dev/null)"
   model="$(jq -r '.tool_input.model // ""' <<<"$input" 2>/dev/null)"
   [[ -n "$want" ]] || deny "the dispatch record $record holds no model. $prepare_hint"

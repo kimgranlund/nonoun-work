@@ -598,7 +598,25 @@ gjs() {
 }
 run "$rs" "$(gjs)" >/dev/null; rc=$?
 [[ $rc -eq 0 ]] || fail "spawn gate allows a solo record in the Artifacts dir (T-0669): exit $rc, want 0"
+# T-1626: only the solo prepared without a name for teams passes with that exact prompt.
+unnamed=$(gjs | jq 'del(.tool_input.name)')
+solo_record="$sad/T-0001-solo.dispatch.json"
+run "$rs" "$unnamed" CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 >/dev/null; rc=$?
+[[ $rc -eq 2 ]] || fail "T-1626 a named dispatch still requires a name with teams on"
+jq '.tool_input + {role:"solo"}' <<<"$unnamed" >"$solo_record"
+run "$rs" "$unnamed" >/dev/null; rc=$?
+[[ $rc -eq 2 ]] || fail "T-1626 a missing name without a teams marker is refused"
+jq '.tool_input + {role:"solo",unnamed_for_teams:true}' <<<"$unnamed" >"$solo_record"
+run "$rs" "$unnamed" >/dev/null; rc=$?
+[[ $rc -eq 0 ]] || fail "T-1626 the recorded unnamed solo is allowed"
+for change in '.prompt += "changed"' '.model = "sonnet"' '.subagent_type = "sdlc:solo-L3"' \
+              '.subagent_type = "sdlc:builder-L2"' '.name = ""' '.name = "T-0001-solo"'; do
+  run "$rs" "$(jq ".tool_input |= ($change)" <<<"$unnamed")" >/dev/null; rc=$?
+  [[ $rc -eq 2 ]] || fail "T-1626 a changed spawn must fail: $change"
+done
 rm -f "$sad/T-0001-solo.dispatch.json"
+run "$rs" "$unnamed" >/dev/null; rc=$?
+[[ $rc -eq 2 ]] || fail "T-1626 no unnamed solo without a record"
 run "$rs" "$(gjs)" >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "spawn gate denies a solo spawn once the Artifacts dir holds no record (T-0669): exit $rc, want 2"
 # Negative controls: no other solo name passes condition 1, even with a record.

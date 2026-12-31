@@ -2450,7 +2450,7 @@ def subagent_dispatch(ctx, t, tier):
         verifier = ' '.join(shlex.quote(x) for x in (
             sys.executable, str(SCRIPTS / 'dispatch.py'), 'prepare', '--solo-model', model, 'verifier', solo_verifier(ctx['top'] / handoff),
             f'{HOST_WORKTREES}/{name}/{handoff}'))
-    return {'subagent_type': f'sdlc:solo-{tier}', 'name': name, 'description': ' '.join(([t.id, 'solo', tier] + t.title.split())[:5]),  # 3 to 5 words
+    return solo_run.solo_spawn({'subagent_type': f'sdlc:solo-{tier}', 'name': name, 'description': ' '.join(([t.id, 'solo', tier] + t.title.split())[:5]),  # 3 to 5 words
             'model': model, 'effort': effort,
             'prompt': SOLO_SUBAGENT_PROMPT.format(head=subagent_head(t.id, t.title, tier), handoff=handoff, id=t.id, title=t.title,
                                                   artifacts=dispatch.handoff_locator(pathlib.Path(artifacts).as_posix()),
@@ -2460,7 +2460,7 @@ def subagent_dispatch(ctx, t, tier):
             'run_in_background': os.environ.get('SDLC_HEADLESS') != '1', 'isolation': 'worktree',
             'ticket': t.id, 'tier': tier, 'prune': False, 'branch': f'worktree-{name}', 'worktree': f'{HOST_WORKTREES}/{name}',
             'handoff': handoff, 'verifier': verifier, 'result': result,
-            'base_sha': base_sha}
+            'base_sha': base_sha})
 
 
 def write_solo_row(taskdir, tier, file=''):
@@ -2599,10 +2599,11 @@ def print_prep(ctx):
                 d['attempt_id'] = write_solo_row(taskdir, tier, pathlib.Path(d['result']).name)  # the unpriced row `land --transcript` prices (T-0331)
                 # The spawn gate (hooks/block-role-spawn.sh) finds this record in the prompt's Artifacts dir, the records
                 # dir, as solo_run.dispatch_json writes it (T-0669); the task folder keeps only tracked records.
-                (order.records_dir(taskdir, create=True) / f"{d['name']}.dispatch.json").write_text(
+                stem = subagent_name(t.id)
+                (order.records_dir(taskdir, create=True) / f"{stem}.dispatch.json").write_text(
                     json.dumps(solo_record(d, taskdir, tier, ctx['top']), indent=2) + '\n', encoding='utf-8')  # T-0744/T-0740: dispatch.py record and advance read it
                 out.append(f"    branch: {d['branch']}; worktree: {d['worktree']} (host-made at the spawn)")
-                out.append(f"    host record: {write_host_record(ctx, d['name'], d['branch'], t.id)}")
+                out.append(f"    host record: {write_host_record(ctx, stem, d['branch'], t.id)}")
                 out.append(f"    dispatch {t.id}:")
                 out.append('\n'.join('    ' + ln for ln in json.dumps(d, indent=2).splitlines()))
                 if d['verifier']:
@@ -3099,6 +3100,9 @@ def queue_prune(ctx, lane, t, tier):
         import dispatch  # same scripts/ dir
         dirs = [pathlib.Path(w) / ctx['trel'] / t.slug for w in (ctx.get('lane_wt'), ctx['top']) if w]
         name = dispatch.prune_solo_name(dirs, subagent_name(t.id))
+        if not name:
+            say(ctx, lane, t.id, 'prune skipped: no solo agent id recorded')
+            return
         dispatch.prune_add(str(ctx['top']), name, 'solo', tier or '')
         say(ctx, lane, t.id, f'prune: {name}')
     except OSError as e:
@@ -4050,6 +4054,8 @@ def empty_gate_selftest():
 def selftest(spec=None, listing=False):
     cases = shards.Cases('fanout', spec)  # T-0860: check.sh runs them as `selftest --shard i/n` pool jobs
     misses = []
+    ENV.pop('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', None)
+    os.environ.pop('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', None)
     ENV['SDLC_CLAUDE_EXEC'] = '1'  # T-0361: ENV was copied at import, lane subprocesses read it
     os.environ['SDLC_CLAUDE_EXEC'] = '1'  # T-0288: the legacy Claude driver stays testable; case 15 checks the refusal without it
 
@@ -5521,6 +5527,18 @@ def selftest(spec=None, listing=False):
 
 
 
+
+        teams = tmp / 'prep-teams'
+        sized_repo(teams, ['L1'], {'.gitignore': gi})
+        prep = verb(teams, 'prep', 'alpha=T-0001', '--lanes-dir', str(tmp / 'team-lanes'),
+                    '--integration', 'fanout/p', '--gate', 'true', '--stagger', '0', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1')
+        solo = dispatch_of(prep.stdout, 'T-0001')
+        event = dict(tool_name='Agent', agent_type='sdlc:factory', cwd=str(teams), tool_input=solo)
+        gate = subprocess.run(['bash', str(PLUGIN / 'hooks' / 'block-role-spawn.sh')], input=json.dumps(event), capture_output=True, text=True)
+        expect('T-1626 fanout prep passes the spawn gate', gate.returncode == 0)
+        expect('T-1626 fanout prep omits the Agent name but keeps the dispatch and provisional branch',
+               prep.returncode == 0 and 'name' not in solo and solo['branch'] == 'worktree-T-0001-solo'
+               and 'name' not in json.loads(pathlib.Path(solo['dispatch_file']).read_text()))
 
         p1 = tmp / 'prep1'
         sized_repo(p1, ['L1', 'L2', 'S'], {'.gitignore': gi})  # levels, and the alias S read as L1

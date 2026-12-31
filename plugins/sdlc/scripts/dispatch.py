@@ -231,7 +231,7 @@ level, recorded_at, session} to <project>/.sdlc/runtime/prune.json, unless anoth
 result's ## Follow-ups section is not None (a filer is queued either way: its follow-ups are its output, which tickets.py
 close consumes, T-0531). `dispatch.py prune` lists the queue with the stop call per entry
 (`TaskStop task_id=<name>`, and for a solo, which may be a background agent that already finished, a note that a `No task found` failure is then safe to ignore, T-0746); `--done NAME` removes an entry once stopped; `--add NAME` queues a landed builder or solo
-(`fanout.py land` does it for a merged solo, under the `name` of its newest solo dispatch record, else `<id>-solo`). The queue
+(`fanout.py land` does it for a merged solo, under the newest solo dispatch's name or id, skipping an unnamed solo without an id). The queue
 lives in the main checkout, also when the call runs in a linked worktree, and session is CLAUDE_CODE_SESSION_ID (a
 sub-agent shares its parent's). In a Claude session the listing shows only that session's entries and ends with
 `prune: <n> from other sessions not listed; drop them: dispatch.py prune --forget-stale` when others exist;
@@ -1283,7 +1283,15 @@ def status(directory, orphans_only=False):
                 dv = {}
             if dv.get('state') != 'sent':
                 lines.append('%s verdict-delivery-%s to %s%s' % (stem, dv.get('state', 'unreadable'), dv.get('receiver'), ': ' + dv['error'] if dv.get('error') else ''))
-    if not found and not orphans_only:
+    if not orphans_only:
+        for path in sorted(base.glob('*.dispatch.json')):
+            solo = solo_dispatch(path)
+            if solo and solo.get('unnamed_for_teams') and 'name' not in solo:
+                target = solo.get('agent_id') or 'pending'
+                row = next((r for _, r in order.records(solo['artifacts_dir']) if r.get('attempt_id') == solo['attempt_id']), {})
+                state = 'failed' if row.get('status') == 'failed' else 'recorded' if row.get('recorded') else 'unrecorded'
+                lines.append('solo-%s %s agent_id=%s' % (solo.get('tier'), state, target))
+    if not lines and not orphans_only:
         where = order.records_dir(base)
         lines.append('no attempts in %s' % directory + ('; try %s' % where if where != Path(os.path.abspath(directory)) else ''))
         lines.append('status lists only *.attempt.json files. For run history, including solo runs, see %s' % (where / 'runs.jsonl'))
@@ -1324,6 +1332,20 @@ def inner_loop(path):
             except (OSError, ValueError):
                 return False
     return False
+
+
+def solo_by_id(root, agent_id, ticket_ids=None):
+    """An unnamed solo has no pipeline attempt. A host lane also needs a matching ticket."""
+    for path in Path(root).rglob('*.dispatch.json'):
+        if '.git' in path.parts or '.worktrees' in path.parts:
+            continue
+        if ticket_ids is not None and not any(path.name == '%s-solo.dispatch.json' % tid for tid in ticket_ids):
+            continue
+        d = solo_dispatch(path)
+        if (d and d.get('unnamed_for_teams') and 'name' not in d and d.get('agent_id') == agent_id
+                and (ticket_ids is None or d.get('ticket') in ticket_ids)):
+            return d
+    return None
 
 
 def limit_stop(name, root='.'):
@@ -1390,6 +1412,10 @@ def resume(name, root='.'):
                 '2. SendMessage({to: "%s", message: "%s"})   # by id' % (aid, nudge),
                 '3. python3 dispatch.py prepare %s %s %s   # new attempt; add to its brief: %s'
                 % (data.get('role'), data.get('level'), data.get('handoff'), addendum)]
+    solo = solo_by_id(root, name)
+    if solo:
+        nudge = RESUME_MESSAGE % ('solo', solo['tier'])
+        return ['SendMessage({to: %s, message: %s})   # by id' % (json.dumps(name), json.dumps(nudge))]
     raise Refuse(2, 'dispatch.py: no attempt named %s under %s' % (name, root))
 
 
@@ -2027,9 +2053,8 @@ def prune_forget_stale(root):
     return gone
 
 
-def prune_solo_name(dirs, default):
-    """The live Agent name of a landed solo: the name of the newest solo *.dispatch.json in a ticket folder or its records
-    dir (fanout prep writes <id>-solo, solo_run.py <n>-solo-<level>), searched in the order given; default when none (T-0601).
+def newest_solo_dispatch(dirs):
+    """The newest solo *.dispatch.json in a ticket folder or its records dir, searched in the order given (T-0601).
     Newest by order.py's rule, never file time (T-0965, as steps.solo_report, T-0786): a record whose attempt_id has a
     runs.jsonl row ranks by that row's line, after the unrecorded ones, which rank by file name."""
     for d in dirs:
@@ -2041,12 +2066,18 @@ def prune_solo_name(dirs, default):
                     j = json.loads(f.read_text(encoding='utf-8'))
                 except (OSError, ValueError):
                     continue
-                if isinstance(j, dict) and j.get('role') == 'solo' and j.get('name'):
+                if isinstance(j, dict) and j.get('role') == 'solo' and (j.get('name') or j.get('unnamed_for_teams')):
                     a = str(j.get('attempt_id'))
-                    found.append(((1, rows[a], '') if a in rows else (0, -1, f.name), j['name']))
+                    found.append(((1, rows[a], '') if a in rows else (0, -1, f.name), j))
         if found:
-            return max(found)[1]
-    return default
+            return max(found, key=lambda item: item[0])[1]
+    return None
+
+
+def prune_solo_name(dirs, default):
+    """An unnamed solo has no fallback target until the host id is known."""
+    d = newest_solo_dispatch(dirs)
+    return (d.get('name') or d.get('agent_id')) if d else default
 
 
 def host_lanes(root, names):
@@ -2061,6 +2092,10 @@ def host_lanes(root, names):
                 continue
             for n in names:
                 if n in (d['lane'], os.path.basename(d['path'])):
+                    found[n] = d
+                elif d['lane'] == 'agent-' + n and d['tickets'] and any(
+                        solo_by_id(Path(tree) / '.sdlc', n, d['tickets']) for tree in (ctx.top, d['path'])):
+                    # record rebinds a fanout host lane to agent-<id>. Never close by prefix alone.
                     found.setdefault(n, d)
         return found
     except Exception:  # noqa: BLE001 - lane reporting never blocks the prune queue
@@ -2156,12 +2191,30 @@ def find_subagent_transcript(agent_id):
     return str(hits[0]) if len(hits) == 1 else None
 
 
+def bind_solo_id(path, d, agent_id):
+    """Keep the host id on the dispatch so the lane copy also knows it without runs.jsonl."""
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', agent_id or ''):
+        raise Refuse(2, 'dispatch.py: pass a plain --agent-id for the unnamed solo')
+    if d.get('agent_id') and d['agent_id'] != agent_id:
+        raise Refuse(2, 'dispatch.py: this solo already has a different agent id')
+    if not d.get('agent_id'):
+        d['agent_id'] = agent_id
+        run_lifecycle.write(Path(path), d)
+
+
 def started(dispatch_file, agent_id):
     """T-0476: store the spawned sub-agent's id in its running attempt record (today the id lands only at record); returns the exit code."""
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', agent_id or ''):
         raise Refuse(2, 'dispatch.py: --agent-id must be a plain id (letters, digits, - and _), got %r' % agent_id)
     try:
         d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
+        if isinstance(d, dict) and d.get('unnamed_for_teams') and 'name' not in d and solo_dispatch(dispatch_file):
+            if any(r.get('attempt_id') == d['attempt_id'] and r.get('recorded') for _, r in order.records(d['artifacts_dir'])):
+                raise Refuse(2, 'dispatch.py: solo already recorded')
+            bind_solo_id(dispatch_file, d, agent_id)
+            Path(dispatch_file).with_name('solo-%s.running' % agent_id).write_text(str(int(time.time())))
+            say('started: solo agent_id %s' % agent_id)
+            return 0
         attempt_path = Path(d['attempt_file'])
         attempt = json.loads(attempt_path.read_text(encoding='utf-8'))
     except (OSError, ValueError, KeyError, TypeError) as e:
@@ -2805,7 +2858,7 @@ def rebind_solo_host(sd, agent_id):
     """T-0763: once a prep solo's agent id is known, rebind its provisional host record <name>.lane.json to the tree the
     host made, .claude/worktrees/agent-<agent_id> on its branch (fanout.rebind_host_record, as fanout land does), so
     wtroot.owner_tree finds that tree by name; nothing when the tree is not a listed worktree or no such record exists."""
-    name, leaf = sd.get('name') or '', 'agent-%s' % agent_id
+    name, leaf = sd.get('name') or Path(sd.get('result') or '').stem, 'agent-%s' % agent_id
     top = wtroot.main_top(sd['artifacts_dir']) if agent_id and name and name != leaf else None
     if not top:
         return
@@ -2973,7 +3026,7 @@ def advance(dispatch_file, rec, agent_id=None):
         return rc
     d = json.loads(Path(dispatch_file).read_text(encoding='utf-8'))
     if solo_dispatch(dispatch_file):
-        return advance_solo(d, agent_id, dispatch_file)
+        return advance_solo(d, agent_id or d.get('agent_id'), dispatch_file)
     attempt = read_attempt(d['attempt_file'])
     name, root = attempt.get('agent_name') or d.get('name'), attempt.get('project') or d['tree']
     if name and prune_done(root, name):
@@ -3130,17 +3183,24 @@ def advance_ticket(d, attempt):
     a fail prints stop: fail; a ui-designer review prints its verdict; any other role keeps the next: <hint> line."""
     task, result = Path(d['handoff']).parent, d['result']
     word = verdict_word(d, attempt)
+
+    def solo_address():
+        solo = solo_dispatch(d['pre_verify_of']) if d.get('pre_verify_of') else newest_solo_dispatch([task])
+        if not solo or solo.get('name'):
+            return 'by name'
+        return 'by id ' + solo['agent_id'] if solo.get('agent_id') else 'once its agent id is known'
+
     if d['role'] == 'verifier' and word == 'pass':
         print(close_line(task))
     elif d['role'] == 'verifier' and word == 'fail':
-        print('stop: fail %s; send its ## For the next attempt to the solo by name, then advance the solo\'s dispatch again' % result)
+        print('stop: fail %s; send its ## For the next attempt to the solo %s, then advance the solo\'s dispatch again' % (result, solo_address()))
     elif d['role'] == 'ui-designer' and word == 'review' and d.get('pre_verify_of'):  # T-0732: a solo's pre-verify review
         verdict = results._key_body_value(results._lines(result), 'Verdict')[1].lower()
         if verdict in ('pass', 'pass-with-notes'):
             of = d['pre_verify_of']
             return advance_solo(json.loads(Path(of).read_text(encoding='utf-8')), d.get('pre_verify_agent'), of, reviewed=True)
-        print('stop: changes-required %s; send its findings to the solo by name, then advance the solo\'s dispatch again '
-              '(%s)' % (result, d['pre_verify_of']))
+        print('stop: changes-required %s; send its findings to the solo %s, then advance the solo\'s dispatch again '
+              '(%s)' % (result, solo_address(), d['pre_verify_of']))
     elif d['role'] == 'ui-designer' and word == 'review':
         verdict = results._key_body_value(results._lines(result), 'Verdict')[1].lower()
         print('next: %s %s' % (verdict, result) if verdict in ('pass', 'pass-with-notes') else
@@ -3242,7 +3302,7 @@ def main(argv):
     rc_.add_argument('--root', metavar='DIR', help='instead of a handoff dir: sweep every attempt under DIR/.sdlc (run once after a host or session restart)')
     rc_.add_argument('--open', action='store_true', help='with --root: leave ticket folders whose status is done or dropped untouched (the driver\'s form)')
     rs = sub.add_parser('resume', help='print the resume ladder for an orphaned attempt')
-    rs.add_argument('name', help='the attempt stem or Agent name')
+    rs.add_argument('name', help='the attempt stem, Agent name or unnamed solo id')
     rs.add_argument('--limit', action='store_true', help='mark a running attempt stopped by a spend or session limit limit-stopped and write its .limit marker (T-0537)')
     rs.add_argument('--root', default='.', help='where to search for attempt records')
     pr = sub.add_parser('prune', help='list the finished sub-agents to stop, with the stop call for each')
@@ -3367,6 +3427,9 @@ def main(argv):
         print('\n'.join(out))
         return 0
     if args.cmd in ('record', 'advance'):
+        sd = solo_dispatch(args.dispatch)
+        if sd and sd.get('unnamed_for_teams') and not args.agent_id and not args.transcript:
+            args.agent_id = sd.get('agent_id')
         if args.agent_id and not args.transcript:  # T-0446: no flag, find the sub-agent's own transcript; none found keeps the unpriced line
             args.transcript = find_subagent_transcript(args.agent_id)
         used = {k: v for k, v in (('subagent_tokens', args.tokens), ('tool_uses', args.tool_uses)) if v is not None}
@@ -3380,12 +3443,17 @@ def main(argv):
                     d = json.loads(Path(args.dispatch).read_text(encoding='utf-8'))
                     reprice_row(d, read_attempt(d['attempt_file']), args.agent_id or None, used or None, args.duration_ms, args.transcript)
                 return rc
-            sd = solo_dispatch(args.dispatch)
             if sd:  # T-0350: a solo_run.py dispatch has no attempt file; recording it prices the row and clears the live marker
+                import solo_run
+                if sd.get('unnamed_for_teams'):
+                    args.agent_id = solo_run.agent_of(args.agent_id, args.transcript) or sd.get('agent_id')
+                    if args.agent_id:
+                        bind_solo_id(args.dispatch, sd, args.agent_id)
                 rebind_solo_host(sd, args.agent_id)  # T-0763: record and advance --agent-id bind the host record to its tree
                 solo_dispatch_to_owner(args.dispatch, sd)  # T-0786: the dispatch record joins the report in the owner twin
                 gone = solo_report_file(sd, args.transcript, args.no_result, args.agent_id) if sd.get('result') else 0
-                import solo_run
+                if gone != 2 and sd.get('unnamed_for_teams') and args.agent_id:
+                    Path(args.dispatch).with_name('solo-%s.running' % args.agent_id).unlink(missing_ok=True)
                 if gone == 1:  # T-0719: --no-result closes a stalled solo failed and clears its live marker
                     solo_run.complete(sd['artifacts_dir'], sd['attempt_id'], sd.get('tier') or 'L1', args.transcript, args.tokens,
                                       agent_id=args.agent_id, tool_uses=args.tool_uses, duration_ms=args.duration_ms,
@@ -3479,6 +3547,7 @@ def private_tmpdir(base):
 
 
 def selftest(spec=None, listing=False):
+    os.environ.pop('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', None)
     cases = shards.Cases('dispatch', spec)  # T-0860: check.sh runs them as `selftest --shard i/n` pool jobs
     # where prepare, record and run.sh write a task's records; made when missing, which never changes the answer
     R = lambda p: order.records_dir(p, create=True)
@@ -5789,6 +5858,9 @@ def selftest(spec=None, listing=False):
             put(rb / '.sdlc' / ('pf%d' % i) / 'handoff.md')
             rc, got, err = prep(rb, role, 'L1', '.sdlc/pf%d/handoff.md' % i, '--dry-run', SDLC_SPECGATE='off')
             case('prune flag: prepare sets prune %s for %s' % (role != 'builder', role), rc == 0 and got['prune'] is (role != 'builder'))
+            rc, team, err = prep(rb, role, 'L1', '.sdlc/pf%d/handoff.md' % i, '--dry-run',
+                                 SDLC_SPECGATE='off', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1')
+            case('T-1626 teams keeps the name for ' + role, rc == 0 and team['name'] == got['name'])
         rc, got, err = prep(rb, 'scout', 'L1', '.sdlc/pf0/handoff.md', '--dry-run', '--no-prune')
         case('prune flag: --no-prune turns a one-shot role off', rc == 0 and got['prune'] is False)
         rc, got, err = prep(rb, 'builder', 'L1', '.sdlc/pf9/handoff.md', '--dry-run', '--prune')
@@ -6303,6 +6375,85 @@ def selftest(spec=None, listing=False):
             main(['prune', '--root', str(rp)])
         case('prune on an empty queue says so', empty.getvalue().strip() == 'prune: nothing queued')
 
+    @cases(2)
+    def case_team_solo():
+        import board, fanout, solo_run, types
+        repo = tmp / 'teams'
+        init_repo(repo)
+        task = repo / '.sdlc' / 'solo'
+        ticket(task, 'L1')
+        ctx = dict(top=repo, trel=Path('.sdlc'), run_id='fanout-t', logs=tmp)
+
+        def queue():
+            with contextlib.redirect_stdout(io.StringIO()):
+                fanout.queue_prune(ctx, types.SimpleNamespace(name='lane'), types.SimpleNamespace(id='T-0900', slug='solo'), 'L1')
+
+        def cli(*argv):
+            out = io.StringIO()
+            with cwd(repo), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                rc = main(list(argv))
+            return rc, out.getvalue()
+
+        with clean_env(CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1'):
+            d = solo_run.dispatch_json(str(task), 'L1', 'brief')[1]
+        df = d['dispatch_file']
+        event = dict(tool_name='Agent', agent_type='sdlc:factory', cwd=str(repo), tool_input=d)
+        gate = subprocess.run(['bash', str(PLUGIN / 'hooks' / 'block-role-spawn.sh')], input=json.dumps(event), capture_output=True, text=True)
+        case('T-1626 a real unnamed solo prompt passes the spawn gate', gate.returncode == 0)
+        queue()
+        case('T-1626 before an id there is no stop or send target',
+             'agent_id=pending' in cli('status', str(task))[1] and 'TaskStop' not in cli('prune')[1]
+             and 'SendMessage' not in cli('resume', Path(d['result']).stem)[1])
+        case('T-1626 started binds the solo id on the board',
+             cli('started', df, '--agent-id', 'host-91')[0] == 0 and 'host-91' in board.task_rows(task)[0][0][3])
+        put(Path(d['result']), 'done\n')
+        case('T-1626 record refuses a different id without clearing the running marker',
+             cli('record', df, '--agent-id', 'other')[0] == 2 and 'host-91' in board.task_rows(task)[0][0][3])
+        case('T-1626 record keeps the id and clears the running marker',
+             cli('record', df)[0] == 0 and order.records(task)[-1][1]['agent_id'] == 'host-91'
+             and 'host-91' not in board.task_rows(task)[0][0][3])
+        rc, msg = cli('resume', '--limit', 'host-91')
+        case('T-1626 a recorded solo has no running attempt to mark limit-stopped', rc == 2 and 'SendMessage' not in msg)
+        case('T-1626 status shows the recorded id', 'recorded agent_id=host-91' in cli('status', str(task))[1])
+        rc, msg = cli('resume', 'host-91')
+        case('T-1626 resume addresses just the id', rc == 0 and 'SendMessage({to: "host-91"' in msg and 'by name' not in msg)
+        queue()
+        case('T-1626 prune stops just the id', 'TaskStop task_id=host-91 ' in cli('prune')[1] and cli('prune', '--done', 'host-91')[0] == 0)
+        with clean_env(CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1'):
+            d = solo_run.dispatch_json(str(task), 'L2', 'brief')[1]
+        put(Path(d['result']), 'done\n')
+        rc, out = cli('advance', d['dispatch_file'], '--agent-id', 'host-92')
+        case('T-1626 advance records by id and prepares a named verifier: %s' % out[:150],
+             rc == 0 and 'sdlc:verifier-' in out and '"name":' in out and order.records(task)[-1][1]['agent_id'] == 'host-92')
+
+    @cases(2)
+    def case_team_host_lane():
+        import fanout, lanes
+        repo = tmp / 'team-lane'
+        init_repo(repo)
+        task = repo / '.sdlc' / 'task'
+        ticket(task, 'L1')
+        branch = gt(repo, 'branch', '--show-current')
+        stem = 'T-0900-solo'
+        lanes.host_record(stem, branch='worktree-' + stem, into=branch, tickets=['T-0900'], cwd=repo)
+        with clean_env(CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1'):
+            d = fanout.subagent_dispatch(dict(top=repo, root=repo / '.sdlc', trel=Path('.sdlc')),
+                                         fanout.Ticket('T-0900', 'task', 'sample', 'L1'), 'L1')
+        d['attempt_id'] = fanout.write_solo_row(task, 'L1', stem + '.md')
+        put(Path(d['dispatch_file']), json.dumps(fanout.solo_record(d, task, 'L1', repo)))
+        tree = repo / '.claude' / 'worktrees' / 'agent-host123'
+        gt(repo, 'worktree', 'add', '-q', '-b', 'worktree-agent-host123', str(tree))
+        put(tree / Path(d['result']).relative_to(repo), 'done\n')
+        buf = io.StringIO()
+        with cwd(repo), contextlib.redirect_stdout(buf):
+            rc = main(['record', d['dispatch_file'], '--agent-id', 'host123'])
+            main(['prune', '--add', 'host123', '--role', 'solo'])
+            main(['prune'])
+            main(['prune', '--done', 'host123'])
+        case('T-1626 prune by id finds and closes the rebound host lane: %s' % buf.getvalue()[-210:],
+             rc == 0 and 'TaskStop task_id=host123 ' in buf.getvalue() and 'lane open ' in buf.getvalue()
+             and 'closed lane ' in buf.getvalue() and not tree.exists())
+
     @cases(25)
     def cases_9_queue_to_11():
         # T-0601: a landed solo is queued under its dispatch name, entries carry their session, and the listing shows
@@ -6392,6 +6543,9 @@ def selftest(spec=None, listing=False):
                 rc_p = main(['prune', '--root', str(lr)] + list(a))
             return rc_p, buf.getvalue().splitlines()
 
+        unrelated = host_lane('agent-other')
+        case('T-1626 an agent- prefix alone never identifies a lane to prune',
+             prune_lane(str(lr), 'other') is None and Path(unrelated).exists())
         landed_tree, kept_tree = host_lane('T-0901-solo'), host_lane('T-0902-solo', work=True)
         for n in ('T-0901-solo', 'T-0902-solo', 'T-0903-solo'):
             run_prune('--add', n)

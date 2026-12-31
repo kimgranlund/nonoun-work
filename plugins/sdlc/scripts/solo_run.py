@@ -176,6 +176,16 @@ def report_lines(result, handoff, base=None, tree=None):
             + dispatch.SEARCH_SCOPE)  # T-0702
 
 
+def solo_spawn(d):
+    """A named Agent becomes a teammate and loses the solo definition's cacheTtl.
+    Keep the stable report and dispatch paths even when Claude assigns only an id."""
+    if os.environ.get('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', '').lower() in ('1', 'true', 'yes', 'on'):
+        del d['name']
+        d['unnamed_for_teams'] = True
+        d['dispatch_file'] = str(pathlib.Path(d['result']).with_suffix('.dispatch.json'))
+    return d
+
+
 def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
     """(rc, dispatch dict or None): the budget gate, then the sub-agent dispatch for the Claude backend (T-0284). tree (run --cwd)
     is the tree the solo builds in: base_sha is its HEAD and the prompt carries its Tree line, not the session checkout's (T-0546);
@@ -241,7 +251,8 @@ def dispatch_json(task_dir, tier, brief, worktree=None, tree=None):
         d['prompt'] += '\n' + skills
     if d['verifier']:  # T-0550: a sub-agent cannot spawn the verifier; the parent runs this command after the report
         d['prompt'] += (f'\nVerifier: do not start one (a sub-agent cannot spawn agents); the parent runs {d["verifier"]} after your report.')
-    (records(task_dir) / f'{d["name"]}.dispatch.json').write_text(json.dumps(d, indent=2) + '\n', encoding='utf-8')
+    solo_spawn(d)
+    pathlib.Path(d['result']).with_suffix('.dispatch.json').write_text(json.dumps(d, indent=2) + '\n', encoding='utf-8')
     rec = build_record(tier, 'claude', model, effort, None, attempt, time.monotonic(), 0)
     rec.update(transport='subagent', cost_reason='subagent usage not priced', duration_ms=None, turns=None, file=pathlib.Path(d['result']).name)
     append(task_dir, rec)
@@ -759,6 +770,7 @@ def selftest():
     sys.path.insert(0, str(SCRIPTS))
     import budget
     from unittest.mock import patch
+    os.environ.pop('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', None)
     fails = []
 
     def q(*a, **k):
@@ -966,6 +978,12 @@ def selftest():
                    rcd == 0 and dd['subagent_type'] == 'sdlc:solo-L2' and dd['name'] == '0001-solo-L2' and dd['tier'] == 'L2'
                    and (dd['model'], dd['effort']) == ('opus', 'medium')
                    and dd['prompt'].endswith('the brief\nVerifier: do not start one (a sub-agent cannot spawn agents); the parent runs %s after your report.' % dd['verifier']) and dd['prompt'].splitlines()[0] == 'T-0001 t | solo L2' and dd['prompt'].splitlines()[1].startswith('Handoff: ') and (order.records_dir(dsub) / '0001-solo-L2.dispatch.json').is_file() and 3 <= len(dd['description'].split()) <= 5 and 'prepare verifier L2' in dd['verifier'])
+            for flag in ('1', 'true', 'YES', 'on', '0', 'false', 'other'):
+                with patch.dict(os.environ, CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=flag):
+                    agent = pj(ticket('team-' + flag), 'L1', 'brief')[1]
+                expect('T-1626 solo Agent name for teams=' + flag,
+                       ('name' not in agent and json.loads(pathlib.Path(agent['dispatch_file']).read_text()) == agent)
+                       if flag in ('1', 'true', 'YES', 'on') else agent.get('name') == '0001-solo-L1' and 'dispatch_file' not in agent)
             dmark = ticket('subagent-mark', budget_usd=10)
             (dmark / 'handoff.md').write_text((dmark / 'handoff.md').read_text(encoding='utf-8') + '\nverifier: L3\n', encoding='utf-8')
             rcv, dv = pj(dmark, 'L2', 'the brief')
