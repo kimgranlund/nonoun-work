@@ -10,7 +10,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-CHECKS = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main"
+GATE = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- "
+CHECKS = GATE + "python3 scripts/release-check-local.py --changed "
+RERUN = GATE + "bash plugins/sdlc/scripts/check.sh --changed "
+DESIGN = GATE + "bash scripts/check-design.sh --changed "
 SCRIPT = Path(__file__).with_name("join-prs.py").resolve()
 sys.path.insert(0, str(SCRIPT.parents[1] / "plugins/sdlc/scripts"))
 from module_copy import copy_modules
@@ -128,6 +131,22 @@ print('verbose check output')
         self.assertEqual(path.parent, join.state_file(self.tree).parent)
         return json.loads(path.read_text())
 
+    def commands(self, output, base):
+        lines = [line for line in output.splitlines() if line.startswith(GATE)]
+        self.assertEqual(lines, [CHECKS + base, RERUN + base + " --rerun", DESIGN + base])
+        self.assertEqual(json.loads(join.state_file(self.tree).read_text())["base"], base)
+        return [line.removeprefix(GATE).split() for line in lines]
+
+    def test_legacy_trial(self):
+        self.command(self.head(1, {"one": "1"}))
+        path = join.state_file(self.tree)
+        state = json.loads(path.read_text())
+        del state["base"]
+        path.write_text(json.dumps(state))
+        out = self.command("--continue")
+        self.assertIn(f"New base {self.base}. Run the whole batch check", out)
+        self.commands(out, self.base)
+
     def test_add(self):
         one = self.head(1, {"one": "1"})
         two = self.head(2, {"two": "2"})
@@ -135,9 +154,12 @@ print('verbose check output')
         rows = [dict(pr=1, ticket="T-1001", head=one.split("@")[1])]
         self.assertEqual(self.draft(self.command(one[:10])), rows)
         tip = self.git("rev-parse", "trial")
+        original = self.base
         self.write("latest", "new main")
         self.base = self.record()
         out = self.command("--add", three, two)
+        self.commands(out, original)
+        self.commands(self.command("--continue"), original)
         self.assertIn("Bringing local main at " + self.base, out)
         self.assertIn("Joined: #" + one + " #" + two + " #" + three, out)
         self.assertEqual(self.git("rev-parse", "trial~3"), tip)
@@ -208,7 +230,7 @@ print('verbose check output')
         self.assertNotIn("Note: #1", first)
         out = self.command("--add", three, four)
         self.assertEqual(re.findall(r"^Note: #(\d+) brings no changelog entry$", out, re.M), ["2", "4"])
-        self.assertTrue(out.rstrip().endswith(CHECKS))
+        self.commands(out, self.base)
 
     def test_entries_from_two_parents(self):
         one = self.head(1, {"changelog.d/a.md": "a"})
@@ -260,7 +282,7 @@ print('verbose check output')
     def test_spelling(self):
         out = self.command(self.head(1, {"scripts/check_spelling.py": "raise SystemExit(1)"}), ok=False)
         self.assertIn("quick scripts/check_spelling.py FAIL", out)
-        self.assertNotIn(CHECKS, out)
+        self.assertNotIn(GATE, out)
 
     def test_stack(self):
         one = self.head(1, {"one": "1"})
@@ -268,7 +290,7 @@ print('verbose check output')
         output = self.command(two, one)
         self.assertIn("#2 contains #1", output)
         self.assertIn("Joined: #" + one + " #" + two, output)
-        self.assertTrue(output.rstrip().endswith(CHECKS))
+        self.commands(output, self.base)
         self.assertEqual(self.git("rev-list", "--first-parent", "--count", "main..HEAD", tree=self.tree), "2")
         for ref, entry in [("HEAD^1^2", one), ("HEAD^2", two)]:
             self.assertEqual(self.git("rev-parse", ref, tree=self.tree), entry.split("@")[1])
@@ -284,10 +306,15 @@ print('verbose check output')
         copy_modules(base / scripts / "check_select.py", self.root / scripts, omit=omit)
         self.assertFalse((self.root / scripts / "settings_check.py").exists())
         self.write(scripts + "check_pool.py", """
-import pathlib, sys
-jobs = sorted(pathlib.Path(sys.argv[2]).iterdir())
-for job in jobs:
-    print('queued', job.read_bytes().split(b'\\0')[0].decode())
+import json, os, pathlib, sys
+jobs = []
+for job in sorted(pathlib.Path(sys.argv[2]).iterdir()):
+    name = job.read_bytes().split(b'\\0')[0].decode()
+    print('queued', name)
+    jobs.append(dict(name=name, seconds=1, rc=int(name == os.getenv('FAIL_JOB'))))
+pathlib.Path(sys.argv[sys.argv.index('--results') + 1]).write_text(json.dumps(dict(jobs=jobs)))
+if any(job['rc'] for job in jobs):
+    sys.exit(1)
 print(f'check: {len(jobs)} jobs ok in 1s')
 """)
 
@@ -308,16 +335,15 @@ print(f'check: {len(jobs)} jobs ok in 1s')
         self.write("plugins/sdlc/skills/example/SKILL.md", "example")
         self.base = self.record()
         head = self.head(1, {scripts + "tickets.py": "# edited\n", "plugins/design/skills/example/SKILL.md": "changed"})
-        command = self.command(head).splitlines()[-1]
-        self.assertEqual(command, CHECKS)
-        # Leave the machine-wide queue alone. Run the command it would admit.
-        wrapper = command.split(" -- ")[1].split()
-        guide = (base / "docs/references/maintainer-guide.md").read_text()
-        self.assertEqual(guide.count(CHECKS), 1)
+        # Leave the machine-wide queue alone. Run the commands it would admit.
+        wrapper, rerun, design = self.commands(self.command(head), self.base)
+        guide = (base / "docs/references/maintainer-guide.md").read_text().splitlines()
+        for args in (wrapper, rerun, design):
+            self.assertIn(GATE + " ".join(args).replace(self.base, '"${base:?}"'), guide)
 
-        def check(*args):
+        def check(*args, expected=0):
             run = subprocess.run(args, cwd=self.tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            self.assertEqual(run.returncode, 0, run.stdout)
+            self.assertEqual(run.returncode, expected, run.stdout)
             return run.stdout
 
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", GITHUB_ACTIONS="false")
@@ -328,14 +354,32 @@ print(f'check: {len(jobs)} jobs ok in 1s')
         for name in ("playwright/package.json", "playwright-core/index.mjs"):
             self.write(pw / "node_modules" / name, "")
         env["DESIGN_PLAYWRIGHT"] = str(pw)
-        full = check(*wrapper)
+        env["SDLC_CHECK_RECORD"] = str(self.root / ".git/check.json")
         fast = check("bash", "plugins/sdlc/scripts/check.sh", "--fast", "--changed", "main")
+        full = check(*wrapper)
         shards = re.findall(r"^job full (ticket_issues-\d+) ", (base / scripts / "check.sh").read_text(), re.M)
         self.assertTrue(shards)
         self.assertEqual(re.findall(r"^queued (ticket_issues-\d+)$", full, re.M), shards)
         self.assertNotIn("queued ticket_issues-", fast)
         self.assertIn("queued check.py", fast)
         self.assertIn(f"browser {pw} --changed-skills example", full)
+
+        env["FAIL_JOB"] = shards[0]
+        check(*wrapper, expected=1)
+        original = self.base
+        self.write("latest", "new main")
+        self.base = self.record()
+        self.write(self.tree / "docs/repair.md", "repair")
+        self.git("add", "docs/repair.md", tree=self.tree)
+        self.git("commit", "-qm", "repair", tree=self.tree)
+        del env["FAIL_JOB"]
+        refused = check(*("main" if arg == original else arg for arg in rerun), expected=2)
+        self.assertIn(f"partial record is for {original}", refused)
+        retry = check(*rerun)
+        self.assertRegex(retry, r"[1-9]\d* jobs taken over")
+        self.assertEqual(re.findall(r"^queued (ticket_issues-\d+)$", retry, re.M), shards[:1])
+        self.assertIn("queued check.py", retry)
+        self.assertIn(f"browser {pw} --changed-skills example", check(*design))
 
     def test_generated(self):
         # Both heads edit one generated output.
@@ -404,27 +448,27 @@ print(f'check: {len(jobs)} jobs ok in 1s')
         for args in [(head,), ("--continue",)]:
             out = self.command(*args)
             self.assertIn("loosened.py signs main HEAD needs approval: removed test raised limit", out)
-            self.assertTrue(out.rstrip().endswith(CHECKS))
+            self.commands(out, self.base)
 
     def test_signs_error(self):
         head = self.head(1, {"plugins/sdlc/scripts/loosened.py":
                              "print('cannot compare')\nraise SystemExit(2)\n"})
         out = self.command(head, ok=False)
         self.assertIn("loosened.py signs main HEAD FAIL (exit 2) cannot compare", out)
-        self.assertNotIn(CHECKS, out)
+        self.assertNotIn(GATE, out)
 
     def test_quick_checks(self):
         one = self.head(1, {"first": "one"})
         two = self.head(2, {"fault": "two"})
         out = self.command(one, two, ok=False)
         self.assertIn("bad document", out)
-        self.assertNotIn(CHECKS, out)
+        self.assertNotIn(GATE, out)
         tip = self.git("rev-parse", "HEAD", tree=self.tree)
         self.assertIn("bad document", self.command("--continue", ok=False))
         (self.tree / "fault").unlink()
         retry = self.command("--continue")
         self.assertEqual(tip, self.git("rev-parse", "HEAD", tree=self.tree))
-        self.assertTrue(retry.rstrip().endswith(CHECKS))
+        self.commands(retry, self.base)
         self.assertIn("warning D-10 docs/example.md: link does not resolve: bad.md", retry)
         self.assertIn("3 older warnings", retry)
         for result in (out, retry):
