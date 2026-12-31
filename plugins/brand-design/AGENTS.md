@@ -8,6 +8,8 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- T-1605 (#1208) triggers the first critic timeout in `scripts/_council/test.py` when both stubs have registered themselves and their children. The retry keeps its own deadline.
+
 - T-1534 (#1052) separates private critic routing from the anonymous Chair roll-up. The two agent contracts, council rules, procedure and calibration use that split. `council_check.py chair` builds the Claude Code dispatch. `council_codex.py` checks the prompt and slot mailbox and defers named records until the Chair exits. Both selftests cover leaks. `calibration_check_deliberation.py` keeps original ratings in the corresponding judge prompts alone.
 
 - T-1482 uses American English for new writing unless the user or brand chooses otherwise. Run `python3 scripts/check_spelling.py` from the repository root. `scripts/spelling.json` lists protected terms and quotations alongside the spelling list.
