@@ -67,7 +67,10 @@ ui-colors|.|../../../../probe signal
     output = run('--jobs', '1', rc=1)
     assert (root / 'order').read_text().splitlines() == ['bad', 'signal', 'new'], output
     expected = [('other/nested', '127'), ('ui-colors', '143'), ('@repo', '7')]
-    assert re.findall(r'^FAIL (.*?): .*? \(exit (\d+),', output, re.M) == expected * 2, output
+    # Bash 3.2 reports a missing command after exec with 126, newer versions with 127.
+    shown = [(name, '127' if name == 'other/nested' and code == '126' else code)
+             for name, code in re.findall(r'^FAIL (.*?): .*? \(exit (\d+),', output, re.M)]
+    assert shown == expected * 2, output
     assert 'design gate: 4 checks, 3 failed,' in output, output
     print('ok - long checks first, untimed row included, both failure lists in table order')
 
