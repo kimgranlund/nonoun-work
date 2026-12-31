@@ -416,6 +416,14 @@ def alive(pid):
         return False
 
 
+def running(pids):
+    """Those that still run. A dead process keeps its number until init collects it, which Linux may do late."""
+    listing = subprocess.run(["ps", "-A", "-o", "pid=,stat="], check=True, timeout=10,
+                             stdout=subprocess.PIPE).stdout
+    rows = dict(line.split()[:2] for line in listing.splitlines())
+    return [pid for pid in pids if not rows.get(b"%d" % pid, b"Z").startswith(b"Z")]
+
+
 class Host(unittest.TestCase):
     @property
     def scenario(self):
@@ -428,6 +436,15 @@ class Host(unittest.TestCase):
     def recorded(self):
         """Processes the stubs started and wrote down, so a failing case leaves none behind."""
         return [int(p.name) for p in self.pids.iterdir()]
+
+    def assert_ended(self):
+        """None runs any more, at once, and soon none is even listed."""
+        pids = self.recorded()
+        self.assertFalse(running(pids))
+        limit = time.monotonic() + 10
+        while any(map(alive, pids)) and time.monotonic() < limit:
+            time.sleep(0.02)
+        self.assertFalse([p for p in pids if alive(p)])
 
     def reap(self):
         for pid in self.recorded():
@@ -555,7 +572,18 @@ class Host(unittest.TestCase):
             with listing:
                 blind(self.packet, self.root, dest)
             self.assertEqual(len(self.recorded()), count)
-            self.assertFalse([p for p in self.recorded() if alive(p)])
+            self.assert_ended()
+
+    def test_a_dead_process_that_is_still_listed_does_not_run(self):
+        child = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+        self.assertEqual(running([child.pid]), [child.pid])
+        child.kill()
+        limit = time.monotonic() + 10
+        while running([child.pid]) and time.monotonic() < limit:
+            time.sleep(0.02)
+        self.assertTrue(alive(child.pid))
+        self.assertFalse(running([child.pid]))
+        child.communicate()
 
     def test_signals_end_every_descendant(self):
         deliberation = json.dumps(self.packet).encode()
@@ -579,7 +607,7 @@ class Host(unittest.TestCase):
                     self.assertEqual(len(self.recorded()), count)
                     process.send_signal(number)
                     self.assertEqual(process.wait(timeout=30), 128 + number)
-                    self.assertFalse([p for p in self.recorded() if alive(p)])
+                    self.assert_ended()
 
     def test_chair_that_never_reads_ends_at_the_deadline(self):
         self.packet["context"] = "x" * 400_000  # Far more than a pipe holds.
@@ -1033,7 +1061,7 @@ def stub(args):
                 if not first.exists():
                     first.touch()
                     hang()
-                if any(alive(int(p.name)) for p in pids.iterdir()):
+                if running([int(p.name) for p in pids.iterdir()]):
                     (pids.parent / "overlap").touch()
             elif scenario == "leave-child":
                 hang(depth=1)
