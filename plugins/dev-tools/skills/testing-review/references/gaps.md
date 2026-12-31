@@ -1,6 +1,6 @@
 # What no check looks at
 
-For step 4. Contents: [Start from mistakes](#start-from-mistakes) · [Tests that nothing starts](#tests-that-nothing-starts) · [Types, compiler options and lint](#types-compiler-options-and-lint) · [A clean first result](#a-clean-first-result) · [Not known](#not-known)
+For step 4. Contents: [Start from mistakes](#start-from-mistakes) · [Green checks](#green-checks) · [Tests that nothing starts](#tests-that-nothing-starts) · [Types, compiler options and lint](#types-compiler-options-and-lint) · [A clean first result](#a-clean-first-result) · [Not known](#not-known)
 
 ## Start from mistakes
 
@@ -11,6 +11,14 @@ Collect mistakes that reached the main branch, a release or a user while the che
 3. What is the cheapest place that sees the kind: a type, a compiler option, a lint rule, a small script, a test, a review?
 
 A mistake that was found before it left the release candidate did not get through. If you cannot tell whether the checks were green at the time, write "Unknown". In one project conflict markers and two menus with one name were on the main branch with green checks. A small script finds both.
+
+## Green checks
+
+**What does each check need from outside the repository, and who notices if it goes missing?** In one project a required script disappeared and the self-test stayed green. Follow each command from step 2 through the tool it checks. Trace paths, environment settings and setup steps to the files or programs they supply. In an isolated copy, point each required path in turn at a missing file without touching the original. Confirm the tool cannot run for that reason. Which check turns red for it? Restore the path and verify both pass. If another check catches it, name it.
+
+**Does each self-test start the real tool or only prepare its input?** In one project the tool passed on invented data and failed on the first real records. Follow the calls past any mock or dry run. Find the actual invocation and the assertion on its result. If in doubt, make the tool return an error in the copy and see whether the test notices. For invented inputs, ask for one run of the real tool on real records and compare the result with what those records should produce. Report the outcome without copying private records.
+
+Apply the skill's run rules to every trial. Read the command first, use a copy outside the repository for changes and ask before any uncertain or consequential run. If you cannot safely try it, record "Unknown" and the missing proof. A test of input alone can be useful. Report a gap only after checking what the other checks cover.
 
 ## Tests that nothing starts
 

@@ -8,7 +8,17 @@ Commit: <sha>. Read: <folders, CI files, run records>. Commands run: <each with 
 
 ## 1. Why it was red
 
-Source: <where the runs come from>, <first date> to <last date>, <n> failed of <m> runs.
+Source: <where the runs come from>, <first date> to <last date>, <m> runs. Give each count from the history or write "Unknown".
+
+| Outcome | Count | Run and evidence |
+|---|---|---|
+| waiting | | |
+| overtaken | | |
+| failed | | |
+| passed | | |
+| Unknown or other | | |
+
+Causes of the <n> failed runs examined
 
 | Cause | Runs | Example with source |
 |---|---|---|
@@ -45,6 +55,16 @@ Test files in no suite, in too many or in the wrong one: <list, or "none">. Smok
 | Mistake that got through, with source | Why no check saw it | Cheapest place that would |
 |---|---|---|
 | | | |
+
+For each check and self-test, include the evidence or write "Unknown".
+
+| Check | Required outside the repository | Which check fails without it, and how you know |
+|---|---|---|
+| | | |
+
+| Self-test | What it starts and verifies | Input source | Real records, expected and actual result |
+|---|---|---|---|
+| | | | |
 
 Tests that no command starts: <number, how long they take, green or red, or "none">.
 
