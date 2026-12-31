@@ -2549,17 +2549,18 @@ def _preview(files, notes, agent, command):
 
 def _require_main(root, *args):
     """A linked tree has its own Git directory and its own copies of both mode files."""
-    import wtroot
     dirs = _git_text(root, 'rev-parse', '--git-dir', '--git-common-dir').splitlines()
     if len(dirs) != 2:
         raise SetupError('cannot identify the main checkout')
     if os.path.realpath(os.path.join(root, dirs[0])) == os.path.realpath(os.path.join(root, dirs[1])):
         return
     command = _command(*args)
-    if wtroot.bare_parent(root) is not None:
+    # The linked tree's own config may not see core.bare when extensions.worktreeConfig is enabled.
+    first = _git_text(root, 'worktree', 'list', '--porcelain', '-z').partition('\0\0')[0].split('\0')
+    if 'bare' in first:
         raise SetupError('this bare repository has no main checkout. Run in a non-bare clone:\n%s' % command)
-    main = wtroot.main_top(root)
-    if not main or os.path.realpath(main) == os.path.realpath(root):
+    main = first[0][len('worktree '):] if first[0].startswith('worktree ') else ''
+    if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
         raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
     raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
                      % (shlex.quote(main), command))
@@ -7219,13 +7220,19 @@ def gate_mode_worktrees(skip):
         os.rename(root, main)
         bare = root + '.bare'
         _git(main, 'clone', '--bare', main, bare)
+        separate = os.path.join(root + '-project', '.git')
+        _git(main, 'clone', '--bare', main, separate)
+        _git(separate, 'config', 'extensions.worktreeConfig', 'true')
+        _git(separate, 'config', '--worktree', 'core.bare', 'true')
+        _git(separate, 'config', '--local', '--unset', 'core.bare')
         for command in (('mode', 'live'), ('start', '--yes')):
             rc, out, err = _script('onboard.py', bare, *command)
             expect(rc == 1 and not out and 'no main checkout' in err, 'bare directory: %r' % err)
         for kind, source, tree, flags in (
                 ('lane', main, main + '.wt/test', ['-b', 'lane/test']),
                 ('plain', main, root + '-plain', ['--detach']),
-                ('bare', bare, root + '-linked', ['--detach'])):
+                ('bare', bare, root + '-linked', ['--detach']),
+                ('bare', separate, root + '-separate', ['--detach'])):
             _git(source, 'worktree', 'add', '-q', *flags, tree, 'HEAD')
             before = _state(main), _state(tree)
             with _swapped({'_require_main': lambda *args: None} if kind == skip else {}):
