@@ -128,6 +128,7 @@ import datetime, json, os, pathlib, re, sys, tempfile, time, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+from wtroot import pid_alive
 import board          # same scripts/ dir: the board's own task and row logic (display only here)
 import fleet_collect  # same scripts/ dir: bounded subprocess, worktree discovery, process classes
 import fleet_config   # same scripts/ dir: the repo registry
@@ -226,20 +227,6 @@ def worker_procs(procs):
             continue
         out.append(p)
     return out
-
-
-def pid_alive(pid):
-    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        return False
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
-        return False
-    return True
 
 
 def proc_start_epoch(pid):
@@ -389,7 +376,7 @@ def marker_pids(d, stem):
 
 
 def inspect_markers(dirs):
-    """[{file, stem, pids, alive}] for every `*.running` marker in dirs. alive: a recorded pid answers kill 0 and
+    """[{file, stem, pids, alive}] for every `*.running` marker in dirs. alive: a recorded process is alive and
     started no later than the marker did (a pid reused after the owner died started after it)."""
     out = []
     for d in dirs:
@@ -702,7 +689,7 @@ def pruning_queue(repo, now_ts):
 
 def supervisor_state(repo, now_ts):
     """The supervisor's last status from <repo>/.sdlc/supervisor/status.json: None when absent, {error} when it
-    does not parse, else {running (its pid answers kill 0), age_s, receivers {name: state}}."""
+    does not parse, else {running (its process is alive), age_s, receivers {name: state}}."""
     path = os.path.join(repo, '.sdlc', 'supervisor', 'status.json')
     if not os.path.isfile(path):
         return None

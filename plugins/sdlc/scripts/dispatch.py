@@ -364,18 +364,6 @@ def family(role, model, directory, solo=''):
     return model
 
 
-def pid_alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
-        return False
-    return True
-
-
 def parent_pid():
     """(pid, source): the session that owns this dispatch, so a dead one marks the attempt orphaned."""
     forced = os.environ.get('SDLC_DISPATCH_PARENT_PID', '')
@@ -1021,7 +1009,7 @@ def attempt_state(data):
     if status != 'running':
         return status or 'unknown'
     pid = data.get('parent_pid') or data.get('owner_pid')
-    if data.get('backend', 'claude') == 'claude' and isinstance(pid, int) and (not pid_alive(pid) or pid_reused(pid, data.get('started_at'))):
+    if data.get('backend', 'claude') == 'claude' and isinstance(pid, int) and (not wtroot.pid_alive(pid) or pid_reused(pid, data.get('started_at'))):
         return 'orphaned'
     return 'running'
 
@@ -4756,7 +4744,7 @@ def selftest(spec=None, listing=False):
              and sorted(p.name for p in R(ml).glob('*.running')) == ['builder-L1.running'] and (R(ml) / 'builder-L1.running').read_text() == ml_stamp
              and sorted(p.name for p in R(ml).glob('*.attempt.json')) == ['builder-L1.attempt.json'])
         pid, _ = parent_pid()
-        case('parent_pid finds a live ancestor process', pid_alive(pid))
+        case('parent_pid finds a live ancestor process', wtroot.pid_alive(pid))
         long_dir = rr / '.sdlc' / ('x' * 100) / 'step-12'
         put(long_dir / 'handoff.md', '## Step 12\n')
         long_name = agent_name('plan-reviewer', 'L1', long_dir, 12)

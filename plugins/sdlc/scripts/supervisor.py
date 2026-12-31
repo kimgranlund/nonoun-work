@@ -186,6 +186,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import messages
+from wtroot import pid_alive
 
 # (key, default, floor, cap, meaning) per D7. Data only; the validator is validate_limits.
 LIMITS = (
@@ -587,13 +588,7 @@ def pid_matches(pid, pid_start):
     """The pid identity check (D12): pid is alive and its stripped `ps -o lstart= -p <pid>` equals pid_start."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or not pid_start:
         return False
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        pass
-    return proc_start(pid) == pid_start
+    return pid_alive(pid) and proc_start(pid) == pid_start
 
 
 def wake_running(rec):
@@ -1829,11 +1824,7 @@ def st_alive(pid, start):
     """Whether pid is still the process that started at start (a reused pid is not)."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or not start:
         return False
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return st_lstart(pid) == start
+    return pid_alive(pid) and st_lstart(pid) == start
 
 
 def st_read_calls(path):
@@ -2918,7 +2909,8 @@ def st_control(h, case, patch, want):
     with open(copy, 'w', encoding='utf-8') as f:
         f.write(src.replace(anchor, '\n' + patch + '\n' + anchor))
     shutil.copyfile(h.msg, os.path.join(d, 'messages.py'))
-    shutil.copyfile(os.path.join(os.path.dirname(h.msg), 'roots.py'), os.path.join(d, 'roots.py'))  # messages imports it
+    for module in ('roots.py', 'wtroot.py'):
+        shutil.copyfile(os.path.join(os.path.dirname(h.msg), module), os.path.join(d, module))
     t2 = h.fresh('control-harness')
     os.mkdir(t2)
     h2 = Harness(t2, me=copy, template=h.template)

@@ -27,6 +27,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from wtroot import pid_alive
 import order  # same scripts/ dir: records_dir finds a task's runs, attempts and step dirs
 import iso_dates
 import roots  # same scripts/ dir: the work root that holds the ticket folders under a work_root line
@@ -202,18 +203,6 @@ def git(root, *args):
 def _verb_check(verb):
     if verb not in VERBS:
         raise CollectorError('verb %r is outside the closed list: %s' % (verb, ', '.join(VERBS)))
-
-
-def _pid_alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except (OSError, OverflowError, ValueError):
-        return False
-    return True
 
 
 def _check_view(v):
@@ -425,7 +414,7 @@ def _m_dead(f, th):
 
 
 RULES = {
-    'verb_check': _verb_check, 'pid_alive': _pid_alive, 'check_view': _check_view, 'refuse_session': _refuse_session,
+    'verb_check': _verb_check, 'pid_alive': pid_alive, 'check_view': _check_view, 'refuse_session': _refuse_session,
     'collect_fleet': lambda root, env=None: collect_fleet(root, env), 'read_runs': _read_runs, 'cost_runs': _cost_runs, 'next_mark': _next_mark, 'write_snapshot': _write_snapshot,
     'newest_snapshot': _newest_snapshot, 'explain': _explain,
     'late failure': _m_late_failure, 'trivial last failure': _m_trivial_last_failure,

@@ -67,6 +67,7 @@ import uuid
 SCRIPTS = pathlib.Path(__file__).resolve().parent
 PLUGIN = SCRIPTS.parent
 sys.path.insert(0, str(SCRIPTS))
+from wtroot import pid_alive  # noqa: E402
 import order  # noqa: E402  same scripts/ dir: the records dir rule (records_dir)
 import plugin_min  # noqa: E402  same scripts/ dir: the repo's minimum plugin version (T-0596) and the stale-install warning (T-0679) and refusal (T-0808)
 
@@ -535,16 +536,6 @@ def lock_path(where):
     return pathlib.Path(r.stdout.strip()) / 'solo_run.lock' if r.returncode == 0 and r.stdout.strip() else None
 
 
-def _pid_alive(pid):
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-
-
 def take_lock(path):
     """Write this wrapper's pid to the lock; Refuse when the pid already there is alive, clear it when dead."""
     for _ in range(3):
@@ -555,7 +546,7 @@ def take_lock(path):
                 pid = int(path.read_text().strip())
             except (OSError, ValueError):
                 pid = 0
-            if pid > 0 and _pid_alive(pid):
+            if pid > 0 and pid_alive(pid):
                 raise Refuse(f'another solo run is live (pid {pid})')
             path.unlink(missing_ok=True)
             continue
@@ -604,7 +595,7 @@ def live_solos(where):
     lp = lock_path(where)
     if lp is not None and lp.exists():
         try:
-            n += 1 if _pid_alive(int(lp.read_text().strip())) else 0
+            n += 1 if pid_alive(int(lp.read_text().strip())) else 0
         except (OSError, ValueError):
             pass
     return n
@@ -1153,9 +1144,7 @@ def selftest():
             def gone(pid, wait=4.0):
                 end = time.monotonic() + wait
                 while time.monotonic() < end:
-                    try:
-                        os.kill(pid, 0)
-                    except ProcessLookupError:
+                    if not pid_alive(pid):
                         return True
                     time.sleep(0.05)
                 return False

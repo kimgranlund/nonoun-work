@@ -79,10 +79,10 @@ host_dirs, lane_record; T-0750). owner_tree(kind, ticket, cwd) returns the first
 with the note naming a script that disagrees today. The rule table is in docs/references/sdlc-internals.md.
 
 Importable: main_top, bare_parent, default_root, root, legacy_roots, RESERVED, is_legacy, host_owned, tmp_root, tmp_roots,
-scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evidence_dir, mark, owner, live, sweep, reap, OWNERS, owner_trees, owner_rule, owner_tree,
+scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evidence_dir, mark, owner, pid_alive, live, sweep, reap, OWNERS, owner_trees, owner_rule, owner_tree,
 lanes_root, destination, path_blocked, host_dirs, lane_record.
 """
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+import argparse, functools, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 import roots as sdlc_roots  # same scripts/ dir: the project settings (T-1336); `roots` is a local name here
 
 Path = pathlib.Path
@@ -254,26 +254,50 @@ def owner(d):
     return rec if isinstance(rec, dict) else None
 
 
-def pid_alive(pid):
+@functools.lru_cache(maxsize=1)
+def _darwin_pidinfo():
+    import ctypes
     try:
-        pid = int(pid)
-    except (TypeError, ValueError):
-        return False
-    if pid <= 0:
+        probe = ctypes.CDLL('/usr/lib/libproc.dylib').proc_pidinfo
+        probe.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int)
+        return probe
+    except (OSError, AttributeError):
+        return None
+
+
+def pid_alive(pid):
+    """A missing or uncollected process has ended. Keep an owner when the OS withholds its state."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    except PermissionError:
+    except (OSError, OverflowError):
         return True
-    except OSError:
-        return False
+    # No ps fallback on a polling path. Linux comm may contain ')' or non-UTF-8 bytes.
+    if sys.platform.startswith('linux'):
+        try:
+            fields = Path(f'/proc/{pid}/stat').read_bytes().rpartition(b') ')[2]
+            return not fields.startswith(b'Z ')
+        except OSError:
+            return True
+    if sys.platform == 'darwin':
+        import ctypes
+        probe = _darwin_pidinfo()
+        # XNU proc_info.c: PROC_PIDTBSDINFO (3) needs a nonzero third argument to find zombies.
+        # proc_bsdinfo is 136 bytes with pbi_status in the second uint32. A short read is unknown.
+        info = (ctypes.c_uint32 * 34)()
+        return probe is None or probe(pid, 3, 1, info, 136) != 136 or info[1] != 5  # SZOMB
     return True
 
 
 def live(rec):
-    return pid_alive(rec.get('pid')) or bool(rec.get('running') and os.path.exists(rec['running']))
+    try:
+        pid = int(rec.get('pid'))
+    except (TypeError, ValueError, OverflowError):
+        pid = None
+    return pid_alive(pid) or bool(rec.get('running') and os.path.exists(rec['running']))
 
 
 def _under(p, d):
@@ -1037,6 +1061,29 @@ def selftest():
                    path_blocked(away / 'sys' / 'os' / 'x', proj) is None and 'is not writable' in (path_blocked(away / 'sys' / 'x', proj) or ''))
         (away / 'sys').chmod(0o755)
         (repo / '.sdlc' / 'config').unlink()
+
+        if sys.platform.startswith('linux') or sys.platform == 'darwin':
+            from unittest.mock import patch
+
+            def pidinfo(pid, flavor, findzomb, info, size):
+                if (flavor, findzomb, size) != (3, 1, 136):
+                    return 0
+                info[1] = status
+                return count
+
+            with patch.object(sys, 'platform', 'darwin'), patch(__name__ + '._darwin_pidinfo', return_value=pidinfo):
+                for status, count, want in ((5, 136, False), (2, 136, True), (5, 0, True)):
+                    expect(f'macOS status {status}, {count} bytes', pid_alive(os.getpid()) == want)
+            with patch.object(os, 'kill', side_effect=PermissionError):
+                expect('an owner the OS refuses to check keeps its folder', live({'pid': os.getpid()}))
+            # T-1604: no poll() or wait() until the context exits. Signal zero still finds this child.
+            no_spawn = patch.object(subprocess, 'Popen', side_effect=AssertionError('unexpected process probe'))
+            with subprocess.Popen([sys.executable, '-c', 'pass']) as child, no_spawn:
+                end = time.monotonic() + 5
+                while pid_alive(child.pid) and time.monotonic() < end:
+                    time.sleep(0.01)
+                os.kill(child.pid, 0)
+                expect('an exited child still listed by the OS holds no folder', not live({'pid': child.pid}))
 
         tmp = base / 'tmpparent'
         dead = subprocess.Popen([sys.executable, '-c', 'pass'])
