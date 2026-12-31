@@ -28,7 +28,8 @@ selftest writes a fake gh (FAKE_GH) to a temp bin on PATH, with its state in JSO
 the tickets.py CLI in four throwaway roots that share one fake remote, as four sessions would; it prints
 `case <name> ok` per case. Then it runs the cases on a copy of the scripts dir per mutant and prints
 `mutant <name> red` when the copy fails them. It exits 1 when a case fails or a mutant stays green. --case runs only the
-named cases (those with their own fake remote); a LABEL_MUTANTS copy runs `new` and its own case.
+named cases (those with their own fake remote); each copy runs `new` and its target, including earlier
+steps on the same remote. For gh-issue, `new` itself must catch the forbidden command.
 --list prints each case and numbered mutant without running them. --shard i/n selects one part of that list.
 The store and migration cases each share a remote within their group, so keep their source order together."""
 import json
@@ -2265,6 +2266,14 @@ def run_cases(here, emit, only=None, catalog=None):
             ok(run(R, 'claim', 'T-0001', '--by', 'bee'))
             need(ok(run(R, 'issues', '--claimed')).strip() == 'none', 'a claimed ticket names #3')
         case('issues-claimed', c_issues_claimed)
+
+        def c_hidden_mutant():
+            # A hidden removal passes its own case. Even another failure must not give it credit.
+            passed = 'case new ok\ncase claim-race ok\n'
+            for rc, err in [(0, ''), (1, 'FAIL: case list: unrelated\n')]:
+                why, line = mutant_result('claim-race', subprocess.CompletedProcess([], rc, passed, err))
+                need(why and not line, 'a hidden claim-race removal counted as red')
+        case('hidden-mutant', c_hidden_mutant)
     return fails
 
 
@@ -2288,7 +2297,7 @@ def mutant_copy(here, dest, name, old, new):
     return None
 
 
-def run_mutant(here, mutant):
+def run_mutant(here, mutant, cases):
     """Run one mutant in its own temporary copy; return (failure line or None, 'red' line or None)."""
     label, name, old, new = mutant
     with tempfile.TemporaryDirectory() as td:
@@ -2296,34 +2305,47 @@ def run_mutant(here, mutant):
         if why:
             return f'mutant {label}: {why}', None
         r = subprocess.run([sys.executable, str(Path(td) / 'plugin' / 'scripts' / 'ticket_issues.py'),
-                            'selftest', '--no-mutants'] + (['--case', f'new,{label}'] if mutant in LABEL_MUTANTS else []),
+                            'selftest', '--no-mutants', '--case', ','.join(cases)],
                            capture_output=True, text=True)
+    return mutant_result(label, r)
+
+
+def mutant_result(label, r):
     red = [ln for ln in r.stdout.splitlines() + r.stderr.splitlines() if ln.startswith('FAIL: case ')]
-    if r.returncode == 0 or not red:
-        return f'mutant {label}: the mutated copy passed every case', None
-    if label != 'gh-issue' and not (any(ln.startswith(f'FAIL: case {label}:') for ln in red)
-                                    and 'case new ok' in r.stdout.splitlines()):
+    if r.returncode != 1 or not red:
+        return f'mutant {label}: no failing case (exit {r.returncode})', None
+    if label == 'gh-issue':
+        if not any(ln.startswith('FAIL: case new:') and 'GraphQL is not allowed' in ln for ln in red):
+            return f'mutant {label}: new did not catch the forbidden gh command: {red[:3]}', None
+    elif not (any(ln.startswith(f'FAIL: case {label}:') for ln in red) and 'case new ok' in r.stdout.splitlines()):
         return f'mutant {label}: red, but not on case {label} alone: {red[:3]}', None
     return None, f'mutant {label} red'
 
 
 def parts(here, spec, only, mutants):
-    """Pack shared fixtures together. A full mutant replays all cases, a label mutant just two."""
+    """Keep ordinary groups whole. Replay a mutant through its target on a fresh copy of that group's fixture."""
     import shards
     catalog = []
     run_cases(here, None, catalog=catalog)
     groups = {}
+    # Build prefixes before filtering: --case can select a mutant whose setup is outside the selection.
+    prefixes = {}
+    replay = {'gh-issue': ['new']}
     for name, group in catalog:
+        prior = prefixes.setdefault(group, [])
+        if name != 'new':
+            prior.append(name)
+        replay[name] = ['new', *prior]
         if only is None or name in only:
             groups.setdefault(group, []).append(name)
     rows = [m for m in mutants if only is None or m[0] in only]
     weights = [len(names) for names in groups.values()]
-    weights += [2 if m in LABEL_MUTANTS else len(catalog) for m in rows]
+    weights += [len(replay[m[0]]) for m in rows]
     i, n = shards.parse_spec(spec) if spec else (1, 1)
     picked = shards.pack(weights, n)
     names = [name for k, group in enumerate(groups.values()) if picked[k] == i - 1 for name in group]
     # Several independent mutations have the same target case. Keep their identities distinct.
-    selected = [(f'mutant-{k + 1}-{row[0]}', row) for k, row in enumerate(rows)
+    selected = [(f'mutant-{k + 1}-{row[0]}', row, replay[row[0]]) for k, row in enumerate(rows)
                 if picked[len(groups) + k] == i - 1]
     return names, selected
 
@@ -2349,21 +2371,17 @@ def selftest(argv):
     except ValueError as exc:
         print(f'ticket_issues.py: {exc}', file=sys.stderr)
         return 2
-    if spec or listing:
-        only, selected = parts(here, spec, only, mutants)
-        if listing:
-            for name in only + [label for label, _ in selected]:
-                print(f'case {name}')
-            return 0
-        rows = [row for _, row in selected]
-    else:
-        rows = [m for m in mutants if only is None or m[0] in only]
+    only, selected = parts(here, spec, only, mutants)
+    if listing:
+        for name in only + [label for label, _, _ in selected]:
+            print(f'case {name}')
+        return 0
     fails = run_cases(here, print, only) if only != [] else []
-    if rows:
+    if selected:
         # Bound nested parallelism when the check pool already runs several parts together.
         workers = max(1, min(2 if spec else 8, os.cpu_count() or 1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for why, line in pool.map(lambda m: run_mutant(here, m), rows):
+            for why, line in pool.map(lambda item: run_mutant(here, *item[1:]), selected):
                 if why:
                     fails.append(why)
                 else:
