@@ -2,7 +2,7 @@
 """Deterministic checks for the docs/ folder schema (docs/planning/docs-schema/design.md, Enforcement).
 
 Usage:
-  docs_check.py [--root DIR] [--base COMMIT] [--only GROUP_OR_ID[,..]] [--today YYYY-MM-DD]
+  docs_check.py [--root DIR] [--base COMMIT] [--show-closed] [--only GROUP_OR_ID[,..]] [--today YYYY-MM-DD]
   docs_check.py next docs/<home>
   docs_check.py grandfather [--write]
   docs_check.py selftest
@@ -12,7 +12,8 @@ The check is read-only: it reads the target, writes nothing, calls no model. Pri
 `--only` takes rule ids (D-3) or the groups `docs` (D-*), `goals` (G-*), `boundary` (B-*) and
 `standards` (S-*).
 
-With --base, run this checker on an ancestor in a disposable copy. Show only added warnings,
+By default, one line counts D-10 warnings in closed ticket folders. --show-closed lists each one.
+With --base, run this checker on an ancestor in a disposable copy. List added warnings in full,
 count older warnings separately and keep all current errors.
 
 The document standards rules S-1 to S-8 have their home in docs/specs/doc-standards/README.md, the
@@ -80,6 +81,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 import datetime
+import io
 import os
 import re
 import shutil
@@ -1032,7 +1034,7 @@ def base_warnings(root, base, only, today):
         return Counter(warning_key(f, kinds) for f in run(tmp, only, today, git_env=env) if f.level == 'warning')
 
 
-def report(findings, out, previous=None, kinds=None):
+def report(findings, out, previous=None, kinds=None, show_closed=False):
     if previous is not None:
         visible = []
         older = 0
@@ -1045,8 +1047,18 @@ def report(findings, out, previous=None, kinds=None):
         findings = visible
     errors = [f for f in findings if f.level == 'error']
     warnings = [f for f in findings if f.level == 'warning']
+    if kinds is None:
+        kinds = {'work': 'work'}
+    grouped = 0
     for f in findings:
+        if previous is None and not show_closed and f.level == 'warning' and f.rule == 'D-10':
+            home = f.path.split('/', 2)[1]
+            if kinds.get(home) == 'work' and CLOSED_TICKET.search(f.path):
+                grouped += 1
+                continue
         out.write(f.line() + '\n')
+    if grouped:
+        out.write('docs_check: %d D-10 link warnings in closed ticket folders (list with --show-closed)\n' % grouped)
     if previous is not None:
         out.write('docs_check: %d older warnings\n' % older)
     counts = {}
@@ -1483,6 +1495,33 @@ def gate_links(runner):
             raise GateFailure('a broken live link gave %r, expected one D-10 error' % got)
 
 
+def gate_closed_links(render):
+    """Count occurrences, keep all other lines and totals, and show every new link under --base."""
+    kinds = {'work': 'work', 'tasks': 'work', 'reports': 'reports'}
+    closed = Finding('warning', 'D-10', 'docs/tasks/.0001-done/step-1/note.md', 'missing')
+    live = Finding('warning', 'D-10', 'docs/work/0002-open/handoff.md', 'missing')
+    dated = Finding('warning', 'D-10', 'docs/reports/.0001-done/2026-10-05-run.md', 'missing')
+    other = Finding('warning', 'D-11', closed.path, 'long')
+    error = Finding('error', 'D-18', closed.path, 'entry file')
+
+    def check(rows, expected, status=0, previous=None, show=False):
+        out = io.StringIO()
+        rc = render(rows, out, previous, kinds, show)
+        if rc != status or out.getvalue().splitlines() != expected:
+            raise GateFailure('closed links: got exit %s and %r' % (rc, out.getvalue()))
+
+    rows = [closed, closed, live, dated, other]
+    total = 'docs_check: 0 errors, 5 warnings (D-10 4, D-11 1)'
+    check(rows, [live.line(), dated.line(), other.line(),
+                 'docs_check: 2 D-10 link warnings in closed ticket folders (list with --show-closed)', total])
+    check(rows, [f.line() for f in rows] + [total], show=True)
+    check([error], [error.line(), 'docs_check: 1 errors, 0 warnings (D-18 1)'], status=1)
+    check([closed, closed], [closed.line(), 'docs_check: 1 older warnings', 'docs_check: 0 errors, 1 warnings (D-10 1)'],
+          previous=Counter([warning_key(closed, kinds)]))
+    check([closed], [closed.line(), 'docs_check: 0 older warnings', 'docs_check: 0 errors, 1 warnings (D-10 1)'],
+          previous=Counter())
+
+
 def gate_uppercase(runner):
     """Ecosystem names and singletons a Kinds row declares may be UPPERCASE; any other UPPERCASE stem is D-12."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1760,6 +1799,12 @@ def selftest():
              ('links', gate_links, _real, [('reads links inside code spans', _without('D-10-spans')),
                                            ('raises history too', _without('D-10-history')),
                                            ('ignores Levels', _without('levels'))]),
+             ('closed-links', gate_closed_links, report, [
+                 ('always lists closed links', lambda f, o, p, k, s: report(f, o, p, k, True)),
+                 ('ignores --show-closed', lambda f, o, p, k, s: report(f, o, p, k, False)),
+                 ('ignores --base', lambda f, o, p, k, s: report(f, o, None, k, s)),
+                 ('groups links outside work', lambda f, o, p, k, s: report(f, o, p, dict(k, reports='work'), s)),
+                 ('drops errors', lambda f, o, p, k, s: report([x for x in f if x.level != 'error'], o, p, k, s))]),
              ('index-cap', gate_index_cap, _real, [('ignores the overflow line', _without('D-13-overflow')),
                                                    ('never falls back to the home entry', _without('D-13-home')),
                                                    ('ignores Caps', _without('caps')),
@@ -1814,6 +1859,7 @@ def main(argv=None):
     ap.add_argument('folder', nargs='?', help='next: the numbered home, e.g. docs/decisions')
     ap.add_argument('--write', action='store_true', help='grandfather: append the list to docs/layout.md')
     ap.add_argument('--root', default=None)
+    ap.add_argument('--show-closed', action='store_true', help='list each link warning in closed ticket folders')
     ap.add_argument('--base', help='list only warnings added since this ancestor commit')
     ap.add_argument('--only', default=None, help='comma list of rule ids or the groups docs, goals, boundary and standards')
     ap.add_argument('--today', default=None)
@@ -1842,12 +1888,12 @@ def main(argv=None):
         return 2
     only = set(args.only.split(',')) if args.only else None
     today = _dates(args.today) if args.today else None
-    previous = kinds = None
+    previous = None
     try:
         if args.base is not None:
             today = today or datetime.date.today()
             previous = base_warnings(root, args.base, only, today)
-            kinds, _ = home_kinds(load_layout(root))
+        kinds, _ = home_kinds(load_layout(root))
         findings = run(root, only=only, today=today)
     except (onboard.LayoutError, OSError, ValueError) as e:
         sys.stderr.write('docs_check.py: %s\n' % e)
@@ -1856,7 +1902,7 @@ def main(argv=None):
         sd, dc = retry_counts(root)
         sys.stdout.write('info B-1a: %d role-result retry files under .sdlc/ or a docs work home (they belong there, not flagged), '
                          '%d elsewhere under docs/ (flagged above)\n' % (sd, dc))
-    return report(findings, sys.stdout, previous, kinds)
+    return report(findings, sys.stdout, previous, kinds, args.show_closed)
 
 
 if __name__ == '__main__':

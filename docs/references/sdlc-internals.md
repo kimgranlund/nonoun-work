@@ -106,6 +106,13 @@ the gh calls and text mapping of the issue store (T-0997), loaded by `tickets.py
 
 In a typed repo the root `AGENTS.md` carries a generated `## Folder routes` block between `sdlc:routes` markers (`ROUTES_VERSION` 2, T-1061). `render_routes` writes one line per top-level routed folder: `route_sources` selects the typed files git lists under `.sdlc/` and `docs/`, and `route_top` keeps those whose folder has no `route_parent` (no folder above it holding a `CONTEXT.md` or `INDEX.md`; every folder under `.sdlc/` counts as top-level). The fixed mailbox line `.sdlc/messages/` is added whenever there are project settings. A nested `docs/` folder is reached from its parent's entry file; the generated `docs/INDEX.md` Contents links each home's `CONTEXT.md`. `refresh_routes` (also the end of `tickets.py roadmap`) replaces a stale block. A block whose text no longer matches the hash on its start marker (`routes_edited`, shared with `remove`) was edited by hand: `check` labels it `edited`, and setup, `setup --yes` and `refresh_routes` report it on stderr and leave it unchanged; only `setup --force` replaces it (T-1192). The contract is [the Routes block section of icm-layout.md](../specs/repo-onboarding/icm-layout.md#routes-block).
 
+## `scripts/docs_check.py` link warnings
+
+`report` counts D-10 warnings in closed ticket folders (`.NNNN-*` in a work home) on one line (T-1595).
+The totals include every occurrence. Use `--show-closed` to list each one.
+Warnings in reports and open documents, other rules and all errors keep their individual lines.
+With `--base COMMIT`, the checker always lists added warnings in full, even in closed folders. It counts older warnings separately.
+
 ## `scripts/docs_check.py` typed rules
 
 `typed_rules` runs D-16 to D-19 in a typed repo only. D-16: a typed file of a top-level routed folder (`onboard.route_top`) the routes block does not link. D-17: a routes link that does not resolve, except the mailbox line. D-18: an `AGENTS.md` or `CLAUDE.md` under `.sdlc/` or `docs/`. D-19 (T-1061): a nested typed folder whose `route_parent` `CONTEXT.md` and `INDEX.md` link none of its typed files (fences and code spans do not count). The selftest `typed` gate holds a negative control for each rule. The contract is [the Checks section of icm-layout.md](../specs/repo-onboarding/icm-layout.md#checks).
