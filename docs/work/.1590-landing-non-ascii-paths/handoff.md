@@ -3,7 +3,7 @@ id: T-1590
 issue: 1179
 title: "sdlc: a landing works when the ticket folder has letters such as ä in its path"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Found while T-1589 was built: with `work_root: docs/ärenden` and Git's default 
 ## Constraints
 - Files: `plugins/sdlc/scripts/fanout.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1590: A landing works in ticket folders with letters such as ä and with a space, and a job that did not run no longer supplies the reason for a silent failure. Commit cf067f2bb29b2db6c034b28f78cf92c608a350d7 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

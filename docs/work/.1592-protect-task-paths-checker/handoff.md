@@ -3,7 +3,7 @@ id: T-1592
 issue: 1182
 title: "sdlc: a landing that changes the task path checker is checked with main's own copy first"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -30,3 +30,9 @@ Found by T-1587 at line 2066 of the notes: the protected patterns match `plan_ch
 ## Constraints
 - Files: `AGENTS.md`, `docs/references/sdlc-internals.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1592: Five more scripts that judge other files are protected, for 60 bytes of settings. Commit cf8bada30a2ba6d47b24b1ed737572837c49d69b is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

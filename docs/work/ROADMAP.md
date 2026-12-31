@@ -36,10 +36,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1568 | [1568-faster-small-checks](https://github.com/kimgranlund/nonoun-work/issues/1136) | sdlc: three checks of the tools take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
-| T-1590 | [1590-landing-non-ascii-paths](https://github.com/kimgranlund/nonoun-work/issues/1179) | sdlc: a landing works when the ticket folder has letters such as ä in its path | bug | L1 | P2 | none | 🔵 ready |
-| T-1592 | [1592-protect-task-paths-checker](https://github.com/kimgranlund/nonoun-work/issues/1182) | sdlc: a landing that changes the task path checker is checked with main's own copy first | chore | L1 | P2 | none | 🔵 ready |
 
-Closed: 1516 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1518 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -60,7 +58,7 @@ Closed: 1516 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 15
+- ready: 13
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -74,14 +72,12 @@ Closed: 1516 done, 35 dropped (git log or .NNNN-* folders)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
-  - T-1590 sdlc: a landing works when the ticket folder has letters such as ä in its path (1590-landing-non-ascii-paths)
-  - T-1592 sdlc: a landing that changes the task path checker is checked with main's own copy first (1592-protect-task-paths-checker)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1516
+- done: 1518
 - dropped: 35
 
 ## Open follow-ups
