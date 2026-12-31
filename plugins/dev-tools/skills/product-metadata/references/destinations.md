@@ -105,4 +105,4 @@ Read on 2026-12-30. The page wins over this list, so read it again for your plan
 
 ## Tests
 
-From the skill's folder, with a Python that has Pillow: `python3 -B -m unittest discover -s tests/pictures`. Without Pillow they say `NOT RUN` and count as skipped, never as passed. Tried with Pillow 11.3.0 and 12.3.0. The lower limit of 10.1 is when the default font got a size, and was not tried.
+From the skill's folder, with a Python that has Pillow: `python3 -B -m unittest discover -s tests/pictures`. Without Pillow they say `NOT RUN` and count as skipped, never as passed. Tried with Pillow 11.3.0 and 12.3.0, and on 2026-12-31 with 10.1.0 on Python 3.9.6: all 55 tests passed, and an export checked with `--verify` was the `SAME`. 9 of the 13 pictures of the example had other bytes than with 11.3.0, so keep one version of Pillow for one set. 10.1 is the lower limit because the default font got a size there.

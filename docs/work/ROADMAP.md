@@ -22,7 +22,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3: channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | 🟡 claimed |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
@@ -40,7 +39,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1590 | [1590-landing-non-ascii-paths](https://github.com/kimgranlund/nonoun-work/issues/1179) | sdlc: a landing works when the ticket folder has letters such as ä in its path | bug | L1 | P2 | none | 🔵 ready |
 | T-1592 | [1592-protect-task-paths-checker](https://github.com/kimgranlund/nonoun-work/issues/1182) | sdlc: a landing that changes the task path checker is checked with main's own copy first | chore | L1 | P2 | none | 🔵 ready |
 
-Closed: 1515 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1516 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -77,13 +76,12 @@ Closed: 1515 done, 35 dropped (git log or .NNNN-* folders)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
   - T-1590 sdlc: a landing works when the ticket folder has letters such as ä in its path (1590-landing-non-ascii-paths)
   - T-1592 sdlc: a landing that changes the task path checker is checked with main's own copy first (1592-protect-task-paths-checker)
-- claimed: 3
+- claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1404 product-metadata P3: channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation), claimed by nonoun-author 2026-12-31
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1515
+- done: 1516
 - dropped: 35
 
 ## Open follow-ups

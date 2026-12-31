@@ -1,0 +1,108 @@
+{
+ "not_covered": ["ios", "macos", "android"],
+ "channels": {
+  "web": {
+   "pages": [
+    {"url": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview", "read": "2026-12-31", "takes": "A sitemap does not guarantee that its items are crawled and indexed"},
+    {"url": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap", "read": "2026-12-31", "takes": "Submitting a sitemap is a hint. Search Console shows when it was read, and processing errors"},
+    {"url": "https://support.google.com/webmasters/answer/7451001", "read": "2026-12-31", "takes": "Status, last read and type of a sitemap. Found in a sitemap does not mean crawled or indexed"},
+    {"url": "https://support.google.com/webmasters/answer/9012289", "read": "2026-12-31", "takes": "Indexed or not, and the canonical that Google selected. Both come from the last crawl. The live test cannot tell the canonical"},
+    {"url": "https://developers.google.com/search/docs/fundamentals/how-search-works", "read": "2026-12-31", "takes": "Crawling, indexing and serving are three stages, and none is guaranteed"},
+    {"url": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls", "read": "2026-12-31", "takes": "A canonical in the page or the sitemap is a signal for the choice"},
+    {"url": "https://developers.google.com/search/docs/specialty/international/localized-versions", "read": "2026-12-31", "takes": "Language versions name each other"}
+   ],
+   "fields": {
+    "item": {"in": ["audit"], "note": "The canonical address of the page"},
+    "name": {"in": ["audit"], "note": "The title and og:site_name"},
+    "description": {"in": ["audit"], "note": "The description and og:description"},
+    "languages": {"in": ["audit"], "note": "hreflang links"},
+    "icons": {"in": ["page"], "note": "The size and the kind of each icon link, such as \"32x32 icon\" or \"180x180 apple-touch-icon\""},
+    "version": {"in": [], "note": "These pages know no public version of a page"},
+    "support": {"in": ["page"], "note": "These pages ask for none. It is compared if the product promises one"},
+    "privacy": {"in": ["page"], "note": "These pages ask for none. It is compared if the product promises one"},
+    "legal": {"in": ["page"], "note": "These pages ask for none. It is compared if the product promises one"}
+   },
+   "records": ["deployed", "preview", "fetched", "processed", "indexed", "canonical"],
+   "unknown": [
+    "whether the page appears for a search, and where",
+    "what another browser, country or crawler gets from the same address",
+    "how long a preview keeps an older copy"
+   ]
+  },
+  "pwa": {
+   "pages": [
+    {"url": "https://www.w3.org/TR/appmanifest/", "read": "2026-12-31", "takes": "id counts from the origin of start_url, not from the folder. Name, languages and icons"},
+    {"url": "https://www.w3.org/TR/manifest-app-info/", "read": "2026-12-31", "takes": "description"}
+   ],
+   "fields": {
+    "item": {"in": ["package"], "note": "The complete address that id gives, or start_url without an id"},
+    "name": {"in": ["audit", "package"], "note": "name. The audit owns it"},
+    "description": {"in": ["package"], "note": "description of the app, which may say something else than the page"},
+    "languages": {"in": ["package"], "note": "lang and the *_localized members"},
+    "icons": {"in": ["package"], "note": "The size and the purpose of each icon, such as \"512x512 maskable\""},
+    "version": {"in": [], "note": "The manifest has no member for it"},
+    "support": {"in": [], "note": "The manifest has no member for it, so claim it for the page"},
+    "privacy": {"in": [], "note": "The manifest has no member for it, so claim it for the page"},
+    "legal": {"in": [], "note": "The manifest has no member for it, so claim it for the page"}
+   },
+   "records": ["deployed"],
+   "unknown": [
+    "whether a browser offers to install it, and which name and icon it takes",
+    "whether an app that is installed already takes over a change"
+   ]
+  },
+  "chrome": {
+   "pages": [
+    {"url": "https://developer.chrome.com/docs/extensions/reference/manifest", "read": "2026-12-31", "takes": "name and description are shown in the store. version, icons, default_locale"},
+    {"url": "https://developer.chrome.com/docs/extensions/reference/manifest/version", "read": "2026-12-31", "takes": "One to four numbers, compared from the left"},
+    {"url": "https://developer.chrome.com/docs/extensions/reference/api/i18n", "read": "2026-12-31", "takes": "__MSG_name__ stands for a translated text. default_locale is there with a _locales folder only"},
+    {"url": "https://developer.chrome.com/docs/webstore/cws-dashboard-listing", "read": "2026-12-31", "takes": "Languages of the listing, homepage and support address"},
+    {"url": "https://developer.chrome.com/docs/webstore/cws-dashboard-privacy", "read": "2026-12-31", "takes": "The field for the address of the privacy policy"},
+    {"url": "https://developer.chrome.com/docs/webstore/images", "read": "2026-12-31", "takes": "Icon of 128 x 128 px in the package"},
+    {"url": "https://developer.chrome.com/docs/webstore/publish", "read": "2026-12-31", "takes": "After an approval the publishing can still be deferred, for up to 30 days"},
+    {"url": "https://developer.chrome.com/docs/webstore/review-process", "read": "2026-12-31", "takes": "Approved, rejected and taken down"}
+   ],
+   "fields": {
+    "item": {"in": ["listing"], "note": "The ID in the address of the listing"},
+    "name": {"in": ["package", "listing"], "note": "name of the manifest"},
+    "description": {"in": ["package", "listing"], "note": "description of the manifest, not the long text of the listing"},
+    "languages": {"in": ["package", "listing"], "note": "default_locale has to be one of them. The listing has its own list"},
+    "icons": {"in": ["package"], "note": "The keys of icons, such as \"128\""},
+    "version": {"in": ["package", "listing"], "note": "version of the manifest"},
+    "support": {"in": ["listing"], "note": "Optional"},
+    "privacy": {"in": ["listing"], "note": "The privacy policy"},
+    "legal": {"in": [], "note": "These pages name no field for terms"}
+   },
+   "records": ["listing", "store"],
+   "unknown": [
+    "what the store delivers, compared with the package you built",
+    "other countries, and people outside a staged rollout",
+    "whether the picture in the listing is the exported file"
+   ]
+  },
+  "figma": {
+   "pages": [
+    {"url": "https://developers.figma.com/docs/plugins/manifest/", "read": "2026-12-31", "takes": "name and id. Neither shows that the plugin is public"},
+    {"url": "https://help.figma.com/hc/en-us/articles/360042293394", "read": "2026-12-31", "takes": "Name, tagline, description, icon of 128 x 128 px and support contact come from the publishing form. The first review"},
+    {"url": "https://help.figma.com/hc/en-us/articles/360042293714", "read": "2026-12-31", "takes": "An update is out without another review, and everybody gets the latest version"},
+    {"url": "https://help.figma.com/hc/en-us/articles/360039958914", "read": "2026-12-31", "takes": "A privacy policy is needed if the plugin processes user data"}
+   ],
+   "fields": {
+    "item": {"in": ["package", "listing"], "note": "id of the manifest, and the number in the address of the listing"},
+    "name": {"in": ["package", "listing"], "note": "name of the manifest, and the one of the publishing form"},
+    "description": {"in": ["listing"], "note": "From the publishing form. The manifest has none"},
+    "languages": {"in": [], "note": "These pages name no field for it"},
+    "icons": {"in": [], "note": "From the publishing form, so the manifest has none. Compare the exported file with \"pictures\""},
+    "version": {"in": ["listing"], "note": "The manifest has none, and api is another thing. These pages do not say where the listing shows it"},
+    "support": {"in": ["listing"], "note": "Required: a mail address or a link"},
+    "privacy": {"in": ["listing"], "note": "These pages name no field for it. Note where the listing says it"},
+    "legal": {"in": [], "note": "These pages name no field for terms"}
+   },
+   "records": ["listing", "store"],
+   "unknown": [
+    "what is inside the published version",
+    "organizations that share a plugin privately, without a review"
+   ]
+  }
+ }
+}

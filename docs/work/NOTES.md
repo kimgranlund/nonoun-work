@@ -2705,3 +2705,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: rule proofs: 26 removals of my own, each alone in a copy of the skill, all red, among them `assets.py:126`, `:128`, `:139`, `:187`, `:205`, `:216`, `:220`, `:246`, `:269`, `:384`, `:393`, `:395`, `:406`, `:52`, `guard.py:26` and `:48`, the `SkipTest` block and one schema rule. The builder's list has every `need(` line of `assets.py` and `guard.py:26`, `:32`, `:37`; I found no rule of the diff that it leaves out. `redck.py deviations` prints nothing.
 - note: Verification commands in the lane at the review sha: `plugin-tests.py run product-metadata` exit 0 (84 tests), `run product-metadata-pictures-if-pillow` exit 0 (`NOT RUN`; 55 OK with a Pillow `python3` first on PATH), `plugin-tests.py check` PASS (59 commands), `check_skill_independence.py --run product-metadata` SAME, `check-packaging.py` PASS, `check.sh --changed e0fdd2fd` exit 0 (7 jobs ok), `git diff --check e0fdd2fd` exit 0, `context_review.py inventory`: 2,965 of 2,978 characters for dev-tools. The builder ran `check.sh` against 2d5e02c4c, not the base of this brief.
 - note: unverified: routing in a fresh Claude or Codex session (no paid calls; the static route and probe checks are green), a real tab, phone, store or chat, and any recognition or approval by a person.
+
+## T-1404: product-metadata P3: channel adapters, live reconciliation and cross-project acceptance (2026-12-31)
+
+- fix-now: plugins/dev-tools/AGENTS.md:27 ends "without a record of any channel", but the trial inputs of the first project held records that could not answer (no last day); `references/channels.md` says it correctly.
+- note: plugins/dev-tools/skills/product-metadata/tests/test_title.py:1 not run on a real Python newer than 3.10.17 (carried from try 1).
+- note: plugins/sdlc/scripts/check.sh `--changed` is unverified by me in both tries; no criterion names it. The land gate must run it.
