@@ -382,10 +382,14 @@ def _check_provenance(root, rel, form, p):
         p.append(f"{rel}: stamped_with.form is {sw.get('form')!r}, expected {form!r}")
     elif not isinstance(sw.get("flags"), list):
         p.append(f"{rel}: stamped_with.flags is not a list")
+    stamped_at = rec.get("stamped_at")
     try:
-        datetime.date.fromisoformat(rec.get("stamped_at"))
+        # Newer Python versions also parse compact and week dates. Require the writer's exact format.
+        valid_date = datetime.date.fromisoformat(stamped_at).isoformat() == stamped_at
     except (TypeError, ValueError):
-        p.append(f"{rel}: stamped_at is not an ISO date: {rec.get('stamped_at')!r}")
+        valid_date = False
+    if not valid_date:
+        p.append(f"{rel}: stamped_at must be a date in YYYY-MM-DD format: {stamped_at!r}")
     cs = rec.get("corpus_stage")  # shape only: the stage is a judgment, and linked forms carry no corpus to re-check
     if not isinstance(cs, dict):
         p.append(f"{rel}: corpus_stage is missing or not an object: {cs!r}")
@@ -1296,7 +1300,14 @@ def selftest():
             _write_json(lpj_path, bad)
             expect(any(f"userConfig.corpus_dir missing non-empty '{k}'" in x for x in verify(lpr, "plugin")),
                    f"verify missed a --linked plugin userConfig.corpus_dir without '{k}'")
-        os.remove(os.path.join(sr, PROVENANCE))  # negative control: record removed
+        record_path = os.path.join(sr, PROVENANCE)
+        record = json.load(open(record_path))
+        _write_json(record_path, dict(record, stamped_at="2024-02-29"))
+        expect(verify(sr, "skill") == [], "verify refused a valid leap day")
+        for bad_date in ("20261231", "2026-W53-4", "2026-02-29", "2026-1-01", "2026-12-31T00:00:00", None):
+            _write_json(record_path, dict(record, stamped_at=bad_date))
+            expect(any("stamped_at" in x for x in verify(sr, "skill")), f"verify accepted stamped_at {bad_date!r}")
+        os.remove(record_path)  # negative control: record removed
         expect(any(PROVENANCE in x and "missing" in x for x in verify(sr, "skill")),
                "verify missed a removed provenance record in the skill form")
         rec = json.load(open(os.path.join(mr, PROVENANCE)))
