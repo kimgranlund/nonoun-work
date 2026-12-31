@@ -1,41 +1,7 @@
 """The fixtures that the lanes.py cases of more than one area use: a throwaway repository, tickets, verdicts, agents and mutant copies."""
-import importlib.util, json, multiprocessing, os, re, runpy, shutil, subprocess, sys, tempfile, threading, time
+import importlib.util, json, os, re, shutil, subprocess, sys, time
 import tickets, order, wtroot
 from lanes import HERE, LaneError, Path, READY_REFS, utcnow
-
-
-def _cli(argv, cwd, env, out, err):
-    """A fresh CLI in a forked interpreter. Keep the standard library, never a previous case's scripts."""
-    os.chdir(cwd)
-    os.environ.clear()
-    os.environ.update(env)
-    tempfile.tempdir = None  # Honor this case's TMPDIR even if the parent already picked a directory.
-    os.dup2(out.fileno(), 1)
-    os.dup2(err.fileno(), 2)
-    sys.argv = argv
-    sys.path[0] = str(Path(argv[0]).parent)
-    scripts = {p.stem for p in HERE.glob('*.py')}
-    for name in scripts.intersection(sys.modules):
-        del sys.modules[name]
-    runpy.run_path(argv[0], run_name='__main__')
-
-
-def _fork_cli(argv, cwd, env):
-    with tempfile.TemporaryFile(mode='w+') as out, tempfile.TemporaryFile(mode='w+') as err:
-        child = multiprocessing.get_context('fork').Process(target=_cli, args=(argv, cwd, env, out, err))
-        child.start()
-        try:
-            child.join(300)
-            if child.exitcode is None:
-                raise subprocess.TimeoutExpired(argv, 300)
-            out.seek(0)
-            err.seek(0)
-            return child.exitcode, (out.read() + err.read()).strip()
-        finally:
-            if child.is_alive():
-                child.kill()
-                child.join()
-            child.close()
 
 
 class Fixture:
@@ -96,10 +62,6 @@ class Fixture:
     def lanes(self, *a, cwd=None, env=None):
         e = dict(os.environ)
         e.update(env or {})
-        # Keep exec for platforms unsafe to fork, capture wrappers and interpreter settings read on startup.
-        if (sys.platform == 'linux' and threading.active_count() == 1 and sys.stdout is sys.__stdout__
-                and sys.stderr is sys.__stderr__ and not any(k.startswith('PYTHON') for k in (env or {}))):
-            return _fork_cli([str(self.script), *a], cwd or self.top, e)
         r = subprocess.run([sys.executable, str(self.script), *a], cwd=str(cwd or self.top), capture_output=True,
                            text=True, env=e, timeout=300)
         return r.returncode, (r.stdout + r.stderr).strip()
