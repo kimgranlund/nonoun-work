@@ -489,6 +489,8 @@ def write_record(results, tier, sha, tree, merge=False, plugin=PLUGIN, base=None
         tier = old.get('tier', tier)
     for j in ran:
         jobs[j['name']] = {'rc': j['rc'], 'seconds': j['seconds'], 'sha': sha, 'tree': tree}
+        if 'not_run' in j:
+            jobs[j['name']]['not_run'] = j['not_run']
     names = Selector(plugin).names
     jobs = {n: jobs[n] for n in names if n in jobs}
     record = {'sha': sha, 'tree': tree, 'tier': tier, 'jobs': jobs}
@@ -574,7 +576,7 @@ def rerun(list_dir, plugin=PLUGIN, out=sys.stdout, scope=None, requested=None):
             continue
         queued.append((f, name))
     jobs = rec['jobs']
-    keep = [(f, n) for f, n in queued if n in picked or jobs.get(n, {}).get('rc') != 0]
+    keep = [(f, n) for f, n in queued if n in picked or jobs.get(n, {}).get('rc') != 0 or 'not_run' in jobs[n]]
     for f, n in queued:
         if (f, n) not in keep:
             os.remove(os.path.join(list_dir, f))
@@ -1420,10 +1422,14 @@ PYTHON
                     out.append(fh.read().split(b'\0')[0].decode())
             return out
 
-        def results(rcs):
+        def results(rcs, missing=None):
             res = os.path.join(tmp, 'results.json')
+            rows = [{'name': n, 'rc': rc, 'seconds': 1.0} for n, rc in rcs]
+            for row in rows:
+                if row['name'] == missing:
+                    row['not_run'] = 'missing tool'
             with open(res, 'w') as fh:
-                json.dump({'jobs': [{'name': n, 'rc': rc, 'seconds': 1.0} for n, rc in rcs]}, fh)
+                json.dump({'jobs': rows}, fh)
             return res
 
         def try_rerun():
@@ -1434,6 +1440,14 @@ PYTHON
         rc, left, text = try_rerun()
         check('rerun: no record refuses', rc == REFUSE_EXIT and 'refused: no run record' in text, text)
         sha, tree = snapshot(plug)
+        pending = results([(n, 0) for n in names], missing='roots')
+        path = write_record(pending, 'fast', sha, tree, plugin=plug)
+        rc, left, text = try_rerun()
+        check('rerun: retry a job that did not run, even without edits',
+              load_record(path)['jobs']['roots'].get('not_run') == 'missing tool' and rc == 0
+              and left == ['roots'] and '3 passed earlier' in text, (left, text))
+        write_record(results([('roots', 0)]), 'fast', sha, tree, merge=True, plugin=plug)
+        check('rerun: a real pass replaces the reason', try_rerun()[0] == NOTHING_EXIT, load_record(path))
         write_record(results([(n, 1 if n == 'roots' else 0) for n in names]), 'fast', sha, tree, plugin=plug)
         rc, left, text = try_rerun()
         fast = [n for n in names if n != 'tickets']

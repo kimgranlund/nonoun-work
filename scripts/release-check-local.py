@@ -128,7 +128,7 @@ def use_python(tmp, env, mac=sys.platform == 'darwin'):
 
 
 def stream(cmd, count, env, failures=None, *, design_gate=False):
-    jobs, start = '?', time.monotonic()
+    jobs, note, start = '?', '', time.monotonic()
     replay = False
     summary = last = ''
     design = []
@@ -138,7 +138,10 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
             line = raw.decode(errors='replace')
             print(line, end='', flush=True)
             m = count.match(line)
-            jobs = m.group(1) if m else jobs
+            if m:
+                jobs = m.group(1)
+                skipped = re.match(r'^check: \d+ jobs total, (\d+) not run, ', line)
+                note = f' ({skipped[1]} not run)' if skipped else ''
             if failures is None:
                 continue
             line = line.rstrip()
@@ -161,7 +164,7 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
             elif summary and line.startswith('FAIL skill-tests:'):
                 # Only audit failures after the last pool count belong to check.sh.
                 audit.append(line)
-            if re.fullmatch(r'== .*: (ok|FAIL)', line):
+            if re.fullmatch(r'== .*: (ok|FAIL|not run)', line):
                 replay = True
             if replay:
                 continue
@@ -177,14 +180,14 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
         if p.returncode and jobs == '?' and not failures and last and not replay:
             # Setup can fail before the pool prints anything, e.g. mktemp.
             failures.append(last)
-    return p.returncode, jobs, time.monotonic() - start
+    return p.returncode, jobs, note, time.monotonic() - start
 
 
 def run_check(name, cmd, count, env, rows=None):
     commit = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*'], cwd=ROOT,
                             stdout=subprocess.PIPE, check=True).stdout.decode().strip()
-    rc, jobs, elapsed = stream(cmd, count, env)
-    result = 'ok' if rc == 0 else f'FAILED (exit {rc})'
+    rc, jobs, note, elapsed = stream(cmd, count, env)
+    result = 'ok' + note if rc == 0 else f'FAILED (exit {rc})'
     if rows is not None:
         unit = 'jobs' if name == 'full check' else 'checks'
         rows.append(f'{name} {result}, {jobs} {unit}, {elapsed:.0f}s, commit {commit}')
@@ -230,7 +233,9 @@ def release(node_env, project, results, reuse, resume):
         if not expected or set(jobs) != expected or any(
                 not isinstance(row, dict) or type(row.get('rc')) is not int or row['rc'] != 0 for row in jobs.values()):
             raise Refused('full record has missing, unexpected or failed jobs')
-        return len(expected)
+        skipped = sorted(name for name, row in jobs.items() if 'not_run' in row)
+        note = ', not run: ' + ' '.join(skipped) if skipped else ''
+        return f'{len(expected)} jobs{note}'
 
     try:
         name, command, count = CHECKS[0]
@@ -240,11 +245,11 @@ def release(node_env, project, results, reuse, resume):
             return rc
         rows.pop()
         try:
-            total = verify()
+            inventory = verify()
         except Refused:
             rows.append(f'full check FAILED verification, commit {sha}')
             raise
-        rows.append(f'full check ok, {total} jobs, tier full, {time.monotonic()-started:.0f}s, commit {sha}')
+        rows.append(f'full check ok, {inventory}, tier full, {time.monotonic()-started:.0f}s, commit {sha}')
         rc = run_check(*CHECKS[1], node_env, rows)
         if rc:
             return rc
@@ -270,7 +275,8 @@ def release(node_env, project, results, reuse, resume):
         rows.append(f'browser suite {status}, {detail}, {time.monotonic()-started:.0f}s, commit {sha}')
         if not rc:
             try:
-                verify()
+                if verify() != inventory:
+                    raise Refused('full record changed during release checks')
             except Refused:
                 rows.append(f'final verification FAILED, commit {sha}')
                 raise
@@ -338,7 +344,7 @@ def batch(node, base):
                     result = result or 2
                     continue
                 try:
-                    rc, total, seconds = stream(cmd + ['--changed', target], count, env, red,
+                    rc, total, note, seconds = stream(cmd + ['--changed', target], count, env, red,
                                                 design_gate=name == 'design gate')
                 except OSError as exc:
                     failures.append(f'{name}: {exc}')
@@ -353,7 +359,7 @@ def batch(node, base):
                     rc = rc or 2
                 if rc:
                     failures.extend(red)
-                status = f'FAILED (exit {rc})' if rc else 'ok'
+                status = f'FAILED (exit {rc})' if rc else 'ok' + note
                 if total == '0' and not rc:
                     status = 'not run (none selected)'
                 rows[name] = f'{status}, {total} {unit}, {seconds:.1f}s'
@@ -399,6 +405,8 @@ if [ "$1" = --changed ]; then
     [ -z "${STAND_IN_FALLBACK:-}" ] || echo "changed: selecting the jobs failed (exit 1), so every fast job runs"
     if [ -n "${STAND_IN_EMPTY:-}" ]; then
         echo "nothing to check (base $2)"
+    elif [ -n "${STAND_IN_OPTIONAL:-}" ]; then
+        python3 jobs/check_pool.py run jobs/queue-optional --jobs 1
     elif [ "$STAND_IN_FULL" = 2 ]; then
         echo "mktemp: permission denied" >&2
     else
@@ -426,6 +434,9 @@ echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
 exit ${STAND_IN_FULL:-0}
 '''
 STAND_IN_DESIGN = '''echo "design stand-in args [$*] node $(node --version)"
+if [ -n "${STAND_IN_REPLACE_RECORD:-}" ]; then
+    echo "$STAND_IN_REPLACE_RECORD" >"$SDLC_CHECK_RECORD"
+fi
 if [ "$1" = --changed ]; then
     echo "project $DESIGN_PLAYWRIGHT"
     [ -z "${STAND_IN_SKIP:-}" ] || echo "skip design browser checks: Playwright unavailable."
@@ -484,6 +495,7 @@ def selftest():
         # Run the real pool inside the disposable checkout, including its failure logs.
         os.makedirs(os.path.join(repo, 'jobs'))
         shutil.copy(os.path.join(ROOT, 'plugins/sdlc/scripts/check_pool.py'), os.path.join(repo, 'jobs'))
+        put(os.path.join(repo, 'jobs/queue-optional/first'), 'a\0echo\0NOT RUN: missing library\0')
         for code, failed in [('0', ''), ('1', 'a'), ('3', 'ab')]:
             for name in ('a', 'passing', 'b'):
                 if name == 'passing':
@@ -595,6 +607,9 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
         check('missing design summary cannot pass', rc == 2 and 'design gate: missing result line' in out, out)
         rc, out = go(*args, first=n22, STAND_IN_SKIP='1')
         check('skipped browsers cannot pass', rc == 2 and 'skip design browser checks:' in out.splitlines()[-1], out)
+        rc, out = go(*args, first=n22, STAND_IN_OPTIONAL='1')
+        check('batch says when its only job did not run', rc == 0 and
+              'batch report: selected jobs ok (1 not run), 1 jobs,' in out, out)
         rc, out = go(*args, first=n22, STAND_IN_EMPTY='1')
         check('empty selection reports zero jobs and still runs design', rc == 0 and
               'not run (none selected), 0 jobs' in out and 'design gate ok, 5 checks' in out, out)
@@ -725,6 +740,13 @@ class Selector:
               and ' --summary]' in out and len(rows) == 3 and all(
                   row.startswith('release report: ') and row.endswith('commit ' + tip) for row in rows)
               and '2 jobs, tier full' in rows[0] and '5 checks' in rows[1] and '3 ran, 2 reused' in rows[2], out)
+        optional = dict(good, jobs={'a': {'rc': 0, 'not_run': 'missing library'}, 'b': {'rc': 0}})
+        rc, out = go(*first, STAND_IN_RECORD=json.dumps(optional))
+        check('full report names a job that did not run without blocking release', rc == 0 and
+              'release report: full check ok, 2 jobs, not run: a, tier full' in out and ' --summary]' in out, out)
+        rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), STAND_IN_REPLACE_RECORD=json.dumps(optional))
+        check('final verification catches a pass replaced by not run during design',
+              rc == 2 and 'full record changed during release checks' in out, out)
         for step in ('DESIGN', 'BROWSER'):
             rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), **{'STAND_IN_' + step: '6'})
             check('first run stops at ' + step, rc == 6 and ' --summary]' not in out, out)

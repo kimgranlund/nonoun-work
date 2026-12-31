@@ -77,6 +77,18 @@ class Report(unittest.TestCase):
         self.call(back=self.back)
         self.assertEqual(self.report.read_text(), text[:text.index("| Published")] + self.back)
 
+    def test_not_run(self):
+        def log(names):
+            return self.log.replace("165 jobs,", f"3 jobs, not run: {names},")
+
+        self.call(log=log("a a"), error="invalid not run")
+        self.call(log=log("a b c d"), error="invalid not run")
+        self.call(log=log("pictures packaging codex_roles-generate"))
+        text = self.report.read_text()
+        self.assertIn("0 jobs ok, 3 not run: pictures, packaging, codex_roles-generate", text)
+        for row in self.names[:2]:
+            self.assertIn(f"| {row} | not run |", text)
+
     def test_red(self):
         self.call(log=self.log.replace(self.head, "f"*40), error="commit differs")
         self.call(log=self.log.replace("gate ok", "gate FAILED"), error="red or incomplete")

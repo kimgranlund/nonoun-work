@@ -7,8 +7,10 @@ Usage: check_pool.py {run <dir> [--jobs N] [--results FILE] | selftest}
             SDLC_CHECK_JOBS, else the core count), stdin /dev/null, stdout and stderr captured per job. A line
             `ok: <name> (Ns)` or `FAIL: <name> (exit X, Ns)` prints as each job ends. Failures include a preview and a
             log kept until the next run in that checkout. After the last, each job's
-            output prints in list order under `== <name>: ok|FAIL`, then one summary line: `check: N jobs ok in Ms`,
+            output prints in list order under `== <name>: ok|FAIL|not run`, then one summary line: `check: N jobs ok in Ms`,
             or `check: K of N jobs failed in Ms, first <name>: <names>`. Exit 1 when any job failed, 2 on bad input.
+            On exit 0 only, a line starting with "NOT RUN: " and a nonblank reason marks the job not run.
+            The summary counts these separately. Each such result has a not_run field with the reason.
             On Linux the CLI collects orphaned descendants during the run and after the workers finish.
             --results FILE writes {"jobs": [{"name", "rc", "seconds"}]} in list order (check_select.py record reads it).
   selftest  planted jobs: three one-second sleeps overlap (each starts before any ends), --jobs 1 serializes, a planted failing job fails the
@@ -119,47 +121,56 @@ def run_one(job, out, folder):
     except OSError as e:
         rc, text = 127, f'{argv[0]}: {e}\n'
     took = time.monotonic() - t
+    reason = None
     report = f'ok: {name} ({took:.0f}s)\n'
     if rc:
         report = f'FAIL: {name} (exit {rc}, {took:.0f}s)\n' + failure_output(text, folder)
+    elif marker := re.search(r'^NOT RUN: [ \t]*(\S[^\r\n]*)', text, re.M):
+        reason = marker[1].strip()
+        report = f'not run: {name} ({took:.0f}s): {reason}\n'
     with REPORT_LOCK:  # Keep simultaneous reports together.
         out.write(report)
         out.flush()
-    return rc, text
-
-
-def run_one_timed(job, out, folder):
-    t = time.monotonic()
-    rc, text = run_one(job, out, folder)
-    return rc, text, time.monotonic() - t
+    row = {'name': name, 'rc': rc, 'seconds': round(took, 1)}
+    if reason:
+        row['not_run'] = reason
+    return row, text
 
 
 def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False):
     t = time.monotonic()
     with ThreadPoolExecutor(max(1, n)) as ex:
-        futures = [ex.submit(run_one_timed, job, out, folder) for job in jobs]
+        futures = [ex.submit(run_one, job, out, folder) for job in jobs]
         if reap:
             pending = futures
             while pending:
                 _, pending = wait(pending, timeout=.05)
                 drain_orphans()
-        timed = [future.result() for future in futures]
-    res = [(rc, text) for rc, text, _ in timed]
+        res = [future.result() for future in futures]
     if results:
         with open(results, 'w', encoding='utf-8') as fh:
-            json.dump({'jobs': [{'name': name, 'rc': rc, 'seconds': round(sec, 1)}
-                                for (name, _), (rc, _, sec) in zip(jobs, timed)]}, fh)
+            json.dump({'jobs': [row for row, _ in res]}, fh)
     failed = []
-    for (name, _), (rc, text) in zip(jobs, res):
-        print(f'== {name}: {"ok" if rc == 0 else "FAIL"}', file=out)
-        out.write(text if not text or text.endswith('\n') else text + '\n')
-        if rc:
+    skipped = 0
+    for row, text in res:
+        name = row['name']
+        if row['rc']:
             failed.append(name)
+            status = 'FAIL'
+        elif 'not_run' in row:
+            skipped += 1
+            status = 'not run'
+        else:
+            status = 'ok'
+        print(f'== {name}: {status}', file=out)
+        out.write(text if not text or text.endswith('\n') else text + '\n')
     took = time.monotonic() - t
+    note = f', {skipped} not run' if skipped else ''
     if failed:
-        print(f'check: {len(failed)} of {len(jobs)} jobs failed in {took:.0f}s, first {failed[0]}: {", ".join(failed)}', file=out)
+        print(f'check: {len(failed)} of {len(jobs)} jobs failed in {took:.0f}s, first {failed[0]}: {", ".join(failed)}{note}', file=out)
         return 1
-    print(f'check: {len(jobs)} jobs ok in {took:.0f}s', file=out)
+    outcome = f'total{note}, {len(jobs) - skipped} ok' if skipped else 'ok'
+    print(f'check: {len(jobs)} jobs {outcome} in {took:.0f}s', file=out)
     return 0
 
 
@@ -247,6 +258,28 @@ def selftest():
     sleep = ['python3', '-c', 'import time; time.sleep(1)']
     rc, _, took = timed([(f's{i}', sleep) for i in range(2)], 1)
     check('--jobs 1 runs one at a time', rc == 0 and took >= 2.0)
+    output = 'NOT RUN:  \nNOT RUN: missing library\nNOT RUN: later reason\nOK (skipped=1)'
+    optional = ('pictures', [sys.executable, '-c', f'print({output!r})'])
+    quoted = ('quoted', [sys.executable, '-c', 'print("example NOT RUN: missing"); print(" NOT RUN: x"); print("NOT RUN:  ")'])
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / 'results'
+        out = io.StringIO()
+        rc = run_jobs([optional, quoted], 1, out, path, d)
+        text = out.getvalue()
+        pictures, ordinary = json.loads(path.read_text())['jobs']
+        check('an optional job keeps its first nonblank reason and stays green',
+              rc == 0 and re.search(r'^not run: pictures \(\d+s\): missing library$', text, re.M)
+              and f'== pictures: not run\n{output}\n' in text and 'ok: pictures' not in text
+              and pictures['rc'] == 0 and pictures.get('not_run') == 'missing library')
+        check('quoted, indented and empty markers do not count',
+              '== quoted: ok' in text and 'not_run' not in ordinary and 'check: 2 jobs total, 1 not run, 1 ok in' in text)
+        out = io.StringIO()
+        broken = ('broken', [*optional[1][:-1], optional[1][-1] + '; raise SystemExit(3)'])
+        rc = run_jobs([optional, broken], 1, out, path, d)
+        row = json.loads(path.read_text())['jobs'][1]
+        check('a marker cannot hide a failure', rc == 1 and row['rc'] == 3 and 'not_run' not in row
+              and 'FAIL: broken (exit 3' in out.getvalue() and '== broken: FAIL' in out.getvalue()
+              and 'first broken: broken, 1 not run' in out.getvalue())
     planted = [('pass', ['python3', '-c', 'print("fine")']),
                ('planted', ['python3', '-c', 'print("boom"); raise SystemExit(3)']),
                ('late', ['python3', '-c', 'raise SystemExit(1)'])]
