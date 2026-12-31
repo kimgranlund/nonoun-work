@@ -136,6 +136,30 @@ def case_claim_registration(script, base):
     return fails
 
 
+def case_host_claim_root(script, base):
+    """A host record stays in the old root. Git still lists the claimed path."""
+    t = Fixture(base, script, 'host-claim')
+    t.write({'.sdlc/config': 'worktree_root: ../old\n'})
+    host, branch = 'agent-first', 'worktree-agent-first'
+    tree = t.top / '.claude' / 'worktrees' / host
+    load_script(script).host_record(host, branch, 'main', [], cwd=str(t.top))
+    t.g('worktree', 'add', '-q', '-b', branch, str(tree), 'main')
+    if t.lanes('claim', host, 'same.py')[0]:
+        return ['host claim setup failed']
+    t.write({'.sdlc/config': 'worktree_root: ../new\n'})
+    b, _, _ = t.open('second', None, '--kind', 'live')
+    code, rows = t.lanes('owners', '--json')
+    rc, o = t.lanes('claim', b, 'same.py')
+    if code or [(h['lane'], h['glob']) for h in json.loads(rows)] != [(host, 'same.py')] or rc != 1 or f'claimed own by {host}' not in o:
+        return [f'host claim lost: want the first owner alone, got {rows} and {rc}: {o}']
+    if t.lanes('claim', host, 'another.py')[0] != 2:
+        return ['host claim: a tree without a visible lane record acquired a new claim']
+    t.g('worktree', 'remove', str(tree))
+    if t.lanes('owners', '--json') != (0, '[]') or t.lanes('claim', b, 'same.py')[0]:
+        return ['host claim: removing the registered tree did not free the path']
+    return []
+
+
 def case_claim_root_race(script, base):
     """T-1614: a new file cannot hide the old one. Two writers reach the first
     update together. Then race an automatic open against a different root lock."""
@@ -1018,11 +1042,19 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('claim registration', case_claim_registration(script, base),
              'the calling tree of a bare clone and a registered legacy lane retain ownership (T-1614)')
 
+    @cases(5)
+    def host_claim_root():
+        need('host claim root', case_host_claim_root(script, base),
+             'a registered host keeps its earlier claim without authority to acquire a new one (T-1614)')
+
     @cases(19)
     def claim_root_mutants():
         each_mutant((
             ('CLAIM-ROOTS', 'for w in ctx.wts:  # CLAIM-ROOTS', 'for w in ():', case_claim_roots,
              'claim root lanes_root', 'without registered worktrees a new root hides an open claim (T-1614)'),
+            ('CLAIM-REGISTERED', "alive = {os.path.realpath(d['path']) for d in lanes}  # CLAIM-REGISTERED",
+             "alive = {os.path.realpath(d['path']) for d in lanes if d['owner']}", case_host_claim_root,
+             'host claim lost', 'filtering on the visible owner drops a registered host claim (T-1614)'),
             ('CLAIM-RECHECK', 'if current != claims:  # CLAIM-RECHECK', 'if False:', case_claim_root_race,
              'claim late open', 'without the final check a concurrent open can take an owned file (T-1614)'),
         ))

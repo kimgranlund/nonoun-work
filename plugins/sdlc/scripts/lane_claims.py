@@ -206,7 +206,7 @@ def claims_files(ctx, closing=None):
         parent = Path(w['path']).parent
         if w['bare'] or parent in roots or (not ctx.wts[0]['bare'] and samepath(w['path'], ctx.top)):
             continue
-        if (legacy or (parent / CLAIMS).exists()) and lane_of(ctx, w)['owner']:
+        if (legacy or (parent / CLAIMS).exists()) and ((parent / 'lanes.lock').is_file() or lane_of(ctx, w)['owner']):
             roots.append(parent)
     files = []
     for root in roots:
@@ -257,8 +257,9 @@ def write_claims(ctx, claims, closing=None):
 
 
 def live_claims(claims, lanes):
-    """claims less every holder whose lane is gone (no plugin lane at its path)."""
-    alive = {os.path.realpath(d['path']) for d in lanes if d['owner']}
+    """A registered tree keeps existing claims even when a root change hides its
+    host record. A new manual claim still requires an owner in claim_paths."""
+    alive = {os.path.realpath(d['path']) for d in lanes}  # CLAIM-REGISTERED
     return {g: [h for h in v if os.path.realpath(h['path']) in alive] for g, v in claims.items()}
 
 
