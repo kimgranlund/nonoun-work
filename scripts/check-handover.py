@@ -4,6 +4,7 @@ import argparse
 import ast
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import io
 import json
 import os
 from pathlib import Path
@@ -12,8 +13,10 @@ import shlex
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
+import tokenize
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = 'python3 plugins/sdlc/scripts/docs_check.py --base '
@@ -80,6 +83,7 @@ class Check:
     repair: str
     folder: str = '.'
     slow: bool = False
+    sources: tuple = ()
 
     def display(self):
         if self.folder == '.':
@@ -90,6 +94,10 @@ class Check:
 def select(root, changed, base='HEAD'):
     if not changed:
         return
+    sources = tuple(sorted(p for p in changed if p.lower().endswith('.py') and (root / p).is_file()))
+    if sources:
+        yield Check(f'{shlex.quote(python_reader())} -I -S scripts/check-handover.py --python-syntax',
+                    'use syntax supported by Python 3.9', sources=sources)
     # Packaging looks for conflict markers across the entire tree.
     yield Check('python3 scripts/check-packaging.py',
                 'fix the named file; shorten oversized guides by moving detail into references/')
@@ -129,6 +137,84 @@ def select(root, changed, base='HEAD'):
                         str(Path(SKILLS, skill, folder)), (skill, command) in SLOW)
 
 
+def python_reader():
+    if sys.version_info[:2] == (3, 9):
+        return sys.executable
+    candidates = [shutil.which('python3.9'), shutil.which('python3')]
+    if sys.platform == 'darwin':
+        candidates.append('/usr/bin/python3')
+    probe = 'import sys; sys.exit(sys.version_info[:2] != (3, 9))'
+    for candidate in filter(None, candidates):
+        try:
+            if os.path.samefile(candidate, sys.executable):
+                continue
+            if not subprocess.run([candidate, '-I', '-S', '-c', probe], timeout=5).returncode:
+                return candidate
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+    return sys.executable
+
+
+def check_subscripts(source, tree):
+    # feature_version accepts previous[key := value]. Parentheses make it
+    # legal on 3.9, but the AST drops them. Inspect the final brackets only.
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Subscript):
+            continue
+        elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+        if not any(isinstance(item, ast.NamedExpr) for item in elements):
+            continue
+        segment = ast.get_source_segment(source, node)
+        depth = 0
+        for token in reversed(list(tokenize.generate_tokens(io.StringIO(segment).readline))):
+            if token.string in (']', ')', '}'):
+                depth += 1
+            elif token.string in ('[', '(', '{'):
+                depth -= 1
+                if not depth:
+                    break
+            elif depth == 1 and token.string == ':=':
+                line = node.lineno + token.start[0] - 1
+                raise SyntaxError('parenthesize := in a subscript', (None, line, None, None))
+
+
+def fallback_syntax(source, name):
+    try:
+        tree = ast.parse(source, name, feature_version=(3, 9))
+    except SyntaxError as error:
+        # The grammar can point past a block, even at the next statement.
+        # Find the first offending keyword in source order on the host AST.
+        if error.msg.startswith('Pattern matching'):
+            error.lineno = min(node.lineno for node in ast.walk(ast.parse(source, name))
+                               if isinstance(node, ast.Match))
+        elif error.msg.startswith('Exception groups'):
+            error.lineno = min(node.handlers[0].lineno for node in ast.walk(ast.parse(source, name))
+                               if isinstance(node, ast.TryStar))
+        raise
+    check_subscripts(source, tree)
+
+
+def python_syntax():
+    native = sys.version_info[:2] == (3, 9)
+    print('Python 3.9 syntax:', 'Python 3.9 compiler' if native else
+          'ast.parse feature_version=(3, 9) with subscript check (best effort)')
+    failed = False
+    for name in json.load(sys.stdin):
+        try:
+            with tokenize.open(name) as stream:
+                source = stream.read()
+            if not native:
+                fallback_syntax(source, name)
+            compile(source, name, 'exec')
+        except SyntaxError as error:
+            print(f'{name}:{error.lineno or 1}: {error.msg}')
+            failed = True
+        except ValueError as error:
+            print(f'{name}:1: {error}')
+            failed = True
+    return int(failed)
+
+
 def request_keys():
     # The key closure case in ui-colors/scripts/check.mjs has no standalone
     # switch. Compare the same KEYS literal and first column without rendering.
@@ -152,10 +238,12 @@ def run(root, check, slow):
                AGENT_CONTRACTS=str(root / 'plugins/context/skills/agent-contracts'))
     try:
         with subprocess.Popen(shlex.split(check.command), cwd=root / check.folder, env=env,
-                              start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              start_new_session=True, stdin=subprocess.PIPE if check.sources else None,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, errors='replace') as child:
             try:
-                output = child.communicate(timeout=None if slow else 60)[0]
+                output = child.communicate(json.dumps(check.sources) if check.sources else None,
+                                           timeout=None if slow else 60)[0]
             except subprocess.TimeoutExpired:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.communicate()
@@ -166,6 +254,8 @@ def run(root, check, slow):
     if skipped and not child.returncode:
         return 2, 'not checked (' + skipped[0] + ')'
     if not child.returncode:
+        if check.sources:
+            return 0, 'ok ' + output.strip()
         if check.command.startswith(DOCS):
             details = [line for line in output.splitlines() if line.startswith('warning ') or ' older warnings' in line]
             return 0, '\n'.join(['ok', *details])
@@ -173,7 +263,7 @@ def run(root, check, slow):
     lines = output.strip().splitlines()
     if check.command == BROWSER_LIST:
         lines = [line for line in lines if line.startswith('FAIL')] or lines
-    elif len(lines) > 15 and not check.command.startswith(('python3 scripts/check-', PEERS, DOCS)):
+    elif not check.sources and len(lines) > 15 and not check.command.startswith(('python3 scripts/check-', PEERS, DOCS)):
         lines = lines[:5] + ['...'] + lines[-10:]
     return 1, f'FAIL {" | ".join(lines)}; repair: {check.repair}'
 
@@ -190,7 +280,10 @@ def main():
     parser.add_argument('base', nargs='?', default='origin/main')
     parser.add_argument('--slow', action='store_true', help='include slow checks and lift the 60s limit')
     parser.add_argument('--request-keys', action='store_true', help='check only the ui-colors request table')
+    parser.add_argument('--python-syntax', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.python_syntax:
+        return python_syntax()
     if args.request_keys:
         return request_keys()
     try:
