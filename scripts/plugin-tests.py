@@ -43,6 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGINS = ('context', 'dev-tools', 'brand-design', 'rsi', 'code-projects')
 LIST = 'scripts/plugin-tests.json'
 SCRIPT = 'scripts/plugin-tests.py'
+PICTURES = 'product-metadata-pictures-if-pillow'
 SKILL_LIST = 'plugin-tests.json'
 CHECK_SH = 'plugins/sdlc/scripts/check.sh'
 SUFFIX = r'\.(?:py|sh|mjs|cjs|js|ts|tsx)'
@@ -219,10 +220,36 @@ def queue(root, folder, number):
     return 0
 
 
+def pictures(command, paths):
+    """An explicit interpreter must actually run the suite, even where discovery would skip it."""
+    probe = 'import platform, PIL; print("Python", platform.python_version(), "with Pillow", PIL.__version__)'
+    failed = False
+    for python in paths.split(os.pathsep):
+        try:
+            if not os.path.isabs(python):
+                raise ValueError('expected a full path')
+            version = subprocess.check_output([python, '-B', '-c', probe], text=True).strip()
+            if not re.fullmatch(r'Python [0-9][\w.+-]* with Pillow [0-9][\w.+-]*', version):
+                raise ValueError('could not read Python and Pillow versions')
+            print(f'picture tests: {version}', flush=True)
+            result = subprocess.run([python, *command[1:]], stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, errors='replace')
+            print(result.stdout, end='', flush=True)
+            result.check_returncode()
+            if re.search(r'^NOT RUN:', result.stdout, re.M):
+                raise ValueError('requested picture tests were skipped')
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f'picture tests failed for {python!r}: {exc}', file=sys.stderr)
+            failed = True
+    return int(failed)
+
+
 def run(root, name):
     for test in load(root)[0]:
         if test['name'] == name:
             os.chdir(os.path.join(root, test['dir']))
+            if name == PICTURES and 'PICTURE_PYTHONS' in os.environ:
+                return pictures(test['run'], os.environ['PICTURE_PYTHONS'])
             print('+ cd %s && %s' % (test['dir'], ' '.join(test['run'])), flush=True)
             os.execvp(test['run'][0], test['run'])
     print(f'plugin-tests.py: no test command {name}', file=sys.stderr)
@@ -403,9 +430,11 @@ def selftest():
         with open(os.path.abspath(__file__), encoding='utf-8') as fh:
             put(SCRIPT, fh.read())
 
-        def runs(name):
+        def runs(name, **env):
+            settings = os.environ.copy()
+            settings.pop('PICTURE_PYTHONS', None)
             done = subprocess.run([sys.executable, os.path.join(root, SCRIPT), 'run', name], cwd='/', stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, universal_newlines=True)
+                                  stderr=subprocess.STDOUT, universal_newlines=True, env={**settings, **env})
             return done.returncode, done.stdout
 
         expect('run: the command runs in its folder', runs('planted')[0] == 0, runs('planted'))
@@ -436,6 +465,58 @@ def selftest():
         repo_list(tests=[tool, dict(suite, files=['../b/peer.py']), node])
         got = pick(root, ['plugins/context/skills/a/tests/test_a.py'])
         expect('a changed test starts its job when files leaves it out', got == {'suite', 'plugin-tests'}, sorted(got))
+
+        # Exercise the CLI without asking the host to install Pillow.
+        import platform
+        import runpy
+        import shlex
+
+        put(own, {'tests': [{'name': PICTURES, 'run': ['python3', '-B', 'picture.py']}]})
+        put(home + 'picture.py', 'print("NOT RUN: no Pillow")')
+        rc, skipped = runs(PICTURES)
+        expect('pictures: unset keeps the optional python3 job', rc == 0 and 'python3 -B picture.py' in skipped
+               and 'NOT RUN: no Pillow' in skipped, skipped)
+        expect('pictures: other jobs ignore the setting', runs('tool', PICTURE_PYTHONS='bad')[0] == 0)
+        put(home + 'picture.py', 'import PIL\nprint("suite", PIL.__version__)\n')
+        programs = []
+        for version in ('11.0', '12.0', None):
+            folder = f'python {version}'
+            if version:
+                put(folder + '/PIL.py', f'__version__ = "{version}"\n')
+            put(folder + '/python', '#!/bin/sh\nexport PYTHONPATH="$(dirname "$0")"\n'
+                f'exec {shlex.quote(sys.executable)} -S "$@"\n')
+            path = os.path.join(root, folder, 'python')
+            os.chmod(path, 0o755)
+            programs.append(path)
+        both = os.pathsep.join(programs[:2])
+        rc, output = runs(PICTURES, PICTURE_PYTHONS=both)
+        versions = [f'Python {platform.python_version()} with Pillow {v}' for v in ('11.0', '12.0')]
+        expect('pictures: each Python runs in order and reports both versions', rc == 0 and output.splitlines() ==
+               [f'picture tests: {versions[0]}', 'suite 11.0', f'picture tests: {versions[1]}', 'suite 12.0'], output)
+        for bad in ('python3', '', os.path.join(root, 'missing'), programs[-1]):
+            rc, error = runs(PICTURES, PICTURE_PYTHONS=os.pathsep.join([bad, programs[0]]))
+            expect(f'pictures: {bad!r} fails and the next still runs',
+                   rc != 0 and repr(bad) in error and 'suite 11.0' in error and 'NOT RUN:' not in error, error)
+        for body in ('print("NOT RUN: unsuitable Pillow")', 'raise SystemExit(1)'):
+            put(home + 'picture.py', body)
+            rc, error = runs(PICTURES, PICTURE_PYTHONS=programs[0])
+            expect(f'pictures: {body} fails a requested run', rc != 0 and programs[0] in error, error)
+        expect('pictures: a change still selects the job', PICTURES in pick(root, [home + 'picture.py']))
+
+        # check_select.py also runs this selftest in a miniature checkout without the release tools.
+        report = os.path.join(ROOT, 'scripts/fill-release-report.py')
+        if os.path.isfile(report):
+            local = runpy.run_path(report)['local']
+            head = 'a' * 40
+            summary = ''.join(f'release report: {row}, 1s, commit {head}\n' for row in (
+                'full check ok, 2 jobs, tier full', 'design gate ok, 1 checks',
+                'browser suite ok, 1 checks, 1 ran, 0 reused'))
+            pool = f'== {PICTURES}: ok\n{output}== other: ok\npicture tests: unrelated\ncheck: 2 jobs ok in 1s\n'
+            end = f'release check: full check ok, 2 jobs, 1s, commit {head}\n'
+            row = local(pool + end + summary, head)[2]
+            expect('report: both version pairs from the picture job only', ', '.join(versions) in row and root not in row, row)
+            row = local(pool + end + 'node: v22\nnothing to check\n' + end + summary, head)[2]
+            expect('report: a resume without pictures claims no versions', 'Pillow' not in row, row)
 
     print('plugin-tests selftest: ' + (f'FAIL: {len(failed)} cases' if failed else 'PASS'))
     return 1 if failed else 0

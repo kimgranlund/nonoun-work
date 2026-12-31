@@ -26,6 +26,8 @@ A [joined batch](maintainer-guide.md#join-checked-pull-requests-for-one-trial) u
 
     **Local.** Set up the Playwright project and results folders in step 11 first. Use the folder holding the Node version in `release-check.yml`. Keep the saved output outside the checkout and use a separate file for each attempt.
 
+    To run the picture tests with each chosen Python in order and list the Python and Pillow versions in Verification, export `PICTURE_PYTHONS` before the first run with full executable paths separated as in `PATH` (for example, `export PICTURE_PYTHONS="$HOME/pictures-a/bin/python:$HOME/pictures-b/bin/python"`), each with Pillow 10.1 or newer and FreeType. A missing or unsuitable interpreter fails the check. With the variable unset, the job uses `python3` and may report `not run`. A resume can reuse a passing job without repeating its versions. Start a new full run with `--project` to change interpreters or capture those versions again.
+
     - First run `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --node <folder> --project <scratch> --results <new-dir> --reuse <previous-dir> > <saved-output>`.
     - After a repair, commit it and keep the full run record. Run `python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --node <folder> --resume <scratch> --results <new-dir> --reuse <previous-dir> > <saved-output>`. Use a new results folder if browser inputs changed.
 
