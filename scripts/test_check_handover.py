@@ -31,6 +31,31 @@ class Joining(unittest.TestCase):
         for text in (repair, *names):
             self.assertIn(text, message)
 
+    def test_frozen_setup(self):
+        path = self.root / 'plugins/sdlc/scripts/onboard.py'
+        original = path.read_text()
+        self.addCleanup(path.write_text, original)
+        path.write_text(original.replace('- Pick the lane first', '- Choose the lane first', 1))
+        self.fault(path, 'python3 plugins/sdlc/scripts/onboard.py selftest --gate legacy-bytes '
+                   '--gate legacy-docs-contract --gate legacy-hint',
+                   'restore', 'ROOT_AGENTS_TEMPLATE', 'WORK_RECORDS',
+                   'gate legacy-bytes: FAIL', '1.0.21 bytes: AGENTS.md')
+
+    def test_gate_selection(self):
+        command = [sys.executable, 'plugins/sdlc/scripts/onboard.py', 'selftest', '--gate', 'legacy-hint']
+        result = subprocess.run(command + ['--gate', 'legacy-bytes'], cwd=self.root,
+                                capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertCountEqual(result.stdout.splitlines(), [
+            'gate legacy-hint: positive ok, negative ok',
+            'gate legacy-bytes: positive ok, negative ok'])
+        bad = subprocess.run(command + ['--gate', 'missing'], cwd=self.root,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(bad.returncode, 2)
+        self.assertEqual(bad.stdout, '')
+        for name in ('missing', 'legacy-hint', 'legacy-bytes', 'legacy-docs-contract'):
+            self.assertIn(name, bad.stderr)
+
     def test_oversized(self):
         guide = self.colors / 'SKILL.md'
         guide.write_text(guide.read_text() + 'x' * 18000)
@@ -199,13 +224,15 @@ class Command(unittest.TestCase):
 
     def test_warning_base(self):
         self.assertIn('does not exist', self.docs('--base', 'no-such-ref', status=2))
+        self.install_docs_checker()
+        self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
         self.git('checkout', '-qb', 'side')
         self.write('side', 'different')
         self.commit()
         self.git('checkout', '-q', '--detach', 'origin/main')
         self.assertIn('not an ancestor', self.docs('--base', 'side', status=2))
         self.write('docs/work/1234-example/handoff.md', '[new](missing.md)\n')
-        self.install_docs_checker()
         out = self.invoke('side')
         self.assertIn('common ancestor of side and HEAD', out)
         self.assertIn('warning D-10 docs/work/1234-example/handoff.md: link does not resolve: missing.md', out)
@@ -274,6 +301,7 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
         self.assertIn('python3 scripts/check_spelling.py', commands('plugins/brand-design/new'))
         self.assertIn('python3 plugins/sdlc/scripts/changelog.py check', commands('changelog.d/T-1509.md'))
         self.assertIn('python3 plugins/sdlc/scripts/docs_check.py --base HEAD', commands('docs/guide.md'))
+        self.assertFalse(any('onboard.py selftest' in c for c in commands('scripts/check-handover.py')))
         geometry = commands('plugins/design/skills/ui-geometry/new')
         self.assertIn('node --test', geometry)
         self.assertFalse(handover.CHROME.intersection(geometry))
