@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { RULES, judge, refused, differs, readProject, valuesOf, tryPage, report, sizes } from './conditions.mjs'
+import { RULES, judge, refused, differs, readProject, valuesOf, breakpointWidths, tryPage, report, sizes } from './conditions.mjs'
 
 const here = (name) => fileURLToPath(new URL(name, import.meta.url))
 const scratch = mkdtempSync(join(tmpdir(), 'geometry-conditions-'))
@@ -161,11 +161,11 @@ test('references/conditions.md gives the values that are tried, and its project 
 const text = (el, value) => ({ texts: [line({ element: el, x: value })] })
 const fake = (page = {}) => {
   const log = []
-  const open = async (url, container) => {
+  const open = async (url, container, scan) => {
     if (page.open) { const e = page.open(log); if (e) return { arrival: { error: e } } }
     let now = ['normal', null]
     const s = {
-      arrival: { asked: url, url, status: 200, title: '', h1: '', password: false, content: 1 }, box: { boxes: page.boxes ?? 1, width: page.wide ?? 1000 },
+      arrival: { asked: url, url, status: 200, title: '', h1: '', password: false, content: 1 }, box: { boxes: page.boxes ?? 1, width: page.wide ?? 1000, media: scan && page.media },
       async set(name, value) { now = [name, value]; log.push([name, value]); return page.nothing === name ? null : name === 'narrow-window' ? { width: value } : name === 'low-window' ? { height: value } : name === 'narrow-container' ? { container: value } : {} },
       async read(selectors, inBox) {
         const [name, value] = now, f = page.facts?.(name, value, inBox) ?? {}
@@ -179,6 +179,33 @@ const fake = (page = {}) => {
 }
 const run = (page, project = {}) => tryPage(fake(page).open, 'http://x.test/', readProject(JSON.stringify(project)))
 const brief = (p) => p.findings.map((f) => `${f.condition} ${f.finding} ${f.element} ${f.fails} ${f.fine}`)
+
+test('width features include both ends of ranges and only the adjacent whole pixels', () => {
+  assert.deepEqual(breakpointWidths(['(min-width: 37.5em), (width: 600px)', 'screen and (max-width:40REM)']), [641, 640, 639, 601, 600, 599])
+  assert.deepEqual(breakpointWidths(['(500.25px < width <= 660px) and (height > 800px)', '(55em >= width > 50rem)']), [881, 880, 879, 801, 800, 799, 661, 660, 659, 501, 500])
+  assert.deepEqual(breakpointWidths(['(width = 320px)', '(1280px >= width)', '(width > 9000px)', '(device-width: 450px)', '(width <= 250px)']), [1279, 321, 320])
+})
+
+test('the width limit keeps defaults and project values first and reports the exact remainder', async () => {
+  const queries = Array.from({ length: 11 }, (_, i) => `(width > ${1000 - 10 * i}px)`)
+  const page = { media: { queries, unreadable: ['https://styles.test/other.css'] } }
+  const p = await run(page, { add: { 'narrow-window': [330, 330, 768] } })
+  const widths = (r) => r.tried.filter((t) => t.condition === 'narrow-window').map((t) => t.value)
+  assert.deepEqual(widths(p), [...breakpointWidths(queries).slice(0, 28), 768, 480, 330, 320])
+  assert.deepEqual(p.notLooked, ['narrow-window: cannot read style sheet https://styles.test/other.css', 'narrow-window: width limit reached, skipped 910, 909, 901, 900, 899 px'])
+  assert.deepEqual([p.fine, p.findings], [true, []])
+  const off = await run(page, { off: ['narrow-window'], add: { 'narrow-window': [333] } })
+  assert.deepEqual([widths(off), off.notLooked], [[333], []])
+})
+
+test('even a different fault at every width cannot make narrowing unbounded', async () => {
+  const f = fake({ facts: (name, v) => name === 'narrow-window' && v < 1280 ? text(`#at${v}`, 10) : {} })
+  const p = await tryPage(f.open, 'http://x.test/')
+  assert.equal(f.log.filter(([name]) => name === 'narrow-window').length, 1 + 64)
+  assert.ok(p.notLooked.some((message) => message.includes('width limit reached')))
+  assert.equal(p.findings.length, 64)
+  assert.match(report([p], readProject('{}')), /fails at 320px, fine at 480px/)
+})
 
 test('the smallest failing size is found by narrowing down, from the last value that passed', async () => {
   const f = fake({ facts: (n, v) => (n === 'narrow-window' && v <= 611 ? text('#a', 9) : n === 'large-text' && v >= 163 ? text('#b', 9) : n === 'low-window' && v <= 480 ? text('#c', 9) : {}) })
@@ -433,5 +460,5 @@ test('the page script says why it cannot run with exit 2, and a failing case end
   const no = (why, args, env) => { const r = go(args, env); assert.equal(r.code, 2, r.out); assert.match(r.err, why); assert.equal(r.out, '') }
   no(/^cannot check: playwright does not resolve from .*none; pass --playwright/, []); no(/the only option is --playwright/, ['--playwright']); no(/the only option is --playwright/, ['fixtures']); no(/the only option is --playwright/, [...PW, 'fixtures']); no(/the only option is --playwright/, ['--project', join(scratch, 'pw')])
   no(/playwright failed to load: half installed/, ['--playwright', join(scratch, 'broken')]); no(/the browser did not start: no executable\n$/, PW, { NO_BROWSER: '1' })
-  mkdirSync(join(scratch, 'tmp')); const r = go(PW, { TMPDIR: join(scratch, 'tmp'), TEMP: join(scratch, 'tmp') }); assert.deepEqual(readdirSync(join(scratch, 'tmp')), [], 'its small pages are removed'); assert.equal(r.code, 1, r.err); assert.match(r.out, /^FAIL fixtures: each planted fault[\s\S]*\n19 cases ran, 19 failed\n$/); assert.equal(r.err, '', 'the browser is closed'); assert.equal(go([], {}, 'pw').code, 1, 'Playwright of the folder it runs in')
+  mkdirSync(join(scratch, 'tmp')); const r = go(PW, { TMPDIR: join(scratch, 'tmp'), TEMP: join(scratch, 'tmp') }); assert.deepEqual(readdirSync(join(scratch, 'tmp')), [], 'its small pages are removed'); assert.equal(r.code, 1, r.err); assert.match(r.out, /^FAIL fixtures: each planted fault[\s\S]*\n21 cases ran, 21 failed\n$/); assert.equal(r.err, '', 'the browser is closed'); assert.equal(go([], {}, 'pw').code, 1, 'Playwright of the folder it runs in')
 })

@@ -40,6 +40,44 @@ cases.push(['fixtures: each planted fault is found alone, at its size, and not w
   assert.deepEqual([fine.fine, brief(fine), fine.problems, fine.tried.length], [true, [], [], 12])
 }])
 
+cases.push(['narrow window: a fault between the defaults, then the same page with the fault repaired', async () => {
+  const file = join(scratch, 'nav.html'), url = pathToFileURL(file).href, open = openWith(browser, 0)
+  const write = (width) => writeFileSync(file, `<!doctype html><style>body{margin:0} #nav{min-width:${width}px} @media(width < 600px){#nav{min-width:0}}</style><nav id="nav">Menu</nav><main>Home</main>`)
+  const widths = (p) => p.tried.filter((t) => t.condition === 'narrow-window').map((t) => t.had.width)
+  write(700)
+  const p = await tryPage(open, url)
+  assert.deepEqual([brief(p), p.problems, widths(p)], [['narrow-window sideways scrolling #nav 699 700'], [], [768, 601, 600, 599, 480, 320]])
+  const old = await tryPage(open, url, readProject('{"off":["narrow-window"],"add":{"narrow-window":[768,480,320]}}'))
+  assert.deepEqual([old.fine, widths(old)], [true, [768, 480, 320]])
+  write(600)
+  const fine = await tryPage(open, url)
+  assert.deepEqual([fine.fine, fine.findings, widths(fine)], [true, [], widths(p)])
+}])
+
+cases.push(['media on sheets and nested rules, font units, ranges and unreadable CSS', async () => {
+  const url = 'https://page.test/', other = 'https://styles.test/theme.css', missing = 'https://page.test/missing.css'
+  const html = `<!doctype html><style media="(min-width:510px)">
+    @import "more.css";
+    html {font-size:10px}
+    @supports (display:grid) { @media (35em <= width < 40rem) { body {margin:0} } }
+    @container (width < 700px) { p {color:red} }
+  </style><link rel="stylesheet" href="${other}"><link rel="stylesheet" href="${missing}"><p>Hello</p>`
+  const open = openWith({ async newContext(options) {
+    const context = await browser.newContext(options)
+    await context.route('**/*', (route) => {
+      const address = route.request().url()
+      if (address === missing) return route.abort()
+      if (address === url) return route.fulfill({ contentType: 'text/html', body: html })
+      return route.fulfill({ contentType: 'text/css', body: '@media (max-width:800px) {p{color:green}}' })
+    })
+    return context
+  } }, 0)
+  const p = await tryPage(open, url, readProject('{"off":["large-text","long-labels","narrow-container","low-window"]}'))
+  assert.deepEqual([p.problems, p.findings], [[], []])
+  assert.deepEqual(p.tried.slice(1).map((t) => t.had.width), [801, 800, 799, 768, 641, 640, 639, 561, 560, 559, 511, 510, 509, 480, 320])
+  for (const sheet of [other, missing]) assert.ok(p.notLooked.some((n) => n.includes(sheet)), sheet)
+}])
+
 cases.push(['a container is read at its own width first, with its own edge', async () => {
   const at = async (html) => { const file = join(scratch, 'container.html'); writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>body { margin: 0; font: 16px Arial }</style>${html}`); return tryPage(openWith(browser, 0), pathToFileURL(file).href) }
   const wide = await at('<main style="width:400px"><p id="wide" style="width:450px">A</p></main>')
@@ -248,7 +286,8 @@ cases.push(['neighbours: each planted fault is found, at its size, and a pair th
     'normal same-height #save #cancel null null null', 'normal min-distance #save #cancel null null null', 'normal min-size #up #down null null null', 'narrow-window same-height #plan #side 900 901 holds',
   ])
   assert.deepEqual(faults.findings.slice(0, 5).map((f) => f.detail), ['#list is 12px round, rounder than the 8px of #field', 'the top left corner of #well is 10.4px round and 10px fits: 16px less a distance of 6px', 'the left edge of the text is at 16px and 18px', 'the right edge of the box is at 216px and 217px', faults.findings[4].detail])
-  assert.deepEqual([fine.findings, fine.problems, fine.fine, fine.tried.length, gone(fine), gone(faults)], [[], [], true, 12, ['narrow-window 480', 'narrow-window 320'], ['narrow-window 480', 'narrow-window 320']])
+  const hidden = [600, 599, 480, 320].map((v) => `narrow-window ${v}`)
+  assert.deepEqual([fine.findings, fine.problems, fine.fine, fine.tried.length, gone(fine), gone(faults)], [[], [], true, 15, hidden, hidden])
 }])
 
 cases.push(['neighbours: without its rule a relation finds nothing, and the others still do', async () => {

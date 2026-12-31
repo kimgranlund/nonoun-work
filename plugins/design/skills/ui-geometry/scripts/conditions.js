@@ -1,6 +1,6 @@
 // The in-page half of conditions.mjs: changes one thing on the open page and reads what the page then has.
 //   uiGeometryConditions.arrive()              what the page shows after it opened: title, h1, a password field, how much text
-//   uiGeometryConditions.prepare(container)    remembers the text sizes, the labels and the container of the normal page
+//   uiGeometryConditions.prepare(container, scan) remembers the text sizes, the labels and the container of the normal page
 //   uiGeometryConditions.set(name, value)      narrow-container in px, large-text and long-labels in percent; returns what
 //                                              read() must then find, or null when the page has nothing to change
 //   uiGeometryConditions.read(selectors)       { had, facts, named }: the sizes the page has, the lengths the rules in
@@ -137,6 +137,28 @@
     return text.replace(words, () => long)
   }
 
+  // Read once, before resizing. An opaque import must not hide its siblings.
+  const media = () => {
+    const queries = new Set(), unreadable = new Set(), seen = new Set()
+    const visit = (owner) => {
+      if (owner.media?.mediaText) queries.add(owner.media.mediaText)
+      if (owner instanceof CSSImportRule) {
+        if (owner.styleSheet) visit(owner.styleSheet)
+        else unreadable.add(owner.href)
+        return
+      }
+      if (seen.has(owner)) return
+      seen.add(owner)
+      let rules
+      try { rules = owner.cssRules } catch { unreadable.add(owner.href || 'inline style sheet'); return }
+      if (rules) for (const rule of rules) visit(rule)
+    }
+    for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) visit(sheet)
+    // A failed download leaves no sheet in document.styleSheets.
+    for (const link of document.querySelectorAll('link[rel~=stylesheet i][href]')) if (!link.sheet && !link.disabled) unreadable.add(link.href)
+    return { queries: [...queries], unreadable: [...unreadable] }
+  }
+
   globalThis.uiGeometryConditions = {
     path, // for neighbours.js, so that both name an element in the same way
     arrive: () => ({
@@ -144,7 +166,7 @@
       password: [...document.querySelectorAll('input[type=password]')].some(shown),
       content: all().filter((el) => shown(el) && (texts(el).length || el.matches(CONTROLS))).length,
     }),
-    prepare(container) {
+    prepare(container, scan) {
       const sheet = new CSSStyleSheet(); sheet.replaceSync('*, *::before, *::after { transition: none !important }')
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
       const box = container ? document.querySelectorAll(container) : [document.querySelector('main, [role=main]') ?? document.body]
@@ -153,7 +175,7 @@
         box: box[0], sizes: all().map((el) => [el, size(el)]).filter(([, s]) => s > 0),
         labels: [...[...new Set(nodes)].map((node) => ({ node, key: 'data', text: node.data })), ...[...document.querySelectorAll(VALUES)].filter((el) => shown(el) && el.value).map((node) => ({ node, key: 'value', text: node.value }))],
       }
-      return { boxes: box.length, box: box[0] && path(box[0]), width: box[0]?.offsetWidth }
+      return { boxes: box.length, box: box[0] && path(box[0]), width: box[0]?.offsetWidth, ...(scan && { media: media() }) }
     },
     set(name, value) {
       if (name === 'narrow-container') {
