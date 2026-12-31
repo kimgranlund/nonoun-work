@@ -19,7 +19,7 @@ STEPS = {
     "fill": "record the local and Linux results",
     "commit": "commit only the report",
     "tag": "make the annotated tag",
-    "main": "fast-forward origin/main to check results",
+    "main": "integrate the tag into origin/main",
     "push": "publish the tag",
     "backup": "back up main to wip/main with a lease",
     "ci": "check the tag push run",
@@ -55,7 +55,8 @@ def status():
 
 
 def approvals(version):
-    return (f"release {version}", f"yes, release {version}")
+    return (f"release {version}", f"yes, release {version}",
+            f"Yes, cut {version}", f"Yes, cut {version} (Recommended)")
 
 
 class Release:
@@ -127,6 +128,52 @@ class Release:
         elif self.filled:
             require(self.current == self.checked, "open or altered check results")
 
+    def check_main(self, pushed):
+        """Inspect a newly advertised tip without changing local refs, objects or FETCH_HEAD."""
+        self.merge = False
+        if self.committed and self.tip == self.head:
+            return True
+        parent = git("rev-parse", self.base + "^")
+        if self.tip == parent and not pushed:
+            return False
+        with tempfile.TemporaryDirectory() as scratch:
+            git("clone", "-q", "--shared", "--no-checkout", "--no-tags", ".", scratch)
+            tracking = "refs/remotes/origin/main"
+            git("-C", scratch, "fetch", "-q", "--no-tags", git("remote", "get-url", "origin"),
+                "+" + MAIN + ":" + tracking)
+            require(git("-C", scratch, "rev-parse", tracking) == self.tip, "origin/main changed during fetch")
+            if self.committed:
+                ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", self.head, self.tip], cwd=scratch)
+                if ancestor.returncode == 0:
+                    return True
+                require(ancestor.returncode == 1, "cannot check origin/main history")
+            require(not pushed, "origin/main lost the published release")
+            runpy.run_path(str(HERE / "prepare-release.py"))["same_as"](Path(scratch), parent)
+            self.merge = True
+            return False
+
+    def publish_main(self, backup):
+        # Import just the inspected tip, never a later value of main. No worktree merge.
+        check_origin()
+        if self.merge or (backup and self.tip != self.head):
+            git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", self.tip)
+        source = self.head
+        if backup:
+            source = self.tip
+        elif self.merge:
+            result = subprocess.run(["git", "merge-tree", "--write-tree", self.tip, self.head],
+                                    capture_output=True, text=True)
+            require(result.returncode == 0, "merge conflict or error: " + result.stdout + result.stderr)
+            source = git("commit-tree", result.stdout.strip(), "-p", self.tip, "-p", self.head,
+                         "-m", "Merge tag " + self.tag)
+        require(refs("ls-remote", "origin", MAIN).get(MAIN) == self.tip, "origin/main changed before push")
+        if backup:
+            require(self.backup_tip == self.tracked_backup, "backup changed, inspect origin/wip/main")
+            git("push", "--no-follow-tags", "--force-with-lease=" + BACKUP + ":" + self.backup_tip,
+                "origin", source + ":" + BACKUP)
+        else:
+            git("push", "--no-follow-tags", "origin", source + ":" + MAIN)
+
     def check_refs(self):
         check_origin()
         remote = refs("ls-remote", "origin", "refs/tags/v1.0.*", MAIN, BACKUP, STABLE)
@@ -145,15 +192,15 @@ class Release:
             require(tagged and remote[self.ref] == local[self.ref] and remote.get(self.ref + "^{}") == self.head,
                     "remote tag does not match the local annotated tag")
         require(MAIN in remote, "origin/main missing")
-        main = self.committed and remote[MAIN] == self.head
-        if not main:
-            require(subprocess.run(["git", "merge-base", "--is-ancestor", remote[MAIN], self.base]).returncode == 0,
-                    "origin/main moved, inspect history")
+        self.tip = remote[MAIN]
+        self.backup_tip = remote.get(BACKUP, "")
+        self.tracked_backup = local.get("refs/remotes/origin/wip/main", "")
+        main = self.check_main(pushed)
         stable = self.committed and remote.get(STABLE) == self.head
         require(not stable or pushed, "stable without the pushed tag")
         require(not self.finished or stable, "final rows before stable")
         self.done = dict(fill=self.filled, commit=self.committed, tag=tagged, main=main, push=pushed,
-                         backup=self.committed and remote.get(BACKUP) == self.head,
+                         backup=main and remote.get(BACKUP) == self.tip,
                          ci=False, attach=False, stable=stable, **{"read-back": self.finished})
 
     def check_assets(self):
@@ -182,7 +229,7 @@ class Release:
         self.check_report()
         self.check_refs()
         self.problem = None
-        if self.done["push"] and self.done["backup"]:
+        if self.done["push"] and (self.done["backup"] or self.finished):
             self.done["attach"] = self.check_assets()
             try:
                 result, detail = back["ci"](self.tag, self.head)
@@ -196,6 +243,8 @@ class Release:
                     "final report differs from published release")
         for step, action in STEPS.items():
             state = "done" if self.done[step] else "next" if step == self.next_step() else "later"
+            if step == "main" and self.merge:
+                action = f"merge {self.tag} into origin/main at {self.tip}"
             print(f"{state} {step}: {action}")
         if self.problem:
             raise ValueError(self.problem)
@@ -229,6 +278,8 @@ class Release:
         elif step == "tag":
             require(not self.status, "dirty checkout before tag")
             git("tag", "-a", self.tag, "-m", self.summary, self.head)
+        elif step in ("main", "backup"):
+            self.publish_main(step == "backup")
         elif step == "attach":
             output = subprocess.check_output(["node", str(HERE / "worksheet-bundle.mjs"), "attach", self.tag],
                                              text=True)
@@ -241,10 +292,9 @@ class Release:
                 require(all(self.done[k] for k in ("main", "push", "backup")) and not self.done["stable"],
                         "release refs changed during verification")
             check_origin()
-            target = {"main": MAIN, "push": self.ref, "backup": BACKUP, "stable": STABLE}[step]
+            target = {"push": self.ref, "stable": STABLE}[step]
             source = self.tag_object if step == "push" else self.head
-            lease = ["--force-with-lease=" + BACKUP] if step == "backup" else []
-            git("push", "--no-follow-tags", *lease, "origin", source + ":" + target)
+            git("push", "--no-follow-tags", "origin", source + ":" + target)
 
     def finish(self):
         print(self.tag, self.base, self.summary)
@@ -255,8 +305,9 @@ class Release:
             if self.go is None or not step or self.done.get(self.go):
                 return
             require(self.all_steps or step == self.go, f"next step is {step}")
-            require(step not in attempted, f"{step} did not persist, inspect before retrying")
-            attempted.add(step)
+            key = (step, self.tip if step == "backup" else None)
+            require(key not in attempted, f"{step} did not persist, inspect before retrying")
+            attempted.add(key)
             self.execute(step)
             if not self.all_steps:
                 return

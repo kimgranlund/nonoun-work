@@ -107,7 +107,8 @@ class Finish(unittest.TestCase):
         self.git("config", "user.email", "test@example.invalid")
         self.git("init", "-q", "--bare", str(self.root / "remote"))
         self.git("remote", "add", "origin", str(self.root / "remote"))
-        for name in ("scripts/finish-release.py", "scripts/fill-release-report.py", "scripts/read-release-back.py",
+        for name in ("scripts/prepare-release.py", "plugins/sdlc/scripts/plugin_min.py", "plugins/sdlc/scripts/roots.py",
+                     "scripts/finish-release.py", "scripts/fill-release-report.py", "scripts/read-release-back.py",
                      "scripts/worksheet-bundle.mjs", "plugins/sdlc/scripts/iso_dates.py",
                      "plugins/design/skills/fill-worksheet"):
             target = self.repo / name
@@ -184,7 +185,7 @@ class Finish(unittest.TestCase):
 
     def test_approval(self):
         before = self.snapshot()
-        for words in ("yes, release 1.0.990", "do not release 1.0.99", "yes", "release 1.0.98"):
+        for words in ("Yes, cut 1.0.98", "Yes, cut 1.0.99 (recommended)", "yes, release 1.0.990", "do not release 1.0.99", "yes", "release 1.0.98"):
             self.call(words, "approval for")
         self.call("tag", "next step is fill")
         self.assertEqual(before, self.snapshot())
@@ -204,6 +205,98 @@ class Finish(unittest.TestCase):
             self.report.write_text(fake)
             self.call("read-back", "final report differs")
             self.assertEqual(self.report.read_text(), fake)
+
+    def land(self, path, text):
+        other = self.root / "other"
+        if not other.exists():
+            self.git("clone", "-q", "-b", "main", str(self.root / "remote"), str(other))
+        target = other / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        self.git("-C", str(other), "add", ".")
+        self.git("-C", str(other), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                 "commit", "-qm", "landing")
+        self.git("-C", str(other), "push", "-q", "origin", "main")
+        return self.git("-C", str(other), "rev-parse", "HEAD")
+
+    def tagged(self):
+        for step in ("fill", "commit", "tag"):
+            self.call(step)
+        return self.git("rev-parse", TAG + "^{commit}")
+
+    def test_ticket_before_push(self):
+        tag = self.tagged()
+        record = self.land("docs/work/1234-new/handoff.md", "ticket")
+        self.assertIn("next main", self.call())
+        self.call("main")
+        self.call("main")
+        self.git("fetch", "-q", "origin")
+        self.assertEqual(self.git("show", "-s", "--format=%P", "origin/main"), record + " " + tag)
+        for step in ("push", "backup"):
+            self.call(step)
+        self.assertEqual(self.git("rev-parse", "origin/wip/main"), self.git("rev-parse", "origin/main"))
+        self.assertEqual(self.git("rev-parse", "HEAD"), tag)
+        for step in ("attach", "stable", "read-back"):
+            self.call(step)
+        self.assertEqual(self.git("rev-parse", "origin/stable"), tag)
+        self.assertNotIn("PENDING", self.report.read_text())
+
+    def test_code_before_push(self):
+        self.tagged()
+        self.land("scripts/change.py", "pass")
+        before = self.snapshot()
+        self.call("main", "scripts/change.py")
+        self.call("main", "scripts/change.py")
+        self.assertEqual(before, self.snapshot())
+
+    def test_reverted_code_before_push(self):
+        self.tagged()
+        self.land("scripts/change.py", "pass")
+        other = str(self.root / "other")
+        self.git("-C", other, "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                 "revert", "--no-edit", "HEAD")
+        self.git("-C", other, "push", "-q", "origin", "main")
+        self.call("main", "scripts/change.py")
+
+    def test_stale_backup(self):
+        self.tagged()
+        self.call("main")
+        self.call("push")
+        self.git("--git-dir", str(self.root / "remote"), "update-ref", "refs/heads/wip/main", self.base)
+        before = self.snapshot()
+        self.call("backup", "backup changed")
+        self.assertEqual(before, self.snapshot())
+
+    def test_conflict(self):
+        (self.repo / "docs/work").mkdir()
+        (self.repo / "docs/work/NOTES.md").write_text("release")
+        self.git("reset", "--soft", self.base)
+        self.prepare()
+        self.tagged()
+        self.land("docs/work/NOTES.md", "other")
+        before = self.snapshot()
+        self.call("main", "conflict")
+        self.assertEqual(before, self.snapshot())
+
+    def test_landing_during_ci(self):
+        words = "Yes, cut 1.0.99 (Recommended)"
+        self.ci(status="queued")
+        self.call(words, "queued")
+        tag = self.git("rev-parse", TAG + "^{commit}")
+        landed = self.land("scripts/change.py", "pass")
+        self.assertIn("next backup", self.call())
+        self.ci()
+        self.call(words)
+        self.call(words)
+        self.assertEqual(self.git("rev-parse", "origin/wip/main"), landed)
+        self.assertEqual(self.git("rev-parse", "origin/stable"), tag)
+        self.assertEqual(self.report.read_text().count(words), 1)
+
+    def test_cut(self):
+        words = "Yes, cut 1.0.99"
+        self.ci(status="queued")
+        self.call(words, "queued")
+        self.assertEqual(self.report.read_text().count(words), 1)
 
     def test_tag_refusals(self):
         self.call("fill")
