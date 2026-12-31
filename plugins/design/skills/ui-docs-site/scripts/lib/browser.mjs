@@ -1,15 +1,42 @@
-// Finds Playwright in the project (or beside this skill) and starts Chromium. CHROME_PATH names a browser to use.
+// An explicit project or browser is the only one to try.
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname } from 'node:path';
+
+async function findChromium(project) {
+  const require = createRequire(resolve('x.js'));
+  for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
+    // A bare package name can also resolve in a parent project or on NODE_PATH.
+    const target = project === undefined ? name : resolve(project, 'node_modules', name);
+    try {
+      const pw = await import(pathToFileURL(require.resolve(target)).href);
+      const chromium = pw.chromium ?? pw.default?.chromium;
+      if (typeof chromium?.launch === 'function') return chromium;
+    } catch { /* try the next package */ }
+  }
+}
+
+function notRun(reason) {
+  console.error(`NOT RUN: ${reason}`);
+  process.exit(3);
+}
+
 export async function launch() {
-  let pw; for (const base of [process.cwd(), ...(process.env.PLAYWRIGHT_FROM ? [process.env.PLAYWRIGHT_FROM] : [])]) for (const name of ['playwright', 'playwright-core', '@playwright/test']) { if (pw) break; try { pw = await import(pathToFileURL(createRequire(join(base, 'x.js')).resolve(name)).href); } catch { /* try the next */ } }
-  if (!pw) { console.error('NOT RUN: Playwright is not installed here. Run this in a project that has it (npm install -D playwright), or set PLAYWRIGHT_FROM to one.'); process.exit(3); }
-  const chromium = pw.chromium ?? pw.default.chromium;
-  for (const o of [process.env.CHROME_PATH && { executablePath: process.env.CHROME_PATH }, { channel: 'chrome' }, {}].filter(Boolean)) try { return await chromium.launch(o); } catch { /* try the next */ }
-  console.error('NOT RUN: no browser started. Run "npx playwright install chromium", or set CHROME_PATH.'); process.exit(3);
+  const { PLAYWRIGHT_FROM: project, CHROME_PATH: executablePath } = process.env;
+  const chromium = project !== '' && await findChromium(project);
+  if (!chromium) {
+    if (project !== undefined) notRun('PLAYWRIGHT_FROM does not name a project with Playwright.');
+    notRun('Playwright is not installed here. Run this in a project that has it (npm install -D playwright), or set PLAYWRIGHT_FROM to one.');
+  }
+  if (executablePath !== undefined) {
+    if (executablePath) try { return await chromium.launch({ executablePath }); } catch { /* report below */ }
+    notRun('The browser named by CHROME_PATH did not start.');
+  }
+  for (const options of [{ channel: 'chrome' }, {}]) {
+    try { return await chromium.launch(options); } catch { /* try the next browser */ }
+  }
+  notRun('No browser started. Run "npx playwright install chromium", or set CHROME_PATH.');
 }
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.md': 'text/markdown' };
 /** Serves addresses from folders, so a page can be tested against a local build: [['https://cdn.example/kit@1/', '/path/to/kit']]. What no folder has is noted, and refused unless `open`. */
