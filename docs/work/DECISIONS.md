@@ -63,6 +63,7 @@ Also on 2026-12-30, for `product-metadata` (#786):
 - "Yes, optional (Recommended)": the picture commands of part two (T-1403) may use Pillow. The audit keeps running without any install, and a machine without Pillow reports the picture tests as not run, never as passed.
 - "Element Capture (Recommended)": the real example of part two. It is tried on a private copy, and nothing from it goes into this repository.
 - "Once, after part three (Recommended)": one round of paid fresh sessions in Claude and Codex for the whole skill, after T-1404. The number of sessions is told before the start. Until then the release report says that this is not tested.
+  - Done on 2026-12-31 with 14 sessions, 7 in each host. The round is used up. The result is in #786.
 
 ## Live caveats and open decisions
 
