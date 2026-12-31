@@ -2157,7 +2157,7 @@ def own_problems(errs, slug, tid):
     return own, [e for e in errs if e not in own]
 
 
-def write_claim(root, td, ts, slug, text, numbered):
+def write_claim(root, td, ts, slug, text, numbered, ticket_note=False):
     """Write text as slug's handoff.md and regenerate the roadmap, after checking the result is a valid ticket.
     Only problems naming slug refuse (T-0805); another ticket's problems are left to check."""
     meta = parse(text)
@@ -2166,7 +2166,7 @@ def write_claim(root, td, ts, slug, text, numbered):
     if errs:
         raise Fail('\n'.join(errs + ['nothing written']))
     (td / slug / 'handoff.md').write_text(text, encoding='utf-8')
-    write_roadmap(root, load(td))
+    write_roadmap(root, load(td), ticket_note=ticket_note)
 
 
 def claim_preflight(root, numbered, ref):
@@ -2362,7 +2362,7 @@ def cmd_claim(root, ref, by, handover=False, reason=None, numbered=False, today=
                f'{cref} changed during the handover (now {now or "absent"}); run the claim again')
         raise Fail(f'{slug}: {why}; nothing written')
     try:
-        write_claim(root, td, ts, slug, text, numbered)
+        write_claim(root, td, ts, slug, text, numbered, ticket_note=True)
     except Exception:
         if git:  # put the ref back the way it was
             if old:
@@ -2413,7 +2413,7 @@ def cmd_release(root, ref, numbered=False):
         raise Fail(f'{slug}: not claimed; nothing written')
     status = 'ready' if m.get('status') == 'claimed' else m.get('status')
     text = set_claim((td / slug / 'handoff.md').read_text(encoding='utf-8').replace('\r\n', '\n'), status, None)
-    write_claim(root, td, ts, slug, text, numbered)
+    write_claim(root, td, ts, slug, text, numbered, ticket_note=True)
     if git:
         ref_drop(root, cref)
     return f'{slug}: released, status {status}' + warns
@@ -3421,11 +3421,12 @@ def open_followups(notes):
     return out
 
 
-def write_roadmap(root, ts, merged=None):
+def write_roadmap(root, ts, merged=None, ticket_note=False):
     """Write the roadmap and the router from ts, then the mailbox entries and the declared routes. In the github store
     (T-0997) both render the merged set with issue links: merged is (ts, links) from merged_set, fetched here when
-    None, and a gh failure then prints `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr and skips
-    the roadmap and router instead of failing the command. In a light setup (onboard.grow, T-1401) the first ticket brings the other files
+    None. A gh failure skips the roadmap and router. Claim, release and close print the warning on stdout
+    for lane_shared.ticket_notes (T-1585). Other callers keep the diagnostic on stderr.
+    In a light setup (onboard.grow, T-1401) the first ticket brings the other files
     first; without a ticket nothing is written and the result is None."""
     if onboard.no_ticket_yet(str(file_base(root))):  # T-1401
         return None
@@ -3437,7 +3438,11 @@ def write_roadmap(root, ts, merged=None):
         try:
             merged = merged_set(root, layout_paths(root).tickets, ts)
         except ti.GhError as e:
-            print(f'roadmap not refreshed: {e}; run tickets.py roadmap', file=sys.stderr)
+            message = f'roadmap not refreshed: {e}; run tickets.py roadmap'
+            if ticket_note:
+                print('warning:', ' '.join(message.split()))
+            else:
+                print(message, file=sys.stderr)
             merged = False
     if merged is not None and merged is not False:
         ts, links = merged
@@ -5328,7 +5333,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
             pass
     rewrote = rewrite_now()
     if batch is None:
-        write_roadmap(root, load(td))
+        write_roadmap(root, load(td), ticket_note=True)
     if flag:
         ensure_numbered_config(root)
     out = (f'{pid} done' + (f' (closed by reason: {reason.strip()})' if reason is not None else '')
