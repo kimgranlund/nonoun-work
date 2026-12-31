@@ -3,7 +3,7 @@ id: T-1511
 issue: 1017
 title: "design: the check of ui-colors takes half the time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ On 30 December `node scripts/check.mjs` took 330 s on a Mac with 20 cores. The n
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/design/skills/ui-colors/scripts/check.mjs` and its case files
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (Built by Codex in #1072, checked in batch 2; three before and after pairs on this Mac: 336 s to 97 s) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
