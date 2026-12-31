@@ -375,7 +375,15 @@ def selftest():
     def ticket(*crit):
         return '---\nid: T-9\n---\n\n## Goal\ng\n\n## Acceptance criteria\n' + ''.join(f'{c}\n' for c in crit)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    # Fixture paths are absolute. Reuse their Git locations, never HEAD, status or span results.
+    from functools import lru_cache
+    from unittest.mock import patch
+    import wtroot
+    owners = lru_cache(None)(wtroot.owner_trees)
+    with tempfile.TemporaryDirectory() as tmp, \
+            patch.object(steps, 'git_toplevel', lru_cache(None)(steps.git_toplevel)), \
+            patch.object(steps, '_git_dirs', lru_cache(None)(steps._git_dirs)), \
+            patch.object(wtroot, 'owner_trees', owners):
         repo = pathlib.Path(tmp).resolve() / 'repo'
         repo.mkdir()
         git(repo, 'init', '-q')
@@ -693,6 +701,7 @@ def selftest():
         # shared handoff in the primary checkout, builder in an owned lane worktree (T-0420)
         lane = repo.parent / 'lane'
         git(repo, 'worktree', 'add', '-q', '-b', 'lane', str(lane))
+        owners.cache_clear()  # The set of worktrees just changed.
         (repo / 'primary-dirty.txt').write_text('p\n')
         d = task(red)
         here = os.getcwd()
