@@ -4,8 +4,8 @@ doc-type: report
 
 # Which open notes already have answers?
 
-[V] Of the 80 newest unlinked questions, 53 have answers, 16 still need decisions or checks, and 11 lack conclusive evidence.
-Only the 53 settled rows below gained ticket links.
+[V] Of the 80 newest unlinked questions, 54 have answers, 15 still need decisions or checks, and 11 lack conclusive evidence.
+Only the 54 settled rows below gained ticket links.
 
 ## Scope and evidence
 
@@ -50,7 +50,7 @@ I counted personal acceptance only with the maintainer’s words in [Decisions](
 | 2557 | Do the description and trials cover both new routes? | settled | [V] T-1471 (`c61edb1b4`) names stale wording and rule enforcement and adds trigger examples. |
 | 2549 | Did the maintainer accept the six offline media gaps? | cannot tell | [U] The [summary](https://github.com/kimgranlund/nonoun-work/issues/744#issuecomment-8160648580) reports acceptance, but the T-1365 outcome lacks the maintainer’s words. |
 | 2548 | Should public guidance name the private source project? | still open | [U] The maintainer can decide what identifying detail may remain in public guidance. |
-| 2541 | Should factory instructions explicitly require the same pending list? | still open | [U] The maintainer can decide whether the ask skill alone suffices for factory reporting. |
+| 2541 | Must the factory report the same two-part list? | settled | [V] T-1473 (`a275574f0`) requires the [factory](../../plugins/sdlc/agents/factory.md#L82) to report what waits for the person and what waits for others. |
 | 2529 | Did the wrapper run both gates, including Node 22 design checks? | settled | [V] T-1352 (`95dfa5e81`) records both gates through the wrapper, including the Node 22 design run. |
 | 2523 | Was sanitized evidence from both selection trials attached? | settled | [V] T-1368 (`d8293b813`) records the trial report check. The [published table](https://github.com/kimgranlund/nonoun-work/issues/747#issuecomment-8154791498) gives both sets of results. |
 | 2522 | Did the maintainer accept omitted checks or authorize installation? | cannot tell | [U] The [summary](https://github.com/kimgranlund/nonoun-work/issues/747#issuecomment-8154791498) reports acceptance, but the T-1368 outcome lacks the maintainer’s words. |
