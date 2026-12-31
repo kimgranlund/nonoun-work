@@ -1,5 +1,5 @@
 """The fixtures that the lanes.py cases of more than one area use: a throwaway repository, tickets, verdicts, agents and mutant copies."""
-import importlib.util, json, os, re, subprocess, sys, time
+import importlib.util, json, os, re, shutil, subprocess, sys, time
 import tickets, order, wtroot
 from lanes import HERE, LaneError, Path, READY_REFS, utcnow
 
@@ -10,9 +10,21 @@ class Fixture:
 
     def __init__(self, base, script, label):
         Fixture.n += 1
-        self.dir = Path(base) / f'{label}-{Fixture.n}'
-        self.dir.mkdir(parents=True)
+        dest = Path(base) / f'{label}-{Fixture.n}'
         self.script = script
+        # Build the initial commit and push once per temporary base. Never link writable
+        # objects, worktrees or remotes between fixtures, even on the same filesystem.
+        seed = Path(base) / 'seed'
+        if not seed.exists():
+            self._init(seed)
+        self.dir = dest
+        shutil.copytree(seed, self.dir)
+        self.top = self.dir / 'repo'
+        self.g('remote', 'set-url', 'origin', str(self.dir / 'origin.git'))
+
+    def _init(self, seed):
+        self.dir = seed
+        self.dir.mkdir(parents=True)
         self.sh(['git', 'init', '-q', '--bare', 'origin.git'], self.dir)
         self.sh(['git', 'init', '-q', '-b', 'main', 'repo'], self.dir)
         self.top = Path(os.path.realpath(str(self.dir / 'repo')))
@@ -129,12 +141,20 @@ def fixed(t, fails, label, *a, want=1, tell='', cwd=None, env=None):
 
 def load_script(script):
     """A copy of lanes.py with lane_*.py modules of its own, from the folder of script. `lanes` keeps the ones it was loaded with."""
-    for n in [n for n in sys.modules if n.startswith('lane_')]:
-        del sys.modules[n]
-    spec = importlib.util.spec_from_file_location('lanes_race', str(script))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+    saved = {n: m for n, m in sys.modules.items() if n.startswith('lane_')}
+    path = sys.path[:]
+    try:
+        for n in saved:
+            del sys.modules[n]
+        spec = importlib.util.spec_from_file_location('lanes_race', str(script))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+    finally:
+        sys.path[:] = path
+        for n in [n for n in sys.modules if n.startswith('lane_')]:
+            del sys.modules[n]
+        sys.modules.update(saved)
 
 
 def replace(m, **names):
