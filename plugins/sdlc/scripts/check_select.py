@@ -231,9 +231,9 @@ def plugin_tests(top):
 
 
 def settings_input(rel):
-    # In a partial plugin copy without the scanner, keep its job to report the missing file.
+    # Reduced copies have no scan. Deleting the scanner itself still selects its job by name.
     if not os.path.isfile(os.path.join(HERE, 'settings_check.py')):
-        return True
+        return False
     import settings_check
     return settings_check.scanned(rel)
 
@@ -1258,7 +1258,7 @@ PYTHON
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
           and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging'),
+    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging', 'settings_check'),
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
