@@ -255,12 +255,14 @@ def same_as(root, tested):
         raise ValueError(f"Linux commit {tested} is not an ancestor of origin/main {head}\n{paths}")
     ancestry.check_returncode()
     work_record = runpy.run_path(str(Path(__file__).with_name("fill-release-report.py")))["work_record"]
-    # Walk all branches. Compare merges with their first parent to catch
-    # resolutions as well as ordinary commits. Keep both sides of renames.
-    raw = subprocess.check_output([
-        "git", "--no-replace-objects", "log", "--format=", "--raw", "-z", "--no-renames",
-        "--no-color", "--no-ext-diff", "--ignore-submodules=none", "--diff-merges=first-parent",
-        "--root", f"{tested}..{head}", "--"], cwd=root)
+    command = ["git", "--no-replace-objects"]
+    options = ["--raw", "-z", "--no-renames", "--no-color", "--no-ext-diff", "--ignore-submodules=none"]
+    # A merge can discard tested changes when the tested commit is on its
+    # second parent. Compare the endpoint trees even if the merge looks empty.
+    raw = subprocess.check_output([*command, "diff", *options, tested, head, "--"], cwd=root)
+    # Also catch changes later undone, including edits made during merges.
+    raw += subprocess.check_output([*command, "log", *options, "--format=", "--diff-merges=first-parent",
+                                    "--root", f"{tested}..{head}", "--"], cwd=root)
     changes = raw.split(b"\0")
     if len(changes) % 2 != 1 or changes[-1]:
         raise ValueError("incomplete Git history output")

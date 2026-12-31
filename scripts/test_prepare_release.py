@@ -235,6 +235,20 @@ class MainSettings(unittest.TestCase):
         file.write_text("main")
         self.compare(tested, self.commit(), "not an ancestor", path)
 
+    def test_merge_discards_tested_change(self):
+        file = self.root / "test.py"
+        file.write_text("one")
+        common = self.commit()
+        file.write_text("two")
+        tested = self.commit()
+        self.git("checkout", "-qb", "records", common)
+        notes = self.root / "docs/work/NOTES.md"
+        notes.parent.mkdir(parents=True)
+        notes.write_text("new")
+        self.commit()
+        self.git("merge", "-q", "--no-commit", "-s", "ours", tested)
+        self.compare(tested, self.commit(), "test.py")
+
     def test_change_then_undo(self):
         file = self.root / "script.py"
         file.write_text("pass")
