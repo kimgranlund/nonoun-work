@@ -3,7 +3,7 @@ id: T-1580
 issue: 1156
 title: "sdlc: a change to a script starts the settings check that reads it"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ PR #1140 made `settings_check` red through a change in `onboard.py`. After the r
 ## Constraints
 - Files: `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/settings_check.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1580: Read in full; the scan and the selection now share one rule, so they cannot differ. The added minutes are accepted, and T-1568 makes that job faster. Commit ec6377cda6239370bfab39540b63d2e13004bc31 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1584
 issue: 1163
 title: "dev-tools: the check of app-as-cli tries the help of a command line"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ In a trial the agent installed a public command line and used it from its help a
 ## Constraints
 - Files: `plugins/dev-tools/skills/app-as-cli/scripts/**`, `plugins/dev-tools/skills/app-as-cli/references/checker.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1584: Read in full. The command runs only when a person names it, without a shell, and the guide says that the folder is no sandbox. Tried on Linux and in our tests on a Mac. Commit 5ed72ceea77e4d408147e93e4473cb9e49a5a07c is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

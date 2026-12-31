@@ -38,15 +38,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1568 | [1568-faster-small-checks](https://github.com/kimgranlund/nonoun-work/issues/1136) | sdlc: three checks of the tools take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
-| T-1580 | [1580-settings-check-selected](https://github.com/kimgranlund/nonoun-work/issues/1156) | sdlc: a change to a script starts the settings check that reads it | bug | L1 | P2 | none | 🔵 ready |
-| T-1584 | [1584-app-check-reads-help](https://github.com/kimgranlund/nonoun-work/issues/1163) | dev-tools: the check of app-as-cli tries the help of a command line | feature | L1 | P2 | none | 🔵 ready |
 | T-1585 | [1585-lane-shows-roadmap-warning](https://github.com/kimgranlund/nonoun-work/issues/1169) | sdlc: open, finish and land show that the roadmap was not refreshed | bug | L1 | P2 | none | 🔵 ready |
 | T-1586 | [1586-conditions-reads-breakpoints](https://github.com/kimgranlund/nonoun-work/issues/1170) | design: the narrow window check also reads the widths at which the page changes | feature | L2 | P2 | none | 🔵 ready |
 | T-1587 | [1587-older-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1171) | docs: the older open questions in the notes get their answer or a next step | chore | L1 | P2 | none | 🔵 ready |
-| T-1588 | [1588-icon-verdict-per-size](1588-icon-verdict-per-size/handoff.md) | design: an icon review can keep a drawing at one size and send it back at another | feature | L1 | P2 | none | 🔵 ready |
-| T-1589 | [1589-landing-old-ledger-line](1589-landing-old-ledger-line/handoff.md) | sdlc: a landing during the move of the state writes its line to the right ledger | bug | L1 | P2 | none | 🔵 ready |
+| T-1588 | [1588-icon-verdict-per-size](https://github.com/kimgranlund/nonoun-work/issues/1172) | design: an icon review can keep a drawing at one size and send it back at another | feature | L1 | P2 | none | 🔵 ready |
+| T-1589 | [1589-landing-old-ledger-line](https://github.com/kimgranlund/nonoun-work/issues/1173) | sdlc: a landing during the move of the state writes its line to the right ledger | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1508 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -68,7 +66,7 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 20
+- ready: 18
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -82,8 +80,6 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
-  - T-1580 sdlc: a change to a script starts the settings check that reads it (1580-settings-check-selected)
-  - T-1584 dev-tools: the check of app-as-cli tries the help of a command line (1584-app-check-reads-help)
   - T-1585 sdlc: open, finish and land show that the roadmap was not refreshed (1585-lane-shows-roadmap-warning)
   - T-1586 design: the narrow window check also reads the widths at which the page changes (1586-conditions-reads-breakpoints)
   - T-1587 docs: the older open questions in the notes get their answer or a next step (1587-older-notes-answered)
@@ -95,7 +91,7 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1506
+- done: 1508
 - dropped: 35
 
 ## Open follow-ups
@@ -217,8 +213,6 @@ Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
 - decide: `plugins/design/skills/ui-anatomy/references/page-check.md:92` the fully covered checks are one sentence under the table, not rows of it (carried from my first check) (from T-1326: design: ui-anatomy checks the structure of a rendered page without any setup (2026-12-25))
 - decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123. (from T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25))
 - decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))
-- decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over. (from T-1339: sdlc: onboard moves a project out of the .sdlc folder (2026-12-26))
-- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it. (from T-1343: design: ui-iconographer decides what to change before drawing, and reviews drawing and type apart (2026-12-27))
 - decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:114 the font message stands once above the first row; on the seven-row examples page it is out of view from the second row on, where only the disabled type guides show the state. (from T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27))
 - decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at. (from T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27))
 - decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report. (from T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27))
