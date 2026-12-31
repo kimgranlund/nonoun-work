@@ -56,7 +56,7 @@ ENTRY_SKILL = {'context': 'context-system', 'dev-tools': None, 'design': None, '
 def check_installs(readme):
     """Check each marketplace add example, including the old /plugin shorthand."""
     errors = []
-    text = readme.read_text().replace('\\\n', ' ')
+    text = readme.read_text().replace('\\\n', '')
     for match in re.finditer(r'\bmarketplace\s+add\s+([^\n`;&|]+)', text):
         args = match[1]
         if not re.search(r'\bkimgranlund/nonoun-work(?![\w-])', args, re.I):
@@ -446,7 +446,8 @@ def selftest():
         if check_installs(readme):
             failures.append('released marketplace commands must pass')
         for command in (f'/plugin marketplace add {repo}', codex, f'{codex} --ref stable-old',
-                        f'{claude}#main --scope user', f'{claude} #stable'):
+                        f'{claude}#main --scope user', f'{claude} #stable',
+                        codex.replace('kimgranlund/', 'kimgranlund/\\\n'), f'{codex} # --ref stable'):
             readme.write_text(f'{codex} --ref stable\n{command}\n')
             if not check_installs(readme):
                 failures.append(f'unreleased marketplace command must fail: {command}')
