@@ -210,7 +210,7 @@ class Command(unittest.TestCase):
         self.assertEqual(self.docs(), plain)
 
     def install_docs_checker(self):
-        for script in ('docs_check', 'onboard', 'roots'):
+        for script in ('docs_check', 'onboard', 'roots', 'iso_dates'):
             path = 'plugins/sdlc/scripts/' + script + '.py'
             self.write(path, (handover.ROOT / path).read_text())
 
