@@ -40,7 +40,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1599 | [1599-closed-ticket-folders](https://github.com/kimgranlund/nonoun-work/issues/1200) | repository: what the folders of closed tickets cost, and what could replace them | spike | L2 | P2 | none | 🔵 ready |
 | T-1600 | [1600-faster-fleet-tests](https://github.com/kimgranlund/nonoun-work/issues/1201) | sdlc: the tests of the fleet, supervisor and message tools take less time | chore | L2 | P2 | none | 🔵 ready |
 | T-1601 | [1601-faster-context-tests](https://github.com/kimgranlund/nonoun-work/issues/1202) | context: the tests of three skills take less time | chore | L2 | P2 | none | 🔵 ready |
-| T-1602 | [1602-faster-start-tests](1602-faster-start-tests/handoff.md) | sdlc: the tests that start a builder or Codex take less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1602 | [1602-faster-start-tests](https://github.com/kimgranlund/nonoun-work/issues/1203) | sdlc: the tests that start a builder or Codex take less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1603 | [1603-rm-hook-same-in-every-python](https://github.com/kimgranlund/nonoun-work/issues/1206) | sdlc: the hook against deletions reads a command alike in every Python version | bug | L2 | P2 | none | 🔵 ready |
+| T-1604 | [1604-ended-process-is-not-alive](https://github.com/kimgranlund/nonoun-work/issues/1207) | sdlc: a process that has ended but is still listed does not count as running | bug | L2 | P2 | none | 🔵 ready |
+| T-1605 | [1605-tests-that-depend-on-speed](1605-tests-that-depend-on-speed/handoff.md) | repository: tests that fail only on a slow or full machine are found | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -63,7 +66,7 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 19
+- ready: 22
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
@@ -83,6 +86,9 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1600 sdlc: the tests of the fleet, supervisor and message tools take less time (1600-faster-fleet-tests)
   - T-1601 context: the tests of three skills take less time (1601-faster-context-tests)
   - T-1602 sdlc: the tests that start a builder or Codex take less time (1602-faster-start-tests)
+  - T-1603 sdlc: the hook against deletions reads a command alike in every Python version (1603-rm-hook-same-in-every-python)
+  - T-1604 sdlc: a process that has ended but is still listed does not count as running (1604-ended-process-is-not-alive)
+  - T-1605 repository: tests that fail only on a slow or full machine are found (1605-tests-that-depend-on-speed)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
