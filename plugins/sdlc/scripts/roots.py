@@ -406,6 +406,19 @@ def ledgers(state):
     return [ticket_dir(state) / LEDGER, state / LEDGER] if local_state(state) else [state / LEDGER]
 
 
+def ledger_at(read):
+    """The ledger of a commit with the default state root. read(path) returns its text or None.
+    As in local_state, only a settings block with a work root and typed folder files moves the ledger."""
+    agents = read(AGENTS)
+    if not agents or find_settings(agents) is None:
+        return OLD_LEDGER
+    text = settings_text(agents, read(config_file('.sdlc').as_posix()))
+    work = _work_root(parse(text), AGENTS, '.sdlc')
+    if work and typed_declared_text(read(LAYOUT_PATH) or ''):
+        return work + '/' + LEDGER
+    return OLD_LEDGER
+
+
 def write_config(state, text):
     """Write text, which ends its last line, as the project settings of state root `state`: into the block when there is one, else into
     config_file(state)."""
@@ -977,6 +990,8 @@ def settings_cases():
                 (top / 'docs' / 'layout.md').write_text(layout)
             need(local_state(state) == local, f'local_state, {name}')
             need(ledgers(state) == ([ticket_dir(state) / 'gate-ledger.jsonl'] if local else []) + [state / 'gate-ledger.jsonl'], f'ledgers, {name}: {ledgers(state)}')
+            files = {AGENTS: agents, config_file('.sdlc').as_posix(): config, LAYOUT_PATH: layout}
+            need(ledger_at(files.get) == ledgers(state)[0].relative_to(top).as_posix(), f'ledger at commit, {name}')
             need(place(state) == ('.sdlc/config' if name == 'old file' else 'the settings block of AGENTS.md'), f'place, {name}: {place(state)}')
             if config is None:
                 state.rmdir()

@@ -3623,6 +3623,22 @@ def ledger_rel(cwd, root_arg):
         raise Refuse(str(e))
 
 
+def integration_ledger(cwd, tip, lpath):
+    """A lane can move state before the caller's checkout sees the move (T-1589).
+    Use the same committed settings to record and check coverage, even without a checkout."""
+    if lpath != roots.OLD_LEDGER:
+        return lpath
+
+    def read(path):
+        p = git(cwd, 'show', f'{tip}:{path}')
+        return p.stdout if p.returncode == 0 else None
+
+    try:
+        return roots.ledger_at(read)
+    except roots.Fail as e:
+        raise Refuse(str(e))
+
+
 def read_ledger(text):
     out = []
     for line in text.splitlines():
@@ -3640,10 +3656,11 @@ def require_covered(cwd, a):
     uncovered range."""
     lpath, _rel = ledger_rel(cwd, a.root)
     tip = git_out(cwd, 'rev-parse', f'refs/heads/{a.integration}')
-    p = git(cwd, 'show', f'{a.integration}:{lpath}')
+    lpath = integration_ledger(cwd, tip, lpath)
+    p = git(cwd, 'show', f'{tip}:{lpath}')
     if p.returncode and lpath != roots.OLD_LEDGER:  # T-1338: no ledger in the ticket folder yet
         lpath = roots.OLD_LEDGER
-        p = git(cwd, 'show', f'{a.integration}:{lpath}')
+        p = git(cwd, 'show', f'{tip}:{lpath}')
     entries = read_ledger(p.stdout) if p.returncode == 0 else []
     last = entries[-1] if entries else None
     if last and last.get('rc') == 0 and last.get('to'):
@@ -3701,8 +3718,9 @@ def cover_at(a, cwd, wt, lpath, logs, ctx):
     """The body of cover (T-0481), lock-free so settle --forward (T-0489) can run it inside the merge lock it already
     holds: run a.gate in the integration worktree wt at its tip, append one <lpath> entry and commit it there.
     The caller holds MergeLock(<lanes dir>/merge.lock). Returns (rc, to, frm, merges, ledger). Raises Refuse."""
-    ledger = wt / lpath
     to = git_out(wt, 'rev-parse', 'HEAD')
+    lpath = integration_ledger(wt, to, lpath)
+    ledger = wt / lpath
     last = ledger if ledger.is_file() else wt / roots.OLD_LEDGER
     prior = read_ledger(last.read_text(encoding='utf-8')) if last.is_file() else []
     frm = (prior[-1].get('to') if prior else None) or git(cwd, 'merge-base', a.integration, 'HEAD').stdout.strip()
@@ -7305,6 +7323,70 @@ def selftest(spec=None, listing=False):
                cnop is not None and cnop.returncode == 0 and cn1.returncode == 0 and cn2.returncode == 1
                and 'no changes' in cn2.stdout and 'commits carried by merge' not in cn2.stdout
                and 'status: done' not in cn_t2)
+
+    @cases(6)
+    def t1589():
+        # The middle lane moves the ledger. Main still has the old settings until settle.
+        import onboard
+        repo = tmp / 'move-state'
+        home = repo / 'docs/work'
+        home.mkdir(parents=True)
+        sized_repo(repo, ['L1'] * 3, {'.gitignore': gi, '.sdlc/config': 'work_root: docs/work\n',
+                                      'docs/layout.md': onboard.LAYOUT_TEMPLATE})
+        for ticket in (repo / '.sdlc').glob('t*'):
+            ticket.rename(home / ticket.name)
+        sh(repo, 'add', '-A')
+        sh(repo, 'commit', '-qm', 'tickets in docs/work')
+        aliases = {}
+
+        def snapshot(ref, step, old, new):
+            lines = []
+            for path in (roots.OLD_LEDGER, 'docs/work/' + roots.LEDGER):
+                rows = sh(repo, 'show', f'{ref}:{path}').stdout.splitlines()
+                lines.append(''.join(aliases.get(json.loads(row)['to'], '?') for row in rows))
+            print(f'T-1589 {step}: old={lines[0] or "-"} new={lines[1] or "-"}')
+            expect(f'T-1589 {step}: expected {[old, new]}, got {lines}', lines == [old, new])
+
+        for n, label in enumerate('ABC', 1):
+            branch, integration = f'worktree-T-000{n}-solo', f'fanout/{label}'
+            if label == 'B':
+                sh(repo, 'checkout', '-qb', branch)
+                move = subprocess.run([sys.executable, str(SCRIPTS / 'onboard.py'), 'move-state', '--apply'],
+                                      cwd=repo, env=gate_env(), capture_output=True, text=True, timeout=60)
+                expect(f'T-1589 move-state: {move.stderr}', move.returncode == 0)
+                sh(repo, 'commit', '-qm', 'move state')
+                snapshot(branch, 'apply', '', 'A')
+                sh(repo, 'checkout', '-q', 'main')
+            else:
+                make_branch(repo, branch, {label: label})
+            land = verb(repo, 'land', branch, '--base', 'main', '--integration', integration,
+                        '--lanes-dir', str(tmp / f'move-{label}'), '--gate', 'true')
+            expect(f'T-1589 land {label}: {land.stderr} {land.stdout}', land.returncode == 0 and 'merged' in land.stdout)
+            if land.returncode:
+                return
+            aliases[sh(repo, 'rev-parse', integration).stdout.strip()] = label
+            snapshot(integration, f'land {label}', '', 'ABC'[:n - 1])
+            cover = verb(repo, 'cover', integration, '--gate', 'true')
+            expect(f'T-1589 cover {label}: {cover.stderr}', cover.returncode == 0)
+            old, new = ('A', '') if n == 1 else ('', 'ABC'[:n])
+            snapshot(integration, f'cover {label}', old, new)
+            settle = verb(repo, 'settle', integration, '--forward', '--require-covered', '--gate', 'false')
+            expect(f'T-1589 settle {label}: {settle.stderr} {settle.stdout}',
+                   settle.returncode == 0 and 'gates already passed' in settle.stdout)
+            if settle.returncode:
+                return
+            snapshot('main', f'settle {label}', old, new)
+            try:
+                require_covered(repo, types.SimpleNamespace(root='.sdlc', integration='main'))
+            except Refuse as e:
+                expect(f'T-1589 {label}: settled proof no longer visible: {e}', False)
+            if n > 1:
+                rows = read_ledger((home / roots.LEDGER).read_text(encoding='utf-8'))
+                last = rows[-1]
+                start = aliases.get(last['from'])
+                merged = [m['ticket'] for m in last['merges']]
+                expect(f'T-1589 {label}: range starts at {start} and names {merged}',
+                       start == 'ABC'[n - 2] and merged == [f'T-000{n}'])
 
     @cases(9)
     def case_34():
