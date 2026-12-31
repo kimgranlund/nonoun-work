@@ -3,7 +3,7 @@ id: T-1578
 issue: 1151
 title: "repository: a row taken out of the design gate is noticed"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ When `check-design.sh` itself is in the change, the skills to check come from th
 ## Constraints
 - Files: `scripts/check-design.sh`, `scripts/check-skill-tests.py`, `scripts/test-design-browser.sh`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1578: Read in full; all 53 design checks passed on the joined tree with the full list of scripts audited. Commit 77cda229fb1b0511661280726438c3fbbbafe70a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

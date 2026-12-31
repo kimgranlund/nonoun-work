@@ -3,7 +3,7 @@ id: T-1579
 issue: 1152
 title: "docs: the open questions in the notes that are already answered get their answer"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Checks leave questions in the notes. Many were later settled by a ticket, but th
 ## Constraints
 - Files: `docs/work/NOTES.md`
 - Shared: `docs/reports/**`
+
+## Outcome
+
+2026-12-30 · lane: full L2 · verdict: closed by reason (T-1579: 54 lines gained only their ticket, compared line by line; every row was read. Both suggested checks are filed as tickets. Commit e8d121a75c707c173a388350968ad310ee278f3a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

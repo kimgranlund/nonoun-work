@@ -3,7 +3,7 @@ id: T-1577
 issue: 1150
 title: "repository: the handover check runs the rule check of sdlc when its files change"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ PR #1140 passed the handover check and was red in the long check of its batch. `
 ## Constraints
 - Files: `scripts/check-handover.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1577: Read in full; the 150 selected jobs passed on the joined tree. The case with the settings path is the fault that got through in the batch before. Commit 59de318a511a37ebaaa365a378fc03100a6202b1 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

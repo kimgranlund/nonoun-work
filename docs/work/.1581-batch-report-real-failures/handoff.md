@@ -3,7 +3,7 @@ id: T-1581
 issue: 1157
 title: "repository: the end of the long check shows only what really failed"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ In the check of the last batch two of 154 jobs were red, `check.py` and `setting
 ## Constraints
 - Files: `scripts/release-check-local.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1581: Read in full; the long check of this batch ran with it and its summary had only the three result lines, although passing jobs print expected failures. Commit 7657855c89d98825ff5d81a707b090dc70e5c39a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
