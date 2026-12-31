@@ -99,7 +99,7 @@ def simple_path(value):
 
 def prepares_files(loop, helpers):
     """Only direct file operations and simple names or paths (T-1629). Another call, even in an argument or map(), may run a case."""
-    if loop.orelse:
+    if loop.orelse or not all(isinstance(t, (ast.Name, ast.Tuple, ast.List, ast.Starred, ast.Store)) for t in ast.walk(loop.target)):
         return False
     made = False
     for stmt in loop.body:
@@ -240,7 +240,10 @@ class Python:
                 if bindings:
                     if len(bindings) != 1 or not isinstance(bindings[0][1], (ast.Assign, ast.AnnAssign)):
                         return False
-                    table = bindings[0][1].value
+                    statement = bindings[0][1]
+                    if isinstance(statement, ast.Assign) and not all(isinstance(t, ast.Name) for t in statement.targets):
+                        return False
+                    table = statement.value
                     break
         return isinstance(table, (ast.List, ast.Tuple, ast.Dict)) and not any(
             isinstance(x, (ast.Call, ast.Starred, *LOOPS)) for x in ast.walk(table))
@@ -671,6 +674,7 @@ MUTANTS = (  # the rule removed, its text, the text without it, a case that then
     ('a helper in the table', ' and self.plain_table(n)', '', 'a helper in map before a copy'),
     ('a named table of files', 'if isinstance(table, ast.Name):', 'if False:', 'a table from ["a", "b", "c", "d"]'),
     ('a named map of tests', ' and self.plain_table(n)', '', 'a table from map(_run_gate, rows)'),
+    ('a helper in a loop target', 'if loop.orelse or not all', 'if loop.orelse and not all', 'a loop assigning name, seen[_run_gate(name)]'),
     ('a table row', "len(r) for r in got", "1 for r in got", 'a table row'),
     ('a table by its loop, not its name', "own and isinstance(n, LOOPS) and", "isinstance(n, LOOPS) and", 'a table of the script'),
     ('two tables in one loop', 'math.prod(len(r) for r in got if r is not None)', 'next(len(r) for r in got if r is not None)', 'a loop over two tables'),
@@ -856,6 +860,9 @@ def values():
         old = FILES.replace('for row in ["a", "b", "c", "d"]:', 'rows = ["a", "b", "c", "d"]\n    verified = ' + source + '\n    for row in verified:')
         old += 'dest.write_text(row)\n'
         yield f'a table from {source}', 'test_x.py', old, old.replace(', "d"', ''), sign
+    for target, sign in (('name, data', ''), ('name, seen[_run_gate(name)]', 'a')):
+        old = PY2.replace('pass', 'seen = {}\n    for ' + target + ' in [("a", 1), ("b", 2), ("c", 3)]:\n        (root / name).write_text(name)', 1)
+        yield f'a loop assigning {target}', 'test_x.py', old, old.replace(', ("c", 3)', ''), sign
     for i, old in enumerate(FORMS):
         for k, new in enumerate(FORMS):
             yield f'form {i} to {k}', 'tool.py', old, new, ''
