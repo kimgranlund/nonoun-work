@@ -154,7 +154,7 @@ Below, "a good record" means one that names the PR's latest commit and shows eve
 
 **Section 5, replaced**
 
-| Rule in `SKILL.md` | With local verification |
+| Rule in `SKILL.md` or [Repository setup](repository-setup.md) | With local verification |
 |---|---|
 | Quick reviewer tier, no change of behaviour: "no review, CI only" | no review, a good record only |
 | The agent reviewer merges when "CI is green" | it merges when the PR is good and has a good record |
