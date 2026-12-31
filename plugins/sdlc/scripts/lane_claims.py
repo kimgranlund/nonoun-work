@@ -4,8 +4,8 @@ A part of lanes.py (T-1305), which is the command and passes these names on. USA
 import fnmatch, json, os, re, shlex, shutil, subprocess, sys, tempfile, urllib.parse
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 from lane_shared import (
-    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, local_tickets, out, Path, read_json, RECORD, resolve_into,
-    result, run, RUN_RECORD, short_branch, samepath, scope_text, snapshot, TICKETS, under, utcnow)
+    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, local_tickets, out, Path, read_json, lane_of, resolve_into,
+    result, run, RUN_RECORD, short_branch, samepath, scope_text, snapshot, TICKETS, under, utcnow, worktrees)
 
 USAGE = {'claim': """\
   lanes.py claim <lane> <glob>... [--append]   T-0874 (#102): record that the lane will create or change the paths a git
@@ -180,6 +180,17 @@ def claim_globs(globs):
     return got
 
 
+def claim_lanes(ctx, lanes=None):
+    """In a bare clone discover skips the calling checkout as top. It too may own files."""
+    if lanes is None:
+        lanes = discover(ctx)
+    if ctx.wts[0]['bare'] and not any(samepath(d['path'], ctx.top) for d in lanes):
+        for w in ctx.wts:
+            if not w['bare'] and samepath(w['path'], ctx.top):
+                return lanes + [lane_of(ctx, w)]
+    return lanes
+
+
 def claims_files(ctx, closing=None):
     """T-1614: after consolidation even an empty file supersedes every earlier copy.
     Until then use the usual root and legacy fallback, plus the actual parents of
@@ -187,19 +198,24 @@ def claims_files(ctx, closing=None):
     shared = ctx.common / SHARED_CLAIMS
     if shared.exists():
         return [shared]
-    roots = [ctx.root] + wtroot.legacy_roots(ctx.top)
-    primary = next((r / CLAIMS for r in roots if (r / CLAIMS).exists()), ctx.root / CLAIMS)
-    files = [primary] if primary.exists() else []
-    trees = [Path(closing)] if closing else []
+    legacy = next((r / CLAIMS for r in wtroot.legacy_roots(ctx.top) if (r / CLAIMS).exists()), None)
+    roots = [ctx.root]
+    if closing:
+        roots.append(Path(closing).parent)
     for w in ctx.wts:  # CLAIM-ROOTS
-        tree = Path(w['path'])
-        if not w['bare'] and not samepath(tree, ctx.top) and (tree / RECORD).is_file():
-            trees.append(tree)
-    for tree in trees:
-        p = tree.parent / CLAIMS
-        if p.exists() and not any(samepath(p, q) for q in files):
+        parent = Path(w['path']).parent
+        if w['bare'] or parent in roots or (not ctx.wts[0]['bare'] and samepath(w['path'], ctx.top)):
+            continue
+        if (legacy or (parent / CLAIMS).exists()) and lane_of(ctx, w)['owner']:
+            roots.append(parent)
+    files = []
+    for root in roots:
+        p = root / CLAIMS
+        if not p.exists():
+            p = legacy
+        if p and not any(samepath(p, q) for q in files):
             files.append(p)
-    return files or [primary]
+    return files or [ctx.root / CLAIMS]
 
 
 def claims_file(ctx):
@@ -599,7 +615,7 @@ def area_refused(ctx, lanes, claims, area, *, ask=False):
 
 
 def held_claims(ctx, lanes):
-    return live_claims(read_claims(ctx), lanes)
+    return live_claims(read_claims(ctx), claim_lanes(ctx, lanes))
 
 
 def claims_meeting(ctx, claims, want, me=None, holders=None):
@@ -626,7 +642,7 @@ def hold_claims(ctx, claims, want, lane, path):
     lock, so check any intervening claims before committing the new lane."""
     with flock(ctx.common / 'sdlc-claims.lock'):
         ctx.refresh()
-        others = [d for d in discover(ctx) if not samepath(d['path'], path)]
+        others = [d for d in claim_lanes(ctx) if not samepath(d['path'], path)]
         current = held_claims(ctx, others)
         if current != claims:  # CLAIM-RECHECK
             refused = area_refused(ctx, others, current, dict(want=want, gaps=[], bad=[]))
@@ -650,7 +666,7 @@ def claim_paths(target, globs, append=False, cwd='.'):
     holds, naming that lane, unless both claims are append; two append claims warn. Holders whose lane is gone are
     dropped on the way. Returns a result dict."""
     ctx = Ctx(cwd)
-    lanes = discover(ctx)
+    lanes = claim_lanes(ctx)
     d, refusal = find(ctx, lanes, str(target))
     if refusal:
         return refusal
@@ -665,7 +681,7 @@ def claim_paths(target, globs, append=False, cwd='.'):
     with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
         # T-1286: a lane opened since the first look holds claims too
         ctx.refresh()  # CLAIM-FRESH
-        lanes = discover(ctx)
+        lanes = claim_lanes(ctx)
         if not any(x['owner'] and samepath(x['path'], me) for x in lanes):
             raise LaneError(f'no open lane at {me}')
         claims = held_claims(ctx, lanes)
@@ -686,7 +702,7 @@ def release_claims(target, globs=(), cwd='.'):
     """Drop lane target's claims (every one, or only globs). A target that is no lane any more matches the lane name
     or path its claims recorded. Returns a result dict with a `released <lane> <glob>` line per claim dropped."""
     ctx = Ctx(cwd)
-    d, _ = find(ctx, discover(ctx), str(target))
+    d, _ = find(ctx, claim_lanes(ctx), str(target))
     lines = drop_claims(ctx, d['path'] if d else None, None if d else str(target), claim_globs(globs) if globs else None)
     return result(0, '\n'.join(lines) or f'released nothing for {target}', lane=d['lane'] if d else str(target))
 
@@ -698,7 +714,7 @@ def drop_claims(ctx, path=None, name=None, globs=None):
     lines = []
     with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
         closing = path if path and any(w['path'] == path for w in ctx.wts) else None
-        ctx.refresh()
+        ctx.wts = worktrees(ctx.common)  # close can have removed the caller's own checkout
         claims = read_claims(ctx, closing)
         for g, hs in claims.items():
             if globs is not None and g not in globs:
@@ -720,7 +736,7 @@ def owners(cwd='.'):
     with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
         ctx.refresh()  # OWNERS-FRESH
         claims = read_claims(ctx)
-        live = live_claims(claims, discover(ctx))
+        live = live_claims(claims, claim_lanes(ctx))
         if live != claims:
             write_claims(ctx, live)
     return [dict(glob=g, **h) for g, hs in sorted(live.items()) for h in hs]
@@ -732,7 +748,7 @@ def claim_hits(ctx, lanes, me, paths):
     want = sorted({p for p in (claim_path(x) for x in paths) if p})  # a path claim_path refuses meets no claim
     if not want or not claims_file(ctx).exists():
         return []
-    live = live_claims(read_claims(ctx), lanes)
+    live = live_claims(read_claims(ctx), claim_lanes(ctx, lanes))
     held = [(g, h) for g, hs in sorted(live.items()) for h in hs if not (me and samepath(h['path'], me))]
     pairs = [(p, g, h) for g, h in held for p in want]
     return [(h['lane'], p, g, h['mode']) for (p, g, h), met in zip(pairs, meets(ctx.top, [(p, g) for p, g, _ in pairs]))
@@ -743,7 +759,7 @@ def claimed(paths, cwd='.'):
     """(lane, glob, mode) for each claim of an open lane other than the current tree that meets a path; read-only."""
     ctx = Ctx(cwd)
     rows = []
-    for lane, _, g, mode in claim_hits(ctx, discover(ctx), ctx.current, paths):
+    for lane, _, g, mode in claim_hits(ctx, claim_lanes(ctx), ctx.current, paths):
         if (lane, g, mode) not in rows:
             rows.append((lane, g, mode))
     return rows
@@ -806,7 +822,7 @@ def claims_check(target=None, staged=False, cwd='.'):
     changed path meets another open lane's own claim, one `owned by` line each; append matches warn with rc 0. rc 0 and
     `not in a lane` outside a plugin lane, so one pre-commit hook serves the main checkout and every lane."""
     ctx = Ctx(cwd)
-    lanes = discover(ctx)
+    lanes = claim_lanes(ctx)
     if target is None:
         d = next((x for x in lanes if x['owner'] and ctx.current and samepath(x['path'], ctx.current)), None)
         if d is None:

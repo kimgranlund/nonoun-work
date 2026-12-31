@@ -90,7 +90,7 @@ def case_claim_roots(script, base):
             rc, o = t.lanes('claim', '--release', a, 'two.py')
             if rc or f'released {a} two.py' not in o:
                 fails.append(f'claim release {key}: {rc}: {o}')
-        rc, o = t.lanes('close', a)
+        rc, o = t.lanes('close', a, '--force', cwd=tree) if key == 'worktree_root' else t.lanes('close', a)
         if rc or tree.exists() or f'released {a} one.py' not in o:
             fails.append(f'claim close {key}: {rc}: {o}')
             continue
@@ -98,6 +98,41 @@ def case_claim_roots(script, base):
         t.open('first', None, '--kind', 'live')
         if t.lanes('owners', '--json') != (0, '[]') or t.lanes('claim', b, 'one.py', 'two.py')[0]:
             fails.append(f'claim return {key}: a reopened lane recovered old claims')
+    return fails
+
+
+def case_claim_registration(script, base):
+    """A registered lane can be the caller's own checkout of a bare repository
+    or a legacy lane without a .lane.json file."""
+    fails = []
+    for kind in ('bare', 'legacy', 'fallback'):
+        t = Fixture(base, script, 'claim-' + kind)
+        old = t.dir / 'old'
+        if kind == 'bare':
+            bare, main = t.dir / 'kit.git', t.dir / 'main'
+            t.g('clone', '-q', '--bare', str(t.top), str(bare))
+            t.g('worktree', 'add', '-q', str(main), 'main', cwd=bare)
+            t.top = main
+        t.write({'.sdlc/config': f'worktree_root: {old}\n'})
+        if kind == 'fallback':
+            t.write({'.worktrees/claims.json': '{}'})
+            (t.dir / 'new').mkdir()
+            (t.dir / 'new' / 'claims.json').write_text('{}')
+        if kind != 'legacy':
+            a, tree, _ = t.open('first', None, '--kind', 'live')
+        else:
+            a, tree = 'first', old / 'first'
+            (old / 'logs').mkdir(parents=True)
+            (old / 'merge.lock').touch()
+            t.g('worktree', 'add', '-q', '-b', a, str(tree), 'main')
+        if t.lanes('claim', a, 'same.py')[0]:
+            return [f'claim {kind}: setup failed']
+        t.write({'.sdlc/config': f'worktree_root: {t.dir}/new\n'})
+        b, _, _ = t.open('second', None, '--kind', 'live')
+        code, rows = t.lanes('owners', '--json', cwd=tree)
+        rc, o = t.lanes('claim', b, 'same.py', cwd=tree)
+        if code or [(h['lane'], h['glob']) for h in json.loads(rows)] != [(a, 'same.py')] or rc != 1 or f'claimed own by {a}' not in o:
+            fails.append(f'claim {kind}: want the first owner alone, got {rows} and {rc}: {o}')
     return fails
 
 
@@ -977,6 +1012,11 @@ def register_selftest(script, base, cases, need, each_mutant):
              'both root settings preserve claims across a change and drop them on release and close (T-1614)')
         need('claim root race', case_claim_root_race(script, base),
              'two processes preserve distinct claims, refuse collisions and recheck automatic open across roots (T-1614)')
+
+    @cases(9)
+    def claim_registration():
+        need('claim registration', case_claim_registration(script, base),
+             'the calling tree of a bare clone and a registered legacy lane retain ownership (T-1614)')
 
     @cases(19)
     def claim_root_mutants():
