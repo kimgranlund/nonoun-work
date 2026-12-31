@@ -174,12 +174,17 @@ def repeat_rows(text, head):
     return list(rows.values())
 
 
+def reject_misplaced_repeats(text):
+    require(REPEATS.strip() not in text
+            and not re.search(r"^- `[\w.-]+` failed \(exit |\| (?:Cause|Ticket): PENDING", text, re.M),
+            "malformed repeat section")
+
+
 def repeat_section(before, expected=None):
     """Only the explanation and ticket may change between fill and commit."""
     prefix, heading, section = before.partition(REPEATS)
-    require(REPEATS.strip() not in prefix and REPEATS.strip() not in section
-            and not re.search(r"^- `[\w.-]+` failed \(exit |\| (?:Cause|Ticket): PENDING", prefix, re.M),
-            "malformed repeat section")
+    reject_misplaced_repeats(prefix)
+    require(REPEATS.strip() not in section, "malformed repeat section")
     if not heading:
         require(not expected, "missing repeat section")
         return ""
@@ -223,6 +228,9 @@ def fill(args):
     require(title and original.count("\n## Verification\n") == 1, "expected one release Verification table")
     names = [s.format(release=title[1]) for s in ROWS]
     before, table = original.split("\n## Verification\n")
+    # The repeat section belongs immediately before Verification. Check
+    # everything after that heading too, including any later sections.
+    reject_misplaced_repeats(table)
     rows, sep, tail = table.partition("\n## ")
     lines = rows.splitlines(keepends=True)
     slots = {}

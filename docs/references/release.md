@@ -60,6 +60,12 @@ Review the plan and the checks above. Keep what the checks did not cover under S
 On interruption, preview again in the same checkout with the same inputs. Inspect any failure before resuming with the same approval. The command checks the saved results, current report, Git history, remote refs, CI and published files as they become available. It starts no workflow. For a missing or pending tag run, wait and retry. Never move a tag to fix a failure.
 
 12. `fill` writes six rows using the rules of `fill-release-report.py`. The full local inventory covers packaging and agent generation. The Linux dispatch must still cover this commit under step 10.
+
+    If a full check job failed before passing on the same commit, find its line under **Checks that failed before passing**. Replace both `PENDING` values on that line with the cause and ticket. Keep the section immediately before Verification. Leave the recorded results and times unchanged.
+
+    - `finish-release.py` stops before `commit` until you complete each line. Resume with the same approval or the authorized named step.
+    - If you use `fill-release-report.py --local` with `--write` separately, complete each line before committing the report. The `--read-back` command refuses incomplete lines.
+
 13. `commit` records only the report as `release 1.0.N: check results`. That keeps the local check valid.
 14. `tag` makes the annotated `v1.0.N` on that commit with the original release summary. It requires a clean tree and exact results. Only the two post-publication rows stay pending.
 15. `main` fast-forwards origin/main to the check results commit. If main moved since the release parent, the command checks every intervening commit with the `--same-as` rule from step 10. For ticket records alone it merges the tag into the fetched main and pushes that merge. A conflict or other change stops the push. The checkout and tag stay on the checked commit. `push` publishes the annotated tag.

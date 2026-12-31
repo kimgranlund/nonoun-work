@@ -91,7 +91,11 @@ class Report(unittest.TestCase):
             self.assertEqual(draft.count(f"- `{name}` failed (exit 7)"), 1)
         for text in ("exit 4", "passed in 2.5 s", "12:00:02", "Cause: PENDING | Ticket: PENDING"):
             self.assertEqual(draft.count(text), 2)
-        for broken in (draft.replace("before passing\n\n", "before passing\n"),
+        start = draft.index("\n## Checks that failed")
+        end = draft.index("\n## Verification")
+        moved = draft[:start] + draft[end:] + draft[start:end]
+        for broken in (moved, moved.replace("## Checks that failed before passing", "## Notes"),
+                       draft.replace("before passing\n\n", "before passing\n"),
                        draft.replace("## Checks that failed before passing\n", "")):
             self.report.write_text(broken)
             self.commit()
