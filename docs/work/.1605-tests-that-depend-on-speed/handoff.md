@@ -3,7 +3,7 @@ id: T-1605
 issue: 1208
 title: "repository: tests that fail only on a slow or full machine are found"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A release waits for one check on GitHub and one on a full Mac. A test that depen
 ## Constraints
 - Files: `plugins/*/scripts/**`, `plugins/*/skills/*/scripts/**`, `scripts/**`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/context/changelog.d/**`, `plugins/code-projects/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1605: Read in full and checked on a Mac together with #1257. Every job of the long check passed. The second stop signal is its own ticket, T-1628. Commit cade06aa91659f7c64f8c70ef69d83af139ea5e2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
