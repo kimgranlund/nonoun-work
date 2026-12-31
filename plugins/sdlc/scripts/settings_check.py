@@ -989,6 +989,22 @@ BY_HAND = {'T-NNNN': 'T-0007', 'NNNN': '0007', '<slug>': 'hand', '<title>': 'Han
 IN_BLOCK = 'the settings block of AGENTS.md'
 
 
+def summary_tie(root):
+    """Force the same tick and try both directory orders, even on a fine-grained file system."""
+    import board
+    from unittest.mock import patch
+    tasks = board.task_dirs(root)
+    for task in tasks:
+        os.utime(task / 'handoff.md', (1700000000, 1700000000))
+    bad = []
+    for dirs in (tasks, tasks[::-1]):
+        with patch.object(board, 'task_dirs', return_value=dirs):
+            got = board.summary(root)
+        if got != 'two not planned':
+            bad.append(f'folder: board.summary with equal times, {[d.name for d in dirs]}: {got}')
+    return bad
+
+
 def folder(td):
     """What is wrong with the state folder of a new project, whose settings are in the block: nothing of it is in git, only a command that
     writes there makes it, with a .gitignore, the ledger and by-hand.md are in the ticket folder, and messages name the block."""
@@ -1185,6 +1201,7 @@ def folder(td):
     need('not found' in (lane_closing.unfinished(ctx, gone, 'integration') or ''), 'lane_closing.unfinished: a ticket that is nowhere')
     cleared = lane_closing.clear_integration_record(ctx, dict(gone, tickets=['T-0002']), 'integration', wt)[1]
     need(cleared == ['T-0002'], f'lane_closing.clear_integration_record: {cleared}')
+    bad += summary_tie(main / '.sdlc')
     for what, call in (('task_paths.sweep', lambda: task_paths.sweep(main / '.sdlc')[0]), ('board.summary', lambda: board.summary(main / '.sdlc'))):
         try:
             got = call()
