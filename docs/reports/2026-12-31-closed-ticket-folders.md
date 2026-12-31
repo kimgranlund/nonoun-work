@@ -93,6 +93,7 @@ Bare filenames in this table start at `plugins/sdlc/scripts/`.
 | `tickets.py` 577-589, 1252, 1560, 1688, 2474-2519, 3439, 5375, 5458-5461, 5488-5506 | Local and branch scans lose status, IDs and recent outcomes. The merged check and roadmap can recover closed issue metadata. The blockers scan reads then skips closed records. |
 | `ticket_issues.py` 124-139 | Only issues labelled ticket enter that recovery path. A plain issue cannot restore a ticket. |
 | `plan_done.py` 56-76 and `steps.py` 3199-3214 | Local plan steps lose matches by ID or slug. A completed dependency or provided capability can look unmet. |
+| `redck.py` 77-96, `specgate.py` 125-145 and `results.py` 429-434, 972 | Replaying a red check or checking a solo report against criteria requires a readable handoff at the supplied path. |
 | `fanout.py` 950, 1828, 1862, 1904-1905, 2219 | Local lookup loses records. Landing uses the closed copy to preserve results and distinguish a stale open twin. |
 | `lane_shared.py` 462, 495-502, `lane_claims.py` 364, `lane_view.py` 74-82, 95, 169 | Status, verdict and changed ticket files may disappear. A finished lane without changes can look unfinished. |
 | `lane_opening.py` 130, 239, 331, `lane_ready.py` 250, `lane_landing.py` 478, 930, `lane_closing.py` 417, 813, 963 | Local lookups and checks across trees lose evidence of prior closure. New open handoffs still resolve. |
@@ -121,6 +122,8 @@ A ticket ID alone, an old path under a different root or a test fixture does not
 | --- | --- |
 | `docs/reports/2026-10-19-release-0-25-0.md` 3 and `codex-live-evidence.md` 60 | Four links lose targets for T-0618, T-0485, T-0486 and T-0487. |
 | `broken-links-allowlist.md` 11-60 | Rows for vanished source files become stale. |
+| Evidence record 0001, lines 11 and 15, and record 0012, line 11 | Three literal references to closed handoffs for T-0215 and T-0815 would need the old commit. They are plain text, so the link check misses them. |
+| Clarification prompts 01 through 08, line 3 of each | Their source paths would go stale. The prompts still contain their own inputs. |
 | `docs/specs/sdlc/cascade-guard.md` 13, 190, `docs/specs/sdlc/cost-control.md` 34, 209, `docs/archive/light-merge-lane.md` 55, 95, `docs/work/NOTES.md` 984 and `2026-12-14-fleet-retro.md` 18 | Readers following literal paths need the old commit. Historical descriptions remain readable. |
 | `AGENTS.md` 43, `docs/work/by-hand.md` 37-43, `docs/references/sdlc-internals.md` 91-95 and `docs/specs/doc-standards/work-items.md` 63 | Retention and issue recovery guidance would need an archive rule. |
 | `docs/specs/sdlc/plan-doc-executor.md` 130, `docs/specs/sdlc/design.md` 119, 148, 214 and `docs/specs/ticket-stages/design.md` 93, 102 | The local completion lookup, regression examples and layout assume closed records remain accessible. |
