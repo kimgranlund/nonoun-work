@@ -137,13 +137,22 @@ To append more reviewed heads to a clean, finished trial, run `python3 scripts/j
 
 After the quick checks (including spelling) pass, the command reads the PR titles with `gh` and prints the path of a fresh JSON draft for `settle-prs.py` in the trial's Git directory. It lists all joined PRs and full commits. If a title lacks a unique ticket, the command names the PR and leaves its ticket blank. Copy the draft outside the repository before removing the trial. Check the tickets and supply each verdict and sentence as described below.
 
-For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the clean trial, export `DESIGN_PLAYWRIGHT` with the path of a local Playwright project with browsers installed. Use the [release](release.md#check-on-the-release-sha) Node version on PATH or append `--node <folder>` to this command. Require success before landing.
+For conflicts outside generated agents, repair and stage the named files in that worktree without committing. Run `python3 scripts/join-prs.py trial --continue` from the original checkout. Read the suggested changelog moves in the trial, or pass `--move-entries` from the start to include them in each join. In the clean trial, export `DESIGN_PLAYWRIGHT` with the path of a local Playwright project with browsers installed. Use the [release](release.md#check-on-the-release-sha) Node version on PATH or append `--node <folder>` to the first command. Require success before landing.
+
+Use the commands printed by `join-prs.py`. Here `$base` stands for the full commit of local `main` when the trial started. Both `--add` and `--continue` keep it even when a newer `main` joins the trial.
 
 ```bash
-python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main
+python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed "${base:?}"
 ```
 
-The batch runs all jobs selected since local `main`, including ticket issue tests that the single-ticket fast gate skips. Even if a job fails, the design gate follows with browser checks for affected skills. A browser skip leaves the batch incomplete. Read the final report for the commit, base, counts, times and failures.
+After committing a repair, put the same Node version on PATH. Reuse passing jobs with the same base and run the design gate again. If the trial reports a new base or the rerun refuses the record, run the whole batch check above.
+
+```bash
+python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- bash plugins/sdlc/scripts/check.sh --changed "${base:?}" --rerun
+python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- bash scripts/check-design.sh --changed "${base:?}"
+```
+
+The batch runs all jobs selected since that commit, including ticket issue tests that the single-ticket fast gate skips. Even if a job fails, the design gate follows with browser checks for affected skills. A browser skip leaves the batch incomplete. Read the final report for the commit, base, counts, times and failures.
 
 ### Settle an accepted batch
 

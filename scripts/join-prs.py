@@ -233,6 +233,11 @@ def trial(root, name, specs, resume, move, add=False):
         state = json.loads(path.read_text())
         if state["path"] != str(trial_dir) or git(trial_dir, "symbolic-ref", "HEAD") != "refs/heads/" + name:
             raise ValueError("trial worktree or branch changed")
+        if "base" not in state:
+            # Older trials did not save their starting commit.
+            state["base"] = git(root, "merge-base", "refs/heads/main", state["tip"])
+            print(f"Trial had no saved base. New base {state['base']}. Run the whole batch check first.")
+            save(path, state)
         move = move or state["move"]
         if add:
             state["move"] = move
@@ -245,7 +250,8 @@ def trial(root, name, specs, resume, move, add=False):
         queue = ordered(root, heads(root, specs))
         git(root, "worktree", "add", "-b", name, str(trial_dir), "refs/heads/main")
         path = state_file(trial_dir)
-        state = dict(path=str(trial_dir), move=move, remaining=queue, joined=[], tip=git(trial_dir, "rev-parse", "HEAD"))
+        base = git(trial_dir, "rev-parse", "HEAD")
+        state = dict(path=str(trial_dir), move=move, remaining=queue, joined=[], base=base, tip=base)
         save(path, state)
     print("Trial:", trial_dir)
     while state["remaining"]:
@@ -278,7 +284,12 @@ def trial(root, name, specs, resume, move, add=False):
     quick_checks(trial_dir)
     draft(root, path.parent, state["joined"])
     print("In the trial, export DESIGN_PLAYWRIGHT for the Playwright project and run before landing")
-    print("python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main")
+    gate = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice --"
+    base = state["base"]
+    print(f"{gate} python3 scripts/release-check-local.py --changed {base}")
+    print("After committing a repair, rerun failed and affected jobs and check design again:")
+    print(f"{gate} bash plugins/sdlc/scripts/check.sh --changed {base} --rerun")
+    print(f"{gate} bash scripts/check-design.sh --changed {base}")
 
 
 
