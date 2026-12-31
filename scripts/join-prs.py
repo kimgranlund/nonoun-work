@@ -116,10 +116,11 @@ def entries(root, move):
 
 def quick_checks(root):
     signs = ("plugins/sdlc/scripts/loosened.py", "signs", "main", "HEAD")
+    docs = ("plugins/sdlc/scripts/docs_check.py", "--root", ".", "--base", "main")
     checks = (
         ("scripts/check-packaging.py",),
         ("scripts/check_spelling.py",),
-        ("plugins/sdlc/scripts/docs_check.py", "--root", "."),
+        docs,
         ("plugins/sdlc/scripts/changelog.py", "check"),
         signs,
     )
@@ -136,6 +137,10 @@ def quick_checks(root):
                 failed = True
                 status = f"FAIL (exit {result.returncode}) {detail}"
         print("quick", shlex.join(command), status, flush=True)
+        if command == docs and not result.returncode:
+            for line in result.stdout.splitlines():
+                if line.startswith("warning ") or " older warnings" in line:
+                    print(line, flush=True)
     if failed:
         raise ValueError("fix the trial and rerun with --continue")
 
