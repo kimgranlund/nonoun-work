@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Docs Site"
+  short_description: "Component docs that people can scan and agents can read"
+  default_prompt: "Use $ui-docs-site to design and build a documentation page for our Button from the kit's own sources, with Markdown for coding agents."

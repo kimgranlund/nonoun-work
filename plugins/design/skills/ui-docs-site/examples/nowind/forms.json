@@ -1,0 +1,16 @@
+{
+ "head": "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/nowind-ui@1.11.0/dist/nowind.min.css\"><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/nowind-ui@1.11.0/dist/nowind.recipes.min.css\"><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css\">",
+ "body": "class=\"tier-product\"",
+ "record": "record.json",
+ "base": "utilities",
+ "forms": [
+  "recipe",
+  "html"
+ ],
+ "ignore": [
+  "^(top|right|bottom|left|inset)",
+  " position$",
+  "^position$",
+  "^cursor$"
+ ]
+}

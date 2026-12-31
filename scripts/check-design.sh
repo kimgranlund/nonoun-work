@@ -77,6 +77,7 @@ ui-interaction-dev|.|node --test
 ui-anatomy|.|node scripts/check-arguments.mjs
 ui-anatomy|.|node scripts/check-records.mjs
 ui-showcase-bento|.|node --test
+ui-docs-site|.|node scripts/test.mjs --no-browser
 ui-iconographer|.|node --test evals/proof.test.mjs
 ui-style-frames|.|node --test evals/boards.test.mjs
 ui-showcase-bento|.|node scripts/check-fixtures.mjs
@@ -121,6 +122,7 @@ ui-interaction-dev/scripts/check-inputs.mjs|browser check: needs a scratch Playw
 ui-anatomy/scripts/check-page.mjs|checks a page in a browser: needs a page and Playwright
 ui-anatomy/scripts/check-rules.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
 ui-content/scripts/check-examples-browser.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)
+ui-docs-site/scripts/check-page.mjs|checks a page in a browser: needs a page and Playwright; scripts/test.mjs runs it
 ui-geometry/scripts/check-conditions-browser.mjs|browser check: needs a Playwright project (plugins/design/AGENTS.md › Checks)
 ui-geometry/scripts/check-fit-browser.mjs|browser check: needs a Playwright project (plugins/design/AGENTS.md › Checks)
 ui-iconographer/scripts/check-type-specimen.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)

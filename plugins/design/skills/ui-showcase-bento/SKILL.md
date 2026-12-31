@@ -1,6 +1,6 @@
 ---
 name: ui-showcase-bento
-description: Generate a bento showcase, a fixed canvas of labelled specimens from UI skills, a framework or a brand; NOT deriving the system (ui-geometry, ui-colors, ui-materials). Packs to fit with a layout checker. NOT for a jig (ui-kit-inspector), component-variants, wireframes (wireframe-review) or brand sheets (brand-system-sheets).
+description: Generate a bento showcase, a fixed canvas of labelled specimens from UI skills, a framework or a brand; NOT deriving the system (ui-geometry, ui-colors, ui-materials). Packs to fit with a layout checker. NOT for a jig (ui-kit-inspector), docs pages (ui-docs-site), component-variants, wireframes (wireframe-review) or brand sheets (brand-system-sheets).
 ---
 
 # UI showcase bento

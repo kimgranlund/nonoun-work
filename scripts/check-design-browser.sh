@@ -33,7 +33,7 @@
 # ui-interaction-dev/check-inputs, ui-iconographer/check-type-specimen, ui-anatomy/check-rules, ui-anatomy/check-records, ui-content/check-examples-browser, ui-geometry/check-fit-browser, ui-geometry/check-conditions-browser,
 # ui-frameworks/verify-kit:<geometry|shadow|sheet>, ui-frameworks/probe-hosts, ui-frameworks/check-structure, ui-materials/check-paint,
 # component-variants/check-build, ui-design-system/drift-probe:<engine>, ui-design-system/press-probe,
-# ui-kit-inspector/check-jig:<round-trip|view|effects>, ui-colors/browser-modes and creative-team/workflow:<engine>. The full run, --list, --only and --summary read the same inventory.
+# ui-kit-inspector/check-jig:<round-trip|view|effects>, ui-colors/browser-modes, ui-docs-site/test and creative-team/workflow:<engine>. The full run, --list, --only and --summary read the same inventory.
 # The checks, one after another:
 #   explore-variants: node scripts/check.mjs <scratch>          (Chromium and WebKit)
 #   ship-digest: node scripts/check.mjs <scratch>               (Chromium and WebKit)
@@ -189,6 +189,7 @@ inventory() {
   echo "ui-colors/browser-modes|ui-colors|node scripts/check.mjs --browser-modes <scratch>"
   for e in chromium firefox webkit; do echo "ui-design-system/drift-probe:$e|ui-design-system|node scripts/drift-probe.mjs <scratch> $e"; done
   echo "ui-design-system/press-probe|ui-design-system|node scripts/press-probe.mjs <scratch> chromium"
+  echo "ui-docs-site/test|ui-docs-site|node scripts/test.mjs (in <scratch>)"
   for e in chromium firefox webkit; do echo "creative-team/workflow:$e|the repository root|node scripts/check-creative-workflow.mjs <scratch> <skills> $e"; done
 }
 inv=$(inventory)
@@ -765,6 +766,10 @@ launch() {
       # Each makes a temp folder, and some keep it; here it goes with this call's.
       mkdir -p "$tmp/tmp-$skill"
       cd "$skills/$skill" || exit 127; TMPDIR="$tmp/tmp-$skill" exec node "scripts/${1#*/}.mjs" "$scratch" ;;
+    ui-docs-site/test)
+      # It leaves its temp folder, and takes Playwright from the folder it runs in.
+      mkdir -p "$tmp/tmp-$skill"
+      cd "$scratch" || exit 127; TMPDIR="$tmp/tmp-$skill" exec node "$skills/ui-docs-site/scripts/test.mjs" ;;
     ui-geometry/check-fit-browser | ui-geometry/check-conditions-browser)
       cd "$skills/ui-geometry" || exit 127; exec node "scripts/${1#*/}.mjs" --playwright "$scratch" ;;
     ui-frameworks/verify-kit:*)
