@@ -64,30 +64,7 @@ The task folder (`handoff.md`, `skips.md`) is committed; records are local and i
 
 In numbered mode, `close` renames the folder `NNNN-<slug>` to `.NNNN-<slug>` and refuses while other files cite the old path (`references/ticket-fields.md`).
 
-`<work root>/<task>/handoff.md` may open with a YAML front matter block that makes the handoff double as a ticket:
-
-```
----
-id: T-NNNN
-title: "..."
-type: feature|bug|chore|spike|idea
-status: proposed|ready|claimed|paused|blocked|done|dropped
-size: L1|L2|L3|L4|L5   # the ticket level: L1 small, L2 medium, L3 large, L4 extra large, L5 reserved
-priority: P1|P2|P3
-depends: [T-NNNN, file:<path>, cap:<name>, ...]
-created: YYYY-MM-DD
-source_issues: [612]   # optional, plain GitHub issues this ticket solves
-from: T-NNNN   # optional, origin ticket id
-provides: [name, ...]   # optional, capability names this ticket delivers
-successor: T-NNNN|<repo>:T-NNNN   # optional, the ticket that supersedes, delivers, verifies or fixed this one
-claimed_by: <harness> <YYYY-MM-DD>   # optional, who works on it; a second claimant checks it first; required when status is claimed
-paused_reason: <one line>   # required when status is paused
-branch: <lane branch>   # optional, written by the lane opener (lanes.py open, tickets.py branch); removed when the lane closes
-worktree: <path>   # optional, beside branch: the lane worktree relative to the main checkout (../<repo>.wt/<lane>); check warns when it is not registered on that branch
-area: <name>   # optional, one of the areas: setting; a domain, never a lane
-router: .sdlc/AGENTS.md   # only where there is a router, stamped by new; on an old ticket the file may be gone
----
-```
+When a handoff doubles as a ticket, use the [YAML front matter template](references/ticket-fields.md).
 
 The rules for `depends` entries (`file:`, `cap:`), `successor:`, the `Files:` and `Shared:` lines, how scripts read front matter, `size`, and `status`: `references/ticket-fields.md`. `size` is the ticket level (L1 and L2 go to the `solo` lane by default); `status` is a person's decision, not build progress.
 

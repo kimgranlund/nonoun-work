@@ -2,6 +2,31 @@
 
 Detail for the handoff-format skill's `## Ticket front matter` section.
 
+`<work root>/<task>/handoff.md` may open with a YAML front matter block that makes the handoff double as a ticket:
+
+```
+---
+id: T-NNNN
+title: "..."
+type: feature|bug|chore|spike|idea
+status: proposed|ready|claimed|paused|blocked|done|dropped
+size: L1|L2|L3|L4|L5   # the ticket level: L1 small, L2 medium, L3 large, L4 extra large, L5 reserved
+priority: P1|P2|P3
+depends: [T-NNNN, file:<path>, cap:<name>, ...]
+created: YYYY-MM-DD
+source_issues: [612]   # optional, plain GitHub issues this ticket solves
+from: T-NNNN   # optional, origin ticket id
+provides: [name, ...]   # optional, capability names this ticket delivers
+successor: T-NNNN|<repo>:T-NNNN   # optional, the ticket that supersedes, delivers, verifies or fixed this one
+claimed_by: <harness> <YYYY-MM-DD>   # optional, who works on it; a second claimant checks it first; required when status is claimed
+paused_reason: <one line>   # required when status is paused
+branch: <lane branch>   # optional, written by the lane opener (lanes.py open, tickets.py branch); removed when the lane closes
+worktree: <path>   # optional, beside branch: the lane worktree relative to the main checkout (../<repo>.wt/<lane>); check warns when it is not registered on that branch
+area: <name>   # optional, one of the areas: setting; a domain, never a lane
+router: .sdlc/AGENTS.md   # only where there is a router, stamped by new; on an old ticket the file may be gone
+---
+```
+
 ## Closing in numbered mode
 
 In numbered mode, `close` renames the folder `NNNN-<slug>` to `.NNNN-<slug>`; tools still treat it as a closed ticket. Before the rename, `close` refuses, writing nothing, when files outside the folder cite `<root>/NNNN-<slug>` (found with `git grep`), naming each; `--rewrite-refs` rewrites them to the dot path with the rename, and `--force` closes and leaves them.
