@@ -7,10 +7,13 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
 
+if __name__ == "__main__" and "--check-settings" in sys.argv:
+    sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugins/sdlc/scripts"))
 import plugin_min
 import roots
@@ -94,27 +97,33 @@ def released_keys(root, tag):
     raise ValueError(f"cannot find settings table in {tag}")
 
 
-def check_settings(root, tag, target):
-    state = root / ".sdlc"
+def settings_at(root, commit):
+    paths = ("AGENTS.md", ".sdlc/config")
+    files = git(root, "ls-tree", "--name-only", commit, "--", *paths).splitlines()
+    return tuple(git(root, "show", f"{commit}:{path}") if path in files else "" for path in paths)
+
+
+def check_settings(root, tag, target, commit):
+    agents, config = settings_at(root, commit)
     try:
-        if roots.settings_path(state) == roots.config_file(state):
+        if not roots.find_settings(agents):
             return
-        block = roots.read_config(state)
+        block = roots.settings_text(agents, config)
     except roots.Broken as error:
         raise ValueError(str(error)) from error
     used = {line.split(":", 1)[0].strip() for line in block.splitlines()
             if line.strip() and not line.lstrip().startswith("#")}
     new = used - released_keys(root, tag)
     if new:
-        file = roots.config_file(state)
-        need, _ = plugin_min.minimum({"block": block, file: file.read_text() if file.is_file() else ""})
+        need, _ = plugin_min.minimum({"block": block, ".sdlc/config": config})
         if not need or not plugin_min.VERSION_RE.fullmatch(need) or plugin_min.below(need, target):
-            raise ValueError(f"{tag} does not know {', '.join(sorted(new))}. Set plugin_min: {target} before preparing the release")
+            raise ValueError(f"{tag} does not know {', '.join(sorted(new))}. "
+                             f"Set plugin_min: {target} in .sdlc/config on main before the Linux check")
 
 
-def plan(root, data):
+def plan(root, data, base):
     validate(data)
-    if git(root, "status", "--porcelain", "--untracked-files=all"):
+    if git(root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("need a clean tree, keep the data file outside it")
     tag = git(root, "describe", "--tags", "--abbrev=0", "--match", "v1.0.[0-9]*")
     if version(data["release"])[2] != version(tag[1:])[2] + 1:
@@ -135,7 +144,7 @@ def plan(root, data):
     for name, val in versions.items():
         if name not in old or version(val) <= version(old[name]):
             raise ValueError(f"{name} needs a higher version")
-    check_settings(root, tag, versions.get("sdlc", old["sdlc"]))
+    check_settings(root, tag, versions.get("sdlc", old["sdlc"]), base)
     return tag[1:], old
 
 
@@ -235,9 +244,20 @@ def install(root, scratch, paths):
             raise
 
 
-def main(root, data):
-    previous, old = plan(root, data)
+def main(root, data, check_only=False):
+    refs = git(root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/main").splitlines()
+    ref = "refs/remotes/origin/main" if "refs/remotes/origin/main" in refs else "refs/heads/main"
+    base = git(root, "rev-parse", "--verify", ref)
     sha = git(root, "rev-parse", "HEAD")
+    previous, old = plan(root, data, base)
+    uncovered = runpy.run_path(str(Path(__file__).with_name("fill-release-report.py")))["uncovered"]
+    bad = uncovered(base, sha, root)
+    if bad:
+        raise ValueError("Linux checks main and would miss these changes. "
+                         "Land them on main before the Linux check: " + ", ".join(bad))
+    if check_only:
+        print(f"Settings ready for {data['release']} on main at {base}")
+        return
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         scratch = Path(tmp)
         git(root, "clone", "--local", "--quiet", "--no-checkout", ".", tmp)
@@ -252,7 +272,9 @@ def main(root, data):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--example", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--example", action="store_true")
+    mode.add_argument("--check-settings", action="store_true", help="check main before Linux without preparing files")
     parser.add_argument("data", nargs="?", type=Path)
     args = parser.parse_args()
     if args.example:
@@ -261,6 +283,6 @@ if __name__ == "__main__":
         parser.error("supply data.json or --example")
     else:
         try:
-            main(Path.cwd(), json.loads(args.data.read_text()))
-        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            main(Path.cwd(), json.loads(args.data.read_text()), args.check_settings)
+        except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as error:
             parser.exit(1, f"prepare-release: {error}\n")
