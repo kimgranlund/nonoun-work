@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _council import panel as mailbox
-from council_codex import (Abort, Results, blind, blind_messages, blind_rows, check_retry, command,
+from council_codex import (Abort, CRITIC_SECONDS, Results, blind, blind_messages, blind_rows, check_retry, command,
                            dispatch, prepare, read_request, run, validate)
 
 RUNNER = Path(__file__).resolve().parents[1] / "council_codex.py"
@@ -554,7 +554,15 @@ class Host(unittest.TestCase):
     def test_retry_waits_for_the_timed_out_group(self):
         self.drop_reports()
         self.scenario = "hang-once"
-        with patch("council_codex.CRITIC_SECONDS", 5):
+        # Each stub registers itself last, after both descendants. Cross the
+        # deadline only then. The retry starts on the advanced clock, with
+        # its own full budget. The real process cleanup still has to finish.
+        def now():
+            shift = CRITIC_SECONDS if len(self.recorded()) == 6 else 0
+            return time.monotonic() + shift
+
+        with patch("council_codex.time", wraps=time) as clock:
+            clock.monotonic.side_effect = now
             blind(self.packet, self.root, self.root)
         attempts = json.loads((self.root / "attempts.json").read_text())
         self.assertEqual([r["status"] for r in attempts["start"].values()], ["timed out"] * 2)

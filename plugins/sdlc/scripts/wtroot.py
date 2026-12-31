@@ -11,7 +11,7 @@ Usage: wtroot.py main [--cwd D]                          print the main checkout
                                                          write DIR/.owner.json (creating DIR)
        wtroot.py sweep [--cwd D] [--hours H] [--apply]   a dry run by default; --apply removes dead-owner folders
        wtroot.py reap DIR [--cwd D]                      remove DIR, a dead run.sh prefix <role>-<pid>, or print why it stays
-       wtroot.py finish-run DIR [--cwd D]                remove safe checkouts under the calling runner’s prefix
+       wtroot.py finish-run DIR [--cwd D] [--after-role PID]  remove safe checkouts under the calling runner’s prefix
        wtroot.py owner KIND [--ticket T] [--cwd D]       print the checkout that owns KIND for T (see Owner trees)
        wtroot.py selftest | owner-selftest
 
@@ -1154,6 +1154,7 @@ def main(argv=None):
     p = sub.add_parser('finish-run')
     p.add_argument('dir')
     p.add_argument('--cwd', default='.')
+    p.add_argument('--after-role', type=int)
     p = sub.add_parser('reap')
     p.add_argument('dir')
     p.add_argument('--cwd', default='.')
@@ -1206,7 +1207,27 @@ def main(argv=None):
             print(line)
         return 0
     if a.cmd == 'finish-run':
-        for reason in finish_run(a.dir, os.getppid(), a.cwd):
+        runner = os.getppid()
+        if a.after_role is not None:
+            if a.after_role <= 0:
+                return 1
+            # Import the checks while run.sh stops the role. Decide nothing
+            # about ownership or contents until its PID has disappeared.
+            import lanes
+            deadline = time.monotonic() + 5
+            while True:
+                try:
+                    os.kill(a.after_role, 0)
+                except ProcessLookupError:
+                    break
+                except OSError:
+                    return 1
+                if os.getppid() != runner or time.monotonic() >= deadline:
+                    return 1
+                time.sleep(.02)
+            if os.getppid() != runner:
+                return 1
+        for reason in finish_run(a.dir, runner, a.cwd):
             print(reason)
         return 0
     if a.cmd == 'reap':

@@ -583,9 +583,12 @@ reap_tmp() {
   bash "$plugin_root/scripts/reap-tmp-worktrees.sh" "$main_top" "$wt_tmp" >&2 2>/dev/null || :
 }
 # The exit trap preserves the role's status even when a checkout must stay.
+finish_pid=""
 cleanup_worktrees() {
   if [[ -n "$prefix_taken" ]]; then
     echo "run.sh: kept $wt_tmp: prefix existed before this run" >&2
+  elif [[ -n "$finish_pid" ]]; then
+    wait "$finish_pid" || echo "run.sh: kept $wt_tmp: checkout inspection failed" >&2
   elif [[ -e "$wt_tmp" || -L "$wt_tmp" ]]; then
     python3 "$plugin_root/scripts/wtroot.py" finish-run "$wt_tmp" --cwd "$toplevel" >&2 ||
       echo "run.sh: kept $wt_tmp: checkout inspection failed" >&2
@@ -668,6 +671,12 @@ report_strays() {
 stop_role() {
   [[ -n "$role_pid" ]] && kill -0 "$role_pid" 2>/dev/null || return 0
   kill -TERM "$role_pid" 2>/dev/null
+  # Load the checkout inspector during the role's grace period. It cannot
+  # touch a checkout until the role is gone. The owner allows 5 s in all.
+  if [[ -z "$prefix_taken" && ( -e "$wt_tmp" || -L "$wt_tmp" ) ]]; then
+    python3 "$plugin_root/scripts/wtroot.py" finish-run "$wt_tmp" --cwd "$toplevel" --after-role "$role_pid" >&2 &
+    finish_pid=$!
+  fi
   # Twenty separate sleep processes can take well over 2 s under load.
   python3 -S - "$role_pid" <<'PYWAIT'
 import os, sys, time
