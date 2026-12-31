@@ -33,7 +33,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1618 | [1618-design-checks-fill-free-slots](https://github.com/kimgranlund/nonoun-work/issues/1240) | repository: on a Mac the design checks start as soon as a slot is free | chore | L2 | P2 | none | 🔵 ready |
 | T-1619 | [1619-joined-batch-names-its-base](https://github.com/kimgranlund/nonoun-work/issues/1244) | repository: a joined batch names the commit it is checked against | bug | L1 | P2 | none | 🔵 ready |
 | T-1620 | [1620-records-may-land-during-a-release](https://github.com/kimgranlund/nonoun-work/issues/1245) | repository: work records may go to main while a release is checked | feature | L2 | P2 | none | 🔵 ready |
-| T-1621 | [1621-one-command-to-finish-a-release](1621-one-command-to-finish-a-release/handoff.md) | repository: one command takes a checked release from the tag to stable | feature | L3 | P2 | none | 🔵 ready |
+| T-1621 | [1621-one-command-to-finish-a-release](https://github.com/kimgranlund/nonoun-work/issues/1246) | repository: one command takes a checked release from the tag to stable | feature | L3 | P2 | none | 🔵 ready |
+| T-1622 | [1622-release-check-runs-all-parts](https://github.com/kimgranlund/nonoun-work/issues/1249) | repository: the release check runs all three parts after a red one | bug | L2 | P2 | none | 🔵 ready |
+| T-1623 | [1623-report-names-red-then-green](https://github.com/kimgranlund/nonoun-work/issues/1250) | repository: the release report names a check that was red before it was green | feature | L2 | P2 | none | 🔵 ready |
+| T-1624 | [1624-browser-runner-test-takes-less-time](1624-browser-runner-test-takes-less-time/handoff.md) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -56,7 +59,7 @@ Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 12
+- ready: 15
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -69,6 +72,9 @@ Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
   - T-1619 repository: a joined batch names the commit it is checked against (1619-joined-batch-names-its-base)
   - T-1620 repository: work records may go to main while a release is checked (1620-records-may-land-during-a-release)
   - T-1621 repository: one command takes a checked release from the tag to stable (1621-one-command-to-finish-a-release)
+  - T-1622 repository: the release check runs all three parts after a red one (1622-release-check-runs-all-parts)
+  - T-1623 repository: the release report names a check that was red before it was green (1623-report-names-red-then-green)
+  - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
