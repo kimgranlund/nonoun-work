@@ -71,6 +71,7 @@ class Release:
         require(match, "missing release commit in local output")
         self.base = match[1]
         self.local = fill["local"](log, self.base)
+        self.repeats = fill["repeat_rows"](log, self.base)
         original = git("show", f"{self.base}:{self.report}") + "\n"
         title = re.match(r"# Release (1\.0\.(?:0|[1-9][0-9]*)) ", original)
         require(title, "expected a prepared release report")
@@ -116,6 +117,10 @@ class Release:
                 break
         if self.all_steps:
             require(prefix.endswith("\n" + self.go + "\n"), "approval differs or missing, use one named step")
+        if self.filled:
+            prefix += fill["repeat_section"](self.current.partition("\n## Verification\n")[0], self.repeats)
+        else:
+            prefix += fill["draft_repeats"](self.repeats)
         self.checked = prefix + self.table(self.results + ["PENDING"] * 2)
         self.finished = False
         if self.committed:

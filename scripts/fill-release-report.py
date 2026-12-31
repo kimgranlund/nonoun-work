@@ -145,6 +145,64 @@ def local(text, head):
             f"{total} checks, {ran} ran, {reused} reused, 0 failed, {seconds} s on `{head}`"]
 
 
+REPEATS = "\n## Checks that failed before passing\n\n"
+FIELDS = " | Cause: PENDING | Ticket: PENDING"
+
+
+def repeat_rows(text, head):
+    rows = {}
+    for line in text.splitlines():
+        if not line.startswith("release repeat: "):
+            continue
+        match = re.fullmatch(r"release repeat: ([\w.-]+) (.+), commit ([0-9a-f]{40})", line)
+        require(match and match[3] == head, "invalid repeat or different release commit")
+        name, data, _ = match.groups()
+        attempts = json.loads(data)
+        require(name not in rows and isinstance(attempts, list) and len(attempts) >= 2, "invalid repeat history")
+        results = []
+        for item in attempts:
+            rc, when, seconds = item["rc"], item["time"], item["seconds"]
+            require(type(rc) is int and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00", when),
+                    "invalid repeat result or time")
+            result = f"failed (exit {rc})" if rc else "passed"
+            if seconds is not None:
+                require(type(seconds) in (float, int) and 0 <= seconds < float("inf"), "invalid repeat duration")
+                result += f" in {seconds:g} s"
+            results.append(f"{result} at {when[:-6]}Z")
+        require(attempts[0]["rc"] and not attempts[-1]["rc"], "expected failure then pass")
+        rows[name] = f"- `{name}` " + ", then ".join(results)
+    return list(rows.values())
+
+
+def reject_misplaced_repeats(text):
+    require(REPEATS.strip() not in text
+            and not re.search(r"^- `[\w.-]+` failed \(exit |\| (?:Cause|Ticket): PENDING", text, re.M),
+            "malformed repeat section")
+
+
+def repeat_section(before, expected=None):
+    """Only the explanation and ticket may change between fill and commit."""
+    prefix, heading, section = before.partition(REPEATS)
+    reject_misplaced_repeats(prefix)
+    require(REPEATS.strip() not in section, "malformed repeat section")
+    if not heading:
+        require(not expected, "missing repeat section")
+        return ""
+    rows = section.splitlines()
+    require(rows and (expected is None or len(rows) == len(expected)), "missing or extra repeat")
+    for i, row in enumerate(rows):
+        evidence, _, fields = row.partition(" | Cause: ")
+        require(expected is None or expected[i] == evidence, "altered repeat evidence")
+        cause, _, ticket = fields.partition(" | Ticket: ")
+        require(all(value.strip() and "PENDING" not in value for value in (cause, ticket)),
+                "fill in the cause and ticket for each repeat")
+    return REPEATS + section
+
+
+def draft_repeats(rows):
+    return REPEATS + "".join(row + FIELDS + "\n" for row in rows) if rows else ""
+
+
 def read_back(text, names):
     lines = text.strip().splitlines()
     require(len(lines) == 2, "incomplete tag read-back")
@@ -170,6 +228,9 @@ def fill(args):
     require(title and original.count("\n## Verification\n") == 1, "expected one release Verification table")
     names = [s.format(release=title[1]) for s in ROWS]
     before, table = original.split("\n## Verification\n")
+    # The repeat section belongs immediately before Verification. Check
+    # everything after that heading too, including any later sections.
+    reject_misplaced_repeats(table)
     rows, sep, tail = table.partition("\n## ")
     lines = rows.splitlines(keepends=True)
     slots = {}
@@ -183,11 +244,19 @@ def fill(args):
     head = git("rev-parse", "HEAD").strip()
     require(not git("status", "--porcelain", "--untracked-files=no"), "commit tracked changes first")
     if args.read_back:
+        repeat_section(before)
         require(args.run is None, "--run belongs with --local")
         updates = dict(zip(names[-2:], read_back(args.read_back.read_text(), names[-2:])))
     else:
         require(args.run and args.run > 0, "--local needs --run NUMBER")
-        results = local(args.local.read_text(), head)
+        log = args.local.read_text()
+        results = local(log, head)
+        repeats = repeat_rows(log, head)
+        if REPEATS in before:
+            repeat_section(before, repeats)
+        else:
+            repeat_section(before)
+            before += draft_repeats(repeats)
         updates = dict(zip(names, results + [linux(args.run, head)]))
     for name, result in updates.items():
         index, previous = slots[name]
