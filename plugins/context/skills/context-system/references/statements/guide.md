@@ -12,7 +12,7 @@ It draws on three traditions:
 
 EARS uses `shall` for obligations, and the starter template uses `MUST`. Choose one word per project and keep `shall` if your project already uses it consistently.
 
-To migrate, add the `MUST` patterns under new IDs in `rules.json` and use them for new and edited requirements first. Keep the old patterns until the last requirement using them changes. No bulk rewrite is needed.
+To migrate, add the `MUST` patterns under new IDs in `rules.json` and use them for new and edited requirements first. Update the correction for `should` to recommend `MUST` at the same time. Keep the old patterns until the last requirement using them changes. No bulk rewrite is needed.
 
 ## Hand-off: terms belong to the vocabulary layer
 
