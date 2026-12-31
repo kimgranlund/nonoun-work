@@ -41,6 +41,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1577 | [1577-handover-rules-of-sdlc](https://github.com/kimgranlund/nonoun-work/issues/1150) | repository: the handover check runs the rule check of sdlc when its files change | feature | L1 | P2 | none | 🔵 ready |
 | T-1578 | [1578-design-gate-removed-row](https://github.com/kimgranlund/nonoun-work/issues/1151) | repository: a row taken out of the design gate is noticed | bug | L1 | P2 | none | 🔵 ready |
 | T-1579 | [1579-open-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1152) | docs: the open questions in the notes that are already answered get their answer | chore | L2 | P2 | none | 🔵 ready |
+| T-1580 | [1580-settings-check-selected](https://github.com/kimgranlund/nonoun-work/issues/1156) | sdlc: a change to a script starts the settings check that reads it | bug | L1 | P2 | none | 🔵 ready |
+| T-1581 | [1581-batch-report-real-failures](1581-batch-report-real-failures/handoff.md) | repository: the end of the long check shows only what really failed | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1500 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -64,7 +66,7 @@ Closed: 1500 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 16
+- ready: 18
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -81,6 +83,8 @@ Closed: 1500 done, 35 dropped (git log or .NNNN-* folders)
   - T-1577 repository: the handover check runs the rule check of sdlc when its files change (1577-handover-rules-of-sdlc)
   - T-1578 repository: a row taken out of the design gate is noticed (1578-design-gate-removed-row)
   - T-1579 docs: the open questions in the notes that are already answered get their answer (1579-open-notes-answered)
+  - T-1580 sdlc: a change to a script starts the settings check that reads it (1580-settings-check-selected)
+  - T-1581 repository: the end of the long check shows only what really failed (1581-batch-report-real-failures)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets), claimed by nonoun-author 2026-12-30
