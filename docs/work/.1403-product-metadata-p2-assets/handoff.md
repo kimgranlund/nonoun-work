@@ -11,8 +11,6 @@ depends: [T-1402]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
 source_issues: [786]    # plain GitHub issues this ticket solves, e.g. [612, 613]
 created: 2026-12-28
 claimed_by: nonoun-author 2026-12-30
-branch: lane/T-1403-t1403
-worktree: .worktrees/T-1403-t1403
 budget_usd: 60
 ---
 
