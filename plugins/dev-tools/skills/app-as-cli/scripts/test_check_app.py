@@ -104,6 +104,73 @@ result: FAIL
         self.assertEqual(check_app.check_words(app)[0], [])
 
 
+class Help(unittest.TestCase):
+    names = 'item.add item.rename item.remove item.list list.export'
+
+    def invoke(self, code, *args):
+        done = subprocess.run([sys.executable, '-B', SCRIPT, *args], input='provided\n',
+                              capture_output=True, encoding='utf-8', timeout=10)
+        self.assertEqual(done.returncode, code, (done.stdout, done.stderr))
+        if code != 2:
+            self.assertEqual(done.stderr, '')
+            self.assertIn('result: ' + ('FAIL' if code else 'pass'), done.stdout)
+        return done.stdout
+
+    def finding(self, expected, program):
+        out = self.invoke(1, SOUND, '--cli', sys.executable, '-S', '-c', program)
+        self.assertIn('help: FAIL', out)
+        self.assertIn('  --help ' + expected, out)
+
+    def test_only_on_request(self):
+        self.assertIn('help: not run', self.invoke(0, SOUND))
+        self.assertIn('help: not run', self.invoke(0, '--prove', SOUND))
+        self.invoke(2, SOUND, '--cli')
+        self.invoke(2, '--prove', SOUND, '--cli', sys.executable)
+
+    def test_one_call_in_an_empty_folder_with_literal_arguments(self):
+        with tempfile.TemporaryDirectory() as top:
+            record = os.path.join(top, 'calls')
+            program = """import json, os, sys
+with open(sys.argv[1], 'a') as f:
+    print(json.dumps((os.getcwd(), os.listdir(), sys.argv[2:])), file=f)
+print(%r)
+""" % self.names
+            args = ['two words', 'one;two', '--prove']
+            out = self.invoke(0, SOUND, '--cli', sys.executable, '-S', '-c', program, record, *args)
+            self.assertIn('help: pass', out)
+            with open(record) as calls:
+                folder, files, received = json.load(calls)
+            self.assertEqual(files, [])
+            self.assertEqual(received, args + ['--help'])
+            self.assertFalse(os.path.exists(folder))
+
+    def test_status(self):
+        self.finding('exited with status 4', f'print({self.names!r}); raise SystemExit(4)')
+        self.assertIn('--help could not run', self.invoke(1, SOUND, '--cli', 'no-such-program-here'))
+
+    def test_outputs(self):
+        self.finding('was empty', 'print("  ")')
+        self.finding('wrote only to standard error', f'import sys; print({self.names!r}, file=sys.stderr)')
+        self.finding('exceeded 1 MiB', f'print({self.names!r}, " " * 1048576)')
+
+    def test_colored_help(self):
+        colored = ' '.join(f'\x1b[36m{name}\x1b[0m' for name in self.names.split())
+        out = self.invoke(0, SOUND, '--cli', sys.executable, '-S', '-c', f'print({colored!r})')
+        self.assertIn('help: pass', out)
+        self.finding('was empty', r'print("\x1b[1;36m  \x1b[0m")')
+
+    def test_every_name_on_stdout(self):
+        for other in ('', 'list.exports', 'listXexport', 'list.export.csv', 'my-list.export'):
+            with self.subTest(other=other):
+                text = self.names.replace('list.export', other)
+                self.finding('does not name list.export', f'import sys; print({text!r}); print("list.export", file=sys.stderr)')
+
+    def test_input_timeout_and_writes(self):
+        self.finding('exited with status 1', f'print({self.names!r}); input()')
+        self.finding('took more than 3 seconds', f'import time; print({self.names!r}); time.sleep(15)')
+        self.finding('left files or folders behind', f'open(".cache", "w").close(); print({self.names!r})')
+
+
 class Input(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(prefix='check-app-')

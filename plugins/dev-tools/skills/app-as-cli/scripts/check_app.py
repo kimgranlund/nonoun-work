@@ -2,6 +2,7 @@
 """Checks an app against four rules of app-as-cli. Standard library only.
 
 Usage: check_app.py <app.json>           check the app; exit 0 pass, 1 a finding, 2 the input is refused
+       check_app.py <app.json> --cli PROGRAM [ARG ...]   also execute PROGRAM with those arguments and --help
        check_app.py --prove <app.json>   plant faults in a copy of the input; exit 0 when each one turns its check red,
                                          1 when a check stays green, 2 the input is refused
 
@@ -13,8 +14,10 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
+import tempfile
 
 EFFECTS = ('read', 'view', 'edit', 'file', 'external')
 READS = ('read', 'view')
@@ -251,6 +254,49 @@ def check_words(app):
     return listed, f'{len(uses)} argument names'
 
 
+def check_help(app, command):
+    """Only an explicit command line can request this extra check."""
+    findings = []
+    seconds = 3
+    # Files keep a noisy command out of memory and a child holding stdout open
+    # cannot keep us waiting after its parent exits.
+    with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            with subprocess.Popen([*command, '--help'], cwd=folder, stdin=subprocess.DEVNULL,
+                                  stdout=out, stderr=err, start_new_session=os.name == 'posix') as proc:
+                try:
+                    status = proc.wait(timeout=seconds)
+                except subprocess.TimeoutExpired:
+                    if os.name == 'posix':
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    else:
+                        proc.kill()
+                    findings.append(f'--help took more than {seconds} seconds')
+                else:
+                    if status:
+                        findings.append(f'--help exited with status {status}')
+        except OSError as error:
+            return [f'--help could not run: {error}'], 'command failed'
+        if os.listdir(folder):
+            findings.append('--help left files or folders behind')
+        out.seek(0)
+        err.seek(0)
+        limit = 1024 * 1024
+        text = out.read(limit + 1)
+        # Ignore ANSI styling, including the final "m" immediately before a name.
+        help_text = re.sub(r'\x1b\[[0-9;:]*m', '', text.decode('utf-8', errors='replace'))
+        if len(text) > limit:
+            findings.append('--help exceeded 1 MiB on standard output')
+        elif not help_text.strip():
+            findings.append('--help wrote only to standard error' if err.read(limit).strip() else '--help was empty')
+        else:
+            for entry in app['commands']:
+                name = entry['name']
+                if not re.search(r'(?<![\w.-])' + re.escape(name) + r'(?![\w-]|\.\w)', help_text):
+                    findings.append(f'--help does not name {name}')
+    return findings, f'{len(app["commands"])} command names'
+
+
 CHECKS = {'reach': check_reach, 'undo': check_undo, 'writes': check_writes, 'words': check_words}
 
 
@@ -280,7 +326,7 @@ def show(out, lines):
     out.write('\n'.join(lines) + '\n')
 
 
-def report(app, out):
+def report(app, out, cli=None):
     lines, failed = [], False
     for name, check in CHECKS.items():
         findings, covered = check(app)
@@ -290,6 +336,13 @@ def report(app, out):
             failed = failed or bool(findings)
             lines.append(f'{name}: {"FAIL" if findings else "pass"} ({covered})')
         lines += ['  ' + finding for finding in findings]
+    if cli:
+        findings, covered = check_help(app, cli)
+        failed = failed or bool(findings)
+        lines.append(f'help: {"FAIL" if findings else "pass"} ({covered})')
+        lines += ['  ' + finding for finding in findings]
+    elif cli is not None:
+        lines.append('help: not run (no --cli command)')
     show(out, lines + ['result: ' + ('FAIL' if failed else 'pass'), 'not checked:']
          + ['  ' + line for line in not_checked(app)])
     return int(failed)
@@ -355,7 +408,14 @@ def prove(app, out):
     return int(bool(green))
 
 
-def main(argv, out=sys.stdout, err=sys.stderr):
+def main(argv, out=sys.stdout, err=sys.stderr, *, show_skips=False):
+    cli = [] if show_skips else None
+    if '--cli' in argv:
+        at = argv.index('--cli')
+        argv, cli = argv[:at], argv[at + 1:]
+        if not cli or '--prove' in argv:
+            show(err, [__doc__.strip()])
+            return 2
     paths = [a for a in argv if a != '--prove']
     if len(paths) != 1 or paths[0].startswith('-'):
         show(err, [__doc__.strip()])
@@ -365,8 +425,12 @@ def main(argv, out=sys.stdout, err=sys.stderr):
     except Refused as error:
         show(err, [f'refused: {error}'])
         return 2
-    return (prove if '--prove' in argv else report)(app, out)
+    if '--prove' in argv:
+        if show_skips:
+            show(out, ['help: not run (--prove checks planted faults only)'])
+        return prove(app, out)
+    return report(app, out, cli)
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:], show_skips=True))
