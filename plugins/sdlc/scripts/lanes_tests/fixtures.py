@@ -1,7 +1,52 @@
 """The fixtures that the lanes.py cases of more than one area use: a throwaway repository, tickets, verdicts, agents and mutant copies."""
-import importlib.util, json, os, re, shutil, subprocess, sys, time
+import importlib.util, json, multiprocessing, os, re, shutil, subprocess, sys, tempfile, threading, time
 import tickets, order, wtroot
 from lanes import HERE, LaneError, Path, READY_REFS, utcnow
+
+
+def run_cli(script, args, cwd, env, out, err):
+    """One command per child. Redirect the descriptors too: lane_setup and other subprocesses inherit them."""
+    os.chdir(cwd)
+    os.environ.clear()
+    os.environ.update(env)
+    for name, fd in ((out, 1), (err, 2)):
+        with open(name, 'wb') as stream:
+            os.dup2(stream.fileno(), fd)
+    sys.argv = [str(script), *map(os.fspath, args)]
+    if script.parent != HERE:  # the mutant must supply the command and all its lane modules
+        for name in list(sys.modules):
+            if name == 'lanes' or name.startswith('lane_'):
+                del sys.modules[name]
+        sys.path.insert(0, str(script.parent))
+    import lanes
+    sys.exit(lanes.main())
+
+
+def cli(script, args, cwd, env):
+    """Reuse imports, never a running command. On macOS fork only from Python's clean, single-threaded server."""
+    # Redirecting descriptors cannot capture Python writes to substituted streams.
+    if sys.stdout is not sys.__stdout__ or sys.stderr is not sys.__stderr__:
+        return None
+    method = 'fork' if sys.platform == 'linux' and threading.active_count() == 1 else 'forkserver'
+    if method not in multiprocessing.get_all_start_methods():
+        return None
+    with tempfile.NamedTemporaryFile(mode='r') as out, tempfile.NamedTemporaryFile(mode='r') as err:
+        child = multiprocessing.get_context(method).Process(target=run_cli, args=(script, args, cwd, env, out.name, err.name))
+        try:
+            child.start()
+        except OSError:  # e.g. the forkserver socket name exceeds the local limit under a long TMPDIR
+            child.close()
+            return None
+        try:
+            child.join(300)
+            if child.exitcode is None:
+                raise subprocess.TimeoutExpired([sys.executable, str(script), *args], 300)
+            return child.exitcode, (out.read() + err.read()).strip()
+        finally:
+            if child.is_alive():
+                child.kill()
+                child.join()
+            child.close()
 
 
 class Fixture:
@@ -62,6 +107,12 @@ class Fixture:
     def lanes(self, *a, cwd=None, env=None):
         e = dict(os.environ)
         e.update(env or {})
+        # A copied installation can change other modules too. Start its own interpreter as before.
+        # An explicit TMPDIR must also start without the parent's cached tempfile.gettempdir().
+        if 'TMPDIR' not in (env or {}) and (self.script.parent == HERE or self.script.parent.name.startswith('mutant-')):
+            result = cli(self.script, a, cwd or self.top, e)
+            if result is not None:
+                return result
         r = subprocess.run([sys.executable, str(self.script), *a], cwd=str(cwd or self.top), capture_output=True,
                            text=True, env=e, timeout=300)
         return r.returncode, (r.stdout + r.stderr).strip()

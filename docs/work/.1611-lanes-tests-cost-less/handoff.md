@@ -3,7 +3,7 @@ id: T-1611
 issue: 1224
 title: "sdlc: the tests of lanes.py take less time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ In a full check on a busy Mac on 31 December, `lanes-1`, `lanes-4` and `lanes-6`
 ## Constraints
 - Files: `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/lanes.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1611: Read in full, all 59 cases green on the Mac in the long check. Codex measured 25 percent less CPU on Linux. On the Mac two cases run side by side gained about 1 percent (431 s against 436 s, 294 s against 298 s): there the Git calls take the time, which becomes a ticket of its own. Commit cbfef40dae35b26600311bb79d488afd3db39fbe is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

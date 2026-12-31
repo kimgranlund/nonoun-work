@@ -3,7 +3,7 @@ id: T-1620
 issue: 1245
 title: "repository: work records may go to main while a release is checked"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ Tickets can be filed and closed during the hour a release needs.
 ## Constraints
 - Files: `scripts/prepare-release.py`, `scripts/fill-release-report.py`, `scripts/test_prepare_release*.py`, `scripts/test_fill_release*.py`
 - Shared: `changelog.d/**`, `docs/references/release.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1620: Read in full and tried on two real commits: it accepts a main with ticket records only and names every other path. The long check of the joined batch is green. Commit 1712c0a6a620599c31dfb61cfb6f0d06b4d6d904 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

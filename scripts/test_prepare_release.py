@@ -162,6 +162,100 @@ class MainSettings(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), "")
         return result.stdout
 
+    def compare(self, tested, tip, *errors):
+        self.git("update-ref", "refs/remotes/origin/main", tip)
+        result = subprocess.run([sys.executable, script.resolve(), "--same-as", tested], cwd=self.root,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, int(bool(errors)), result.stderr)
+        for needle in errors or (tested, tip):
+            self.assertIn(needle, result.stderr if errors else result.stdout)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_file_and_close(self):
+        self.compare(self.base, self.base)
+        work = self.root / "docs/work"
+        ticket = work / "0123-example"
+        ticket.mkdir(parents=True)
+        (ticket / "handoff.md").write_text("open")
+        (work / "ROADMAP.md").write_text("one")
+        self.commit()
+        (ticket / "handoff.md").write_text("done")
+        ticket.rename(work / ".0123-example")
+        (work / "ROADMAP.md").write_text("none")
+        (work / "NOTES.md").write_text("follow-up")
+        tip = self.commit()
+        self.git("checkout", "-qb", "release", self.base)
+        (self.root / "CHANGELOG.md").write_text("release")
+        self.commit()
+        self.compare(self.base, tip)
+
+    def test_release_exceptions_do_not_apply(self):
+        paths = ["CHANGELOG.md", "docs/reports/release.md", "changelog.d/new.md", "scripts/test.py",
+                 "docs/references/release.md", "docs/work/0123-example/guide.md", "AGENTS.md"]
+        for path in paths:
+            file = self.root / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("changed")
+        self.compare(self.base, self.commit(), *paths)
+
+    def test_check_inputs(self):
+        paths = ["docs/work/evals/0000-baseline.md", "docs/work/evals/table-lock.json",
+                 "docs/work/0123-example/skips.md", "docs/work/.0123-example/verifier-L2.md"]
+        for path in paths:
+            file = self.root / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("changed")
+        self.compare(self.base, self.commit(), *paths)
+
+    def test_mode(self):
+        path = "docs/work/ROADMAP.md"
+        file = self.root / path
+        file.parent.mkdir(parents=True)
+        file.write_text("one")
+        tested = self.commit()
+        self.git("config", "core.filemode", "true")
+        file.chmod(0o755)
+        self.compare(tested, self.commit(), path)
+
+    def test_link(self):
+        path = "docs/work/NOTES.md"
+        file = self.root / path
+        file.parent.mkdir(parents=True)
+        file.symlink_to("../../AGENTS.md")
+        self.compare(self.base, self.commit(), path)
+
+    def test_unrelated_commit(self):
+        path = "docs/work/NOTES.md"
+        file = self.root / path
+        file.parent.mkdir(parents=True)
+        file.write_text("side")
+        tested = self.commit()
+        self.git("checkout", "-qb", "other", self.base)
+        file.parent.mkdir(parents=True)
+        file.write_text("main")
+        self.compare(tested, self.commit(), "not an ancestor", path)
+
+    def test_merge_discards_tested_change(self):
+        file = self.root / "test.py"
+        file.write_text("one")
+        common = self.commit()
+        file.write_text("two")
+        tested = self.commit()
+        self.git("checkout", "-qb", "records", common)
+        notes = self.root / "docs/work/NOTES.md"
+        notes.parent.mkdir(parents=True)
+        notes.write_text("new")
+        self.commit()
+        self.git("merge", "-q", "--no-commit", "-s", "ours", tested)
+        self.compare(tested, self.commit(), "test.py")
+
+    def test_change_then_undo(self):
+        file = self.root / "script.py"
+        file.write_text("pass")
+        self.commit()
+        file.unlink()
+        self.compare(self.base, self.commit(), "script.py")
+
     def test_check_committed_settings_only(self):
         self.config.write_text("plugin_min: 1.28.0\n")
         self.call("--check-settings", error=r"write_areas.*plugin_min: 1\.28\.0 in .sdlc/config on main.*Linux")

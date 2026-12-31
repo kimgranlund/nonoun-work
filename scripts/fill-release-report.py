@@ -31,9 +31,21 @@ def git(*args, cwd=None):
     return subprocess.check_output(["git", *args], text=True, cwd=cwd)
 
 
+def work_record(path, *, filing=False):
+    if path in ("docs/work/ROADMAP.md", "docs/work/NOTES.md"):
+        return True
+    ticket = re.fullmatch(r"docs/work/\.?(\d+-[^/]+)/(.+\.md)", path)
+    if not ticket:
+        return False
+    # Filing and closing touch only numbered handoffs. Other Markdown can
+    # control checks, including skip lists and verifier verdicts.
+    return not filing or (re.fullmatch(r"[0-9]{4}-[a-z0-9]+(?:-[a-z0-9]+)*", ticket[1]) is not None
+                          and ticket[2] == "handoff.md")
+
+
 def permitted(path, base, head, cwd=None):
-    if re.fullmatch(r"(?:plugins/[\w-]+/)?(?:CHANGELOG\.md|changelog\.d/[^/]+\.md)|"
-                    r"docs/(?:work/(?:ROADMAP|NOTES)\.md|reports/[^/]+\.md|work/\.?\d+-[^/]+/.+\.md)", path):
+    if work_record(path) or re.fullmatch(
+            r"(?:plugins/[\w-]+/)?(?:CHANGELOG\.md|changelog\.d/[^/]+\.md)|docs/reports/[^/]+\.md", path):
         return True
     manifest = re.fullmatch(r"plugins/[\w-]+/\.(?:claude|codex)-plugin/plugin\.json", path)
     generated = re.fullmatch(r"plugins/sdlc/adapters/codex/agents/sdlc-[\w-]+\.toml", path)

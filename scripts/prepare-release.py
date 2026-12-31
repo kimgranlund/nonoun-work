@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-if __name__ == "__main__" and "--check-settings" in sys.argv:
+if __name__ == "__main__" and ({"--check-settings", "--same-as"} & set(sys.argv)):
     sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugins/sdlc/scripts"))
 import plugin_min
@@ -244,6 +244,39 @@ def install(root, scratch, paths):
             raise
 
 
+def same_as(root, tested):
+    """Check every commit since the Linux run, including changes later undone."""
+    if not re.fullmatch("[0-9a-f]{40}", tested):
+        raise ValueError("supply the full Linux commit")
+    head = git(root, "rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
+    ancestry = subprocess.run(["git", "--no-replace-objects", "merge-base", "--is-ancestor", tested, head], cwd=root)
+    if ancestry.returncode == 1:
+        paths = git(root, "--no-replace-objects", "diff", "--name-only", "--no-renames", tested, head, "--")
+        raise ValueError(f"Linux commit {tested} is not an ancestor of origin/main {head}\n{paths}")
+    ancestry.check_returncode()
+    work_record = runpy.run_path(str(Path(__file__).with_name("fill-release-report.py")))["work_record"]
+    command = ["git", "--no-replace-objects"]
+    options = ["--raw", "-z", "--no-renames", "--no-color", "--no-ext-diff", "--ignore-submodules=none"]
+    # A merge can discard tested changes when the tested commit is on its
+    # second parent. Compare the endpoint trees even if the merge looks empty.
+    raw = subprocess.check_output([*command, "diff", *options, tested, head, "--"], cwd=root)
+    # Also catch changes later undone, including edits made during merges.
+    raw += subprocess.check_output([*command, "log", *options, "--format=", "--diff-merges=first-parent",
+                                    "--root", f"{tested}..{head}", "--"], cwd=root)
+    changes = raw.split(b"\0")
+    if len(changes) % 2 != 1 or changes[-1]:
+        raise ValueError("incomplete Git history output")
+    bad = set()
+    for info, name in zip(changes[::2], changes[1::2]):
+        path = os.fsdecode(name)
+        old, new = info[1:].split()[:2]
+        if not {old, new} <= {b"000000", b"100644"} or not work_record(path, filing=True):
+            bad.add(path)
+    if bad:
+        raise ValueError("changed since Linux check: " + ", ".join(sorted(bad)))
+    print(f"Linux commit {tested} matches origin/main {head} apart from ticket records")
+
+
 def main(root, data, check_only=False):
     refs = git(root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/main").splitlines()
     ref = "refs/remotes/origin/main" if "refs/remotes/origin/main" in refs else "refs/heads/main"
@@ -275,14 +308,20 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--example", action="store_true")
     mode.add_argument("--check-settings", action="store_true", help="check main before Linux without preparing files")
+    mode.add_argument("--same-as", metavar="COMMIT", help="compare fetched origin/main with the Linux commit")
     parser.add_argument("data", nargs="?", type=Path)
     args = parser.parse_args()
     if args.example:
         print(json.dumps(EXAMPLE, indent=2))
-    elif not args.data:
-        parser.error("supply data.json or --example")
+    elif args.same_as is not None and args.data:
+        parser.error("--same-as takes no data file")
+    elif args.same_as is None and not args.data:
+        parser.error("supply data.json, --same-as COMMIT or --example")
     else:
         try:
-            main(Path.cwd(), json.loads(args.data.read_text()), args.check_settings)
+            if args.same_as is not None:
+                same_as(Path.cwd(), args.same_as)
+            else:
+                main(Path.cwd(), json.loads(args.data.read_text()), args.check_settings)
         except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as error:
             parser.exit(1, f"prepare-release: {error}\n")
