@@ -7,8 +7,8 @@ Usage: python3 scripts/release-check-local.py [--node <folder>] [--changed BASE]
 
 For a joined batch, --changed BASE runs the selected jobs and then the changed design gate even after a failure.
 Use a clean checkout and set DESIGN_PLAYWRIGHT to the Playwright project for affected skills.
-For a release it runs the full check (check.sh, every job) and then the design gate (check-design.sh, whole), and stops at the first
-red one with its exit code. Before that:
+With --project or --resume it reports the full check, design gate and browser suite, returning the first failure.
+Without a project it stops at the first failure of the full check or design gate. Before that:
   - Node: the first `node` on PATH must have the version that `node-version:` in .github/workflows/release-check.yml
     names, else it stops with exit 2. --node puts a folder first on PATH. Nothing is installed or downloaded.
   - Python: both checks get a `python3` that writes __pycache__ beside the scripts, as on Linux. Apple's python3 keeps
@@ -26,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,7 @@ def check_node(want, env):
                       f'{f"{got} ({node})" if node else "missing"}. Name the folder that holds the `node` of Node {want}: '
                       'python3 scripts/release-check-local.py --node <folder>')
     print(f'node: {got}, as release CI (Node {want}): {node}', flush=True)
+    return got
 
 
 def mac_python(tmp, env):
@@ -127,17 +129,70 @@ def use_python(tmp, env, mac=sys.platform == 'darwin'):
     print(f'python: writes __pycache__ beside the scripts, as release CI (tested): {real}', flush=True)
 
 
-def stream(cmd, count, env, failures=None, *, design_gate=False):
+@contextmanager
+def process(cmd, env, release_part):
+    """On cancellation stop this part, including jobs holding its output pipe open."""
+    options = dict(cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if not release_part:
+        with subprocess.Popen(cmd, **options) as child:
+            yield child
+        return
+
+    # A signal between fork and receiving the child handle must wait for cleanup.
+    pending = None
+    child = None
+
+    def stop(sig, frame):
+        nonlocal pending
+        if pending is None:
+            pending = sig
+            if child is not None:
+                raise SystemExit(128 + sig)
+
+    handlers = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        child = subprocess.Popen(cmd, start_new_session=True, **options)
+        try:
+            if pending:
+                raise SystemExit(128 + pending)
+            yield child
+            rc = child.wait()
+            if rc in (-signal.SIGINT, -signal.SIGTERM, 130, 143):
+                raise SystemExit(rc if rc > 0 else 128 - rc)
+        except BaseException:
+            # Both design scripts trap TERM and drain their own worker groups.
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+                try:
+                    child.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    pass
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.wait()
+            raise
+        finally:
+            child.stdout.close()
+    finally:
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)
+
+
+def stream(cmd, count, env, failures=None, *, design_gate=False, release_part=False):
     jobs, note, start = '?', '', time.monotonic()
     replay = False
     summary = last = ''
     design = []
     audit = []
-    with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
+    with process(cmd, env, release_part) as p:
         for raw in p.stdout:
             line = raw.decode(errors='replace')
             print(line, end='', flush=True)
             m = count.match(line)
+            if release_part and line.startswith(('nothing to rerun: every full job passed',
+                                                 'design browser gate: nothing selected (every requested check')):
+                jobs = '0'
             if m:
                 jobs = m.group(1)
                 skipped = re.match(r'^check: \d+ jobs total, (\d+) not run, ', line)
@@ -183,19 +238,16 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
     return p.returncode, jobs, note, time.monotonic() - start
 
 
-def run_check(name, cmd, count, env, rows=None):
+def run_check(name, cmd, count, env):
     commit = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40', '--exclude=*'], cwd=ROOT,
                             stdout=subprocess.PIPE, check=True).stdout.decode().strip()
     rc, jobs, note, elapsed = stream(cmd, count, env)
     result = 'ok' + note if rc == 0 else f'FAILED (exit {rc})'
-    if rows is not None:
-        unit = 'jobs' if name == 'full check' else 'checks'
-        rows.append(f'{name} {result}, {jobs} {unit}, {elapsed:.0f}s, commit {commit}')
     print(f'release check: {name} {result}, {jobs} jobs, {elapsed:.0f}s, commit {commit}', flush=True)
     return rc
 
 
-def release(node_env, project, results, reuse, resume):
+def release(node_env, project, results, reuse, resume, node, version):
     """Reuse check.sh's own record, selection and snapshot rules."""
     sys.path.insert(0, os.path.join(ROOT, 'plugins/sdlc/scripts'))
     import check_select as selector
@@ -204,7 +256,6 @@ def release(node_env, project, results, reuse, resume):
     project, results = map(os.path.abspath, (project, results))
     browser = ['bash', 'scripts/check-design-browser.sh', project, '--results', results]
     previous = ['--reuse', os.path.abspath(reuse)] if reuse else ['--fresh']
-    rows = []
 
     def clean():
         if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'], cwd=ROOT).returncode:
@@ -218,8 +269,35 @@ def release(node_env, project, results, reuse, resume):
         return record
 
     sha = clean()
+    tree = selector.snapshot()[1]
+    inputs = [sha, tree, version, os.path.abspath(node) if node else None, project, results, previous,
+              node_env.get('PICTURE_PYTHONS')]
+    state = path + '.release'
+
+    def record_id():
+        try:
+            info = os.stat(path)
+            return [info.st_ino, info.st_mtime_ns, info.st_ctime_ns]
+        except FileNotFoundError:
+            return None
+
+    before = record_id()
+    saved = {}
     if resume:
         full_record()
+        try:
+            with open(state, encoding='utf-8') as fh:
+                data = json.load(fh)
+            if (isinstance(data, dict) and data.get('inputs') == inputs
+                    and data.get('record') == before):
+                saved = data
+        except (OSError, ValueError):
+            pass
+    # Invalidate even on a fresh run interrupted before its first result.
+    try:
+        os.unlink(state)
+    except FileNotFoundError:
+        pass
 
     def verify():
         record = full_record()
@@ -237,53 +315,108 @@ def release(node_env, project, results, reuse, resume):
         note = ', not run: ' + ' '.join(skipped) if skipped else ''
         return f'{len(expected)} jobs{note}'
 
-    try:
-        name, command, count = CHECKS[0]
-        started = time.monotonic()
-        rc = run_check(name, command + (['--rerun'] if resume else []), count, node_env, rows)
+    names = ['full check', 'design gate', 'browser suite']
+    rows = dict.fromkeys(names, 'not run')
+    passed = dict(inputs=inputs)
+    result = 0
+    inventory = None
+
+    def failed(name, rc, reason):
+        nonlocal result
+        result = result or rc
+        rows[name] = f'FAILED ({reason})'
+
+    def summary():
+        with process(browser + ['--summary'], node_env, True) as child:
+            output = child.stdout.read().decode(errors='replace')
+        print(output, end='', flush=True)
+        totals = re.search(r'^design browser summary: (\d+) of (\d+) checks passed', output, re.M)
+        counts = re.search(r'^passing checks: (\d+) ran, (\d+) reused', output, re.M)
+        if child.returncode:
+            reason = 'summary' if totals else 'not run, summary'
+            failed('browser suite', child.returncode, f'{reason} exit {child.returncode}')
+        elif not (totals and counts and int(totals[1]) > 0 and totals[1] == totals[2]
+                  and int(counts[1]) + int(counts[2]) == int(totals[2])):
+            failed('browser suite', 2, 'incomplete summary')
+        else:
+            return f'{totals[2]} checks, {counts[1]} ran, {counts[2]} reused'
+
+    def part(name, command, count):
+        nonlocal inventory
+        if not os.path.isfile(os.path.join(ROOT, command[1])):
+            raise Refused('missing ' + command[1])
+        if name == 'browser suite' and not os.path.isdir(project):
+            raise Refused('missing Playwright project')
+        if name == 'design gate' and type(saved.get('design')) is int and saved['design'] > 0:
+            print('resume: keeping the passing design gate', flush=True)
+            passed['design'] = saved['design']
+            return f"{saved['design']} checks"
+        if name == 'browser suite' and saved.get('browser') is True:
+            print('resume: verifying the saved browser results', flush=True)
+            return summary()
+
+        rc, jobs, _note, _seconds = stream(command, count, node_env, release_part=True)
+        if name == 'full check':
+            # A failure before writing the record must not revive an older pass.
+            current = record_id()
+            if current:
+                passed['record'] = current
+                passed['rerun'] = current != before or (not rc and jobs == '0' and saved.get('rerun') is True)
         if rc:
-            return rc
-        rows.pop()
-        try:
+            reason = f'exit {rc}' if jobs != '?' else f'not run, exit {rc}'
+            failed(name, rc, reason)
+        elif jobs == '?' and name != 'full check':
+            failed(name, 2, 'not run, missing result')
+        elif name == 'full check':
             inventory = verify()
-        except Refused:
-            rows.append(f'full check FAILED verification, commit {sha}')
-            raise
-        rows.append(f'full check ok, {inventory}, tier full, {time.monotonic()-started:.0f}s, commit {sha}')
-        rc = run_check(*CHECKS[1], node_env, rows)
-        if rc:
-            return rc
-        if clean() != sha:
-            raise Refused('release commit changed during the design gate')
-        started = time.monotonic()
-        rc = run_check('browser suite', browser + previous + ['--jobs', '3'], re.compile(r'^design browser gate: (\d+) checks'), node_env, rows)
-        if rc:
-            return rc
-        # The runner may have reused every result. Its summary checks the
-        # complete inventory and is authoritative even when nothing ran.
-        rows.pop()
-        result = subprocess.run(browser + ['--summary'], cwd=ROOT, env=node_env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True)
-        print(result.stdout, end='', flush=True)
-        totals = re.search(r'^design browser summary: (\d+) of (\d+) checks passed', result.stdout, re.M)
-        counts = re.search(r'^passing checks: (\d+) ran, (\d+) reused', result.stdout, re.M)
-        valid = (totals and counts and int(totals[1]) > 0 and totals[1] == totals[2]
-                 and int(counts[1]) + int(counts[2]) == int(totals[2]))
-        rc = result.returncode or (0 if valid else 2)
-        detail = f'{totals[2]} checks, {counts[1]} ran, {counts[2]} reused' if valid else 'incomplete summary'
-        status = f'FAILED (exit {rc})' if rc else 'ok'
-        rows.append(f'browser suite {status}, {detail}, {time.monotonic()-started:.0f}s, commit {sha}')
-        if not rc:
+            if not passed.get('rerun'):
+                raise Refused('full record was not updated')
+            return inventory + ', tier full'
+        elif name == 'design gate':
+            if not int(jobs):
+                return failed(name, 2, 'not run, zero checks')
+            passed['design'] = int(jobs)
+            return f'{jobs} checks'
+        else:
+            return summary()
+
+    full, command, count = CHECKS[0]
+    if saved.get('rerun') is True:
+        command = command + ['--rerun']
+    checks = [(full, command, count), CHECKS[1],
+              ('browser suite', browser + previous + ['--jobs', '3'], re.compile(r'^design browser gate: (\d+) checks'))]
+    try:
+        for name, cmd, count in checks:
+            started = time.monotonic()
             try:
-                if verify() != inventory:
-                    raise Refused('full record changed during release checks')
-            except Refused:
-                rows.append(f'final verification FAILED, commit {sha}')
-                raise
-        return rc
+                if clean() != sha:
+                    raise Refused('release commit changed')
+                detail = part(name, cmd, count)
+                if detail:
+                    rows[name] = f'ok, {detail}, {time.monotonic()-started:.0f}s'
+                    if name == 'browser suite':
+                        passed['browser'] = True
+            except (Refused, OSError, subprocess.CalledProcessError) as exc:
+                print(f'{name}: {exc}', file=sys.stderr)
+                failed(name, 2, 'verification' if name == full and 'record' in passed else 'not run')
+
+        if clean() != sha or selector.snapshot() != (sha, tree):
+            raise Refused('release commit or tree changed during checks')
+        if 'record' in passed and record_id() != passed['record']:
+            raise Refused('full record changed during release checks')
+        if inventory and verify() != inventory:
+            raise Refused('full record changed during release checks')
+        if 'record' in passed:
+            with open(state, 'x', encoding='utf-8') as fh:
+                json.dump(passed, fh)
+        return result
+    except (Refused, OSError, subprocess.CalledProcessError) as exc:
+        print(f'release-check-local: {exc}', file=sys.stderr)
+        failed(full, 2, 'final verification')
+        return result
     finally:
-        for row in rows:
-            print('release report: ' + row, flush=True)
+        for name, row in rows.items():
+            print(f'release report: {name} {row}, commit {sha}', flush=True)
 
 
 @contextmanager
@@ -293,19 +426,19 @@ def prepared(node):
         env['PATH'] = os.path.abspath(node) + os.pathsep + env['PATH']
     with open(os.path.join(ROOT, WORKFLOW), encoding='utf-8') as fh:
         text = fh.read()
-    check_node(ci_node(text), env)
+    version = check_node(ci_node(text), env)
     with tempfile.TemporaryDirectory(prefix='release-check-') as tmp:
         use_python(tmp, env)
-        yield env, text
+        yield env, text, version
 
 
 def run(node, project=None, results=None, reuse=None, resume=False):
-    with prepared(node) as (env, text):
+    with prepared(node) as (env, text, version):
         for step in ci_steps(text):
             if not any(line in COVERED for line in step):
                 print('only in CI: ' + ' '.join(step), flush=True)
         if project:
-            return release(env, project, results, reuse, resume)
+            return release(env, project, results, reuse, resume, node, version)
         for name, cmd, count in CHECKS:
             rc = run_check(name, cmd, count, env)
             if rc:
@@ -332,7 +465,7 @@ def batch(node, base):
         if subprocess.run(['git', 'merge-base', '--is-ancestor', target, head], cwd=ROOT).returncode:
             raise Refused(f'base {base} is not an ancestor of {head}')
         result = 0
-        with prepared(node) as (env, _):
+        with prepared(node) as (env, _, _):
             if env.get('GITHUB_ACTIONS') == 'true':
                 raise Refused('run the batch locally: GitHub Actions skips design browser checks')
             if env.get('DESIGN_PLAYWRIGHT'):
@@ -423,10 +556,16 @@ if [ "$1" = --rerun ] && [ -n "${STAND_IN_GREEN:-}" ]; then
     echo "nothing to rerun: every full job passed at $STAND_IN_GREEN and no change since selects one"
     exit 0
 fi
-if [ "$#" = 0 ] && [ -n "${STAND_IN_RECORD:-}" ]; then
+if [ -n "${STAND_IN_SIGNAL:-}" ]; then
+    (trap '' TERM; touch worker; sleep 2; echo "worker survived") &
+    while [ ! -f worker ]; do sleep 0.01; done
+    kill -"$STAND_IN_SIGNAL" "$PPID"
+    wait
+fi
+if [ -n "${STAND_IN_RECORD:-}" ]; then
     echo "$STAND_IN_RECORD" >"$SDLC_CHECK_RECORD"
-    echo "check: 2 jobs ok in 1s"
-    exit 0
+    echo "check: 2 jobs total, 0 not run, 1s"
+    exit ${STAND_IN_FULL:-0}
 fi
 python3 jobs/start.py
 echo "check: 7 jobs ok in 0s"
@@ -707,6 +846,11 @@ if [ "$4" = --summary ]; then
     echo "design browser summary: ${STAND_IN_PASSES:-5} of 5 checks passed for run example"
     exit ${STAND_IN_SUMMARY:-0}
 fi
+if [ -n "${STAND_IN_NO_BROWSER:-}" ]; then exit 0; fi
+if [ -n "${STAND_IN_REUSED:-}" ]; then
+    echo "design browser gate: nothing selected (every requested check has a passing record); run --summary"
+    exit 0
+fi
 echo "design browser gate: 3 checks, 0 failed, 1s"
 exit ${STAND_IN_BROWSER:-0}
 ''')
@@ -730,63 +874,118 @@ class Selector:
         check('resume needs a record', refused(rc, out, 'no full run record'), out)
         good = dict(tier='full', sha=tip, tree='tree', jobs={'a': {'rc': 0}, 'b': {'rc': 0}})
         first = ['--project' if arg == '--resume' else arg for arg in args]
-        rc, out = go(*first, STAND_IN_FULL='7')
-        check('first run stops on a red full check', rc == 7 and 'full stand-in args []' in out
-              and out.count('stand-in args') == 1, out)
-        rc, out = go(*first, STAND_IN_RECORD=json.dumps(good))
+        os.mkdir(os.path.join(repo, 'browser project'))
+        os.mkdir(os.path.join(repo, 'other project'))
+        green = json.dumps(good)
+        red = json.dumps(dict(good, jobs={'a': {'rc': 7}, 'b': {'rc': 0}}))
+        prefix = f'browser stand-in args [{repo}/browser project --results {repo}/current'
+
+        def reports(out, *states):
+            rows = out.splitlines()[-3:]
+            return (len(rows) == out.count('release report: ') == 3 and all(
+                row.startswith(f'release report: {name} {state}') and row.endswith('commit ' + tip)
+                for row, name, state in zip(rows, ('full check', 'design gate', 'browser suite'), states)))
+
+        rc, out = go(*first, STAND_IN_FULL='7', STAND_IN_RECORD=red)
+        check('both later parts run after a red full check', rc == 7 and out.count('stand-in args') == 4
+              and reports(out, 'FAILED', 'ok', 'ok'), out)
+        rc, out = go(*args, STAND_IN_RECORD=green)
+        check('repeat a failed job, keep design and verify saved browser passes without running tests',
+              rc == 0 and reports(out, 'ok', 'ok', 'ok') and 'full stand-in args [--rerun]' in out
+              and out.count('stand-in args') == 2 and ' --summary]' in out, out)
+        rc, out = go(*args, STAND_IN_GREEN=tip[:12], STAND_IN_PASSES='4')
+        check('missing results invalidate a saved browser pass',
+              rc == 2 and 'incomplete summary' in out and reports(out, 'ok', 'ok', 'FAILED'), out)
+
+        rc, out = go(*first, STAND_IN_RECORD=green)
+        calls = [line for line in out.splitlines() if 'stand-in args' in line]
         rows = out.splitlines()[-3:]
-        check('first run starts without a record and finishes all three steps',
-              rc == 0 and 'full stand-in args []' in out and 'design stand-in args []' in out
-              and ' --summary]' in out and len(rows) == 3 and all(
-                  row.startswith('release report: ') and row.endswith('commit ' + tip) for row in rows)
-              and '2 jobs, tier full' in rows[0] and '5 checks' in rows[1] and '3 ran, 2 reused' in rows[2], out)
+        check('a fresh start runs all three parts and prints the verified counts',
+              rc == 0 and calls == ['full stand-in args []', 'design stand-in args [] node v22.9.1',
+                                    prefix + f' --reuse {repo}/previous --jobs 3]', prefix + ' --summary]']
+              and reports(out, 'ok', 'ok', 'ok') and '2 jobs, tier full' in rows[0]
+              and '5 checks' in rows[1] and '5 checks, 3 ran, 2 reused' in rows[2], out)
         optional = dict(good, jobs={'a': {'rc': 0, 'not_run': 'missing library'}, 'b': {'rc': 0}})
         rc, out = go(*first, STAND_IN_RECORD=json.dumps(optional))
         check('full report names a job that did not run without blocking release', rc == 0 and
               'release report: full check ok, 2 jobs, not run: a, tier full' in out and ' --summary]' in out, out)
-        rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), STAND_IN_REPLACE_RECORD=json.dumps(optional))
+        rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_REPLACE_RECORD=json.dumps(optional))
         check('final verification catches a pass replaced by not run during design',
-              rc == 2 and 'full record changed during release checks' in out, out)
-        for step in ('DESIGN', 'BROWSER'):
-            rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), **{'STAND_IN_' + step: '6'})
-            check('first run stops at ' + step, rc == 6 and ' --summary]' not in out, out)
+              rc == 2 and 'full record changed during release checks' in out and reports(out, 'FAILED', 'ok', 'ok'), out)
+        for step in ('DESIGN', 'BROWSER', 'SUMMARY'):
+            rc, out = go(*first, STAND_IN_RECORD=green, **{'STAND_IN_' + step: '6'})
+            design = step == 'DESIGN'
+            check('report a red ' + step, rc == 6 and reports(out, 'ok', 'FAILED' if design else 'ok',
+                  'ok' if design else 'FAILED') and (' --summary]' in out) == (step != 'BROWSER'), out)
             rc, out = go(*args, STAND_IN_GREEN=tip[:12])
-            check('resume after red ' + step + ' keeps a green full record',
+            check('resume after red ' + step + ' keeps the other passes',
                   rc == 0 and 'full stand-in args [--rerun]' in out and 'nothing to rerun: every full job passed' in out
-                  and 'design stand-in args []' in out and ' --summary]' in out
-                  and '2 jobs, tier full' in out.splitlines()[-3], out)
+                  and ('design stand-in args []' in out) == design and (' --jobs 3]' in out) != design
+                  and ' --summary]' in out and reports(out, 'ok', 'ok', 'ok'), out)
+        rc, out = go(*first, STAND_IN_RECORD=red, STAND_IN_FULL='7', STAND_IN_DESIGN='4', STAND_IN_BROWSER='1')
+        check('all three failures and the first exit', rc == 7 and reports(out, 'FAILED', 'FAILED', 'FAILED'), out)
+        rc, out = go(*args, STAND_IN_RECORD=green)
+        check('repeat all red parts', rc == 0 and out.count('stand-in args') == 4, out)
+        for option, value in (('--resume', 'other project'), ('--results', 'other results'),
+                              ('--reuse', 'other previous'), ('--fresh', None), ('node version', None),
+                              ('commit', None), ('record', None), ('damaged state', None)):
+            rc, out = go(*first, STAND_IN_RECORD=green)
+            check('prime passes for ' + option, rc == 0, out)
+            changed = list(args)
+            if value:
+                changed[args.index(option)+1] = value
+            elif option == '--fresh':
+                changed[-2:] = ['--fresh']
+            elif option == 'node version':
+                put(os.path.join(n22, 'node'), '#!/bin/sh\necho v22.9.2\n', 0o755)
+            elif option == 'commit':
+                git('commit', '--allow-empty', '-qm', 'new release')
+            elif option == 'record':
+                put(record, red)
+            else:
+                put(record + '.release', '{')
+            rc, out = go(*changed, STAND_IN_RECORD=json.dumps(dict(good, sha=git('rev-parse', 'HEAD'))))
+            check('no saved pass after changing ' + option,
+                  rc == 0 and 'full stand-in args []' in out and 'design stand-in args []' in out
+                  and ' --jobs 3]' in out and ' --summary]' in out
+                  and (option != '--fresh' or (prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out)), out)
+            node('22.9.1')
+            git('switch', '--detach', '-q', tip)
+
         put(record, json.dumps(dict(good, tier='fast')))
         rc, out = go(*args)
         check('resume refuses a fast record', refused(rc, out, 'no full run record'), out)
-        put(record, json.dumps(good))
+        put(record, green)
         put(os.path.join(repo, 'jobs/child.py'), 'dirty')
         rc, out = go(*args)
         check('resume refuses tracked changes', refused(rc, out, 'tracked changes'), out)
         put(os.path.join(repo, 'jobs/child.py'), '')
         for fault in (dict(tree='old'), dict(sha='stale'), dict(jobs={'a': {'rc': 0}}),
                       dict(jobs={'a': {'rc': 0}, 'b': {'rc': 1}})):
-            put(record, json.dumps(dict(good, **fault)))
-            rc, out = go(*args)
-            check(f'resume rejects incomplete coverage {fault}', rc == 2 and 'full stand-in args [--rerun]' in out
-                  and 'full record' in out and 'design stand-in' not in out and 'browser stand-in' not in out, out)
-        put(record, json.dumps(good))
-        rc, out = go(*args)
-        calls = [line for line in out.splitlines() if 'stand-in args' in line]
-        prefix = f'browser stand-in args [{repo}/browser project --results {repo}/current'
-        check('resume runs the selected jobs, whole design gate, browser reuse and summary',
-              rc == 0 and calls == ['full stand-in args [--rerun]', 'design stand-in args [] node v22.9.1',
-                                    prefix + f' --reuse {repo}/previous --jobs 3]', prefix + ' --summary]'], out)
-        rows = out.splitlines()[-3:]
-        check('resume finishes with three rows for this commit',
-              len(rows) == 3 and all(row.startswith('release report: ') and row.endswith('s, commit ' + tip) for row in rows)
-              and '2 jobs, tier full' in rows[0] and '5 checks' in rows[1] and '5 checks, 3 ran, 2 reused' in rows[2], out)
-        rc, out = go(*args[:-2], '--fresh')
-        check('fresh skips reuse', rc == 0 and prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out, out)
-        rc, out = go(*args, STAND_IN_PASSES='4')
-        check('an incomplete browser summary is red even on exit zero', rc == 2 and 'incomplete summary' in out, out)
-        for k, step in enumerate(('FULL', 'DESIGN', 'BROWSER', 'SUMMARY'), 1):
-            rc, out = go(*args, **{'STAND_IN_' + step: str(4+k)})
-            check('resume stops at ' + step, rc == 4+k and out.count('stand-in args') == k, out)
+            put(record, green)
+            rc, out = go(*args, STAND_IN_RECORD=json.dumps(dict(good, **fault)))
+            check(f'resume rejects incomplete coverage {fault}', rc == 2 and 'full record' in out
+                  and reports(out, 'FAILED', 'ok', 'ok'), out)
+        rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_QUIET='1')
+        check('an empty design answer never passes', rc == 2 and reports(out, 'ok', 'FAILED', 'ok'), out)
+        rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_NO_BROWSER='1')
+        check('a silent browser command cannot claim an old summary', rc == 2 and ' --summary]' not in out
+              and reports(out, 'ok', 'ok', 'FAILED (not run'), out)
+        rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_REUSED='1')
+        check('explicit browser reuse still requires the summary', rc == 0 and ' --summary]' in out, out)
+        rc, out = go(*first[:3], 'missing', *first[4:], STAND_IN_RECORD=green)
+        check('a missing Playwright project is not run', rc == 2 and 'browser stand-in' not in out
+              and reports(out, 'ok', 'ok', 'FAILED (not run'), out)
+        for sig, code in (('INT', 130), ('TERM', 143)):
+            rc, out = go(*first, STAND_IN_SIGNAL=sig)
+            check(sig + ' ends the release before another part starts',
+                  rc == code and 'worker survived' not in out and 'design stand-in' not in out
+                  and 'browser stand-in' not in out, out)
+            os.unlink(os.path.join(repo, 'worker'))
+        for code in (130, 143):
+            rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_DESIGN=str(code))
+            check(f'interrupted design gate ({code}) starts no browser suite',
+                  rc == code and 'browser stand-in' not in out, out)
 
         # Exercise the real fast queue and its repository guard without running any jobs.
         with open(os.path.join(ROOT, 'plugins/sdlc/scripts/check.sh'), encoding='utf-8') as fh:
