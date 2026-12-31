@@ -11,7 +11,7 @@ I recommend testing reuse of one passing command, `@repo`, only on resumes of th
 
 [V] The [three macOS runs](https://github.com/kimgranlund/nonoun-work/issues/824#issuecomment-8261674624) took 403, 390 and 442 seconds in the design gate. The table below gives all command times. The longest command tests the browser **runner** with stubs. Reusing real browser passes later cannot shorten it.
 
-[V] At `7f48ea210`, [the gate](../../scripts/check-design.sh) launches four rows in order by default. Without `wait -n`, it waits for all four. Row 47 shares its batch with rows 45, 46 and 48. Row 48 finishes second in all three runs. The [release runner](../../scripts/release-check-local.py) runs the gates in sequence.
+[V] At `7f48ea210`, [the gate](../../scripts/check-design.sh) launches four rows in order by default. Without `wait -n`, it waits for all four. Row 47 shares its batch with rows 45, 46 and 48. Row 48 is the second-longest command in that batch in all three runs. The [release runner](../../scripts/release-check-local.py) runs the gates in sequence.
 
 [U] Replace row 47 with a zero-time hit **in its existing slot**. Keep every other duration fixed. The following replay uses integer seconds, ignoring contention changes and lookup cost.
 
