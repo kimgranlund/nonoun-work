@@ -44,7 +44,7 @@ class Preparation(unittest.TestCase):
                                   ({"sdlc": "1.28.0", "design": "1.0.0"}, "design")]:
             with patch.object(release, "git", side_effect=["", "v1.0.97", "plugins/sdlc/a\0"]), \
                     self.assertRaisesRegex(ValueError, problem):
-                release.plan(self.root, dict(self.data, versions=versions))
+                release.plan(self.root, dict(self.data, versions=versions), "main")
         self.assertEqual(file.read_text(), '{"version":"1.27.0"}')
 
     def test_settings(self):
@@ -52,17 +52,14 @@ class Preparation(unittest.TestCase):
             file = self.root / f"plugins/sdlc/.{host}-plugin/plugin.json"
             file.parent.mkdir(parents=True)
             file.write_text('{"version":"1.27.0"}')
-        config = self.root / ".sdlc/config"
-        config.parent.mkdir()
         # The released parser knows more keys than its repository used.
         previous = "KEYS = {'write_areas': SWITCH, **{'report.' + k: NUMBER for k in ('retries',)}}"
 
         def plan(settings, minimum):
-            (self.root / "AGENTS.md").write_text(
-                f"# Rules\n<!-- sdlc:settings:start -->\n{settings}\n<!-- sdlc:settings:end -->\n")
-            config.write_text(minimum)
-            with patch.object(release, "git", side_effect=["", "v1.0.97", "plugins/sdlc/a\0", previous]) as git:
-                result = release.plan(self.root, self.data)
+            agents = f"# Rules\n<!-- sdlc:settings:start -->\n{settings}\n<!-- sdlc:settings:end -->\n"
+            with patch.object(release, "settings_at", return_value=(agents, minimum)), \
+                    patch.object(release, "git", side_effect=["", "v1.0.97", "plugins/sdlc/a\0", previous]) as git:
+                result = release.plan(self.root, self.data, "main")
                 git.assert_called_with(self.root, "show", "v1.0.97:plugins/sdlc/scripts/roots.py")
                 return result[0]
 
@@ -112,6 +109,90 @@ class Preparation(unittest.TestCase):
         self.assertFalse((self.root / "added").exists())
         for name in ("deleted", "changed", "last"):
             self.assertEqual((self.root / name).read_text(), "original")
+
+
+class MainSettings(unittest.TestCase):
+    def git(self, *args):
+        return release.git(self.root, *args)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.org",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+        return self.git("rev-parse", "HEAD")
+
+    def setUp(self):
+        scratch = TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name) / "repo"
+        self.root.mkdir()
+        self.data = self.root.parent / "data.json"
+        self.data.write_text(json.dumps(release.EXAMPLE))
+        self.git("init", "-q", "-b", "main")
+        for host in ("claude", "codex"):
+            file = self.root / f"plugins/sdlc/.{host}-plugin/plugin.json"
+            file.parent.mkdir(parents=True)
+            file.write_text('{"version":"1.27.0"}')
+        keys = self.root / "plugins/sdlc/scripts/roots.py"
+        keys.parent.mkdir()
+        keys.write_text("KEYS = {}")
+        self.commit()
+        self.git("tag", "v1.0.97")
+        keys.write_text("KEYS = {'write_areas': SWITCH}")
+        (self.root / "AGENTS.md").write_text(
+            "<!-- sdlc:settings:start -->\nwrite_areas: on\n<!-- sdlc:settings:end -->\n")
+        self.config = self.root / ".sdlc/config"
+        self.config.parent.mkdir()
+        (self.root / ".gitignore").write_text(".sdlc/\n")
+        self.base = self.commit()
+
+    def raise_minimum(self):
+        self.config.write_text("plugin_min: 1.28.0\n")
+        self.git("add", "-f", ".sdlc/config")
+        return self.commit()
+
+    def call(self, *args, error=None):
+        before = self.git("rev-parse", "HEAD")
+        result = subprocess.run([sys.executable, script.resolve(), *args, self.data], cwd=self.root,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, int(bool(error)), result.stderr)
+        if error:
+            self.assertRegex(result.stderr, error)
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        return result.stdout
+
+    def test_check_committed_settings_only(self):
+        self.config.write_text("plugin_min: 1.28.0\n")
+        self.call("--check-settings", error=r"write_areas.*plugin_min: 1\.28\.0 in .sdlc/config on main.*Linux")
+        head = self.raise_minimum()
+        self.assertIn(head, self.call("--check-settings"))
+
+    def test_release_only_raise(self):
+        self.git("checkout", "-qb", "release")
+        self.raise_minimum()
+        self.call(error=r"plugin_min: 1\.28\.0 in .sdlc/config on main.*Linux")
+
+    def test_remote_main_first(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.raise_minimum()
+        self.call("--check-settings", error=r"plugin_min: 1\.28\.0 in .sdlc/config on main")
+
+    def test_linux_diff(self):
+        head = self.raise_minimum()
+        self.git("checkout", "-qb", "release")
+        report = self.root / "docs/reports/release.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("draft")
+        self.commit()
+        self.assertIn(head, self.call("--check-settings"))
+        with patch.object(release, "prepare") as prepare:
+            release.main(self.root, release.EXAMPLE)
+            prepare.assert_called_once()
+        self.config.write_text("plugin_min: 1.29.0\n")
+        self.commit()
+        self.call("--check-settings", error=r"Linux checks main.*\.sdlc/config")
+        self.call(error=r"Linux checks main.*\.sdlc/config")
 
 
 if __name__ == "__main__":

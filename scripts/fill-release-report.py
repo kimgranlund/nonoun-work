@@ -27,11 +27,11 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], text=True)
+def git(*args, cwd=None):
+    return subprocess.check_output(["git", *args], text=True, cwd=cwd)
 
 
-def permitted(path, base, head):
+def permitted(path, base, head, cwd=None):
     if re.fullmatch(r"(?:plugins/[\w-]+/)?(?:CHANGELOG\.md|changelog\.d/[^/]+\.md)|"
                     r"docs/(?:work/(?:ROADMAP|NOTES)\.md|reports/[^/]+\.md|work/\.?\d+-[^/]+/.+\.md)", path):
         return True
@@ -39,7 +39,7 @@ def permitted(path, base, head):
     generated = re.fullmatch(r"plugins/sdlc/adapters/codex/agents/sdlc-[\w-]+\.toml", path)
     if not (manifest or generated or path == "docs/README.md"):
         return False
-    old, new = (git("show", f"{ref}:{path}") for ref in (base, head))
+    old, new = (git("show", f"{ref}:{path}", cwd=cwd) for ref in (base, head))
     if manifest:
         a, b = json.loads(old), json.loads(new)
         version = b.pop("version")
@@ -52,6 +52,20 @@ def permitted(path, base, head):
     return re.sub(pattern, "", old, flags=re.M) == re.sub(pattern, "", new, flags=re.M)
 
 
+def uncovered(base, head, cwd=None):
+    """Changes the Linux run on base cannot cover on head."""
+    require(re.fullmatch("[0-9a-f]{40}", base) and
+            subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=cwd).returncode == 0,
+            "Linux commit outside the release ancestry")
+    changes = git("diff", "--no-renames", "--raw", "-z", base, head, cwd=cwd).split("\0")
+    bad = []
+    for info, path in zip(changes[::2], changes[1::2]):
+        old, new = info[1:].split()[:2]
+        if not {old, new} <= {"000000", "100644"} or not permitted(path, base, head, cwd):
+            bad.append(path)
+    return bad
+
+
 def linux(run, head):
     data = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/runs/{run}"], text=True))
     require(data["id"] == run and data["path"] == ".github/workflows/release-check.yml"
@@ -59,15 +73,7 @@ def linux(run, head):
             "expected the manual release-check run on main")
     require(data["status"] == "completed" and data["conclusion"] == "success", "Linux run failed or incomplete")
     base = data["head_sha"]
-    require(re.fullmatch("[0-9a-f]{40}", base) and
-            subprocess.run(["git", "merge-base", "--is-ancestor", base, head]).returncode == 0,
-            "Linux commit outside the release ancestry")
-    changes = git("diff", "--no-renames", "--raw", "-z", base, head).split("\0")
-    bad = []
-    for info, path in zip(changes[::2], changes[1::2]):
-        old, new = info[1:].split()[:2]
-        if not {old, new} <= {"000000", "100644"} or not permitted(path, base, head):
-            bad.append(path)
+    bad = uncovered(base, head)
     require(not bad, "changed since Linux check: " + ", ".join(bad))
     return f"success on `{base}`, [run {run}]({BASE}{run})"
 
