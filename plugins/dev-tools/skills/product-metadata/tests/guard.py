@@ -14,7 +14,7 @@ sys.path.insert(0, str(SKILL / 'scripts'))
 FORBIDDEN = ('socket.', 'subprocess.', 'urllib.', 'http.', 'shutil.', 'os.system', 'os.exec', 'os.fork', 'os.posix_spawn', 'os.spawn',
              'os.remove', 'os.rename', 'os.mkdir', 'os.rmdir', 'os.link', 'os.symlink', 'os.truncate', 'os.chmod', 'os.utime')
 on = False
-into = None  # the only folder that the script may make and write to
+into = None  # the only folder that the script may make and write to, without a link or a .. in its path
 opened = []
 
 
@@ -23,7 +23,8 @@ class Refused(BaseException):
 
 
 def inside(path):
-    return into in (Path(path), *Path(path).parents)
+    real = Path(path).resolve()
+    return into in (real, *real.parents)
 
 
 def hook(event, args):
@@ -46,7 +47,7 @@ sys.addaudithook(hook)
 def guarded(folder=None):
     global on, into
     opened.clear()
-    on, into = True, folder
+    on, into = True, folder and folder.resolve()
     try:
         yield
     finally:

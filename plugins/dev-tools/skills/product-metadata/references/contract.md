@@ -1,6 +1,6 @@
 # Input and report, version 1
 
-This is about the audit. For favicons, icons, cards and posters see [pictures for each destination](destinations.md).
+This is about the audit. For favicons, icons, cards and posters see [pictures for each destination](destinations.md), and for what a channel really shows see [channels](channels.md).
 
 The input is a throwaway view of sources that the project already has. [The schema](input.schema.json) has every field and type. [The example](../examples/site/input.json) is a complete, invented input.
 

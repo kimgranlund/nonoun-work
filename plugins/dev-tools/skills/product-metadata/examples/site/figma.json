@@ -1,0 +1,9 @@
+{
+  "name": "Lantern Maps",
+  "id": "000000000000000042",
+  "api": "1.0.0",
+  "editorType": [
+    "figma"
+  ],
+  "main": "code.js"
+}

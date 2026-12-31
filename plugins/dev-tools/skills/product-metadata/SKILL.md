@@ -5,7 +5,7 @@ description: "Audit what a site tells search and link previews (robots, Open Gra
 
 # product-metadata
 
-Answer one question about a product: what can people and crawlers learn about it, where does each fact come from, and which facts conflict or have no evidence? The result is one read-only report. A second part [makes the pictures](#pictures) that each destination asks for, from masters that somebody approved.
+Answer one question about a product: what can people and crawlers learn about it, where does each fact come from, and which facts conflict or have no evidence? The result is one read-only report. A second part [makes the pictures](#pictures) that each destination asks for, from masters that somebody approved. A third [compares the claims](#channels) with what each channel showed.
 
 This skill does not write metadata, draw a mark, change a site, submit anything or promise a ranking.
 
@@ -70,6 +70,21 @@ Only when somebody asks for favicons, app or store icons, preview cards or video
 4. **Look at `proof.html`** at 100 % zoom, on light and on dark. Everything in it is a simulation.
 5. **Report** what was made, what was refused and what is still `unverified`: the look on the real surface, the recognition by a person who did not make it, and the approval. Never record one of them for somebody. `exports.json` and `proof.html` stay private, and `public/` is published by its owner after the approval.
 6. **Check later** with the same command and `--verify`. It writes nothing, and names a changed file as stale and another version of the tools as that.
+
+## Channels
+
+When somebody asks whether the site, the web app, the Chrome extension or the Figma plugin shows what the product claims. [What each channel shows](references/channels.md) explains the claims, the records and the states.
+
+1. **Audit the pages first**, if there is a site. The claims use its input.
+2. **Write the claims** outside the project, after [the example](examples/site/claims.json): for each item the facts from their owner, the built manifest and the address.
+3. **Add only records that somebody made**, each with its evidence, source, time and last day. Do not sign in or submit anything to get one. A channel without a record stays `unknown`.
+4. **Compare.** The invented example ends with 0:
+
+   ```
+   python3 -B scripts/reconcile.py examples/site/claims.json --as-of 2026-12-28
+   ```
+
+5. **Report** the differences with who can correct them, then what is stale, unavailable or unknown, with the look that would settle it. An approval is no publication, and correct markup does not show that a page is indexed.
 
 ## Other skills
 

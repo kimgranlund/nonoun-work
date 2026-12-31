@@ -183,7 +183,7 @@ class Page(HTMLParser):
     def __init__(self, raw):
         super().__init__()
         self.head, self.inside = True, None
-        self.values, self.ld, self.refs, self.loaded, self.refresh, self.base = {}, [], [], [], [], ''
+        self.values, self.ld, self.refs, self.loaded, self.refresh, self.icons, self.base = {}, [], [], [], [], [], ''
         self.feed(raw)
 
     def handle_starttag(self, tag, attrs):
@@ -200,6 +200,9 @@ class Page(HTMLParser):
         files += [part.split()[0] for part in a.get('srcset', '').split(',') if part.strip()]
         if tag == 'link' and {'stylesheet', 'icon', 'apple-touch-icon', 'preload'} & set(rel):
             files.append(a.get('href', ''))
+        for kind in ('icon', 'apple-touch-icon'):
+            if tag == 'link' and kind in rel:
+                self.icons += [f'{size} {kind}' for size in a.get('sizes', '').lower().split() or ['unsized']]
         self.loaded += files
         self.refs += files + [a.get('href', '')] + ([a['content']] if ADDRESS.match(a.get('content', '')) else [])
         if tag == 'meta' and a.get('http-equiv', '').lower() == 'refresh':
@@ -226,6 +229,10 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.inside is not None:
             self.inside[-1] += data
+
+    def handle_comment(self, data):
+        # In a title a comment is text, as in a browser. Older versions of html.parser take it out.
+        self.handle_data(f'<!--{html.unescape(data)}-->')
 
 
 def robots(text):
@@ -753,7 +760,11 @@ def render(report):
         lines.append(f'BLOCKED {f["scope"]} {f["code"]} {f["field"]}: expected {f["expected"]}, observed {f["observed"]}. {f["action"]}')
     lines += [f'ADVICE {a["scope"]} {a["code"]} {a["field"]}: {a["action"]}' for a in report.get('advice', [])]
     lines += [f'UNKNOWN {text}' for text in report.get('unknown', [])]
-    # A page must not be able to steer the terminal that shows its values.
+    return plain(lines)
+
+
+def plain(lines):
+    """A page must not be able to steer the terminal that shows its values."""
     return '\n'.join(''.join(c if c.isprintable() else '\\u%04x' % ord(c) for c in line) for line in lines)
 
 
