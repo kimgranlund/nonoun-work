@@ -3,7 +3,7 @@ id: T-1499
 issue: 996
 title: "sdlc: the ticket tests take half the time in the full check"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ In the release checks of 1.0.97 and 1.0.98 each part took between 1,145 and 1,70
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `plugins/sdlc/scripts/ticket_issues.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1499: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit b023a10254ac152b70199eb72eea68410c511d21 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

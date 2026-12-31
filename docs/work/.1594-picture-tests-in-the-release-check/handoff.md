@@ -3,7 +3,7 @@ id: T-1594
 issue: 1192
 title: "repository: the release check can run the picture tests"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The job `product-metadata-pictures-if-pillow` runs `python3`. The system Python 
 ## Constraints
 - Files: `plugins/dev-tools/skills/product-metadata/plugin-tests.json`, `scripts/plugin-tests.py`, `scripts/fill-release-report.py`, `docs/references/release.md`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1594: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit 6e81fa312913f8bfd58d6faa7358a3f931171e25 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

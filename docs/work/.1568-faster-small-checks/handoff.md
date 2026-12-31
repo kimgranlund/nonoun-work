@@ -3,7 +3,7 @@ id: T-1568
 issue: 1136
 title: "sdlc: three checks of the tools take much less time"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the long check of batch 4 on 2026-12-30 they took 477, 439 and 374 seconds on
 ## Constraints
 - Files: `plugins/sdlc/scripts/steps.py`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/settings_check.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1568: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit fa4f01f1bebb699d241665287d1e340a9f1ad72f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

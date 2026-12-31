@@ -3,7 +3,7 @@ id: T-1597
 issue: 1198
 title: "dev-tools: testing-review asks what a green check has really seen"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A project that answered #714 (the one called driftwood there, in its update one 
 ## Constraints
 - Files: `plugins/dev-tools/skills/testing-review/**`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1597: Joined with a first level heading in the moved file. Green in 178 jobs and 27 design checks. Commit 369c9ff9a70a3845a0f6e242c4d016def6a40e28 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

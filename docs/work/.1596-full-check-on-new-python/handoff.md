@@ -3,7 +3,7 @@ id: T-1596
 issue: 1197
 title: "repository: the code gives one answer in every Python version"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The Linux check of release 1.0.100 went red on 31 December. Python 3.12 and late
 ## Constraints
 - Files: `plugins/*/skills/*/scripts/**`, `plugins/sdlc/scripts/**`, `scripts/**`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/context/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1596: The replay of all shipped readers holds: deep JSON gets one verdict on every Python version. Green in 178 jobs and 27 design checks. Commit 4e239634facb382fd90534e6510cb512a2d5186d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1599
 issue: 1200
 title: "repository: what the folders of closed tickets cost, and what could replace them"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The maintainer can decide with numbers whether closed tickets keep their folders
 ## Constraints
 - Files: `docs/reports/**`
 - Shared: `docs/INDEX.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1599: The folders stay, as the report recommends. No follow-up is needed. Commit 579b6e23715bef0ca5fed381da282299382feaa1 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

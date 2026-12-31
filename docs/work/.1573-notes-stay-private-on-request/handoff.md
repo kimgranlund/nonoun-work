@@ -3,7 +3,7 @@ id: T-1573
 issue: 1143
 title: "sdlc: a landing can keep the notes of a check on this machine"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ When a ticket closes, the notes of its check are copied into the tracked notes f
 ## Constraints
 - Files: `plugins/sdlc/scripts/lanes.py`, `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/references/worktrees.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1573: Private notes stay out of the public outcome when the caller asks for it. Green in 178 jobs and 27 design checks. Commit 4ac1751c528724240517b6286456b4467c9620dc is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

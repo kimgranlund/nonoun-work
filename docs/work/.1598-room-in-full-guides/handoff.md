@@ -3,7 +3,7 @@ id: T-1598
 issue: 1199
 title: "repository: four full skill guides get room again"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A guide may hold 18,000 characters. `code-projects/instructions` has 17,789 byte
 ## Constraints
 - Files: `plugins/code-projects/skills/instructions/**`, `plugins/dev-tools/skills/app-as-cli/**`, `plugins/design/skills/ui-materials/**`, `plugins/design/skills/component-variants/**`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`, `plugins/code-projects/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1598: Joined with a first level heading in the moved file. Green in 178 jobs and 27 design checks. Commit 45ebe5ef218775a1cd492b5b696b21af8b3e8c23 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

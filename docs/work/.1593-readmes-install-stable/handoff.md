@@ -3,7 +3,7 @@ id: T-1593
 issue: 1191
 title: "repository: the plugin READMEs install the released version"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Since 31 December installs follow the branch `stable`, which moves only at a rel
 ## Constraints
 - Files: `plugins/brand-design/README.md`, `plugins/rsi/README.md`, `plugins/code-projects/README.md`, `scripts/check-packaging.py`
 - Shared: `changelog.d/**`, `plugins/code-projects/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1593: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit 668afdb758bff16dfea338153faba503208a313a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

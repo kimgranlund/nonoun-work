@@ -3,7 +3,7 @@ id: T-1567
 issue: 1135
 title: "sdlc: the tests of tickets.py take much less time"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The job `tickets` took 1,397 seconds in the long check of batch 4 on 2026-12-30,
 ## Constraints
 - Files: `plugins/sdlc/scripts/tickets.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1567: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit a52a31fb9346c99b3252d593baf94215e31886a7 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

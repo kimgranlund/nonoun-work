@@ -3,7 +3,7 @@ id: T-1595
 issue: 1193
 title: "sdlc: the document check keeps finished records apart"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A warning of the document check is something that a person can still correct.
 ## Constraints
 - Files: `plugins/sdlc/scripts/docs_check.py`, `docs/references/sdlc-internals.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1595: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit 88d4b8d8fd903af13980da80c64ac421bbb23415 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

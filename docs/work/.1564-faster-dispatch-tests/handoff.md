@@ -3,7 +3,7 @@ id: T-1564
 issue: 1130
 title: "sdlc: the tests of dispatch.py take much less time"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the long check of batch 4 on 2026-12-30 the three parts took 1,161, 839 and 9
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1564: Read in full, joined with twelve others, and green in 178 jobs and 27 design checks. Commit 34fe64f022ecb9279d5a0df2939189a84b44ddd8 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
