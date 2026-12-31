@@ -10,8 +10,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+if __package__:
+    from .test_check_links import check_fixture
+else:
+    from test_check_links import check_fixture
+
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'scripts' / 'check_links.py'
 REFRESH = ROOT / 'scripts' / 'refresh_inventory.py'
 BEGIN, END = '<!-- generated:begin -->', '<!-- generated:end -->'
 FIXTURE = ROOT / 'fixtures' / 'lean-repo'
@@ -28,8 +32,7 @@ class LeanProfile(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_check(self, *extra):
-        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(self.dir), *extra],
-                              capture_output=True, text=True)
+        return check_fixture(self.dir, *extra)
 
     def edit(self, rel, old, new):
         p = self.dir / rel

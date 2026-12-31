@@ -5,6 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+if __package__:
+    from .test_check_links import check_fixture
+else:
+    from test_check_links import check_fixture
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts' / 'check_links.py'
 
@@ -35,8 +40,7 @@ class CheckRoutes(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_check(self, *extra):
-        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(self.dir), '--routes', *extra],
-                              capture_output=True, text=True)
+        return check_fixture(self.dir, '--routes', *extra)
 
     def edit(self, rel, old, new):
         p = self.dir / rel

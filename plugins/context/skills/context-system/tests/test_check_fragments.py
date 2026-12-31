@@ -5,6 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+if __package__:
+    from .test_check_links import check_fixture
+else:
+    from test_check_links import check_fixture
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts' / 'check_links.py'
 
@@ -37,7 +42,9 @@ class CheckFragments(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_check(self, *extra, root=None):
-        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(root or self.dir), '--fragments', *extra],
+        if root is None:
+            return check_fixture(self.dir, '--fragments', *extra)
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(root), '--fragments', *extra],
                               capture_output=True, text=True)
 
     def edit(self, rel, old, new):
