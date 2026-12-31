@@ -1,4 +1,4 @@
-## Division of labour
+# Division of labour
 
 | Question | Owner |
 |---|---|

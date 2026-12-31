@@ -1,4 +1,6 @@
-#### Repository setup that makes this work
+# Repository setup that makes this work
+
+
 - The PR template carries a Lane field (quick, standard or deep), and a workflow reads it. Quick and Standard PRs get auto-merge once the Review section names the independent review or says that no behaviour changes, and Deep PRs get a `needs-human` label.
 - Path rules override the lane: changes to core or real-time code, dependency manifests, `.github/`, format versions, or the protected tests and checks always get the review tier above them, whatever lane the PR claims.
 - Keep the paths in one list file, one `<prefix> [tier]` per line, where the tier is opus (the default), fable or the person; when several match, the most senior tier wins. Labels name the reviewer (`review-opus`, `review-fable`, `needs-<person>`), not a generic `needs-human`. Create each label with `gh label create --force` before adding it, which needs `issues: write`.
