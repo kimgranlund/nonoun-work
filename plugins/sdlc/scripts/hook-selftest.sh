@@ -1362,6 +1362,25 @@ for c in "echo \"abc${nl}rm /etc/x" "echo \"abc${nl}rm $rmp/x" "rm $rmp/x; echo 
   [[ $rc -eq 2 ]] || fail "block-role-rm denies the unreadable '$c': exit $rc, want 2"
   grep -q 'cannot read this command' <<<"$out" || fail "block-role-rm '$c': stderr does not say the command is unreadable"
 done
+# T-1603: the hook sets the nesting limit. 499 quoted substitutions split Python 3.9 and 3.13.
+# Send text only. A scratch removal passes at the boundary, but the same path must be refused beyond it.
+nested_rm() {
+  python3 - "$1" "$2" <<'PY'
+import sys
+n = int(sys.argv[1])
+print('echo "$(' * n + sys.argv[2] + ')"' * n)
+PY
+}
+at_limit=$(nested_rm 128 "rm $rmp/x")
+for c in "$at_limit" "$at_limit; $at_limit"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 0 ]] || fail "block-role-rm allows 128 levels per command: exit $rc, want 0 (stderr: $out)"
+done
+for c in "$(nested_rm 129 "rm $rmp/x")" "$(nested_rm 499 "rm $rmp/x")" \
+  "sh <<EOF${nl}$at_limit${nl}EOF" "$(nested_rm 128 "\`unlink $rmp/x\`")"; do
+  out=$(run "$rmh" "$(rmj "$c" "")" "${rmenv[@]}"); rc=$?
+  [[ $rc -eq 2 && $out == *"cannot read this command"* ]] || fail "block-role-rm over 128 levels: exit $rc, want 2 and unreadable (stderr: $out)"
+done
 # No prefix at all: every rm is denied. Other roles and no role pass.
 run "$rmh" "$(rmj "rm -rf /r/.worktrees/tmp/x/y" "")" SDLC_ROLE=verifier >/dev/null; rc=$?
 [[ $rc -eq 2 ]] || fail "block-role-rm with no prefix: exit $rc, want 2"
