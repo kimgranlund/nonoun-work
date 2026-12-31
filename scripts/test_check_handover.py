@@ -9,9 +9,54 @@ from tempfile import TemporaryDirectory
 import unittest
 
 SCRIPT = Path(__file__).resolve().with_name('check-handover.py')
+SDLC = Path('plugins/sdlc/scripts')
+sys.path.insert(0, str(SCRIPT.parents[1] / SDLC))
+from module_copy import copy_modules
+
 spec = importlib.util.spec_from_file_location('handover', SCRIPT)
 handover = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(handover)
+
+
+class ModuleCopy(unittest.TestCase):
+    def test_new_import(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            script = source / 'main.py'
+            script.write_text('import middle\nprint(middle.run())\n')
+            (source / 'middle.py').write_text(
+                'def run():\n    from planted import value\n    return value\n')
+            (source / 'planted.py').write_text('import middle\nvalue = 42\n')
+            (source / 'unrelated.py').write_text('raise AssertionError\n')
+            dest = source / 'fixture'
+            dest.mkdir()
+            for name in ('main.py', 'middle.py'):
+                shutil.copy(source / name, dest)
+
+            def run():
+                return subprocess.run([sys.executable, '-E', '-S', 'main.py'], cwd=dest,
+                                      capture_output=True, text=True)
+
+            missing = run()
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("No module named 'planted'", missing.stderr)
+            copy_modules(script, dest)
+            self.assertEqual({p.name for p in dest.glob('*.py')}, {'main.py', 'middle.py', 'planted.py'})
+            fixed = run()
+            self.assertEqual(fixed.returncode, 0, fixed.stderr)
+            self.assertEqual(fixed.stdout, '42\n')
+
+    def test_static_copy_and_omission(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            script = source / 'main.py'
+            script.write_text('raise AssertionError\nimport kept as k, omitted\n')
+            (source / 'kept.py').write_text('import omitted\n')
+            (source / 'omitted.py').write_text('import hidden\n')
+            (source / 'hidden.py').touch()
+            dest = source / 'fixture'
+            copy_modules(script, dest, omit={'omitted.py'})
+            self.assertEqual({p.name for p in dest.iterdir()}, {'main.py', 'kept.py'})
 
 
 class Joining(unittest.TestCase):
@@ -104,7 +149,7 @@ class Command(unittest.TestCase):
         self.root = Path(tmp.name) / 'working tree'
         self.root.mkdir()
         self.git('init', '-q')
-        self.write('scripts/check-handover.py', SCRIPT.read_text())
+        copy_modules(SCRIPT, self.root / 'scripts')
         self.write('scripts/check-packaging.py', "open('generated', 'w').close()")
         self.write('scripts/spelling.json', '{"roots": ["other"]}')
         self.write('scripts/check-design.sh', "CHECKS='ui-colors|.|node scripts/check.mjs'")
@@ -210,9 +255,7 @@ class Command(unittest.TestCase):
         self.assertEqual(self.docs(), plain)
 
     def install_docs_checker(self):
-        for script in ('docs_check', 'onboard', 'roots', 'iso_dates'):
-            path = 'plugins/sdlc/scripts/' + script + '.py'
-            self.write(path, (handover.ROOT / path).read_text())
+        copy_modules(handover.ROOT / SDLC / 'docs_check.py', self.root / SDLC)
 
     def test_deleted_link_target(self):
         self.install_docs_checker()

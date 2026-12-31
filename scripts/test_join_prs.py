@@ -12,6 +12,9 @@ from unittest.mock import patch
 
 CHECKS = "python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- python3 scripts/release-check-local.py --changed main"
 SCRIPT = Path(__file__).with_name("join-prs.py").resolve()
+sys.path.insert(0, str(SCRIPT.parents[1] / "plugins/sdlc/scripts"))
+from module_copy import copy_modules
+
 spec = importlib.util.spec_from_file_location("join", SCRIPT)
 join = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(join)
@@ -275,8 +278,11 @@ print('verbose check output')
         # and browser boundary so this test never starts the suite recursively.
         base = SCRIPT.parents[1]
         scripts = "plugins/sdlc/scripts/"
-        for path in (scripts + f for f in ("check.sh", "check_select.py", "roots.py")):
-            self.write(path, (base / path).read_text())
+        # Keep the reduced selector (no settings scan) and the stubs from setUp.
+        omit = {"settings_check.py", "check_pool.py", "tickets.py", "codex_roles.py", "claude_roles.py"}
+        omit.update(Path(path).name for path in QUICK if path.startswith(scripts))
+        copy_modules(base / scripts / "check_select.py", self.root / scripts, omit=omit)
+        self.assertFalse((self.root / scripts / "settings_check.py").exists())
         self.write(scripts + "check_pool.py", """
 import pathlib, sys
 jobs = sorted(pathlib.Path(sys.argv[2]).iterdir())
@@ -288,11 +294,12 @@ print(f'check: {len(jobs)} jobs ok in 1s')
         # With check-design.sh present the queue requires repository scripts.
         # Keep their names, but no real jobs or audit in this fixture.
         shell = (base / scripts / "check.sh").read_text()
+        self.write(scripts + "check.sh", shell)
         for path in re.findall(r'\$root/\.\./\.\./(scripts/[^"]+)', shell):
             (self.root / path).touch()
         self.write("scripts/plugin-tests.py", "def names(top): return []\ndef pick(top, paths): return set()\n")
-        for path in ("scripts/release-check-local.py", "scripts/check-design.sh"):
-            self.write(path, (base / path).read_text())
+        copy_modules(base / "scripts/release-check-local.py", self.root / "scripts", omit={"plugin-tests.py"})
+        self.write("scripts/check-design.sh", (base / "scripts/check-design.sh").read_text())
         self.write(".github/workflows/release-check.yml", "node-version: 22\n")
         self.write(".gitignore", ".worktrees/\n__pycache__/\n")
         self.write("plugins/design/skills/ui-geometry/scripts/peer-copies.mjs", "")
