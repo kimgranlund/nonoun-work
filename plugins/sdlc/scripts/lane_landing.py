@@ -18,7 +18,7 @@ from lane_ready import changed_since, moved_since
 from lane_closing import archive_entries, carry_records, close_lane, identity_block, owner_root, tree_block
 
 USAGE = {'finish': """\
-  lanes.py finish <name|path> [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
+  lanes.py finish <name|path> [--private-notes] [--backup REMOTE/REF] [--transcript JSONL] [--verifier-transcript JSONL]
                   [--solo-agent-id ID] [--verifier-agent-id ID] [--no-ticket [--allow-root]] [--force] [--approved "<who: why>"]
                                            --no-ticket (T-0821): a lane with no local ticket commits, merges into a scratch
                                            tree at into, runs the land gate there, fast-forwards into and closes the lane;
@@ -315,7 +315,7 @@ printf '\nexit %s\n' "$rc"
 """
 
 
-def push_backup(top, branch, backup, say):
+def push_backup(top, branch, backup, say, private_slug=None):
     """The backup step: push refs/heads/<branch> to <remote>/<ref> only when backup names one, in a detached
     background process logging to <git common dir>/sdlc-backup.log (its last line `exit <code>` once the push ends), so
     finish never waits on the push (T-0800).
@@ -334,6 +334,12 @@ def push_backup(top, branch, backup, say):
     if not tip:
         say(f'backup: stopped: cannot resolve {branch}')
         return 1
+    if private_slug is not None:
+        try:
+            tickets.private_notes_path(Path(top), private_slug, tip)
+        except (tickets.Fail, OSError) as e:
+            say(f'backup: stopped: {e}')
+            return 1
     try:
         with tempfile.NamedTemporaryFile(mode='w', dir=log.parent, prefix='sdlc-backup-', suffix='.log', delete=False) as f:
             latest = Path(f.name + '.latest')
@@ -369,20 +375,23 @@ def agent_flags(agent_id, transcript):
 
 
 def finish(target, backup=None, transcript=None, verifier_transcript=None, cwd='.', say=print, solo_agent_id=None,
-           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False, approved=None):
+           verifier_agent_id=None, no_ticket=False, allow_root=False, force=False, approved=None, private_notes=False):
     """Finish one lane end to end (see the docstring, finish); say prints each step's line. Returns the exit code, 1
     at least when the previous background backup push failed (T-0802): read before this run's own push rewrites the log."""
     prev = failed_backup(Ctx(cwd).top)
     rc = finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket, allow_root,
-                      force, approved)
+                      force, approved, private_notes)
     if prev:
         say(f'backup: previous push failed (exit {prev[0]}), see {prev[1]}')
     return rc or (1 if prev else 0)
 
 
 def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo_agent_id, verifier_agent_id, no_ticket=False, allow_root=False,
-                 force=False, approved=None):
+                 force=False, approved=None, private_notes=False):
     """Find the lane and run RULES on it in order, those of the other form left out. The first one that stops ends the run."""
+    if private_notes and no_ticket:
+        say('finish: --private-notes needs a ticket')
+        return 1
     ctx = Ctx(cwd)
     top = ctx.top
     lanes = discover(ctx)
@@ -392,17 +401,43 @@ def finish_steps(target, backup, transcript, verifier_transcript, cwd, say, solo
         if not gone:
             say(refusal['message'])
             return refusal['rc']
+        private_slug = None
+        if backup:
+            marker = ctx.common / f'sdlc-private-{gone["sha"]}'
+            if marker.is_file():
+                try:
+                    private_slug = marker.read_text(encoding='utf-8')
+                except OSError as e:
+                    say(f'backup: stopped: {e}')
+                    return 1
+            elif private_notes:
+                say('backup: stopped: cannot apply --private-notes after a public close')
+                return 1
         if backup and short_branch(gone['into']) != ctx.main:  # BACKUP-INTO
             say(f'backup: stopped: {target} landed into {gone["into"] or "a branch its archive does not name"}, not {ctx.main}, the branch of the main checkout; '
                 'nothing pushed, so push that branch yourself')
             return 1
-        if push_backup(top, ctx.main, backup, say):  # a rerun after the lane step still owes the backup
+        if push_backup(top, ctx.main, backup, say, private_slug):  # a rerun after the lane step still owes the backup
             return 1
         say(f'finish: {target} is already finished (archive {gone["ref"]})')
         return 0
     form = NO_TICKET if no_ticket else TICKET
     run = Landing(ctx, lanes, d, say, backup=backup, transcript=transcript, verifier_transcript=verifier_transcript, solo_agent_id=solo_agent_id,
                   verifier_agent_id=verifier_agent_id, force=force, approved=approved, allow_root=no_ticket and allow_root)  # LIST-ROOT
+    # Per-worktree Git metadata survives a stop, including a discarded integration tree,
+    # and disappears with the lane. A later lane with the same name starts fresh.
+    run.private_notes = False
+    if not no_ticket and d['exists'] and d['owner']:
+        gitdir = out(run.tree, 'rev-parse', '--absolute-git-dir')
+        if not gitdir:
+            return run.stop('lane', 'cannot read the lane Git directory')
+        marker = Path(gitdir) / 'sdlc-private-notes'
+        try:
+            if private_notes:
+                marker.touch()
+            run.private_notes = marker.is_file()
+        except OSError as e:
+            return run.stop('lane', f'cannot remember --private-notes: {e}')
     try:
         for rule in RULES:
             if rule.only not in (None, form) or rule.merging and run.merged:  # LIST-SKIP
@@ -435,6 +470,14 @@ class Landing:
         self.message, self.tag = f'lane {self.name}', ''
         self.scratch, self.after_why = None, ''
         self.checks = ctx.root / 'finish-checks' / self.name  # beside the trees finish makes: the logs of red gates, and the after-land commands still due
+
+    def close_script(self, argv, cwd):
+        # fanout land inherits this ticket-specific choice into its tickets.py close.
+        if not self.private_notes:
+            return script_run(argv, cwd)
+        env = dict(os.environ, SDLC_PRIVATE_NOTES=self.tid, SDLC_PRIVATE_TOP=str(self.top))
+        return subprocess.run([sys.executable, *argv], cwd=str(cwd), capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, env=env)
 
     def stop(self, step, why):
         self.say(f'{step}: stopped: {why}; fix it, then rerun lanes.py finish {self.name}: done steps are skipped')
@@ -480,6 +523,12 @@ def rule_ticket(run):
         return stop('lane', f'no ticket {tid} under {tree / ".sdlc"}')
     run.folder, run.trel = ltdir / run.slug, ltdir.relative_to(tree)
     run.own, run.handoff = (run.trel / run.slug).as_posix(), run.folder / 'handoff.md'
+    if run.private_notes:
+        try:
+            for checkout in (tree, Path(run.top)):
+                tickets.private_notes_path(checkout, run.slug, 'HEAD')
+        except (tickets.Fail, OSError) as e:
+            return stop('lane', str(e))
     run.tag, run.message = f'{tid}: ', f'{tid}: {meta.get("title") or ""}'
     run.rfolder = owner_root('records', tree).parent / run.folder.relative_to(tree)  # T-0752: the tree that owns the records
 
@@ -628,6 +677,11 @@ def rule_in_use(run):
 def rule_commit(run):
     """The lane's uncommitted work becomes one commit, with no log or lock file in it and no conflict marker (T-0872, T-1186)."""
     tree, stop = run.tree, run.stop
+    if run.private_notes:
+        try:
+            tickets.private_notes_path(tree, run.slug)
+        except (tickets.Fail, OSError) as e:
+            return stop('commit', str(e))
     if not porcelain(tree):
         run.say('commit: clean')
         return 0
@@ -716,6 +770,7 @@ def rule_land(run):
             '--base', f'refs/heads/{into}', '--rewrite-refs']
     argv += ['--lane', 'solo'] if d['kind'] == 'solo' else []
     argv += ['--gate', gate, '--receipt'] if gate else []  # ONCE-RECEIPT
+    script_run = run.close_script
     r = noted(run, lambda: script_run(argv, top))  # HAND-LAND
     if r.returncode:
         return stop('land', (ctx.cfg['write_areas'] and red_gate(r, into, ldir)) or script_why(r))  # LAND-RED
@@ -927,8 +982,13 @@ def rule_close(run):
     """The ticket closes in main when the land did not close it (a merge made by hand, or a land stopped after its merge)."""
     top, tid, slug, say, stop = run.top, run.tid, run.slug, run.say, run.stop
     mtdir = Path(top) / run.trel
-    m = next((m for _, m in tickets.load(mtdir) if m.get('id') == tid), None) if mtdir.is_dir() else None
-    if m is not None and m.get('status') in ('done', 'dropped'):
+    found = next(((s, m) for s, m in tickets.load(mtdir) if m.get('id') == tid), None) if mtdir.is_dir() else None
+    if found and found[1].get('status') in ('done', 'dropped'):
+        closed, m = found
+        if run.private_notes:
+            body = (mtdir / closed / 'handoff.md').read_text(encoding='utf-8')
+            if tickets.PRIVATE_NOTICE not in body.rpartition('\n## Outcome\n')[2]:
+                return stop('close', 'cannot apply --private-notes after a public close')
         say(f'close: skipped ({tid} is {m["status"]} in {run.into})')
         return 0
     try:
@@ -936,7 +996,7 @@ def rule_close(run):
     except OSError as e:
         return stop('close', f'cannot carry the records of {tid} into {top}: {e}')
     pre = porcelain(top)
-    r = script_run([str(HERE / 'tickets.py'), '--root', '.sdlc', 'close', slug, '--rewrite-refs'], top)
+    r = run.close_script([str(HERE / 'tickets.py'), '--root', '.sdlc', 'close', slug, '--rewrite-refs'], top)
     if r.returncode:
         return stop('close', script_why(r))
     sha = commit_new(top, pre, f'close {tid}')
@@ -950,6 +1010,15 @@ def rule_close(run):
 def rule_lane(run):
     """close_lane (landed by ancestry), then a commit of what it wrote in main (the ticket's branch: line)."""
     top, name, stop, closed = run.top, run.name, run.stop, f'{run.tag}lane {run.name} closed'
+    if run.private_notes:
+        try:
+            path = tickets.private_notes_path(Path(top), run.slug)
+            count = len(path.read_text(encoding='utf-8').splitlines())
+            # A backup can be retried after close_lane removes the worktree marker.
+            (run.ctx.common / f'sdlc-private-{run.tip}').write_text(run.slug, encoding='utf-8')
+        except (tickets.Fail, OSError) as e:
+            return stop('lane', f'cannot confirm private notes: {e}')
+        run.say(f'private notes: {count} kept in {path.relative_to(top)}')
     pre = porcelain(top)
     r = close_lane(str(run.tree), cwd=top, force=run.force)
     if r['rc']:
@@ -962,7 +1031,7 @@ def rule_lane(run):
 
 
 def rule_backup(run):
-    return push_backup(run.top, run.into, run.backup, run.say)
+    return push_backup(run.top, run.into, run.backup, run.say, run.slug if run.private_notes else None)
 
 
 class Rule(NamedTuple):

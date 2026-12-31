@@ -89,6 +89,7 @@ def main(argv=None):
     p.add_argument('--dry-run', action='store_true')
     p = sub.add_parser('finish')
     p.add_argument('target')
+    p.add_argument('--private-notes', action='store_true', help='keep verifier notes only in ignored run records, including on a retry')
     p.add_argument('--backup', metavar='REMOTE/REF')
     p.add_argument('--transcript', metavar='JSONL')
     p.add_argument('--verifier-transcript', metavar='JSONL')
@@ -211,7 +212,7 @@ def main(argv=None):
             return r['rc']
         if a.cmd == 'finish':
             import messages, ticket_issues  # T-1305: the close step reads them after main has the new files
-            return finish(a.target, backup=a.backup, transcript=a.transcript, verifier_transcript=a.verifier_transcript,
+            return finish(a.target, backup=a.backup, private_notes=a.private_notes, transcript=a.transcript, verifier_transcript=a.verifier_transcript,
                           solo_agent_id=a.solo_agent_id, verifier_agent_id=a.verifier_agent_id, no_ticket=a.no_ticket,
                           allow_root=a.allow_root, force=a.force, approved=a.approved)
         if a.cmd == 'ready':
