@@ -3,7 +3,7 @@ id: T-1587
 issue: 1171
 title: "docs: the older open questions in the notes get their answer or a next step"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ T-1579 settled 54 of the newest 80 lines, and 140 follow-ups were still counted 
 ## Constraints
 - Files: `docs/work/NOTES.md`, `docs/reports/**`
 - Shared: none
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1587: I compared the notes byte for byte: 79 lines changed, and each only gained its ticket. Commit 3ede32b4763e3b65674c20bab982cced92fd47d2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

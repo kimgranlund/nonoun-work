@@ -2063,7 +2063,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23)
 
-- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs.
+- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs. -> T-1592
 - fix-now: `docs/references/sdlc-internals.md:199` leaves these out "because main's copy would only test itself". That is incomplete: main's copy would also judge the lane's `SKILL.md`.
 - decide: criterion 8 says "every script such a judge starts as a command" without "to judge with". Read literally it takes in code under test (`derive.mjs`, hooks, and `shards.py:102` starting `lanes.py selftest --list`). I read it as commands run to judge, as the Goal and Constraints do.
 - note: criterion 8 was narrowed on main in `63105c3b5`, after this build's base sha. I judged the narrowed text. The line names no approver.
