@@ -2690,6 +2690,6 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: scripts/check-design.sh:125 adds `ui-docs-site/scripts/check-page.mjs` to `SKIPS` (headless classification of a new script); `ui-docs-site/test` runs it in the browser gate.
 - note: plugins/design/skills/ui-docs-site/scripts/test.mjs:48 the `PLAYWRIGHT_FROM: ''` clear is not in the builder's rule list; removed here with `PLAYWRIGHT_FROM` set, the case went red, so it is proven. `NODE_PATH: ''` was not removed alone.
-- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites.
+- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites. -> T-1575
 - note: scripts/check-design.sh:221 when `check-design.sh` is in the diff, the selection comes from `CHECKS`, so a removed row also drops that skill from the script audit (older behavior).
 - note: the verifier hook refused `git worktree add` (`SDLC_TMP_WORKTREES` unset in this session), so all mutations ran in a `git archive` copy of b047ecb under the scratch folder; the lane stayed unchanged. Playwright was installed only into that scratch folder.
