@@ -72,6 +72,29 @@ def linux(run, head):
     return f"success on `{base}`, [run {run}]({BASE}{run})"
 
 
+PICTURES = "product-metadata-pictures-if-pillow"
+
+
+def picture_versions(text, head):
+    """Read only the picture job replayed by this full check. A resume may have reused it."""
+    replay, _, result = text.rpartition("\nrelease check: full check ")
+    if not result or not re.match(r"ok(?: \(\d+ not run\))?, \d+ jobs, \d+s, commit " + head + r"\n", result):
+        return []
+    versions = []
+    active = False
+    for line in replay.splitlines():
+        if line.startswith(("release check: ", "node: v")):
+            versions = []
+            active = False
+        elif line.startswith(("== ", "check: ")):
+            active = line == f"== {PICTURES}: ok"
+        elif active and line.startswith("picture tests: "):
+            match = re.fullmatch(r"picture tests: (Python [0-9][\w.+-]* with Pillow [0-9][\w.+-]*)", line)
+            require(match, "invalid picture versions")
+            versions.append(match[1])
+    return versions
+
+
 def local(text, head):
     lines = [line for line in text.splitlines() if line.startswith("release report: ")]
     require(len(lines) == 3 and text.strip().splitlines()[-3:] == lines, "red or incomplete release report")
@@ -93,6 +116,10 @@ def local(text, head):
     # Both named jobs belong to the full inventory verified by --resume.
     require(len(set(skipped)) == len(skipped) <= jobs, "invalid not run list")
     note = f", {len(skipped)} not run: {', '.join(skipped)}" if skipped else ""
+    versions = picture_versions(text, head)
+    if versions:
+        require(PICTURES not in skipped, "picture versions for a skipped job")
+        note += ", picture tests on " + ", ".join(versions)
     return ["not run" if "packaging" in skipped else "PASS",
             "not run" if "codex_roles-generate" in skipped else "Codex agent definitions verified",
             f"{jobs - len(skipped)} jobs ok{note}, tier full, {full} s on `{head}`",
