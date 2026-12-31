@@ -27,7 +27,8 @@
 # missing or holds a substitution is denied.
 # Text stays text: single quotes, double quotes without a substitution, comments, arguments.
 # A command the hook cannot read (an unclosed quote, backtick or "$(, or the body past 8 heredocs that run inside one another) is denied when it holds rm, unlink or rmdir
-# where a command could start, and passes without one. Fails open when python3 is missing.
+# where a command could start, and passes without one. Past 128 recursive scans the hook cannot establish
+# command position and denies any removal word that passed the initial filter. Fails open when python3 is missing.
 # shellcheck source=_role.sh
 . "$(dirname "${BASH_SOURCE[0]}")/_role.sh"
 input=$(cat)
@@ -67,6 +68,7 @@ WRAP = {'sudo', 'command', 'env', 'nohup', 'exec', 'time', 'nice'}
 KEYWORD = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'coproc', '!', '{'}
 RM = {'rm', 'unlink', 'rmdir'}
 heredocs, subs, rows, unread = [], [], {}, []
+MAX_NESTING, nesting = 128, 0  # recursive scans below the top-level command
 DEEPEST, depth = 8, 0  # heredocs that run inside one another
 
 
@@ -126,12 +128,24 @@ def hold(code):
     return f'$\0{len(subs) - 1}\0'
 
 
+def scan_nested(s, i, stop, out):
+    """Bound both the scanner and the substitution tree that judge will visit, before Python runs out of stack."""
+    global nesting
+    if nesting >= MAX_NESTING:
+        raise RecursionError
+    nesting += 1
+    try:
+        return scan(s, i, stop, out)
+    finally:
+        nesting -= 1
+
+
 def backtick(s, i, quoted):
     m = BACKTICK.match(s, i)
     if not m:
         raise Unclosed(i)
     code = []
-    scan(re.sub(r'\\([`$"\\])' if quoted else r'\\([`$\\])', r'\1', m.group(1)), 0, False, code)
+    scan_nested(re.sub(r'\\([`$"\\])' if quoted else r'\\([`$\\])', r'\1', m.group(1)), 0, False, code)
     return hold(code), m.end()
 
 
@@ -245,7 +259,7 @@ def dquote(s, i, out):
             i += 2
         elif s.startswith('$(', i):
             code = []
-            i = scan(s, i + 2, True, code) + 1
+            i = scan_nested(s, i + 2, True, code) + 1
             out.append(hold(code))
         elif c == '`':
             word, i = backtick(s, i, True)
@@ -314,7 +328,7 @@ def splice(code, out):
     part = []
     depth += 1
     try:
-        scan(code, 0, False, part)
+        scan_nested(code, 0, False, part)
         part = ''.join(part)
         tokens(part)
     except ValueError:
@@ -406,7 +420,11 @@ try:
         closed = False
         unread.append(may_run(cmd[e.at:]))
     judge(''.join(parts), cwd, True)
-except (ValueError, RecursionError):
+except RecursionError:
+    # A depth failure anywhere, including a heredoc, leaves the whole command unread.
+    print('unread')
+    sys.exit(0)
+except ValueError:
     closed = False
     unread.append(may_run(cmd))
 if any(unread) or (not closed and saw_rm):
