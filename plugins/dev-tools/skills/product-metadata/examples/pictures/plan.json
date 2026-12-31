@@ -1,0 +1,289 @@
+{
+ "version": 1,
+ "profiles": {
+  "tab": {
+   "surface": "tab",
+   "purpose": "Tab on a plain screen",
+   "reference": "https://html.spec.whatwg.org/multipage/links.html",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [16, 16],
+   "density": 1,
+   "pixels": [16, 16],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 16
+  },
+  "tab-ico": {
+   "surface": "tab",
+   "purpose": "Fallback for older browsers",
+   "reference": "https://html.spec.whatwg.org/multipage/links.html",
+   "checked": "2026-12-30",
+   "format": "ico",
+   "logical": [16, 16],
+   "density": 2,
+   "pixels": [32, 32],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 16
+  },
+  "tab-svg": {
+   "surface": "tab",
+   "purpose": "Tab in a browser that reads SVG",
+   "reference": "https://html.spec.whatwg.org/multipage/links.html",
+   "checked": "2026-12-30",
+   "format": "svg",
+   "logical": [16, 16],
+   "density": 1,
+   "pixels": [16, 16],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 16
+  },
+  "bookmark": {
+   "surface": "bookmark",
+   "purpose": "Bookmark on a dense screen",
+   "reference": "https://html.spec.whatwg.org/multipage/links.html",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [16, 16],
+   "density": 2,
+   "pixels": [32, 32],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 16
+  },
+  "search": {
+   "surface": "search",
+   "purpose": "Favicon in Google Search, larger than 48 px",
+   "reference": "https://developers.google.com/search/docs/appearance/favicon-in-search",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [16, 16],
+   "density": 4,
+   "pixels": [64, 64],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 16
+  },
+  "touch": {
+   "surface": "touch",
+   "purpose": "Home screen of an iPhone",
+   "reference": "https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [60, 60],
+   "density": 3,
+   "pixels": [180, 180],
+   "safe_area": 0,
+   "opaque": true,
+   "optical": 128
+  },
+  "app-192": {
+   "surface": "any",
+   "purpose": "Installed web app, any shape",
+   "reference": "https://web.dev/articles/install-criteria",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [48, 48],
+   "density": 4,
+   "pixels": [192, 192],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 128
+  },
+  "app-512": {
+   "surface": "any",
+   "purpose": "Installed web app, start screen",
+   "reference": "https://web.dev/articles/install-criteria",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [128, 128],
+   "density": 4,
+   "pixels": [512, 512],
+   "safe_area": 0,
+   "opaque": false,
+   "optical": 128
+  },
+  "app-maskable": {
+   "surface": "maskable",
+   "purpose": "Installed web app, shape cut by the system",
+   "reference": "https://www.w3.org/TR/appmanifest/",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [128, 128],
+   "density": 4,
+   "pixels": [512, 512],
+   "safe_area": 28,
+   "opaque": true,
+   "optical": 128
+  },
+  "chrome-icon": {
+   "surface": "store",
+   "purpose": "Chrome Web Store icon, 96 px with 16 px of padding",
+   "reference": "https://developer.chrome.com/docs/webstore/images",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [128, 128],
+   "density": 1,
+   "pixels": [128, 128],
+   "safe_area": 16,
+   "opaque": false,
+   "optical": 128
+  },
+  "chrome-promo": {
+   "surface": "promo",
+   "purpose": "Chrome Web Store, small promotion",
+   "reference": "https://developer.chrome.com/docs/webstore/images",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [440, 280],
+   "density": 1,
+   "pixels": [440, 280],
+   "safe_area": 16,
+   "opaque": true
+  },
+  "card": {
+   "surface": "social",
+   "purpose": "Preview of a shared link",
+   "reference": "https://ogp.me/",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [1200, 630],
+   "density": 1,
+   "pixels": [1200, 630],
+   "safe_area": 48,
+   "opaque": true,
+   "cuts": [
+    [1, 1]
+   ]
+  },
+  "poster": {
+   "surface": "poster",
+   "purpose": "Video before it plays",
+   "reference": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video",
+   "checked": "2026-12-30",
+   "format": "png",
+   "logical": [1280, 720],
+   "density": 1,
+   "pixels": [1280, 720],
+   "safe_area": 64,
+   "opaque": true
+  }
+ },
+ "sources": {
+  "small": {
+   "file": "small.png",
+   "sha256": "7ee7200f13f891ca2749e2aa5228f6adae9e897fd0578feac8661e693ee7210a",
+   "alt": "Two peaks under an amber sun",
+   "audience": "public",
+   "source": "Invented for this example",
+   "rights": "Invented for this example",
+   "approval": "Example only, no person approved it",
+   "optical": 16
+  },
+  "large": {
+   "file": "large.png",
+   "sha256": "881fa7d4670ed3d3bf94bc0d8891c5403bbdaab0cc24a0d1c559912d9d50c299",
+   "alt": "Two peaks, one with snow, under an amber sun",
+   "audience": "public",
+   "source": "Invented for this example",
+   "rights": "Invented for this example",
+   "approval": "Example only, no person approved it",
+   "optical": 128
+  },
+  "vector": {
+   "file": "symbol.svg",
+   "sha256": "3f2d2e0691870b0e71561d675df6cb6c558c7afac607ca1086dcf9c8c07845a6",
+   "alt": "Two peaks under an amber sun",
+   "audience": "public",
+   "source": "Invented for this example",
+   "rights": "Invented for this example",
+   "approval": "Example only, no person approved it",
+   "optical": 16
+  },
+  "trail": {
+   "file": "trail.png",
+   "sha256": "eb40c74eabedd02b6f901c97d8af0e68c2202c72c077b3e3251d13b34c803ceb",
+   "alt": "An amber sun behind teal ridges and dark pines",
+   "audience": "public",
+   "source": "Invented for this example",
+   "rights": "Invented for this example",
+   "approval": "Example only, no person approved it",
+   "subject": [840, 202, 1130, 493]
+  }
+ },
+ "exports": {
+  "favicon-16.png": {
+   "profile": "tab",
+   "source": "small"
+  },
+  "favicon.ico": {
+   "profile": "tab-ico",
+   "source": "small"
+  },
+  "favicon.svg": {
+   "profile": "tab-svg",
+   "source": "vector"
+  },
+  "favicon-32.png": {
+   "profile": "bookmark",
+   "source": "small"
+  },
+  "favicon-64.png": {
+   "profile": "search",
+   "source": "small"
+  },
+  "apple-touch-icon.png": {
+   "profile": "touch",
+   "source": "large",
+   "background": "#143b40"
+  },
+  "app-192.png": {
+   "profile": "app-192",
+   "source": "large"
+  },
+  "app-512.png": {
+   "profile": "app-512",
+   "source": "large"
+  },
+  "app-maskable-512.png": {
+   "profile": "app-maskable",
+   "source": "large",
+   "background": "#143b40"
+  },
+  "store-128.png": {
+   "profile": "chrome-icon",
+   "source": "large"
+  },
+  "promo.png": {
+   "profile": "chrome-promo",
+   "source": "trail",
+   "crop": [420, 60, 1520, 760]
+  },
+  "card.png": {
+   "profile": "card",
+   "source": "trail",
+   "crop": [0, 30, 1600, 870],
+   "label": {
+    "text": "Lantern & Lake",
+    "font": "default",
+    "px": 72,
+    "color": "#fff4cf",
+    "at": [325, 500]
+   }
+  },
+  "poster.png": {
+   "profile": "poster",
+   "source": "trail",
+   "crop": [0, 0, 1600, 900],
+   "label": {
+    "text": "The night trail",
+    "font": "default",
+    "px": 72,
+    "color": "#fff4cf",
+    "at": [80, 576]
+   }
+  }
+ }
+}

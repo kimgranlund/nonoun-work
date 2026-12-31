@@ -2108,7 +2108,7 @@
    "expected": [
     "dev-tools:product-metadata"
    ],
-   "request": "When I share our pages the preview shows an old picture and the wrong title. Find out which file each value comes from and where the pages disagree."
+   "request": "Make the favicons, the home screen icon and the share card for our site from the approved logo files, and show me how each one looks in its real size."
   },
   {
    "id": "dev-tools.product-metadata.n1",

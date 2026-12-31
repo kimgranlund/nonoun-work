@@ -1,5 +1,6 @@
 {
  "tests": [
-  {"name": "product-metadata", "run": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"]}
+  {"name": "product-metadata", "run": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"]},
+  {"name": "product-metadata-pictures-if-pillow", "run": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests/pictures"]}
  ]
 }

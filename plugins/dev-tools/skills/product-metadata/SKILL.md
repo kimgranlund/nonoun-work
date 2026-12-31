@@ -1,17 +1,17 @@
 ---
 name: product-metadata
-description: "Audit what a site tells search engines, link previews and visitors about a product: titles, canonicals, robots, Open Graph, JSON-LD, store claims. NOT for brand, voice, icons, packaging or release state (release-reconciliation)."
+description: "Audit what a site tells search and link previews (robots, Open Graph, JSON-LD), or export favicons, app icons and social cards from approved art. NOT for brand, voice, icon design, packaging or releases (release-reconciliation)."
 ---
 
 # product-metadata
 
-Answer one question about a product: what can people and crawlers learn about it, where does each fact come from, and which facts conflict or have no evidence? The result is one read-only report.
+Answer one question about a product: what can people and crawlers learn about it, where does each fact come from, and which facts conflict or have no evidence? The result is one read-only report. A second part [makes the pictures](#pictures) that each destination asks for, from masters that somebody approved.
 
-This skill does not write metadata, draw pictures, change a site, submit anything or promise a ranking.
+This skill does not write metadata, draw a mark, change a site, submit anything or promise a ranking.
 
 ## Rules
 
-- **Read only and offline.** Both scripts open the files you name and nothing else. They request no address, follow no redirect and run no code of the project. Do not build the project or sign in anywhere for this audit.
+- **Read only and offline.** The scripts open the files you name and nothing else. They request no address, follow no redirect and run no code of the project. Only `assets.py` writes, and only into a new folder that you name. Do not build the project or sign in anywhere for this audit.
 - **The project's own source stays the only source.** Find the file that owns each fact and refer to it. The files that the audit reads are throwaway exports: keep them outside the project, and never edit a fact there.
 - **Look at the HTML that is served without JavaScript.** A shared head generator and one list of routes can still disagree with the output.
 - **Each state needs its own evidence.** A sitemap entry does not show that a page is indexed. A manifest, a receipt or an approval does not show that something is public. `noindex` keeps nobody out.
@@ -21,7 +21,7 @@ This skill does not write metadata, draw pictures, change a site, submit anythin
 
 ## Steps
 
-Run the commands from this skill's folder, with Python 3.9 or newer and nothing to install.
+Run the commands from this skill's folder, with Python 3.9 or newer and nothing to install. Only the pictures need Pillow.
 
 1. **Agree on the scope**: one folder, and which site or product. Ask before you read anything outside it.
 2. **Find the owners.** List the files with hints, those with the most first:
@@ -53,6 +53,23 @@ To see a complete run, use the invented example. It ends with 0:
 ```
 python3 -B scripts/audit.py examples/site/input.json --as-of 2026-12-28
 ```
+
+## Pictures
+
+Only when somebody asks for favicons, app or store icons, preview cards or video posters. [Pictures for each destination](references/destinations.md) explains the plan, the record and what a person has to do.
+
+1. **Collect the masters** from their owner: a drawing for each size, not one drawing for all, with where its rights and its approval are recorded. A picture of the product comes from the product, never from a mock-up. A restricted master stays out.
+2. **Read the page of each destination today** and write what it asks for into the plan. The sizes in [the example](examples/pictures/plan.json) are from 2026-12-30.
+3. **Export** into a new folder outside the project, with Python 3.9 or newer and Pillow 10.1 or newer. Without Pillow the command says how to get it: ask before you install it.
+
+   ```
+   python3 -B scripts/assets.py <plan.json> <new folder>
+   ```
+
+   It ends with 0 when it wrote everything, 1 when it refused something and wrote nothing, and 2 when it cannot run here. Fix a refusal at its cause: ask for a larger master or another crop.
+4. **Look at `proof.html`** at 100 % zoom, on light and on dark. Everything in it is a simulation.
+5. **Report** what was made, what was refused and what is still `unverified`: the look on the real surface, the recognition by a person who did not make it, and the approval. Never record one of them for somebody. `exports.json` and `proof.html` stay private, and `public/` is published by its owner after the approval.
+6. **Check later** with the same command and `--verify`. It writes nothing, and names a changed file as stale and another version of the tools as that.
 
 ## Other skills
 

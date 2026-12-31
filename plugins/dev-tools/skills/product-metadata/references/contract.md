@@ -1,5 +1,7 @@
 # Input and report, version 1
 
+This is about the audit. For favicons, icons, cards and posters see [pictures for each destination](destinations.md).
+
 The input is a throwaway view of sources that the project already has. [The schema](input.schema.json) has every field and type. [The example](../examples/site/input.json) is a complete, invented input.
 
 ## The descriptor
@@ -101,4 +103,4 @@ X's page on cards showed no text to a plain request that day. That X falls back 
 
 ## Tests
 
-`python3 -B -m unittest discover -s tests` from the skill's folder. Every run in them is guarded: a socket, a new process, or a file opened for writing ends the test.
+`python3 -B -m unittest discover -s tests` from the skill's folder. Every run in them is guarded: a socket, a new process, or a file opened for writing ends the test. The pictures have [a contract](destinations.md) and tests of their own.
