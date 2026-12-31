@@ -30,5 +30,5 @@ The job `product-metadata-pictures-if-pillow` ends with 0 where Python has no Pi
 - [ ] 5. Each rule has a case that is red without it.
 
 ## Constraints
-- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_pool.py`
+- Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_pool.py`, `plugins/sdlc/scripts/check_select.py`, `scripts/release-check-local.py`, `scripts/fill-release-report.py`, `scripts/test_*.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`

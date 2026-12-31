@@ -22,7 +22,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1396 | [1396-brand-system-stewardship](https://github.com/kimgranlund/nonoun-work/issues/777) | design: brand-system P5 — drift detection, change impact and evidence ledger | feature | L3 | P2 | T-1395 | ⏳ proposed |
 | T-1397 | [1397-brand-system-interoperability](https://github.com/kimgranlund/nonoun-work/issues/778) | design and brand-design: brand-system P6 — portable integration and cross-project acceptance | feature | L3 | P2 | T-1396 | ⏳ proposed |
 | T-1398 | [1398-codex-scoped-temp-access](https://github.com/kimgranlund/nonoun-work/issues/780) | SDLC: allow explicitly scoped temporary-directory access for Codex builder runs | bug | L2 | P1 | none | 🟡 claimed |
-| T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | ⏳ proposed |
+| T-1404 | [1404-product-metadata-p3-reconciliation](https://github.com/kimgranlund/nonoun-work/issues/789) | product-metadata P3: channel adapters, live reconciliation and cross-project acceptance | feature | L3 | P2 | T-1403 | 🟡 claimed |
 | T-1414 | [1414-install-follows-release](https://github.com/kimgranlund/nonoun-work/issues/805) | repository: an install follows the release, not the newest state | feature | L2 | P2 | none | 🔵 ready |
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
@@ -42,14 +42,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1587 | [1587-older-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1171) | docs: the older open questions in the notes get their answer or a next step | chore | L1 | P2 | none | 🔵 ready |
 | T-1588 | [1588-icon-verdict-per-size](https://github.com/kimgranlund/nonoun-work/issues/1172) | design: an icon review can keep a drawing at one size and send it back at another | feature | L1 | P2 | none | 🔵 ready |
 | T-1589 | [1589-landing-old-ledger-line](https://github.com/kimgranlund/nonoun-work/issues/1173) | sdlc: a landing during the move of the state writes its line to the right ledger | bug | L1 | P2 | none | 🔵 ready |
-| T-1590 | [1590-landing-non-ascii-paths](1590-landing-non-ascii-paths/handoff.md) | sdlc: a landing works when the ticket folder has letters such as ä in its path | bug | L1 | P2 | none | 🔵 ready |
-| T-1591 | [1591-pool-says-not-run](1591-pool-says-not-run/handoff.md) | sdlc: the full check says when a job did not run instead of calling it ok | feature | L2 | P2 | none | 🔵 ready |
+| T-1590 | [1590-landing-non-ascii-paths](https://github.com/kimgranlund/nonoun-work/issues/1179) | sdlc: a landing works when the ticket folder has letters such as ä in its path | bug | L1 | P2 | none | 🔵 ready |
+| T-1591 | [1591-pool-says-not-run](https://github.com/kimgranlund/nonoun-work/issues/1180) | sdlc: the full check says when a job did not run instead of calling it ok | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1509 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 17
+- proposed: 16
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -66,7 +66,6 @@ Closed: 1509 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-  - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
 - ready: 20
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
@@ -88,8 +87,9 @@ Closed: 1509 done, 35 dropped (git log or .NNNN-* folders)
   - T-1589 sdlc: a landing during the move of the state writes its line to the right ledger (1589-landing-old-ledger-line)
   - T-1590 sdlc: a landing works when the ticket folder has letters such as ä in its path (1590-landing-non-ascii-paths)
   - T-1591 sdlc: the full check says when a job did not run instead of calling it ok (1591-pool-says-not-run)
-- claimed: 2
+- claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
+  - T-1404 product-metadata P3: channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation), claimed by nonoun-author 2026-12-31
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
@@ -234,5 +234,3 @@ Closed: 1509 done, 35 dropped (git log or .NNNN-* folders)
 - decide: the ticket closes only when the maintainer has accepted the unverified list; that acceptance is still open. (from T-1366: dev-tools: Add release-reconciliation for source, receipts and public availability (2026-12-29))
 - decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`. (from T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
-- decide: plugins/sdlc/scripts/check.sh the pool prints `ok: product-metadata-pictures-if-pillow` when the picture tests did not run. Only the job's name and the `NOT RUN` line in its output say so. A state "not run" in the pool is outside this ticket's files. (from T-1403: product-metadata P2 — destination assets and Presence Proof Sheet (2026-12-31))
-- decide: plugins/dev-tools/skills/product-metadata/scripts/assets.py:222 the record names a font by name and SHA-256, with FreeType's version in `made_with`. Criterion 5 says "font versions"; I counted the hash. A version text from the font's name table would end the question. (from T-1403: product-metadata P2 — destination assets and Presence Proof Sheet (2026-12-31))
