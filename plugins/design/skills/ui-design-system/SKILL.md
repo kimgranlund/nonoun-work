@@ -1,6 +1,6 @@
 ---
 name: ui-design-system
-description: Create, document, extend or audit a whole UI design system (brand, tokens, components, content, interaction, motion); NOT component code (ui-frameworks). Use for coverage, component sheets, UI component manifests for agents, or reconciling a guide with a product. NOT for palettes (ui-colors), lengths (ui-geometry), general manifests (context:agent-contracts) or one-off screens.
+description: Create, document, extend or audit a whole UI design system (brand, tokens, components, content, interaction, motion); NOT component code (ui-frameworks). Use for coverage, component sheets, UI component manifests for agents, or reconciling a guide with a product. NOT for palettes (ui-colors), lengths (ui-geometry), documentation sites (ui-docs-site), general manifests (context:agent-contracts) or one-off screens.
 ---
 
 # UI design system
