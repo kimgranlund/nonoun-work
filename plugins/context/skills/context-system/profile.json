@@ -117,7 +117,7 @@
       "kind": "guide",
       "summary": "Phrasing governed statements so they have one reading",
       "revision": "1",
-      "sha256": "48a2f660bbb42358202f71ca0f13ba264e70458b60368cf85870890fa635c60b"
+      "sha256": "fb2edb0e13969051a3cb61ee3fd7a6a1ce200ad2fd8c970ff4660c357efc3a39"
     },
     {
       "id": "statements-patterns",
@@ -125,7 +125,7 @@
       "kind": "reference",
       "summary": "The rules file, slot types and the linter rules",
       "revision": "1",
-      "sha256": "77bc5bd2d448e76f82e311b36c6a035c89b8b3de7d7836b7eabb787d886dfd9d",
+      "sha256": "8bce72f1c6c4d014f518b0e54693a25f9eb9c401be6c41a9fb86be6f060077fd",
       "relationships": {
         "governed_by": [
           "statements-guide"
