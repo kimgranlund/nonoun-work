@@ -34,5 +34,5 @@ The full check on a Mac ends much sooner, with the same tests.
 - [ ] 6. The six lanes jobs, old and new on the same Mac at a comparable load: the report gives both times.
 
 ## Constraints
-- Files: `plugins/sdlc/scripts/check.sh`, `scripts/check-design.sh`, `scripts/test-check-design.sh`, `plugins/sdlc/scripts/check_select.py`
+- Files: `plugins/sdlc/scripts/check.sh`, `scripts/check-design.sh`, `scripts/test-check-design.sh`, `plugins/sdlc/scripts/check_select.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
