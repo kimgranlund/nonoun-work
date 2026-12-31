@@ -63,6 +63,21 @@ See the [worked record](noise-icons/family.example.json) and [brief for a new ad
 
 Proof the family at a common size and in native slots, then enlarge with keylines, nodes and a registered difference. Test both themes, densities, real state changes and reduced motion. Verify names on owning controls. Choose keep, adopt or revise with evidence. A reviewer can approve a new drawing without changing a family rule. If the same exception recurs, propose a rule revision and reproof affected neighbours. Carry approved changes into the [registry](registry.md). Regenerate consumers from the approved source and compare IDs, geometry, accessible names and output. Keep pending trials out of releases.
 
+## Review by size
+
+After proofing, add an optional `decision` field to each row in `reviews`. Keep `change` for the proposed edit. Use one row per positive `sizePx` and state. The blank starter row can stay pending with no size. Older entries with no row decisions keep their drawing decision. When adding decisions, fill every row.
+
+Set the drawing’s `decision` to the first verdict present in this order, regardless of row order.
+
+1. `revise` if any size needs another pass.
+2. `pending` if any trial still awaits review.
+3. `adopt` if at least one trial replaces the original and the rest stay as they are.
+4. `keep` if all originals stay.
+
+In the [loop drawing entry](examples/loop.json), the gap stays open at 24 px (`keep`) but closes at 16 px (`revise`). Set the drawing to `revise` and change only the smaller size.
+
+From the skill folder run `node scripts/decisions.mjs references/examples/loop.json` to check and print the drawing decision and reviews. Give it one drawing entry or a family file to check its `entryTemplate`. A drawing verdict of `keep` here conflicts with `reviews[1].decision`.
+
 ## Sources
 
 - [IBM UI icons](https://www.ibm.com/design/language/iconography/ui-icons/design/) and [IBM illustration](https://www.ibm.com/design/language/illustration/overview/) cover construction and depiction.
