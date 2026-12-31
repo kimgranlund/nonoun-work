@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 
 import order  # same scripts/ dir: records_dir finds a task's runs, attempts and step dirs
+import iso_dates
 import roots  # same scripts/ dir: the work root that holds the ticket folders under a work_root line
 
 HERE = Path(__file__).resolve().parent
@@ -90,7 +91,7 @@ def parse_ts(v):
         frac = (m.group(2) or '')[:7].ljust(7, '0') if m.group(2) else ''
         s = m.group(1) + frac + (m.group(3) or '')
     try:
-        t = dt.datetime.fromisoformat(s)
+        t = iso_dates.timestamp(s)
     except ValueError:
         return None
     return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)

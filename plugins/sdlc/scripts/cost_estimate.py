@@ -18,6 +18,7 @@ Per-field usage (a transcript or result event) is priced field by field with usa
 the file has them (basis "usage fields x rates"); the calibration over headless history stays blended.
 """
 import json, pathlib, sys
+import iso_dates
 
 HERE = pathlib.Path(__file__).resolve().parent
 PRICES = HERE.parent / 'adapters' / 'claude' / 'prices.json'
@@ -149,7 +150,6 @@ def transcript_final(path):
 def transcript_activity(path):
     """(tool_uses, duration_ms) of a sub-agent transcript, or None if unreadable (T-0800): tool_uses counts distinct
     tool_use block ids in assistant messages, duration_ms spans the first to the last line timestamp (None with fewer than two)."""
-    from datetime import datetime
     try:
         lines = pathlib.Path(path).read_text(encoding='utf-8').splitlines()
     except OSError:
@@ -163,7 +163,7 @@ def transcript_activity(path):
         if not isinstance(d, dict):
             continue
         try:
-            stamps.append(datetime.fromisoformat(str(d['timestamp']).replace('Z', '+00:00')))
+            stamps.append(iso_dates.timestamp(str(d['timestamp']).replace('Z', '+00:00')))
         except (KeyError, ValueError):
             pass
         msg = d.get('message')
@@ -175,7 +175,6 @@ def transcript_activity(path):
 
 def transcript_last(path):
     """The transcript's last line timestamp as epoch seconds, or None when unreadable or it has none (T-0995)."""
-    from datetime import datetime
     try:
         lines = pathlib.Path(path).read_text(encoding='utf-8').splitlines()
     except (OSError, TypeError):
@@ -183,7 +182,7 @@ def transcript_last(path):
     last = None
     for line in lines:
         try:
-            t = datetime.fromisoformat(str(json.loads(line)['timestamp']).replace('Z', '+00:00')).timestamp()
+            t = iso_dates.timestamp(str(json.loads(line)['timestamp']).replace('Z', '+00:00')).timestamp()
         except (KeyError, ValueError, TypeError, OverflowError):
             continue
         last = t if last is None else max(last, t)
@@ -197,9 +196,8 @@ def derived_duration_ms(began, transcript=None):
     An unreadable began falls back to the transcript's own first-to-last span, else None. Includes queue and idle time
     inside the run."""
     import time
-    from datetime import datetime
     try:
-        start = datetime.fromisoformat(str(began).replace('Z', '+00:00')).timestamp()
+        start = iso_dates.timestamp(str(began).replace('Z', '+00:00')).timestamp()
     except (TypeError, ValueError, OverflowError):
         start = None
     last = transcript_last(transcript) if transcript else None

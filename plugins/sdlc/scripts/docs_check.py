@@ -91,6 +91,7 @@ if __name__ == '__main__':
     sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import onboard  # noqa: E402
+import iso_dates
 import roots  # noqa: E402
 
 DEFAULT_HOMES = ('work', 'specs', 'planning', 'decisions', 'designs', 'goals', 'kpi', 'references', 'guides', 'reports', 'assets', 'archive', 'other')
@@ -156,7 +157,7 @@ class Finding(object):
 
 def _dates(s):
     try:
-        return datetime.date.fromisoformat(s)
+        return iso_dates.day(s)
     except (TypeError, ValueError):
         return None
 
@@ -1816,7 +1817,7 @@ def main(argv=None):
     ap.add_argument('--root', default=None)
     ap.add_argument('--base', help='list only warnings added since this ancestor commit')
     ap.add_argument('--only', default=None, help='comma list of rule ids or the groups docs, goals, boundary and standards')
-    ap.add_argument('--today', default=None)
+    ap.add_argument('--today', type=iso_dates.day)
     args = ap.parse_args(argv)
     if args.cmd and args.base is not None:
         ap.error('--base is only for checking documents')
@@ -1841,7 +1842,7 @@ def main(argv=None):
         sys.stderr.write('docs_check.py: %s\n' % e)
         return 2
     only = set(args.only.split(',')) if args.only else None
-    today = _dates(args.today) if args.today else None
+    today = args.today
     previous = kinds = None
     try:
         if args.base is not None:

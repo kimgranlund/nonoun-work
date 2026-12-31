@@ -40,6 +40,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import roots  # noqa: E402  the project settings (T-1336)
+import iso_dates
 
 DEFAULT_TARGET = 'kimgranlund/nonoun-work'
 DEFAULT_MAX = 3
@@ -69,7 +70,7 @@ def parse_iso(text):
         t = text.strip()
         if t.endswith(('Z', 'z')):
             t = t[:-1] + '+00:00'
-        dt = datetime.datetime.fromisoformat(t)
+        dt = iso_dates.timestamp(t)
     except (AttributeError, ValueError):
         return None
     return dt if dt.tzinfo else dt.replace(tzinfo=datetime.timezone.utc)

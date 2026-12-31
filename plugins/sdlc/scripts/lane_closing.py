@@ -4,6 +4,7 @@ A part of lanes.py (T-1305), which is the command and passes these names on. USA
 import contextlib, datetime, fcntl, fnmatch, json, os, pathlib, re, shlex, shutil, time
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
+import iso_dates
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 import roots  # same scripts/ dir: the work-root record prefixes (T-0626)
 from lane_shared import (
@@ -268,7 +269,7 @@ def prune_queued(ctx, name):
         if not isinstance(e, dict) or e.get('name') != name:
             continue
         try:
-            at = datetime.datetime.fromisoformat(str(e.get('recorded_at', '')).replace('Z', '+00:00'))
+            at = iso_dates.timestamp(str(e.get('recorded_at', '')).replace('Z', '+00:00'))
         except ValueError:
             continue
         if at.tzinfo is None:

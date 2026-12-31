@@ -45,6 +45,7 @@ Detectors (cause_hint files are plugin-relative):
                         Layer host, cause file None.
 """
 import datetime, json, os, re
+import iso_dates
 
 import order  # same scripts/ dir: newest-result ordering
 
@@ -77,7 +78,7 @@ def _stamp(value):
         return None
     text = value[:-1] + '+00:00' if value.endswith('Z') else value
     try:
-        t = datetime.datetime.fromisoformat(text)
+        t = iso_dates.timestamp(text)
     except ValueError:
         return None
     return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)

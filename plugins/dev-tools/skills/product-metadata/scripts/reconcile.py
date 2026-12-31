@@ -396,7 +396,7 @@ def main():
     parser.add_argument('--root', type=Path, help='the folder with the pages, manifests and pictures, if it is not the one of the claims')
     parser.add_argument('--owner', action='store_true', help='quote every value and judge private claims: do not share this report')
     parser.add_argument('--json', action='store_true')
-    parser.add_argument('--as-of', type=dt.date.fromisoformat, help='judge the records on this day, YYYY-MM-DD')
+    parser.add_argument('--as-of', type=audit.calendar_day, help='judge the records on this day, YYYY-MM-DD')
     args = parser.parse_args()
     try:
         report = reconcile(args.claims, args.as_of or dt.date.today(), args.root, args.owner)

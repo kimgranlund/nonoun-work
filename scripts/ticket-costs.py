@@ -20,6 +20,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'plugins/sdlc/scripts'))
 import order
+import iso_dates
 import results
 import roots
 import steps
@@ -28,7 +29,7 @@ import steps
 def timestamp(value):
     if isinstance(value, str):
         try:
-            date = datetime.fromisoformat(value[:-1] + '+00:00' if value.endswith('Z') else value)
+            date = iso_dates.timestamp(value[:-1] + '+00:00' if value.endswith('Z') else value)
             return (date if date.tzinfo else date.replace(tzinfo=timezone.utc)).timestamp()
         except (ValueError, OverflowError):
             pass

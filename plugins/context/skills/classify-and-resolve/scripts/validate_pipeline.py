@@ -645,6 +645,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
+        if args.today is not None and today.isoformat() != args.today:
+            raise ValueError(f'expected YYYY-MM-DD, got {args.today!r}')
         vocab = load_vocabulary(args.vocabulary) if args.vocabulary else None
         gates = load_gates(args.gates) if args.gates else None
         question_sets = load_question_sets(args.question_sets, args.gates) if args.question_sets else None

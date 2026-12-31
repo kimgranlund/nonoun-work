@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'plugins/sdlc/scripts'))
 sys.dont_write_bytecode = True
 import messages
+import iso_dates
 import roots
 
 NAMES = {'codex': 'codex', 'claude': 'nonoun-author|claude'}
@@ -46,7 +47,7 @@ def quote(text):
 
 
 def timestamp(text):
-    value = datetime.fromisoformat(text[:-1] + '+00:00' if text.endswith('Z') else text)
+    value = iso_dates.timestamp(text[:-1] + '+00:00' if text.endswith('Z') else text)
     if value.tzinfo is None:
         raise ValueError('include Z or a UTC offset in the timestamp')
     return value.astimezone(timezone.utc)
