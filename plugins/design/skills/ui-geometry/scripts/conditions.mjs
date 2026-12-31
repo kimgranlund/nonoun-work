@@ -106,9 +106,29 @@ export function readProject(text) {
 /** The values to try, mild to hard: ours unless the condition is off, and the project's own. */
 export const valuesOf = (name, project) => [...new Set([...(project.off.includes(name) ? [] : CONDITIONS[name].values), ...(project.add[name] ?? [])])].sort((a, b) => (CONDITIONS[name].unit === 'px' ? b - a : a - b))
 
+// CSSOM has already discarded invalid queries. Match the width feature itself, not device-width or a height in the same query.
+// Both em and rem in media queries use the initial font size (16px in our fresh Chromium context).
+export function breakpointWidths(queries) {
+  const length = String.raw`(\d*\.?\d+)(px|r?em)`
+  const feature = new RegExp(String.raw`\(\s*(?:${length}\s*[<>=]=?\s*)?(?:min-|max-)?width\s*(?:[:<>=]=?\s*${length})?\s*\)`, 'gi')
+  const widths = new Set(), minimum = CONDITIONS['narrow-window'].values.at(-1)
+  for (const query of queries) for (const match of query.matchAll(feature)) {
+    for (const i of [1, 3]) {
+      if (!match[i]) continue
+      const px = Number(match[i]) * (match[i + 1].toLowerCase() === 'px' ? 1 : 16)
+      if (px < minimum || px > NORMAL.width) continue
+      // Include equality too: a page can change for just one integer width.
+      for (const w of [Math.ceil(px) - 1, Math.floor(px), Math.floor(px) + 1]) if (w >= minimum && w < NORMAL.width) widths.add(w)
+    }
+  }
+  return [...widths].sort((a, b) => b - a)
+}
+
+const WIDTH_LIMIT = 32 // reserve as many again for finding the boundary of a fault
+
 // ---- One page
 /**
- * Tries one page. `open(url, container)` gives { arrival, box, set(name, value), read(selectors, inBox), close() }: set
+ * Tries one page. `open(url, container, scan)` gives { arrival, box, set(name, value), read(selectors, inBox), close() }: set
  * changes the page and returns the sizes to expect, or null when there is nothing to change; read gives what conditions.js reads.
  */
 export async function tryPage(open, url, project = readProject('{}'), rules) {
@@ -118,7 +138,7 @@ export async function tryPage(open, url, project = readProject('{}'), rules) {
   const under = async (name, values) => {
     let s
     try {
-      s = await open(url, project.container)
+      s = await open(url, project.container, name === 'narrow-window' && !project.off.includes(name))
       const why = refused(s.arrival)
       if (why) { page.problems.push({ condition: name, why }); return }
       if (name === 'narrow-container' && s.box.boxes !== 1) { page.problems.push({ condition: name, why: `the container "${project.container}" names ${s.box.boxes} elements; name one` }); return }
@@ -169,13 +189,33 @@ export async function tryPage(open, url, project = readProject('{}'), rules) {
       }
       if (inBox) tried(start, first)
       list()
+      let omitted = [], remaining = Infinity
+      if (name === 'narrow-window') {
+        const { queries = [], unreadable = [] } = s.box.media ?? {}
+        for (const sheet of unreadable) page.notLooked.push(`narrow-window: cannot read style sheet ${sheet}`)
+        // Keep defaults and project values ahead of discovered widths, then try the selection mild to hard.
+        const defaults = project.off.includes(name) ? [] : CONDITIONS[name].values
+        const all = [...new Set([...defaults, ...values, ...breakpointWidths(queries)])]
+        values = all.slice(0, WIDTH_LIMIT).sort((a, b) => b - a)
+        omitted = all.slice(WIDTH_LIMIT)
+        remaining = 2 * WIDTH_LIMIT - values.length
+      }
       for (const value of values) {
         if (!harder(name, value, start)) { page.notLooked.push(`${name} at ${value}px: the container is ${start}px wide in the normal page`); continue }
         tried(value, await probe(value))
-        // A read in between can show a fault that neither end has, so this goes on until each has a neighbour without it.
-        for (let wide; (wide = [...mildest().values()].find((m) => m.fine !== null && Math.abs(m.value - m.fine) > 1));) await probe(Math.trunc((wide.value + wide.fine) / 2))
+        // A read in between can show a fault that neither end has. Reserve room for every scheduled width.
+        for (;;) {
+          const gaps = [...mildest().values()].filter((m) => m.fine !== null && Math.abs(m.value - m.fine) > 1)
+          if (!gaps.length) break
+          const midpoint = (m) => Math.trunc((m.value + m.fine) / 2)
+          if (!remaining) { omitted.push(...gaps.map(midpoint)); break }
+          await probe(midpoint(gaps[0]))
+          remaining--
+        }
         list()
       }
+      const skipped = [...new Set(omitted)].filter((w) => !cache.has(w))
+      if (skipped.length) page.notLooked.push(`narrow-window: width limit reached, skipped ${skipped.join(', ')} px`)
     } catch (e) { page.problems.push({ condition: name, why: String(e.message).split('\n')[0] }) } finally { await s?.close?.() }
   }
   if (await under('normal')) for (const name of Object.keys(CONDITIONS)) {
@@ -197,7 +237,7 @@ export function report(pages, project, notes = []) {
     for (const x of p.problems) out.push(`  problem    ${x.condition}: ${x.why}`)
     for (const t of p.tried) out.push(`  tried      ${t.condition}${t.value === null ? '' : ` ${t.value}${unit(t.condition)}`} | ${sizes(t.condition, t.had)} | ${t.faults ? count(t.faults, 'fault') : 'no fault'}${t.known ? `, and ${t.known} the normal page has too` : ''}`)
     for (const f of p.findings) {
-      const from = f.fine === null ? 'fails at the normal size' : `fails from ${f.fails}${unit(f.condition)}, fine at ${f.fine}${unit(f.condition)}`
+      const from = f.fine === null ? 'fails at the normal size' : `fails ${Math.abs(f.fails - f.fine) > 1 ? 'at' : 'from'} ${f.fails}${unit(f.condition)}, fine at ${f.fine}${unit(f.condition)}`
       out.push(`  ${f.reason ? 'exception ' : 'fault     '} ${f.condition} | ${sizes(f.condition, f.had)} | ${f.finding}: ${f.detail} | ${from}${f.reason ? ` | allowed: ${f.reason}` : ''}`)
     }
     for (const n of p.notLooked) out.push(`  not looked ${n}`)
@@ -215,13 +255,23 @@ export function findPlaywright(folders) {
   for (const folder of folders) { try { return createRequire(resolve(folder) + sep)('playwright') } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e } }
 }
 /** The `open` of tryPage on a Playwright browser. Each condition gets the page freshly loaded. */
-export const openWith = (browser, wait) => async (url, container) => {
+export const openWith = (browser, wait) => async (url, container, scan) => {
   const context = await browser.newContext({ viewport: NORMAL }), page = await context.newPage(), close = () => context.close()
   try {
+    // A failed @import can leave an empty but readable CSSStyleSheet in Chromium.
+    const failed = new Set()
+    if (scan && page.on) {
+      const remember = (request) => {
+        if (request.resourceType() === 'stylesheet' && request.frame() === page.mainFrame()) failed.add(request.url())
+      }
+      page.on('requestfailed', remember)
+      page.on('response', (response) => { if (response.status() >= 400) remember(response.request()) })
+    }
     const answer = await page.goto(url, { waitUntil: 'load', timeout: 45000 }); await page.waitForTimeout(wait)
     await page.evaluate(readFileSync(join(HERE, 'conditions.js'), 'utf8'))
     const arrival = { asked: url, url: page.url(), status: answer?.status(), ...(await page.evaluate(() => uiGeometryConditions.arrive())) }
-    const box = await page.evaluate((c) => uiGeometryConditions.prepare(c), container)
+    const box = await page.evaluate(([c, scan]) => uiGeometryConditions.prepare(c, scan), [container, scan])
+    if (box.media && failed.size) box.media.unreadable = [...new Set([...box.media.unreadable, ...failed])]
     return {
       arrival, box, close,
       async set(name, value) {
