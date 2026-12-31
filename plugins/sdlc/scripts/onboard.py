@@ -2559,7 +2559,13 @@ def _bare_checkout(root):
     paths = [w['path'] for w in ctx.wts if not w['bare'] and w['branch'] == ctx.main]
     if len(paths) != 1 or repo_root(paths[0]) != paths[0]:
         raise SetupError('no main checkout: check out %s in exactly one worktree' % ctx.main)
-    return paths[0]
+    # Git can still list a moved worktree after another clone takes its place.
+    path = paths[0]
+    common = _git_text(path, 'rev-parse', '--git-common-dir').rstrip('\n')
+    if (os.path.realpath(os.path.join(path, common)) != os.path.realpath(ctx.common)
+            or _git_text(path, 'rev-parse', '--symbolic-full-name', 'HEAD').rstrip('\n') != 'refs/heads/' + ctx.main):
+        raise SetupError('no main checkout: the registered worktree no longer holds this repository’s default branch')
+    return path
 
 
 def _require_main(root, *args):
@@ -7305,6 +7311,12 @@ def gate_bare_mode(fault):
                 for fn, args in ((run_mode, ('live',)), (run_start, ('factory',))):
                     rc, out, err = _said(fn, main, *args)
                     expect(rc == 1 and 'no main checkout' in err and _state(main) == saved, case + ': ' + err)
+
+        _git(main, 'switch', '-q', 'trunk')
+        os.rename(main, main + '-moved')
+        _git(root, 'clone', '-q', root, main)  # same branch name, different repository
+        rc, out, err = _said(run_mode, other, 'live')
+        expect(rc == 1 and 'no main checkout' in err and where not in err, 'stale registration: ' + err)
 
 
 def gate_mode_switch(swaps):
