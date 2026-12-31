@@ -2223,16 +2223,16 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1320: sdlc: a project names its write areas, and a ticket sees when it crosses them (2026-12-25)
 
 - note: .sdlc/runtime/tasks/1320-named-write-areas/1320-solo-L2.md:25 says "45 planted faults"; the count predates the two new mutant rows.
-- decide: plugins/sdlc/references/worktrees.md:196 a lane merged by squash holds its areas until closed; criterion 2 makes no such exception.
-- decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a host also leaves the target without the lane's commits, so that lane likely holds its areas until closed (read from the code by attempt 2, not run).
-- decide: plugins/sdlc/scripts/lane_view.py:89 `lanes.py list` with a bad `area:` line says nothing about it (carried from attempt 1, not rerun).
-- decide: in attempt 2's bare-clone fixture, whose main worktree sorts after the lane folders, a second `open` took `into lane/T-0001-n1`, so later landings on main did not release; the diff does not touch how main is chosen, and the base was not compared.
+- decide: plugins/sdlc/references/worktrees.md:196 a lane merged by squash holds its areas until closed; criterion 2 makes no such exception. -> T-1532
+- decide: plugins/sdlc/references/worktrees.md:196 a rebase-and-merge on a host also leaves the target without the lane's commits, so that lane likely holds its areas until closed (read from the code by attempt 2, not run). -> T-1532
+- decide: plugins/sdlc/scripts/lane_view.py:89 `lanes.py list` with a bad `area:` line says nothing about it (carried from attempt 1, not rerun). -> T-1539
+- decide: in attempt 2's bare-clone fixture, whose main worktree sorts after the lane folders, a second `open` took `into lane/T-0001-n1`, so later landings on main did not release; the diff does not touch how main is chosen, and the base was not compared. -> T-1536
 
 ## T-1313: sdlc: a command that cannot run does not count as a test that failed first (2026-12-25)
 
-- decide: plugins/sdlc/scripts/steps.py:1400 `./no-such-command.sh; false` was recorded `red` in my scratch repo, because a missing command that is not last in a span ends with another exit code.
-- decide: plugins/sdlc/scripts/steps.py:1400 a shell syntax error (`if then fi`) exits 2 and was recorded `red` in my scratch repo, although no command ran.
-- decide: plugins/sdlc/scripts/steps.py:4177 `red_at_base` drops the refusals of `red_first` and flags only exit 0, so plan review does not report a span that cannot run; split and record still refuse it.
+- decide: plugins/sdlc/scripts/steps.py:1400 `./no-such-command.sh; false` was recorded `red` in my scratch repo, because a missing command that is not last in a span ends with another exit code. -> T-1460
+- decide: plugins/sdlc/scripts/steps.py:1400 a shell syntax error (`if then fi`) exits 2 and was recorded `red` in my scratch repo, although no command ran. -> T-1460
+- decide: plugins/sdlc/scripts/steps.py:4177 `red_at_base` drops the refusals of `red_first` and flags only exit 0, so plan review does not report a span that cannot run; split and record still refuse it. -> T-1460
 - note: plugins/sdlc/scripts/redck.py:276 the audit labels a `not-run` control `green-baseline`, which misnames the cause.
 - note: docs/work/1313-missing-command-is-not-red/handoff.md in the lane is older than the main checkout copy (4 criteria, narrower Files line); I judged the main copy, which the brief names.
 - note: docs/work/1313-missing-command-is-not-red/skips.md is untracked in the lane.
@@ -2242,8 +2242,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `plugins/design/skills/ui-anatomy/scripts/page-rules.mjs:59` Rule proofs, each removed alone in a copy and run as `node scripts/check-rules.mjs <project> chromium`: `describedby: 'ariaDescribedByElements'` gave `BAD  chromium relation-target: ariaDescribedByElements`, `got  [1,["#f"],[]]`, `258 cases, 1 bad`; `owns: 'ariaOwnsElements'` gave `BAD  chromium relation-target: ariaOwnsElements`, `got  [0,[],["rule relation-target: found no element"]]`, `258 cases, 1 bad`. Both stayed green in my first check. The third and fourth picks are the caption entry under #8 and the inventory row under #7
 - note: `.sdlc/runtime/tasks/1326-ui-anatomy-checker/1326-solo-L2.md:292` the list now holds what my first check asked for: the five `PROP` entries (:292-296), the five `catch` clauses (:337, :340, :341, :353, :354), the focus check (:343), the redraw count (:344), `visible()` (:345-346), `open` (:297-299), the printed words (:355-358), and each clause of `page-rules.mjs:73-86` (:302-334). `redck.py deviations` printed no line
-- decide: `plugins/design/skills/ui-anatomy/scripts/page-rules.mjs:83` `<table role="grid" summary="Sales">` gets `FINDING popup-name: a grid without a name`, while Chromium 153 names it `grid "Sales"` (CDP name source `summary`). The HTML-AAM 1.0 steps for a table (fetched by me) name only `aria-label`, `aria-labelledby`, the first `caption` child and `title`; the guide says at `references/page-check.md:72` that `summary` is not read. Firefox and WebKit were not asked
-- decide: `.sdlc/config:13` `gate_files:` names no ui-anatomy script (`grep -n ui-anatomy .sdlc/config`: no match), so `scripts/check-arguments.mjs`, the skill's row of the design gate, is not among the files main judges a lane by; the builder notes the same
+- decide: `plugins/design/skills/ui-anatomy/scripts/page-rules.mjs:83` `<table role="grid" summary="Sales">` gets `FINDING popup-name: a grid without a name`, while Chromium 153 names it `grid "Sales"` (CDP name source `summary`). The HTML-AAM 1.0 steps for a table (fetched by me) name only `aria-label`, `aria-labelledby`, the first `caption` child and `title`; the guide says at `references/page-check.md:72` that `summary` is not read. Firefox and WebKit were not asked -> T-1540
+- decide: `.sdlc/config:13` `gate_files:` names no ui-anatomy script (`grep -n ui-anatomy .sdlc/config`: no match), so `scripts/check-arguments.mjs`, the skill's row of the design gate, is not among the files main judges a lane by; the builder notes the same -> T-1339
 - note: `plugins/design/skills/ui-anatomy/scripts/check-rules.mjs:131` the sweep holds no passing case of a dialog named by its own markup (its dialog cases at :104-106 and :131 are without a name or closed); my pages under #8 show the behaviour is right
 - decide: `plugins/design/skills/ui-anatomy/references/page-check.md:92` the fully covered checks are one sentence under the table, not rows of it (carried from my first check)
 - note: `plugins/design/skills/ui-anatomy/scripts/check-rules.mjs:1` Firefox and WebKit sweeps were not run by me on this sha; the builder reports 258 cases, 0 bad in each, and my first check saw 230 cases, 0 bad in each on 165a561e8
@@ -2256,9 +2256,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1311: sdlc: a finish stopped by a conflict gives safe advice and checks what is added there (2026-12-25)
 
-- decide: plugins/sdlc/scripts/lane_landing.py:681 a commit that resolves a conflict may also change the roadmap or a `lane_generated:` file that was not in conflict; criterion 3 says only the files in conflict. Passed as regenerated merge output, which `worktrees.md` documents.
-- decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading).
-- decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run).
+- decide: plugins/sdlc/scripts/lane_landing.py:681 a commit that resolves a conflict may also change the roadmap or a `lane_generated:` file that was not in conflict; criterion 3 says only the files in conflict. Passed as regenerated merge output, which `worktrees.md` documents. -> T-1340
+- decide: plugins/sdlc/scripts/lane_landing.py:669 a conflict marker or a loosened check in a commit made by hand in the finish tree is not looked for (builder's "Not built", confirmed by reading). -> T-1527
+- decide: plugins/sdlc/scripts/lane_landing.py:599 with `gate_files:` set a conflicting lane stops before a finish tree exists, and a merge made there by hand skips main's own checks (builder's claim, not run). -> T-1527
 - note: plugins/sdlc/scripts/lane_landing.py:177 `noted` records every commit that appears while a land or settle runs, so a hand commit made during the gate would not be checked (by reading, not run).
 - note: plugins/sdlc/scripts/lane_landing.py:174 a failing `rev-list` reads as no commits, so `rule_by_hand` would check nothing (by reading; its refs are verified earlier).
 - note: plugins/sdlc/scripts/lane_landing.py:687 "amend that commit" does not fit when the resolving commit is no longer the tip of the finish tree (by reading).
@@ -2266,7 +2266,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1316: design: the containers table shows the preset's own page gutter (2026-12-25)
 
-- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision.
+- decide: plugins/design/skills/ui-geometry/scripts/derive.mjs:822 for presets with no gutter line the Page row still differs from `layout › grid` by rounding, unchanged from the base and kept by criterion 1's second sentence. It is not only `ladder` (12px against 11.25px at n 14), as the builder report suggests: `standard`, the default preset, prints 8px against 7.5px at n 12, and differs at 22 of 58 default and loose cases (36 of 87 with compact). Whether the Goal wants these equal too is a ticket decision. -> T-1465
 
 ## T-1317: sdlc: opening a lane does not walk an ignored node_modules at the top (2026-12-25)
 
@@ -2278,14 +2278,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: plugins/sdlc/scripts/tickets.py:3474: in the github store a claim, release or close that exits 0 can print `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr. It has no `warning:` prefix, so open, finish and land still drop it. Not from this change, and no label is involved.
 - note: plugins/sdlc/scripts/tickets.py:2901: the loop order of `claimed_sources` ("git reads a ref only for a ticket that names an issue") has no case; with the old order back `source-shared` stays green. It changes the count of git calls, not a result.
-- decide: plugins/sdlc/scripts/tickets.py:2937: when the read of the other tickets itself fails, `held` is empty and the warning advises `tickets.py mark <n> free`, though another claimed ticket may name the issue. Read in the diff, not run.
+- decide: plugins/sdlc/scripts/tickets.py:2937: when the read of the other tickets itself fails, `held` is empty and the warning advises `tickets.py mark <n> free`, though another claimed ticket may name the issue. Read in the diff, not run. -> T-1469
 - note: plugins/sdlc/scripts/lane_opening.py:185: an undone open also prints the notes of a release that failed (no exit code guard); no case runs a failed release, and criterion 1 names only exit 0.
-- decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is.
+- decide: plugins/sdlc/scripts/tickets.py:2229: a release prints `; issue #1` at the end of an appended warning line (`warning: 0004-four: ... (another ticket; run tickets.py check); issue #1`), seen in the `source-shared` output. Not from this change; `ticket_notes` now shows that line as it is. -> T-1469
 - note: `check.sh --changed` did not run (the brief rules it out); the builder's one pool run was red on `packaging` before the size fix, and `check-packaging.py` is green at 501c26ddb.
 
 ## T-1315: sdlc: the packaging selftest and the agent list check run in the gates that need them (2026-12-25)
 
-- decide: plugins/sdlc/scripts/check.sh:172 the packaging rule is in the `--changed` block only, so `check.sh --rerun` still does not pick `packaging` for a changed agent or skill file (also in the builder's notes)
+- decide: plugins/sdlc/scripts/check.sh:172 the packaging rule is in the `--changed` block only, so `check.sh --rerun` still does not pick `packaging` for a changed agent or skill file (also in the builder's notes) -> T-1351
 
 ## T-1327: design: ui-anatomy describes a component in a parts record and compares pages with it (2026-12-25)
 
@@ -2298,7 +2298,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `plugins/design/skills/ui-anatomy/scripts/parts-page.mjs`: line 48 of `1327-solo-L2.md` gives "the command never ends" as the red for `finally { await browser.close() }`. That is a hang and no failing case; it was not removed in this run.
 - note: `plugins/design/AGENTS.md:94`: "(T-1326)" is back after "Chromium".
 - note: `scripts/check-design-browser.sh:28`, `scripts/check-design-browser.sh:481`, `scripts/test-design-browser.sh:60`: lines edited in place where the claim on these shared files is append. Read the diff: each adds one id to a list and removes nothing.
-- decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there.
+- decide: `.sdlc/config:20`: `gate_files:` does not name `plugins/design/skills/ui-anatomy/scripts/check-records.mjs` (`grep -c check-records .sdlc/config`: 0), while other design proofs are listed there. -> T-1339
 - note: `plugins/design/skills/ui-anatomy/scripts/parts-record.mjs:213`: a state of a record that holds in no look is a failure, so each of the kit's state ids will need a step in a states file when T-1328 moves them over.
 - note: the proof run waited 603 s for a slot of the gate queue (load 18 over the cap of 16, another session's `check.sh` admitted with 6 units) and outlived its tool call. It had ended, exit 0, before the next browser run started. `redck.py deviations` printed nothing; the criteria hold no `(red)` check. The tree was clean and at `8daf87c2b` before and after.
 
@@ -2324,7 +2324,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1340: sdlc: finish holds a resolved conflict to its files, and the Review sha line has a test (2026-12-25)
 
-- decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me).
+- decide: plugins/sdlc/scripts/lane_landing.py:690 if `finish` is killed between `fanout.py land` and the write of `<lanes dir>/commits`, a land merge with a conflict reads as made by hand and a regenerated roadmap in it now stops the rerun (from the builder's report, not run by me). -> T-1528
 - note: plugins/sdlc/scripts/lanes_tests/landing.py the full `lanes.py selftest` shards, the `land_mutants` rows other than `LAND-GENERATED` and `check.sh --changed` were not run by me or the builder; no criterion names them. All 333 mutant rows have their marked line exactly once; `shards.py check`, `loosened.py signs` (no sign), `changelog.py check` and `git diff --check` were green.
 
 ## T-1334: dev-tools: app-as-cli covers saves that stop halfway and acts that cannot be undone (2026-12-25)
@@ -2339,14 +2339,14 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: last attempt's failed rule proof is closed: the `or ''` without a failing case is gone from `plugins/sdlc/hooks/warn-risky-change.sh:43`. Rule proofs sampled now, each removed alone and red: `or ''` in `lane_shared.config` (missing and folder states differ from base), `or ''` in `wtroot._config_root` (same two states), the `git_words` exclusion in `settings_check.py`.
 - note: plugins/sdlc/hooks/warn-risky-change.sh:43 with no settings file now ends through an `AttributeError` that `main` swallows; the output is the same as at the base.
-- decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`.
+- decide: .sdlc/config:19 `gate_files:` does not list `plugins/sdlc/scripts/settings_check.py`, which `check.py` now imports to judge (item 65). `plugins/sdlc/references/worktrees.md:197` says to list such a module. `roots.py` is already listed. The same passage says a script with its tests inside cannot protect those tests this way, and `.sdlc/config` is outside this ticket's `Files:`. -> T-1336
 - decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval.
 - note: plugins/sdlc/scripts/gate_receipt.py:204 and plugins/sdlc/scripts/traces/detectors/hygiene.py:336 now print the path in normal form (`//`, `./`); the builder found no command that shows it.
 
 ## T-1337: sdlc: project settings live in a block of AGENTS.md (2026-12-26)
 
 - fix-now: plugins/sdlc/scripts/changelog.py:99 the refusal tells the user to add a line to `.sdlc/config`, which a project with a block then refuses as a second place; changelog.py:368, solo_run.py:138 and steps.py:3375 also name only the file.
-- decide: plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md:36 says `lanes_root:` is in `.sdlc/config` and does not name the block (another plugin, outside `Files:`).
+- decide: plugins/dev-tools/skills/git-bare-repo-setup/SKILL.md:36 says `lanes_root:` is in `.sdlc/config` and does not name the block (another plugin, outside `Files:`). -> T-1338
 - note: rule proofs attempt 1 found missing are now proven. In scratch copies each rule was reverted alone to the file-only test and `gate_migrate_settings` run: unchanged GREEN; `_sdlc_plan` reverted RED ("the .sdlc/AGENTS.md is no carry"); `_migrate` preview reverted RED ("the dry run does not name the .sdlc/ router files").
 - note: attempt 1's loosened line is cleared: `loosened.py selftest` shows red without "only the config" and without "only the root AGENTS.md". The dropped mutant "a moved config" left with the code it mutated, and the git case still wants three signs for the config.
 - note: `bash plugins/sdlc/scripts/hook-selftest.sh` PASS. `gate_receipt.py covers` for `check.sh --changed 67c8b82c3...` exit 0, receipt ../../../.local/state/sdlc/gate-lock/receipts/af019262e8089a7d81efa4337a4a4547.json, log "96 jobs ok in 1830s".
@@ -2357,8 +2357,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1338: sdlc: .sdlc holds no file in git and is made only when something is written (2026-12-26)
 
-- decide: AGENTS.md:34 `onboard.py check` at this repository's root now reports `stale AGENTS.md` (base: `current`), because the block stays at template 6 as the constraint asks. The command was already rc 1 at base, and `check.sh` does not run it. T-1339 should run `onboard setup` here.
-- decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`.
+- decide: AGENTS.md:34 `onboard.py check` at this repository's root now reports `stale AGENTS.md` (base: `current`), because the block stays at template 6 as the constraint asks. The command was already rc 1 at base, and `check.sh` does not run it. T-1339 should run `onboard setup` here. -> T-1339
+- decide: plugins/sdlc/scripts/check_select.py:301 writes `.sdlc/runtime/` without `roots.make`, so in a project with no `.sdlc/.gitignore` yet its record would show in `git status`. -> T-1339
 - note: plugins/sdlc/scripts/onboard.py:756 for an old-layout project with no `work_root:`, the block still names `.sdlc/`, `.sdlc/roadmap.md` and `.sdlc/notes.md`, which is where its tickets are.
 - note: plugins/sdlc/scripts/changelog.py:369 `changelog.py check` prints a traceback for a block that cannot be used; base does the same.
 
@@ -2375,7 +2375,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: `T-1343-t1343:docs/planning/design/ui-iconographer.md:18` the "Missing" column (rows at lines 18, 19, 21 and 22) lists gaps this ticket closes. The table is headed "Checked in the skill at design 0.25.0" and the file is outside the ticket's Files.
 - decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/family.template.json:88` `entryTemplate.decision` holds one adopt, keep or revise value per drawing, while `reviews[]` (line 106) holds one line per size. A drawing kept at one size and revised at another has no verdict per size. The builder names T-1345 for it.
-- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is.
+- decide: `T-1343-t1343:plugins/design/skills/ui-iconographer/references/drawing.md:70` "the bowl you expect" names no reference curve. Measured against a quarter ellipse through both ends (my own reading of it), the #721 trial already runs outside (up to 1.157) and peaks mid-run, the side the lumpy row describes, while the before case fits the weak row. Rows 70 and 71 may need a line on what the expected bowl is. -> T-1466
 - note: `T-1343-t1343:docs/planning/design/ui-iconographer.md:67` "Not known" still holds: no person or agent has tried the new guidance with only the skill in hand. The builder's report says the same. The criteria ask for the text, which is there.
 
 ## T-1346: dev-tools: testing-review, what a project's checks cost and which are worth it (2026-12-27)
@@ -2393,9 +2393,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1344: design: ui-iconographer proofs icons beside real type and on a selected surface (2026-12-27)
 
-- decide: plugins/design/skills/ui-iconographer/references/examples/catalogue.json:24 and :25 `page-18` and `page-32` carry the note "An accepted drawing of the same set", while the credit at :35 says every drawing but the letter trials was made for this skill and the proof of #721 holds no neighbour; a reader can take the neighbour for an accepted Ultimate Tokens drawing.
+- decide: plugins/design/skills/ui-iconographer/references/examples/catalogue.json:24 and :25 `page-18` and `page-32` carry the note "An accepted drawing of the same set", while the credit at :35 says every drawing but the letter trials was made for this skill and the proof of #721 holds no neighbour; a reader can take the neighbour for an accepted Ultimate Tokens drawing. -> T-1466
 - decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:114 the font message stands once above the first row; on the seven-row examples page it is out of view from the second row on, where only the disabled type guides show the state.
-- decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:111 and :122 the broken copies for "above the row" only hide the message; a copy that moves it below the rows goes red too (my control p1), but the check holds none, so the `r.bottom <= row.top` and `r.bottom <= innerHeight` parts of that rule have no copy of their own.
+- decide: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:111 and :122 the broken copies for "above the row" only hide the message; a copy that moves it below the rows goes red too (my control p1), but the check holds none, so the `r.bottom <= row.top` and `r.bottom <= innerHeight` parts of that rule have no copy of their own. -> T-1466
 - note: plugins/design/skills/ui-iconographer/scripts/check-type-specimen.mjs:240 the `copy === html` guard is not in the builder's rule list; it changes only the message, since a copy that changes nothing also fails at :242. Seen red in p5. The WebKit `Alt+Tab` branch at :126 is unlisted too and is exercised only by a WebKit run (ok here).
 - note: rule proofs. Removed alone in scratch copies, each red in the case the builder names: font signature check (u4, "a type specimen with a bad font or setting stops with a message and no page"), escaping of the label (u3, "text from the catalogue stays text ..."), one SVG in both slots (u5), script waits for the font (p2, `no failure message`), x-height measured (p3, `x-height at`), CSS rule of the slot guide (p6, `slot by pointer shows ""`). Pristine copies u0 and p0 were green first. Reading the diff found no load-bearing rule outside the list.
 - note: `python3 .../scripts/redck.py deviations <artifacts dir>` printed no `process deviation:` line, and the handoff has no `(red)` criterion.
@@ -2411,27 +2411,27 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1345: design: ui-iconographer picks a drawing by size and tests both sides of each limit (2026-12-27)
 
 - note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:168 the reference row needs a drawing for `referencePx` (32 by default), so a catalogue of exact slots without 32 or a fallback stops; `references/proof.md` says so.
-- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits.
+- decide: plugins/design/skills/ui-iconographer/scripts/type-specimen.mjs:85 a type specimen picks a drawing by size but its captions name only the ID, not the drawing or its limits. -> T-1466
 - note: plugins/design/skills/ui-iconographer/scripts/proof.mjs:62 an entry with `drawings` and no `size`, run without `--size`, stops with `no drawing for undefined px` rather than the clearer `Invalid dimensions or grid for <id>`.
 
 ## T-1377: design: fill-worksheet shows what a paste will change and refuses what moved on (2026-12-27)
 
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs:667 the showKind control now adds only `f.input` to the revision (it also added `spec.showKind` before); `revisionOf(f)` cannot see the spec, and the check's assertion is unchanged.
 - note: plugins/design/skills/fill-worksheet/scripts/check.mjs:229 the blank-answer check takes the expected `revision` from the value under test; the "carries a revision" check asserts it against the page, a note-only entry included.
-- decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved."
+- decide: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:122 the table of a changed or shortened paste still ends its count line with "Your next step: apply what was approved." -> T-1378
 - note: plugins/design/skills/fill-worksheet/scripts/reconcile.mjs:41 a retyped paste that drops the fingerprint and every revision reads as an older page's paste; it says nothing was checked, as criterion 2 asks.
 
 ## T-1388: sdlc: a session can book a quiet time on the computer (2026-12-27)
 
 - fix-now: changelog.d/T-1388.md:3 says no job of another session starts from the queue, but an older version's own `run` does: observed `old-ran` rc=0 from the Base script during an active booking (the booking survived in the ledger). The spec Limits line (docs/specs/sdlc/gate-lock-admission.md:282) speaks only of an older plugin's waiter.
-- decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked".
-- decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number.
+- decide: plugins/sdlc/scripts/gate_lock.py:703 lets any session that passes `--booking ID` start during the quiet time, and the waiting line shows that ID to every waiter; this is wider than "those of the session that booked". -> T-1533
+- decide: plugins/sdlc/scripts/gate_lock.py:138 sets the 4 h limit and the 7 day horizon; the ticket gives no number. -> T-1533
 - decide: the handoff Constraints line about reading a project's own list or check has no counterpart in this change; `quiet list` only says that other programs are not looked at.
 - note: the load cap still applies to the booker: with `max_load` 16 and load near 16, a second `--booking` job timed out beside the first; with `max_load` 500 it started.
 
 ## T-1381: design: explore-variants hands over a choice with checks and a record (2026-12-27)
 
-- decide: plugins/design/skills/explore-variants/references/review.md:8 fixes "before" and "after" as the two variants, while `SKILL.md:46` now says to leave out a variant the agent believes is wrong; neither says which wins for a keep-or-revert page.
+- decide: plugins/design/skills/explore-variants/references/review.md:8 fixes "before" and "after" as the two variants, while `SKILL.md:46` now says to leave out a variant the agent believes is wrong; neither says which wins for a keep-or-revert page. -> T-1382
 - note: plugins/design/skills/explore-variants/SKILL.md:29 "takes the three every recipe answers" lost the noun "questions" to the size cut.
 - note: plugins/design/skills/explore-variants/SKILL.md:1 the file has 58 characters left under 18000, so T-1382 must move text out first.
 - decide: plugins/design/skills/explore-variants/references/handover.md:61 reader 2's seven unbuilt remarks (rows with several parts, sizes to try, partly confirmed results and others) are listed only in the solo report.
@@ -2446,7 +2446,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1385: context: context-system repeats trials with a fresh agent and scores the conclusion (2026-12-27)
 
 - note: T-1385-t1385:.sdlc/runtime/tasks/1385-context-fresh-agent-trials/1385-solo-L2.md:5 the report says nothing is committed (also line 26), but the lane holds cdff40db3 and 24ba4fb65 and the tree is clean.
-- decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it.
+- decide: plugins/context/skills/context-system/scripts/trials.py:79 a one-word conclusion (such as a tool name) is not compared with the ask; only `givesAway` catches it. -> T-1471
 - note: .sdlc/runtime/tasks/1385-context-fresh-agent-trials/trials/result-1.json the real trial's limits stand as the report states them: answers shortened, files read are the helpers' own word, and the yes came from the main session's brief, not a person.
 
 ## T-1348: dev-tools: model-gateway, three example adapters and a test kit with planted faults (2026-12-27)
@@ -2458,7 +2458,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1350: checks: start the 45 forgotten tests, check catalogs in the changed tier, search the tree for conflict markers (2026-12-27)
 
-- decide: .github/workflows/release-check.yml:33 the fast tier now includes three jobs that import PyYAML (`classify-and-resolve`, `decision-questions`, `evaluation-system`) and the workflow installs none; whether the ubuntu-24.04 runner's python3 has it, and how the 48 added jobs fit the 20 minute limit there, is unverified; check before the next release tag.
+- decide: .github/workflows/release-check.yml:33 the fast tier now includes three jobs that import PyYAML (`classify-and-resolve`, `decision-questions`, `evaluation-system`) and the workflow installs none; whether the ubuntu-24.04 runner's python3 has it, and how the 48 added jobs fit the 20 minute limit there, is unverified; check before the next release tag. -> T-1350
 - note: scripts/check-packaging.py:107 a marker in a doc or a plugin script does not start packaging in `check.sh --changed` (observed rc=0 for a marker in the maintainer guide); it is red only where packaging runs (fast, full, release CI). A line of exactly seven `=` also counts.
 - note: plugins/sdlc/scripts/check_select.py:263 `check.sh --changed` prints `nothing to check (base HEAD)` and then runs packaging, for a changed catalog, manifest or probe file.
 - note: plugins/sdlc/scripts/check.sh:83 a failing `plugin-tests.py queue` is ignored, so its jobs would drop without a line; a bad list is still red through the `plugin-tests` job.
@@ -2481,7 +2481,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27)
 
 - fix-now: plugins/design/skills/fill-worksheet/assets/places.js:84 a template whose `data-value` element is a `form` that holds a control named `replaceChildren` passes the build and throws "replaceChildren is not a function" in the frame's load handler (both engines). The place then says nothing at load and "This template has no element for the text" after an answer. The answer is copied and kept, and nothing outside the place differs, so criterion 3 holds. The file's own header says such calls go through the prototype; this one does not.
-- decide: plugins/design/skills/fill-worksheet/references/places.md:20 says the build refuses anything a template would load. `problems()` returned [] for image-set with a string, a `background` attribute, an svg `image href`, `use href` and `ping`. The frame stopped all of them (0 of 10 reached the server), so either the sentence or the patterns in build.mjs:29 change.
+- decide: plugins/design/skills/fill-worksheet/references/places.md:20 says the build refuses anything a template would load. `problems()` returned [] for image-set with a string, a `background` attribute, an svg `image href`, `use href` and `ping`. The frame stopped all of them (0 of 10 reached the server), so either the sentence or the patterns in build.mjs:29 change. -> T-1437
 - decide: plugins/design/skills/fill-worksheet/assets/worksheet.css:81 from the first verdict, file unchanged since: on a worksheet without the new entries the scroll position after a focus move differs by 24 to 64 px (`scroll-margin-bottom`). Passed under criterion 6 as part of the button.
 - decide: docs/work/1378-worksheet-in-its-place/handoff.md criteria 4 and 6: a worksheet that already had `constraints.enum` gets a changed page (353 against 361 elements on the demo). Passed on the Context's approval of offering the allowed values.
 - note: plugins/design/skills/fill-worksheet/assets/demo.worksheet.json the demo's places say "No value to show yet." until a draft is chosen; criterion 7 passed on the state after one choice.
@@ -2520,13 +2520,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28)
 
 - decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing.
-- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close.
+- decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks for sanitized evidence attached from both projects; the only evidence is in the private run report, so a sanitized copy is still to be made at close. -> T-1368
 - note: plugins/dev-tools/skills/testing-review/references/selection.md:40: the listing command was not run in either trial or by me, so the runner-listing path of this section is untried.
 - note: plugins/dev-tools/skills/testing-review/references/selection.md:40: `npx` can fetch a runner that is not installed, although the next advice assumes it stays uninstalled; `npx --no-install` would avoid that.
 
 ## T-1352: checks: one script runs the local release check the way CI does (2026-12-28)
 
-- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run.
+- decide: scripts/release-check-local.py has not run with the real full check and design gate, nor with a real Node 22; the builder records that the full tier never ran under the Python wrapper, so the next release is its first real run. -> T-1352
 - note: scripts/release-check-local.py:114 `errors='replace'` has no case (removing it leaves the selftest green); it was judged decoding hygiene, not a rule of this ticket, and without it a non-UTF-8 byte would crash the run rather than pass it.
 - note: repo-wide `check.sh` was not run here (no criterion names it). Run at e6a34cf2 and green: the script's selftest, `bash -n check.sh`, `docs_check.py` (0 errors), `check-packaging.py`, `git diff --check`.
 
@@ -2554,7 +2554,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1386: context: context-system finds the old sentence after a decision and shows what holds each rule (2026-12-28)
 
-- decide: plugins/context/skills/context-system/SKILL.md:3 the skill description and the trigger suite do not name the two new routes.
+- decide: plugins/context/skills/context-system/SKILL.md:3 the skill description and the trigger suite do not name the two new routes. -> T-1471
 - note: plugins/context/skills/context-system/scripts/old_sentences.py:285 a sentence in quite different words is listed by name only when the person gives it under `known`; otherwise only the generic line stands there.
 - note: .sdlc/runtime/tasks/1386-context-old-sentences/removals.txt the list the solo report cites is in the main checkout, not in the lane's artifacts dir.
 - note: the builder's "868 removals, 0 survive" was not repeated in full; six rules were removed here.
@@ -2570,9 +2570,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1382: design: explore-variants has a short way and stays within what the product can do (2026-12-28)
 
 - decide: plugins/design/skills/explore-variants/references/review.md:14 work already done is now shown before and after even when one side is believed wrong; this narrows the "leave out what you believe is wrong" rule to proposed answers (builder's own choice).
-- decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in wording or styling" stands beside the one-sentence exception that is only in references/short.md:11, read after the way is chosen; both fresh runs of the new text raised it.
-- decide: plugins/design/skills/explore-variants/references/short.md:42 `handover.round-1.md` "beside the picture" has no folder when the picture is a published page.
-- decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break.
+- decide: plugins/design/skills/explore-variants/SKILL.md:199 "never only in wording or styling" stands beside the one-sentence exception that is only in references/short.md:11, read after the way is chosen; both fresh runs of the new text raised it. -> T-1467
+- decide: plugins/design/skills/explore-variants/references/short.md:42 `handover.round-1.md` "beside the picture" has no folder when the picture is a published page. -> T-1467
+- decide: plugins/design/skills/explore-variants/SKILL.md:49 a question that fits both the structure and the plan recipe has no tie-break. -> T-1467
 - note: plugins/design/skills/explore-variants/SKILL.md:130 the triggers for reading form.md leave out "a control that redraws", which references/form.md:3 names.
 - note: plugins/design/skills/explore-variants/assets/template.html:94 the Needs placeholder leaves out "Not checked".
 - note: plugins/design/skills/explore-variants/references/form.md:14 "Each variant also carries" now follows the Colours section, so "also" points at nothing.
@@ -2581,7 +2581,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1384: dev-tools: repo-organization compares the product before and after a move (2026-12-28)
 
-- decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same.
+- decide: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `differences()`: a file that is new after the move and differs between two after builds is not listed as differing. Observed: `new.txt` held "1" and "2" and `sometimes.txt` was in one build only, the section said 0, and accepting the two `added` lines gave exit 0. The pre-repair script at b7c1ba86c does the same. -> T-1422
 - note: plugins/dev-tools/skills/repo-organization/scripts/compare_outputs.py `compare()`: the AFTER header counts the last build only ("4 in site") while COUNT counts all after builds ("5 after").
 - decide: docs/work/1384-repo-before-after/skips.md:2 reuses the 27 Dec approval quote for a later, larger overrun (279m of 248m). Ask whether that approval covers it.
 
@@ -2596,21 +2596,21 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1356: design: svg-figure-authoring, computed diagrams and flow charts that are checked (2026-12-28)
 
 - fix-now: plugins/design/skills/svg-figure-authoring/scripts/figure.mjs:55 `write` takes the folder of a link whose target does not exist yet, so `render -o <project>/dangle.svg`, with `dangle.svg` a link to `<skill>/assets/new.svg`, exits 0 and creates the file inside the skill; links to existing files and folders are refused. `SKILL.md:45` says the command refuses to write there. No test has this case.
-- decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so.
-- decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing.
+- decide: plugins/design/.claude-plugin/plugin.json:4, plugins/design/.codex-plugin/plugin.json:4 and :14, .claude-plugin/marketplace.json:25 list the plugin's topics in their descriptions and do not name SVG figures; they are outside the handoff's Files, and the report says so. -> T-1423
+- decide: plugins/design/skills/svg-figure-authoring/scripts/rules.mjs:94 an `allow` entry with an unknown key is a finding (exit 1, the SVG is written), while every other unknown key of a spec stops with exit 2 and writes nothing. -> T-1423
 - note: .sdlc/runtime/tasks/1356-svg-figure-authoring/1356-solo-L3.md names Node v22.23.5; this machine has v22.23.3 and v22.11.0, and all checks of criterion 1 pass on both.
 
 ## T-1389: sdlc: one form for a review or a handover on a pull request (2026-12-28)
 
 - decide: docs/work/1389-one-form-for-a-request/handoff.md Constraints say the skill "reads the project's own list or check where there is one"; `thread` reads none and only says it did not look (plugins/sdlc/scripts/messages.py:2129), and the reference tells the reader to follow that list first.
-- decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted.
+- decide: plugins/sdlc/references/pull-request-messages.md:1 is reached only from plugins/sdlc/AGENTS.md and docs/references/sdlc-internals.md; no skill or agent points to it, so an installed session will not find the form unprompted. -> T-1426
 - fix-now: plugins/sdlc/scripts/settings_check.py:155 masks only commit ids that hold a digit, so an all-letter id (the builder saw `dadeeca`) turns `settings_check` red; the builder's full gate run is red on that job alone, and I did not run the full gate.
 - note: plugins/sdlc/scripts/messages.py:579 refuses Cc, Cs, Zl and Zp but not Cf, so a form value may hold bidi override characters that reorder how a line looks in a terminal.
 - note: checks run here besides the selftest, all exit 0: check.py, scripts/check-packaging.py, docs_check.py (0 errors), prompt_lint.py (0 errors), changelog.py check, `git diff --check`; redck.py printed no process deviation.
 
 ## T-1376: design: ui-geometry computes every size again from the project's rule (2026-12-28)
 
-- decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2.
+- decide: plugins/design/skills/ui-geometry/scripts/rule.mjs:63 a `round.to` of `1e999` is read as Infinity and accepted, and the output then says `the rule gives NaNpx` with exit 1, not `cannot try` with exit 2. -> T-1451
 - note: plugins/design/skills/ui-geometry/scripts/rule.mjs:204 `--json` without a rule has no explained-count field; a reader counts `sizes[].state`. The text output states the count.
 - note: .sdlc/runtime/tasks/1376-geometry-one-rule/1376-solo-L2.md:27 the older Rule proofs entries and the case count of 19 describe a6bdd9762, as the block itself says; the file now has 20 cases.
 
@@ -2637,7 +2637,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - decide: .sdlc/runtime/tasks/1358-google-analytics/1358-solo-L3.md:23 the builder reports that in the first round it removed the second wall in a mutation run, so a few requests with the made-up ID may have reached www.google-analytics.com; this is not the Element Capture acceptance run, but it touches the handoff's "Never send synthetic traffic to production".
 - decide: docs/work/1358-google-analytics/handoff.md the maintainer still has to accept the "unverified" list before the ticket closes (Done when 4).
-- decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2).
+- decide: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 two tags loading the same ID are listed under Tags but get no FOUND line (from L2-2). -> T-1434
 - note: plugins/dev-tools/skills/google-analytics/scripts/audit.mjs:340 the audit alone does not name an event without a control; only the browser test does, and SKILL.md says so.
 - note: plugins/dev-tools/skills/google-analytics/tests/verify-consent.mjs:208 the new wait case has a 1 s margin (send after 5 s, default wait 6 s); it held today at load above 20.
 - note: plugins/dev-tools/AGENTS.md:28 the solo report says another lane changes the same limit number; I did not check this.
@@ -2666,24 +2666,24 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1399: design: ship-digest opens with the last release and keeps its answers (2026-12-29)
 
-- decide: plugins/sdlc/scripts/digest.py:117 `cells()` treats a pipe in a code span as text, but GitHub splits there. A stray backtick can then pair with one in a later cell: ``| T-1163 | an open ` tick | `fail` |`` reads as unreadable and the headline says `release CI passed`, while GitHub shows `fail`. No real report since 2026-12-19 has such a row.
-- decide: plugins/design/skills/ship-digest/scripts/build.mjs `headline`: an unreadable Contents row that says "fail" does not reach the headline, and its `independent check not recorded` means "the report does not say who checked" in SKILL.md, which is not the reason here.
-- decide: plugins/design/skills/ship-digest/references/digest.schema.json: the base `build.mjs` refuses the new collector's output (try 1: `unknown key not_tested`), so an older design plugin beside a newer sdlc plugin builds no page.
-- decide: plugins/design/skills/ship-digest/SKILL.md: "whatever the period" holds for the learnings in the JSON; `collect` gathers only its window, so older open ones need an earlier `--since`.
+- decide: plugins/sdlc/scripts/digest.py:117 `cells()` treats a pipe in a code span as text, but GitHub splits there. A stray backtick can then pair with one in a later cell: ``| T-1163 | an open ` tick | `fail` |`` reads as unreadable and the headline says `release CI passed`, while GitHub shows `fail`. No real report since 2026-12-19 has such a row. -> T-1452
+- decide: plugins/design/skills/ship-digest/scripts/build.mjs `headline`: an unreadable Contents row that says "fail" does not reach the headline, and its `independent check not recorded` means "the report does not say who checked" in SKILL.md, which is not the reason here. -> T-1481
+- decide: plugins/design/skills/ship-digest/references/digest.schema.json: the base `build.mjs` refuses the new collector's output (try 1: `unknown key not_tested`), so an older design plugin beside a newer sdlc plugin builds no page. -> T-1537
+- decide: plugins/design/skills/ship-digest/SKILL.md: "whatever the period" holds for the learnings in the JSON; `collect` gathers only its window, so older open ones need an earlier `--since`. -> T-1481
 - fix-now: plugins/design/AGENTS.md:26 still describes the old page; the paragraph appended at the end says it replaces this.
 - note: scripts/check-design-browser.sh: ship-digest's browser half is in no gate.
 - note: plugins/sdlc/scripts/check.sh: neither round 2 of the builder nor this run ran the sdlc gate at `54b28aa`; no criterion names it and the land gate runs it.
 
 ## T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29)
 
-- decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`.
-- decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion.
-- decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it.
+- decide: plugins/sdlc/scripts/onboard.sh:16: with no answer the terminal script writes nothing, and `onboard.py start` without `--yes` does the same. I read criterion 3 as met by `start --yes`. -> T-1478
+- decide: plugins/sdlc/scripts/onboard.py, `_setup_todo`: `setup --init` without `--mode` in a repository that is not light still declares factory, not the suggestion. -> T-1478
+- decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. -> T-1478
 
 ## T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30)
 
 - note: `bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f` (named under Verification, not a criterion) did not run: it waited about 10 minutes in the gate queue at load 40 to 48 and I stopped it. The builder's run predates the last repair and the merge of main; the land gate still has to run.
-- decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them.
+- decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them. -> T-1402
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this.
 
 ## T-1541: design: the new skill ui-docs-site makes documentation pages for a UI kit (2026-12-30)
