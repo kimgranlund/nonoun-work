@@ -10,7 +10,7 @@
 #                      (default $SDLC_BASE_SHA when set, else HEAD, as check.sh --changed); also every
 #                      other skill whose .mjs or .js code names a path inside a changed skill (git grep, no hand
 #                      list: ui-frameworks' tokens.mjs names ui-colors/scripts/system.mjs); a change to this script
-#                      runs every check; a change to scripts/test-design-browser.sh or scripts/check-design-browser.sh
+#                      runs every check; a change to scripts/test-check-design.sh or either *-design-browser.sh
 #                      runs the @repo check; a change under plugins/design/shared/page-kit/ or to a skill's
 #                      assets/feedback.css or feedback.js runs the @page-kit check; a change to the digest
 #                      schema's home (skills/ship-digest/references/digest.schema.json), its copy
@@ -30,7 +30,7 @@
 #                      the @repo check is not a skill and does not live in the copy, so without --changed it is left
 #                      out with a printed line, not run against the real repository
 #   --verbose          show individual exclusions, reader selection, launch lines and script coverage
-#   --jobs N           checks at once (default 4)
+#   --jobs N           checks at once (1 to 4, default 4)
 # Local --changed also runs the selected design skills’ browser checks when DESIGN_PLAYWRIGHT points to a
 # Playwright project or Playwright is installed in the root. GitHub Actions leaves these to the local gate.
 # Browser checks run up to three at once on 12 or more online cores, otherwise one.
@@ -58,8 +58,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+case $jobs in 1|2|3|4) ;; *) echo "--jobs must be 1 to 4" >&2; exit 2 ;; esac
+
 # The checks: <skill>|<folder inside the skill>|<command>. Every one runs headless with no arguments. The skill @repo is
-# the repository root: its command runs there (about 70 s, stubs only, no browser).
+# the repository root: its command runs there (stubs only, no browser).
 CHECKS='ui-colors|.|node scripts/check.mjs
 brand-system|.|node --test scripts/brand-system.test.mjs
 creative-team|.|node --test scripts/reconcile.test.mjs
@@ -131,7 +133,7 @@ ui-kit-inspector/scripts/check-jig.mjs|checks a jig page in Chromium: needs a pa
 ui-kit-inspector/scripts/check-token-inventory.mjs|checks a token reference page in Chromium: needs a page and Playwright
 ui-materials/scripts/check-paint.mjs|browser check: needs a scratch Playwright project (plugins/design/AGENTS.md › Checks)'
 
-logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX")
+logs=$(mktemp -d "${TMPDIR:-/tmp}/check-design.XXXXXX") || exit 2
 trap 'rm -rf "$logs"' EXIT
 faults=$logs/faults
 # Keep the first diagnostics for each failed job together, even across the browser gate.
@@ -225,7 +227,7 @@ if [ -n "$changed" ]; then
   else
     partial_audit=1
     want=$browser_skills
-    if printf '%s\n' "$paths" | grep -qxE 'scripts/(test|check)-design-browser\.sh'; then
+    if printf '%s\n' "$paths" | grep -qxE 'scripts/((test|check)-design-browser|test-check-design)\.sh'; then
       want=$(printf '%s\n@repo\n' "$want" | sed '/^$/d' | sort -u)
     fi
     if printf '%s\n' "$paths" | grep -qE '^plugins/design/(shared/page-kit/|skills/[^/]+/assets/feedback\.(css|js)$)'; then
@@ -277,37 +279,111 @@ if [ -n "$audit" ]; then
   # the last row for a skill that still has tests (T-1578).
   if [ "$partial_audit" = 1 ]; then printf '%s\n' "$want" >"$logs/selected"; fi
 fi
-n=0; running=0
+# Approximate seconds on macOS (T-1616). These only decide start order.
+# Keep the original row number for the audit, logs and report.
+estimate() {
+  case "$1:$2" in
+    @repo:*) echo 176 ;;
+    ui-colors:*) echo 100 ;;
+    "ui-frameworks:python3 scripts/verify-kit.py commands") echo 54 ;;
+    @linked-commands:*) echo 25 ;;
+    make-figma-agent-connector:*) echo 21 ;;
+    "ui-showcase-bento:node --test") echo 17 ;;
+    @worksheet-bundle:*) echo 12 ;;
+    ui-iconographer:*proof.test.mjs) echo 9 ;;
+    wireframe-review:*check-token-membership.mjs|ui-showcase-bento:*check-fixtures.mjs) echo 8 ;;
+    ui-frameworks:*tokens.mjs*|svg-figure-authoring:*) echo 5 ;;
+    "ui-design-system:node --test"|ui-design-system:*pair|brand-system:*|ui-geometry:*check-emit-browser.mjs|\
+    ship-digest:*|@digest-day:*|@peer-copies:*) echo 4 ;;
+    "ui-geometry:node --test"|ui-geometry:*check-narrow-panel.mjs|ui-docs-site:*|@voice-copy:*) echo 3 ;;
+    ui-design-system:*fixture|ui-content:*|ui-anatomy:*check-arguments.mjs|wireframe-review:*check-review-patterns.mjs) echo 2 ;;
+    creative-team:*|ui-materials:*|ui-anatomy:*check-records.mjs|ui-frameworks:*check-structure.mjs|\
+    ui-frameworks:*icons|wireframe-review:*selftest.mjs|wireframe-review:*check-source-submission.py) echo 1 ;;
+    *) echo 0 ;;
+  esac
+}
+
+n=0
 while IFS='|' read -r skill dir cmd; do
   printf '%s\n' "$want" | grep -qx "$skill" || continue
   n=$((n + 1))
-  (
-    t=$(date +%s)
-    case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
-    case $skill in
-      @page-kit | @digest-schema | @peer-copies) cmd="$cmd --skills $skills" ;;
-      @worksheet-bundle) cmd="$cmd --skills $skills" ;;
-      @linked-commands) export DESIGN_LINK_SKILLS="$skills" ;;
-      @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
-    esac
-    if [ -n "$audit" ] && [ "${skill#@}" = "$skill" ]; then
-      export SKILL_TRACE="$logs/$n.seen" PYTHONPATH="$logs${PYTHONPATH:+:$PYTHONPATH}"
-      export NODE_OPTIONS="--require=\"$logs/trace.cjs\"${NODE_OPTIONS:+ $NODE_OPTIONS}"
-    fi
-    # shellcheck disable=SC2086
-    (cd "$here" && exec $cmd) >"$logs/$n.log" 2>&1
-    rc=$?
-    echo "$rc|$(( $(date +%s) - t ))|$skill|$dir|$cmd" >"$logs/$n.rc"
-  ) &
-  running=$((running + 1))
-  if [ "$running" -ge "$jobs" ]; then
-    # wait -n needs bash 4.3; macOS /bin/bash 3.2 waits for the whole batch instead.
-    if wait -n 2>/dev/null; then running=$((running - 1)); else wait; running=0; fi
-  fi
-done <<EOF
+  printf '%s|%s|%s|%s|%s\n' "$(estimate "$skill" "$cmd")" "$n" "$skill" "$dir" "$cmd"
+done >"$logs/rows" <<EOF
 $CHECKS
 EOF
-wait
+sort -t '|' -k1,1nr -k2,2n "$logs/rows" >"$logs/queue" || exit 2
+
+running=0
+launching=""
+pending=""
+stop_queue() {
+  # An interrupt can arrive between fork and saving $!.
+  if [ -n "$launching" ]; then pending=$1; return; fi
+  trap '' INT TERM HUP
+  local pid
+  if [ "$running" -gt 0 ]; then
+    for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null; done
+    sleep 1
+    for pid in "${pids[@]}"; do
+      kill -KILL -- "-$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+    done
+  fi
+  exit "$1"
+}
+trap 'stop_queue 130' INT
+trap 'stop_queue 143' TERM
+trap 'stop_queue 129' HUP
+
+# Bash 3.2 has no wait -n. Check only the occupied slots, then collect
+# the actual exit status, including a signal or a failed exec.
+reap_one() {
+  local k rc
+  while :; do
+    for k in "${!pids[@]}"; do
+      if ! kill -0 "${pids[k]}" 2>/dev/null; then
+        wait "${pids[k]}" 2>/dev/null; rc=$?
+        echo "$rc|$((SECONDS - starts[k]))|${rows[k]}" >"$logs/$k.rc" || stop_queue 2
+        unset 'pids[k]'
+        running=$((running - 1))
+        return
+      fi
+    done
+    sleep 0.05
+  done
+}
+
+while IFS='|' read -r _ i skill dir cmd; do
+  while [ "$running" -ge "$jobs" ]; do reap_one; done
+  case $skill in @*) here=$repo ;; *) here=$skills/$skill/$dir ;; esac
+  case $skill in
+    @page-kit | @digest-schema | @peer-copies | @worksheet-bundle) cmd="$cmd --skills $skills" ;;
+    @digest-day) cmd="node $skills/ship-digest/${cmd#*/ship-digest/}" ;;
+  esac
+  rows[i]="$skill|$dir|$cmd"
+  starts[i]=$SECONDS
+  # A separate process group lets an interrupt stop the check and its children.
+  launching=1
+  set -m
+  (
+    if [ "$skill" = @linked-commands ]; then export DESIGN_LINK_SKILLS="$skills"; fi
+    if [ -n "$audit" ] && [ "${skill#@}" = "$skill" ]; then
+      export SKILL_TRACE="$logs/$i.seen" PYTHONPATH="$logs${PYTHONPATH:+:$PYTHONPATH}"
+      export NODE_OPTIONS="--require=\"$logs/trace.cjs\"${NODE_OPTIONS:+ $NODE_OPTIONS}"
+    fi
+    # Refresh Bash's cached environment so _ does not name the polling sleep.
+    export AGENT_CONTRACTS
+    # shellcheck disable=SC2086
+    cd "$here" && exec $cmd
+  ) </dev/null >"$logs/$i.log" 2>&1 &
+  pids[i]=$!
+  set +m
+  running=$((running + 1))
+  launching=""
+  [ -z "$pending" ] || stop_queue "$pending"
+done <"$logs/queue"
+while [ "$running" -gt 0 ]; do reap_one; done
+trap - INT TERM HUP
 
 failed=0
 i=1
