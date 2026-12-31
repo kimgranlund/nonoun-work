@@ -761,6 +761,15 @@ def proof_cases(env):
     # T-1315: check.sh --changed in a repository with a packaging script (a stub that prints its arguments).
     top = fixture(False)
     try:
+        # The packaging fixture has only check.py and the packaging stub to run.
+        # Keep every job, tier and script path. Make an unexpected plugin job red
+        # directly, without starting missing scripts or check_pool's timed tests.
+        gate = os.path.join(top, PREFIX, 'scripts', 'check.sh')
+        with open(gate) as fh:
+            code = fh.read()
+        with open(gate, 'w') as fh:
+            fh.write(re.sub(r'^(job fast (?!check\.py )\S+ )python3 (?=(?:-B )?"\$root/(?:scripts|skills)/)',
+                            r'\1false ', code, flags=re.M))
         os.makedirs(os.path.join(top, 'scripts'))
         with open(os.path.join(top, 'scripts', 'check-packaging.py'), 'w') as fh:
             fh.write('import sys\nprint("stub packaging ran", sys.argv[1:])\n')
@@ -887,6 +896,10 @@ def landing_cases(env, source):
 
     def run(*args):
         run_env = dict({k: v for k, v in env.items() if k not in ('SDLC_BASE_SHA', 'SDLC_CHECK_RECORD')}, TMPDIR=tmp)
+        if '--changed' in args and not os.path.exists(os.path.join(top, 'tools', 'new.bin')):
+            run_env['PRINT_NESTED_TEST'] = 'echo'
+        else:
+            run_env.pop('PRINT_NESTED_TEST', None)
         r = subprocess.run(['bash', os.path.join(top, PREFIX, 'scripts', 'check.sh'), *args], cwd=top, env=run_env,
                            capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
@@ -903,6 +916,10 @@ def landing_cases(env, source):
     try:
         with open(os.path.join(HERE, 'check.sh')) as fh:
             lines = fh.read().splitlines(keepends=True)
+        # The plugin list's own selftest builds an independent repository. Run
+        # it in whole gates and the tools/new.bin changed case. Queue,
+        # check, pick and run still use the real script on every invocation.
+        lines = [x.replace('job fast plugin-tests-selftest python3 ', 'job fast plugin-tests-selftest ${PRINT_NESTED_TEST:-} python3 ') for x in lines]
         gone = re.compile(r'job (?:fast|full) (?!(?:check\.py|steps|lanes-1) )')
         put(PREFIX + 'scripts/check.sh', ''.join('' if gone.match(x) and '$root/../../scripts/' not in x else x.replace('job fast shellcheck', 'true') for x in lines))
         for f in ('check_select.py', 'check_pool.py', 'roots.py'):
@@ -944,7 +961,7 @@ def landing_cases(env, source):
         git_('checkout', '-qb', 'release-repair')
         put('plugins/dev-tools/sound/store.py', 'write_text = 1\n')
         commit('break sound')
-        case('full run fails sound', 1, ['== sound: FAIL'], args=())
+        case('full run fails sound', 1, ['== sound: FAIL', 'plugin-tests selftest: PASS'], args=())
         put('plugins/dev-tools/sound/store.py', 'x = 2\n')
         commit('repair sound')
         case('partial check passes sound', 0, ['== sound: ok'], args=('--changed', 'main'))
@@ -1005,7 +1022,8 @@ def landing_cases(env, source):
         put('tools/new.bin', 'x\n')
         every = '\nchanged: plugin-tests plugin-tests-selftest one sound pair steps check.py docs-repo context_review packaging packaging-selftest\n'
         case('a file the selection does not know starts every fast job and no full one', 0,
-             ['\nevery fast job: tools/new.bin is new\n', every, steps, 'one ran True'], [lanes])
+             ['\nevery fast job: tools/new.bin is new\n', every, steps, 'one ran True',
+              '== plugin-tests-selftest: ok', 'plugin-tests selftest: PASS'], [lanes])
         reset()
         put('docs/old.md', 'y\n')
         case('a changed document starts its own jobs only', 0, ['\nchanged: check.py docs-repo packaging\n'], [steps])

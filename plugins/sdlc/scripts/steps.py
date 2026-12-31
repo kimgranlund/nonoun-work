@@ -5486,8 +5486,27 @@ def hdr(name, text):
 
 
 def run_main(argv):
+    # Within one fixture command, project settings and checkout locations stay put.
+    # Always read the live worktree list, refs and contents. Drop every cache on return.
+    from functools import cache
+    from unittest.mock import patch
+    import wtroot
+
+    git = wtroot._git
+    location = cache(git)
+
+    def lookup(cwd, *args):
+        probe = location if args[0] == 'rev-parse' and args[-1] in (
+            '--show-toplevel', '--git-common-dir', '--absolute-git-dir') else git
+        return probe(cwd, *args)
+
     out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch.object(sys.modules[__name__], 'git_toplevel', cache(git_toplevel)))
+        stack.enter_context(patch.object(wtroot, '_git', lookup))
+        stack.enter_context(patch.object(sdlc_roots, 'state_of', cache(sdlc_roots.state_of)))
+        stack.enter_context(contextlib.redirect_stdout(out))
+        stack.enter_context(contextlib.redirect_stderr(err))
         rc = main(argv)
     return rc, out.getvalue(), err.getvalue()
 
@@ -6248,8 +6267,15 @@ def selftest():
         # SDLC_TMP_WORKTREES; a call that omits tmp, or passes None, is named with its file and line
         def tmp_misses(src, name):
             import ast
+            import unicodedata
+            tree = ast.parse(src)
+            # Parse every file, but only walk trees that could name either function.
+            # Python normalizes identifiers, including full-width letters.
+            names = unicodedata.normalize('NFKC', src)
+            if 'run_guard' not in names and 'red_first' not in names:
+                return []
             out = []
-            for node in ast.walk(ast.parse(src)):
+            for node in ast.walk(tree):
                 f = node.func if isinstance(node, ast.Call) else None
                 fn = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
                 pos = {'run_guard': 4, 'red_first': 5}.get(fn)
