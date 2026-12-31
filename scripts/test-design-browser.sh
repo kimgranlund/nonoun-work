@@ -212,6 +212,7 @@ PY
   exit "$fails"
 )
 removed_row; fails=$?
+"$BASH" "$repo/scripts/test-check-design.sh" || no "headless design queue"
 if [ "${1:-}" = --output ]; then exit "$fails"; fi
 echo 'ui-interaction-dev/check-inputs fail' >"$STUB_CTL/plan"
 land_test "$T/scratch"; rc=$?
