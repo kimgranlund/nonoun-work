@@ -31,4 +31,4 @@ The full check on a Mac ends much sooner, with the same tests.
 
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `scripts/check-design.sh`, `scripts/test-check-design.sh`, `plugins/sdlc/scripts/check_select.py`
-- Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`, `docs/references/release.md`
+- Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
