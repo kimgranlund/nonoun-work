@@ -48,6 +48,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1574 | [1574-docs-site-browser-choice](https://github.com/kimgranlund/nonoun-work/issues/1147) | design: the checks of ui-docs-site use the Playwright and browser you name, and clean up | bug | L1 | P2 | none | 🔵 ready |
 | T-1575 | [1575-design-plugin-descriptions](https://github.com/kimgranlund/nonoun-work/issues/1148) | design: the plugin descriptions name every kind of work the plugin does | chore | L1 | P2 | none | 🔵 ready |
 | T-1576 | [1576-docs-site-examples-rebuild](https://github.com/kimgranlund/nonoun-work/issues/1149) | design: the two real examples of ui-docs-site can be built again from their kits | chore | L2 | P2 | none | 🔵 ready |
+| T-1577 | [1577-handover-rules-of-sdlc](https://github.com/kimgranlund/nonoun-work/issues/1150) | repository: the handover check runs the rule check of sdlc when its files change | feature | L1 | P2 | none | 🔵 ready |
+| T-1578 | [1578-design-gate-removed-row](https://github.com/kimgranlund/nonoun-work/issues/1151) | repository: a row taken out of the design gate is noticed | bug | L1 | P2 | none | 🔵 ready |
+| T-1579 | [1579-open-notes-answered](https://github.com/kimgranlund/nonoun-work/issues/1152) | docs: the open questions in the notes that are already answered get their answer | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -71,7 +74,7 @@ Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 23
+- ready: 26
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -95,6 +98,9 @@ Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
   - T-1574 design: the checks of ui-docs-site use the Playwright and browser you name, and clean up (1574-docs-site-browser-choice)
   - T-1575 design: the plugin descriptions name every kind of work the plugin does (1575-design-plugin-descriptions)
   - T-1576 design: the two real examples of ui-docs-site can be built again from their kits (1576-docs-site-examples-rebuild)
+  - T-1577 repository: the handover check runs the rule check of sdlc when its files change (1577-handover-rules-of-sdlc)
+  - T-1578 repository: a row taken out of the design gate is noticed (1578-design-gate-removed-row)
+  - T-1579 docs: the open questions in the notes that are already answered get their answer (1579-open-notes-answered)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1403 product-metadata P2 — destination assets and Presence Proof Sheet (1403-product-metadata-p2-assets), claimed by nonoun-author 2026-12-30
@@ -300,4 +306,3 @@ Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
 - decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
 - decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
-- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites. (from T-1541: design: the new skill ui-docs-site makes documentation pages for a UI kit (2026-12-30))
