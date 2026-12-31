@@ -24,10 +24,19 @@ def run_cli(script, args, cwd, env, out, err):
 
 def cli(script, args, cwd, env):
     """Reuse imports, never a running command. On macOS fork only from Python's clean, single-threaded server."""
+    # Redirecting descriptors cannot capture Python writes to substituted streams.
+    if sys.stdout is not sys.__stdout__ or sys.stderr is not sys.__stderr__:
+        return None
     method = 'fork' if sys.platform == 'linux' and threading.active_count() == 1 else 'forkserver'
+    if method not in multiprocessing.get_all_start_methods():
+        return None
     with tempfile.NamedTemporaryFile(mode='r') as out, tempfile.NamedTemporaryFile(mode='r') as err:
         child = multiprocessing.get_context(method).Process(target=run_cli, args=(script, args, cwd, env, out.name, err.name))
-        child.start()
+        try:
+            child.start()
+        except OSError:  # e.g. the forkserver socket name exceeds the local limit under a long TMPDIR
+            child.close()
+            return None
         try:
             child.join(300)
             if child.exitcode is None:
@@ -101,7 +110,9 @@ class Fixture:
         # A copied installation can change other modules too. Start its own interpreter as before.
         # An explicit TMPDIR must also start without the parent's cached tempfile.gettempdir().
         if 'TMPDIR' not in (env or {}) and (self.script.parent == HERE or self.script.parent.name.startswith('mutant-')):
-            return cli(self.script, a, cwd or self.top, e)
+            result = cli(self.script, a, cwd or self.top, e)
+            if result is not None:
+                return result
         r = subprocess.run([sys.executable, str(self.script), *a], cwd=str(cwd or self.top), capture_output=True,
                            text=True, env=e, timeout=300)
         return r.returncode, (r.stdout + r.stderr).strip()
