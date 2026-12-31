@@ -1,4 +1,6 @@
 """check_links.py: a clean corpus passes; each mutated copy fails with its own rule (a negative control per rule); the skill passes its own check."""
+import contextlib
+import io
 import subprocess
 import sys
 import tempfile
@@ -7,6 +9,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts' / 'check_links.py'
+
+sys.path.insert(0, str(ROOT / 'scripts'))
+import check_links  # noqa: E402
+
+
+def check_fixture(root, *extra):
+    """Run the same CLI parser and checks on each new state of the fixture."""
+    args = ['--root', str(root), *extra]
+    check_links.partition.cache_clear()  # A file may have appeared or vanished since the last check.
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = check_links.main(args)
+    return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
+
 
 CLEAN = {
     'ENTRY.md': '# Entry\n\nRead the [guide](references/guide.md). Template: [form](templates/form.md). Tool: scripts/tool.py.\n',
@@ -32,7 +48,9 @@ class CheckLinks(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_check(self, *extra, root=None):
-        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(root or self.dir), *extra],
+        if root is None:
+            return check_fixture(self.dir, *extra)
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), '--root', str(root), *extra],
                               capture_output=True, text=True)
 
     def edit(self, rel, old, new):

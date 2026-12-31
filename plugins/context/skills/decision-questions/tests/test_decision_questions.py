@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -464,9 +465,12 @@ class GrowthGuideTests(unittest.TestCase):
         gate, _ = self.example()
         folder = Path(tempfile.mkdtemp())
         out = folder / split
+        # Each case still starts a real target. Its input is already the JSON answer.
+        target = 'cat' if shutil.which('cat') else shlex.join(
+            [sys.executable, '-B', str(PEERS / 'evaluation-system' / 'scripts' / 'echo_target.py')])
         paths = {'evals/support-team.suite.yaml': write(folder, 'suite.yaml', self.suite(gate)),
                  'evals/gates.yaml': write(folder, 'gates.yaml', {'gates': [gate]}),
-                 '$TARGET': f'{sys.executable} -B {PEERS / "evaluation-system" / "scripts" / "echo_target.py"}'}
+                 '$TARGET': target}
         argv = [sys.executable, '-B', str(RUN_SUITE)]
         tokens = self.guide_command(split)[2:]
         for i, token in enumerate(tokens):
