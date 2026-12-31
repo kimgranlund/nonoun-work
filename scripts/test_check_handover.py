@@ -41,6 +41,22 @@ class Joining(unittest.TestCase):
                    'restore', 'ROOT_AGENTS_TEMPLATE', 'WORK_RECORDS',
                    'gate legacy-bytes: FAIL', '1.0.21 bytes: AGENTS.md')
 
+    def test_sdlc_rules(self):
+        path = self.root / 'plugins/sdlc/scripts/onboard.py'
+        original = path.read_text()
+        self.addCleanup(path.write_text, original)
+        main = 'def main(argv=None):\n'
+        path.write_text(original.replace(main, main + '    names = [row[0] for row in GATES]\n', 1))
+        checks = handover.select(self.root, {'plugins/sdlc/scripts/onboard.py'})
+        command = 'python3 plugins/sdlc/scripts/check.py plugins/sdlc'
+        check, = [c for c in checks if c.command == command]
+        status, message = handover.run(self.root, check, True)
+        self.assertEqual(status, 1, message)
+        self.assertIn('scripts/onboard.py:', message)
+        self.assertIn('it builds the path of the settings file', message)
+        self.assertIn('repair: ', message)
+        self.assertIn('selftest', check.repair)
+
     def test_gate_selection(self):
         command = [sys.executable, 'plugins/sdlc/scripts/onboard.py', 'selftest', '--gate', 'legacy-hint']
         result = subprocess.run(command + ['--gate', 'legacy-bytes'], cwd=self.root,
@@ -275,6 +291,20 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
         self.write('scripts/check-design.sh', "CHECKS='other|../../../../..|node scripts/check.mjs'")
         self.write('plugins/design/skills/other/new', '')
         self.assertIn('unsafe check directory', self.invoke(status=2))
+
+    def test_sdlc_slow(self):
+        command = 'python3 plugins/sdlc/scripts/check.py plugins/sdlc'
+        self.write('plugins/sdlc-old/new', '')
+        self.assertNotIn(command, self.invoke())
+        self.write('plugins/sdlc/scripts/check.py', 'raise RuntimeError("rules ran")')
+        self.write('plugins/sdlc/agents/new.md', '')
+        self.write('plugins/sdlc/scripts/docs_check.py', '')
+        self.commit()
+        (self.root / 'plugins/sdlc/agents/new.md').unlink()
+        out = self.invoke('HEAD', status=2)
+        self.assertIn(command + '  not checked (slow check, use --slow)', out)
+        self.assertNotIn('rules ran', out)
+        self.assertIn('rules ran', self.invoke('HEAD', '--slow', status=1))
 
     def test_slow(self):
         self.write('plugins/design/skills/ui-colors/scripts/check.mjs', 'throw Error("slow ran")')
