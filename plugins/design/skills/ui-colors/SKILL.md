@@ -15,7 +15,7 @@ Contents: [Route](#route) · [Invariants](#invariants) · [Commands](#commands) 
 | A color system a UI can use directly: light, dark, contrast and dim modes of 12-step ramps placed by APCA contrast, alpha steps, roles, brand anchors (paper, ink, brand colors), contrast-solved solids, data series, a mode-independent tonal scale; CSS (sRGB + P3), JSON, DTCG, optional Tailwind and Figma | `scripts/system.mjs` ([below](#color-system-scriptssystemmjs)) | [system.md](references/system.md) | Writing or reading a request, or explaining an output field |
 | Source palettes to study, hand off or import: one hue family or a balanced set, Base stops 050–950, seven Primes, system and Material palettes | `scripts/generate.cjs` ([below](#source-palettes-scriptsgeneratecjs)) | [requests.md](references/requests.md) | Building the request JSON |
 | A system from named brand colours, each kept exact | `system.mjs`, anchors + `brandExact` | [Brand colours](references/system.md#brand-colours) | The user lists brand colours |
-| A fixed brand set of seed colors as source swatch ramps (no modes or roles) | `scripts/preset.mjs` ([palette presets](#palette-presets-scriptspresetmjs)) | `scripts/presets.json` | Adding or choosing a preset |
+| A fixed brand set of seed colors as source swatch ramps (no modes or roles) | `scripts/preset.mjs` ([palette presets](references/palette-presets.md)) | `scripts/presets.json` | Adding or choosing a preset |
 | A one-page specimen sheet of a color system | `system.mjs` with `showcase: true` | [showcase.md](references/showcase.md) | Making or reviewing the sheet |
 | A file per family, `light-dark()` | `scripts/families.mjs` | [Family files](references/system.md#family-files) | Tokens for a repo |
 | Named colors as DTCG: CSS names, or Encycolorpedia (saved page, API) | `scripts/named.mjs` | [named.md](references/named.md) | Named-color tokens |
@@ -91,17 +91,6 @@ Panel embedded in a host page: check it on light and dark hosts ([Host contrast]
 ## Source palettes (`scripts/generate.cjs`)
 
 Use the bundled offline generator; do not estimate swatches, translate hue angles between color spaces, or recreate the math in prose. It carries the source project's color core and Prime scheduler ([engine](references/engine.md)). Node.js 22+ is the only runtime requirement; no repository, network or npm installation is needed.
-
-### Palette presets (`scripts/preset.mjs`)
-
-A fixed brand set that isn't an evenly spaced hue spectrum runs through `preset.mjs`, as a palette preset: one source palette per seed color, each seed kept exact, merged into one output in the generator's shape (`palettes.css` with `--color-<id>-base-050…950` and the Primes, `palettes.json`, `sources.json`, `preview.html`).
-
-```sh
-node /absolute/path/to/ui-colors/scripts/preset.mjs --list
-node /absolute/path/to/ui-colors/scripts/preset.mjs --preset field-operator [--request extra.json] --out NEW_OUTPUT_DIRECTORY
-```
-
-`field-operator` is eight colors after Teenage Engineering's field and operator palettes (field blue, orange, brown, grey; op red, blue, green, yellow); its defaults are full Base and Prime chroma with hue balance off, so the ramps keep the brand colors' punch. `extra.json` may override the generator keys that apply per palette (output, target, base, prime, toneMin, toneMax, step, falloff, hueBalance, primeBrightnessSteps, primeSpacing). Palette presets live in `scripts/presets.json`; add one by adding an entry. A palette preset is not the system's request preset (`preset: "minimal"`). The twelve-hue spectrum stays `generate.cjs`'s own `preset: "project"`. A source ramp peaks its chroma at mid-tone, so a light brand color (a yellow) appears exactly as its seed but not as a ramp stop; for a usable ramp that contains it exactly, anchor it in the color system instead.
 
 ### Understand the request
 
