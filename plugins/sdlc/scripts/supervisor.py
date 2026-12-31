@@ -34,8 +34,8 @@ Commands
             per receiver: `<receiver>\\t<state>\\t<pending>\\t<last_wake or ->\\t<reason or ->`.
   reset     clear failures and failed for one receiver in state.json. It takes the lock non-blocking and
             is refused while a watcher runs (`a watcher is running; stop it first`).
-  selftest  run every case in throwaway git repos in a temp dir, driving this file and the messages.py
-            beside it as `<python> <file>` with SDLC_* and GIT_* removed from the environment, so it never
+  selftest  run every case in throwaway git repos in a temp dir, driving this file as a subprocess
+            with SDLC_* and GIT_* removed from the environment, so it never
             touches the caller's repo or mailbox. A stub host driver records each call. Each rule has a
             positive case and a control that runs the case against a copy of this file with that rule's
             function rebound right before the `if __name__` line, and passes only when the case fails at
@@ -1367,9 +1367,8 @@ def cmd_reset(a):
 
 # ---------------------------------------------------------------- selftest
 #
-# The selftest drives the CLI under test (sys.executable plus this file's path) and the messages.py beside
-# it as subprocesses in throwaway git repos, and checks what they wrote against its own literals, so a
-# defect in the CLI's constants cannot hide from it.
+# The supervisor always runs as a subprocess. Fixture mail can use messages.main in the process
+# sending it. The selftest checks what the CLIs wrote against its own literals.
 
 ST_DEADLINE = 30
 ST_TS_FMT = '%Y-%m-%dT%H:%M:%S.%fZ'
@@ -1481,9 +1480,12 @@ with open(os.path.join(here, 'calls.jsonl'), 'a', encoding='utf-8') as f:
     f.write(json.dumps(call) + '\n')
 
 
+sys.path.insert(0, os.path.dirname(cfg['messages']))
+
+
 def msg(*args):
-    return subprocess.run([sys.executable, cfg['messages']] + list(args), stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    import messages
+    return messages.st_run(args, os.getcwd(), dict(os.environ))
 
 
 receiver, handle = cfg.get('receiver', 'bob'), cfg.get('handle', 'ack')
@@ -1990,12 +1992,17 @@ class Box:
 
     def send(self, receiver='bob', sender='alice', topic='t', body='hi', follow_up='false', re_id=None):
         extra = [] if re_id is None else ['--re', re_id]
-        subprocess.run([sys.executable, self.h.msg, 'register', '--name', receiver, '--harness', 'human'],
-                       cwd=self.repo, env=self.h.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE, timeout=60, check=True)
-        r = subprocess.run([sys.executable, self.h.msg, 'send', '--receiver', receiver, '--sender', sender, '--topic',
-                            topic, '--follow-up', follow_up] + extra + [body], cwd=self.repo, env=self.h.env,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+
+        def mail(*args):
+            if self.h.msg == os.path.realpath(messages.__file__):
+                return messages.st_run(args, self.repo, self.h.env)
+            # A control runs the messages.py beside its patched supervisor.
+            return subprocess.run([sys.executable, self.h.msg] + list(args), cwd=self.repo, env=self.h.env,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+
+        mail('register', '--name', receiver, '--harness', 'human').check_returncode()
+        r = mail('send', '--receiver', receiver, '--sender', sender, '--topic', topic, '--follow-up', follow_up,
+                 *extra, body)
         if r.returncode != 0:
             st_fail(f'messages.py send exited {r.returncode}: {st_err(r)}')
         path = r.stdout.decode('utf-8').rstrip('\n')

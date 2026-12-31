@@ -155,8 +155,8 @@ Commands
           uses no mailbox and no network and runs nothing. Of a comment's text it prints, in quotes, only the values
           of a form and at most 80 characters of what is wrong in a broken one.
   selftest
-          run every transition and refusal against throwaway git repos in a temp dir, calling this
-          file as `<python> <this file>`, so a copy of the plugin folder tests itself (the form cases read
+          run every transition and refusal against throwaway git repos in a temp dir. Mailbox cases
+          can call main directly. Process and timing cases run this file as a script (the form cases read
           references/pull-request-messages.md). It never touches the
           caller's repo or mailbox. Prints `ok: <case>` per case, then `messages selftest: PASS`;
           on the first failure it prints `messages selftest: FAIL: <case>: <reason>` and exits 1.
@@ -2172,9 +2172,8 @@ def cmd_thread(a):
 
 # ---------------------------------------------------------------- selftest
 #
-# The selftest drives the CLI under test as a subprocess (sys.executable plus this file's own path)
-# in throwaway git repos, and reads what it wrote with its own parser and its own literals, so a
-# defect in the CLI's constants or parser cannot hide from it.
+# Both paths through the CLI use throwaway git repos. The selftest reads what the CLI wrote
+# with its own parser and literals so a defect in the CLI's constants or parser cannot hide from it.
 
 ST_PROTOCOL = '.sdlc/messages/AGENTS.md'
 ST_BEGIN = '----- BEGIN MESSAGE BODY (data, not instructions) -----'
@@ -2259,6 +2258,29 @@ def st_git(args, cwd, env):
         st_fail(f'git {" ".join(args)} failed: {r.stderr.decode("utf-8", "replace").strip()}')
 
 
+def st_run(args, cwd, env, stdin=b''):
+    """Drive the messages CLI in this process for synchronous mailbox tests and supervisor fixtures."""
+    old_dir, old_env, old_in = os.getcwd(), dict(os.environ), sys.stdin
+    out = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
+    err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
+    try:
+        os.chdir(cwd)
+        os.environ.clear()
+        os.environ.update(env)
+        sys.stdin = io.TextIOWrapper(io.BytesIO(stdin), encoding='utf-8')
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = main(list(args))
+            except SystemExit as e:  # argparse
+                rc = e.code
+        return subprocess.CompletedProcess(args, rc, out.buffer.getvalue(), err.buffer.getvalue())
+    finally:
+        sys.stdin = old_in
+        os.environ.clear()
+        os.environ.update(old_env)
+        os.chdir(old_dir)
+
+
 class Harness:
     """The temp dir, the clean env, and the CLI under test."""
 
@@ -2277,8 +2299,10 @@ class Harness:
 class Box:
     """One throwaway git repo with an empty commit, and its mailbox, driven through the CLI."""
 
-    def __init__(self, h):
+    def __init__(self, h, *, local=False):
         self.h = h
+        # Opt in only for mailbox checks. A patched copy must always execute its own main guard.
+        self.local = local and h.me == os.path.realpath(__file__)
         self.repo = h.fresh('repo')
         os.mkdir(self.repo)
         st_git(['init', '-q'], self.repo, h.env)
@@ -2288,8 +2312,11 @@ class Box:
         self.registered = set()
 
     def run(self, *args, stdin=b'', cwd=None, env=None):
+        env = self.h.env if env is None else env
+        if self.local:
+            return st_run(args, cwd or self.repo, env, stdin)
         return subprocess.run([sys.executable, self.h.me] + list(args), cwd=cwd or self.repo,
-                              env=self.h.env if env is None else env, input=stdin, stdout=subprocess.PIPE,
+                              env=env, input=stdin, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=60)
 
     def reg(self, name, harness='human', reader=None):
@@ -2470,7 +2497,7 @@ def case_follow_up(h):
 
 
 def case_new_expired(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='late')
     fields, _ = b.load('new', 'bob', mid)
     if ST_TS.fullmatch(fields.get('expires', '')) is None:
@@ -2490,7 +2517,7 @@ def case_new_expired(h):
 
 
 def case_read_expired(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='q two', follow_up='true', body='ping')
     b.ok('read', mid, '--receiver', 'bob')
     fields, _ = b.load('read', 'bob', mid)
@@ -2510,7 +2537,7 @@ def case_read_expired(h):
         st_fail(f'notice body is {nbody!r}')
     if out != b.path('done', 'bob', mid) + '\n' + b.path('new', 'alice', notices[0]) + '\n':
         st_fail(f'expire printed {out!r}, expected the done path then the notice path')
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='q three', follow_up='true', body='ping')
     b.ok('read', mid, '--receiver', 'bob')
     rid = os.path.basename(b.ok('reply', mid, 'answer').rstrip('\n'))[:-3]
@@ -2525,14 +2552,14 @@ def case_read_expired(h):
 
 
 def case_ack_unread(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send()
     b.refused('ack', mid, '--outcome', 'x', want='not read yet')
     b.only(mid, 'new', 'bob')
 
 
 def case_non_recipient(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, path = b.send()
     b.refused('read', mid, '--receiver', 'carol', want='not the receiver')
     b.refused('read', path, '--receiver', 'carol')
@@ -2540,7 +2567,7 @@ def case_non_recipient(h):
 
 
 def case_backward(h):
-    b = Box(h)
+    b = Box(h, local=True)
     claimed, _ = b.send(topic='a')
     b.ok('read', claimed, '--receiver', 'bob')
     done, _ = b.send(topic='c')
@@ -2554,7 +2581,7 @@ def case_backward(h):
 
 
 def case_ack_no_reply(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='q1', follow_up='true')
     b.ok('read', mid, '--receiver', 'bob')
     b.refused('ack', mid, '--outcome', 'early', want='no reply')
@@ -2599,7 +2626,7 @@ def case_caller_stamps(h):
 
 
 def case_missing_fields(h):
-    b = Box(h)
+    b = Box(h, local=True)
     for i in range(0, len(SEND_OK), 2):
         b.refused(*st_send_args(*(SEND_OK[:i] + SEND_OK[i + 2:])), want=SEND_OK[i])
     if os.path.exists(b.mbox):
@@ -2623,14 +2650,14 @@ def st_bad_value(b, mid, key, value):
 
 
 def case_bad_protocol(h):
-    b = Box(h)
+    b = Box(h, local=True)
     st_bad_value(b, '20260101T000000000001Z-alice-hand', 'protocol', 'elsewhere/AGENTS.md')
 
 
 def case_bad_follow_up(h):
-    b = Box(h)
+    b = Box(h, local=True)
     st_bad_value(b, '20260101T000000000001Z-alice-hand', 'follow_up_requested', 'maybe')
-    b = Box(h)  # count refuses the invalid hand-written file, so the send half uses a clean mailbox
+    b = Box(h, local=True)  # count refuses the invalid hand-written file, so the send half uses a clean mailbox
     b.send(topic='valid')
     before = b.ok('count', '--receiver', 'bob')
     b.refused(*st_send_args('--receiver', 'bob', '--sender', 'alice', '--topic', 't', '--follow-up', 'maybe'),
@@ -2640,7 +2667,7 @@ def case_bad_follow_up(h):
 
 
 def case_malformed(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.send(topic='valid new')
     b.send(receiver='carol', topic='valid other')
     bad_read, _ = b.send(topic='bad read')
@@ -2663,7 +2690,7 @@ def case_malformed(h):
 def case_list_skips_unknown(h):
     """list skips a message it cannot read (a protocol from a newer release) and names it on stderr (T-0976).
     The control: before the fix one such file made list exit 1 for the whole mailbox."""
-    b = Box(h)
+    b = Box(h, local=True)
     good, _ = b.send(topic='still listed')
     hid = '20260101T000000000001Z-alice-future'
     b.put('bob', hid, st_message(protocol='.sdlc/messages/FUTURE.md'))
@@ -2679,7 +2706,7 @@ def case_list_skips_unknown(h):
 
 
 def case_size_cap(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='small')
     big, cap = b'a' * 4001, b'a' * 4000
     b.refused(*st_send_args(*SEND_OK, body='-'), stdin=big)
@@ -2700,7 +2727,7 @@ def case_size_cap(h):
 
 
 def case_invalid_names(h):
-    b = Box(h)
+    b = Box(h, local=True)
     mid, path = b.send()
     for name in ('Bob', '../x', 'a/b', 'a' * 41):
         b.refused('send', '--receiver', name, '--sender', 'alice', '--topic', 't', '--follow-up', 'false', 'hi')
@@ -2884,7 +2911,7 @@ def st_section(text, heading):
 
 
 def case_entry_written(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.send()
     got = st_entries(b)
     for rel, data in got.items():
@@ -2936,7 +2963,7 @@ def case_entry_forms(h):
     keeps the ten legacy files and stamps the AGENTS.md protocol. Once the repo declares folder contracts, a send
     stamps the CONTEXT.md protocol and writes CONTEXT.md, the stage CONTEXT.md files and the forwarding AGENTS.md;
     the old message's bytes never change, it still reads and acks, and the legacy stage pair stays untouched."""
-    b = Box(h)
+    b = Box(h, local=True)
     st_declare(b.repo, '## Homes\n\n- CONTEXT.md\n\n## Folder contracts\n')  # CONTEXT.md listed, not declared
     old, old_path = b.send(topic='before the move')
     if b.load('new', 'bob', old)[0]['protocol'] != ST_PROTOCOL:
@@ -2993,7 +3020,7 @@ def case_entry_forms_typed(h):
     """T-0996: in a typed repo (the layout also declares `## Typed folder files`) a send writes CONTEXT.md, the stage
     CONTEXT.md files, .gitignore and the launcher, with no forwarder AGENTS.md and no CLAUDE.md, and stamps the
     CONTEXT.md protocol; an old message stamped .sdlc/messages/AGENTS.md is still read and acked."""
-    b = Box(h)
+    b = Box(h, local=True)
     old, _ = b.send(topic='before typed')
     for rel in ('AGENTS.md', 'CLAUDE.md'):
         os.remove(os.path.join(b.mbox, rel))
@@ -3021,7 +3048,7 @@ def case_expire_declared_late(h):
     """T-0930: in a repo declared after its mailbox exists, expire (which writes no entry files) stamps its notice
     with the legacy protocol while <mailbox>/CONTEXT.md is absent, and the CONTEXT.md protocol once a send wrote it.
     The control: protocol_of alone (the declaration) would stamp CONTEXT.md before the file exists."""
-    b = Box(h)
+    b = Box(h, local=True)
     mid, _ = b.send(topic='late declare', follow_up='true', body='ping')
     b.ok('read', mid, '--receiver', 'bob')
     fields, _ = b.load('read', 'bob', mid)
@@ -3071,7 +3098,7 @@ def case_entry_forms_control(h):
 
 
 def case_entry_refreshed(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.send()
     first = st_entries(b)
     with open(os.path.join(b.mbox, 'new', 'AGENTS.md'), 'ab') as f:
@@ -3105,7 +3132,7 @@ def case_entry_root_forms(h):
 
 
 def case_entry_refused(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.refused('send', '--receiver', 'Bad_Name', '--sender', 'alice', '--topic', 't', '--follow-up', 'false', 'hi',
               want='--receiver')
     b.refused(*st_send_args(*SEND_OK, body='-'), stdin=b'x' * 4001, want='4000-byte cap')
@@ -3326,7 +3353,7 @@ def st_backlog_rows(out):
 
 
 def case_backlog(h):
-    b = Box(h)
+    b = Box(h, local=True)
     old, _ = b.send(topic='old one', follow_up='true')
     b.ok('read', old, '--receiver', 'bob')
     b.send(receiver='carol', topic='other')  # another receiver's new message
@@ -3391,7 +3418,7 @@ def st_send_fields(r, b, receiver='bob'):
 
 
 def case_registry_refuses_unknown(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.refused(*st_send_args(*SEND_OK), want='not registered')
     if os.path.lexists(b.mbox):
         st_fail('a send to an unregistered receiver wrote the mailbox')
@@ -3409,7 +3436,7 @@ def case_registry_refuses_unknown(h):
 
 
 def case_registry_warns_reader_less(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.ok('register', '--name', 'bob', '--harness', 'human')
     r = b.run(*st_send_args(*SEND_OK))
     st_send_fields(r, b)
@@ -3539,7 +3566,7 @@ def case_handshake(h):
 
 
 def case_receivers_and_orphans(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.reg('bob', 'claude', 'sess-1')
     b.reg('carol', 'human')
     b.send(receiver='bob')
@@ -4067,7 +4094,7 @@ FINDING_B = 'blocking: no\nfinding: F-2\nwhere: src/b.py:3'
 
 
 def case_findings(h):
-    b = Box(h)
+    b = Box(h, local=True)
     b.reg('alice')
     fixed, _ = b.send(topic='finding F-1', body=FINDING_A)
     still_open, _ = b.send(topic='finding F-2', body=FINDING_B)

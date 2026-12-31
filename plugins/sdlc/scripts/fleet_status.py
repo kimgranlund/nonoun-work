@@ -1577,8 +1577,9 @@ def rest_closed(number, title, merged_at=None):
 
 
 def selftest_collect():
-    global PS_CMD, GH_CMD, GIT_CMD, LOAD_FN
-    import shutil, subprocess
+    global PS_CMD, GH_CMD, GIT_CMD, LOAD_FN, git_out
+    import functools, shutil, subprocess
+    real_git_out = git_out
 
     misses = []
 
@@ -1782,6 +1783,9 @@ def selftest_collect():
         except ValueError:
             raised = True
         ok('negative control: a schema keyword the checker does not implement raises instead of passing unchecked', raised)
+        # Only untracked files and the fake gh replies change in the repeated scans below.
+        # Reuse Git history queries per repo and argument list. Worktree discovery and ps stay live.
+        git_out = functools.lru_cache(maxsize=None)(real_git_out)
         # negative control: the marker removed turns dead into stale, not idle or live
         os.unlink(os.path.join(t2, 'builder-L1.running'))
         out2 = collect([{'name': 'repo', 'path': repo, 'factory': 'c', 'gh': None}], sd, gh=False, write=False)
@@ -2048,6 +2052,7 @@ def selftest_collect():
         won = [rest_closed(8, 'eight', '2026-10-06T00:00:00Z')]
         ok('pr retry: the retry confirms the merge', pr_step([], won) == ([8], [], 1, []))
         ok('pr retry: a confirmed merge is reported once', pr_step([], won) == ([], [], 0, []))
+        git_out = real_git_out
         # --since DATE adds closed_since and merged_since to each repo
         sr = os.path.join(tmp, 'sincerepo')
         write(os.path.join(sr, '.sdlc', '.0001-x', 'handoff.md'), '---\nid: T-0001\ntitle: "x"\ntype: chore\nstatus: done\nsize: S\n---\n\n## Goal\nx\n')
@@ -2141,6 +2146,7 @@ def selftest_collect():
             if k.poll() is None:
                 k.kill()
                 k.wait()
+        git_out = real_git_out
         PS_CMD, GH_CMD, GIT_CMD, LOAD_FN = saved
         os.environ.pop('GH_OPEN', None)
         os.environ.pop('GH_MERGED', None)
