@@ -274,10 +274,12 @@ def release(node_env, project, results, reuse, resume, node, version):
               node_env.get('PICTURE_PYTHONS')]
     state = path + '.release'
 
-    def record_id():
+    browser_record = os.path.join(results, 'run.env')
+
+    def record_id(filename=path):
         try:
-            info = os.stat(path)
-            return [info.st_ino, info.st_mtime_ns, info.st_ctime_ns]
+            info = os.stat(filename)
+            return [info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns]
         except FileNotFoundError:
             return None
 
@@ -332,12 +334,16 @@ def release(node_env, project, results, reuse, resume, node, version):
         print(output, end='', flush=True)
         totals = re.search(r'^design browser summary: (\d+) of (\d+) checks passed', output, re.M)
         counts = re.search(r'^passing checks: (\d+) ran, (\d+) reused', output, re.M)
+        if record_id(browser_record) != passed['run']:
+            raise Refused('browser run changed during verification, use a new --results folder')
         if child.returncode:
             reason = 'summary' if totals else 'not run, summary'
             failed('browser suite', child.returncode, f'{reason} exit {child.returncode}')
         elif not (totals and counts and int(totals[1]) > 0 and totals[1] == totals[2]
                   and int(counts[1]) + int(counts[2]) == int(totals[2])):
             failed('browser suite', 2, 'incomplete summary')
+        elif not reuse and int(counts[2]):
+            failed('browser suite', 2, 'reused results with --fresh')
         else:
             return f'{totals[2]} checks, {counts[1]} ran, {counts[2]} reused'
 
@@ -351,11 +357,23 @@ def release(node_env, project, results, reuse, resume, node, version):
             print('resume: keeping the passing design gate', flush=True)
             passed['design'] = saved['design']
             return f"{saved['design']} checks"
-        if name == 'browser suite' and saved.get('browser') is True:
-            print('resume: verifying the saved browser results', flush=True)
-            return summary()
+        if name == 'browser suite':
+            # The browser runner seeds --reuse only on creation. An old run.env
+            # would silently select passes from that run instead of this source.
+            run = record_id(browser_record)
+            if run != saved.get('run'):
+                raise Refused('browser run does not match this release, use a new --results folder')
+            if saved.get('browser') is True:
+                print('resume: verifying the saved browser results', flush=True)
+                passed['run'] = run
+                return summary()
 
         rc, jobs, _note, _seconds = stream(command, count, node_env, release_part=True)
+        if name == 'browser suite':
+            current = record_id(browser_record)
+            if run and run != current:
+                raise Refused('browser run changed during checks, use a new --results folder')
+            passed['run'] = current
         if name == 'full check':
             # A failure before writing the record must not revive an older pass.
             current = record_id()
@@ -683,6 +701,8 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
             # Both variables would move or stop __pycache__ if the script passed them on.
             env = dict(os.environ, PYTHONPYCACHEPREFIX=os.path.join(tmp, 'elsewhere'), PYTHONDONTWRITEBYTECODE='1', **extra)
             env['GITHUB_ACTIONS'] = 'false'
+            if '--fresh' in args:
+                env.setdefault('STAND_IN_FRESH', '1')
             env['PATH'] = path or os.pathsep.join([*([first] if first else []), os.environ['PATH']])
             p = subprocess.run([sys.executable, script, *args], cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             return p.returncode, p.stdout.decode()
@@ -842,9 +862,17 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
         put(os.path.join(repo, 'jobs/child.py'), '')
         put(os.path.join(repo, 'scripts/check-design-browser.sh'), '''echo "browser stand-in args [$*]"
 if [ "$4" = --summary ]; then
-    echo "passing checks: 3 ran, 2 reused"
+    if [ -n "${STAND_IN_FRESH:-}" ]; then
+        echo "passing checks: 5 ran, 0 reused"
+    else
+        echo "passing checks: 3 ran, 2 reused"
+    fi
     echo "design browser summary: ${STAND_IN_PASSES:-5} of 5 checks passed for run example"
     exit ${STAND_IN_SUMMARY:-0}
+fi
+if [ -n "${STAND_IN_RUN:-}" ] && [ ! -f "$3/run.env" ]; then
+    mkdir -p "$3"
+    echo "run=$STAND_IN_RUN" >"$3/run.env"
 fi
 if [ -n "${STAND_IN_NO_BROWSER:-}" ]; then exit 0; fi
 if [ -n "${STAND_IN_REUSED:-}" ]; then
@@ -951,6 +979,26 @@ class Selector:
                   and (option != '--fresh' or (prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out)), out)
             node('22.9.1')
             git('switch', '--detach', '-q', tip)
+
+        for option in ('--reuse', '--fresh'):
+            seed = first if option == '--reuse' else [*first[:-2], '--fresh']
+            retry = [*args[:-2], '--reuse', 'different'] if option == '--reuse' else [*args[:-2], '--fresh']
+            rc, out = go(*seed, STAND_IN_RECORD=green, STAND_IN_RUN='initial')
+            check('save the browser run for ' + option, rc == 0, out)
+            run_file = os.path.join(repo, 'current', 'run.env')
+            if option == '--fresh':
+                rc, out = go(*retry, STAND_IN_GREEN=tip[:12])
+                check('the same fresh run can be verified', rc == 0 and ' --summary]' in out
+                      and ' --jobs 3]' not in out, out)
+                os.rename(os.path.dirname(run_file), os.path.join(repo, 'old results'))
+                put(run_file, 'run=other\n')
+            rc, out = go(*retry, STAND_IN_RECORD=green)
+            check('refuse an unrelated browser run for ' + option, rc == 2 and 'new --results' in out
+                  and 'browser stand-in' not in out and reports(out, 'ok', 'ok', 'FAILED (not run'), out)
+            os.unlink(run_file)
+        rc, out = go(*first[:-2], '--fresh', STAND_IN_RECORD=green, STAND_IN_FRESH='')
+        check('fresh rejects reused passes even on summary exit zero', rc == 2
+              and reports(out, 'ok', 'ok', 'FAILED (reused results'), out)
 
         put(record, json.dumps(dict(good, tier='fast')))
         rc, out = go(*args)
