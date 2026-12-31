@@ -19,7 +19,7 @@ class Fixture:
             self._init(seed)
         self.dir = dest
         shutil.copytree(seed, self.dir)
-        self.top = self.dir / 'repo'
+        self.top = Path(os.path.realpath(str(self.dir / 'repo')))
         self.g('remote', 'set-url', 'origin', str(self.dir / 'origin.git'))
 
     def _init(self, seed):
