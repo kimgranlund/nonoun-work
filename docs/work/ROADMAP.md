@@ -30,7 +30,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1628 | [1628-second-stop-leaves-a-checkout](https://github.com/kimgranlund/nonoun-work/issues/1260) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
 | T-1629 | [1629-copied-files-are-no-test-cases](https://github.com/kimgranlund/nonoun-work/issues/1264) | sdlc: a loop that only prepares files does not count as test cases | bug | L2 | P2 | none | 🔵 ready |
 | T-1630 | [1630-left-over-check-is-seen](https://github.com/kimgranlund/nonoun-work/issues/1265) | repository: the browser runner test sees a check that was left running | bug | L1 | P2 | none | 🔵 ready |
-| T-1631 | [1631-lanes-tests-in-more-jobs](1631-lanes-tests-in-more-jobs/handoff.md) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
+| T-1631 | [1631-lanes-tests-in-more-jobs](https://github.com/kimgranlund/nonoun-work/issues/1267) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1562 done, 35 dropped (git log or .NNNN-* folders)
 
