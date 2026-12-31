@@ -39,13 +39,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
 | T-1580 | [1580-settings-check-selected](https://github.com/kimgranlund/nonoun-work/issues/1156) | sdlc: a change to a script starts the settings check that reads it | bug | L1 | P2 | none | 🔵 ready |
-| T-1582 | [1582-requirements-say-must](https://github.com/kimgranlund/nonoun-work/issues/1161) | context: context-system writes requirements with MUST | feature | L1 | P2 | none | 🔵 ready |
-| T-1583 | [1583-app-doors-for-cloud-agents](https://github.com/kimgranlund/nonoun-work/issues/1162) | dev-tools: app-as-cli says how an agent in the cloud reaches an app | feature | L2 | P2 | none | 🔵 ready |
 | T-1584 | [1584-app-check-reads-help](https://github.com/kimgranlund/nonoun-work/issues/1163) | dev-tools: the check of app-as-cli tries the help of a command line | feature | L1 | P2 | none | 🔵 ready |
-| T-1585 | [1585-lane-shows-roadmap-warning](1585-lane-shows-roadmap-warning/handoff.md) | sdlc: open, finish and land show that the roadmap was not refreshed | bug | L1 | P2 | none | 🔵 ready |
-| T-1586 | [1586-conditions-reads-breakpoints](1586-conditions-reads-breakpoints/handoff.md) | design: the narrow window check also reads the widths at which the page changes | feature | L2 | P2 | none | 🔵 ready |
+| T-1585 | [1585-lane-shows-roadmap-warning](https://github.com/kimgranlund/nonoun-work/issues/1169) | sdlc: open, finish and land show that the roadmap was not refreshed | bug | L1 | P2 | none | 🔵 ready |
+| T-1586 | [1586-conditions-reads-breakpoints](https://github.com/kimgranlund/nonoun-work/issues/1170) | design: the narrow window check also reads the widths at which the page changes | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1506 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -67,7 +65,7 @@ Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1404 product-metadata P3 — channel adapters, live reconciliation and cross-project acceptance (1404-product-metadata-p3-reconciliation)
-- ready: 19
+- ready: 17
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -82,8 +80,6 @@ Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
   - T-1580 sdlc: a change to a script starts the settings check that reads it (1580-settings-check-selected)
-  - T-1582 context: context-system writes requirements with MUST (1582-requirements-say-must)
-  - T-1583 dev-tools: app-as-cli says how an agent in the cloud reaches an app (1583-app-doors-for-cloud-agents)
   - T-1584 dev-tools: the check of app-as-cli tries the help of a command line (1584-app-check-reads-help)
   - T-1585 sdlc: open, finish and land show that the roadmap was not refreshed (1585-lane-shows-roadmap-warning)
   - T-1586 design: the narrow window check also reads the widths at which the page changes (1586-conditions-reads-breakpoints)
@@ -93,7 +89,7 @@ Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1504
+- done: 1506
 - dropped: 35
 
 ## Open follow-ups
@@ -213,7 +209,6 @@ Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
 - decide: plugins/sdlc/scripts/docs_check.py `alias_rule` reads line by line, so it warns inside an indented code block and a wrapped code span, while criterion 4 says it skips code blocks and spans; the docstring says so. (from T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24))
 - decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change. (from T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24))
 - decide: `plugins/design/skills/ui-anatomy/references/page-check.md:92` the fully covered checks are one sentence under the table, not rows of it (carried from my first check) (from T-1326: design: ui-anatomy checks the structure of a rendered page without any setup (2026-12-25))
-- decide: plugins/sdlc/scripts/tickets.py:3474: in the github store a claim, release or close that exits 0 can print `roadmap not refreshed: <error>; run tickets.py roadmap` on stderr. It has no `warning:` prefix, so open, finish and land still drop it. Not from this change, and no label is involved. (from T-1330: sdlc: the claimed mark on a source issue is right, and a failed one is seen (2026-12-25))
 - decide: the states `submit`, `described`, `labelled`, `segmented` and the stepper part `item`, which the joined structure gains, are named in the builder report and not in plugins/design/changelog.d/T-1328.md or D123. (from T-1328: design: the structure of the kit components moves from ui-frameworks to parts records (2026-12-25))
 - decide: plugins/sdlc/scripts/records.sh:54 now needs `python3`; without it a `work_root:` line is not seen, against the "No behaviour changes" constraint. The changelog entry and the script header say so. The builder reports the lead accepted it; I did not run it or confirm that approval. (from T-1336: sdlc: every script reads the project settings through one function (2026-12-25))
 - decide: the landing can write one line to the old `.sdlc/gate-ledger.jsonl` (builder note, fix belongs in `fanout.py`); the earlier result simulated it and `move-state --apply` carried the line over. (from T-1339: sdlc: onboard moves a project out of the .sdlc folder (2026-12-26))
@@ -225,7 +220,6 @@ Closed: 1504 done, 35 dropped (git log or .NNNN-* folders)
 - decide: `plugins/dev-tools/skills/model-gateway/kit/ours.ts:23-33` and `plugins/dev-tools/skills/model-gateway/kit/checks.ts:29-35`: stopping a talk through a new optional `signal` is new behaviour with five new tests, and the handoff's Non-goals name "new code beyond repairs". Keep it here, or move it to a ticket of its own. (from T-1349: dev-tools: model-gateway, the guide, provider pages and an audit for existing gateways (2026-12-27))
 - decide: plugins/design/skills/fill-worksheet/assets/worksheet.css:81 from the first verdict, file unchanged since: on a worksheet without the new entries the scroll position after a focus move differs by 24 to 64 px (`scroll-margin-bottom`). Passed under criterion 6 as part of the button. (from T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27))
 - decide: docs/work/1378-worksheet-in-its-place/handoff.md criteria 4 and 6: a worksheet that already had `constraints.enum` gets a changed page (353 against 361 elements on the demo). Passed on the Context's approval of offering the allowed values. (from T-1378: design: fill-worksheet shows a value where it will appear (2026-12-27))
-- decide: `plugins/design/skills/ui-geometry/references/conditions.md:37` a fault that lies wholly between two sizes that were read prints no line. Seen: `#nav { min-width: 700px }` that a media query drops under 600px prints nothing under `narrow-window` with the default values (reads 1280 768 480 320 400 360 340 350 345 347 348 349, none from 699 to 600), and `#nav sticks out 1px | fails from 699px, fine at 700px` once the project adds 650. The closing line and this paragraph name the miss and say to add a value at each breakpoint, which is the bar try 3 held; whether the default values should come closer, or be read from the page's own media queries, is open. (from T-1374: design: ui-geometry tries a page under difficult conditions (2026-12-27))
 - decide: docs/work/1368-testing-review-selection/handoff.md: the Done when list asks to run every check that needs no login, but the first trial's unverified items need an install or browsers rather than a recorded login (the build was told to install nothing); accept that list or authorize an install before closing. (from T-1368: dev-tools: testing-review — Check affected suites for missed consumers and smoke coverage (2026-12-28))
 - decide: plugins/dev-tools/AGENTS.md:18 names the first project (again at :19), whose source repository is private, in a public repository; older than this lane (see #5). (from T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28))
 - decide: docs/work/1365-offline-media-verification/handoff.md, "Done when" bullet 3: the maintainer still has to accept the six unverified items (1365-solo-L2.md:62-69) before the ticket closes. (from T-1365: dev-tools: closed-loop-run — Verify offline Media Library previews under restricted viewer access (2026-12-28))

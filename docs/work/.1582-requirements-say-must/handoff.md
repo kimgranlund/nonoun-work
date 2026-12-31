@@ -3,7 +3,7 @@ id: T-1582
 issue: 1161
 title: "context: context-system writes requirements with MUST"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The maintainer chose MUST for new and edited rules in all projects on 30 Decembe
 ## Constraints
 - Files: `plugins/context/skills/context-system/**`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1582: Read in full; a project with shall in its own rules.json keeps the same findings and exit status. Commit 5eebfb292f5f5f2c15309215cde0928f43c6612a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

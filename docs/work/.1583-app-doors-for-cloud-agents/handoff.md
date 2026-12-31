@@ -3,7 +3,7 @@ id: T-1583
 issue: 1162
 title: "dev-tools: app-as-cli says how an agent in the cloud reaches an app"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A server that runs on a person's computer over standard input is out of reach fo
 ## Constraints
 - Files: `plugins/dev-tools/skills/app-as-cli/SKILL.md`, `plugins/dev-tools/skills/app-as-cli/references/the-doors.md`, `plugins/dev-tools/skills/app-as-cli/references/protocols.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1583: Read in full against #1138. The one trial is presented as one trial with its date, and the lightest step comes first. Commit 8006c0084d48ec86f8210145edfc2125c1594ac0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
