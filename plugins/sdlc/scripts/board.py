@@ -348,8 +348,14 @@ def summary(root: pathlib.Path) -> str:
         return ''
     def newest(d):
         dirs = [d, order.records_dir(d)]
-        return max((p.stat().st_mtime for x in dirs if x.is_dir() for p in x.rglob('*')), default=0)
-    t = max(tasks, key=newest)
+        return max((p.stat().st_mtime_ns for x in dirs if x.is_dir() for p in x.rglob('*')), default=0)
+    # Only the summary breaks ties: open tasks first, then the first path alphabetically.
+    def tie_key(d):
+        front = ticket_of(d)
+        return (front is not None and front[1] in ('done', 'dropped'), d.as_posix())
+    times = {d: newest(d) for d in tasks}
+    latest = max(times.values())
+    t = min((d for d in tasks if times[d] == latest), key=tie_key)
     rows, steps = task_rows(t)
     if any(r[3] == PERSON for r in rows):
         return f'{t.name} {PERSON}'
@@ -818,7 +824,7 @@ def selftest() -> int:
         expect(f'tickets.parse raising falls back to the 4-column table, got {got!r}',
                got == '| Task | Step | Status | % |\n|---|---|---|---|\n| raises | task | ⏳ not planned | 0 |')
 
-        # 4. --summary ignores front matter.
+        # 4. --summary omits ticket fields.
         solo = tmp / 'solo'
         task_dir(solo, 'ticketed', front)
         got = summary(solo)
@@ -856,6 +862,15 @@ def selftest() -> int:
         def front_with(status):
             return ('---\nid: T-0099\ntitle: "Fixture"\ntype: chore\nstatus: %s\nsize: S\n'
                     'priority: P2\ndepends: []\ncreated: 2026-01-01\n---\n\n## Goal\nx\n') % status
+
+        tied = tmp / 'tied'
+        for name, status in [('z', 'ready'), ('a', 'dropped'), ('b', 'claimed')]:
+            task = task_dir(tied, name, front_with(status))
+            os.utime(task / 'handoff.md', (1700000000, 1700000000))
+        expect('summary breaks ties by open status then path', summary(tied) == 'b not planned')
+        closed = task_dir(tied, 'c', front_with('done'))
+        os.utime(closed / 'handoff.md', (1700000010, 1700000010))
+        expect('a newer closed ticket wins outright', summary(tied) == 'c closed')
 
         dropped_no_steps = task_dir(gate, 'dropped-no-steps', front_with('dropped'))
         dropped_with_plan = task_dir(gate, 'dropped-with-plan', front_with('dropped'))
