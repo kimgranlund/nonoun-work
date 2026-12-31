@@ -7240,14 +7240,52 @@ def selftest(spec=None, listing=False):
     if listing:
         return cases.list()
 
-    with tempfile.TemporaryDirectory(prefix='dispatch-selftest.') as tmp, private_tmpdir(os.path.realpath(tmp)):
-        tmp = Path(os.path.realpath(tmp))
-        repo = tmp / 'repo'
-        init_repo(repo)
-        sdlc = repo / '.sdlc'
+    from functools import lru_cache, wraps
+    from unittest.mock import patch
+    import messages
+    import specgate
+    import steps
+
+    # Run the same CLI parsers and checks for every call. Keep run.sh, dispatch CLI tests
+    # and any other scripts as real subprocesses, including their stdin and process checks.
+    helpers = {'steps.py': steps, 'messages.py': messages, 'results.py': results, 'specgate.py': specgate}
+    launch = script
+
+    def local_script(name, *args, cwd=None):
+        # Delivery (including its timing check) uses a separate working directory.
+        # Also exercise the real launcher on each helper command before reusing imports.
+        key = (name, args[0])
+        if cwd is not None or name not in helpers or key not in launched:
+            launched.add(key)
+            return launch(name, *args, cwd=cwd)
+        argv = [str(arg) for arg in args]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = helpers[name].main(argv)
+        return subprocess.CompletedProcess([sys.executable, str(HERE / name)] + argv, rc, out.getvalue(), err.getvalue())
+
+    # The checkout layout stays fixed during one prepare or record. Never cache HEAD,
+    # refs, worktree lists, index or file state, or carry answers across calls.
+    layout = {('rev-parse', '--path-format=absolute', '--git-common-dir'), ('rev-parse', '--absolute-git-dir'),
+              ('rev-parse', '--show-toplevel'), ('config', '--bool', 'core.bare')}
+    query = wtroot._git
+
+    def reuse_layout(fn):
+        @wraps(fn)
+        def call(*args, **kwargs):
+            read = lru_cache(None)(query)
+
+            def lookup(where, *cmd):
+                if cmd in layout and os.path.isabs(where):
+                    return read(where, *cmd)
+                return query(where, *cmd)
+
+            with patch.object(wtroot, '_git', lookup):
+                return fn(*args, **kwargs)
+        return call
+
+    with patch.dict(globals(), script=local_script, prepare=reuse_layout(prepare), record=reuse_layout(record)):
         rows = [(r, l) for r, ls in claude_roles.table(PLUGIN).items() if r != 'solo' for l in ls]
-        # helpers and fixtures the cases share
-        put(sdlc / 't' / 'handoff.md')  # case 1 writes it first; 7b and 8 prepare on it
 
         def gt(where, *a):
             return subprocess.run(['git', '-C', str(where), '-c', 'user.name=t', '-c', 'user.email=t@t', *a], capture_output=True, text=True).stdout.strip()
@@ -7270,10 +7308,6 @@ def selftest(spec=None, listing=False):
         live, sub = os.getpid(), subprocess.Popen([sys.executable, '-c', 'pass'])
         sub.wait()
         dead = sub.pid
-        stub = tmp / 'bin'
-        stub.mkdir()
-        (stub / 'claude').write_text('#!/usr/bin/env bash\ncat "$STUB_RESULT"\n')
-        (stub / 'claude').chmod(0o755)
         BODY = {'builder': '## Status\ndone\n\n## Changes\nx\n\n## Checks\nx\n',
                 'verifier': '## Verdict\npass\n\n## Criteria\n- #1 x: pass. Evidence: ok\n\n## Out of scope changes\nNone\n\n## For the next attempt\nNone\n',
                 'planner': '## Goal\nx\n\n## Assumptions\nNone\n\n## Risks\nNone\n',
@@ -7331,7 +7365,22 @@ def selftest(spec=None, listing=False):
             return p.returncode, p.stdout.replace(str(repo), '<repo>')
 
         step = '.sdlc/t/step-1'
-        cases.run()
+        picked = cases.picked()
+        for _, _, run_case in picked:
+            with tempfile.TemporaryDirectory(prefix='dispatch-selftest.') as tmp, private_tmpdir(os.path.realpath(tmp)):
+                tmp = Path(os.path.realpath(tmp))
+                repo = tmp / 'repo'
+                init_repo(repo)
+                sdlc = repo / '.sdlc'
+                put(sdlc / 't' / 'handoff.md')
+                stub = tmp / 'bin'
+                stub.mkdir()
+                (stub / 'claude').write_text('#!/usr/bin/env bash\ncat "$STUB_RESULT"\n')
+                (stub / 'claude').chmod(0o755)
+                launched = set()
+                run_case()
+        if not cases.named:
+            print(cases.tail(len(picked)))
     print('dispatch selftest: %s' % ('FAIL' if failures else 'PASS'))
     return 1 if failures else 0
 
