@@ -3,7 +3,7 @@ id: T-1616
 issue: 1233
 title: "repository: what a release check repeats although nothing changed"
 type: spike           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ For 1.0.100 the local check ran three times. The second and the third run reused
 ## Constraints
 - Files: `docs/reports/**`
 - Shared: none
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1616: Read in full. I repeated the calculation from its table. The queue for the design checks (#1240) comes first; the reuse of a result is not decided. Commit 316f5410c1f793ff056087327b8975628885afcb is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
