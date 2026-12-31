@@ -10,7 +10,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_check_links import check_fixture
+if __package__:
+    from .test_check_links import check_fixture
+else:
+    from test_check_links import check_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 REFRESH = ROOT / 'scripts' / 'refresh_inventory.py'
