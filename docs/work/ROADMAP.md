@@ -33,7 +33,14 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
 | T-1593 | [1593-readmes-install-stable](https://github.com/kimgranlund/nonoun-work/issues/1191) | repository: the plugin READMEs install the released version | chore | L1 | P2 | none | 🔵 ready |
 | T-1594 | [1594-picture-tests-in-the-release-check](https://github.com/kimgranlund/nonoun-work/issues/1192) | repository: the release check can run the picture tests | feature | L2 | P2 | none | 🔵 ready |
-| T-1595 | [1595-docs-check-old-records](1595-docs-check-old-records/handoff.md) | sdlc: the document check keeps finished records apart | feature | L2 | P2 | none | 🔵 ready |
+| T-1595 | [1595-docs-check-old-records](https://github.com/kimgranlund/nonoun-work/issues/1193) | sdlc: the document check keeps finished records apart | feature | L2 | P2 | none | 🔵 ready |
+| T-1596 | [1596-full-check-on-new-python](https://github.com/kimgranlund/nonoun-work/issues/1197) | repository: the code gives one answer in every Python version | chore | L2 | P2 | none | 🔵 ready |
+| T-1597 | [1597-testing-review-real-tool](https://github.com/kimgranlund/nonoun-work/issues/1198) | dev-tools: testing-review asks what a green check has really seen | feature | L2 | P2 | none | 🔵 ready |
+| T-1598 | [1598-room-in-full-guides](https://github.com/kimgranlund/nonoun-work/issues/1199) | repository: four full skill guides get room again | chore | L2 | P2 | none | 🔵 ready |
+| T-1599 | [1599-closed-ticket-folders](https://github.com/kimgranlund/nonoun-work/issues/1200) | repository: what the folders of closed tickets cost, and what could replace them | spike | L2 | P2 | none | 🔵 ready |
+| T-1600 | [1600-faster-fleet-tests](https://github.com/kimgranlund/nonoun-work/issues/1201) | sdlc: the tests of the fleet, supervisor and message tools take less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1601 | [1601-faster-context-tests](https://github.com/kimgranlund/nonoun-work/issues/1202) | context: the tests of three skills take less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1602 | [1602-faster-start-tests](1602-faster-start-tests/handoff.md) | sdlc: the tests that start a builder or Codex take less time | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -56,7 +63,7 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 12
+- ready: 19
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
@@ -69,6 +76,13 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1593 repository: the plugin READMEs install the released version (1593-readmes-install-stable)
   - T-1594 repository: the release check can run the picture tests (1594-picture-tests-in-the-release-check)
   - T-1595 sdlc: the document check keeps finished records apart (1595-docs-check-old-records)
+  - T-1596 repository: the code gives one answer in every Python version (1596-full-check-on-new-python)
+  - T-1597 dev-tools: testing-review asks what a green check has really seen (1597-testing-review-real-tool)
+  - T-1598 repository: four full skill guides get room again (1598-room-in-full-guides)
+  - T-1599 repository: what the folders of closed tickets cost, and what could replace them (1599-closed-ticket-folders)
+  - T-1600 sdlc: the tests of the fleet, supervisor and message tools take less time (1600-faster-fleet-tests)
+  - T-1601 context: the tests of three skills take less time (1601-faster-context-tests)
+  - T-1602 sdlc: the tests that start a builder or Codex take less time (1602-faster-start-tests)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
