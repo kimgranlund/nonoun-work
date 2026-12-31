@@ -32,6 +32,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1622 | [1622-release-check-runs-all-parts](https://github.com/kimgranlund/nonoun-work/issues/1249) | repository: the release check runs all three parts after a red one | bug | L2 | P2 | none | 🔵 ready |
 | T-1623 | [1623-report-names-red-then-green](https://github.com/kimgranlund/nonoun-work/issues/1250) | repository: the release report names a check that was red before it was green | feature | L2 | P2 | none | 🔵 ready |
 | T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🟡 claimed |
+| T-1625 | [1625-brief-for-a-lane-without-a-ticket](1625-brief-for-a-lane-without-a-ticket/handoff.md) | sdlc: one command writes the checker brief for a lane without a ticket | feature | L2 | P2 | none | 🔵 ready |
 
 Closed: 1554 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -54,7 +55,7 @@ Closed: 1554 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 9
+- ready: 10
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -64,6 +65,7 @@ Closed: 1554 done, 35 dropped (git log or .NNNN-* folders)
   - T-1621 repository: one command takes a checked release from the tag to stable (1621-one-command-to-finish-a-release)
   - T-1622 repository: the release check runs all three parts after a red one (1622-release-check-runs-all-parts)
   - T-1623 repository: the release report names a check that was red before it was green (1623-report-names-red-then-green)
+  - T-1625 sdlc: one command writes the checker brief for a lane without a ticket (1625-brief-for-a-lane-without-a-ticket)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time), claimed by nonoun-author 2026-12-31
