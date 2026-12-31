@@ -28,17 +28,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1605 | [1605-tests-that-depend-on-speed](https://github.com/kimgranlund/nonoun-work/issues/1208) | repository: tests that fail only on a slow or full machine are found | chore | L2 | P2 | none | 🔵 ready |
 | T-1611 | [1611-lanes-tests-cost-less](https://github.com/kimgranlund/nonoun-work/issues/1224) | sdlc: the tests of lanes.py take less time | chore | L2 | P2 | none | 🔵 ready |
 | T-1614 | [1614-claims-after-worktree-root-change](https://github.com/kimgranlund/nonoun-work/issues/1231) | sdlc: file claims stay known when the worktree folder setting changes | bug | L2 | P2 | none | 🔵 ready |
-| T-1615 | [1615-mode-inside-a-lane-worktree](https://github.com/kimgranlund/nonoun-work/issues/1232) | sdlc: switching the mode inside a lane changes the right files or says why not | bug | L1 | P2 | none | 🔵 ready |
-| T-1617 | [1617-test-copies-follow-imports](https://github.com/kimgranlund/nonoun-work/issues/1234) | repository: a test that copies a script also copies what the script imports | chore | L2 | P2 | none | 🔵 ready |
-| T-1618 | [1618-design-checks-fill-free-slots](https://github.com/kimgranlund/nonoun-work/issues/1240) | repository: on a Mac the design checks start as soon as a slot is free | chore | L2 | P2 | none | 🔵 ready |
-| T-1619 | [1619-joined-batch-names-its-base](https://github.com/kimgranlund/nonoun-work/issues/1244) | repository: a joined batch names the commit it is checked against | bug | L1 | P2 | none | 🔵 ready |
 | T-1620 | [1620-records-may-land-during-a-release](https://github.com/kimgranlund/nonoun-work/issues/1245) | repository: work records may go to main while a release is checked | feature | L2 | P2 | none | 🔵 ready |
 | T-1621 | [1621-one-command-to-finish-a-release](https://github.com/kimgranlund/nonoun-work/issues/1246) | repository: one command takes a checked release from the tag to stable | feature | L3 | P2 | none | 🔵 ready |
 | T-1622 | [1622-release-check-runs-all-parts](https://github.com/kimgranlund/nonoun-work/issues/1249) | repository: the release check runs all three parts after a red one | bug | L2 | P2 | none | 🔵 ready |
 | T-1623 | [1623-report-names-red-then-green](https://github.com/kimgranlund/nonoun-work/issues/1250) | repository: the release report names a check that was red before it was green | feature | L2 | P2 | none | 🔵 ready |
-| T-1624 | [1624-browser-runner-test-takes-less-time](1624-browser-runner-test-takes-less-time/handoff.md) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1553 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -59,17 +55,13 @@ Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 15
+- ready: 11
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1605 repository: tests that fail only on a slow or full machine are found (1605-tests-that-depend-on-speed)
   - T-1611 sdlc: the tests of lanes.py take less time (1611-lanes-tests-cost-less)
   - T-1614 sdlc: file claims stay known when the worktree folder setting changes (1614-claims-after-worktree-root-change)
-  - T-1615 sdlc: switching the mode inside a lane changes the right files or says why not (1615-mode-inside-a-lane-worktree)
-  - T-1617 repository: a test that copies a script also copies what the script imports (1617-test-copies-follow-imports)
-  - T-1618 repository: on a Mac the design checks start as soon as a slot is free (1618-design-checks-fill-free-slots)
-  - T-1619 repository: a joined batch names the commit it is checked against (1619-joined-batch-names-its-base)
   - T-1620 repository: work records may go to main while a release is checked (1620-records-may-land-during-a-release)
   - T-1621 repository: one command takes a checked release from the tag to stable (1621-one-command-to-finish-a-release)
   - T-1622 repository: the release check runs all three parts after a red one (1622-release-check-runs-all-parts)
@@ -79,7 +71,7 @@ Closed: 1549 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1549
+- done: 1553
 - dropped: 35
 
 ## Open follow-ups

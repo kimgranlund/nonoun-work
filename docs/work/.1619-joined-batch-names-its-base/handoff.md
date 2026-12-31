@@ -3,7 +3,7 @@ id: T-1619
 issue: 1244
 title: "repository: a joined batch names the commit it is checked against"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The long check of a batch runs with `--changed main`. On 31 December new tickets
 ## Constraints
 - Files: `scripts/join-prs.py`, `scripts/test_join_prs.py`
 - Shared: `changelog.d/**`, `docs/references/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1619: Read in full and green in the long check of the joined batch. The release guide now names the pinned base as well. Commit fc9b385c0aa83b303a23f6974286cbfec4bcce04 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

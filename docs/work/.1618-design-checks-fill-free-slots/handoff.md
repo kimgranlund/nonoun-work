@@ -3,7 +3,7 @@ id: T-1618
 issue: 1240
 title: "repository: on a Mac the design checks start as soon as a slot is free"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The design part of every local release check takes about half as long, and every
 ## Constraints
 - Files: `scripts/check-design.sh`, `scripts/test-design-browser.sh`, `scripts/test-check-design*.sh`
 - Shared: `changelog.d/**`, `docs/references/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1618: Tried with Bash 3.2 on a Mac: the queue works and an interrupt leaves nothing running. The design gate took 191 s, where it took 401 s earlier today. One test now also accepts how Bash 3.2 reports a missing command. Commit 131235ae880035aa3072bf4b368d5400dd356e9e is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

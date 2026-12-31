@@ -3,7 +3,7 @@ id: T-1617
 issue: 1234
 title: "repository: a test that copies a script also copies what the script imports"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Some tests build a small repository and copy a few scripts into it from a fixed 
 ## Constraints
 - Files: `scripts/test_*.py`, `plugins/sdlc/scripts/supervisor.py`, `plugins/sdlc/scripts/settings_check.py`, `plugins/sdlc/scripts/check.py`, `plugins/sdlc/scripts/module_copy.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1617: Read in full. The helper copies every file the old lists named, `wtroot.py` included, and the long check of the joined batch is green. Commit b4838129ecc09ab75b0bde71a55ee6df80e700d4 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

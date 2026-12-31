@@ -3,7 +3,7 @@ id: T-1615
 issue: 1232
 title: "sdlc: switching the mode inside a lane changes the right files or says why not"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ T-1400 built one command for the mode. It was tried in main checkouts only. The 
 ## Constraints
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/skills/onboard/**`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1615: Read in full, with the repair for bare repositories, and green in the long check of the joined batch. Commit 116e75e9047a648054efcb5b7de716d4d6d3e855 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
