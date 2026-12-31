@@ -196,7 +196,7 @@ PY
   row_gate() { GITHUB_ACTIONS=true bash scripts/check-design.sh --jobs 1 "$@" >"$T/row.out" 2>&1; }
   row_gate; rc=$?
   check "the only row runs the skill test" '[ "$rc" = 0 ] && grep -q "^ok   example:" "$T/row.out"' "$T/row.out"
-  sed "s/^example|.*/'/" scripts/check-design.sh >"$T/gate"
+  sed "/^example|/d; /^CHECKS='/s/$/'/" scripts/check-design.sh >"$T/gate"
   mv "$T/gate" scripts/check-design.sh || exit 1
   for mode in full changed; do
     if [ "$mode" = full ]; then row_gate; else row_gate --changed HEAD; fi
