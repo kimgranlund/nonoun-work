@@ -3,7 +3,7 @@ id: T-1622
 issue: 1249
 title: "repository: the release check runs all three parts after a red one"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ On 31 December the full check of 1.0.101 ended after 39 minutes with one red job
 ## Constraints
 - Files: `scripts/release-check-local.py`
 - Shared: `changelog.d/**`, `docs/references/release.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1622: Read in full. After a repair commit --resume repeats only failed and affected jobs, and an interrupt keeps completed parts. Its own cases and the long check of the joined batch are green on the Mac. Commit 6baf8a792db51a1e6a9325e07ee8a5db256fefe9 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

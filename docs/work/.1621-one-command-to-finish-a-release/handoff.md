@@ -3,7 +3,7 @@ id: T-1621
 issue: 1246
 title: "repository: one command takes a checked release from the tag to stable"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The maintainer runs these steps from a private script that is copied and edited 
 ## Constraints
 - Files: `scripts/finish-release.py`, `scripts/test_finish_release.py`
 - Shared: `changelog.d/**`, `docs/references/release.md`, `docs/references/maintainer-guide.md`
+
+## Outcome
+
+2026-12-31 · lane: full L3 · verdict: closed by reason (T-1621: Read in full and tried with a main that moved before the push and while CI ran: both go on correctly, and other changes stop it by name. The long check of the joined batch is green. Its first real use is the next release. Commit bf8a2c5105ae1498008865728141418c7de2b6a4 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
