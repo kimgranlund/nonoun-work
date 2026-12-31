@@ -3,7 +3,7 @@ id: T-1591
 issue: 1180
 title: "sdlc: the full check says when a job did not run instead of calling it ok"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The job `product-metadata-pictures-if-pillow` ends with 0 where Python has no Pi
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_pool.py`, `plugins/sdlc/scripts/check_select.py`, `scripts/release-check-local.py`, `scripts/fill-release-report.py`, `scripts/test_*.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1591: The full check on a real Mac named the picture tests as the only job that did not run, among 177 jobs. Commit a21e0e88db44fbba3e7c37e6bfd1b5a708f57ba3 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

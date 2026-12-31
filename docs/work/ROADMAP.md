@@ -38,10 +38,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
 | T-1590 | [1590-landing-non-ascii-paths](https://github.com/kimgranlund/nonoun-work/issues/1179) | sdlc: a landing works when the ticket folder has letters such as ä in its path | bug | L1 | P2 | none | 🔵 ready |
-| T-1591 | [1591-pool-says-not-run](https://github.com/kimgranlund/nonoun-work/issues/1180) | sdlc: the full check says when a job did not run instead of calling it ok | feature | L2 | P2 | none | 🔵 ready |
-| T-1592 | [1592-protect-task-paths-checker](1592-protect-task-paths-checker/handoff.md) | sdlc: a landing that changes the task path checker is checked with main's own copy first | chore | L1 | P2 | none | 🔵 ready |
+| T-1592 | [1592-protect-task-paths-checker](https://github.com/kimgranlund/nonoun-work/issues/1182) | sdlc: a landing that changes the task path checker is checked with main's own copy first | chore | L1 | P2 | none | 🔵 ready |
 
-Closed: 1514 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1515 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -62,7 +61,7 @@ Closed: 1514 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 16
+- ready: 15
   - T-1414 repository: an install follows the release, not the newest state (1414-install-follows-release)
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
@@ -77,7 +76,6 @@ Closed: 1514 done, 35 dropped (git log or .NNNN-* folders)
   - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
   - T-1590 sdlc: a landing works when the ticket folder has letters such as ä in its path (1590-landing-non-ascii-paths)
-  - T-1591 sdlc: the full check says when a job did not run instead of calling it ok (1591-pool-says-not-run)
   - T-1592 sdlc: a landing that changes the task path checker is checked with main's own copy first (1592-protect-task-paths-checker)
 - claimed: 3
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
@@ -85,7 +83,7 @@ Closed: 1514 done, 35 dropped (git log or .NNNN-* folders)
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1514
+- done: 1515
 - dropped: 35
 
 ## Open follow-ups
@@ -119,7 +117,6 @@ Closed: 1514 done, 35 dropped (git log or .NNNN-* folders)
 - decide: scripts/skill-independence.json:7 the council unit also holds make-critic and the four `-facts` skills; the earlier verifier found that a three-member unit passes with no new finding. (from T-1289: scripts: a check that each skill works from its own folder (2026-12-22))
 - decide: plugins/brand-design/skills/check-brand-rubric/references/short-rubrics.md:16 the run-level ship, fix-then-ship or rebuild verdict (`brand-rubrics/references/evaluation-posture.md:96`) is not carried; this skill's own report and Done steps never asked for it, and BLOCKER "cannot ship" is carried. (from T-1291: brand-design: skills work without their peer skills; editorial follow-ups (2026-12-22))
 - decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts. (from T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22))
-- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
 - decide: criterion 8 says "every script such a judge starts as a command" without "to judge with". Read literally it takes in code under test (`derive.mjs`, hooks, and `shards.py:102` starting `lanes.py selftest --list`). I read it as commands run to judge, as the Goal and Constraints do. (from T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23))
 - decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body. (from T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23))
 - decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here). (from T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24))
