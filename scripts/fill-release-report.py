@@ -75,6 +75,11 @@ def linux(run, head):
 def local(text, head):
     lines = [line for line in text.splitlines() if line.startswith("release report: ")]
     require(len(lines) == 3 and text.strip().splitlines()[-3:] == lines, "red or incomplete release report")
+    skipped = []
+    marker = re.search(r", not run: ([\w.-]+(?: [\w.-]+)*), tier full", lines[0])
+    if marker:
+        skipped = marker[1].split()
+        lines[0] = lines[0].replace(marker[0], ", tier full", 1)
     values = []
     for line, pattern in zip(lines, [r"full check ok, ([1-9]\d*) jobs, tier full",
                                      r"design gate ok, ([1-9]\d*) checks",
@@ -86,8 +91,11 @@ def local(text, head):
     (jobs, full), (checks, design), (total, ran, reused, seconds) = values
     require(total == ran + reused, "incomplete browser counts")
     # Both named jobs belong to the full inventory verified by --resume.
-    return ["PASS", "Codex agent definitions verified",
-            f"{jobs} jobs ok, tier full, {full} s on `{head}`",
+    require(len(set(skipped)) == len(skipped) <= jobs, "invalid not run list")
+    note = f", {len(skipped)} not run: {', '.join(skipped)}" if skipped else ""
+    return ["not run" if "packaging" in skipped else "PASS",
+            "not run" if "codex_roles-generate" in skipped else "Codex agent definitions verified",
+            f"{jobs - len(skipped)} jobs ok{note}, tier full, {full} s on `{head}`",
             f"{checks} checks, 0 failed, {design} s on `{head}`",
             f"{total} checks, {ran} ran, {reused} reused, 0 failed, {seconds} s on `{head}`"]
 

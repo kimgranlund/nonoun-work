@@ -21,7 +21,7 @@
 # new path, or one it does not know or cannot prove (the docstring of check_select.py, Landing). When selecting fails, either form runs every fast job.
 # What it leaves out, the full jobs included, runs at a release: the full run, every job.
 # A full or --fast run writes the run record .sdlc/runtime/check-last.json (head sha, a tree hash of the tracked, dirty and
-# untracked files, each job's exit code and seconds). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed jobs plus the ones check_select.py
+# untracked files, each job's exit code, seconds and optional not_run reason). A run here always runs its jobs: check.sh reads no gate receipt, so a release proves its own tree (T-1269). --rerun reruns the record's failed and not run jobs plus the ones check_select.py
 # picks for the paths changed since the recorded tree, and merges the results back into the record. Jobs are listed slowest first so the long ones start at once.
 # The fanout.py, dispatch.py, lanes.py and ticket_issues.py selftests run as shard jobs (`selftest --shard i/n`, shards.py); the shards-closure
 # job fails when a case is in no shard job or in two.
