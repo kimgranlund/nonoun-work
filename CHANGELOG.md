@@ -4,6 +4,84 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.100] - 2026-12-31
+
+Report: [docs/reports/2026-12-31-release-1-0-100.md](docs/reports/2026-12-31-release-1-0-100.md)
+
+Marketplace release: `sdlc` 1.30.0, `design` 0.33.0, `dev-tools` 0.17.0, `context` 0.19.0 and `brand-design` 0.26.0; `code-projects` 0.5.1 and `rsi` 0.3.0 unchanged. Three new skills (product-metadata, ui-docs-site and cross-repo-review), installs that follow releases, and safer landings.
+
+### Added
+
+- New dev-tools skill `product-metadata`: it audits what a site tells search engines, link previews and visitors about a product, names the source of each fact, and reports what conflicts and what has no evidence. It works offline on files you name, changes nothing, and quotes no private value unless the owner asks (T-1402)
+- The dev-tools skill `product-metadata` makes favicons, app and store icons, preview cards and video posters from approved masters, each with a record of its master, rights, tools and hash, and with a proof sheet that shows them in real size on light and dark. It refuses the wrong drawing for a size, an unsafe crop, a restricted or changed master and a label that the font cannot draw. It needs Pillow; the audit still needs nothing (T-1403)
+- The dev-tools skill `product-metadata` compares what a product claims with dated records of what its site, web app, Chrome listing or Figma listing showed. Each answer names its evidence and time, and stale, unavailable and unknown stay what they are: an approval is no public listing, and correct markup does not show that a page is indexed. It asks no page or store itself, and native apps are not covered (T-1404)
+- Run python3 scripts/check-handover.py before handing over a change to find common joining faults in a temporary copy. (T-1509)
+- Each session can check new comments, open work, unanswered reviews and label faults in one read-only GitHub look (T-1513).
+- Maintainers can preview and file a JSON batch of tickets, then resume interrupted filing without duplicating issues (T-1514).
+- Run `python3 scripts/ticket-costs.py <project>` to compare builder and verifier costs and check counts across a release. (T-1517)
+- The app-as-cli guide compares three ways to expose commands and shows how to shrink a tool list without losing input fields. (T-1547)
+- Dev-tools model-gateway expands shared definitions in tool schemas and explains loading tools on demand with Anthropic and OpenAI. (T-1548)
+- Lanes flag maintainer decisions at opening and ask as soon as the build report is ready. The board and /ask show outstanding answers. (T-1552)
+- Maintainers can append reviewed pull requests to a trial and get a draft list for settlement (T-1554).
+- Maintainers can check a joined batch with one command and see the coverage and failures of both gates (T-1555).
+- The handoff example shows how to check ownership and evidence before resuming work in a new session. (T-1556)
+- Document checks can show only warnings added since a base commit. Trial and handover checks now show them automatically. (T-1557)
+- `cloudflare-worker` tells which projects share a key and helps you to replace one, without a key on the screen. (T-1561)
+- `google-analytics` guides you through a new property and a first dashboard, with your yes at each step. (T-1561)
+- The handover check flags changed Python files that use syntax unsupported by Python 3.9. It reports when it uses a best-effort parser. (T-1563)
+- Run selected setup checks with `onboard.py selftest --gate NAME`. The handover check now catches changes to the frozen setup text for older projects (T-1570).
+- For SDLC changes, the handover check now runs the plugin rules with `--slow` and reports when you skip them (T-1577).
+- The app-as-cli guide shows when a cloud agent can use the project or CLI and when it needs a connector. (T-1583)
+- The app-as-cli checker can run a command with `--help` and flag missing command names, failed help or files left behind. (T-1584)
+
+### Changed
+
+- The install instructions follow releases on `stable` and explain how to switch from a folder install (T-1414).
+- A new skill can land with its own routing prompts in one gate run when the project lists the prompt file in `gate_prompts:` (T-1432)
+- The lane selftests reuse the initial Git setup while keeping each test repository and its remote separate. (T-1501)
+- Local design landings run up to three browser checks at once on machines with at least 12 online cores. Set DESIGN_BROWSER_JOBS to 1, 2 or 3 to choose the limit. (T-1512)
+- The design gate summarizes skipped scripts and groups failures with commands to rerun individual checks. Use --verbose for the full script list. (T-1516)
+- The brand council Chair sees anonymous findings and replies. The final report restores critic names after deliberation. (T-1534)
+- Claude Code solo agents request a one-hour prompt cache for long checks. Cost estimates use the cache lifetime recorded for each write. (T-1542)
+- Batch settlement sends verdicts faster and accepts an open ticket from the batch when the pull request title has no ticket number. (T-1571)
+
+### Fixed
+
+- The audit of `product-metadata` reports a title with a leftover template comment the same way in Python 3.9 as in newer versions (T-1404)
+- Trial joins keep repository script entries at the root, ask about ambiguous entries and rerun four quick checks with --continue (T-1510)
+- When a saved issue lacks a comments list, find-input-requests marks answers as unknown and input-request collect reports the missing list. (T-1523)
+- Release reconciliation rejects impossible times and offsets and compares long build numbers exactly. (T-1524)
+- The cross-harness plugin validator now names each manifest whose version is empty or is not a string. (T-1525)
+- The voice checker skips fenced Markdown examples indented up to three spaces and keeps the line numbers of later feedback (T-1526).
+- Resolving a conflict by hand no longer lets conflict markers, weaker tests or a replacement gate bypass landing checks (T-1527)
+- Retrying an interrupted landing accepts its regenerated files when replaying the merge reproduces the entire tree (T-1528)
+- SDLC points to solo run history when no attempt files exist, flags older runs in pass statistics and explains how to close a finished locked lane (T-1529)
+- SDLC keeps the base named at the first builder or verifier dispatch, even after a merge. Later handoff edits cannot change the comparison. (T-1530)
+- Sweeping workspaces keeps finished lanes with reserved files. A refused claim shows how to close the finished lane and free its files (T-1532)
+- Only the session that booked quiet time and its helpers can start queued jobs during it. Without a session, save the private booking ID shown once. (T-1533)
+- In a bare clone, opening a second lane uses the repository’s default branch even when the first lane sorts before the main checkout. (T-1536)
+- The digest collector names the minimum design plugin version, and the page builder explains how to update it when it finds an unknown field. (T-1537)
+- With write areas enabled, `lanes.py list` reports invalid area lines even when no lanes are open. (T-1539)
+- The verifier records a missing proof line in Notes when it removes the rule itself and sees a case fail. (T-1543)
+- A stopped run removes its empty temporary worktree folder before a slow scan of other runs can interrupt cleanup. (T-1544)
+- Coordination looks mark new comments and queue entries and return 0 when open work is unchanged. (T-1545)
+- Batch settlement now requires a next owner for tickets kept open and updates their next label on GitHub. (T-1546)
+- The lane guides list all three results of `steps.py lane` and reserve `/sdlc:fix` for a user request. (T-1549)
+- Unknown SDLC settings now show the running version and how to update the plugin or correct the spelling. Release preparation flags settings that need a higher plugin minimum. (T-1550)
+- A verifier stops when the ticket in its workspace differs from the main checkout and names the sections to reconcile. (T-1551)
+- On Linux, the check pool collects dead processes left by test jobs so repeated checks in a container keep working. (T-1553)
+- Changing a Python module now selects the tests of shell scripts that import it, including worktree migration and the role runner. (T-1559)
+- Maintainers can add pull requests after committing fixes to a trial and see which pull requests lack changelog entries (T-1562).
+- Filing a batch with file-tickets.py reads ticket history faster while keeping the preview and restart checks. (T-1572)
+- `check-design.sh --changed` now reports tests that stop running when a skill loses its last row in the gate (T-1578).
+- The SDLC changed-file check now runs the project settings tests for scripts and hooks they inspect. (T-1580)
+- The batch report shows each failed job with its own diagnostics and leaves expected failures from passing jobs in the full log. (T-1581)
+- When a roadmap refresh fails, lane open, finish and land now show the error and how to refresh it. (T-1585)
+- When a lane moves SDLC state, its passed check stays visible in the new ledger and the next check counts each merge once. (T-1589)
+- Fanout lands and closes tickets in folders with names such as ärenden. A skipped check no longer supplies the message for a silent failure. (T-1590)
+- The check list and release report now distinguish jobs that did not run from jobs that passed. Reruns retry those jobs. (T-1591)
+- This repository now checks changes to the task path, cost, digest, fleet status and gate receipt checks with main's copies first. (T-1592)
+
 ## [1.0.99] - 2026-12-30
 
 Report: [docs/reports/2026-12-30-release-1-0-99.md](docs/reports/2026-12-30-release-1-0-99.md)

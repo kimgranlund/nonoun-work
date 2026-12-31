@@ -4,6 +4,29 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-31
+
+Released in marketplace 1.0.100.
+
+### Added
+
+- New skill `ui-docs-site`: design, build or check the documentation pages of a UI kit in any framework, for people (HTML) and coding agents (Markdown, `llms.txt`, a registry). One record per component, read from the kit's own sources, makes every version. `check-page.mjs` holds the page to its record in a browser, and three finished Button pages show the method (T-1541).
+- Icon reviews can keep a drawing at one size and request changes at another. The checker flags a conflicting drawing verdict. (T-1588)
+
+### Changed
+
+- The `ui-colors` regression check generates up to four independent test systems at once and removes its temporary files when interrupted. (T-1511)
+- The design plugin listing now mentions UI kit documentation sites, component structure, creative teams, approved brand assets and Figma connector setup. The Claude marketplace also lists worksheets and ship digests (T-1575).
+- The narrow window check now tries widths around the page’s media queries and lists widths it had to skip. (T-1586)
+
+### Fixed
+
+- Wireframe review and ship digest refuse to write a page over an input file, even through a link. (T-1522)
+- Worksheet previews update while you type even when a form field is named `replaceChildren`. (T-1538)
+- The ui-anatomy page check now explains how to replace an obsolete `summary` that names a grid instead of reporting the grid as unnamed. (T-1540)
+- The ui-docs-site checks honor PLAYWRIGHT_FROM and CHROME_PATH, report the browser version and clean up test files. (T-1574)
+- The `ui-docs-site` examples link the exact NOWIND and Affine UI sources and explain how to build each kit and check its Button page in Chromium (T-1576).
+
 ## [0.32.0] - 2026-12-30
 
 Released in marketplace 1.0.99.

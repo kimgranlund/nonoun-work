@@ -4,6 +4,22 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-31
+
+Released in marketplace 1.0.100.
+
+### Added
+
+- The new skill `cross-repo-review` compares two or more repositories on one topic: the same questions for each, sources checked at a fixed commit, and advice with its cost. (T-1558)
+
+### Changed
+
+- New context-system requirement templates use MUST. Existing projects keep the word in their own rules.json. (T-1582)
+
+### Fixed
+
+- The unclassified report and question compiler refuse to overwrite any input, even through a symbolic or hard link. (T-1521)
+
 ## [0.18.1] - 2026-12-29
 
 Released in marketplace 1.0.98.
