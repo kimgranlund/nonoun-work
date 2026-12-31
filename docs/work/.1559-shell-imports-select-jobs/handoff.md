@@ -3,7 +3,7 @@ id: T-1559
 issue: 1120
 title: "sdlc: a changed script also starts the tests of the shell scripts that use it"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Seen on main on 2026-12-30: `migrate-worktrees.sh` imports `tickets` and `wtroot
 ## Constraints
 - Files: `plugins/sdlc/scripts/check_select.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-30 · lane: full L1 · verdict: closed by reason (T-1559: The changed script now starts the tests of the shell scripts that use it; read in full, and all 154 selected jobs of the batch ran. Commit 2ef04284b07cdd215cd0ce54fa9d6063d7ed668a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
