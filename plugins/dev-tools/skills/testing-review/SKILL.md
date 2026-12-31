@@ -22,7 +22,9 @@ Keep this order. The first two often change what the others are about. Fill in t
 
 ### 1. Why is it red?
 
-Take the last failed runs, about 20 or all there are, from CI, landing records and the history. Sort each by its cause before you look at any test:
+Did the check fail? In one project 22 of 51 runs looked red while waiting for someone or after a newer push took over. Check CI and landing records, including pending and cancelled runs. Count each run once by its latest evidence. A gate awaiting a person is waiting. A run replaced by a newer push is overtaken. A cancellation alone proves neither. Count only actual failures as failed.
+
+Give the counts for the period you read. Sort the last 20 failed runs, or all if fewer, by cause:
 
 | Cause | Example | What helps |
 |---|---|---|
@@ -53,7 +55,7 @@ Repeated setup is not the same as repeated checks. Sharing setup keeps every che
 
 ### 4. Find what no check looks at
 
-Read [gaps](references/gaps.md). Start from mistakes that got through, not from a coverage number. Types, compiler options and lint are one answer among others.
+Read [gaps](references/gaps.md). Start from mistakes that got through. Even with none on record, trace outside dependencies and what self-tests run. Types, compiler options and lint are one answer among others.
 
 ### 5. Recommend by value
 
