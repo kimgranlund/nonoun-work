@@ -127,21 +127,50 @@ def use_python(tmp, env, mac=sys.platform == 'darwin'):
     print(f'python: writes __pycache__ beside the scripts, as release CI (tested): {real}', flush=True)
 
 
-def stream(cmd, count, env, failures=None):
+def stream(cmd, count, env, failures=None, *, design_gate=False):
     jobs, start = '?', time.monotonic()
+    replay = False
+    summary = last = ''
+    design = []
     with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
         for raw in p.stdout:
             line = raw.decode(errors='replace')
             print(line, end='', flush=True)
             m = count.match(line)
             jobs = m.group(1) if m else jobs
-            if failures is not None:
-                if line.startswith('nothing to check (base '):
-                    jobs = '0'
-                if (line.startswith(('FAIL:', 'FAIL ', 'check.sh:', 'skip design browser checks:',
-                                     'changed: selecting the jobs failed'))
-                        or re.match(r'^== .*: FAIL$|^check: .* jobs failed ', line)):
-                    failures.append(line.rstrip())
+            if failures is None:
+                continue
+            line = line.rstrip()
+            if line:
+                last = line
+            if design_gate:
+                # check-design.sh repeats the failures with diagnostics at the end.
+                if line.startswith('skip design browser checks:'):
+                    failures.append(line)
+                elif line == 'Design failures:':
+                    design.clear()
+                elif line.startswith(('FAIL ', 'FAIL:', '     | ')):
+                    design.append(line)
+                continue
+            # check_pool.py prints a preview per failure before replaying every
+            # job. Only the last count is authoritative inside that replay.
+            if m:
+                summary = line
+            if re.fullmatch(r'== .*: (ok|FAIL)', line):
+                replay = True
+            if replay:
+                continue
+            if line.startswith('nothing to check (base '):
+                jobs = '0'
+            if line.startswith(('FAIL:', '  | ', 'check.sh:', 'check_pool.py:', 'changed: selecting the jobs failed')):
+                failures.append(line)
+    if failures is not None:
+        failures.extend(design)
+        if ' jobs failed ' in summary:
+            failures.append(summary)
+        if p.returncode and jobs == '?' and not failures and last and not replay:
+            # Setup can fail before the pool prints anything, e.g. mktemp.
+            failures.append(last)
     return p.returncode, jobs, time.monotonic() - start
 
 
@@ -303,7 +332,8 @@ def batch(node, base):
                     result = result or 2
                     continue
                 try:
-                    rc, total, seconds = stream(cmd + ['--changed', target], count, env, red)
+                    rc, total, seconds = stream(cmd + ['--changed', target], count, env, red,
+                                                design_gate=name == 'design gate')
                 except OSError as exc:
                     failures.append(f'{name}: {exc}')
                     result = result or 2
@@ -327,7 +357,7 @@ def batch(node, base):
         print(f'batch report: commit {head}, base {base} ({target})')
         for name, row in rows.items():
             print(f'batch report: {name} {row}')
-        for line in dict.fromkeys(failures):
+        for line in failures:
             print(line, flush=True)
 
 
@@ -363,12 +393,10 @@ if [ "$1" = --changed ]; then
     [ -z "${STAND_IN_FALLBACK:-}" ] || echo "changed: selecting the jobs failed (exit 1), so every fast job runs"
     if [ -n "${STAND_IN_EMPTY:-}" ]; then
         echo "nothing to check (base $2)"
-    elif [ "$STAND_IN_FULL" = 3 ]; then
-        echo "FAIL: a"
-        echo "FAIL: b" >&2
-        echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
+    elif [ "$STAND_IN_FULL" = 2 ]; then
+        echo "mktemp: permission denied" >&2
     else
-        echo "check: 9 jobs ok in 1s"
+        python3 jobs/check_pool.py run "jobs/queue-${STAND_IN_FULL:-0}" --jobs 1
     fi
     exit ${STAND_IN_FULL:-0}
 fi
@@ -390,7 +418,14 @@ STAND_IN_DESIGN = '''echo "design stand-in args [$*] node $(node --version)"
 if [ "$1" = --changed ]; then
     echo "project $DESIGN_PLAYWRIGHT"
     [ -z "${STAND_IN_SKIP:-}" ] || echo "skip design browser checks: Playwright unavailable."
-    [ "$STAND_IN_DESIGN" != 4 ] || echo "FAIL skill: browser"
+    if [ "$STAND_IN_DESIGN" = 4 ]; then
+        echo "FAIL skill: browser"
+        echo "Design failures:"
+        echo "FAIL skill: browser"
+        echo "     | missing button"
+        echo "design gate: 5 checks, 1 failed, 0s"
+        exit 4
+    fi
 fi
 [ -n "${STAND_IN_QUIET:-}" ] || echo "design gate: 5 checks, 0 failed, 0s"
 exit ${STAND_IN_DESIGN:-0}
@@ -435,6 +470,19 @@ def selftest():
         put(workflow, STAND_IN_WORKFLOW)
         put(os.path.join(repo, 'plugins/sdlc/scripts/check.sh'), STAND_IN_CHECK)
         put(os.path.join(repo, 'scripts/check-design.sh'), STAND_IN_DESIGN)
+        # Run the real pool inside the disposable checkout, including its failure logs.
+        os.makedirs(os.path.join(repo, 'jobs'))
+        shutil.copy(os.path.join(ROOT, 'plugins/sdlc/scripts/check_pool.py'), os.path.join(repo, 'jobs'))
+        for code, failed in [('0', ''), ('1', 'a'), ('3', 'ab')]:
+            for name in ('a', 'passing', 'b'):
+                if name == 'passing':
+                    body = 'echo "FAIL: group leads"; echo "FAIL: fake (exit 1, 0s)"; echo "  | fake error"'
+                    body += '; echo "check: 1 of 1 jobs failed in 1s, first fake: fake"'
+                elif name in failed:
+                    body = f'echo "missing {name}" >&2; echo "shared error"; exit 1'
+                else:
+                    body = 'echo fine'
+                put(os.path.join(repo, 'jobs', 'queue-' + code, name), '\0'.join([name, 'bash', '-c', body, '']))
         put(os.path.join(repo, 'jobs/start.py'),
             r"""import os, pathlib, subprocess, sys, direct
 subprocess.run([sys.executable, "jobs/second.py"], check=True)
@@ -485,7 +533,7 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
         tip = git('rev-parse', 'HEAD')
         other = git('commit-tree', 'HEAD^{tree}', '-m', 'unrelated')
         args = ['--changed', 'HEAD^']
-        for full, design in [('0', '0'), ('3', '0'), ('0', '4'), ('3', '4')]:
+        for full, design in [('0', '0'), ('1', '0'), ('3', '0'), ('0', '4'), ('3', '4'), ('2', '0')]:
             rc, out = go(*args, '--node', n22, first=n24, STAND_IN_FULL=full, STAND_IN_DESIGN=design,
                          DESIGN_PLAYWRIGHT='browser project')
             calls = [line for line in out.splitlines() if 'stand-in args' in line]
@@ -493,14 +541,36 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
                   rc == (int(full) or int(design)) and calls == [
                       f'full stand-in args [--changed {sha}]', f'design stand-in args [--changed {sha}] node v22.9.1']
                   and 'python variables []' in out and f'project {repo}/browser project' in out, out)
-            report = out.partition('batch report: ')[2]
-            check('batch ends with both counts, times and all failures',
-                  report.startswith(f'commit {tip}, base HEAD^ ({sha})')
-                  and re.search(r'9 jobs, [0-9.]+s', report) and re.search(r'5 checks, [0-9.]+s', report)
-                  and ('FAIL: a' in report and 'FAIL: b' in report) == (full != '0')
-                  and ('FAIL skill: browser' in report) == (design != '0'), out)
+            log, _, report = out.partition('batch report: ')
+            rows = report.splitlines()
+            details = rows[3:]
+            status = 'ok' if full == '0' else f'FAILED (exit {full})'
+            gate = 'ok' if design == '0' else 'FAILED (exit 4)'
+            total = '?' if full == '2' else '3'
+            check(f'batch rows and failure details ({full}, {design})',
+                  len(rows) >= 3 and rows[0] == f'commit {tip}, base HEAD^ ({sha})'
+                  and rows[1].startswith(f'batch report: selected jobs {status}, {total} jobs, ')
+                  and rows[2].startswith(f'batch report: design gate {gate}, 5 checks, ')
+                  and all(re.search(r', \d+\.\d+s$', row) for row in rows[1:3])
+                  and details.count('FAIL skill: browser') == int(design == '4')
+                  and ('     | missing button' in details) == (design == '4'), out)
+            if full == '2':
+                check('queue error before jobs start', details == ['mktemp: permission denied'], out)
+                continue
+            failed = {'0': [], '1': ['a'], '3': ['a', 'b']}[full]
+            summaries = [line for line in log.splitlines() if line.startswith('check: ')]
+            check(f'only failed jobs and their own previews ({full}, {design})',
+                  'FAIL: group leads' in log and 'fake error' in log
+                  and [line.split()[1] for line in details if line.startswith('FAIL:')] == failed
+                  and [line for line in details if line.startswith('  | ')] ==
+                  [line for name in failed for line in (f'  | missing {name}', '  | shared error')]
+                  and summaries and [line for line in details if line.startswith('check: ')] ==
+                  (summaries[-1:] if failed else [])
+                  and (failed or design != '0' or not details), out)
         rc, out = go(*args, first=n22, STAND_IN_FALLBACK='1')
-        check('a fast fallback cannot pass', rc == 2 and 'changed: selecting the jobs failed' in out.splitlines()[-1], out)
+        check('a fast fallback reports only the selector failure after passing jobs', rc == 2 and
+              out.partition('batch report: ')[2].splitlines()[3:] ==
+              ['changed: selecting the jobs failed (exit 1), so every fast job runs'], out)
         rc, out = go(*args, first=n22, STAND_IN_QUIET='1')
         check('missing design summary cannot pass', rc == 2 and 'design gate: missing result line' in out, out)
         rc, out = go(*args, first=n22, STAND_IN_SKIP='1')
