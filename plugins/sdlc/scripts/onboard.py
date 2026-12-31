@@ -2547,23 +2547,45 @@ def _preview(files, notes, agent, command):
     return lines + ['The full text: %s' % command]
 
 
+def _bare_checkout(root):
+    """Use probe's default branch, including its rejection of branches owned by lanes."""
+    from lane_shared import Ctx, LaneError
+    try:
+        ctx = Ctx(root)
+    except LaneError as e:
+        raise SetupError(str(e)) from e
+    if not ctx.wts[0]['bare'] or not ctx.main:
+        raise SetupError('no main checkout: the bare HEAD must name an existing local branch outside the lanes')
+    paths = [w['path'] for w in ctx.wts if not w['bare'] and w['branch'] == ctx.main]
+    if len(paths) != 1 or repo_root(paths[0]) != paths[0]:
+        raise SetupError('no main checkout: check out %s in exactly one worktree' % ctx.main)
+    return paths[0]
+
+
 def _require_main(root, *args):
     """A linked tree has its own Git directory and its own copies of both mode files."""
     dirs = _git_text(root, 'rev-parse', '--git-dir', '--git-common-dir').splitlines()
     if len(dirs) != 2:
         raise SetupError('cannot identify the main checkout')
-    if os.path.realpath(os.path.join(root, dirs[0])) == os.path.realpath(os.path.join(root, dirs[1])):
+    if (os.path.realpath(os.path.join(root, dirs[0])) == os.path.realpath(os.path.join(root, dirs[1]))
+            and repo_root(root)):
         return
     command = _command(*args)
     # The linked tree's own config may not see core.bare when extensions.worktreeConfig is enabled.
     first = _git_text(root, 'worktree', 'list', '--porcelain', '-z').partition('\0\0')[0].split('\0')
     if 'bare' in first:
-        raise SetupError('this bare repository has no main checkout. Run in a non-bare clone:\n%s' % command)
-    # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
-    import wtroot
-    main = wtroot.main_top(root)
-    if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
-        raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
+        try:
+            main = _bare_checkout(root)
+        except SetupError as e:
+            raise SetupError('%s. Then run:\n%s' % (e, command)) from e
+        if os.path.realpath(root) == os.path.realpath(main):
+            return
+    else:
+        # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
+        import wtroot
+        main = wtroot.main_top(root)
+        if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
+            raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
     raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
                      % (shlex.quote(main), command))
 
@@ -7213,7 +7235,7 @@ def _break_at(step, how=None):
 
 
 def gate_mode_worktrees(skip):
-    """Each linked tree must refuse both commands before planning, even with a valid setup."""
+    """A linked tree without the main branch must refuse both commands before planning, even with a valid setup."""
     with _fixture() as root:
         expect(_said(run_start, root, 'factory', yes=True)[0] == 0, 'no setup')
         _move_git(root, 'add', '-f', '.')
@@ -7246,6 +7268,43 @@ def gate_mode_worktrees(skip):
                     where = 'no main checkout' if kind == 'bare' else 'cd %s && ' % shlex.quote(os.path.realpath(main))
                     expect(rc == 1 and not out and where in err and err.rstrip().endswith(command)
                            and (_state(main), _state(tree)) == before, '%s %s: exit %d, %r' % (kind, command, rc, err))
+
+
+def gate_bare_mode(fault):
+    """The bare repository names the main branch, even from another checkout."""
+    with _fixture() as root:
+        expect(_said(run_start, root, 'factory', yes=True)[0] == 0, 'no setup')
+        _move_git(root, 'add', '-f', '.')
+        _move_git(root, 'commit', '-qm', 'setup')
+        _git(root, 'branch', '-M', 'trunk')
+        bare, main, other = root + '.bare', root + " z owner's", root + '-a'
+        _git(root, 'clone', '--bare', root, bare)
+        _git(bare, 'worktree', 'add', '-q', '-b', 'lane/test', other, 'HEAD')
+        _git(bare, 'worktree', 'add', '-q', main, 'trunk')
+        before = _state(other)
+        with _swapped({'_bare_checkout': lambda cwd: other} if fault == 'wrong' else {}):
+            for fn, args, kwargs, cmd in ((run_mode, ('live',), {}, 'mode live'),
+                                          (run_start, ('hybrid',), dict(yes=True), 'start --mode hybrid --yes')):
+                rc, out, err = _said(fn, other, *args, **kwargs)
+                where = 'cd %s && ' % shlex.quote(os.path.realpath(main))
+                expect(rc == 1 and where in err and err.rstrip().endswith(cmd) and _state(other) == before, err)
+                rc, out, err = _said(fn, main, *args, **kwargs)
+                expect(rc == 0 and MODES[args[0]] in _text(main, '.claude/settings.json') and _state(other) == before, err)
+        rc, out, err = _script('onboard.py', bare, 'start', '--preview')
+        expect(rc == 1 and where in err and err.rstrip().endswith('start --preview'), err)
+        for case in ('lane', 'detached', 'absent'):
+            if case == 'lane':
+                _git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/lane/test')
+            elif case == 'detached':
+                _git(bare, 'update-ref', '--no-deref', 'HEAD', 'refs/heads/trunk')
+            else:
+                _git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/trunk')
+                _git(main, 'switch', '-q', '--detach')
+            with _swapped({'_bare_checkout': lambda cwd: main} if fault == case else {}):
+                saved = _state(main)
+                for fn, args in ((run_mode, ('live',)), (run_start, ('factory',))):
+                    rc, out, err = _said(fn, main, *args)
+                    expect(rc == 1 and 'no main checkout' in err and _state(main) == saved, case + ': ' + err)
 
 
 def gate_mode_switch(swaps):
@@ -7772,6 +7831,12 @@ GATES = [
         ('allows plain', 'plain'),
         ('allows bare', 'bare'),
     ]),
+    ('bare-mode', gate_bare_mode, None, [
+        ('uses the wrong worktree', 'wrong'),
+        ('accepts a lane HEAD', 'lane'),
+        ('accepts a detached HEAD', 'detached'),
+        ('accepts an absent checkout', 'absent'),
+    ]),
     ('mode-switch', gate_mode_switch, {}, [
         ('leaves half a switch', {'_write_together': _write_in_turn}),
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
@@ -7929,12 +7994,11 @@ def main(argv=None):
         with contextlib.suppress(OSError):  # no git: the line below says it
             subprocess.run(['git', 'init', '-q'], check=False)
         root = repo_root()
+    if root is None and args.cmd in ('mode', 'start'):
+        import wtroot
+        if wtroot.bare_parent() is not None:
+            root = os.getcwd()  # _require_main directs the user to the default branch's checkout
     if root is None:
-        if args.cmd in ('mode', 'start'):
-            import wtroot
-            if wtroot.bare_parent() is not None:
-                print('onboard.py %s: this bare repository has no main checkout. Run in a non-bare clone.' % args.cmd, file=sys.stderr)
-                return 1
         print('onboard.py %s: not a Git work tree; run it inside the repository' % args.cmd, file=sys.stderr)
         return 1
     if args.cmd in ('migrate-context', 'move-state') and roots.light(root):
