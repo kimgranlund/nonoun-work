@@ -1,0 +1,34 @@
+---
+id: T-1630
+issue: 1265
+title: "repository: the browser runner test sees a check that was left running"
+type: bug             # feature | bug | chore | spike | idea
+status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
+priority: P2         # P1 | P2 | P3
+depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
+source_issues: []    # plain GitHub issues this ticket solves, e.g. [612, 613]
+created: 2026-12-31
+---
+
+## Goal
+A stopped browser suite that leaves a check running makes its test fail.
+
+## Intent
+- Do: Let the case "no stub left running after the host kill" find the stand-in checks by their process, not by a path in their command.
+- Non-goals: A change to `scripts/check-design-browser.sh`, unless the repaired case shows that it really leaves a check behind; a shorter or longer wait in the test.
+- Done when: the criteria below hold.
+
+## Context
+The case searches the process list for the folder of the test. The runner starts most checks with a relative path (`node scripts/check-acceptance.mjs`), so that folder is not in their command. Tried on 31 December: with such a stand-in check started just before and still running for 20 s, the case printed `ok - no stub left running after the host kill`. The stand-in writes `begin <id> <process number>` and `end <id> <process number>` to its `events` file, so the numbers are there. T-1624 (#1251) changes the same file: start after it is on main.
+
+## Acceptance criteria
+- [ ] 1. With one stand-in check left running on purpose the case fails and names it. Without one it passes. The pull request shows both.
+- [ ] 2. The same holds for a check that ignores TERM, and for a process that a check started itself.
+- [ ] 3. A process number that the system gave to another program does not count as a left-over check.
+- [ ] 4. The other cases that look for a left-over process or server in this file are tried the same way, and the pull request says for each whether it saw the planted one.
+- [ ] 5. The other cases of the file keep their names, and all pass.
+
+## Constraints
+- Files: `scripts/test-design-browser.sh`
+- Shared: `changelog.d/**`
