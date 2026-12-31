@@ -36,6 +36,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     repository's scripts beside it, so a path outside it selects nothing there.
   - any path: also the test commands of the other plugins that scripts/plugin-tests.py of this repository picks for it
     (T-1350: its list, and the plugin-tests.json of a skill, name the files each command reads)
+  - every script and hook searched by settings_check.paths: also the settings_check job (T-1580)
   - scripts/check.sh, scripts/check_pool.py: every job
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
@@ -91,8 +92,6 @@ REMOVAL_READERS = {
     'scripts/tickets.py': 'ticket_issues.py',
     'scripts/check_select.py': 'gate_receipt.py',
     'scripts/gate_lock.py': 'gate_receipt.py',
-    'scripts/records.sh': 'settings_check.py',
-    'hooks/warn-risky-change.sh': 'settings_check.py',
 }
 PEERS = tuple('plugins/%s/' % p for p in ('brand-design', 'code-projects', 'context', 'design', 'dev-tools', 'rsi'))
 # T-1351: paths outside plugins/sdlc/ with their jobs beside EVERY, from a trace of the files each fast job reads.
@@ -231,6 +230,14 @@ def plugin_tests(top):
     return module
 
 
+def settings_input(rel):
+    # Reduced copies have no scan. Deleting the scanner itself still selects its job by name.
+    if not os.path.isfile(os.path.join(HERE, 'settings_check.py')):
+        return False
+    import settings_check
+    return settings_check.scanned(rel)
+
+
 class Selector:
     def __init__(self, plugin=PLUGIN):
         self.plugin = plugin
@@ -342,8 +349,11 @@ class Selector:
             got = self.one(p, landing)
             if got is ALL:
                 return list(self.names)
-            if not landing:
-                reader = REMOVAL_READERS.get(p.removeprefix('./').removeprefix(PREFIX))
+            if not landing and p.removeprefix('./').startswith(PREFIX):
+                rel = p.removeprefix('./')[len(PREFIX):]
+                if settings_input(rel):
+                    want.update(self.owners('scripts/settings_check.py'))
+                reader = REMOVAL_READERS.get(rel)
                 if reader:
                     want.update(self.owners('scripts/' + reader))
             if landing and not os.path.lexists(os.path.join(self.top, p)):
@@ -1112,12 +1122,20 @@ def selftest():
                 selected = s.select([path])
                 check(f'{table}: {target} selects every job of {owner}', jobs and jobs <= set(selected), selected)
 
+    for rel in ('scripts/onboard.py', 'scripts/lanes.py', 'hooks/block-publish.sh', 'skills/decompose/scripts/coverage_check.py'):
+        got = s.select([PREFIX + rel])
+        check(rel + ': settings search and commands', 'settings_check' in got and len(got) < n_all, got)
+    for path in ('docs/CONTEXT.md', 'changelog.d/T-1580.md', 'plugins/design/scripts/example.py',
+                 PREFIX + 'skills/chain/SKILL.md', PREFIX + 'scripts/lanes_tests/view.py'):
+        got = s.select([path])
+        check(path + ': outside the settings search', 'settings_check' not in got, got)
+
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
-    check('rule proofs: the standalone selftest', proofs == sel('rule_proofs'), proofs)
+    check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
     dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
     check('dispatch.py alone exercises the hook', 'hook-selftest' in dispatch and len(dispatch) < n_all, dispatch)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
-    check('leaf script: its job and check.py', leaf == sel('check.py', 'cite_check'), leaf)
+    check('leaf script: its job, check.py and the settings search', leaf == sel('check.py', 'cite_check', 'settings_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
@@ -1173,7 +1191,7 @@ PYTHON
         check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, {'lanes-1', 'lanes-6'} <= set(got) and len(got) < n_all, got)
     check('a package that is no <name>_tests folder: all', s.select([PREFIX + 'scripts/traces/cli.py']) == s.names)
     skill_script = s.select([PREFIX + 'skills/decompose/scripts/coverage_check.py'])
-    check('skill script: its job before the skills/ rule', skill_script == sel('check.py', 'coverage_check'), skill_script)
+    check('skill script: its job before the skills/ rule', skill_script == sel('check.py', 'coverage_check', 'settings_check'), skill_script)
     docs = s.select(['docs/references/sdlc-internals.md'])
     check('docs-only path: check.py and docs-repo', docs == sel('check.py', 'docs-repo'), docs)
     got = s.select(['README.md', 'plugins/design/x.md'])
@@ -1240,7 +1258,7 @@ PYTHON
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
           and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging'),
+    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging', 'settings_check'),
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
@@ -1331,7 +1349,7 @@ PYTHON
         open(os.path.join(tmp, 'docs', 'new.md'), 'w').close()
         got, paths, _ = selected_for('HEAD', plug)
         check('changed: an edit plus an untracked file', paths == ['docs/new.md', PREFIX + 'scripts/cite_check.py']
-              and got == [n for n in Selector(plug).names if n in ('check.py', 'cite_check', 'docs-repo')], (paths, got))
+              and got == [n for n in Selector(plug).names if n in ('check.py', 'cite_check', 'docs-repo', 'settings_check')], (paths, got))
         lst = os.path.join(tmp, 'list')
         os.makedirs(lst)
         for i, name in enumerate(['fanout', 'cite_check', 'check.py']):
