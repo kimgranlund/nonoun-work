@@ -3,7 +3,7 @@ id: T-1589
 issue: 1173
 title: "sdlc: a landing during the move of the state writes its line to the right ledger"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The open question is line 2370 of `docs/work/NOTES.md`. In a simulation `move-st
 ## Constraints
 - Files: `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/roots.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1589: A lane that moves the state now writes its line to the new ledger, and the next check starts from it. I corrected the paragraph in sdlc-internals.md while joining. Commit d584605d9e2f2c127804be032d1e529d721d7931 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

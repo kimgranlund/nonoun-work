@@ -3,7 +3,7 @@ id: T-1588
 issue: 1172
 title: "design: an icon review can keep a drawing at one size and send it back at another"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ In `references/family.template.json` the field `entryTemplate.decision` holds on
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1588: An icon review can keep a drawing at one size and send it back at another, and the old family files read as before. Commit be33b1d52c36d39e7fd32db307d4694b6a7807ad is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

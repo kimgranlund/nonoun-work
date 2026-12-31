@@ -3,7 +3,7 @@ id: T-1586
 issue: 1170
 title: "design: the narrow window check also reads the widths at which the page changes"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The check reads a fixed list of widths. A fault that lies wholly between two of 
 ## Constraints
 - Files: `plugins/design/skills/ui-geometry/scripts/conditions.mjs`, `plugins/design/skills/ui-geometry/scripts/conditions.js`, `plugins/design/skills/ui-geometry/scripts/conditions.test.mjs`, `plugins/design/skills/ui-geometry/scripts/check-conditions-browser.mjs`, `plugins/design/skills/ui-geometry/references/conditions.md`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1586: The narrow window check reads the widths of the page's own media queries and names every width and style sheet it left out. The full browser run on a real Mac passed too. Commit 0d22d22e938953052ddb26dd461a8cd94b34179f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

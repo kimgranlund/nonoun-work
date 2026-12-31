@@ -1,0 +1,8 @@
+{
+  "id": "loop",
+  "decision": "revise",
+  "reviews": [
+    {"sizePx": 24, "state": "rest", "decision": "keep", "reason": "The gap stays open."},
+    {"sizePx": 16, "state": "rest", "decision": "revise", "reason": "The ends touch."}
+  ]
+}

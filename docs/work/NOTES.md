@@ -1402,12 +1402,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1181: bug: sdlc: preserve parent edits during follow-up ID reservation (2026-12-20)
 
-- decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run.
-- decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion.
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close, the `unreserve` failure path): no case or probe forces a ref-delete failure, so the "names the ref with the delete command" message (Do #3) was read, not run. -> T-1185
+- decide: plugins/sdlc/scripts/tickets.py (cmd_close reservation loop): if `remote_id` raises after the remote POST succeeded, `mine[-1][2]` is still False, so unwind would not delete that remote ref. note: an unlikely edge, not covered by a criterion. -> T-1185
 
 ## T-1183: sdlc: onboard writes a root block that matches the session mode (2026-12-20)
 
-- decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory.
+- decide: plugins/sdlc/scripts/onboard.py:468 decide: the handoff Intent says to bump `TYPED_VERSION`; the build keeps it at 5 and says why in the template comment and `icm-layout.md` (a bump would give every factory repo a diff). No acceptance criterion names the bump. Cost: a repo already declaring live or hybrid reads `stale AGENTS.md` until a plain `setup`, and an older plugin refreshes a live v5 block back to factory. -> T-1338
 - decide: plugins/sdlc/scripts/onboard.py:1317 note: under Codex with no settings file, `setup --init --mode live` writes a factory block, because Codex writes no settings and the block has no other mode source (documented in the builder report).
 
 ## T-1184: bug: sdlc: preserve another worktree’s ID when close rolls back (2026-12-20)
@@ -1422,10 +1422,10 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1185: bug: sdlc: report failed or uncertain remote reservation cleanup accurately (2026-12-20)
 
-- decide: `plugins/sdlc/scripts/tickets.py:2720`: claim DELETE probe on `release` with the fake gh. A 404 or an unapplied 502 raises the bare `gh: Not Found (HTTP 404)` or `gh: Bad Gateway (HTTP 502)`, naming neither the ref nor that the issue was already published as `status:ready` and the local handoff released. State left: remote `refs/sdlc/claims/T-0001` stays; a `release` rerun says `not claimed; nothing written`; `claim` says `already claimed (remote refs/sdlc/claims/T-0001)`. Only `claim --handover --reason` recovers it. A 502 whose DELETE was applied also exits 1 and falsely suggests failure, but leaves no ref and re-claims cleanly. The 404 case is new in this diff (base swallowed it); the 502 case is old. A 422 `Reference does not exist` with the ref gone passes.
-- decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed.
-- decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it.
-- decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria.
+- decide: `plugins/sdlc/scripts/tickets.py:2720`: claim DELETE probe on `release` with the fake gh. A 404 or an unapplied 502 raises the bare `gh: Not Found (HTTP 404)` or `gh: Bad Gateway (HTTP 502)`, naming neither the ref nor that the issue was already published as `status:ready` and the local handoff released. State left: remote `refs/sdlc/claims/T-0001` stays; a `release` rerun says `not claimed; nothing written`; `claim` says `already claimed (remote refs/sdlc/claims/T-0001)`. Only `claim --handover --reason` recovers it. A 502 whose DELETE was applied also exits 1 and falsely suggests failure, but leaves no ref and re-claims cleanly. The 404 case is new in this diff (base swallowed it); the 502 case is old. A 422 `Reference does not exist` with the ref gone passes. -> T-1230
+- decide: `plugins/sdlc/scripts/tickets.py:5010`: the same probe on the last step of `close` (parent with no follow-up) behaves better. A 404, an unapplied 502 and an applied 502 each leave the issue closed, the claim ref held (or gone if applied), the local handoff still `claimed` and unarchived, with a bare gh error. A `close --dry-run` plus rerun then finishes: ref removed, folder archived. A 422 `Reference does not exist` with the ref gone closes in one run. Nothing is stranded here, but the message does not name the ref or say the issue is already closed. -> T-1230
+- decide: `decide:` give `release` and the last close step the same ref-naming, outcome-aware message as the id refs, and cover the claim DELETE with a case; the solo report already lists this as open and the handoff criteria do not name it. -> T-1230
+- decide: `decide:` the solo report also lists `create_ref` reading any 422 as "held by another" and a lost claim POST leaving a claim ref behind; both are outside the handoff's criteria. -> T-1230
 
 ## T-1194: sdlc: S8 Include superseded runs in task report totals after replanning (2026-12-20)
 
@@ -1435,7 +1435,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1188: sdlc: S2 Validate plan completion, loop subjects and per-plan stop records (2026-12-20)
 
 - fix-now: `docs/references/sdlc-internals.md:157` still says "`plan-state.json` holds `replans` and `stopped` only and is written only by `stop`, `replan` and `resume`" after the keyed-file edit earlier in the same paragraph, and the exit-2 list there omits `state-ambiguous`; same paragraph should name the keyed file and the legacy migration.
-- decide: `docs/planning/compaction-prompt.md:39` lists `plan-state.json` as a POINT locator (planning doc, not edited).
+- decide: `docs/planning/compaction-prompt.md:39` lists `plan-state.json` as a POINT locator (planning doc, not edited). -> T-1464
 - note: `plugins/sdlc/scripts/plan_check.py:243` `STATUS_LOOP_RE` flags any bare `role`, `builder` or `solo` word in a fixed-interval loop (builder report Open item); narrowing is a follow-up.
 
 ## T-1189: sdlc: S3 Verify process identity and keep fleet and trace reports in scope (2026-12-20)
@@ -1494,7 +1494,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1221: dev-tools: D5 Check browser extension crop edges and every clipboard measurement (2026-12-20)
 
-- decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale.
+- decide: CHANGELOG.md (Unreleased, Fixed entry): note: the entry says the clipboard verdict "checks the bitmap width", but `validateSummary` at `plugins/dev-tools/skills/browser-extension-verify/scripts/export-checks.mjs` checks bitmap width and height and both scales; the entry understates the fix and is stale. -> T-1221
 - decide: Real browser: `node plugins/dev-tools/skills/browser-extension-verify/scripts/verify.mjs ../native-dom-charts` ran headless in Playwright 1.63 Chromium 153 in 3.8s and printed `result: pass`. A real valid export is still accepted by the stricter edge check: measuredCrop and download were `ok` at 1x (120x60) and 2x (240x120), clipboardPregranted was `ok` with bitmap and scale matching, the DPR control still showed the devicePixelRatio crop wrong at 1x bitmap, and the denial sentinel passed. The native permission prompt and the toolbar click remain unverified, as the script itself states.
 - decide: The `redck.py deviations` run printed no process deviation line.
 
@@ -1586,8 +1586,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1206: design: G11 Keep copied UI kits and their examples aligned with shipped recipes (2026-12-20)
 
-- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step.
-- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket.
+- decide: plugins/design/skills/ui-frameworks/scripts/verify-kit.py:267-275 and :248: fix-now: the adopted page's module script awaits two `fetch` calls before it attaches the shadow root and sets `innerHTML`, while `SHADOW_WAIT` waits only on `<link>` sheets, so `SHADOW_READ` can run before `ui-button` exists. That gave one exit-2 UNVERIFIED run of `shadow` (1 in 5) under load from concurrent agents. Wait for the `ui-button` in the adopted tree (or set a `window.ready` promise at the end of the module) before the read step. -> T-1206
+- decide: plugins/design/skills/ui-frameworks/SKILL.md (builder report): note: the builder reports `manifests.mjs --check` (X10) fails in a kit made by `create-kit.mjs` for one target, and that SKILL.md offers that command to such a project; not caused by this change, not verified by me, and it needs its own ticket. -> T-1239
 
 ## T-1210: design: G15 Check rendered material edges, shadow layers and inspected artwork (2026-12-20)
 
@@ -1617,8 +1617,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1223: brand-design: B1 Require valid evidence for Muse scores, council seats and verdicts (2026-12-20)
 
 - note: plugins/brand-design/skills/check-brand-council/SKILL.md step 5 table row reads "Steps 6 on" (should be "Step 6 on").
-- decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460).
-- decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6.
+- decide: plugins/brand-design/agents/{strategy,voice,design,creative}-convener.md step 4 still says "too small to seat a third opinion", and their synthesis has no two-valid-report minimum (the solo report names this as open, same gap as #460). -> T-1237
+- decide: plugins/brand-design/skills/check-brand-council/assets/calibration/check-muse.py (the copy the calibration README tells people to run) keeps the old M6 matcher; run notes 2026-06-12-halcyon-muse-run2.md and run3.md would now score 5/6. -> T-1237
 
 ## T-1224: brand-design: B2 Catch false passes and missed evidence in local brand checks (2026-12-20)
 
@@ -1638,7 +1638,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1235: bug: sdlc: the release digest reports negative job seconds for a CI run in progress (2026-12-20)
 
-- decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build.
+- decide: plugins/sdlc/scripts/fixtures/digest.schema.json (and its identical copy plugins/design/skills/ship-digest/references/digest.schema.json) types `ci.finished_at` and `ci.conclusion` as non-null strings, and the digest.py contract table (`'ci': {... 'conclusion': str, ... 'finished_at': str`) says the same. ship-digest `build.mjs` therefore writes no page for a digest holding a run in progress. This is not a regression for such a run: the base shape (null conclusion, 0001-01-01 finish) was also refused, rc 1, on `conclusion`. `finished_at` is now a second refused field, so both need to allow null for the page to build. -> T-1252
 - note: plugins/sdlc/scripts/digest.py:180 `finished_at` is null when any job is unfinished, so a partly finished run is unknown too; this fits the Goal.
 
 ## T-1234: bug: sdlc: /open-questions looks for role results in the task folder (2026-12-20)
@@ -1651,7 +1651,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1242: sdlc: the stdin hook stalls every long role command for up to ten minutes on macOS (2026-12-20)
 
-- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases).
+- decide: plugins/sdlc/hooks/block-role-rm.sh: an `rm -rf /etc/x` on the line after a heredoc is allowed for a verifier (exit 0), while the same command alone is denied (exit 2). The hook is unchanged by this ticket; the new speed test works around it with plain lines (hook-selftest.sh, `"plain": 1` cases). -> T-1250
 
 ## T-1229: bug: sdlc: a verifier pass with indented evidence bullets is refused as unparsed (2026-12-20)
 
@@ -1665,7 +1665,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1230: bug: sdlc: a failed claim ref delete leaves release half done with a bare error (2026-12-20)
 
-- decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself.
+- decide: plugins/sdlc/scripts/tickets.py:5078: `close` with a failed claim DELETE now exits 0 with a `warning:` (the builder declared it). Dependents run and green: `tickets.py selftest` PASS, `lanes.py selftest --shard 8/8` ok (the `issue_store_claim_finish` case holds the warning relay), `ticket_issues.py selftest --no-mutants` ok. I did not run the `fanout.py` selftest or the full `check.sh --changed` (the builder reports 26 jobs, 824 s, exit 0). I did not verify the `fanout.py` `merge_gate_close` warning relay itself. -> T-1518
 - decide: `release` with neither side claimed now exits 0 in the github store (was 1); the file store still refuses. Documented in work-items.md; confirm that is wanted.
 - note: UNVERIFIED on real GitHub (the constraint forbids it): the exact `Reference already exists` 422 text. If it differs, a held claim or id raises an error instead of reading as held.
 - note: `redck.py deviations` printed no `process deviation:` lines.
@@ -1712,7 +1712,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1245: fill-worksheet: Keep multiline edits and references consistent (2026-12-21)
 
-- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:39: note: lf() converts lone CR as the Do says, but no case uses a lone CR; changing `/\r\n?/g` to `/\r\n/g` leaves check.mjs green (chromium, exit 0).
+- decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:39: note: lf() converts lone CR as the Do says, but no case uses a lone CR; changing `/\r\n?/g` to `/\r\n/g` leaves check.mjs green (chromium, exit 0). -> T-1253
 - decide: plugins/design/skills/fill-worksheet/assets/worksheet.js:286: note: splicing the raw `it.text` instead of `name` in the pick leaves check.mjs green because the textarea normalises on put and the caret math is unchanged; an equivalent mutant, not a gap in the criteria.
 - note: the builder's claim that autocomplete still matches raw CRLF names is unrun by me; it is outside the three criteria.
 - note: plan checks all green: grep for the three CRLF names found them, reconcile.test.mjs 14 of 14 pass, `git diff --check` exit 0.
@@ -1733,13 +1733,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1248: brand-design: the project stamp replaces three kinds of file without checking who wrote them (2026-12-21)
 
 - fix-now: plugins/brand-design/skills/brand-corpus/references/stamping.md:72 has an uncommitted one-character edit ("surface —" to "surface:") made after commit f8e016d51. Commit it or drop it before land.
-- decide: plugins/brand-design/scripts/brand_stamp.py:726 refuses every snapshot stamped by any release to date (0.20.0 and older) once its corpus changed, even when nobody edited it (observed rc=1 for old stamps from `v1.0.23`, `v1.0.24`, `v1.0.27`, `v1.0.82` and base; base code restamped such output). Those records hold no hashes, and CHANGELOG and stamping.md tell the user to move `.claude/corpus/` away once.
+- decide: plugins/brand-design/scripts/brand_stamp.py:726 refuses every snapshot stamped by any release to date (0.20.0 and older) once its corpus changed, even when nobody edited it (observed rc=1 for old stamps from `v1.0.23`, `v1.0.24`, `v1.0.27`, `v1.0.82` and base; base code restamped such output). Those records hold no hashes, and CHANGELOG and stamping.md tell the user to move `.claude/corpus/` away once. -> T-1518
 - note: plugins/brand-design/scripts/brand_stamp.py:330 accepts a record without hashes when its shape is one the old writer produced, so a changed date or stage in such a record is not detected. This follows from reading the code and was not run.
 
 ## T-1250: sdlc: the role delete guard misses an rm that is not on the first line of a command (2026-12-21)
 
-- decide: plugins/sdlc/hooks/block-role-rm.sh:72 an escaped quote in `$'...'` (`echo $'it\'s'` then `rm /etc/x`) makes shlex fail, so the hook allows the command. Base and lane both exit 0, on one line or two, so it is older than this ticket and not a line-break defect.
-- decide: plugins/sdlc/hooks/block-role-rm.sh:217 an `rm` after `then`, `do` or `{` on the same line, or inside a double-quoted `$(...)`, is not examined. Base and lane both exit 0, on any line; the builder disclosed all but the `{` form.
+- decide: plugins/sdlc/hooks/block-role-rm.sh:72 an escaped quote in `$'...'` (`echo $'it\'s'` then `rm /etc/x`) makes shlex fail, so the hook allows the command. Base and lane both exit 0, on one line or two, so it is older than this ticket and not a line-break defect. -> T-1259
+- decide: plugins/sdlc/hooks/block-role-rm.sh:217 an `rm` after `then`, `do` or `{` on the same line, or inside a double-quoted `$(...)`, is not examined. Base and lane both exit 0, on any line; the builder disclosed all but the `{` form. -> T-1259
 - note: plugins/sdlc/hooks/warn-risky-change.sh:57 a heredoc apostrophe that leaves a quote open makes the split return no commands, so the advisory reminder is skipped (read, not run). It never blocks.
 
 ## T-1249: ui-materials: the paint check passes when the high-contrast rule of a field edge is removed (2026-12-21)
@@ -1748,7 +1748,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1256: brand-design: in Codex the brand corpus server starts in the plugin cache and misses the open project (2026-12-21)
 
-- decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped bundled brand plugin (`brand_stamp.py plugin`), run with `CLAUDE_PROJECT_DIR` set to another project, now appends "Binding: ... outside the open project" to every answer (observed). The new `resolution-ladder.md` text tells a reader to confirm such a corpus or use the files. Criterion 3 requires the statement for any outside override, so decide whether a server's own bundled corpus is exempt.
+- decide: plugins/brand-design/scripts/brand_corpus_mcp.py:399 a stamped bundled brand plugin (`brand_stamp.py plugin`), run with `CLAUDE_PROJECT_DIR` set to another project, now appends "Binding: ... outside the open project" to every answer (observed). The new `resolution-ladder.md` text tells a reader to confirm such a corpus or use the files. Criterion 3 requires the statement for any outside override, so decide whether a server's own bundled corpus is exempt. -> T-1310
 - note: plugins/brand-design/scripts/brand_corpus_mcp.py:94 "outside" is judged against the nearest `.git` folder, so an override into a worktree nested inside the main checkout is not flagged from the main checkout, and a non-git project opened in a subfolder can be flagged for its own parent corpus (read from the code, not run).
 - note: UNVERIFIED, a live Codex session: that a project `.codex/config.toml` entry replaces the plugin server and starts in the session directory was not run (handoff allows local checks only).
 
@@ -1778,7 +1778,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1252: sdlc: attempt records, the digest schema and the solo statistics each misreport a normal case (2026-12-21)
 
 - decide: plugins/sdlc/scripts/results.py:396 a headerless headline such as `pass (5/5)` now reads as no verdict in `solo_stats.py` and `digest.py`, where the pre-ticket code took the first word (observed on a probe for `solo_stats.py`, read from the c5a249d35 regex for `digest.py`); none of the tracked records changes.
-- decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this.
+- decide: plugins/sdlc/scripts/results.py:396 31 headed tracked records change from pass to invalid, so past pass counts drop; the criterion asks for this. -> T-1529
 - note: plugins/sdlc/scripts/bench-summary.sh:39 still calls `checked_verdict`, so it can read a headerless result differently from `traces/sources/bench.py:72`; it is not one of the readers the criterion names.
 - note: criterion #3 names `dispatch.py record` in prose and the span parser reads it as a command (exit 127 in the solo report); wording only.
 - note: plugins/design/skills/ship-digest/scripts/build.mjs:126 carried from verifier-L2.md, not rechecked: a run with null `conclusion` but a set `finished_at` is still added to CI wall time.
@@ -1801,22 +1801,22 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1254: chore: sdlc: Standardize .wt worktrees and branch cleanup (2026-12-21)
 
-- decide: `plugins/sdlc/scripts/lanes.py:1334` `close`, `finish` and the fanout close still remove with `--force`, delete the branch behind an archive ref, and skip `retire_block` (ignored files, a process sitting in the tree). Plan step 3 asks close to share the eligibility logic; criterion 6 scopes to `--apply`, so it is not failed here.
+- decide: `plugins/sdlc/scripts/lanes.py:1334` `close`, `finish` and the fanout close still remove with `--force`, delete the branch behind an archive ref, and skip `retire_block` (ignored files, a process sitting in the tree). Plan step 3 asks close to share the eligibility logic; criterion 6 scopes to `--apply`, so it is not failed here. -> T-1262
 - note: `plugins/sdlc/scripts/lanes.py:1318` `do_close` carries the lane records and copies the `.sdlc` archive before the last `retire_block`, so a lane that last check keeps has already had its records copied to the primary checkout.
 - note: `plugins/sdlc/scripts/check.sh:64` the criteria name the unsharded `lanes.py selftest`, which took 12 min 01 s here and outran the 600 s foreground cap (the harness detached it at 590 s and it finished, exit 0); `--shard 1/2` and `2/2` are the forms that fit.
 - note: `plugins/sdlc/references/worktrees.md:5` every copyable command relies on `$SDLC`, and the page gives no command that sets it.
 - note: `plugins/sdlc/scripts/wtroot.py:301` the run-folder sweep that `lanes.py sweep --apply` calls still removes a dead owner's temp trees with `--force` and deletes the folder; read as the temp cleanup criterion 6 leaves with its owner.
 - note: `docs/work/1254-worktree-lifecycle/handoff.md:63` the backticked `lanes.py sweep`, `git worktree remove` and `git worktree move` in criteria 5 to 7 are prose, not commands (run bare they exit 127 or 128, as the builder reports); each criterion names its selftest, which is what was run.
-- decide: `plugins/sdlc/scripts/fanout.py:1383` a global `git worktree prune` still runs in the temp-tree owners (also `fanout.py:2921`, `:3205`, `:3832`, `dispatch.py:1668`, `run.sh:593`, `reap-tmp-worktrees.sh:62`, `steps.py:4157`, `:4706`); none is on the `lanes.py sweep --apply` path, so criterion 6 holds, but the shared instructions say never prune globally.
+- decide: `plugins/sdlc/scripts/fanout.py:1383` a global `git worktree prune` still runs in the temp-tree owners (also `fanout.py:2921`, `:3205`, `:3832`, `dispatch.py:1668`, `run.sh:593`, `reap-tmp-worktrees.sh:62`, `steps.py:4157`, `:4706`); none is on the `lanes.py sweep --apply` path, so criterion 6 holds, but the shared instructions say never prune globally. -> T-1262
 
 ## T-1263: council-rules: count abstentions and joint findings by rule, in the Claude path as in the Codex runner (2026-12-21)
 
-- decide: the Chair holds the id-to-owner lists (`plugins/brand-design/scripts/council_codex.py` sealed `participants_by_handle`, and `two-phase-model.md`), while criterion 3 says only the moderator holds the map. This input predates the ticket and the Chair needs it to route own claims.
+- decide: the Chair holds the id-to-owner lists (`plugins/brand-design/scripts/council_codex.py` sealed `participants_by_handle`, and `two-phase-model.md`), while criterion 3 says only the moderator holds the map. This input predates the ticket and the Chair needs it to route own claims. -> T-1534
 - note: `plugins/brand-design/scripts/council_check.py:148` removing the claim shuffle leaves both suites green (observed in the first check); the shuffle predates this ticket.
 
 ## T-1264: make-council: set up and check a project council for Claude Code and Codex (2026-12-21)
 
-- decide: plugins/brand-design/skills/council-rules/references/roster-file-contract.md:1 decide: it does not mention `--hosts`; the builder left it because T-1263 owns the file.
+- decide: plugins/brand-design/skills/council-rules/references/roster-file-contract.md:1 decide: it does not mention `--hosts`; the builder left it because T-1263 owns the file. -> T-1264
 - decide: .sdlc/runtime/tasks/1264-project-council-both-hosts/1264-solo-L2.md:3 note: the report says nothing is committed, but the build is commits `785ad7a6f` and `9f2e3e4b2`.
 - decide: plugins/brand-design/scripts/roster_check.py:537 note: removing this raise stays green, but it is equivalent: line 540 refuses every input it catches, and only the message differs.
 - decide: plugins/brand-design/scripts/roster_check.py:594 note: this raise is redundant, `_load` reports the same "does not exist", so removing it stays green without changing the verdict.
@@ -1824,8 +1824,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1262: sdlc: lanes.py close and finish skip the ignored-file and process checks that sweep makes (2026-12-21)
 
 - fix-now: docs/references/sdlc-internals.md:13 still says `reap-tmp-worktrees.sh` removes each dead-owner prefix "with its registered worktrees, then prunes"; the script no longer prunes.
-- decide: plugins/sdlc/skills/bench/SKILL.md:32 still tells the reader to run a global `git worktree prune` in its cleanup step, against the Goal's "no cleanup step" wording; it is not one of the scripts the Expected lines name.
-- decide: plugins/sdlc/scripts/lanes.py `ignored_files` walks every file under a top-level ignored `node_modules/` (only subfolder names are filtered), so `tool_files` can stamp a whole install into `sdlc-tool-files.json` at open and at each gate (from reading the code, not measured).
+- decide: plugins/sdlc/skills/bench/SKILL.md:32 still tells the reader to run a global `git worktree prune` in its cleanup step, against the Goal's "no cleanup step" wording; it is not one of the scripts the Expected lines name. -> T-1294
+- decide: plugins/sdlc/scripts/lanes.py `ignored_files` walks every file under a top-level ignored `node_modules/` (only subfolder names are filtered), so `tool_files` can stamp a whole install into `sdlc-tool-files.json` at open and at each gate (from reading the code, not measured). -> T-1317
 - note: plugins/sdlc/scripts/lanes.py `tree_block` now stops `finish` when a shell or agent has its working directory in the lane, so a session sitting in its own lane needs `--force` or must leave it (the builder reports the same).
 - note: the process stop for `finish` was not observed on its own; it calls the same `tree_block` that the close case exercised with a live process.
 - note: the worktree guard hook allowed only `nonoun-work.worktrees/tmp`, not the `.wt/tmp/1262-verifier-L2` prefix the brief names, so the base copy was made with `git archive` in the scratch dir.
@@ -1837,7 +1837,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1266: ui-design-system: find a control by its visible words, and link to one exact example state (2026-12-21)
 
-- decide: plugins/design/AGENTS.md:88 asks a new browser check outside wireframe-review for a row in `inventory()`, a case in `launch()` and a stub in the gate's test; `guide-probe.mjs` has none (as `probe.mjs` has none), the new sentence at :92 says to run it by hand, and those scripts are outside the ticket's Files list.
+- decide: plugins/design/AGENTS.md:88 asks a new browser check outside wireframe-review for a row in `inventory()`, a case in `launch()` and a stub in the gate's test; `guide-probe.mjs` has none (as `probe.mjs` has none), the new sentence at :92 says to run it by hand, and those scripts are outside the ticket's Files list. -> T-1476
 - note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:77 has no rule asserting that emptied families and their nav links hide, that a query restored after Back is re-applied, or that focus moves to Repair after "Restore item" (read, not mutated).
 - note: plugins/design/skills/ui-design-system/scripts/guide-probe.mjs:1 was run in Chromium only here; the builder's WebKit and Firefox runs are unverified.
 - note: ~/Library/Caches/ms-playwright lost cached builds chromium-1259, chromium_headless_shell-1223, chromium_headless_shell-1259, firefox-1586 and webkit-2405 when the verifier ran `playwright install chromium webkit` in its scratch project; run `npx playwright install` in any project that still needs them.
@@ -1863,13 +1863,13 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1269: sdlc: a green check counts once: receipts bound to the tree and the command (2026-12-21)
 
 - fix-now: plugins/sdlc/agents/verifier.md:24 and plugins/sdlc/references/local-first.md:11 let a CI result for the head commit replace a local run without requiring a clean tree. A lane with an uncommitted build has files that result never ran on.
-- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run).
+- decide: plugins/sdlc/scripts/gate_receipt.py `reuse` protects only install gates. With a build gate covered and a later gate not covered, the later gate runs on missing or stale ignored build output (read from the code, not run). -> T-1312
 - note: no live role run followed the new role sentences; the builder report says so, and no criterion names one.
 - note: the verifier brief's throwaway prefix (`nonoun-work.wt/tmp/...`) is refused by hooks/block-stray-worktree.sh, which expects `nonoun-work.worktrees/tmp`. I used a `git archive` copy in the scratch dir instead.
 
 ## T-1271: sdlc: the builder shows each new rule failing without it before the first review (2026-12-21)
 
-- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`.
+- decide: plugins/sdlc/agents/solo.md:43 the trim dropped "With the raw command, create the worktree and branch yourself first and start the session from that directory", and I found no other copy of that instruction in `plugins/sdlc`. -> T-1473
 - decide: plugins/sdlc/scripts/results.py:492 generated `.toml` adapters count as code, so a role-text-only change in this repo is refused until the report says `none: <reason>`.
 - note: plugins/sdlc/scripts/results.py:471 only `-` and `*` lines are judged; a numbered or `+` line with no case passes beside a good one (probed, exit 0).
 - note: the installed 1.12.1 worktree hook refused the brief's `.wt/tmp` throwaway prefix, so I used a `git archive` copy in the scratch dir instead of a worktree.
@@ -1906,7 +1906,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1280: bug: design: Hide the Compare caret when its select is hidden (2026-12-22)
 
-- decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal).
+- decide: plugins/design/skills/explore-variants/assets/feedback.js:455 only selects follow the source's visibility, so a hidden mirrored range, number or checkbox still shows its label, and a select inside a hidden wrapper still shows too (read from the code, not run; outside the ticket's select-and-caret goal). -> T-1284
 - note: plugins/design/skills/explore-variants/assets/feedback.js:457 a class-based `display: none` on the select has no check in `check.mjs`; the probe saw it hide, and show again when the class was removed, in both engines.
 - note: plugins/design/skills/explore-variants/SKILL.md:106 the edited line was joined to 228 characters, longer than the wrapped lines around it.
 
@@ -1920,9 +1920,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1278: bug: sdlc: Protect foreign and detached worktrees during cleanup (2026-12-22)
 
 - fix-now: plugins/sdlc/scripts/wtroot.py:59 the module docstring still says `lanes.py sweep` prints an unmarked folder only when `mine()` says it is this repo's; `lanes.py` dropped that filter in this change (only `dispatch.py:1636` still calls `mine()`).
-- decide: plugins/sdlc/scripts/lanes.py:1509 by reading lines 1509 to 1518, not by a run: records are carried into the main checkout before the last look at line 1515, and a stop there drops the archive ref but not the carried records, against T-1262's "a kept lane leaves nothing there". `case_live_race` checks the carried record only for the lane stopped before the carry.
-- decide: plugins/sdlc/scripts/dispatch.py:1636 `sweep_tmp` drops the new `kept: <why>` verdicts, so `dispatch.py record` says nothing about a run folder the sweep keeps (observed: the edited folder stayed with no line).
-- decide: plugins/sdlc/scripts/dispatch.py:1667 `remove_tmp` and plugins/sdlc/scripts/reap-tmp-worktrees.sh:58 still run `git worktree remove --force --force` and then delete the folder (lines 1670 and 61) with no `scratch_block`; seen by grep, both files untouched by the diff. The plan names only `wtroot.py` sweep and its `lanes.py` caller.
+- decide: plugins/sdlc/scripts/lanes.py:1509 by reading lines 1509 to 1518, not by a run: records are carried into the main checkout before the last look at line 1515, and a stop there drops the archive ref but not the carried records, against T-1262's "a kept lane leaves nothing there". `case_live_race` checks the carried record only for the lane stopped before the carry. -> T-1283
+- decide: plugins/sdlc/scripts/dispatch.py:1636 `sweep_tmp` drops the new `kept: <why>` verdicts, so `dispatch.py record` says nothing about a run folder the sweep keeps (observed: the edited folder stayed with no line). -> T-1283
+- decide: plugins/sdlc/scripts/dispatch.py:1667 `remove_tmp` and plugins/sdlc/scripts/reap-tmp-worktrees.sh:58 still run `git worktree remove --force --force` and then delete the folder (lines 1670 and 61) with no `scratch_block`; seen by grep, both files untouched by the diff. The plan names only `wtroot.py` sweep and its `lanes.py` caller. -> T-1283
 - note: plugins/sdlc/scripts/wtroot.py:304 the locked and edited reasons inside `scratch_block` and the ownerless-marker rule have no removed-once proof of their own; with them off, the unforced `git worktree remove` in `_collect` still refuses a locked or edited tree.
 - decide: ../../../.claude/plugins/cache/nonoun-work/sdlc/1.12.1/hooks/block-stray-worktree.sh refused the brief's throwaway prefix `tmp:1278-verifier-L3` and allows only `../nonoun-work.worktrees/tmp`. No worktree was made; the base scripts were exported with `git archive d5ac4b21 plugins/sdlc` into the scratch dir instead. The hook's prefix and the dispatch brief's prefix disagree.
 - note: not run here: `check.sh --changed` (the builder reports 1297 s, over the 600 s foreground cap), the full lanes shard 1/4 (only the 11 T-1278 and LAST-CHECK mutants of it ran, plus 4 verifier-made ones), and the `dispatch.py` and `fanout.py` selftest shards. Those rest on the builder's report.
@@ -1950,7 +1950,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1283: sdlc: guard the run-folder cleanup that still removes by force (2026-12-22)
 
 - fix-now: plugins/sdlc/scripts/wtroot.py:82 the `Importable:` list lost `destination, path_blocked` (T-1279) in merge 215b1335d; both functions still exist and main 68f605c19 lists them.
-- decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own prefix still removes with `--force --force` and `rm -rf` (line 594), with no look for a foreign or locked checkout; the ticket does not list it.
+- decide: plugins/sdlc/scripts/run.sh:591 the exit cleanup of a run's own prefix still removes with `--force --force` and `rm -rf` (line 594), with no look for a foreign or locked checkout; the ticket does not list it. -> T-1461
 - fix-now: plugins/sdlc/scripts/fanout.py:285 the help text still says the reaper removes each dead-owner prefix, with no mention that it now keeps a protected one.
 - note: plugins/sdlc/scripts/run-selftest.sh:543 the fixture changed: a dead run's tree that lost its `.git` file is now kept by the reaper, where it was removed before.
 - note: the `lanes.py` shards took 26 min and 11 min on a loaded host, so this run passed its 25m budget.
@@ -1958,7 +1958,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1281: bug: sdlc: Require exact tip evidence before retiring a lane (2026-12-22)
 
-- decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no remote, in a repo with two GitHub remotes, counts every remote as the target's repository; the probe returned `pr_gap` None for a merged pull request of the second remote's repository with the tip and base `main`. A remote-tracking target, a tracked local target and a single remote each kept that lane.
+- decide: plugins/sdlc/scripts/lanes.py:789 a local target that tracks no remote, in a repo with two GitHub remotes, counts every remote as the target's repository; the probe returned `pr_gap` None for a merged pull request of the second remote's repository with the tip and base `main`. A remote-tracking target, a tracked local target and a single remote each kept that lane. -> T-1281
 - note: docs/specs/sdlc/lane-lifecycle.md:128 the row 10 line still reads `closed <lane> (content in <into>)` and line 267 still says `close` closes by content; only the sentence at line 395 says T-1281 replaced both.
 - note: plugins/sdlc/scripts/lanes.py:1306 the `# APPLY-RECHECK` marker has no `MUTANTS` entry, at the base commit too.
 - note: the full mutants shard `selftest --shard 1/4` and `check.sh --changed` were not run here; 17 of the 80 mutants were run one by one, each red. Shard 3/4 took over 10 minutes at a load average of 25.
@@ -1973,7 +1973,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1289: scripts: a check that each skill works from its own folder (2026-12-22)
 
 - decide: plugins/design/skills/ui-design-system/scripts/style-proof.mjs:13 and :70 import peer modules from folders passed as arguments, so no path is in the code and the static check neither reports nor counts them.
-- decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14 still name only links into another plugin and do not link the new rule; both files are outside the ticket.
+- decide: plugins/context/AGENTS.md:30 and plugins/code-projects/AGENTS.md:14 still name only links into another plugin and do not link the new rule; both files are outside the ticket. -> T-1464
 - decide: scripts/skill-independence.json:7 the council unit also holds make-critic and the four `-facts` skills; the earlier verifier found that a three-member unit passes with no new finding.
 - note: plugins/sdlc/scripts/check.sh:166 the skill-to-packaging rule applies to `--changed` only, not to `--rerun`.
 - note: /tmp/.v1289 is a stray copy of one reference page left by the earlier verifier.
@@ -1981,7 +1981,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1286: sdlc: a ticket claims the files it writes when its lane opens (2026-12-22)
 
-- decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, `sweep` ignores path claims for any lane with a ticket. This loosens a T-1278 guard, and `docs/planning/sdlc/write-areas.md` (Protected files) says a person approves a loosening. Observed: unmerged, uncommitted, untracked, locked, zero-commit and claimed-ticket lanes are all kept; only a merged, clean, unlocked lane of a done ticket goes.
+- decide: plugins/sdlc/scripts/lanes.py:1249 with the setting on, `sweep` ignores path claims for any lane with a ticket. This loosens a T-1278 guard, and `docs/planning/sdlc/write-areas.md` (Protected files) says a person approves a loosening. Observed: unmerged, uncommitted, untracked, locked, zero-commit and claimed-ticket lanes are all kept; only a merged, clean, unlocked lane of a done ticket goes. -> T-1532
 - note: plugins/sdlc/scripts/lanes.py:1248 the comment "whose status was just read" is not true for an external id such as `#12`, whose lane holds `**` and was listed for removal once merged and unlocked (the same outcome as with the setting off, read from the code, not run). From the code too: a manual claim on a `fanout.py run` or integration lane with a ticket no longer keeps it, although `open` claimed nothing there.
 - note: plugins/sdlc/scripts/lanes.py:4008 with the setting off, `claim` and `owners` (line 4053) now re-read the open lanes under the lock; no output difference was seen.
 - note: plugins/sdlc/skills/ticket/templates/feature.md:26 new tickets carry the two empty lines and the guidance line with the setting off too, as criterion 8 requires; none of them counts as a template placeholder.
@@ -1996,7 +1996,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1290: design, dev-tools: skills work without their peer skills (2026-12-22)
 
-- decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare `check.mjs <project>` run no longer includes sdlc's real day; `@digest-day` covers the Node half only, so the browser half needs `--input` by hand.
+- decide: plugins/design/skills/ship-digest/scripts/check.mjs:30 a bare `check.mjs <project>` run no longer includes sdlc's real day; `@digest-day` covers the Node half only, so the browser half needs `--input` by hand. -> T-1535
 - note: plugins/design/skills/ui-frameworks/scripts/siblings.mjs:17 the lookup now reads `SKILLS_DIR` then the shipped `peers/` copies, and the inspector panel's `npm run build` is gone, against the "No behaviour change in any script" constraint; no broken dependent found.
 - note: plugins/design/skills/ui-showcase-bento/scripts/bento.test.mjs:354 the builder reports one intermittent failure of this test (skill not in the diff); it did not fail the gate run above.
 - note: plugins/design/skills/ui-design-system/SKILL.md:1 `--run ui-design-system` (not in criterion 2's list) stays DIFFERENT per `verifier-L2-2.md`: a repository test skips outside a checkout and the optional paired check is not established in place.
@@ -2008,7 +2008,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: main moving without a merge into the lane still lands (observed). That is left to `land_gate` and rule 7.
 - note: an ignored file added after the pass is not named by the verdict check, but finish then refuses it (`ignored file src/k.secret is in no commit`), as the base scripts do. A new untracked `*.log` is not committed, also as before.
 - note: a pass copied from another scratch repo stopped on `cannot read the commit it judged`. By reading only, a hand edit of `review_sha` in the dispatch record would be trusted; records were already hand-editable before this change.
-- decide: with `write_areas: on`, a `run.sh` (Codex) verdict has no `review_sha`, so finish always stops on it. plugins/sdlc/references/worktrees.md says so.
+- decide: with `write_areas: on`, a `run.sh` (Codex) verdict has no `review_sha`, so finish always stops on it. plugins/sdlc/references/worktrees.md says so. -> T-1474
 - note: a two-step chain ticket in my scratch solo lane stopped at `land: stopped: no verifier result` after `verdict: pass`, with the base scripts too, so it is not from this change. The step pins themselves worked, and an edit after them stopped finish.
 - note: not tested: `fanout.py land` by hand, `tickets.py close` and `finish --no-ticket`, which the builder report says do not check the pin; the generated agent copies sync check.
 - note: the base control used `git archive` into the scratch dir, because the worktree hook's prefix (`nonoun-work.worktrees/tmp`) differs from the brief's (`nonoun-work.wt/tmp`).
@@ -2018,20 +2018,20 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1293: brand-design: authoring-voice, one manifest for how a person or product writes (2026-12-22)
 
-- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `check` has no accessibility test, so for a banned "press" with `instead: "click"` it advises `write "click"`, which `words.mjs label` withholds.
-- decide: plugins/brand-design/skills/authoring-voice/scripts/voice.mjs `checkText` faults "Do not" under `contractions: use`, also in a warning; `references/check.md` leaves that to a person.
-- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't.
-- decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only.
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `check` has no accessibility test, so for a banned "press" with `instead: "click"` it advises `write "click"`, which `words.mjs label` withholds. -> T-1463
+- decide: plugins/brand-design/skills/authoring-voice/scripts/voice.mjs `checkText` faults "Do not" under `contractions: use`, also in a warning; `references/check.md` leaves that to a person. -> T-1463
+- decide: plugins/brand-design/skills/authoring-voice/scripts/author.mjs `testManifest` passes a Do on a two-surface card when another rule forbids it on one of them (documented in `references/maintain.md`), and a reader card whose Do equals its Don't. -> T-1463
+- decide: scripts/check-design.sh:87 `--changed` selects `@voice-copy` only when `check-design.sh` changed, so an edit to the home module alone is caught by a whole run only. -> T-1293
 - note: the sdlc plugin's `hooks/block-stray-worktree.sh` refused the brief's throwaway prefix (`nonoun-work.wt/tmp`) and named `nonoun-work.worktrees/tmp`; the old-commit controls used `git archive` into the scratch dir instead.
 
 ## T-1288: sdlc: landing refuses files outside the claim and tests the merged code (2026-12-22)
 
 - fix-now: plugins/sdlc/references/worktrees.md:49 the "Open for a ticket" command has no `--claim`; run as written it refuses with `ticket T-0001 not claimed: set claimed_by: first`.
 - fix-now: plugins/sdlc/references/worktrees.md:44 the Commands table has no `lanes.py finish` row, and the page never gives the `dispatch.py prepare verifier <level> <handoff>` and `dispatch.py record <dispatch.json>` commands; open to close cannot be followed from this page alone. With those supplied, two tickets landed in a row with the setting on.
-- decide: plugins/sdlc/scripts/lanes.py:2404 `fresh_land`: a conflict resolved but not committed in the finish tree is answered with "move them to the lane or discard them"; it only needs `git commit` there.
-- decide: plugins/sdlc/scripts/lanes.py:2425 `claims_stop`: `finish` checks the claim and the verdict on the lane only; a hand commit in the finish tree lands with only the gate to check it (observed with a hand-resolved conflict).
+- decide: plugins/sdlc/scripts/lanes.py:2404 `fresh_land`: a conflict resolved but not committed in the finish tree is answered with "move them to the lane or discard them"; it only needs `git commit` there. -> T-1311
+- decide: plugins/sdlc/scripts/lanes.py:2425 `claims_stop`: `finish` checks the claim and the verdict on the lane only; a hand commit in the finish tree lands with only the gate to check it (observed with a hand-resolved conflict). -> T-1527
 - decide: plugins/sdlc/scripts/lanes.py:3856 `lane_paths`: a file both sides changed, resolved by taking main's exact content, does not count; nothing of the lane's lands, but criterion 7's wording says a both-changed file counts.
-- decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`.
+- decide: plugins/sdlc/scripts/lanes.py:2129 `finish_steps`: a normal landing runs the land gate twice (land and settle); a counting gate logged 2 runs for one `finish`. -> T-1303
 - note: plugins/sdlc/scripts/lanes.py:2404 each rerun after a red gate or a conflict adds one `refs/archive/<date>/finish/<lane>` ref.
 - note: .sdlc/config:1 the config here has no `lane_generated:` line, so a lane that changes `docs/work/ROADMAP.md` would need a claim once the setting is on.
 
@@ -2039,7 +2039,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: plugins/sdlc/skills/bench/SKILL.md:32 the claims that the command works when the folder is gone and answers `is not a working tree` when unregistered were not run: the worktree hook blocked my probe.
 - note: the Goal's "unchanged" from the trial copies was not checked; the brief names no trial copy to compare with, and the artifacts dir has no builder report.
-- decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files.
+- decide: plugins/sdlc/scripts/check.sh:148 runs check-packaging.py without the new `--selftest`, so no gate found in check.sh or release-check.yml runs those 15 cases; wiring it was outside this ticket's files. -> T-1315
 - fix-now: plugins/sdlc/hooks/block-stray-worktree.sh allows only `nonoun-work.worktrees/tmp`, while the brief names `nonoun-work.wt/tmp/1294-verifier-L1`, so no throwaway worktree could be made; the base comparisons used `git archive` copies in the scratch dir instead.
 
 ## T-1295: sdlc: a passing gate is not refused because its log quotes 'no tests ran' (2026-12-22)
@@ -2050,7 +2050,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1296: sdlc: a builder sent back after a failed check adds its cost to the ticket (2026-12-23)
 
-- decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded.
+- decide: plugins/sdlc/scripts/dispatch.py:2113 a completed verifier that was resumed and rewrote its report now records with exit 0 and `repriced`, while `result_sha256` stays the old one and the new report is not validated; before, exit 2 told the caller that nothing was recorded. -> T-1314
 - note: plugins/sdlc/scripts/solo_run.py:439 `record --no-result` by another agent id on an unpriced row that names an agent prints `solo failed` but no longer marks the row failed (read from the code, not run).
 - note: the builder's report says all new solo_run.py cases failed before the change; `the same tokens at a new price change nothing` does not.
 - note: docs/work/1296-rework-counts-in-the-cost/skips.md is untracked in the lane and not in the review sha; it holds the time budget approval.
@@ -2059,24 +2059,24 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1297: sdlc: a ticket that loosens a check lands only with a person's approval (2026-12-23)
 
 - note: no gate receipt covers this tree (`gate_receipt.py covers` rc 1 for tree `d68239471f11`); no criterion names the repo-wide gate and I did not run it, so it is owed before landing.
-- decide: `plugins/sdlc/scripts/loosened.py:171-183`: removing the only counted check from a row or test function that still does something shows no sign; this is documented and left to the verifier.
+- decide: `plugins/sdlc/scripts/loosened.py:171-183`: removing the only counted check from a row or test function that still does something shows no sign; this is documented and left to the verifier. -> T-1531
 
 ## T-1298: sdlc: a changed gate script does not judge its own landing (2026-12-23)
 
-- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs.
+- decide: some unlisted selftests also judge product files. In a throwaway worktree, `task_paths.py selftest ask` failed on a changed `skills/ask/SKILL.md` and `plan_check.py selftest` failed on a changed `skills/clarify/SKILL.md`. Neither script is in `gate_files:`. So a lane that changes such a script and the file it judges gets no first run; only `loosened.py` and the verifier cover it. To protect them, list them and accept more extra runs. -> T-1592
 - fix-now: `docs/references/sdlc-internals.md:199` leaves these out "because main's copy would only test itself". That is incomplete: main's copy would also judge the lane's `SKILL.md`.
 - decide: criterion 8 says "every script such a judge starts as a command" without "to judge with". Read literally it takes in code under test (`derive.mjs`, hooks, and `shards.py:102` starting `lanes.py selftest --list`). I read it as commands run to judge, as the Goal and Constraints do.
 - note: criterion 8 was narrowed on main in `63105c3b5`, after this build's base sha. I judged the narrowed text. The line names no approver.
 - note: the figures "60 of 120" and "48" in `sdlc-internals.md:200` are unverified; I did not replay the lane merges.
-- decide: `plugins/sdlc/scripts/loosened.py` does not read `gate_files:`, so a lane that removes an entry raises no sign.
-- decide: `plugins/sdlc/agents/factory.md:59` mentions `land_gate:` and not `gate_files:`; it is an agent file outside the ticket's files.
-- decide: `plugins/sdlc/scripts/lanes.py` `case_checks_no_ticket`: no case fails when the first run reuses a gate receipt (observed by verifier-L2).
+- decide: `plugins/sdlc/scripts/loosened.py` does not read `gate_files:`, so a lane that removes an entry raises no sign. -> T-1447
+- decide: `plugins/sdlc/agents/factory.md:59` mentions `land_gate:` and not `gate_files:`; it is an agent file outside the ticket's files. -> T-1473
+- decide: `plugins/sdlc/scripts/lanes.py` `case_checks_no_ticket`: no case fails when the first run reuses a gate receipt (observed by verifier-L2). -> T-1528
 
 ## T-1299: plugins: every agent is declared a reader or a writer, and designers get a read-only reviewer (2026-12-23)
 
-- decide: .sdlc/config:13 `gate_files` does not list `scripts/check_agent_access.py` or `scripts/agent-access.json`, so a later lane could weaken the check and be judged by its own copy.
-- decide: plugins/sdlc/scripts/check.sh:172 `--changed` does not select the packaging job for a changed agent file or for the two new files, so only `--fast` and the full run catch an unlisted agent (carried from verifier-L2.md, check.sh unchanged).
-- decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`.
+- decide: .sdlc/config:13 `gate_files` does not list `scripts/check_agent_access.py` or `scripts/agent-access.json`, so a later lane could weaken the check and be judged by its own copy. -> T-1339
+- decide: plugins/sdlc/scripts/check.sh:172 `--changed` does not select the packaging job for a changed agent file or for the two new files, so only `--fast` and the full run catch an unlisted agent (carried from verifier-L2.md, check.sh unchanged). -> T-1315
+- decide: plugins/design/agents/design-reviewer.md:1 has no `model:` line, so it takes the caller's model; the designers say `model: opus`. -> T-1518
 - decide: plugins/design/agents/design-reviewer.md:13 a live run of `design-reviewer` is UNVERIFIED, including that `${CLAUDE_PLUGIN_ROOT}` resolves in its body.
 - note: plugins/design/.claude-plugin/plugin.json and README.md do not name `design-reviewer`.
 - note: scripts/check_agent_access.py:91 the reader check does not look at the Agent tool; the brand-design conveners and chair have it and could start a writer.
@@ -2089,7 +2089,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1300: sdlc: files that change while a reader runs are named in its record (2026-12-24)
 
-- decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files.
+- decide: docs/references/maintainer-guide.md:74 still says what a reader does through a shell command is not checked, with no mention of the new record; the file is outside this ticket's files. -> T-1464
 - note: plugins/sdlc/scripts/dispatch.py:781 an architect's `decompose/` manifest counts as a change where the records folder is not git-ignored, as the builder reports.
 - note: `check.sh --changed` was not rerun (no criterion names it), so the builder's exit 0 is unverified here.
 
@@ -2099,7 +2099,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1307: sdlc: builders do not stop at a prompt for deleting scratch files (2026-12-24)
 
-- decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record.
+- decide: plugins/sdlc/scripts/dispatch.py:3160 the solo branch of `record` leaves the scratch folder, and with no owner marker the crash sweep never removes it, so solo scratch folders pile up in the temp dir; a follow-up could remove it at record. -> T-1318
 - decide: plugins/sdlc/scripts/solo_run.py:208 the builder reports that `fanout.py prep` lanes, Codex runs and `--exec` do not get these lines; those builders can still stop at the prompt (not checked here).
 
 ## T-1301: sdlc: ui-designer edits project files only in generate mode (2026-12-24)
@@ -2107,7 +2107,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: plugins/sdlc/scripts/dispatch.py:753 a mode line with a trailing remark, such as `mode: generate, only a.css`, counts as no mode, and `prepare` gives no warning; the run is then refused at its first edit.
 - note: plugins/sdlc/hooks/block-role-write.sh:30 a `ui-designer` started by hand, with no dispatch, can no longer edit; criterion 3 asks for this.
 - note: plugins/sdlc/scripts/run.sh:490 the legacy `run.sh` path is covered by a synthetic transcript only; no real `claude -p` session was observed.
-- decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here.
+- decide: plugins/sdlc/scripts/check_select.py per the solo report, a change to `dispatch.py` alone does not select `hook-selftest`, although the hook now depends on `dispatch.py ui-mode`; not checked here. -> T-1462
 
 ## T-1303: sdlc: a landing does not test the same code twice (2026-12-24)
 
@@ -2120,9 +2120,9 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1319: sdlc: the session agents use waiting time, hold readers and writers apart, and clean up worktrees (2026-12-24)
 
-- decide: `plugins/sdlc/agents/factory.md:59` narrowed "keep writers out of it after that" (from the verifier being prepared) to "while its verifier works" (`factory.md:85`), so no line asks to keep writers out between the verdict and `finish`; `finish` still stops a changed lane.
-- decide: `plugins/sdlc/agents/factory.md:61` runs `lanes.py sweep --apply` after the preview with no exception for another session's lane; the exception is only at `while-work-runs.md:66`, and the script does not refuse such a lane, so "Never remove what a script refuses" does not cover it.
-- decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name.
+- decide: `plugins/sdlc/agents/factory.md:59` narrowed "keep writers out of it after that" (from the verifier being prepared) to "while its verifier works" (`factory.md:85`), so no line asks to keep writers out between the verdict and `finish`; `finish` still stops a changed lane. -> T-1473
+- decide: `plugins/sdlc/agents/factory.md:61` runs `lanes.py sweep --apply` after the preview with no exception for another session's lane; the exception is only at `while-work-runs.md:66`, and the script does not refuse such a lane, so "Never remove what a script refuses" does not cover it. -> T-1461
+- decide: `plugins/sdlc/references/while-work-runs.md:47` says to read each `remove:` line; `lanes.py open` locks every lane, so a finished lane still locked shows only as `keep: ... reason locked:` and stays until it is closed by name. -> T-1529
 - note: the builder report left out the `sweep` detail lines, which are the `remove:` lines the reference tells the session to read.
 - note: the builder reports that `check.sh --changed` was never green in one piece; no criterion names it and I did not run it.
 - note: `plugins/sdlc/skills/fanout/SKILL.md:81` still runs `lanes.py sweep --apply` without the preview (outside `Files:`).
@@ -2130,8 +2130,8 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1322: sdlc: a GitHub issue that is being worked on carries the label status:claimed (2026-12-24)
 
-- decide: plugins/sdlc/scripts/lanes.py:2897 (also :2917 and :2371, and `fanout.py land`) drops successful `tickets.py` output, so on the usual lane path a refused label shows no warning and a close does not show the still open issues; observed for `open --claim`, read in the code for the others.
-- decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source issue do not know of each other: releasing one frees the issue while the other is still claimed.
+- decide: plugins/sdlc/scripts/lanes.py:2897 (also :2917 and :2371, and `fanout.py land`) drops successful `tickets.py` output, so on the usual lane path a refused label shows no warning and a close does not show the still open issues; observed for `open --claim`, read in the code for the others. -> T-1330
+- decide: plugins/sdlc/scripts/tickets.py:2891 two tickets naming one source issue do not know of each other: releasing one frees the issue while the other is still claimed. -> T-1330
 - note: plugins/sdlc/scripts/tickets.py:2891 a failed free of an already closed source issue prints `mark <n> free`, which `mark` refuses for a closed issue.
 - note: plugins/sdlc/scripts/tickets.py:2937 `issues --claimed` has no `labels_allowed` gate, so in a file-store repository without `issue_labels: on` it still reads through `gh`.
 - note: docs/assets/schemas/ticket.json does not name `source_issues`, while docs/specs/doc-standards/work-items.md:25 says the schema states the same fields as the templates.
@@ -2140,15 +2140,15 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1304: sdlc: the lanes.py tests live in one file per area (2026-12-24)
 
 - note: rule proofs, each removed alone in a copy and seen red: the `run_tests` return line (`--list` empty against 21 on the base), the registration loop (`--list` 3 cases against 21), the `_tests` rule in `check_select.py` (8 `FAIL`), the `fixtures` exclusion in `AREAS` (`AttributeError`, no list).
-- decide: plugins/sdlc/scripts/loosened.py does not follow a fault table from an area file into `lanes_tests/__init__.py` or `fixtures.py`, so later row removals there go unseen.
-- decide: plugins/sdlc/scripts/lanes.py `selftest` exits 0 with an empty list if the `return lanes_tests.run_tests(...)` line is removed, and lists 3 of 21 cases if the registration loop is removed; no permanent case catches either (both reproduced in copies).
-- decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here).
+- decide: plugins/sdlc/scripts/loosened.py does not follow a fault table from an area file into `lanes_tests/__init__.py` or `fixtures.py`, so later row removals there go unseen. -> T-1515
+- decide: plugins/sdlc/scripts/lanes.py `selftest` exits 0 with an empty list if the `return lanes_tests.run_tests(...)` line is removed, and lists 3 of 21 cases if the registration loop is removed; no permanent case catches either (both reproduced in copies). -> T-1515
+- decide: plugins/sdlc/scripts/shards.py:109 `check` accepts a selftest with 0 cases (builder's claim, not rerun here). -> T-1315
 - note: plugins/sdlc/scripts/lanes_tests/landing.py:7, opening.py:7 and ready.py:6 import case functions from other areas, so two tickets can still meet through a combined registered case.
 - note: plugins/sdlc/scripts/lanes_tests/__init__.py:13 `--list` and run order now follow file names, not the base order.
 
 ## T-1324: dev-tools: input-request, an issue that any agent can answer from its link alone (2026-12-24)
 
-- decide: `plugins/dev-tools/skills/input-request/SKILL.md:4` makes the skill user-only, so no agent starts it by itself; the builder asks the maintainer to confirm.
+- decide: `plugins/dev-tools/skills/input-request/SKILL.md:4` makes the skill user-only, so no agent starts it by itself; the builder asks the maintainer to confirm. -> T-1518
 - note: `plugins/dev-tools/skills/input-request/scripts/input_request.py:143` now counts a dash with no space before it as a mark; no test fails when the space is required again (the removal of the dash itself does turn a test red).
 - note: `plugins/dev-tools/skills/input-request/scripts/input_request.py:189` looks for `seen` and `assumed` anywhere in a form hint, so a word such as "unseen" satisfies the `Seen:` check.
 - note: `plugins/sdlc/scripts/check.sh:11` and `docs/references/sdlc-internals.md:209` list the dev-tools jobs without the new `input_request` job.
@@ -2156,7 +2156,7 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 ## T-1329: sdlc: the detector for loosened checks sees tests and planted faults that live in a folder of their own (2026-12-24)
 
-- decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here).
+- decide: `lanes.py` tables `FIELDS` and `AGENTS` are looped over by the tests; moving them to a `lane_*.py` (T-1305) would sign `a` with nothing lost (builder report, not checked here). -> T-1519
 - note: `plugins/sdlc/scripts/lanes_tests/closing.py:1425` (`need(k, ...)`, variable label) removed alone gives no sign; the builder report says all 151 labelled check statements lower the count, and whether it counted this one is unchecked.
 - fix-now: plugins/sdlc/references/worktrees.md:149 still describes sign `a` as fewer test cases "in a file"; it does not mention that a script and its test folder count as one.
 - note: contract dependents traced with `git grep` (`plugins/sdlc/scripts/lanes.py:2450-2547`, `tickets.py:4864-4941`, `lanes_tests/landing.py`): they use `signs`, `keep`, `kept` and `APPROVED` and take each sign line whole, so the longer line breaks none found.
@@ -2164,12 +2164,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1305: sdlc: the working code of lanes.py lives in one module per area (2026-12-24)
 
 - note: docs/work/1305-lanes-code-by-area/handoff.md:30 the lane's copy at the Review sha still has the older 8 criteria; I judged the 9 in the main checkout's handoff, as the brief names it.
-- decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it.
+- decide: plugins/sdlc/scripts/check_select.py:168 a change to `lanes.py` or a `lane_*.py` file does not select the `migrate-worktrees` job under `--changed` (`select` on `lanes.py` lists it on neither base nor Review sha); the fast tier runs it. -> T-1315
 - note: plugins/sdlc/scripts/lane_shared.py:530 `who` sits in the shared module although its test is in `lanes_tests/view.py`; the report gives the reason.
 
 ## T-1306: sdlc: finish with and without a ticket is one landing path (2026-12-24)
 
-- decide: docs/references/sdlc-internals.md:189 the table records six rules that one form lacks by accident (verdict tied to a commit, `merge_union:`, gate with no tests, slot wait told from red, red-gate log, `--backup` on a finished lane). None is added here, as criterion 3 requires.
+- decide: docs/references/sdlc-internals.md:189 the table records six rules that one form lacks by accident (verdict tied to a commit, `merge_union:`, gate with no tests, slot wait told from red, red-gate log, `--backup` on a finished lane). None is added here, as criterion 3 requires. -> T-1331
 - note: plugins/sdlc/scripts/lane_landing.py:301 `run.merged` is not set in `Landing.__init__`, so a new `merging=True` rule placed above `rule_landed` would raise `AttributeError`.
 - note: plugins/sdlc/scripts/lane_landing.py:298 the limit of `--allow-root` to the no-ticket form sits in `finish_steps`, not on the `rule_scope` line of `RULES`.
 - note: .sdlc/runtime/tasks/1306-one-landing-path/1306-solo-L3.md the builder reports that a mistyped command of theirs emptied `/tmp/x`, a file that was not theirs.
@@ -2178,12 +2178,12 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 
 - note: rule proofs `none:` holds, all five changed files are Markdown and no code or check changed; `redck.py deviations` printed nothing.
 - note: `plugins/code-projects/changelog.d/T-1308.md` is not literally under the handoff's `changelog.d/**`; `check.sh --changed` listed it as the pending entry (`docs/references/maintainer-guide.md:96` gives the plugin changelog flag), with changelog-repo ok and 2 jobs ok.
-- decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception.
+- decide: `plugins/code-projects/skills/instructions/references/owner-threads.md:135` says a project with the separate knowledge-stack files keeps them, while line 136 says to keep one word list; the handoff does not name this exception. -> T-1309
 - note: `plugins/code-projects/skills/instructions/SKILL.md:38` "A thread ends in something concrete" is not clearly covered by the owner exemption on line 29, which names one goal, goal titles and resolving.
 
 ## T-1309: code-projects: threads work from complete briefs, one writer by default, and proof before a merge (2026-12-24)
 
-- decide: `plugins/code-projects/skills/memory/SKILL.md:53` hands unfinished work to a new thread with a brief, `skills/transfer/references/targets.md:59` with a pickup prompt; decide which one applies when, and link them.
+- decide: `plugins/code-projects/skills/memory/SKILL.md:53` hands unfinished work to a new thread with a brief, `skills/transfer/references/targets.md:59` with a pickup prompt; decide which one applies when, and link them. -> T-1464
 - decide: `plugins/code-projects/skills/instructions/SKILL.md:61` the tiers can name the builder's own model (an Opus-built workflow change goes to Opus, a Fable-built Deep fork to Fable), against "never the builder's model" at :58. The tiers predate this change.
 - note: `plugins/code-projects/skills/instructions/references/agent-work.md:17` says a script sends protected files to a reviewer; that holds only once a project has set up section 5's path list with those files in it.
 - note: `plugins/code-projects/skills/instructions/references/owner-threads.md:118` "One thread at a time writes contracts" repeats section 6 within the same skill; it predates this change.
@@ -2194,22 +2194,22 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 ## T-1325: design: ui-anatomy, the skill and its guide to the structure of a component (2026-12-24)
 
 - decide: plugins/design/skills/ui-anatomy/references/element.md:62 sources the single tab stop and arrow keys of native radios for Chromium only; Firefox and WebKit have no source, and the builder reports that WebKit's Tab passed over radios in its Playwright run (not observed by me).
-- decide: plugins/design/skills/ui-anatomy/references/element.md:62 links a whole source file of 387 lines with no line anchor; the two places that carry the claim are lines 124-126 and 205-214.
-- decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built twice" (two combobox roles) is prose only; the HTML pair of mistake 1 shows the half-built case.
+- decide: plugins/design/skills/ui-anatomy/references/element.md:62 links a whole source file of 387 lines with no line anchor; the two places that carry the claim are lines 124-126 and 205-214. -> T-1467
+- decide: plugins/design/skills/ui-anatomy/references/mistakes.md:49 "built twice" (two combobox roles) is prose only; the HTML pair of mistake 1 shows the half-built case. -> T-1467
 - note: docs/work/1325-ui-anatomy-guide/handoff.md in the lane lacks the Shared entry for `scripts/context_review_probes.json` that the main checkout's handoff has.
 - note: for T-1326, WebKit 26.6 has no `moveBefore` and Tab in the Playwright WebKit build passed over two buttons (first verifier run); the builder reports the same for radios.
 
 ## T-1312: sdlc: a gate that builds is not skipped when a later gate still has to run (2026-12-24)
 
 - fix-now: docs/specs/sdlc/gate-lock-admission.md:254 still says only a gate that installs dependencies is held back when a later gate has to run; the rule now holds for every gate. The file is outside this ticket's Files and Shared.
-- decide: plugins/sdlc/scripts/fanout.py:167-169 describes receipt reuse without the later-gate condition, so a user who sees a covered gate run again finds no reason in the help.
+- decide: plugins/sdlc/scripts/fanout.py:167-169 describes receipt reuse without the later-gate condition, so a user who sees a covered gate run again finds no reason in the help. -> T-1470
 - note: the builder's result file predates commit 091659731; it says sdlc-internals.md was not edited, and that commit edits it. I did not run `check.sh --changed` on the final commit; the builder reports it green on 81372cf73, and the later commit changes one line of that page only.
 - note: my own slip, not the build's: I copied gate_receipt.py to /tmp/null, outside my scratch folder. The guard hook refused the removal, so that file can be deleted by hand.
 
 ## T-1321: docs: 'lane' gets one meaning in the glossary, and retired words are found by a check (2026-12-24)
 
-- decide: plugins/sdlc/scripts/docs_check.py `alias_rule` reads line by line, so it warns inside an indented code block and a wrapped code span, while criterion 4 says it skips code blocks and spans; the docstring says so.
-- decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change.
+- decide: plugins/sdlc/scripts/docs_check.py `alias_rule` reads line by line, so it warns inside an indented code block and a wrapped code span, while criterion 4 says it skips code blocks and spans; the docstring says so. -> T-1470
+- decide: docs/specs/sdlc/solo-lane/solo-lane-contract.md:8 and docs/references/maintainer-guide.md:24 say `steps.py lane` prints `fix`; an earlier run found the code returns `solo`, `lean` or `full`. This predates the change. -> T-1549
 - note: docs/specs/sdlc/solo-lane/solo-lane-assessment.md:2 pins the contract by blob e60e1b04c912, which an earlier run found matches neither the base nor the review blob; no script reads it.
 - note: docs/README.md:40 and docs/specs/sdlc/README.md:17 use `plan file` in its retired meaning; it stays advice, so criterion 5 does not require a fix.
 

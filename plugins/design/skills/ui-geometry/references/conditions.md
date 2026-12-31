@@ -24,6 +24,16 @@ The normal page is 1280 × 800. One thing changes at a time.
 
 Every line prints the width, the height and the text size that were read back from the page. Text size is the one most characters have. When a value differs from the one asked for, the line says so, nothing under that condition is judged, and the run fails.
 
+### Which window widths are tried?
+
+The three widths above are the starting list. Before narrowing the window, the command reads the document's style sheets once, including imports, nested rules and adopted sheets. For a media query such as `(width < 600px)` it also tries 601, 600 and 599px. That catches a 700px navigation bar that shrinks below 600px and fits at all three usual widths. A fractional boundary gets the nearest whole pixel on each side.
+
+It reads `min-width`, `max-width`, `width` and ranges such as `(35em <= width < 40rem)` in px, em or rem. Both font units use Chromium's initial 16px, even if the page sets a different root size. Automatic widths stay between 320 and 1280px inclusive. The normal size already covers 1280px. A query contributes widths even if another condition, such as print, keeps it from applying.
+
+The command keeps up to 32 distinct widths below normal, taking the three defaults first, then the project's additions, then media queries. Within each group wider widths come first. It tries the selection from wide to narrow. Including the extra steps to locate faults, it reads at most 64 widths below normal. The page's `not looked` lines name skipped widths and sheets the browser would not let it read. If a boundary is still uncertain, the report gives the failing and passing widths it actually read. To check omitted widths, use `off` and `add` together as below. Turning off `narrow-window` also turns off discovery.
+
+The scan can miss calculated lengths, other units, container queries, changes driven by script, and rules loaded later. A fault can still lie between two readings. Add widths for these cases or for devices narrower than 320px.
+
 ## Findings
 
 | Finding | When |
@@ -34,7 +44,7 @@ Every line prints the width, the height and the text size that were read back fr
 | control out of reach | The normal page could bring the middle of the control into the window, and now no scrolling does |
 | touch areas that meet | A target under 24px has another within the 24px circle around its middle, or two enlarged areas cross ([WCAG 2.2, 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). Links in a sentence are exempt, and larger parts may be joined |
 
-When a tried value shows a fault, the command reads more sizes on its milder side. Every fault that any read shows is followed that way, until the sizes read with it and without it are one pixel or one percent apart, also a fault that is gone again at the tried value. Every condition first reads its own start, so both sides of the line were read with the same rule: `fails from 599px, fine at 600px`. A container that is overrun at its own width is listed as `fails at the normal size`. The size named is the mildest one that was read with the fault. What this can miss is a fault, or a milder stretch of one, that lies wholly between two neighbouring sizes that were read: nothing was read there. So add a value at each breakpoint. A fault of the normal page is listed once, under `normal`.
+When a tried value shows a fault, the command reads more sizes on its milder side. Every fault that any read shows is followed that way, until the sizes read with it and without it are one pixel or one percent apart or the width limit is reached, also a fault that is gone again at the tried value. Every condition first reads its own start, so both sides of the line were read with the same rule: `fails from 599px, fine at 600px`. A container that is overrun at its own width is listed as `fails at the normal size`. The size named is the mildest one that was read with the fault. A fault of the normal page is listed once, under `normal`.
 
 ```text
 FAULTS file:///.../sideways.html

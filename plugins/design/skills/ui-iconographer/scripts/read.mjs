@@ -1,4 +1,5 @@
 // Bounded reference lookup. Only read files that ship inside references/.
+import { checkDecisions } from './decisions.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +50,10 @@ function read([name, ...terms]) {
   const file = files.includes(name) ? name : name + '.md'
   if (!files.includes(file)) throw new Error('Choose a reference:\n' + files.join('\n'))
   const text = readFileSync(join(root, file), 'utf8')
-  return file.endsWith('.md') ? section(text, terms) : record(JSON.parse(text), terms)
+  if (file.endsWith('.md')) return section(text, terms)
+  const data = JSON.parse(text)
+  if (data?.entryTemplate || data?.reviews) checkDecisions(data)
+  return record(data, terms)
 }
 
 try {
