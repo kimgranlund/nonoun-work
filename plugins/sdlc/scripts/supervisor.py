@@ -2914,11 +2914,11 @@ def st_control(h, case, patch, want):
         st_fail(f'the main guard occurs {src.count(anchor)} times in {h.me}, expected once')
     d = h.fresh('control')
     os.mkdir(d)
+    from module_copy import copy_modules
+    copy_modules(h.me, d)
     copy = os.path.join(d, 'supervisor.py')
     with open(copy, 'w', encoding='utf-8') as f:
         f.write(src.replace(anchor, '\n' + patch + '\n' + anchor))
-    shutil.copyfile(h.msg, os.path.join(d, 'messages.py'))
-    shutil.copyfile(os.path.join(os.path.dirname(h.msg), 'roots.py'), os.path.join(d, 'roots.py'))  # messages imports it
     t2 = h.fresh('control-harness')
     os.mkdir(t2)
     h2 = Harness(t2, me=copy, template=h.template)
