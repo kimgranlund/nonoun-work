@@ -4,13 +4,14 @@ A part of lanes.py (T-1305), which is the command and passes these names on. USA
 import fnmatch, json, os, re, shlex, shutil, subprocess, sys, tempfile, urllib.parse
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 from lane_shared import (
-    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, local_tickets, out, Path, read_json, resolve_into,
+    claim_path, Ctx, discover, err, find, flock, git, has_ref, KINDS, LaneError, LOCAL_ID, local_tickets, out, Path, read_json, RECORD, resolve_into,
     result, run, RUN_RECORD, short_branch, samepath, scope_text, snapshot, TICKETS, under, utcnow)
 
 USAGE = {'claim': """\
   lanes.py claim <lane> <glob>... [--append]   T-0874 (#102): record that the lane will create or change the paths a git
-                                           :(top,glob) glob names, in <lanes root>/claims.json (every worktree shares it) under
-                                           the lanes.lock flock as {glob: [{lane, path, mode own|append, at}]}; exit 1 with
+                                           :(top,glob) glob names, in <lanes root>/claims.json (after a root change, in
+                                           sdlc-claims.json in Git's common directory). Every worktree shares the file under
+                                           lanes.lock and sdlc-claims.lock as {glob: [{lane, path, mode own|append, at}]}; exit 1 with
                                            `claim refused: <glob> meets <glob>, claimed <mode> by <lane>`, nothing written,
                                            when a glob meets another open lane's claim, unless both are --append (shared
                                            append-only paths such as a CHANGELOG), which print `warn: ... expect conflicts`.
@@ -68,7 +69,8 @@ lanes.lock, in the step that makes the lane, claims the paths of its `Files:` li
 
 WHOLE = '**'  # T-1286: the own claim of a lane that may write anything
 WRITERS = tuple(k for k in KINDS if k != 'integration') + ('host',)  # T-1286: the kinds max_writers: counts
-CLAIMS = 'claims.json'  # T-0874: <lanes root>/claims.json, the path claims every worktree shares
+CLAIMS = 'claims.json'
+SHARED_CLAIMS = 'sdlc-claims.json'  # T-1614: Git's common directory after a root change
 EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'  # meets(): an index entry needs a sha, never its object
 
 
@@ -178,21 +180,61 @@ def claim_globs(globs):
     return got
 
 
+def claims_files(ctx, closing=None):
+    """T-1614: after consolidation even an empty file supersedes every earlier copy.
+    Until then use the usual root and legacy fallback, plus the actual parents of
+    registered lanes. close just removed its tree, so keep its last registration."""
+    shared = ctx.common / SHARED_CLAIMS
+    if shared.exists():
+        return [shared]
+    roots = [ctx.root] + wtroot.legacy_roots(ctx.top)
+    primary = next((r / CLAIMS for r in roots if (r / CLAIMS).exists()), ctx.root / CLAIMS)
+    files = [primary] if primary.exists() else []
+    trees = [Path(closing)] if closing else []
+    for w in ctx.wts:  # CLAIM-ROOTS
+        tree = Path(w['path'])
+        if not w['bare'] and not samepath(tree, ctx.top) and (tree / RECORD).is_file():
+            trees.append(tree)
+    for tree in trees:
+        p = tree.parent / CLAIMS
+        if p.exists() and not any(samepath(p, q) for q in files):
+            files.append(p)
+    return files or [primary]
+
+
 def claims_file(ctx):
-    """<lanes root>/claims.json, else the one a lane wrote under a legacy root before the default moved (T-1254), so an
-    upgrade splits no open claim; <lanes root>/claims.json when none exists."""
-    return next((p for p in [Path(r) / CLAIMS for r in [ctx.root] + wtroot.legacy_roots(ctx.top)] if p.exists()), ctx.root / CLAIMS)
+    return claims_files(ctx)[0]
 
 
-def read_claims(ctx):
-    """claims_file(ctx) as {glob: [{lane, path, mode, at}]}; {} when absent or unreadable."""
-    d = read_json(claims_file(ctx)) or {}
-    return {g: [h for h in v if isinstance(h, dict) and h.get('lane') and h.get('path')]
-            for g, v in d.items() if isinstance(v, list)}
+def read_claims(ctx, closing=None):
+    """Read all sources before the first write. A damaged file must not hide an owner."""
+    claims = {}
+    for p in claims_files(ctx, closing):
+        if not p.exists():
+            continue
+        d = read_json(p)
+        if d is None:  # AREA-READ
+            raise LaneError(f'cannot read the path claims in {p}: repair or remove it, then claim again in each open lane')
+        for g, hs in d.items():
+            if not isinstance(hs, list) or not all(isinstance(h, dict) and h.get('lane') and h.get('path')
+                                                  and h.get('mode') in ('own', 'append') for h in hs):
+                raise LaneError(f'cannot read the path claims in {p}: repair the entry for {g}')
+            rows = claims.setdefault(g, [])
+            for h in hs:
+                if h not in rows:
+                    rows.append(h)
+    return claims
 
 
-def write_claims(ctx, claims):
-    p = claims_file(ctx)
+def write_claims(ctx, claims, closing=None):
+    """Write once under the repository lock. A claim outside its root must remain
+    reachable when that root loses its last tree or the setting changes again."""
+    files = claims_files(ctx, closing)
+    p = files[0]
+    shared = ctx.common / SHARED_CLAIMS
+    if p != shared and (len(files) > 1 or (not samepath(p.parent, ctx.root) and p.parent not in wtroot.legacy_roots(ctx.top))
+                        or any(not samepath(Path(h['path']).parent, ctx.root) for hs in claims.values() for h in hs)):
+        p = shared
     tmp = p.with_name(f'{p.name}.{os.getpid()}.tmp')
     tmp.write_text(json.dumps({g: v for g, v in sorted(claims.items()) if v}, indent=2) + '\n', encoding='utf-8')
     os.replace(str(tmp), str(p))
@@ -557,11 +599,6 @@ def area_refused(ctx, lanes, claims, area, *, ask=False):
 
 
 def held_claims(ctx, lanes):
-    """The claims of the lanes given (live_claims). With write_areas: on an unreadable claims.json stops the caller: read
-    as empty it would let two lanes own one file."""
-    p = claims_file(ctx)
-    if ctx.cfg['write_areas'] and p.exists() and read_json(p) is None:  # AREA-READ
-        raise LaneError(f'cannot read the path claims in {p}: repair or remove it, then claim again in each open lane')
     return live_claims(read_claims(ctx), lanes)
 
 
@@ -585,7 +622,21 @@ def claims_meeting(ctx, claims, want, me=None, holders=None):
 
 
 def hold_claims(ctx, claims, want, lane, path):
-    """Write claims with want {glob: mode} held by the lane at path; the caller holds lanes.lock. The `claimed` lines."""
+    """Automatic open holds its root's lanes.lock. Another root has a different
+    lock, so check any intervening claims before committing the new lane."""
+    with flock(ctx.common / 'sdlc-claims.lock'):
+        ctx.refresh()
+        others = [d for d in discover(ctx) if not samepath(d['path'], path)]
+        current = held_claims(ctx, others)
+        if current != claims:  # CLAIM-RECHECK
+            refused = area_refused(ctx, others, current, dict(want=want, gaps=[], bad=[]))
+            if refused:
+                raise LaneError('\n'.join(refused))
+        return record_claims(ctx, current, want, lane, path)
+
+
+def record_claims(ctx, claims, want, lane, path):
+    """Write the agreed claims under both locks and return the claimed lines."""
     at, me = utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), os.path.realpath(path)
     for g, mode in want.items():
         claims[g] = [h for h in claims.get(g, []) if os.path.realpath(h['path']) != me] + [dict(lane=lane, path=path, mode=mode, at=at)]
@@ -594,7 +645,7 @@ def hold_claims(ctx, claims, want, lane, path):
 
 
 def claim_paths(target, globs, append=False, cwd='.'):
-    """T-0874 (#102): record in <lanes root>/claims.json, under the lanes.lock flock, that lane target owns each glob
+    """T-0874 (#102): record under both claims locks that lane target owns each glob
     (mode own, or append with append=True). Refuses (rc 1, nothing written) when a glob meets one another open lane
     holds, naming that lane, unless both claims are append; two append claims warn. Holders whose lane is gone are
     dropped on the way. Returns a result dict."""
@@ -611,10 +662,12 @@ def claim_paths(target, globs, append=False, cwd='.'):
     if far:
         raise LaneError(f'bad claim glob {far!r}: it is outside the repository')
     ctx.root.mkdir(parents=True, exist_ok=True)
-    with flock(ctx.root / 'lanes.lock'):
+    with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
         # T-1286: a lane opened since the first look holds claims too
         ctx.refresh()  # CLAIM-FRESH
         lanes = discover(ctx)
+        if not any(x['owner'] and samepath(x['path'], me) for x in lanes):
+            raise LaneError(f'no open lane at {me}')
         claims = held_claims(ctx, lanes)
         holders = set()
         lines, refused = claims_meeting(ctx, claims, want, me, holders)
@@ -622,7 +675,7 @@ def claim_paths(target, globs, append=False, cwd='.'):
             shared = {g: mode for g, mode in lane_claims_of(claims, d).items() if mode == 'append'}  # AREAS-SHARED
             refused += areas_refused(ctx, [x for x in lanes if not samepath(x['path'], me)], claims, {**shared, **want}, holders)  # AREAS-CLAIM
         if not refused:
-            lines += hold_claims(ctx, claims, want, d['lane'], d['path'])
+            lines += record_claims(ctx, claims, want, d['lane'], d['path'])
     if refused:
         refused += handover_lines(ctx, lanes, holders, ask=True)
         return result(1, '\n'.join(refused), lane=d['lane'], path=d['path'], branch=d['branch'])
@@ -641,12 +694,12 @@ def release_claims(target, globs=(), cwd='.'):
 def drop_claims(ctx, path=None, name=None, globs=None):
     """Remove the claims held by the lane at path (or recorded under lane name or path name), limited to globs when
     given; the `released <lane> <glob>` lines. close calls it with the closed lane's path."""
-    if not claims_file(ctx).exists():
-        return []
     me = os.path.realpath(path) if path else None
     lines = []
-    with flock(ctx.root / 'lanes.lock'):
-        claims = read_claims(ctx)
+    with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
+        closing = path if path and any(w['path'] == path for w in ctx.wts) else None
+        ctx.refresh()
+        claims = read_claims(ctx, closing)
         for g, hs in claims.items():
             if globs is not None and g not in globs:
                 continue
@@ -654,7 +707,7 @@ def drop_claims(ctx, path=None, name=None, globs=None):
             lines += [f'released {h["lane"]} {g}' for h in gone]
             claims[g] = [h for h in hs if h not in gone]
         if lines:
-            write_claims(ctx, claims)
+            write_claims(ctx, claims, closing)
     return lines
 
 
@@ -664,7 +717,7 @@ def owners(cwd='.'):
     ctx = Ctx(cwd)
     if not claims_file(ctx).exists():
         return []
-    with flock(ctx.root / 'lanes.lock'):
+    with flock(ctx.root / 'lanes.lock'), flock(ctx.common / 'sdlc-claims.lock'):
         ctx.refresh()  # OWNERS-FRESH
         claims = read_claims(ctx)
         live = live_claims(claims, discover(ctx))

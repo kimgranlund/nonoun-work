@@ -65,6 +65,88 @@ def case_claims(script, base):
     return fails
 
 
+def case_claim_roots(script, base):
+    """T-1614: change each setting, leaving the writer where Git registered it."""
+    fails = []
+    for key in ('lanes_root', 'worktree_root'):
+        t = Fixture(base, script, 'claim-roots')
+        old = f'{key}: ../first root\n'
+        t.write({'.sdlc/config': old})
+        a, tree, _ = t.open('first', None, '--kind', 'live')
+        rc, o = t.lanes('claim', a, 'one.py', 'two.py')
+        if rc:
+            return [f'claim setup: {o}']
+        t.write({'.sdlc/config': f'{key}: ../second\n'})
+        b, other, _ = t.open('second', None, '--kind', 'live')
+        rc, o = t.lanes('claim', b, 'one.py', cwd=other)
+        if rc != 1 or f'claimed own by {a}' not in o:
+            fails.append(f'claim root {key}: second writer got {rc}: {o}')
+            continue
+        t.write({'two.py': 'work'}, cwd=other)
+        rc, o = t.lanes('claims', 'check', cwd=other)
+        if rc != 1 or f'owned by {a}: two.py' not in o:
+            fails.append(f'claim check {key}: {rc}: {o}')
+        if key == 'lanes_root':
+            rc, o = t.lanes('claim', '--release', a, 'two.py')
+            if rc or f'released {a} two.py' not in o:
+                fails.append(f'claim release {key}: {rc}: {o}')
+        rc, o = t.lanes('close', a)
+        if rc or tree.exists() or f'released {a} one.py' not in o:
+            fails.append(f'claim close {key}: {rc}: {o}')
+            continue
+        t.write({'.sdlc/config': old})
+        t.open('first', None, '--kind', 'live')
+        if t.lanes('owners', '--json') != (0, '[]') or t.lanes('claim', b, 'one.py', 'two.py')[0]:
+            fails.append(f'claim return {key}: a reopened lane recovered old claims')
+    return fails
+
+
+def case_claim_root_race(script, base):
+    """T-1614: a new file cannot hide the old one. Two writers reach the first
+    update together. Then race an automatic open against a different root lock."""
+    t = Fixture(base, script, 'claim-root-race')
+    t.write({'.sdlc/config': 'lanes_root: ../old\n'})
+    a, tree, _ = t.open('first', None, '--kind', 'live')
+    if t.lanes('claim', a, 'old.py')[0]:
+        return ['claim race setup failed']
+    t.write({'.sdlc/config': 'lanes_root: ../new\n'})
+    b, other, _ = t.open('second', None, '--kind', 'live')
+    old = tree.parent / 'claims.json'
+    (other.parent / 'claims.json').write_text('{}')
+    before = old.read_text()
+    old.write_text('{')
+    rc, o = t.lanes('claim', b, 'old.py')
+    old.write_text(before)
+    if rc != 1 or str(old) not in o:
+        return [f'claim damaged: want a stop naming the old file, got {rc}: {o}']
+    expected = {('old.py', a)}
+    for files, codes in [(('a.py', 'b.py'), [0, 0]), (('both.py', 'both.py'), [0, 1])]:
+        ps = [subprocess.Popen([sys.executable, str(script), 'claim', name, f], cwd=cwd,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              for name, f, cwd in zip((a, b), files, (tree, other))]
+        said = [p.communicate(timeout=60)[0] for p in ps]
+        expected.update((f, name) for p, name, f in zip(ps, (a, b), files) if p.returncode == 0)
+        rc, o = t.lanes('owners', '--json')
+        if sorted(p.returncode for p in ps) != codes or rc or {(r['glob'], r['lane']) for r in json.loads(o)} != expected:
+            return [f'claim race: want {codes} and {expected}, got {said}: {o}']
+
+    # A checkout hook runs after open checked claims and before it writes them.
+    t = area_fixture(script, base, 'claim-root-open', 'worktree_root: ../before')
+    a, _, _ = t.open('first', None, '--kind', 'live')
+    area_ticket(t, 1, '- Files: `src/a.py`')
+    hook = t.top / '.git' / 'hooks' / 'post-checkout'
+    hook.write_text(f'#!{sys.executable}\nimport os, sys\nos.chdir({str(t.top)!r})\n'
+                    'with open(".sdlc/config", "w") as f: f.write("write_areas: on\\nworktree_root: ../after\\n")\n'
+                    f'os.execl(sys.executable, sys.executable, {str(script)!r}, "claim", {a!r}, "src/a.py")\n')
+    hook.chmod(0o755)
+    rc, o = area_open(t, 1)
+    code, owners = t.lanes('owners', '--json')
+    if rc != 1 or f'claimed own by {a}' not in o or code or [(r['lane'], r['glob']) for r in json.loads(owners)] != [(a, 'src/a.py')] \
+            or t.ok('rev-parse', '-q', '--verify', 'refs/heads/lane/T-0001-n1'):
+        return [f'claim late open: want first writer alone and automatic open undone, got {rc}: {o}, {owners}']
+    return []
+
+
 def case_claims_check(script, base):
     """T-0875 (#102): lane own owns fin2.txt and nt.txt and holds fin.txt as append; the finish lane fin claims its
     own mine.txt. claims check in fin refuses fin2.txt naming own, warns on fin.txt, passes mine.txt; --staged sees
@@ -845,7 +927,7 @@ AREA_MUTANTS = (  # T-1286
      'area alone', 'without it a ticket with no list opens beside others (T-1286)'),
     ('AREA-MAX', "if len(writers) >= ctx.cfg['max_writers']:" + '  # AREA-MAX', 'if False:  # AREA-MAX', case_area_max,
      'area max', 'without it any number of writers opens (T-1286)'),
-    ('AREA-READ', "if ctx.cfg['write_areas'] and p.exists() and read_json(p) is None:" + '  # AREA-READ', 'if False:  # AREA-READ', case_area_claim,
+    ('AREA-READ', "if d is None:" + '  # AREA-READ', 'if d is None: continue\n        if False:  # AREA-READ', case_area_claim,
      'area unreadable', 'without it a broken claims.json reads as no claim (T-1286)'),
     ('AREA-FIRST', 'refused = area_refused(ctx, lanes, held_claims(ctx, lanes), area, ask=True)' + '  # AREA-FIRST', 'refused = []  # AREA-FIRST', case_area_store,
      'before any ticket claim', 'without the first look --claim claims the ticket of a refused lane (T-1286)'),
@@ -889,6 +971,22 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
+    @cases(19)
+    def claim_roots():
+        need('claim roots', case_claim_roots(script, base),
+             'both root settings preserve claims across a change and drop them on release and close (T-1614)')
+        need('claim root race', case_claim_root_race(script, base),
+             'two processes preserve distinct claims, refuse collisions and recheck automatic open across roots (T-1614)')
+
+    @cases(19)
+    def claim_root_mutants():
+        each_mutant((
+            ('CLAIM-ROOTS', 'for w in ctx.wts:  # CLAIM-ROOTS', 'for w in ():', case_claim_roots,
+             'claim root lanes_root', 'without registered worktrees a new root hides an open claim (T-1614)'),
+            ('CLAIM-RECHECK', 'if current != claims:  # CLAIM-RECHECK', 'if False:', case_claim_root_race,
+             'claim late open', 'without the final check a concurrent open can take an owned file (T-1614)'),
+        ))
+
     @cases(34)
     def claims():
         need('claims', case_claims(script, base),

@@ -49,6 +49,10 @@ land_gate: make test
 
 The root is `<parent of the primary checkout>/<its folder name>.wt/`, whatever the remote is called and also when asked from a linked worktree. A bare clone uses `<bare parent>/lanes`. A line in the [project settings](#project-settings) wins, in this order: `lanes_root:` for lanes, then `worktree_root:` for lanes and for the throwaway trees of roles, then the default. Probe, open and the migration all use that one result. `tmp`, `fanout`, `host`, `finish` and `logs` in it are reserved.
 
+Changing `worktree_root:` or `lanes_root:` leaves open lanes in place. `lanes.py` checks the `claims.json` beside each lane registered with Git, even when the new folder already has one. A second writer gets `claim refused` with the holder's name. Run `lanes.py owners` to see who holds each path.
+
+When a write spans folders, `lanes.py` saves the claims together in `sdlc-claims.json` in Git's common directory. From then on it uses only that file, even when empty. Switching back cannot restore a claim that `close` or `claim --release` dropped.
+
 In a bare clone, `probe` and `open` take the default branch from the bare repository's own `HEAD`. The order of linked checkouts does not matter. If `HEAD` is detached, names a missing branch or points to a lane, choose a target with `--into` or `lane_into:`. In that case the lane starts from the chosen target unless you give `--base`.
 
 | Work | Branch | Folder in the root |
