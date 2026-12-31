@@ -92,7 +92,6 @@ scan_lines, has_import, find_block, digest, decide, ROWS, plan, run_setup, run_c
 """
 import argparse
 import collections
-import concurrent.futures
 import contextlib
 import difflib
 import functools
@@ -6536,8 +6535,12 @@ def gate_move_stopped(run):
                 got = _move_state_of(root)
                 expect(rc == 0 and got == want, 'stop after %s, %s: %d %s %s' % (step, kind, rc, err, sorted(
                     k for k in {**got[0], **want[0]} if got[0].get(k) != want[0].get(k)) or got[1]))
-            with concurrent.futures.ThreadPoolExecutor(6) as pool:
-                list(pool.map(stopped, range(len(steps)), steps))
+            # Try a partially carried file first: both a premature finish and a
+            # double carry show up here. Stop at the first failure without
+            # starting other copies. A good move still visits every step.
+            first = steps.index('lines of .sdlc/CONTEXT.md')
+            for n in sorted(range(len(steps)), key=lambda i: i != first):
+                stopped(n, steps[n])
 
 
 def gate_move_refusals(run):
@@ -6756,6 +6759,8 @@ def gate_suggest(swaps):
     ada, bob, cyd = ('Ada', 'ada@x'), ('Bob', 'bob@x'), ('Cyd', 'cyd@x')
     test, two, three = {'tests/a.py': '1\n'}, '2 people worked here in the last 90 days', '3 people worked here in the last 90 days'
     rows = [  # files, people, days, whether there is a remote, the mode, why
+        ({'docs/tickets/one/handoff.md': A_TICKET}, (ada, bob), 1, False, 'factory', 'there are tickets here already'),
+        (test, (ada, bob, cyd), 100, True, 'live', NO_HINT),
         ({}, (), 1, False, 'live', NO_HINT),
         ({}, (), 1, True, 'live', NO_HINT),
         (test, (ada, ada), 1, True, 'live', NO_HINT),
@@ -6765,11 +6770,9 @@ def gate_suggest(swaps):
         (test, (ada, bob, cyd), 1, False, 'hybrid', three),
         ({}, (ada, bob, cyd), 1, True, 'hybrid', three),
         (test, (ada, bob, cyd), 80, True, 'factory', three + ', and there are tests and a remote'),
-        (test, (ada, bob, cyd), 100, True, 'live', NO_HINT),
         ({}, (ada, ('ADA', 'other@x')), 1, False, 'live', NO_HINT),
         ({}, (ada, ('A. Lovelace', 'Ada@x')), 1, False, 'live', NO_HINT),
         ({}, (ada, ('renovate[bot]', 'r@x'), ('dep', '1+dep[bot]@x')), 1, False, 'live', NO_HINT),
-        ({'docs/tickets/one/handoff.md': A_TICKET}, (ada, bob), 1, False, 'factory', 'there are tickets here already'),
         ({'docs/tickets/.0001-one/handoff.md': A_TICKET}, (), 1, False, 'factory', 'there are tickets here already'),
         ({'.sdlc/one/handoff.md': A_TICKET}, (), 1, False, 'factory', 'there are tickets here already'),
         ({'w/one/handoff.md': A_TICKET, 'AGENTS.md': settings_block('work_root: w\n')}, (), 1, False, 'factory', 'there are tickets here already'),
@@ -7013,6 +7016,12 @@ def gate_grow(swaps):
 def gate_start(swaps):
     """start sets a repository up in one run, asks once, writes all or nothing, and its preview fits on a screen."""
     with _swapped(swaps):
+        _gate_preview_size()
+        with _fixture(OWN_FILES) as root:
+            before = _state(root)
+            for step in ('ready docs/CONTEXT.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote docs/layout.md', 'wrote .claude/settings.json'):
+                rc, out, err = _said(run_start, root, 'hybrid', yes=True, hook=_break_at(step))
+                expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, 'start stopped at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
         for mode, agent, others in (('live', 'sdlc:live', ('hybrid', 'factory')), ('hybrid', 'sdlc:hybrid', ('live', 'factory')),
                                     ('factory', 'sdlc:factory', ('live', 'hybrid'))):
             with _fixture() as root:
@@ -7131,12 +7140,6 @@ def gate_start(swaps):
             os.symlink('OTHER.md', os.path.join(root, 'CLAUDE.md'))
             rc, out, err = _said(run_start, root, 'live', yes=True)
             expect(rc == 1 and '  unmanaged CLAUDE.md\n' in out, 'CLAUDE.md is a link to another file: exit %d, %r' % (rc, out))
-        _gate_preview_size()
-        with _fixture(OWN_FILES) as root:
-            before = _state(root)
-            for step in ('ready docs/CONTEXT.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote docs/layout.md', 'wrote .claude/settings.json'):
-                rc, out, err = _said(run_start, root, 'hybrid', yes=True, hook=_break_at(step))
-                expect(rc == 1 and 'nothing was changed' in err and _state(root) == before, 'start stopped at %s: exit %d, %r, %r' % (step, rc, err, _files(root)))
         for files in (OWN_FILES, {}):  # the first light setup, stopped after each of its steps
             for step in ('ready AGENTS.md', 'ready CLAUDE.md', 'ready .claude/settings.json', 'wrote AGENTS.md', 'wrote CLAUDE.md', 'wrote .claude/settings.json'):
                 with _fixture(files) as root:
@@ -7187,6 +7190,7 @@ def _break_at(step, how=None):
 def gate_mode_switch(swaps):
     """mode changes the session agent and its text together, or neither."""
     with _swapped(swaps):
+        _gate_mode_refused()
         with _fixture(OWN_FILES) as root:
             rc, out, err = _said(run_mode, root, 'live')
             expect(rc == 1 and _files(root) == sorted(OWN_FILES) and err.rstrip().endswith('start --mode live'), 'not set up: exit %d, %r' % (rc, err))
@@ -7278,7 +7282,6 @@ def gate_mode_switch(swaps):
             rc, out, err = _said(run_mode, root, 'hybrid')
             expect(rc == 0 and json.loads(_text(root, SETTINGS_PATH)) == {'agent': 'sdlc:hybrid'} and _text(root, 'AGENTS.md') == text
                    and 'with its text' not in out, 'a repository whose text has no mode: exit %d, %r' % (rc, out))
-        _gate_mode_refused()
 
 
 def _gate_mode_refused():
@@ -7426,6 +7429,8 @@ def gate_shell(swaps):
                 rc, out, err = _script('onboard.sh', root, *args, answers=answers)
                 expect(rc == want and out.count('Your answer: ') == asked and 'usage' not in err and _state(root) == before,
                        'onboard.sh %s with %r: exit %d, %r, %r' % (args, answers, rc, out, err))
+                if asked:
+                    expect(out.count(QUESTION) == 1, 'onboard.sh: expected the question once: %r' % out)
                 if not args and answers != 'live\nn\n':
                     expect(all('start --mode ' + m in err for m in MODES), 'missing choices: %s' % err)
                 expect(answers != '' or args or 'no answer, so nothing was written' in err, 'onboard.sh, end of input: %r' % err)
@@ -7723,7 +7728,9 @@ GIT_LOCATION_ENV = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DI
 def selftest(names=None):
     saved = dict((k, os.environ.pop(k)) for k in GIT_LOCATION_ENV + ('SDLC_BACKEND', 'CODEX_THREAD_ID', 'CODEX_SANDBOX') if k in os.environ)
     try:
-        return _selftest(names)
+        # No sample hooks to create and copy in each throwaway repository.
+        with _env(GIT_TEMPLATE_DIR=''):
+            return _selftest(names)
     finally:
         os.environ.update(saved)
 
@@ -7734,6 +7741,30 @@ def _selftest_options(parser):
                         help='run only the named gate (repeatable, default: all)')
 
 
+def _run_gate(gate, impl):
+    """Remember only the fixed locations of a fixture's checkout and Git directories
+    and whether it is bare. Each fixture has its own absolute path for its lifetime.
+    Read settings, tracked files, refs and worktree membership afresh on every call.
+    A negative variant gets a fresh cache too."""
+    import tickets
+    import wtroot
+    git, base = wtroot._git, tickets.file_base
+    locations = functools.lru_cache(None)(git)
+
+    def lookup(cwd, *args):
+        if args in (('rev-parse', '--path-format=absolute', '--git-common-dir'),
+                    ('rev-parse', '--absolute-git-dir'), ('config', '--bool', 'core.bare')):
+            return locations(cwd, *args)
+        return git(cwd, *args)
+
+    try:
+        wtroot._git = lookup
+        tickets.file_base = functools.lru_cache(None)(base)
+        gate(impl)
+    finally:
+        wtroot._git, tickets.file_base = git, base
+
+
 def _selftest(names=None):
     failed = 0
     for name, gate, real, defects in GATES:
@@ -7741,14 +7772,14 @@ def _selftest(names=None):
             continue
         problems = []
         try:
-            gate(real)
+            _run_gate(gate, real)
         except GateFailure as e:
             problems.append('positive failed: %s' % e)
         except Exception as e:  # noqa: BLE001 - a crash is a failure, reported by type
             problems.append('positive crashed: %s: %s' % (type(e).__name__, e))
         for label, variant in defects:
             try:
-                gate(variant)
+                _run_gate(gate, variant)
             except GateFailure:
                 continue
             except Exception as e:  # noqa: BLE001 - a crash is not a rejection
