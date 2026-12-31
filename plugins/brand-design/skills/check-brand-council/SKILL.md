@@ -153,20 +153,8 @@ least two critics; name a sub-council or group") and stop before dispatching.
 
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
-For a recorded round, follow [deliberation calibration](references/council-check.md#deliberation-calibration).
-It supersedes the calibration README's deliberation dispatch and recipient table.
+For phase 2, follow [steps 9 and 10](references/deliberation-dispatch.md) before step 11.
 
-9. **Route privately.** Use [`claims`](references/council-check.md) once. Keep the shuffled
-   IDs fixed and retain the assignments yourself. In Claude Code dispatch `brand-judge` as
-   in step 2 with the same material and persona, the shared claims and only that critic's
-   own rows including original severities (empty for a clean pass or abstention). Require
-   the deliberation contract. Check each revision against its author, ID, tier and cause.
-   Apply step 3 to failures and save the originals privately. Codex handles this routing
-   inside `deliberate` when the Chair requests a batch.
-10. **Dispatch `council-chair-agent` once, unnamed and isolated.** In Claude Code send only the complete
-    output of [`chair`](references/council-check.md). Codex checks the finished round data and
-    each mailbox delivery. Both check for names and assignment lists. If the check fails
-    or cannot run, disclose why and leave phase 2 UNMEASURED.
 11. **After the Chair ends**, restore names from the private records for the final report.
     The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
