@@ -32,6 +32,8 @@ Arguments: `$ARGUMENTS`
 | `--apply` | With `move-state`: write the moves. The skill adds it itself once the user approves the preview | off | `move-state --apply` |
 | `--finish` | With `move-state`: remove `.sdlc/config`, which by then holds only `plugin_min:`. Only when the user says that every machine that works on the project, Codex too, runs that sdlc version or a later one | off | `move-state --finish` |
 
+Run `start` and `mode` in the main checkout. In a bare repository this is the worktree on the branch named by the repository's own HEAD. If HEAD is detached, names a lane or has no single checkout, both commands stop. Other worktrees show where to run the command and change nothing.
+
 Commands, all run from the repository root:
 - `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/onboard.py ask` prints the question, one line per mode with the suggested mode first, and a last line `Suggested: <mode>, because <reason>.` Exit 3: nothing to ask, and the output says why. `--git-init` first makes the folder a Git repository when it is none.
 - `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/onboard.py start [--mode M] --preview` prints the short preview; `--dry-run` in its place prints the full text of every change.

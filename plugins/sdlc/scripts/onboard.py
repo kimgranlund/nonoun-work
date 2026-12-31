@@ -2547,6 +2547,55 @@ def _preview(files, notes, agent, command):
     return lines + ['The full text: %s' % command]
 
 
+def _bare_checkout(root):
+    """Use probe's default branch, including its rejection of branches owned by lanes."""
+    from lane_shared import Ctx, LaneError
+    try:
+        ctx = Ctx(root)
+    except LaneError as e:
+        raise SetupError(str(e)) from e
+    if not ctx.wts[0]['bare'] or not ctx.main:
+        raise SetupError('no main checkout: the bare HEAD must name an existing local branch outside the lanes')
+    paths = [w['path'] for w in ctx.wts if not w['bare'] and w['branch'] == ctx.main]
+    if len(paths) != 1 or repo_root(paths[0]) != paths[0]:
+        raise SetupError('no main checkout: check out %s in exactly one worktree' % ctx.main)
+    # Git can still list a moved worktree after another clone takes its place.
+    path = paths[0]
+    common = _git_text(path, 'rev-parse', '--git-common-dir').rstrip('\n')
+    if (os.path.realpath(os.path.join(path, common)) != os.path.realpath(ctx.common)
+            or _git_text(path, 'rev-parse', '--symbolic-full-name', 'HEAD').rstrip('\n') != 'refs/heads/' + ctx.main):
+        raise SetupError('no main checkout: the registered worktree no longer holds this repository’s default branch')
+    return path
+
+
+def _require_main(root, *args):
+    """A linked tree has its own Git directory and its own copies of both mode files."""
+    dirs = _git_text(root, 'rev-parse', '--git-dir', '--git-common-dir').splitlines()
+    if len(dirs) != 2:
+        raise SetupError('cannot identify the main checkout')
+    if (os.path.realpath(os.path.join(root, dirs[0])) == os.path.realpath(os.path.join(root, dirs[1]))
+            and repo_root(root)):
+        return
+    command = _command(*args)
+    # The linked tree's own config may not see core.bare when extensions.worktreeConfig is enabled.
+    first = _git_text(root, 'worktree', 'list', '--porcelain', '-z').partition('\0\0')[0].split('\0')
+    if 'bare' in first:
+        try:
+            main = _bare_checkout(root)
+        except SetupError as e:
+            raise SetupError('%s. Then run:\n%s' % (e, command)) from e
+        if os.path.realpath(root) == os.path.realpath(main):
+            return
+    else:
+        # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
+        import wtroot
+        main = wtroot.main_top(root)
+        if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
+            raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
+    raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
+                     % (shlex.quote(main), command))
+
+
 def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=False, out=None, err=None, read=input, hook=None):
     """start: set the repository up as mode in one run: the files, the settings block, the session agent, its text in AGENTS.md, and the check.
     Everything is written, or nothing. Without a mode the session agent that is there stays; when there is none, the run takes the suggestion and says so (T-1401).
@@ -2558,6 +2607,9 @@ def run_start(root, mode=None, replace=False, preview=False, dry_run=False, yes=
         err.write('onboard.py: "%s" is no mode; the modes are %s\n' % (mode, ', '.join(name for name, _ in MODE_TEXT)))
         return 2
     try:
+        options = (['--mode', mode] if mode else []) + (['--replace-agent'] if replace else [])
+        action = ['--preview'] if preview else ['--dry-run'] if dry_run else ['--yes'] if yes else []
+        _require_main(root, 'start', *options, *action)
         agent = settings_change(root)
         if mode is None and agent.label == 'missing' and not _codex():
             mode, why = suggest(root)
@@ -2615,6 +2667,7 @@ def run_mode(root, mode, replace=False, out=None, err=None, hook=None):
     """mode: switch a repository that is set up to another mode: the session agent and the matching text of the root AGENTS.md, both or none."""
     out, err = out or sys.stdout, err or sys.stderr
     try:
+        _require_main(root, 'mode', mode, *(['--replace-agent'] if replace else []))
         if _codex():
             raise SetupError(_mode_unapplied(root, settings_change(root), mode))
         agent = agent_switch(root, mode, replace)
@@ -7187,6 +7240,85 @@ def _break_at(step, how=None):
     return hook
 
 
+def gate_mode_worktrees(skip):
+    """A linked tree without the main branch must refuse both commands before planning, even with a valid setup."""
+    with _fixture() as root:
+        expect(_said(run_start, root, 'factory', yes=True)[0] == 0, 'no setup')
+        _move_git(root, 'add', '-f', '.')
+        _move_git(root, 'commit', '-qm', 'setup')
+        main = root + " user's project"
+        os.rename(root, main)
+        bare = root + '.bare'
+        _git(main, 'clone', '--bare', main, bare)
+        separate = os.path.join(root + '-project', '.git')
+        _git(main, 'clone', '--bare', main, separate)
+        _git(separate, 'config', 'extensions.worktreeConfig', 'true')
+        _git(separate, 'config', '--worktree', 'core.bare', 'true')
+        _git(separate, 'config', '--local', '--unset', 'core.bare')
+        for command in (('mode', 'live'), ('start', '--yes')):
+            rc, out, err = _script('onboard.py', bare, *command)
+            expect(rc == 1 and not out and 'no main checkout' in err, 'bare directory: %r' % err)
+        for kind, source, tree, flags in (
+                ('lane', main, main + '.wt/test', ['-b', 'lane/test']),
+                ('plain', main, root + '-plain', ['--detach']),
+                ('bare', bare, root + '-linked', ['--detach']),
+                ('bare', separate, root + '-separate', ['--detach'])):
+            _git(source, 'worktree', 'add', '-q', *flags, tree, 'HEAD')
+            before = _state(main), _state(tree)
+            with _swapped({'_require_main': lambda *args: None} if kind == skip else {}):
+                for fn, args, kwargs, command in (
+                        (run_mode, ('live',), {}, 'mode live'),
+                        (run_start, ('hybrid',), dict(yes=True), 'start --mode hybrid --yes'),
+                        (run_start, (), dict(preview=True), 'start --preview')):
+                    rc, out, err = _said(fn, tree, *args, **kwargs)
+                    where = 'no main checkout' if kind == 'bare' else 'cd %s && ' % shlex.quote(os.path.realpath(main))
+                    expect(rc == 1 and not out and where in err and err.rstrip().endswith(command)
+                           and (_state(main), _state(tree)) == before, '%s %s: exit %d, %r' % (kind, command, rc, err))
+
+
+def gate_bare_mode(fault):
+    """The bare repository names the main branch, even from another checkout."""
+    with _fixture() as root:
+        expect(_said(run_start, root, 'factory', yes=True)[0] == 0, 'no setup')
+        _move_git(root, 'add', '-f', '.')
+        _move_git(root, 'commit', '-qm', 'setup')
+        _git(root, 'branch', '-M', 'trunk')
+        bare, main, other = root + '.bare', root + " z owner's", root + '-a'
+        _git(root, 'clone', '--bare', root, bare)
+        _git(bare, 'worktree', 'add', '-q', '-b', 'lane/test', other, 'HEAD')
+        _git(bare, 'worktree', 'add', '-q', main, 'trunk')
+        before = _state(other)
+        with _swapped({'_bare_checkout': lambda cwd: other} if fault == 'wrong' else {}):
+            for fn, args, kwargs, cmd in ((run_mode, ('live',), {}, 'mode live'),
+                                          (run_start, ('hybrid',), dict(yes=True), 'start --mode hybrid --yes')):
+                rc, out, err = _said(fn, other, *args, **kwargs)
+                where = 'cd %s && ' % shlex.quote(os.path.realpath(main))
+                expect(rc == 1 and where in err and err.rstrip().endswith(cmd) and _state(other) == before, err)
+                rc, out, err = _said(fn, main, *args, **kwargs)
+                expect(rc == 0 and MODES[args[0]] in _text(main, '.claude/settings.json') and _state(other) == before, err)
+        rc, out, err = _script('onboard.py', bare, 'start', '--preview')
+        expect(rc == 1 and where in err and err.rstrip().endswith('start --preview'), err)
+        for case in ('lane', 'detached', 'absent'):
+            if case == 'lane':
+                _git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/lane/test')
+            elif case == 'detached':
+                _git(bare, 'update-ref', '--no-deref', 'HEAD', 'refs/heads/trunk')
+            else:
+                _git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/trunk')
+                _git(main, 'switch', '-q', '--detach')
+            with _swapped({'_bare_checkout': lambda cwd: main} if fault == case else {}):
+                saved = _state(main)
+                for fn, args in ((run_mode, ('live',)), (run_start, ('factory',))):
+                    rc, out, err = _said(fn, main, *args)
+                    expect(rc == 1 and 'no main checkout' in err and _state(main) == saved, case + ': ' + err)
+
+        _git(main, 'switch', '-q', 'trunk')
+        os.rename(main, main + '-moved')
+        _git(root, 'clone', '-q', root, main)  # same branch name, different repository
+        rc, out, err = _said(run_mode, other, 'live')
+        expect(rc == 1 and 'no main checkout' in err and where not in err, 'stale registration: ' + err)
+
+
 def gate_mode_switch(swaps):
     """mode changes the session agent and its text together, or neither."""
     with _swapped(swaps):
@@ -7706,6 +7838,17 @@ GATES = [
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
         ('shows every changed file', {'PREVIEW_FILES': 99}),
     ]),
+    ('mode-worktrees', gate_mode_worktrees, None, [
+        ('allows lane', 'lane'),
+        ('allows plain', 'plain'),
+        ('allows bare', 'bare'),
+    ]),
+    ('bare-mode', gate_bare_mode, None, [
+        ('uses the wrong worktree', 'wrong'),
+        ('accepts a lane HEAD', 'lane'),
+        ('accepts a detached HEAD', 'detached'),
+        ('accepts an absent checkout', 'absent'),
+    ]),
     ('mode-switch', gate_mode_switch, {}, [
         ('leaves half a switch', {'_write_together': _write_in_turn}),
         ('replaces a foreign agent', {'agent_switch': _switch_any_agent}),
@@ -7863,6 +8006,10 @@ def main(argv=None):
         with contextlib.suppress(OSError):  # no git: the line below says it
             subprocess.run(['git', 'init', '-q'], check=False)
         root = repo_root()
+    if root is None and args.cmd in ('mode', 'start'):
+        import wtroot
+        if wtroot.bare_parent() is not None:
+            root = os.getcwd()  # _require_main directs the user to the default branch's checkout
     if root is None:
         print('onboard.py %s: not a Git work tree; run it inside the repository' % args.cmd, file=sys.stderr)
         return 1
