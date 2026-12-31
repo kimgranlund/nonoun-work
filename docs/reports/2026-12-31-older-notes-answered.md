@@ -4,8 +4,8 @@ doc-type: report
 
 # Which older notes have answers?
 
-[V] Of 114 older questions, 80 have answers, 21 still need a decision and 13 lack enough evidence.
-Adding ticket links to the settled notes reduced the open follow-ups from 136 to 56.
+[V] Of 114 older questions, 79 have answers, 21 still need a decision and 14 lack enough evidence.
+Adding ticket links to the settled notes reduced the open follow-ups from 136 to 57.
 
 ## What counted
 
@@ -106,7 +106,7 @@ PYTHON
 | 1923 | settled | [V] A late stop during retirement rolls back the records copied into main. T-1283 (`32c37929c`) |
 | 1915 | cannot tell | [U] The original failing unittest output and the factory report are missing. A selftest reference cannot recover them. |
 | 1909 | settled | [V] Compare copies now follow their sources’ visibility across control types and hidden wrappers. T-1284 (`71c7595b2`) |
-| 1880 | settled | [V] The repository hook derives the temporary root from the worktree configuration. The old installation was not retested. T-1254 (`ec746d88c`) |
+| 1880 | cannot tell | [U] The cached hook and its effective temporary root setting are missing. The repository default cannot explain the version mismatch in that session. |
 | 1873 | still open | [U] The SDLC maintainer can decide whether generated role adapters need proof when only the underlying prose changes. |
 | 1872 | settled | [V] Manual solo launch instructions require creating the branch and worktree before starting there. T-1473 (`a275574f0`) |
 | 1866 | settled | [V] A build gate runs again when a later gate still needs its output. T-1312 (`81372cf73`) |
