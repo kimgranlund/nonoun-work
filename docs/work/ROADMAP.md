@@ -30,7 +30,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1501 | [1501-lanes-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/1000) | sdlc: the lane tests take half the time in the full check | feature | L2 | P2 | none | 🟡 claimed |
 | T-1511 | [1511-ui-colors-check-faster](https://github.com/kimgranlund/nonoun-work/issues/1017) | design: the check of ui-colors takes half the time | chore | L2 | P2 | none | 🔵 ready |
-| T-1541 | [1541-ui-docs-site-skill](https://github.com/kimgranlund/nonoun-work/issues/1064) | design: the new skill ui-docs-site makes documentation pages for a UI kit | feature | L2 | P2 | none | 🟡 claimed |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1557 | [1557-docs-check-shows-new-warnings](https://github.com/kimgranlund/nonoun-work/issues/1116) | sdlc: the document check shows which warnings a change adds | chore | L1 | P2 | none | 🔵 ready |
 | T-1559 | [1559-shell-imports-select-jobs](https://github.com/kimgranlund/nonoun-work/issues/1120) | sdlc: a changed script also starts the tests of the shell scripts that use it | bug | L1 | P2 | none | 🔵 ready |
@@ -47,7 +46,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1572 | [1572-file-tickets-fast](https://github.com/kimgranlund/nonoun-work/issues/1142) | repository: filing three tickets takes less than half a minute | feature | L1 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1489 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1490 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -91,13 +90,12 @@ Closed: 1489 done, 35 dropped (git log or .NNNN-* folders)
   - T-1571 repository: the verdicts of a batch are sent in two minutes and take a pull request without a ticket in its title (1571-settle-a-batch-in-two-minutes)
   - T-1572 repository: filing three tickets takes less than half a minute (1572-file-tickets-fast)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
-- claimed: 3
+- claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1501 sdlc: the lane tests take half the time in the full check (1501-lanes-tests-faster), claimed by codex 2026-12-30
-  - T-1541 design: the new skill ui-docs-site makes documentation pages for a UI kit (1541-ui-docs-site-skill), claimed by nonoun-author 2026-12-30
 - paused: 0
 - blocked: 0
-- done: 1489
+- done: 1490
 - dropped: 35
 
 ## Open follow-ups
@@ -296,3 +294,4 @@ Closed: 1489 done, 35 dropped (git log or .NNNN-* folders)
 - decide: the builder reports that a light setup without a session agent fails `onboard.py check` after its first ticket. I did not reproduce it. (from T-1401: sdlc: onboard suggests a mode with its reason and sets Live up lightly (2026-12-29))
 - decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
+- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites. (from T-1541: design: the new skill ui-docs-site makes documentation pages for a UI kit (2026-12-30))

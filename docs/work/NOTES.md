@@ -2685,3 +2685,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: `bash plugins/sdlc/scripts/check.sh --changed dbe4863b112f` (named under Verification, not a criterion) did not run: it waited about 10 minutes in the gate queue at load 40 to 48 and I stopped it. The builder's run predates the last repair and the merge of main; the land gate still has to run.
 - decide: docs/work/1402-product-metadata-p1-audit/handoff.md:45 criterion 6 holds paid fresh sessions that run after verification; give them a criterion of their own with `[owner: nonoun-author]` so the close does not drop them.
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this.
+
+## T-1541: design: the new skill ui-docs-site makes documentation pages for a UI kit (2026-12-30)
+
+- note: scripts/check-design.sh:125 adds `ui-docs-site/scripts/check-page.mjs` to `SKIPS` (headless classification of a new script); `ui-docs-site/test` runs it in the browser gate.
+- note: plugins/design/skills/ui-docs-site/scripts/test.mjs:48 the `PLAYWRIGHT_FROM: ''` clear is not in the builder's rule list; removed here with `PLAYWRIGHT_FROM` set, the case went red, so it is proven. `NODE_PATH: ''` was not removed alone.
+- decide: plugins/design/.claude-plugin/plugin.json:4 and plugins/design/.codex-plugin/plugin.json:4 descriptions list the design topics and do not name UI kit documentation sites.
+- note: scripts/check-design.sh:221 when `check-design.sh` is in the diff, the selection comes from `CHECKS`, so a removed row also drops that skill from the script audit (older behavior).
+- note: the verifier hook refused `git worktree add` (`SDLC_TMP_WORKTREES` unset in this session), so all mutations ran in a `git archive` copy of b047ecb under the scratch folder; the lane stayed unchanged. Playwright was installed only into that scratch folder.
