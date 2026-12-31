@@ -6220,6 +6220,9 @@ def batch_cases(expect):
 
 
 def selftest():
+    from functools import lru_cache
+    from unittest.mock import patch
+
     misses = []
     cli_run = globals()['run']
 
@@ -6231,7 +6234,11 @@ def selftest():
         keep = kw.pop('keep_template', False)
         if cmd == 'new':
             kw.setdefault('auto_root', False)  # these cases predate T-0814; its own cases call cli_run
-        rc, out, err = cli_run(root, cmd, args, **kw)
+        # Fixtures can initialize Git between commands. Within one command the repository
+        # boundary stays fixed, so discover it once per root. Still read settings on every call.
+        with patch.object(sys.modules[__name__], 'file_base', lru_cache(None)(file_base)), \
+                patch.object(roots, 'agents_file', lru_cache(None)(roots.agents_file)):
+            rc, out, err = cli_run(root, cmd, args, **kw)
         if cmd == 'new' and rc == 0 and not keep:  # a lane fills the handoff in before close (T-0529 gate)
             h = pathlib.Path(out)
             fill(h.parent.parent, h.parent.name)
@@ -11067,13 +11074,13 @@ def selftest():
         commit('a.txt', 'three\n', 'later edit')  # content now differs, so only the patch test can land the lane
         inv = repo / '.sdlc'
         today = datetime.date.today()
-        for folder, tid, status, outcome in (('0001-a', 'T-0001', 'claimed', ''), ('0002-b', 'T-0002', 'ready', ''),
+        for folder, tid, state, outcome in (('0001-a', 'T-0001', 'claimed', ''), ('0002-b', 'T-0002', 'ready', ''),
                                              ('.0003-c', 'T-0003', 'done', f'{today.isoformat()} · lane: solo L1'),
                                              ('.0004-d', 'T-0004', 'done',
                                               f'{(today - datetime.timedelta(days=30)).isoformat()} · lane: solo L1')):
             (inv / folder).mkdir(parents=True)
             (inv / folder / 'handoff.md').write_text(
-                f'---\nid: {tid}\ntitle: "{folder}"\ntype: feature\nstatus: {status}\nsize: L1\npriority: P2\n'
+                f'---\nid: {tid}\ntitle: "{folder}"\ntype: feature\nstatus: {state}\nsize: L1\npriority: P2\n'
                 f'depends: []\ncreated: 2026-01-01\n---\n\n## Goal\nx\n' + (f'\n## Outcome\n\n{outcome}\n' if outcome else ''),
                 encoding='utf-8')
         (inv / 'config').write_text('ticket_folders: numbered\n', encoding='utf-8')
@@ -11121,16 +11128,16 @@ def selftest():
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        fresh = tmp / 'fresh' / '.sdlc'
-        rc, out, err = cli_run(fresh, 'new', ('feature', 'alpha'))
+        fresh_root = tmp / 'fresh' / '.sdlc'
+        rc, out, err = cli_run(fresh_root, 'new', ('feature', 'alpha'))
         expect(f'new repo: first new writes ticket_root: tickets and files under tickets/: rc={rc} {out!r} {err!r}',
-               rc == 0 and cfg_text(fresh) == 'ticket_root: tickets\n'
-               and (fresh / 'tickets' / 'alpha' / 'handoff.md').is_file() and not (fresh / 'alpha').exists()
+               rc == 0 and cfg_text(fresh_root) == 'ticket_root: tickets\n'
+               and (fresh_root / 'tickets' / 'alpha' / 'handoff.md').is_file() and not (fresh_root / 'alpha').exists()
                and err == 'config: ticket_root: tickets (new repo)' and out.endswith('tickets/alpha/handoff.md'))
-        rc, out, err = cli_run(fresh, 'new', ('feature', 'beta'))
+        rc, out, err = cli_run(fresh_root, 'new', ('feature', 'beta'))
         expect(f'new repo: the second new prints no config line: rc={rc} {err!r}',
-               rc == 0 and err == '' and (fresh / 'tickets' / 'beta' / 'handoff.md').is_file()
-               and cfg_text(fresh) == 'ticket_root: tickets\n')
+               rc == 0 and err == '' and (fresh_root / 'tickets' / 'beta' / 'handoff.md').is_file()
+               and cfg_text(fresh_root) == 'ticket_root: tickets\n')
         other = tmp / 'other' / '.sdlc'
         other.mkdir(parents=True)
         (other / 'config').write_text('claim_days: 9', encoding='utf-8')
