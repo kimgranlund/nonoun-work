@@ -48,7 +48,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1607 | [1607-dates-same-in-every-python](https://github.com/kimgranlund/nonoun-work/issues/1212) | sdlc: a date is accepted or refused alike in every Python version | bug | L2 | P2 | none | 🔵 ready |
 | T-1608 | [1608-room-in-three-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1216) | design: room again in three more full guides | chore | L2 | P2 | none | 🔵 ready |
 | T-1609 | [1609-room-in-onboard-and-council-guides](https://github.com/kimgranlund/nonoun-work/issues/1218) | repository: room again in the onboard and brand council guides | chore | L2 | P2 | none | 🔵 ready |
-| T-1610 | [1610-settings-folder-case-picks-by-time](1610-settings-folder-case-picks-by-time/handoff.md) | sdlc: the settings check does not depend on which file is newest | bug | L1 | P2 | none | 🔵 ready |
+| T-1610 | [1610-settings-folder-case-picks-by-time](https://github.com/kimgranlund/nonoun-work/issues/1219) | sdlc: the settings check does not depend on which file is newest | bug | L1 | P2 | none | 🔵 ready |
+| T-1611 | [1611-lanes-tests-cost-less](https://github.com/kimgranlund/nonoun-work/issues/1224) | sdlc: the tests of lanes.py take less time | chore | L2 | P2 | none | 🔵 ready |
+| T-1612 | [1612-room-in-handoff-format](1612-room-in-handoff-format/handoff.md) | sdlc: room again in the guide for handoffs | chore | L2 | P2 | none | 🔵 ready |
+| T-1613 | [1613-brand-stamp-date-same-in-every-python](1613-brand-stamp-date-same-in-every-python/handoff.md) | brand-design: the date of a stamp is read alike in every Python version | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -71,7 +74,7 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 27
+- ready: 30
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
@@ -99,6 +102,9 @@ Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
   - T-1608 design: room again in three more full guides (1608-room-in-three-design-guides)
   - T-1609 repository: room again in the onboard and brand council guides (1609-room-in-onboard-and-council-guides)
   - T-1610 sdlc: the settings check does not depend on which file is newest (1610-settings-folder-case-picks-by-time)
+  - T-1611 sdlc: the tests of lanes.py take less time (1611-lanes-tests-cost-less)
+  - T-1612 sdlc: room again in the guide for handoffs (1612-room-in-handoff-format)
+  - T-1613 brand-design: the date of a stamp is read alike in every Python version (1613-brand-stamp-date-same-in-every-python)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
