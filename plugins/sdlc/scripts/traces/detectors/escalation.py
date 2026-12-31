@@ -48,11 +48,12 @@ Detectors (cause_hint files are plugin-relative):
                          that no runs.jsonl record joined; evidence its id and status. Cause scripts/run.sh.
   stale-running-marker   a <role>-<level>.running marker in a row's dir where that role-level has
                          attempt records and none is running (evidence the marker), or a running
-                         record whose owner_pid is not alive here (os.kill(pid, 0) raises
-                         ProcessLookupError; evidence its id). Cause scripts/run_lifecycle.py.
+                         record whose owner process is gone or has exited here (evidence its id).
+                         Cause scripts/run_lifecycle.py.
 """
 import json, os, re
 
+from wtroot import pid_alive
 import order  # same scripts/ dir: newest-result ordering
 import steps  # same scripts/ dir: section and status helpers
 
@@ -471,16 +472,6 @@ def attempt_without_run_row(ctx):
     return out
 
 
-def _alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except (OSError, OverflowError, ValueError, TypeError):
-        return True  # exists under another user, or not checkable: never a finding
-    return True
-
-
 def stale_running_marker(ctx):
     out = []
     for d, rows in _by_dir(ctx.rows).items():
@@ -506,7 +497,7 @@ def stale_running_marker(ctx):
         if r.get('status') != 'running' or not r.get('attempt_id'):
             continue
         pid = ctx.attempt(r).get('owner_pid')
-        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or _alive(pid):
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0 or pid_alive(pid):
             continue
         out.append(_make(ctx, 'stale-running-marker', 'stale-running-marker',
                          'scripts/run_lifecycle.py', 'owner_pid',

@@ -3308,16 +3308,6 @@ def roll_ticket(ctx, lock):
         return 'merged', commit
 
 
-def pid_alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
 def etime_secs(text):
     """ps etime ([[dd-]hh:]mm:ss) in seconds."""
     days, _, rest = text.rpartition('-')
@@ -3343,7 +3333,7 @@ def cmd_queue(a):
     with contextlib.suppress(OSError, ValueError):
         line = holder.read_text(encoding='utf-8').strip()
         hpid = int(dict(f.split('=', 1) for f in line.split() if '=' in f).get('pid', ''))
-        out.append(('landing: ' if pid_alive(hpid) else 'stale holder: ') + line)
+        out.append(('landing: ' if wtroot.pid_alive(hpid) else 'stale holder: ') + line)
     ps = subprocess.run(['ps', '-axww', '-o', 'pid=,etime=,command='], capture_output=True, text=True)
     waiting = []
     for row in ps.stdout.splitlines():
