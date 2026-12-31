@@ -5,11 +5,11 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { problems } from './lib/record.mjs';
 import { markdown } from './lib/markdown.mjs';
-const here = dirname(fileURLToPath(import.meta.url)), neutral = join(here, '../examples/neutral'), dir = mkdtempSync(join(tmpdir(), 'ui-docs-site-')); let failed = 0;
+const here = dirname(fileURLToPath(import.meta.url)), neutral = join(here, '../examples/neutral'), dir = mkdtempSync(resolve(tmpdir(), 'ui-docs-site-')); let failed = 0;
 process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
 const ok = (name, pass, note = '') => { console.log(`${pass ? 'pass' : 'FAIL'}  ${name}${pass || !note ? '' : `: ${note}`}`); if (!pass) failed++; };
 const node = (args, o = {}) => { try { return { code: 0, out: execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...o }) }; } catch (e) { return { code: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` }; } };
@@ -33,7 +33,8 @@ writeFileSync(join(dir, 'cem.json'), JSON.stringify({ modules: [{ declarations: 
 const cem = node([join(here, 'adapters/custom-elements.mjs'), join(dir, 'cem.json'), 'x-chip', '--options', 'tone,disabled', '--content', 'New', '--kit', 'X', '--version', '1']), rec = cem.code ? {} : JSON.parse(cem.out.slice(cem.out.indexOf('{')));
 ok('a custom element becomes a valid record', cem.code === 0 && !problems(rec).length, cem.out); ok('its variants are right', rec.renderings?.['strong/on']?.preview === '<x-chip tone="strong" disabled>New</x-chip>' && rec.renderings?.['plain/off']?.preview === '<x-chip>New</x-chip>'); ok('its private member is left out', !cem.out.includes('secret')); ok('an unknown tag is refused', node([join(here, 'adapters/custom-elements.mjs'), join(dir, 'cem.json'), 'x-nope']).code === 1);
 
-const audit = node([join(here, 'audit.mjs'), join(dir, 'button.html')]); ok('the audit finds the Markdown version', /ok +Markdown version: button\.md/.test(audit.out), audit.out); writeFileSync(join(dir, 'bare.html'), '<title>x</title><div id="app"></div><a href="#/a"></a><a href="#/b"></a><a href="#/c"></a><a href="#/d"></a>'); const poor = node([join(here, 'audit.mjs'), join(dir, 'bare.html')]); ok('the audit names the gaps of an empty shell', ['almost no text', '#/ addresses', 'no Markdown', 'h1: none'].every((x) => poor.out.includes(x)), poor.out);
+// A child using the test folder as its working folder must still find the page with a relative TMPDIR.
+const audit = node([join(here, 'audit.mjs'), join(dir, 'button.html')], { cwd: dir }); ok('the audit finds the Markdown version', /ok +Markdown version: button\.md/.test(audit.out), audit.out); writeFileSync(join(dir, 'bare.html'), '<title>x</title><div id="app"></div><a href="#/a"></a><a href="#/b"></a><a href="#/c"></a><a href="#/d"></a>'); const poor = node([join(here, 'audit.mjs'), join(dir, 'bare.html')]); ok('the audit names the gaps of an empty shell', ['almost no text', '#/ addresses', 'no Markdown', 'h1: none'].every((x) => poor.out.includes(x)), poor.out);
 
 // A site: two pages, an index, llms.txt and the registry, with links that resolve.
 const recs = join(dir, 'records'), site = join(dir, 'site'); mkdirSync(recs); const link = structuredClone(good); Object.assign(link.page, { id: 'link', title: 'Link', previousIds: [] }); for (const r of [good, link]) writeFileSync(join(recs, `${r.page.id}.json`), JSON.stringify({ ...r, links: [] }));
@@ -80,7 +81,7 @@ if (!process.argv.includes('--child')) {
   mkdirSync(join(tmp, sibling), { recursive: true });
   const child = (args, project, code, result, label, script = fileURLToPath(import.meta.url)) => {
     const r = node([script, ...args, '--child'], {
-      cwd: dir, env: { ...env, PLAYWRIGHT_FROM: project, TMPDIR: tmp, TEMP: tmp, TMP: tmp }
+      cwd: dir, env: { ...env, PLAYWRIGHT_FROM: project, TMPDIR: './tmp', TEMP: './tmp', TMP: './tmp' }
     });
     ok(label, r.code === code && r.out.includes(result) && (code !== 3 || (r.out.includes('NOT RUN') && !r.out.includes('all passed') && !r.out.includes('launch '))), r.out);
     const left = readdirSync(tmp);
