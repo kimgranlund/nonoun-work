@@ -3,7 +3,7 @@ id: T-1569
 issue: 1137
 title: "sdlc: the tests of the shell scripts take much less time"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the long check of batch 4 on 2026-12-30 they took 768, 345 and 459 seconds on
 ## Constraints
 - Files: `plugins/sdlc/scripts/run-selftest.sh`, `plugins/sdlc/scripts/hook-selftest.sh`, `plugins/sdlc/scripts/migrate-worktrees.sh`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (Measured by Codex: 532 to 534 CPU seconds, below the agreed 20 percent, so no change) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1565
 issue: 1131
 title: "sdlc: the tests of fanout.py take much less time"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ In the long check of batch 4 on 2026-12-30 the four parts took between 840 and 8
 ## Constraints
 - Files: `plugins/sdlc/scripts/fanout.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (Measured by Codex: 742 to 744 CPU seconds, below the agreed 20 percent, so no change) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -27,14 +27,15 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1499 | [1499-ticket-tests-faster](https://github.com/kimgranlund/nonoun-work/issues/996) | sdlc: the ticket tests take half the time in the full check | feature | L2 | P2 | none | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1564 | [1564-faster-dispatch-tests](https://github.com/kimgranlund/nonoun-work/issues/1130) | sdlc: the tests of dispatch.py take much less time | feature | L2 | P2 | none | 🔵 ready |
-| T-1565 | [1565-faster-fanout-tests](https://github.com/kimgranlund/nonoun-work/issues/1131) | sdlc: the tests of fanout.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1566 | [1566-faster-onboard-tests](https://github.com/kimgranlund/nonoun-work/issues/1132) | sdlc: the tests of onboard.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1567 | [1567-faster-tickets-tests](https://github.com/kimgranlund/nonoun-work/issues/1135) | sdlc: the tests of tickets.py take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1568 | [1568-faster-small-checks](https://github.com/kimgranlund/nonoun-work/issues/1136) | sdlc: three checks of the tools take much less time | feature | L2 | P2 | none | 🔵 ready |
-| T-1569 | [1569-faster-shell-tests](https://github.com/kimgranlund/nonoun-work/issues/1137) | sdlc: the tests of the shell scripts take much less time | feature | L2 | P2 | none | 🔵 ready |
 | T-1573 | [1573-notes-stay-private-on-request](https://github.com/kimgranlund/nonoun-work/issues/1143) | sdlc: a landing can keep the notes of a check on this machine | feature | L2 | P2 | none | 🔵 ready |
+| T-1593 | [1593-readmes-install-stable](https://github.com/kimgranlund/nonoun-work/issues/1191) | repository: the plugin READMEs install the released version | chore | L1 | P2 | none | 🔵 ready |
+| T-1594 | [1594-picture-tests-in-the-release-check](https://github.com/kimgranlund/nonoun-work/issues/1192) | repository: the release check can run the picture tests | feature | L2 | P2 | none | 🔵 ready |
+| T-1595 | [1595-docs-check-old-records](1595-docs-check-old-records/handoff.md) | sdlc: the document check keeps finished records apart | feature | L2 | P2 | none | 🔵 ready |
 
-Closed: 1521 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1523 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -55,23 +56,24 @@ Closed: 1521 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 11
+- ready: 12
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1499 sdlc: the ticket tests take half the time in the full check (1499-ticket-tests-faster)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1564 sdlc: the tests of dispatch.py take much less time (1564-faster-dispatch-tests)
-  - T-1565 sdlc: the tests of fanout.py take much less time (1565-faster-fanout-tests)
   - T-1566 sdlc: the tests of onboard.py take much less time (1566-faster-onboard-tests)
   - T-1567 sdlc: the tests of tickets.py take much less time (1567-faster-tickets-tests)
   - T-1568 sdlc: three checks of the tools take much less time (1568-faster-small-checks)
-  - T-1569 sdlc: the tests of the shell scripts take much less time (1569-faster-shell-tests)
   - T-1573 sdlc: a landing can keep the notes of a check on this machine (1573-notes-stay-private-on-request)
+  - T-1593 repository: the plugin READMEs install the released version (1593-readmes-install-stable)
+  - T-1594 repository: the release check can run the picture tests (1594-picture-tests-in-the-release-check)
+  - T-1595 sdlc: the document check keeps finished records apart (1595-docs-check-old-records)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1521
+- done: 1523
 - dropped: 35
 
 ## Open follow-ups
