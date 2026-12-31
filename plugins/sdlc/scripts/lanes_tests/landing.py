@@ -1873,6 +1873,54 @@ def case_issue_store_claim_finish(script, base):
     return fails
 
 
+def case_roadmap_warning(script, base, mode, fail):
+    """T-1585: force a GitHub error only at refresh, after preflight has read and cached the same issue list."""
+    t = Fixture(base, script, 'roadmap')
+    local = ticket_file('T-0001').replace('body\n', '## Goal\nfinish\n\n## Acceptance criteria\n1. fin.txt exists\n')
+    env, _ = issue_env(t, 'Ticket T-0001', local, 'one')
+    t.commit('track .sdlc', {'.gitignore': '.worktrees/\n.claude/\n.sdlc/runtime/\n',
+                             '.sdlc/config': 'ticket_folders: numbered\nticket_store: github\nticket_repo: o/r\n'})
+    if fail:
+        scripts = t.dir / 'scripts'
+        scripts.mkdir()
+        for p in HERE.glob('*.py'):
+            shutil.copy(p, scripts)
+        t.script = scripts / 'lanes.py'
+        source = scripts / 'tickets.py'
+        call = 'merged = merged_set(root, layout_paths(root).tickets, ts)'
+        # Only the tickets.py subprocess fails. A separate refresh while recording the lane still works.
+        fault = "if __name__ == '__main__':\n                raise ti.GhError('gh: busy\\ntry later (HTTP 503)')\n            "
+        source.write_text(source.read_text().replace(call, fault + call))
+    fails = []
+
+    def check(command, rc, output):
+        notice = 'warning: roadmap not refreshed: gh: busy try later (HTTP 503); run tickets.py roadmap'
+        lines = [line for line in output.splitlines() if 'roadmap not refreshed' in line]
+        if rc or len(lines) != int(fail) or (fail and not lines[0].endswith(notice)) or re.search('0001-one: |follow-up ticket:', output):
+            fails.append(f'roadmap {command} (failure={fail}): exit {rc}, got {output}')
+
+    rc, out = t.lanes('open', 'one', '--ticket', 'T-0001', '--kind', 'solo', '--claim', '--by', 'tester', env=env)
+    check('open', rc, out)
+    m = re.search(r'opened (\S+) at (.+?) \(branch (\S+),', out)
+    if rc or not m:
+        return fails + [f'roadmap: no open lane: {out}']
+    leaf, tree, branch = m.group(1), Path(m.group(2)), m.group(3)
+    t.ok('worktree', 'unlock', str(tree))
+    t.work(tree, {'fin.txt': 'work\n'})
+    rd = order.records_dir(tree / '.sdlc' / '0001-one', create=True)
+    (rd / 'verifier-L1.md').write_text(FIN_VERDICT.format('pass'))
+    if mode == 'land':
+        result = subprocess.run([sys.executable, str(t.script.with_name('fanout.py')), 'land', branch, '--ticket', 'T-0001',
+                                 '--lane', 'solo', '--base', 'main', '--allow-empty-gate'], cwd=t.top,
+                                env=dict(os.environ, **env), text=True, capture_output=True)
+        check(mode, result.returncode, result.stdout + result.stderr)
+    else:
+        if mode == 'finish after merge':
+            t.merge(branch)
+        check(mode, *t.lanes('finish', leaf, env=env))
+    return fails
+
+
 def case_ticket_notes(script, base, by_hand=False):
     """T-1330: open and finish print each warning of the claim, release or close they ran, and the source issue still open, and no other line of it.
     GitHub is a fake that refuses every change of a label. by_hand: an open that fails releases the ticket first, and the lane is merged by hand, so
@@ -2673,6 +2721,12 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('issue store', case_issue_store_claim_finish(script, base),
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
+
+    @cases(72)
+    def roadmap_warning():
+        need('roadmap warning', [error for fail in (True, False) for mode in ('finish', 'finish after merge', 'land')
+                                 for error in case_roadmap_warning(script, base, mode, fail)],
+             'open, finish and land show one repair line only when the refresh fails (T-1585)')
 
     @cases(139)
     def ticket_notes():
