@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The pre-launch half of run.sh for Claude sub-agent dispatch (Python 3.9+).
 
+  dispatch.py lane-brief <lane> --goal "<what the change is for>" [--solo-model MODEL]
   dispatch.py prepare [--dry-run] [--approved "<who: why>"] <role> <level> <handoff.md>
   dispatch.py record [--no-result] [--agent-id ID] [--tokens N] [--tool-uses N] [--duration-ms N] <dispatch.json>
                                           run again after an exit 3 (invalid result) once the role corrected its report file: it closes the same
@@ -260,6 +261,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+if __name__ == '__main__' and sys.argv[1:2] == ['lane-brief']:
+    sys.dont_write_bytecode = True  # the plugin itself may be in the checkout
+
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parent
 sys.path.insert(0, str(HERE))
@@ -345,16 +349,21 @@ def agent_alias(model):
     return m.group(1) if m else model
 
 
+def verifier_family(model, other):
+    if model == other and model in ('fable', 'sonnet'):
+        return 'opus'
+    if model == other and model == 'opus':
+        return 'sonnet'  # T-0519: an Opus build gets a Sonnet verifier, same effort
+    return model
+
+
 def family(role, model, directory, solo=''):
     if role == 'verifier':
         built = order.newest(str(directory), 'builder') or step_build(directory)
         # a solo ticket has no builder result: its newest runs.jsonl solo record holds the family (T-0284);
         # a sub-agent lane worktree holds none, so fanout.py prep passes --solo-model (T-0356)
         other = model_of(built) if built else (solo_model(directory) or solo)
-        if model == other and model in ('fable', 'sonnet'):
-            return 'opus'
-        if model == other and model == 'opus':
-            return 'sonnet'  # T-0519: an Opus build gets a Sonnet verifier, same effort
+        return verifier_family(model, other)
     elif role == 'plan-reviewer':
         planned = order.newest(str(directory), 'planner')
         if planned and model == model_of(planned) and model == 'opus':
@@ -3248,6 +3257,52 @@ def read_stdin(wait=STDIN_WAIT_S):
     return b''.join(chunks).decode('utf-8', errors='replace')
 
 
+def lane_brief(target, goal, solo):
+    """Print-ready Agent fields for a ticketless check. No attempt, handoff or result file."""
+    import lane_closing
+    import lane_shared as lanes
+    import steps
+
+    if not goal.strip():
+        raise ValueError('describe the change with --goal')
+    ctx = lanes.Ctx()
+    lane, refusal = lanes.find(ctx, lanes.discover(ctx), target)
+    if refusal or not lane['owner'] or not lane['exists']:
+        raise ValueError(f'no open plugin lane {target}; choose a lane from lanes.py list')
+    if any(lanes.LOCAL_ID.fullmatch(str(t)) for t in lane['tickets']):
+        raise ValueError(f'{target} has a ticket; use dispatch.py prepare verifier with its handoff')
+    tree, review = lane['path'], lane['head']
+    status = lanes.git(tree, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none')
+    if status.returncode:
+        raise ValueError(f'cannot check {tree}; run git status there: {lanes.err(status)}')
+    if status.stdout:
+        raise ValueError(f'{target} has uncommitted work; commit it in {tree} and rerun lane-brief')
+    moved = lane_closing.identity_block(ctx, lane, review)
+    if moved:
+        raise ValueError(f'{target}: {moved[1]}; check lanes.py list and retry')
+    # Match finish --no-ticket, including an integration target and merges since open.
+    base = lanes.out(ctx.top, 'merge-base', f"refs/heads/{lane['into']}", review)
+    if not base:
+        raise ValueError(f"cannot find a merge base; check the local target branch {lane['into']}")
+    hits = steps.declared_hits(tree, tickets.hash_bound_globs(Path(ctx.top) / '.sdlc'), base, review)
+    if not hits:
+        raise ValueError(f'no hash_bound: path changed; run lanes.py finish {shlex.quote(target)} --no-ticket')
+
+    # A pipeline verifier requires a dispatch record. Explore is a fresh read-only Agent.
+    model, _ = claude_roles.table(PLUGIN)['verifier']['L2']
+    prompt = (f'Independently check this lane against its goal. Read only. Never edit files or change git state.\n'
+              f'Tree: {tree}\nGoal: {goal}\nChanged hash_bound: paths: {json.dumps(hits, ensure_ascii=False)}\n'
+              f'Base sha: {base}\nReview sha: {review}\n'
+              'In Tree, inspect the diff from Base sha to Review sha and run relevant read-only checks. '
+              'Fail if you cannot verify the goal or Tree no longer matches Review sha. '
+              'Return your verdict in the final message. Start with ## Verdict on its own line, '
+              'then pass or fail on the next line, then ## Evidence and the checks and results.')
+    return dict(subagent_type='Explore', name='lane-check-' + review[:12], description='Check lane ' + lane['lane'],
+                model=verifier_family(agent_alias(model), solo), prompt=prompt,
+                run_in_background=os.environ.get('SDLC_HEADLESS') != '1',
+                tree=tree, base_sha=base, review_sha=review)
+
+
 def main(argv):
     ap = argparse.ArgumentParser(prog='dispatch.py', description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd')
@@ -3255,6 +3310,10 @@ def main(argv):
     ask = sub.add_parser('builder-questions', help='show the maintainer questions after run.sh records a build')
     for key in ('handoff', 'result', 'tree'):
         ask.add_argument(key)
+    brief = sub.add_parser('lane-brief', help='print a read-only checker brief for a committed lane without a ticket')
+    brief.add_argument('lane')
+    brief.add_argument('--goal', required=True)
+    brief.add_argument('--solo-model', default='', choices=AGENT_ALIASES, help='model that built the lane, to choose another family')
     p = sub.add_parser('prepare', help='run the pre-launch gates and print the dispatch JSON')
     p.add_argument('--dry-run', action='store_true', help='print the JSON; write no record, take no lock')
     p.add_argument('--solo-model', default='', choices=('', 'sonnet', 'opus', 'fable', 'haiku'),
@@ -3334,6 +3393,14 @@ def main(argv):
         return 0
     if plugin_min.check_stale():  # T-0679 warning; T-0808: exit 2 from an older install folder beside a newer one
         return 2
+    if args.cmd == 'lane-brief':
+        import lane_shared
+        try:
+            print(json.dumps(lane_brief(args.lane, args.goal, args.solo_model), indent=2))
+        except (OSError, ValueError, lane_shared.LaneError, claude_roles.TableError) as e:
+            say(str(e))
+            return 2
+        return 0
     if args.cmd == 'builder-questions':
         ask_maintainer(args.handoff, args.result, 'builder', args.tree)
         return 0
@@ -7046,6 +7113,84 @@ def selftest(spec=None, listing=False):
         gt(bare, 'worktree', 'add', '-q', '-b', 'target', str(target), 'copies-lane')
         rc, _, err = prep(source, 'verifier', 'L2', str(source / rel), '--tree', str(target), '--dry-run')
         case('T-1551 bare clone compares the sending checkout', rc == 2 and 'Answers' in err and 'merge source' in err)
+
+    @cases(2)
+    def case_lane_brief():
+        import lane_landing
+        import lane_opening
+
+        root = tmp / 'project with spaces'
+        init_repo(root)
+        put(root / '.sdlc/config', 'hash_bound: src/**\n')
+        gt(root, 'branch', 'integration')
+        opened = lane_opening.open_lane('patch', kind='live', into='integration', cwd=root)
+        case('T-1625 open a live lane: ' + opened['message'], opened['rc'] == 0)
+        if opened['rc']:
+            return
+        tree = Path(opened['path'])
+        goal = 'Handle blank lines'
+
+        def brief(name='patch', *opts):
+            return script('dispatch.py', 'lane-brief', name, '--goal', goal, *opts, cwd=root)
+
+        def refused(label, hint, name='patch'):
+            p = brief(name)
+            case(f'T-1625 {label}: {p.stderr.strip()}', p.returncode == 2 and not p.stdout and hint in p.stderr)
+
+        refused('unknown lane', 'lanes.py list', 'absent')
+        put(tree / 'notes.txt', 'notes')
+        gt(tree, 'add', 'notes.txt')
+        gt(tree, 'commit', '-qm', 'notes')
+        refused('nothing bound', 'lanes.py finish patch --no-ticket')
+        gt(root, 'branch', '-f', 'integration', gt(tree, 'rev-parse', 'HEAD'))
+        base = gt(tree, 'rev-parse', 'HEAD')
+        put(tree / 'src/a file', 'changed')
+        put(tree / 'src/b', 'another')
+        put(tree / 'other.txt', 'unbound')
+        gt(tree, 'add', '-A')
+        gt(tree, 'commit', '-qm', 'work')
+        sha = gt(tree, 'rev-parse', 'HEAD')
+
+        def files():
+            return {p: p.stat().st_mtime_ns for folder in (root, tree) for p in folder.rglob('*')}
+
+        before = files()
+        p = brief()
+        case('T-1625 prints JSON without changing the project or git files: ' + p.stderr, p.returncode == 0 and before == files())
+        if p.returncode:
+            return
+        d = json.loads(p.stdout)
+        prompt = d['prompt']
+        fields = ('subagent_type', 'name', 'description', 'model', 'prompt', 'run_in_background')
+        case('T-1625 Agent fields', all(k in d for k in fields) and d['subagent_type'] == 'Explore')
+        case('T-1625 another model family', json.loads(brief('patch', '--solo-model', d['model']).stdout)['model'] != d['model'])
+        case('T-1625 tree, target merge base, goal and bound paths only',
+             all(x in prompt for x in (str(tree), base, goal, 'src/a file', 'src/b')) and 'other.txt' not in prompt)
+        if shutil.which('jq') and shutil.which('bash'):
+            payload = dict(tool_name='Agent', agent_type='sdlc:factory', cwd=str(root), tool_input={k: d[k] for k in fields})
+            hook = subprocess.run(['bash', str(PLUGIN / 'hooks/block-role-spawn.sh')], input=json.dumps(payload), text=True, capture_output=True)
+            case('T-1625 factory hook accepts the printed call: ' + hook.stderr, hook.returncode == 0)
+        transcript = tmp / 'check.jsonl'
+
+        def judged(text):
+            put(transcript, ''.join(json.dumps(dict(message=dict(role=role, content=content))) + '\n' for role, content in
+                                    [('user', text), ('assistant', '## Verdict\npass\n## Evidence\nChecked blank lines.')]))
+            return lane_landing.judged_commit('check', transcript)
+
+        case('T-1625 finish reads the exact commit and verdict',
+             judged(prompt) == sha and lane_landing.transcript_verdict('check', transcript) == ('pass', None))
+        case('T-1625 without the line finish sees no commit', judged(prompt.replace('Review sha: ' + sha, '')) is None)
+        put(tree / 'loose', 'loose')
+        refused('untracked', 'commit it')
+        gt(tree, 'add', 'loose')
+        refused('staged', 'commit it')
+        gt(tree, 'commit', '-qm', 'loose')
+        put(tree / 'loose', 'edit')
+        refused('unstaged', 'commit it')
+        gt(tree, 'commit', '-qam', 'edit')
+        marker = tree / '.lane.json'
+        put(marker, json.dumps(dict(json.loads(marker.read_text()), tickets=['T-0123'])))
+        refused('ticket', 'dispatch.py prepare verifier')
 
     @cases(12)
     def case_verdict_pin():

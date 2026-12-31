@@ -158,7 +158,13 @@ verdict: stopped: pass (verifier-L2.md) judged 3f2a91c07d5e, and T-0042-parser c
 - The ticket's own `handoff.md`, `skips.md` and run records do not count. Any other file in the ticket folder does.
 - In a ticket with steps the newest pass of all steps decides, so verify the last change also when its step has a recorded skip.
 - Codex `run.sh` pins the ticket lane before starting the verifier and sends that commit in the brief, just as `dispatch.py prepare` does. A pass without a pinned commit, including one from before the setting was on, still stops.
-- A lane with no ticket needs a pass only when it changes a `hash_bound:` path (T-1331). Commit its work, put the line `Review sha: <that commit>` in the verifier's brief, and run `lanes.py finish <lane> --no-ticket --verifier-agent-id <id>`. A pass without that line, or any change after that commit, stops. The verifier may be asked again: the last such line before its final message counts.
+- A lane with no ticket needs a pass only when it changes a `hash_bound:` path (T-1331). Commit the work in the lane. From the project checkout, print the brief for Claude Code, replacing `parser` and the goal with yours:
+
+  ```sh
+  python3 "$SDLC/scripts/dispatch.py" lane-brief parser --goal "Keep blank lines in quoted fields"
+  ```
+
+  If a model built the change, add `--solo-model` with its family so the checker uses another. The command prints JSON without starting a checker or saving a record. Start a fresh read-only `Explore` Agent with the printed `subagent_type`, `name`, `description`, `model`, `run_in_background` and unchanged `prompt`. After a pass, use the returned agent id in `python3 "$SDLC/scripts/lanes.py" finish parser --no-ticket --verifier-agent-id <id>`. With write areas on, the last `Review sha:` line before the final reply binds the pass to that commit. If the work changes, commit it and repeat the check.
 
 `lanes.py finish` lands only claimed files, and only code that was tested as merged (T-1288). It stops before it commits or merges anything when:
 
