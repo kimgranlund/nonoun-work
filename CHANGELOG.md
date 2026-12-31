@@ -4,6 +4,41 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.101] - 2026-12-31
+
+Report: [docs/reports/2026-12-31-release-1-0-101.md](docs/reports/2026-12-31-release-1-0-101.md)
+
+Marketplace release: `sdlc` 1.31.0, `design` 0.33.1, `dev-tools` 0.17.1, `context` 0.19.1, `brand-design` 0.26.1, `rsi` 0.3.1 and `code-projects` 0.5.2. The tools give the same answer in every supported Python version, an ended process no longer blocks a run, and the checks take less time.
+
+### Added
+
+- SDLC: `lanes.py finish --private-notes` keeps verifier notes in ignored run records, even when backing up the landing. (T-1573)
+- Set `PICTURE_PYTHONS` to run the picture tests with several Python installations during a release and list the Python and Pillow versions in the report (T-1594)
+- Maintainers can check the settings on main before Linux runs and catch changes confined to the release branch (T-1606)
+
+### Changed
+
+- The ticket issue removal tests replay only the steps needed to catch each fault, saving time in the full check. (T-1499)
+- The dispatch selftest spends less time starting Python and asking Git for repository paths. (T-1564)
+- The onboard selftest reuses Git directory lookups within each case and checks interrupted moves one at a time. (T-1566)
+- The ticket selftest looks up repository paths once per command. (T-1567)
+- The checks for plan steps, job selection and project settings spend less time repeating setup. (T-1568)
+- The document check groups broken links in closed tickets. Use `--show-closed` to see each link. (T-1595)
+- The dev-tools skill `testing-review` asks whether checks catch missing dependencies and self-tests run the tool on real data. It counts runs waiting for approval or overtaken by a push separately from failures (T-1597)
+- The app-as-cli guide links to the recording and replay rules when you need a session script. (T-1598)
+- The onboard guide links to what removal keeps, and the brand council guide links to how to send a deliberation round. (T-1609)
+- The handoff guide now links to the ticket header template beside its field rules. (T-1612)
+
+### Fixed
+
+- The brand-design and rsi READMEs now install released versions from `stable` on Claude Code and Codex. (T-1593)
+- Deeply nested JSON gets the same verdict across supported Python versions. The documentation check avoids Python 3.13 warnings. (T-1596)
+- The Claude hook for read-only roles now refuses deletion commands beyond 128 nested scans consistently across Python versions. (T-1603)
+- SDLC recognizes when a process has exited even while Linux or macOS still lists it, so an old PID no longer keeps a solo run locked or a session marked active. (T-1604)
+- Date filters, run records and product metadata now use the same calendar dates on older and newer Python versions. (T-1607)
+- The board summary favors open tickets when several tickets changed at the same time. (T-1610)
+- Brand stamp verification now requires a valid YYYY-MM-DD date on every supported Python version. (T-1613)
+
 ## [1.0.100] - 2026-12-31
 
 Report: [docs/reports/2026-12-31-release-1-0-100.md](docs/reports/2026-12-31-release-1-0-100.md)
