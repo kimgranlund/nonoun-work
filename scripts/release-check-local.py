@@ -434,6 +434,9 @@ echo "check: 2 of 9 jobs failed in 1s, first a: a, b"
 exit ${STAND_IN_FULL:-0}
 '''
 STAND_IN_DESIGN = '''echo "design stand-in args [$*] node $(node --version)"
+if [ -n "${STAND_IN_REPLACE_RECORD:-}" ]; then
+    echo "$STAND_IN_REPLACE_RECORD" >"$SDLC_CHECK_RECORD"
+fi
 if [ "$1" = --changed ]; then
     echo "project $DESIGN_PLAYWRIGHT"
     [ -z "${STAND_IN_SKIP:-}" ] || echo "skip design browser checks: Playwright unavailable."
@@ -741,6 +744,9 @@ class Selector:
         rc, out = go(*first, STAND_IN_RECORD=json.dumps(optional))
         check('full report names a job that did not run without blocking release', rc == 0 and
               'release report: full check ok, 2 jobs, not run: a, tier full' in out and ' --summary]' in out, out)
+        rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), STAND_IN_REPLACE_RECORD=json.dumps(optional))
+        check('final verification catches a pass replaced by not run during design',
+              rc == 2 and 'full record changed during release checks' in out, out)
         for step in ('DESIGN', 'BROWSER'):
             rc, out = go(*first, STAND_IN_RECORD=json.dumps(good), **{'STAND_IN_' + step: '6'})
             check('first run stops at ' + step, rc == 6 and ' --summary]' not in out, out)

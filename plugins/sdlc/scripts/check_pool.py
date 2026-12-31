@@ -258,7 +258,8 @@ def selftest():
     sleep = ['python3', '-c', 'import time; time.sleep(1)']
     rc, _, took = timed([(f's{i}', sleep) for i in range(2)], 1)
     check('--jobs 1 runs one at a time', rc == 0 and took >= 2.0)
-    optional = ('pictures', [sys.executable, '-c', 'print("NOT RUN: missing library"); print("OK (skipped=1)")'])
+    output = 'NOT RUN:  \nNOT RUN: missing library\nNOT RUN: later reason\nOK (skipped=1)'
+    optional = ('pictures', [sys.executable, '-c', f'print({output!r})'])
     quoted = ('quoted', [sys.executable, '-c', 'print("example NOT RUN: missing"); print(" NOT RUN: x"); print("NOT RUN:  ")'])
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / 'results'
@@ -266,9 +267,9 @@ def selftest():
         rc = run_jobs([optional, quoted], 1, out, path, d)
         text = out.getvalue()
         pictures, ordinary = json.loads(path.read_text())['jobs']
-        check('an optional job gives its reason and stays green',
+        check('an optional job keeps its first nonblank reason and stays green',
               rc == 0 and re.search(r'^not run: pictures \(\d+s\): missing library$', text, re.M)
-              and '== pictures: not run\nNOT RUN: missing library' in text and 'ok: pictures' not in text
+              and f'== pictures: not run\n{output}\n' in text and 'ok: pictures' not in text
               and pictures['rc'] == 0 and pictures.get('not_run') == 'missing library')
         check('quoted, indented and empty markers do not count',
               '== quoted: ok' in text and 'not_run' not in ordinary and 'check: 2 jobs total, 1 not run, 1 ok in' in text)
