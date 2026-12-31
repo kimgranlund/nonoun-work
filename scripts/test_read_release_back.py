@@ -32,6 +32,7 @@ class Readback(unittest.TestCase):
                              path=".github/workflows/release-check.yml", html_url="https://example.org/17",
                              run_started_at="2026-01-01T01:00:00Z", updated_at="2026-01-01T01:10:44Z")
         self.runs = [self.run_data]
+        self.branches = [{"ref": "refs/heads/stable", "object": {"sha": "b" * 40}}]
         self.calls = []
         self.asset = b"builder"
 
@@ -48,6 +49,12 @@ class Readback(unittest.TestCase):
         path = command[4][len(base):]
         if path == "commits/refs%2Ftags%2F" + TAG:
             data = {"sha": SHA}
+        elif path == "git/matching-refs/heads/stable":
+            data = self.branches
+        elif path == "git/matching-refs/tags/v1.0.":
+            data = [{"ref": "refs/tags/v1.0." + n} for n in ("10", "9", "11-rc1")]
+        elif path == "commits/refs%2Ftags%2Fv1.0.10":
+            data = {"sha": "b" * 40}
         elif path == f"git/trees/{SHA}?recursive=1":
             data = dict(truncated=False, tree=[dict(type="blob", path=p, sha=str(i)) for i, p in enumerate(self.files)])
         elif path.startswith("git/blobs/"):
@@ -112,7 +119,19 @@ cat "answer$n"
         self.assertEqual(len(text.splitlines()), 2)
         self.assertIn("2 manifests match, both catalogs name 1 plugin", text)
         self.assertIn("[run 17](https://example.org/17) in 644 s", text)
-        self.assertEqual(len(self.calls), 10)
+        self.assertEqual(len(self.calls), 13)
+
+    def test_stable_follows_newest_even_when_reading_an_older_release(self):
+        self.branches[0]["object"]["sha"] = SHA
+        with self.assertRaisesRegex(ValueError, f"stable.*{SHA}.*v1.0.10.*{'b' * 40}"):
+            self.read()
+
+    def test_no_stable(self):
+        self.branches = [{"ref": "refs/heads/stable-test", "object": {"sha": SHA}}]
+        note = io.StringIO()
+        with patch.object(sys, "stderr", note):
+            self.assertEqual(len(self.read().splitlines()), 2)
+        self.assertIn("no stable branch", note.getvalue())
 
     def test_refuse_write(self):
         for call in (["gh", "api", "--method", "POST", "repos/example"], ["gh", "release", "upload", TAG]):

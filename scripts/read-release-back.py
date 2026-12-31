@@ -111,6 +111,25 @@ def ci(tag, sha):
     return run["conclusion"], f"{link} in {seconds} s"
 
 
+def check_stable():
+    branches = api("git/matching-refs/heads/stable")
+    stable = next((ref for ref in branches if ref["ref"] == "refs/heads/stable"), None)
+    if stable is None:
+        print("note: no stable branch on GitHub", file=sys.stderr)
+        return
+
+    # An older report can be read back after another release. Compare with
+    # the highest release number, peeling annotated tags through commits.
+    tags = [ref["ref"].removeprefix("refs/tags/") for ref in api("git/matching-refs/tags/v1.0.")
+            if re.fullmatch(r"refs/tags/v1\.0\.[0-9]+", ref["ref"])]
+    require(tags, "no v1.0.N release tag on GitHub")
+    latest = max(tags, key=lambda name: int(name.split(".")[-1]))
+    expected = api(f"commits/refs%2Ftags%2F{latest}")["sha"]
+    actual = stable["object"]["sha"]
+    require(re.fullmatch(r"[0-9a-f]{40}", expected), "invalid newest tag commit")
+    require(actual == expected, f"stable at {actual}, newest tag {latest} at {expected}")
+
+
 def main(tag):
     require(re.fullmatch(r"v1\.0\.\d+", tag), "expected v1.0.N")
     sha = api(f"commits/refs%2Ftags%2F{tag}")["sha"]
@@ -121,6 +140,7 @@ def main(tag):
     except MissingAsset as error:
         print(f"{tag}: {2*n} manifests match, both catalogs name {n} plugins", flush=True)
         raise ValueError(f"{error}. Run node scripts/worksheet-bundle.mjs attach {tag}") from None
+    check_stable()
     print(f"| Published versions and catalogs read back from `{tag}` on GitHub | {2*n} manifests match, "
           f"both catalogs name {n} plugins, downloaded `{BUILDER}` matches its checksum `{digest[:12]}` |")
     result, detail = ci(tag, sha)

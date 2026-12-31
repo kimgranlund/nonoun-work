@@ -16,9 +16,35 @@ Context works directly in either host. SDLC supports native Codex execution and 
 
 ## Install
 
-Codex: add this repository as a marketplace with `codex plugin marketplace add /absolute/path/to/nonoun-work`, then select the plugins in the app. The catalog is `.agents/plugins/marketplace.json`.
+Use `stable` for released plugins. It advances after a release passes its checks. The default branch stays on `main` for development and cloud sessions.
 
-Claude Code: `/plugin marketplace add /absolute/path/to/nonoun-work`, then install any of `context@nonoun-work`, `sdlc@nonoun-work`, `design@nonoun-work`, `dev-tools@nonoun-work`, `brand-design@nonoun-work`, `rsi@nonoun-work` and `code-projects@nonoun-work`. Its catalog is `.claude-plugin/marketplace.json`.
+Choose your host and run its commands in a terminal. Replace `design` with any plugin name from the table above. Repeat the second command for each plugin you want.
+
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/kimgranlund/nonoun-work.git --ref stable
+codex plugin add design@nonoun-work
+```
+
+Refresh later with `codex plugin marketplace upgrade nonoun-work`.
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add 'https://github.com/kimgranlund/nonoun-work.git#stable' --scope user
+claude plugin install --scope user design@nonoun-work
+```
+
+Refresh later with `claude plugin marketplace update nonoun-work`, then run `claude plugin update design@nonoun-work` for each installed plugin. Restart Claude Code to load the changes.
+
+**Switch once from a folder install.** Note which plugins you use. Close sessions using them and save any edits you need from cached copies. For Claude Code, keep the original scope of each item. Replace `--scope user` with `--scope project` or `--scope local` where appropriate, both when removing and when adding it back. The marketplace and plugin can have different scopes.
+
+1. Remove each installed plugin with `codex plugin remove design@nonoun-work` or `claude plugin uninstall --scope user --keep-data design@nonoun-work`.
+2. Remove the old registration with `codex plugin marketplace remove nonoun-work` or `claude plugin marketplace remove nonoun-work --scope user`. Keep your checkout.
+3. Follow the commands above to register `stable` and reinstall your plugins.
+
+**Unreleased files under a released version?** A refresh can leave those files in place. If already on `stable`, remove the affected plugin as in step 1 and repeat the install command for your host.
 
 Claude Code cloud session or Claude Project thread: the local `/plugin` install above does not reach either one. A plugin enabled only in your user settings is absent from the cloud VM, and so are `~/.claude` skills, memory and user `CLAUDE.md`. To load a plugin there, turn it on for your account at claude.ai (customize, plugins, Add); cloud sessions automatically load the skills you enable there, and cloud threads take MCP tools from your claude.ai connectors. Repo `CLAUDE.md` and `.claude/` travel with the clone, but a Project thread skips repo hooks and `.mcp.json` and can skip repo skills and agents. Not supported by the sources, so [U]: that this marketplace's plugin agents, hooks and the `brand-corpus` MCP load once a plugin is enabled at claude.ai, and that a repo's `extraKnownMarketplaces` and `enabledPlugins` install in the cloud; probe at session start. Sources: [official-docs.md](plugins/dev-tools/skills/claude-code-projects/references/official-docs.md) (what carries over) and [gotchas.md](plugins/dev-tools/skills/claude-code-projects/references/gotchas.md) (what the VM has).
 
