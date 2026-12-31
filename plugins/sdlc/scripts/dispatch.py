@@ -1334,16 +1334,18 @@ def inner_loop(path):
     return False
 
 
-def solo_resume(root, agent_id):
-    # solo_run and fanout use dispatch records without pipeline attempt files.
+def solo_by_id(root, agent_id, ticket_ids=None):
+    """An unnamed solo has no pipeline attempt. A host lane also needs a matching ticket."""
     for path in Path(root).rglob('*.dispatch.json'):
         if '.git' in path.parts or '.worktrees' in path.parts:
             continue
+        if ticket_ids is not None and not any(path.name == '%s-solo.dispatch.json' % tid for tid in ticket_ids):
+            continue
         d = solo_dispatch(path)
-        if d and d.get('unnamed_for_teams') and 'name' not in d and d.get('agent_id') == agent_id:
-            nudge = RESUME_MESSAGE % ('solo', d['tier'])
-            return ['SendMessage({to: %s, message: %s})   # by id' % (json.dumps(agent_id), json.dumps(nudge))]
-    raise Refuse(2, 'dispatch.py: no attempt named %s under %s' % (agent_id, root))
+        if (d and d.get('unnamed_for_teams') and 'name' not in d and d.get('agent_id') == agent_id
+                and (ticket_ids is None or d.get('ticket') in ticket_ids)):
+            return d
+    return None
 
 
 def limit_stop(name, root='.'):
@@ -1373,7 +1375,7 @@ def limit_stop(name, root='.'):
         return ['limit-stopped: %s' % path,
                 '1. %s   # by name, keeps its context; then record the dispatch as usual' % send,
                 '2. %s   # new attempt, only if the agent is gone' % again]
-    return solo_resume(root, name)
+    raise Refuse(2, 'dispatch.py: no attempt named %s under %s' % (name, root))
 
 
 # T-0703: a resumed agent's idle notice may never reach the factory, so the resume message asks it to report back itself.
@@ -1410,7 +1412,11 @@ def resume(name, root='.'):
                 '2. SendMessage({to: "%s", message: "%s"})   # by id' % (aid, nudge),
                 '3. python3 dispatch.py prepare %s %s %s   # new attempt; add to its brief: %s'
                 % (data.get('role'), data.get('level'), data.get('handoff'), addendum)]
-    return solo_resume(root, name)
+    solo = solo_by_id(root, name)
+    if solo:
+        nudge = RESUME_MESSAGE % ('solo', solo['tier'])
+        return ['SendMessage({to: %s, message: %s})   # by id' % (json.dumps(name), json.dumps(nudge))]
+    raise Refuse(2, 'dispatch.py: no attempt named %s under %s' % (name, root))
 
 
 def worktrees(tree):
@@ -2086,6 +2092,10 @@ def host_lanes(root, names):
                 continue
             for n in names:
                 if n in (d['lane'], os.path.basename(d['path'])):
+                    found[n] = d
+                elif d['lane'] == 'agent-' + n and d['tickets'] and any(
+                        solo_by_id(Path(tree) / '.sdlc', n, d['tickets']) for tree in (ctx.top, d['path'])):
+                    # record rebinds a fanout host lane to agent-<id>. Never close by prefix alone.
                     found.setdefault(n, d)
         return found
     except Exception:  # noqa: BLE001 - lane reporting never blocks the prune queue
@@ -6402,6 +6412,8 @@ def selftest(spec=None, listing=False):
         case('T-1626 record keeps the id and clears the running marker',
              cli('record', df)[0] == 0 and order.records(task)[-1][1]['agent_id'] == 'host-91'
              and 'host-91' not in board.task_rows(task)[0][0][3])
+        rc, msg = cli('resume', '--limit', 'host-91')
+        case('T-1626 a recorded solo has no running attempt to mark limit-stopped', rc == 2 and 'SendMessage' not in msg)
         case('T-1626 status shows the recorded id', 'recorded agent_id=host-91' in cli('status', str(task))[1])
         rc, msg = cli('resume', 'host-91')
         case('T-1626 resume addresses just the id', rc == 0 and 'SendMessage({to: "host-91"' in msg and 'by name' not in msg)
@@ -6413,6 +6425,34 @@ def selftest(spec=None, listing=False):
         rc, out = cli('advance', d['dispatch_file'], '--agent-id', 'host-92')
         case('T-1626 advance records by id and prepares a named verifier: %s' % out[:150],
              rc == 0 and 'sdlc:verifier-' in out and '"name":' in out and order.records(task)[-1][1]['agent_id'] == 'host-92')
+
+    @cases(2)
+    def case_team_host_lane():
+        import fanout, lanes
+        repo = tmp / 'team-lane'
+        init_repo(repo)
+        task = repo / '.sdlc' / 'task'
+        ticket(task, 'L1')
+        branch = gt(repo, 'branch', '--show-current')
+        stem = 'T-0900-solo'
+        lanes.host_record(stem, branch='worktree-' + stem, into=branch, tickets=['T-0900'], cwd=repo)
+        with clean_env(CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS='1'):
+            d = fanout.subagent_dispatch(dict(top=repo, root=repo / '.sdlc', trel=Path('.sdlc')),
+                                         fanout.Ticket('T-0900', 'task', 'sample', 'L1'), 'L1')
+        d['attempt_id'] = fanout.write_solo_row(task, 'L1', stem + '.md')
+        put(Path(d['dispatch_file']), json.dumps(fanout.solo_record(d, task, 'L1', repo)))
+        tree = repo / '.claude' / 'worktrees' / 'agent-host123'
+        gt(repo, 'worktree', 'add', '-q', '-b', 'worktree-agent-host123', str(tree))
+        put(tree / Path(d['result']).relative_to(repo), 'done\n')
+        buf = io.StringIO()
+        with cwd(repo), contextlib.redirect_stdout(buf):
+            rc = main(['record', d['dispatch_file'], '--agent-id', 'host123'])
+            main(['prune', '--add', 'host123', '--role', 'solo'])
+            main(['prune'])
+            main(['prune', '--done', 'host123'])
+        case('T-1626 prune by id finds and closes the rebound host lane: %s' % buf.getvalue()[-210:],
+             rc == 0 and 'TaskStop task_id=host123 ' in buf.getvalue() and 'lane open ' in buf.getvalue()
+             and 'closed lane ' in buf.getvalue() and not tree.exists())
 
     @cases(25)
     def cases_9_queue_to_11():
@@ -6503,6 +6543,9 @@ def selftest(spec=None, listing=False):
                 rc_p = main(['prune', '--root', str(lr)] + list(a))
             return rc_p, buf.getvalue().splitlines()
 
+        unrelated = host_lane('agent-other')
+        case('T-1626 an agent- prefix alone never identifies a lane to prune',
+             prune_lane(str(lr), 'other') is None and Path(unrelated).exists())
         landed_tree, kept_tree = host_lane('T-0901-solo'), host_lane('T-0902-solo', work=True)
         for n in ('T-0901-solo', 'T-0902-solo', 'T-0903-solo'):
             run_prune('--add', n)
