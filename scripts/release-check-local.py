@@ -334,7 +334,8 @@ def release(node_env, project, results, reuse, resume, node, version):
 
     names = ['full check', 'design gate', 'browser suite']
     rows = dict.fromkeys(names, 'not run')
-    passed = dict(interpreters=interpreters, inputs=inputs, repeats=repeats)
+    evidence = dict(interpreters=interpreters, inputs=inputs, repeats=repeats)
+    passed = evidence.copy()
     result = 0
     inventory = None
 
@@ -350,12 +351,18 @@ def release(node_env, project, results, reuse, resume, node, version):
             json.dump({**pending, **passed}, fh)
         os.replace(fh.name, state)
 
-    if not resume:
-        # Invalidate reusable passes before starting, even if interrupted.
+    def invalidate_passes():
+        # A failed final verification invalidates reuse, just like a fresh
+        # start. Neither should erase the history of completed jobs.
+        passed.clear()
+        passed.update(evidence)
         if repeats:
             checkpoint()
         elif os.path.isfile(state):
             os.unlink(state)
+
+    if not resume:
+        invalidate_passes()
 
     def remember_jobs():
         record = selector.load_record(path)
@@ -487,8 +494,7 @@ def release(node_env, project, results, reuse, resume, node, version):
         checkpoint()
         return result
     except (Refused, OSError, subprocess.CalledProcessError) as exc:
-        if os.path.isfile(state):
-            os.unlink(state)
+        invalidate_passes()
         print(f'release-check-local: {exc}', file=sys.stderr)
         failed(full, 2, 'final verification')
         return result
@@ -937,6 +943,7 @@ if [ -n "${STAND_IN_RUN:-}" ] && [ ! -f "$3/run.env" ]; then
     mkdir -p "$3"
     echo "run=$STAND_IN_RUN" >"$3/run.env"
 fi
+if [ -n "${STAND_IN_DIRTY:-}" ]; then echo "# dirty" >> jobs/child.py; fi
 if [ -n "${STAND_IN_NO_BROWSER:-}" ]; then exit 0; fi
 if [ -n "${STAND_IN_REUSED:-}" ]; then
     echo "design browser gate: nothing selected (every requested check has a passing record); run --summary"
@@ -1016,6 +1023,17 @@ class Selector:
         rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_REPLACE_RECORD=json.dumps(optional))
         check('final verification catches a pass replaced by not run during design',
               rc == 2 and 'full record changed during release checks' in out and reports(out, 'FAILED', 'ok', 'ok'), out)
+        rc, out = go(*first, STAND_IN_FULL='7', STAND_IN_RECORD=red)
+        check('record a new failure before final verification', rc == 7, out)
+        rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_DIRTY='1')
+        check('dirty browser step invalidates final verification', rc == 2 and 'final verification' in out, out)
+        put(os.path.join(repo, 'jobs/child.py'), '')
+        with open(record + '.release') as fh:
+            invalidated = json.load(fh)
+        check('failed verification drops reusable passes', not {'record', 'design', 'browser', 'run'} & invalidated.keys(),
+              invalidated)
+        rc, out = go(*first, STAND_IN_RECORD=green)
+        check('fresh run after restoring tracked file keeps the repeat', rc == 0 and 'release repeat: a ' in out, out)
         for step in ('DESIGN', 'BROWSER', 'SUMMARY'):
             rc, out = go(*first, STAND_IN_RECORD=green, **{'STAND_IN_' + step: '6'})
             design = step == 'DESIGN'

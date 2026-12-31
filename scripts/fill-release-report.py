@@ -176,10 +176,13 @@ def repeat_rows(text, head):
 
 def repeat_section(before, expected=None):
     """Only the explanation and ticket may change between fill and commit."""
-    if REPEATS not in before:
+    prefix, heading, section = before.partition(REPEATS)
+    require(REPEATS.strip() not in prefix and REPEATS.strip() not in section
+            and not re.search(r"^- `[\w.-]+` failed \(exit |\| (?:Cause|Ticket): PENDING", prefix, re.M),
+            "malformed repeat section")
+    if not heading:
         require(not expected, "missing repeat section")
         return ""
-    section = before.split(REPEATS, 1)[1]
     rows = section.splitlines()
     require(rows and (expected is None or len(rows) == len(expected)), "missing or extra repeat")
     for i, row in enumerate(rows):
@@ -244,6 +247,7 @@ def fill(args):
         if REPEATS in before:
             repeat_section(before, repeats)
         else:
+            repeat_section(before)
             before += draft_repeats(repeats)
         updates = dict(zip(names, results + [linux(args.run, head)]))
     for name, result in updates.items():

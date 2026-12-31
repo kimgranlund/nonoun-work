@@ -91,6 +91,11 @@ class Report(unittest.TestCase):
             self.assertEqual(draft.count(f"- `{name}` failed (exit 7)"), 1)
         for text in ("exit 4", "passed in 2.5 s", "12:00:02", "Cause: PENDING | Ticket: PENDING"):
             self.assertEqual(draft.count(text), 2)
+        for broken in (draft.replace("before passing\n\n", "before passing\n"),
+                       draft.replace("## Checks that failed before passing\n", "")):
+            self.report.write_text(broken)
+            self.commit()
+            self.call(back=self.back, error="malformed repeat section")
         for cause, ticket in (("timeout", "PENDING"), ("  ", "#42"), ("timeout", "#42")):
             note = draft.replace("Cause: PENDING", "Cause: " + cause).replace("Ticket: PENDING", "Ticket: " + ticket)
             self.report.write_text(note)
