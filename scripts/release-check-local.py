@@ -132,6 +132,7 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
     replay = False
     summary = last = ''
     design = []
+    audit = []
     with subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as p:
         for raw in p.stdout:
             line = raw.decode(errors='replace')
@@ -156,6 +157,10 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
             # job. Only the last count is authoritative inside that replay.
             if m:
                 summary = line
+                audit.clear()
+            elif summary and line.startswith('FAIL skill-tests:'):
+                # Only audit failures after the last pool count belong to check.sh.
+                audit.append(line)
             if re.fullmatch(r'== .*: (ok|FAIL)', line):
                 replay = True
             if replay:
@@ -168,6 +173,7 @@ def stream(cmd, count, env, failures=None, *, design_gate=False):
         failures.extend(design)
         if ' jobs failed ' in summary:
             failures.append(summary)
+        failures.extend(audit)
         if p.returncode and jobs == '?' and not failures and last and not replay:
             # Setup can fail before the pool prints anything, e.g. mktemp.
             failures.append(last)
@@ -397,6 +403,11 @@ if [ "$1" = --changed ]; then
         echo "mktemp: permission denied" >&2
     else
         python3 jobs/check_pool.py run "jobs/queue-${STAND_IN_FULL:-0}" --jobs 1
+        if [ -n "${STAND_IN_AUDIT:-}" ]; then
+            echo "FAIL skill-tests: unobserved script"
+            echo "skill-tests: 1 scripts, 0 observed, 1 errors"
+            exit 1
+        fi
     fi
     exit ${STAND_IN_FULL:-0}
 fi
@@ -478,6 +489,7 @@ def selftest():
                 if name == 'passing':
                     body = 'echo "FAIL: group leads"; echo "FAIL: fake (exit 1, 0s)"; echo "  | fake error"'
                     body += '; echo "check: 1 of 1 jobs failed in 1s, first fake: fake"'
+                    body += '; echo "FAIL skill-tests: fake audit"; echo "FAIL: fake after count"'
                 elif name in failed:
                     body = f'echo "missing {name}" >&2; echo "shared error"; exit 1'
                 else:
@@ -567,6 +579,14 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
                   and summaries and [line for line in details if line.startswith('check: ')] ==
                   (summaries[-1:] if failed else [])
                   and (failed or design != '0' or not details), out)
+        for full in ('0', '1'):
+            rc, out = go(*args, first=n22, STAND_IN_FULL=full, STAND_IN_AUDIT='1')
+            log, _, report = out.partition('batch report: ')
+            details = report.splitlines()[3:]
+            check(f'audit follows the last pool count ({full})',
+                  rc == 1 and 'FAIL skill-tests: fake audit' in log and 'fake' not in report
+                  and details[-1:] == ['FAIL skill-tests: unobserved script']
+                  and ('  | missing a' in details) == (full == '1'), out)
         rc, out = go(*args, first=n22, STAND_IN_FALLBACK='1')
         check('a fast fallback reports only the selector failure after passing jobs', rc == 2 and
               out.partition('batch report: ')[2].splitlines()[3:] ==
