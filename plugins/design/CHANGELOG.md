@@ -4,6 +4,14 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-31
+
+Released in marketplace 1.0.101.
+
+### Changed
+
+- The UI materials guide links to the roles of each design skill, and component variants links to checks for searchable pickers and multi-select. (T-1598)
+
 ## [0.33.0] - 2026-12-31
 
 Released in marketplace 1.0.100.

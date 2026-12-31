@@ -4,6 +4,18 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-31
+
+Released in marketplace 1.0.101.
+
+### Changed
+
+- Cross-repository review limits search patterns and controls to 800 characters each so Python versions agree on deeply nested groups. (T-1596)
+
+### Fixed
+
+- Pipeline and suite checks now require YYYY-MM-DD on newer Python too. Session discovery reads the same timestamps on both versions. (T-1607)
+
 ## [0.19.0] - 2026-12-31
 
 Released in marketplace 1.0.100.

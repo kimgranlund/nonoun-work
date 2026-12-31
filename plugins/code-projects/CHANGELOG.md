@@ -4,6 +4,18 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-31
+
+Released in marketplace 1.0.101.
+
+### Added
+
+- The README now shows how to install the released plugin on Claude Code and Codex. (T-1593)
+
+### Changed
+
+- The instructions guide links to a separate checklist for setting up pull requests and CI. (T-1598)
+
 ## [0.5.1] - 2026-12-29
 
 Released in marketplace 1.0.98.

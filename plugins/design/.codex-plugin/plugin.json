@@ -1,6 +1,6 @@
 {
   "name": "design",
-  "version": "0.33.0",
+  "version": "0.33.1",
   "description": "Build UI design systems, UI kits and UI kit documentation sites. Define component structure, geometry, icons, colors, materials, content and interactions. Compare design ideas and component variants, inspect kits with live panels, review wireframes and critique designs. Create SVG figures, fill-in worksheets, ship digests, bento showcases and portfolio style frames. Assemble creative teams, find approved brand assets and set up a Figma connector. Only Claude Code includes the twelve designer agents and five data-visualization director agents.",
   "author": {
     "name": "Kim Granlund"
