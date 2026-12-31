@@ -77,6 +77,27 @@ class Report(unittest.TestCase):
         self.call(back=self.back)
         self.assertEqual(self.report.read_text(), text[:text.index("| Published")] + self.back)
 
+    def test_repeat_notes(self):
+        attempts = [dict(rc=rc, time=f"2026-12-31T12:00:0{i}.000000+00:00", seconds=2.5)
+                    for i, rc in enumerate((7, 4, 0))]
+        log = "".join(f"release repeat: {name} {json.dumps(attempts)}, commit {self.head}\n"
+                      for name in ("run-selftest", "other")) + self.log
+        self.call(log=log.replace(self.head, "a"*40, 1), error="different release commit")
+        self.call(log=log.replace(json.dumps(attempts), json.dumps(attempts[:2])), error="failure then pass")
+        self.assertIn("## Checks that failed before passing", self.call(log=log, write=False))
+        self.call(log=log)
+        draft = self.report.read_text()
+        for name in ("run-selftest", "other"):
+            self.assertEqual(draft.count(f"- `{name}` failed (exit 7)"), 1)
+        for text in ("exit 4", "passed in 2.5 s", "12:00:02", "Cause: PENDING | Ticket: PENDING"):
+            self.assertEqual(draft.count(text), 2)
+        for cause, ticket in (("timeout", "PENDING"), ("  ", "#42"), ("timeout", "#42")):
+            note = draft.replace("Cause: PENDING", "Cause: " + cause).replace("Ticket: PENDING", "Ticket: " + ticket)
+            self.report.write_text(note)
+            self.commit()
+            self.call(back=self.back, error=None if cause.strip() and ticket == "#42" else "cause and ticket")
+        self.assertEqual(self.report.read_text(), note[:note.index("| Published")] + self.back)
+
     def test_not_run(self):
         def log(names):
             return self.log.replace("165 jobs,", f"3 jobs, not run: {names},")

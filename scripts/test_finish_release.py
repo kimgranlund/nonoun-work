@@ -183,6 +183,24 @@ class Finish(unittest.TestCase):
         self.assertNotIn("PENDING", self.report.read_text())
         self.assertEqual(self.git("show", TAG + ":" + REPORT).count("PENDING"), 2)
 
+    def test_repeat_before_commit(self):
+        log = self.root / "local"
+        attempts = [dict(rc=i, time=f"2026-12-31T12:00:0{1-i}.000000+00:00", seconds=3) for i in (1, 0)]
+        log.write_text(f"release repeat: example {json.dumps(attempts)}, commit {self.head}\n" + log.read_text())
+        self.call(WORDS, "cause and ticket")
+        draft = self.report.read_text()
+        self.assertIn("Cause: PENDING | Ticket: PENDING", draft)
+        before = self.snapshot()
+        self.call("commit", "cause and ticket")
+        self.assertEqual(self.snapshot(), before)
+        complete = draft.replace("Cause: PENDING | Ticket: PENDING", "Cause: clock skew | Ticket: #42")
+        self.report.write_text(complete.replace("exit 1", "exit 2"))
+        self.call("commit", "altered repeat evidence")
+        self.report.write_text(complete)
+        self.call(WORDS)
+        self.assertIn("Cause: clock skew | Ticket: #42", self.report.read_text())
+        self.assertNotIn("PENDING", self.report.read_text())
+
     def test_approval(self):
         before = self.snapshot()
         for words in ("Yes, cut 1.0.98", "Yes, cut 1.0.99 (recommended)", "yes, release 1.0.990", "do not release 1.0.99", "yes", "release 1.0.98"):

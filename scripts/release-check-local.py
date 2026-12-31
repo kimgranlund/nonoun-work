@@ -22,6 +22,7 @@ The machine-wide queue is not used here: docs/references/release.md starts this 
 """
 import argparse
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -287,31 +288,33 @@ def release(node_env, project, results, reuse, resume, node, version):
 
     before = record_id()
     saved = {}
+    repeats = {}
     if resume:
         full_record()
-        try:
-            with open(state, encoding='utf-8') as fh:
-                data = json.load(fh)
-            if (isinstance(data, dict) and data.get('interpreters') == interpreters
-                    and data.get('record') == before):
-                saved['rerun'] = data.get('rerun')
-                prior = data.get('inputs')
-                if prior == inputs:
-                    saved = data
-                elif (data.get('pending_browser') is True and isinstance(prior, list)
-                      and prior[:-1] == inputs[:-1]):
-                    # A stopped browser may have left a partial run. Switching
-                    # to an unused results folder keeps the completed design.
-                    saved['design'] = data.get('design')
-        except (OSError, ValueError):
-            pass
-    # A stopped --rerun leaves the prior passes valid only while the full
-    # record still matches. A fresh run invalidates them before it starts.
-    if not resume:
-        try:
-            os.unlink(state)
-        except FileNotFoundError:
-            pass
+    try:
+        with open(state, encoding='utf-8') as fh:
+            data = json.load(fh)
+        # A fresh run drops reusable passes, but still owes the reader
+        # an account of earlier failures on this commit.
+        if isinstance(data, dict) and isinstance(data.get('inputs'), list) and data['inputs'][:1] == [sha]:
+            history = data.get('repeats', {})
+            if isinstance(history, dict):
+                repeats = {job: items for job, items in history.items()
+                           if isinstance(items, list) and items and isinstance(items[-1], dict)
+                           and type(items[-1].get('rc')) is int}
+        if (resume and isinstance(data, dict) and data.get('interpreters') == interpreters
+                and data.get('record') == before):
+            saved['rerun'] = data.get('rerun')
+            prior = data.get('inputs')
+            if prior == inputs:
+                saved = data
+            elif (data.get('pending_browser') is True and isinstance(prior, list)
+                  and prior[:-1] == inputs[:-1]):
+                # A stopped browser may have left a partial run. Switching
+                # to an unused results folder keeps the completed design.
+                saved['design'] = data.get('design')
+    except (OSError, ValueError):
+        pass
 
     def verify():
         record = full_record()
@@ -331,12 +334,12 @@ def release(node_env, project, results, reuse, resume, node, version):
 
     names = ['full check', 'design gate', 'browser suite']
     rows = dict.fromkeys(names, 'not run')
-    passed = dict(interpreters=interpreters, inputs=inputs)
+    passed = dict(interpreters=interpreters, inputs=inputs, repeats=repeats)
     result = 0
     inventory = None
 
     def checkpoint(*untouched):
-        if 'record' not in passed:
+        if 'record' not in passed and not repeats:
             return
         # Keep the last completed part even if interrupted during this write.
         with tempfile.NamedTemporaryFile('w', dir=os.path.dirname(state), delete=False,
@@ -346,6 +349,30 @@ def release(node_env, project, results, reuse, resume, node, version):
             pending = {key: saved[key] for key in untouched if key in saved}
             json.dump({**pending, **passed}, fh)
         os.replace(fh.name, state)
+
+    if not resume:
+        # Invalidate reusable passes before starting, even if interrupted.
+        if repeats:
+            checkpoint()
+        elif os.path.isfile(state):
+            os.unlink(state)
+
+    def remember_jobs():
+        record = selector.load_record(path)
+        if not record or record.get('tier') != 'full' or record.get('sha') != sha or record.get('tree') != tree:
+            return
+        # The pool records job durations. Timestamp the completed record
+        # here, before the other release checks start.
+        when = datetime.now(timezone.utc).isoformat(timespec='microseconds')
+        for job, row in record['jobs'].items():
+            if (not isinstance(row, dict) or type(row.get('rc')) is not int
+                    or row.get('sha', sha) != sha or 'not_run' in row):
+                continue
+            # A merged --rerun record also contains unchanged passes.
+            attempts = repeats.get(job, [])
+            if row['rc'] or (attempts and attempts[-1]['rc']):
+                attempts.append(dict(rc=row['rc'], time=when, seconds=row.get('seconds')))
+                repeats[job] = attempts
 
     def failed(name, rc, reason):
         nonlocal result
@@ -404,6 +431,8 @@ def release(node_env, project, results, reuse, resume, node, version):
             if current:
                 passed['record'] = current
                 passed['rerun'] = current != before or (not rc and jobs == '0' and saved.get('rerun') is True)
+                if current != before:
+                    remember_jobs()
         if rc:
             reason = f'exit {rc}' if jobs != '?' else f'not run, exit {rc}'
             failed(name, rc, reason)
@@ -464,6 +493,9 @@ def release(node_env, project, results, reuse, resume, node, version):
         failed(full, 2, 'final verification')
         return result
     finally:
+        for job, attempts in sorted(repeats.items()):
+            if attempts[-1]['rc'] == 0:
+                print(f'release repeat: {job} {json.dumps(attempts)}, commit {sha}', flush=True)
         for name, row in rows.items():
             print(f'release report: {name} {row}, commit {sha}', flush=True)
 
@@ -948,7 +980,19 @@ class Selector:
         rc, out = go(*first, STAND_IN_FULL='7', STAND_IN_RECORD=red)
         check('both later parts run after a red full check', rc == 7 and out.count('stand-in args') == 4
               and reports(out, 'FAILED', 'ok', 'ok'), out)
+        rc, out = go(*args, STAND_IN_RECORD=json.dumps(
+            dict(good, jobs={'a': {'rc': 0, 'not_run': 'missing library'}, 'b': {'rc': 0}})))
+        check('not run does not turn red into green', rc == 0 and 'release repeat:' not in out, out)
+        rc, out = go(*args, STAND_IN_FULL='9', STAND_IN_RECORD=json.dumps(
+            dict(good, jobs={'a': {'rc': 9}, 'b': {'rc': 0}})))
+        check('a second failure is not a pass', rc == 9 and 'release repeat:' not in out, out)
         rc, out = go(*args, STAND_IN_RECORD=green)
+        with open(record + '.release') as fh:
+            history = json.load(fh)['repeats']
+        check('two retries keep the first failure and the times', list(history) == ['a']
+              and [item['rc'] for item in history['a']] == [7, 9, 0]
+              and len({item['time'] for item in history['a']}) == 3
+              and f"release repeat: a {json.dumps(history['a'])}, commit {tip}" in out, out)
         check('repeat a failed job, keep design and verify saved browser passes without running tests',
               rc == 0 and reports(out, 'ok', 'ok', 'ok') and 'full stand-in args [--rerun]' in out
               and out.count('stand-in args') == 2 and ' --summary]' in out, out)
@@ -957,6 +1001,7 @@ class Selector:
               rc == 2 and 'incomplete summary' in out and reports(out, 'ok', 'ok', 'FAILED'), out)
 
         rc, out = go(*first, STAND_IN_RECORD=green)
+        check('fresh run on same commit keeps the repeat once', out.count('release repeat: a ') == 1, out)
         calls = [line for line in out.splitlines() if 'stand-in args' in line]
         rows = out.splitlines()[-3:]
         check('a fresh start runs all three parts and prints the verified counts',
@@ -984,7 +1029,8 @@ class Selector:
         rc, out = go(*first, STAND_IN_RECORD=red, STAND_IN_FULL='7', STAND_IN_DESIGN='4', STAND_IN_BROWSER='1')
         check('all three failures and the first exit', rc == 7 and reports(out, 'FAILED', 'FAILED', 'FAILED'), out)
         rc, out = go(*args, STAND_IN_RECORD=green)
-        check('repeat all red parts', rc == 0 and out.count('stand-in args') == 4, out)
+        check('repeat all red parts', rc == 0 and out.count('stand-in args') == 4
+              and out.count('release repeat: a ') == 1, out)
         for option, value in (('--resume', 'other project'), ('--results', 'other results'),
                               ('--reuse', 'other previous'), ('--fresh', None), ('node version', None),
                               ('commit', None), ('repair', None), ('PICTURE_PYTHONS', None),
@@ -1011,6 +1057,8 @@ class Selector:
             else:
                 put(record + '.release', '{')
             rc, out = go(*changed, STAND_IN_RECORD=json.dumps(dict(good, sha=git('rev-parse', 'HEAD'))), **extra)
+            if option == 'commit':
+                check('new commit does not inherit repeats', 'release repeat:' not in out, out)
             whole = option in ('node version', 'PICTURE_PYTHONS', 'record', 'damaged state')
             full_args = '[]' if whole else '[--rerun]'
             check('full selection and no design or browser pass after changing ' + option,
