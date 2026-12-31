@@ -31,6 +31,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 PLUGIN = HERE.parent
 PLACE, MOVED = '.sdlc/config', 'moved.settings'  # where the settings are, and where the copy of the plugin looks for them
 BLOCK, START, END = 'AGENTS.md', '<!-- sdlc:settings:start -->', '<!-- sdlc:settings:end -->'  # the other place, and its markers
+SUFFIXES = ('.py', '.sh')
 TEST_FILES = re.compile(r'(?:^|/)(?:_vendor|fixtures|lanes_tests|bench/results)/|(?:^|/)(?:settings_check\.py|[\w-]+-selftest\.(?:py|sh)|test_\w+\.py|selftest\.py)$')
 TESTS = re.compile(r'self[-_]?test|^case_')  # in the name of a function
 # (file, a text on the line, why that `config` is no settings file)
@@ -888,12 +889,18 @@ def shell_places(text):
             inside = False
 
 
+def scanned(rel):
+    """Whether paths() reads this plugin-relative path, including the scripts and hooks run by CASES."""
+    return rel.endswith(SUFFIXES) and not TEST_FILES.search(rel)
+
+
 def paths(plugin):
     """The places outside roots.config_file that build the path of the settings file, and the rows of NOT_A_READ that no line needs."""
     plugin, files = pathlib.Path(plugin), {}
-    for p in sorted([*plugin.rglob('*.py'), *plugin.rglob('*.sh')]):
-        if not TEST_FILES.search(p.relative_to(plugin).as_posix()):
-            files[p.relative_to(plugin).as_posix()] = p.read_text(encoding='utf-8')
+    for p in sorted(p for suffix in SUFFIXES for p in plugin.rglob('*' + suffix)):
+        rel = p.relative_to(plugin).as_posix()
+        if scanned(rel):
+            files[rel] = p.read_text(encoding='utf-8')
     bad, used = [], set()
     for rel, text in files.items():
         lines = text.splitlines()
