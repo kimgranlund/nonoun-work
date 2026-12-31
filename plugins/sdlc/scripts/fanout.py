@@ -3666,8 +3666,8 @@ def require_covered(cwd, a):
     if last and last.get('rc') == 0 and last.get('to'):
         if last['to'] == tip:
             return
-        d = git(cwd, 'diff', '--name-only', last['to'], a.integration)
-        if d.returncode == 0 and [x for x in d.stdout.splitlines() if x] == [lpath]:
+        d = git(cwd, 'diff', '--name-only', '-z', last['to'], tip)
+        if d.returncode == 0 and d.stdout == lpath + '\0':
             return
         start, what = last['to'], 'the newest cover entry is green but older than the tip'
     elif last:
@@ -7387,6 +7387,36 @@ def selftest(spec=None, listing=False):
                 merged = [m['ticket'] for m in last['merges']]
                 expect(f'T-1589 {label}: range starts at {start} and names {merged}',
                        start == 'ABC'[n - 2] and merged == [f'T-000{n}'])
+
+    @cases(2)
+    def t1589_unicode():
+        # A move seen from the old checkout. Git quotes the new path in line-based diffs.
+        import onboard
+        repo, wt = tmp / 'unicode', tmp / 'unicode-integration'
+        (repo / 'docs').mkdir(parents=True)
+        make_repo(repo, [], {'.sdlc/config': 'work_root: docs/ärenden\n', 'docs/layout.md': onboard.LAYOUT_TEMPLATE})
+        sh(repo, 'config', 'core.quotePath', 'true')
+        sh(repo, 'worktree', 'add', '-qb', 'move', str(wt))
+        move = subprocess.run([sys.executable, str(SCRIPTS / 'onboard.py'), 'move-state', '--apply'],
+                              cwd=wt, env=gate_env(), capture_output=True, text=True, timeout=60)
+        expect(f'T-1589 Unicode move: {move.stderr}', move.returncode == 0)
+        sh(wt, 'commit', '-qm', 'move state')
+        cover = verb(repo, 'cover', 'move', '--gate', 'true')
+        expect(f'T-1589 Unicode cover: {cover.stderr}', cover.returncode == 0 and (wt / 'docs/ärenden' / roots.LEDGER).is_file())
+        args = types.SimpleNamespace(root='.sdlc', integration='move')
+        try:
+            require_covered(repo, args)
+        except Refuse as e:
+            expect(f'T-1589 Unicode ledger alone: {e}', False)
+        (wt / 'other').write_text('changed\n')
+        sh(wt, 'add', 'other')
+        sh(wt, 'commit', '-qm', 'another change')
+        try:
+            require_covered(repo, args)
+        except Refuse as e:
+            expect(f'T-1589 Unicode refusal: {e}', 'older than the tip' in str(e))
+        else:
+            expect('T-1589 accepted an unrelated change beside the Unicode ledger', False)
 
     @cases(9)
     def case_34():
