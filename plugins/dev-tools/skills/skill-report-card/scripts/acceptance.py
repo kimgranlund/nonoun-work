@@ -1,6 +1,7 @@
 """Bounded reported acceptance identity audit; no evaluation or KPI calculation."""
 import json,hashlib,re
 from pathlib import Path
+import json_limits
 PINS=json.loads((Path(__file__).resolve().parents[1]/'references/acceptance-sources-v1.json').read_text())
 def sha(b):return hashlib.sha256(b).hexdigest()
 def audit(data,artifact,read):
@@ -14,7 +15,7 @@ def audit(data,artifact,read):
     identity=data['acceptance']
     if not isinstance(identity,dict) or identity.get('sha256')!=sha(spec_raw):return reject('acceptance-spec-identity-mismatch')
     if data['reports'].get('acceptance-report.json')!=sha(report_raw):return reject('acceptance-report-identity-mismatch')
-    try:spec=json.loads(spec_raw);r=json.loads(report_raw)
+    try:spec=json_limits.loads(spec_raw);r=json_limits.loads(report_raw)
     except (ValueError,UnicodeError,RecursionError):return reject('invalid-acceptance-json')
     if not isinstance(spec,dict) or type(spec.get('version')) is not int or spec['version']!=2 or spec.get('surface') not in ('review','document'):return reject('unsupported-acceptance-spec')
     if not isinstance(r,dict) or type(r.get('version')) is not int or r['version']!=1 or r.get('specVersion')!=2:return reject('unsupported-acceptance-report')

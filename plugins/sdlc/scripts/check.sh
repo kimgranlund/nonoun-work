@@ -222,6 +222,7 @@ job fast spelling python3 "$root/../../scripts/check_spelling.py"
 job fast settle-prs python3 -B "$root/../../scripts/test_settle_prs.py"
 job fast file-tickets python3 -B "$root/../../scripts/test_file_tickets.py"
 job fast ticket-costs python3 -B "$root/../../scripts/test_ticket_costs.py"
+job fast python-limits python3 -B "$root/../../scripts/test_python_limits.py" "$root/../context/skills/cross-repo-review" "$root/../dev-tools/skills/product-metadata" "$root/scripts/json_limits.py" "$root/../dev-tools/skills/skill-report-card/scripts/json_limits.py"
 job fast fleet_doctor python3 "$root/scripts/fleet_doctor.py" selftest
 job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" archive --fixture "$root/skills/handoff-format/references/release-fixture.py"
 if command -v shellcheck >/dev/null; then

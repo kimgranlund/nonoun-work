@@ -1,5 +1,6 @@
 """Read recorded Codex exec JSONL events; no producer reports required."""
 import json,hashlib,re
+import json_limits
 SKILLS=('component-variants','wireframe-review')
 def sha(b):return hashlib.sha256(b).hexdigest()
 def parse(raw,max_records=10000,max_line_bytes=2097152):
@@ -7,7 +8,7 @@ def parse(raw,max_records=10000,max_line_bytes=2097152):
     for i,line in enumerate(raw.splitlines()):
         if i>=max_records:stop='record-budget';break
         if len(line)>max_line_bytes:counts['oversizedRecords']=counts.get('oversizedRecords',0)+1;continue
-        try:r=json.loads(line)
+        try:r=json_limits.loads(line)
         except (ValueError,UnicodeError,RecursionError):counts['malformedRecords']+=1;continue
         if not isinstance(r,dict):counts['unsupportedRecords']+=1;continue
         if r.get('type')=='thread.started' and isinstance(r.get('thread_id'),str):

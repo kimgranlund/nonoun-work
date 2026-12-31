@@ -412,7 +412,7 @@ def run(root, only=None, today=None, disable=(), git_env=None):
                     target = m.group(1)
                     if re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', target) or target.startswith('#') or target.startswith('/'):
                         continue
-                    path = re.split(r'[#?]', target, 1)[0]
+                    path = re.split(r'[#?]', target, maxsplit=1)[0]
                     if not path:
                         continue
                     res = os.path.normpath(os.path.join('docs', folder, path)).replace(os.sep, '/')
@@ -514,7 +514,7 @@ def run(root, only=None, today=None, disable=(), git_env=None):
                                 continue
                             over = over or bool(OVERFLOW_LINE.match(line))
                             for m in LINK.finditer(line):
-                                path = re.split(r'[#?]', m.group(1).strip('<>'), 1)[0]
+                                path = re.split(r'[#?]', m.group(1).strip('<>'), maxsplit=1)[0]
                                 if path:
                                     targets.add(os.path.normpath(os.path.join(folder, path)).replace(os.sep, '/'))
                     cache[folder] = (targets, over, names[0])
@@ -561,7 +561,7 @@ def run(root, only=None, today=None, disable=(), git_env=None):
                     target = m.group(1)
                     if re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', target) or target.startswith('#'):
                         continue
-                    path = re.split(r'[#?]', target, 1)[0]
+                    path = re.split(r'[#?]', target, maxsplit=1)[0]
                     res = os.path.normpath(os.path.join('docs', folder, path.lstrip('/') if path.startswith('/') else path))
                     if res.replace(os.sep, '/').startswith('.sdlc/') or res.replace(os.sep, '/') == '.sdlc':
                         add('warning', 'B-3a', rel, 'docs file links to a path under .sdlc/: %s' % target)
@@ -585,7 +585,7 @@ def run(root, only=None, today=None, disable=(), git_env=None):
 def typed_rules(root, repo, on):
     """D-16 to D-19 for a typed repo (T-0996, T-1061); every path is relative to the repository root."""
     out = []
-    links = [re.split(r'[#?]', t, 1)[0] for t in onboard.routes_links(repo.text(onboard.ROUTES_PATH))]
+    links = [re.split(r'[#?]', t, maxsplit=1)[0] for t in onboard.routes_links(repo.text(onboard.ROUTES_PATH))]
     sources = onboard.route_sources(repo.files)
     if on('D-16'):
         linked = {os.path.normpath(t).replace(os.sep, '/') for t in links if t}
@@ -614,7 +614,7 @@ def typed_rules(root, repo, on):
                     if fenced:
                         continue
                     for m in LINK.finditer(CODE_SPAN.sub('', line)):
-                        path = re.split(r'[#?]', m.group(1), 1)[0]
+                        path = re.split(r'[#?]', m.group(1), maxsplit=1)[0]
                         if path and not re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', path):
                             targets.add(os.path.normpath(os.path.join(parent, path)).replace(os.sep, '/'))
             mine = [p for p in sources if p.rsplit('/', 1)[0] == folder]
@@ -773,7 +773,7 @@ def _links(line):
         target = m.group(1)
         if re.match(r'^[A-Za-z][A-Za-z0-9+.\-]*:', target) or target.startswith('#') or target.startswith('/'):
             continue
-        path = re.split(r'[#?]', target, 1)[0]
+        path = re.split(r'[#?]', target, maxsplit=1)[0]
         if path:
             out.append((target, path))
     return out

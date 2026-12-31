@@ -4,6 +4,7 @@ import argparse, collections, hashlib, json, os, stat, sys, tempfile, time
 from pathlib import Path
 from datetime import datetime, timezone
 sys.dont_write_bytecode = True
+import json_limits
 from report import render
 from adapters import qualify, PRODUCER
 SKILL = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ def scan(roots, output, selected, *, seconds=30, max_entries=100000, max_candida
                             if len(raw)>max_bytes:counts['oversized']+=1;continue
                             if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):counts['changedDuringRead']+=1;continue
                             counts['bytesRead']+=len(raw)
-                            try:data=json.loads(raw)
+                            try:data=json_limits.loads(raw)
                             except (ValueError,UnicodeError,RecursionError):counts['malformed']+=1;continue
                             if not isinstance(data,dict):counts['unsupportedShape']+=1;continue
                             explicit=set()

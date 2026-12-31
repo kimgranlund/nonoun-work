@@ -4,6 +4,7 @@ A part of lanes.py (T-1305), which is the command and passes these names on. USA
 import argparse, ast, json, os, re, shlex, shutil, subprocess, sys, tempfile
 from collections import Counter
 from typing import Callable, NamedTuple, Optional
+import json_limits
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
 import results  # same scripts/ dir: the verifier verdict
@@ -1160,19 +1161,13 @@ GATE_FILES = 'gate files: '  # T-1298: how the approval line of main_checks star
 
 def probe_list(tree, rev, path):
     """Read the committed probe file. Duplicate keys, ambiguous IDs or malformed entries cannot qualify."""
-    def unique(pairs):
-        obj = dict(pairs)
-        if len(obj) != len(pairs):
-            raise ValueError('duplicate JSON key')
-        return obj
-
     entry = out(tree, '--literal-pathspecs', 'ls-tree', rev, '--', path)
     if not entry or not entry.startswith('100644 blob '):
         raise ValueError('not a regular data file')
     blob = git(tree, 'cat-file', 'blob', f'{rev}:{path}')  # out() strips whitespace that JSON forbids
     if blob.returncode:
         raise ValueError('cannot read probe file')
-    data = json.loads(blob.stdout, object_pairs_hook=unique)
+    data = json_limits.loads(blob.stdout, unique=True)
     probes = data.pop('probes') if isinstance(data, dict) else None
     if not isinstance(probes, list):
         raise ValueError('missing probe list')

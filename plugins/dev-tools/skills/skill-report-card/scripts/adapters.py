@@ -1,6 +1,7 @@
 """Reported observations only. No discovered code execution or KPI aggregation."""
 import hashlib, json, re
 from pathlib import Path
+import json_limits
 from acceptance import audit as audit_acceptance
 LINT_SOURCES=json.loads((Path(__file__).resolve().parents[1]/'references/lint-sources-v1.json').read_text())
 
@@ -41,7 +42,7 @@ def qualify(data, evidence_hash, read):
         return reject('missing-dependency-identity')
     if data['reports'].get('verification.json')!=digest(blobs['verification.json']):
         return reject('report-identity-mismatch')
-    try: v=json.loads(blobs['verification.json'])
+    try: v=json_limits.loads(blobs['verification.json'])
     except (ValueError,UnicodeError,RecursionError):return reject('invalid-verification')
     if not isinstance(v,dict) or v.get('schemaVersion')!=1 or v.get('generatedBy')!='verify-artifact/1':return reject('unsupported-verifier')
     inputs=v.get('inputs',{})
@@ -57,7 +58,7 @@ def qualify(data, evidence_hash, read):
     for name in ('runtime.json','lint.json'):
         if data['reports'].get(name)!=digest(blobs[name]):return reject(name[:-5]+'-report-identity-mismatch')
     try:
-        runtime=json.loads(blobs['runtime.json']);lint=json.loads(blobs['lint.json']);manifest=json.loads(blobs['manifest.json'])
+        runtime=json_limits.loads(blobs['runtime.json']);lint=json_limits.loads(blobs['lint.json']);manifest=json_limits.loads(blobs['manifest.json'])
     except (ValueError,UnicodeError,RecursionError):return reject('invalid-runtime-or-lint-json')
     if not isinstance(runtime,dict) or runtime.get('status') not in ('pass','fail') or not isinstance(runtime.get('errors'),list) or any(not isinstance(e,str) for e in runtime['errors']):return reject('invalid-runtime-shape')
     if runtime.get('inputs')!={'artifact':ah,'manifest':mh}:return reject('runtime-input-identity-mismatch')
