@@ -9,6 +9,21 @@ def command(text):
     except (ValueError,RecursionError):return None
     if isinstance(v,dict) and isinstance(v.get('cmd'),str):return v['cmd']
     if isinstance(v,dict) and isinstance(v.get('code'),str):return command(v['code'])
+    # The JavaScript fallback can follow a JSON syntax error on one Python
+    # and a recursion error on another. Ignore brackets inside quoted strings.
+    depth=0
+    quote=None
+    escaped=False
+    for char in text:
+        if quote:
+            if escaped:escaped=False
+            elif char=='\\':escaped=True
+            elif char==quote:quote=None
+        elif char in ('"', "'", '`'):quote=char
+        elif char in '[{':
+            depth+=1
+            if depth>=json_limits.MAX_DEPTH:return None
+        elif char in ']}':depth=max(0,depth-1)
     matches=re.findall(r'\bcmd\s*:\s*("(?:[^"\\]|\\.)*")',text)
     if len(matches)==1:
         try:return json.loads(matches[0])

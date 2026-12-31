@@ -36,6 +36,14 @@ class Limits(unittest.TestCase):
         self.assertEqual(traces.parse(record)['coverage']['counts']['malformedRecords'], 1)
         self.assertIsNone(native_traces.command(nested(b'{"cmd":"cat x"}').decode()))
 
+    def test_command_fallback(self):
+        example = '{cmd:"cat /component-variants/x"}'
+        self.assertEqual(native_traces.command(example), 'cat /component-variants/x')
+        for depth in (100, 1100):
+            self.assertIsNone(native_traces.command('[' * depth + example + ']' * depth))
+        brackets = '[' * 1100
+        self.assertEqual(native_traces.command('{cmd:"cat ' + brackets + '"}'), 'cat ' + brackets)
+
     def test_candidates_and_index(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
