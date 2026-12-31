@@ -154,6 +154,7 @@ least two critics; name a sub-council or group") and stop before dispatching.
 ## Phase 2 — chair-moderated deliberation (`--deliberate` only)
 
 For phase 2, follow [steps 9 and 10](references/deliberation-dispatch.md) before step 11.
+
 11. **After the Chair ends**, restore names from the private records for the final report.
     The Chair's roll-up (revisions with stated cause, joint
     findings, unresolved cross-examinations, any UNMEASURED slots) is additional synthesis input —
