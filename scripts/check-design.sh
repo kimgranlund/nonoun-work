@@ -79,6 +79,7 @@ ui-anatomy|.|node scripts/check-records.mjs
 ui-showcase-bento|.|node --test
 ui-docs-site|.|node scripts/test.mjs --no-browser
 ui-iconographer|.|node --test evals/proof.test.mjs
+ui-iconographer|.|node --test tests/decisions.test.mjs
 ui-style-frames|.|node --test evals/boards.test.mjs
 ui-showcase-bento|.|node scripts/check-fixtures.mjs
 ui-showcase-bento|.|node scripts/terms.mjs --check
