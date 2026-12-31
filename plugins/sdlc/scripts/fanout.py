@@ -635,6 +635,18 @@ def git_out(cwd, *args):
     return p.stdout.strip()
 
 
+def git_names(cwd, command, *args, paths=None):
+    """Read Git's NUL records without quoting, whitespace stripping or newline translation."""
+    data = os.fsencode('\0'.join(paths) + '\0') if paths else None
+    p = subprocess.run(['git', *GIT_CFG, '-C', str(cwd), command, '-z', *args], env=ENV,
+                       input=data, stdin=None if data else subprocess.DEVNULL, capture_output=True)
+    if p.returncode:
+        if command == 'check-ignore' and p.returncode == 1:
+            return []
+        raise Refuse(f'git {command} {" ".join(args)} failed: {os.fsdecode(p.stderr).strip() or p.returncode}')
+    return [os.fsdecode(name) for name in p.stdout.split(b'\0') if name]
+
+
 def first_line(text, default=''):
     lines = [ln.strip() for ln in (text or '').splitlines() if ln.strip()]
     return lines[0] if lines else default
@@ -652,7 +664,7 @@ def gate_fail_line(text, limit=200):
             last = line
         # Both run_logged and lanes finish prefix each line with a bracketed run id.
         body = re.sub(r'^\[[^]]+\] ', '', line).strip()
-        header = re.fullmatch(r'== (\S+): (ok|FAIL)', body)
+        header = re.fullmatch(r'== (\S+): (ok|FAIL|not run)', body)
         if header:
             active = header[1] if header[2] == 'FAIL' else None
             if active:
@@ -1859,15 +1871,16 @@ def open_adds(wt, trel, open_name, closed_name):
         text = text.replace('\r\n', '\n')
         return re.sub(r'\A---\n.*?^---[ \t]*$\n?', '', text, count=1, flags=re.S | re.M).rstrip()
     past = set()  # (path relative to the folder, blob id) of every version either folder held in HEAD's history
-    for ln in git(wt, 'log', '--format=', '--raw', '--no-abbrev', 'HEAD', '--',
-                  f'{trel}/{open_name}', f'{trel}/{closed_name}').stdout.splitlines():
-        meta, _, path = ln.partition('\t')
+    # Without rename detection each raw record has exactly two fields, metadata and one path.
+    history = iter(git_names(wt, 'log', '--format=', '--raw', '--no-abbrev', '--no-renames', 'HEAD', '--',
+                             f'{trel}/{open_name}', f'{trel}/{closed_name}'))
+    for meta, path in zip(history, history):
         fields = meta.split()
         for name in (open_name, closed_name):
             if len(fields) == 5 and fields[4] != 'D' and path.startswith(f'{trel}/{name}/'):
                 past.add((path[len(trel) + len(name) + 2:], fields[3]))
     adds = []
-    for f in git_out(wt, 'ls-files', '--', f'{trel}/{open_name}').splitlines():
+    for f in git_names(wt, 'ls-files', '--', f'{trel}/{open_name}'):
         rel = pathlib.PurePosixPath(f).relative_to(f'{trel}/{open_name}').as_posix()
         mine, theirs = blob(f), blob(f'{trel}/{closed_name}/{rel}')
         if theirs is None or (mine != theirs if rel != 'handoff.md' else not body(theirs).startswith(body(mine))):
@@ -1888,7 +1901,7 @@ def drop_stale_open(wt, root):
         return [], ''
     trel = pathlib.PurePosixPath(os.path.relpath(tdir, wt)).as_posix()
     held = {pathlib.PurePosixPath(x).parent.name
-            for x in git_out(wt, 'ls-files', '--', f':(glob){trel}/*/handoff.md').splitlines() if x}
+            for x in git_names(wt, 'ls-files', '--', f':(glob){trel}/*/handoff.md')}
     closed = {n[1:5]: n for n in sorted(held) if tickets.DOT_RE.fullmatch(n)}
     stale = sorted(n for n in held if tickets.PREFIX_RE.match(n) and n[:4] in closed)
     differing = [f'{trel}/{n} holds what {closed[n[:4]]} lacks: {", ".join(adds)}'
@@ -1959,12 +1972,12 @@ def merge_generated(wt, ref, root, theirs=(), union=(), unioned=None, dropped=No
         return 'roadmap', str(e)
     p = git(wt, 'merge', '--no-ff', '--no-commit', ref)
     if p.returncode:
-        conflicted = [x for x in git(wt, 'diff', '--name-only', '--diff-filter=U').stdout.splitlines() if x]
+        conflicts = ('diff', '--name-only', '--diff-filter=U')
+        conflicted = git_names(wt, *conflicts)
         if not conflicted:
             return 'failed', first_line((p.stderr or p.stdout).strip(), str(p.returncode))
-        taken = set(git(wt, 'diff', '--name-only', '--diff-filter=U', '--', *theirs).stdout.splitlines()) if theirs else set()
-        unions = set(git(wt, 'diff', '--name-only', '--diff-filter=U', '--',
-                         *(f':(top,glob){g}' for g in union)).stdout.splitlines()) if union else set()
+        taken = set(git_names(wt, *conflicts, '--', *theirs)) if theirs else set()
+        unions = set(git_names(wt, *conflicts, '--', *(f':(top,glob){g}' for g in union))) if union else set()
         outside = [x for x in conflicted if x not in gen and x not in taken and x not in unions]
         if outside:
             return 'conflict', ' '.join(outside)
@@ -2014,9 +2027,9 @@ def merge_generated(wt, ref, root, theirs=(), union=(), unioned=None, dropped=No
     if present:
         # `git add -- <path>` refuses a path under an ignored directory even when it is tracked (T-0597), so tracked
         # files go through `add -u` and only untracked, non-ignored ones through a plain add
-        tracked = set(git_out(wt, 'ls-files', '--', *present).splitlines())
+        tracked = set(git_names(wt, 'ls-files', '--', *present))
         rest = [x for x in present if x not in tracked]
-        ignored = set(git(wt, 'check-ignore', '--', *rest).stdout.splitlines()) if rest else set()
+        ignored = set(git_names(wt, 'check-ignore', '--stdin', paths=rest)) if rest else set()
         rest = [x for x in rest if x not in ignored]  # a git-ignored untracked mailbox file is not a record
         if tracked:
             git_out(wt, 'add', '-u', '--', *sorted(tracked))
@@ -2037,13 +2050,14 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
     with lock:
         # uncommitted tracked edits in the integration tree: refuse before the merge, so neither
         # `reset --hard <before>` below can discard them (untracked files survive a reset)
-        p = git(integ, 'status', '--porcelain', '--untracked-files=no')
-        if p.returncode:
-            return f'integration status failed: {first_line(p.stderr, f"rc={p.returncode}")}', cell
-        if p.stdout.strip():
+        try:
+            entries = git_names(integ, 'status', '--porcelain', '--no-renames', '--untracked-files=no')
+        except Refuse as e:
+            return f'integration status failed: {first_line(str(e))}', cell
+        if entries:
             # only regenerable bookkeeping (roadmap, router, mailbox, notes.md, as `tickets.py new` or `roadmap`
             # leave it) is committed as one bookkeeping commit (#80); any other tracked change still refuses
-            dirty = [ln[3:] for ln in p.stdout.splitlines() if ln.strip()]
+            dirty = [entry[3:] for entry in entries]
             try:
                 gen = generated_files(integ, integ / rel)[0]
             except tickets.Fail:
@@ -2183,7 +2197,7 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
         # skips.md, and what the folder tracked before the merge (legacy records, no migration) stay in git
         cf = closed_folder(integ / trel, t.slug)
         kept = {pathlib.PurePosixPath(x).relative_to((trel / t.slug).as_posix()).as_posix()
-                for x in git_out(integ, 'ls-tree', '-r', '--name-only', before, '--', (trel / t.slug).as_posix()).splitlines() if x}
+                for x in git_names(integ, 'ls-tree', '-r', '--name-only', before, '--', (trel / t.slug).as_posix())}
         # T-0878 (GitHub #85): a skips.md the merge brought in tracked stays tracked, as tickets.py move_skips (T-0797)
         if git_out(integ, 'ls-tree', '--name-only', 'HEAD', '--', (trel / t.slug / 'skips.md').as_posix()).strip():
             kept.add('skips.md')
@@ -2196,8 +2210,8 @@ def merge_gate_close(ctx, lane, t, lock, ref, cell):
             raise RuntimeError(f'git add -A -- {relp} failed: {ad.stderr.strip()}')
         if cf is not None:
             crel = cf.relative_to(integ).as_posix()
-            drop = [x for x in git_out(integ, 'ls-files', '--', crel).splitlines()
-                    if x and (r := pathlib.PurePosixPath(x).relative_to(crel).as_posix()) != 'handoff.md' and r not in kept]
+            drop = [x for x in git_names(integ, 'ls-files', '--', crel)
+                    if (r := pathlib.PurePosixPath(x).relative_to(crel).as_posix()) != 'handoff.md' and r not in kept]
             if drop:
                 git_out(integ, 'rm', '-q', '-f', '--', *drop)
         if git(integ, 'diff', '--cached', '--quiet').returncode:
@@ -2689,8 +2703,11 @@ def load_cap(ctx, a):
 
 def branch_names(cwd, ref, prefix):
     """The file names directly under <prefix>/ at ref (git objects, no checkout); empty when ref or dir is missing."""
-    p = git(cwd, 'ls-tree', '--name-only', ref, prefix + '/' if prefix != '.' else '')
-    return {pathlib.PurePosixPath(x).name for x in p.stdout.splitlines() if x} if p.returncode == 0 else set()
+    try:
+        names = git_names(cwd, 'ls-tree', '--name-only', ref, prefix + '/' if prefix != '.' else '')
+    except Refuse:
+        return set()
+    return {pathlib.PurePosixPath(x).name for x in names}
 
 
 def branch_born(cwd, ref, integration=None):
@@ -5288,6 +5305,8 @@ def selftest(spec=None, listing=False):
             expect('T-1453: only failed jobs, with their own lines ' + prefix,
                    gate_fail_line(text) == 'slow: expected two files; fast: error: bad count')
         expect('T-1453: a silent failed job named once', gate_fail_line('== quiet: FAIL\n== quiet: FAIL\n') == 'quiet')
+        expect('T-1590: a skipped job cannot supply the silent failure detail',
+               gate_fail_line('== quiet: FAIL\n== optional: not run\nmissing browser') == 'quiet')
         expect('T-1453: plain log', gate_fail_line('FAIL: first\n[finish] error: last\nbye') == '[finish] error: last')
         expect('T-1453: no failure line leaves just the log reference', gate_fail_line('bye') == '')
 
@@ -7417,6 +7436,30 @@ def selftest(spec=None, listing=False):
             expect(f'T-1589 Unicode refusal: {e}', 'older than the tip' in str(e))
         else:
             expect('T-1589 accepted an unrelated change beside the Unicode ledger', False)
+
+    @cases(3)
+    def t1590():
+        import onboard
+        for label, folder in (('unicode', 'ärenden'), ('space', 'open tickets')):
+            repo = tmp / f'landing-{label}'
+            home = repo / 'docs' / folder
+            home.mkdir(parents=True)
+            sized_repo(repo, ['L1'], {'.gitignore': gi, '.sdlc/config': f'work_root: docs/{folder}\n',
+                                     'docs/layout.md': onboard.LAYOUT_TEMPLATE})
+            sh(repo, 'config', 'core.quotePath', 'true')  # Git's default even if the user's config overrides it
+            (repo / '.sdlc/t1').rename(home / 't1')
+            sh(repo, 'add', '-A')
+            sh(repo, 'commit', '-qm', 'move ticket')
+            expect(f'T-1590 {label}: read ticket files from the branch',
+                   branch_names(repo, 'main', f'docs/{folder}/t1') == {'handoff.md'})
+            branch = 'worktree-T-0001-solo'
+            make_branch(repo, branch, {'change': 'done'})
+            land = verb(repo, 'land', branch, '--base', 'main', '--integration', 'fanout/test',
+                        '--lanes-dir', str(tmp / f'lanes-{label}'), '--gate', 'true')
+            closed = sh(repo, 'show', f'fanout/test:docs/{folder}/t1/handoff.md')
+            expect(f'T-1590 {label}: land and close in {folder}: {land.stderr} {land.stdout} {closed.stderr}',
+                   land.returncode == 0 and 'merged' in land.stdout and 'status: done' in closed.stdout
+                   and sh(repo, 'log', '-1', '--format=%s', 'fanout/test').stdout.strip() == 'close T-0001')
 
     @cases(9)
     def case_34():
