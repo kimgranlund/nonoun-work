@@ -270,8 +270,10 @@ def release(node_env, project, results, reuse, resume, node, version):
 
     sha = clean()
     tree = selector.snapshot()[1]
-    inputs = [sha, tree, version, os.path.abspath(node) if node else None, project, results, previous,
-              node_env.get('PICTURE_PYTHONS')]
+    # check.sh --rerun selects jobs affected by a repair. Only it may
+    # carry passes across commits, and only with the same interpreters.
+    interpreters = [version, os.path.abspath(node) if node else None, node_env.get('PICTURE_PYTHONS')]
+    inputs = [sha, tree, project, previous, results]
     state = path + '.release'
 
     browser_record = os.path.join(results, 'run.env')
@@ -290,9 +292,17 @@ def release(node_env, project, results, reuse, resume, node, version):
         try:
             with open(state, encoding='utf-8') as fh:
                 data = json.load(fh)
-            if (isinstance(data, dict) and data.get('inputs') == inputs
+            if (isinstance(data, dict) and data.get('interpreters') == interpreters
                     and data.get('record') == before):
-                saved = data
+                saved['rerun'] = data.get('rerun')
+                prior = data.get('inputs')
+                if prior == inputs:
+                    saved = data
+                elif (data.get('pending_browser') is True and isinstance(prior, list)
+                      and prior[:-1] == inputs[:-1]):
+                    # A stopped browser may have left a partial run. Switching
+                    # to an unused results folder keeps the completed design.
+                    saved['design'] = data.get('design')
         except (OSError, ValueError):
             pass
     # Invalidate even on a fresh run interrupted before its first result.
@@ -319,9 +329,18 @@ def release(node_env, project, results, reuse, resume, node, version):
 
     names = ['full check', 'design gate', 'browser suite']
     rows = dict.fromkeys(names, 'not run')
-    passed = dict(inputs=inputs)
+    passed = dict(interpreters=interpreters, inputs=inputs)
     result = 0
     inventory = None
+
+    def checkpoint():
+        if 'record' not in passed:
+            return
+        # Keep the last completed part even if interrupted during this write.
+        with tempfile.NamedTemporaryFile('w', dir=os.path.dirname(state), delete=False,
+                                         encoding='utf-8') as fh:
+            json.dump(passed, fh)
+        os.replace(fh.name, state)
 
     def failed(name, rc, reason):
         nonlocal result
@@ -418,17 +437,22 @@ def release(node_env, project, results, reuse, resume, node, version):
                 print(f'{name}: {exc}', file=sys.stderr)
                 failed(name, 2, 'verification' if name == full and 'record' in passed else 'not run')
 
+            if name != 'browser suite':
+                passed['pending_browser'] = name == 'design gate'
+                checkpoint()
+
         if clean() != sha or selector.snapshot() != (sha, tree):
             raise Refused('release commit or tree changed during checks')
         if 'record' in passed and record_id() != passed['record']:
             raise Refused('full record changed during release checks')
         if inventory and verify() != inventory:
             raise Refused('full record changed during release checks')
-        if 'record' in passed:
-            with open(state, 'x', encoding='utf-8') as fh:
-                json.dump(passed, fh)
+        passed.pop('pending_browser', None)
+        checkpoint()
         return result
     except (Refused, OSError, subprocess.CalledProcessError) as exc:
+        if os.path.isfile(state):
+            os.unlink(state)
         print(f'release-check-local: {exc}', file=sys.stderr)
         failed(full, 2, 'final verification')
         return result
@@ -956,29 +980,54 @@ class Selector:
         check('repeat all red parts', rc == 0 and out.count('stand-in args') == 4, out)
         for option, value in (('--resume', 'other project'), ('--results', 'other results'),
                               ('--reuse', 'other previous'), ('--fresh', None), ('node version', None),
-                              ('commit', None), ('record', None), ('damaged state', None)):
+                              ('commit', None), ('repair', None), ('PICTURE_PYTHONS', None),
+                              ('record', None), ('damaged state', None)):
             rc, out = go(*first, STAND_IN_RECORD=green)
             check('prime passes for ' + option, rc == 0, out)
             changed = list(args)
+            extra = {}
             if value:
                 changed[args.index(option)+1] = value
             elif option == '--fresh':
                 changed[-2:] = ['--fresh']
             elif option == 'node version':
                 put(os.path.join(n22, 'node'), '#!/bin/sh\necho v22.9.2\n', 0o755)
-            elif option == 'commit':
-                git('commit', '--allow-empty', '-qm', 'new release')
+            elif option in ('commit', 'repair'):
+                put(os.path.join(repo, 'jobs/child.py'), '# repaired\n')
+                git('commit', '-qam', 'repair')
+                if option == 'repair':
+                    changed[changed.index('--results')+1] = 'new results'
+            elif option == 'PICTURE_PYTHONS':
+                extra['PICTURE_PYTHONS'] = 'other-python'
             elif option == 'record':
                 put(record, red)
             else:
                 put(record + '.release', '{')
-            rc, out = go(*changed, STAND_IN_RECORD=json.dumps(dict(good, sha=git('rev-parse', 'HEAD'))))
-            check('no saved pass after changing ' + option,
-                  rc == 0 and 'full stand-in args []' in out and 'design stand-in args []' in out
+            rc, out = go(*changed, STAND_IN_RECORD=json.dumps(dict(good, sha=git('rev-parse', 'HEAD'))), **extra)
+            whole = option in ('node version', 'PICTURE_PYTHONS', 'record', 'damaged state')
+            full_args = '[]' if whole else '[--rerun]'
+            check('full selection and no design or browser pass after changing ' + option,
+                  rc == 0 and 'full stand-in args ' + full_args in out and 'design stand-in args []' in out
+                  and (option != 'repair' or f' --results {repo}/new results --reuse {repo}/previous' in out)
                   and ' --jobs 3]' in out and ' --summary]' in out
                   and (option != '--fresh' or (prefix + ' --fresh --jobs 3]' in out and '--reuse' not in out)), out)
             node('22.9.1')
             git('switch', '--detach', '-q', tip)
+
+        for interrupted in ('DESIGN', 'BROWSER', 'SUMMARY'):
+            rc, out = go(*first, STAND_IN_RECORD=green, STAND_IN_RUN='partial',
+                         **{'STAND_IN_' + interrupted: '143'})
+            check('stop during ' + interrupted, rc == 143, out)
+            retry = list(args)
+            if interrupted != 'DESIGN':
+                retry[retry.index('--results')+1] = 'empty folder'
+            rc, out = go(*retry, STAND_IN_GREEN=tip[:12])
+            check('keep only parts completed before interrupt in ' + interrupted,
+                  rc == 0 and 'full stand-in args [--rerun]' in out and 'nothing to rerun' in out
+                  and ('design stand-in' in out) == (interrupted == 'DESIGN')
+                  and ' --jobs 3]' in out and reports(out, 'ok', 'ok', 'ok'), out)
+            if interrupted != 'DESIGN':
+                os.unlink(os.path.join(repo, 'current', 'run.env'))
 
         for option in ('--reuse', '--fresh'):
             seed = first if option == '--reuse' else [*first[:-2], '--fresh']
