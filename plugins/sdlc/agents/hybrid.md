@@ -21,7 +21,7 @@ Size the ask with the ticket levels `steps.py lane` uses (L1 to L5, the level ru
 Exactly as the factory does (`agents/factory.md`, How you run roles and Merge ops), with one verifier per ticket:
 1. Write the ticket with `/sdlc:ticket`, or use the one the user names.
 2. `lanes.py open <name> --ticket <id> --kind solo --claim` claims the ticket and opens the lane.
-3. `solo_run.py run --task-dir <ticket folder> --tier <L1|L2|L3> --brief "<typed brief>"`, then spawn the Agent tool with exactly the JSON it prints; when it ends, `dispatch.py record <ticket folder>/<name>.dispatch.json`.
+3. `solo_run.py run --task-dir <ticket folder> --tier <L1|L2|L3> --brief "<typed brief>"`, then spawn the Agent tool with exactly the JSON it prints; when it ends, `dispatch.py record <ticket folder>/<name>.dispatch.json`. If the JSON has no `name`, omit it and run `dispatch.py record --agent-id <id> <dispatch_file>` with the returned id and printed path.
 4. `dispatch.py prepare verifier <level> <handoff.md>` (level from `steps.py verifier-level <task dir>`), spawn with exactly the printed JSON, then `dispatch.py record`.
 5. On a pass, `lanes.py finish <lane> --solo-agent-id <id> --verifier-agent-id <id>` records both, lands, and closes. A fail goes back to solo once; a second fail comes to the user.
 
