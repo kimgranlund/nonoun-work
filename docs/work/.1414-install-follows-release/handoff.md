@@ -3,7 +3,7 @@ id: T-1414
 issue: 805
 title: "repository: an install follows the release, not the newest state"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -38,3 +38,9 @@ Criteria 1 and 2 are answered by `docs/reports/2026-12-30-install-follows-releas
 - In Bash calls use full literal paths, for your own files and in what you report.
 - Files: `README.md`, `docs/references/release.md`, `scripts/read-release-back.py`, `scripts/test_read_release_back.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1414: The branch stable exists with both rules and stands on v1.0.99, and the read back compares it with the newest tag. It moves to v1.0.100 after that release is green. Commit 1f876df6f8ce1be8d85bc3f6aefb6322a8921bd4 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
