@@ -77,6 +77,7 @@
 - [Release 1.0.65](reports/2026-12-19-release-1-0-65.md): T-1166, T-1167 and T-1168 from the 1.0.64 review; the `sdlc:anchors` skill; `sdlc` 1.9.0.
 - [Release 1.0.66](reports/2026-12-19-release-1-0-66.md): ship digest wave 1, `digest.py collect` and the design page kit; `sdlc` 1.10.0, `design` 0.15.2.
 - [Release 1.0.67](reports/2026-12-19-release-1-0-67.md): ship digest waves 2 and 3, the `ship-digest` skill and learnings; the design browser suite moves out of CI; `sdlc` 1.11.0, `design` 0.16.0.
+- [What a release check repeats after a repair](reports/2026-12-31-what-a-repeated-release-check-costs.md): Where the time of a repeat goes, two ways to reuse a wrong result, and what a shorter repeat would need. Nothing is decided.
 - [Release 1.0.100](reports/2026-12-31-release-1-0-100.md): Three new skills (product-metadata, ui-docs-site and cross-repo-review), installs that follow releases, and safer landings. `sdlc` 1.30.0, `design` 0.33.0, `dev-tools` 0.17.0, `context` 0.19.0 and `brand-design` 0.26.0.
 - [Release 1.0.99](reports/2026-12-30-release-1-0-99.md): Colors you can edit in the browser, one command to close several tickets, and faults that show up in the fast check. `sdlc` 1.29.0, `design` 0.32.0 and `dev-tools` 0.16.1.
 - [Ten reproducible plugin faults](reports/2026-12-30-codex-ticket-proposals.md): the proposed fixes and a local reproduction for each (T-1520).
