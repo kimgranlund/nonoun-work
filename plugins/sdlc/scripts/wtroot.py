@@ -82,7 +82,7 @@ Importable: main_top, bare_parent, default_root, root, legacy_roots, RESERVED, i
 scratch_root, scratch_roots, scratch_dir, scratch_block, mine, cache_root, evidence_dir, mark, owner, pid_alive, live, sweep, reap, OWNERS, owner_trees, owner_rule, owner_tree,
 lanes_root, destination, path_blocked, host_dirs, lane_record.
 """
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+import argparse, functools, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 import roots as sdlc_roots  # same scripts/ dir: the project settings (T-1336); `roots` is a local name here
 
 Path = pathlib.Path
@@ -254,6 +254,17 @@ def owner(d):
     return rec if isinstance(rec, dict) else None
 
 
+@functools.lru_cache(maxsize=1)
+def _darwin_pidinfo():
+    import ctypes
+    try:
+        probe = ctypes.CDLL('/usr/lib/libproc.dylib').proc_pidinfo
+        probe.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int)
+        return probe
+    except (OSError, AttributeError):
+        return None
+
+
 def pid_alive(pid):
     """A missing or uncollected process has ended. Keep an owner when the OS withholds its state."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
@@ -272,9 +283,12 @@ def pid_alive(pid):
         except OSError:
             return True
     if sys.platform == 'darwin':
-        import gate_lock
-        ident = gate_lock._darwin_ident(pid)
-        return ident is None or not ident[0]
+        import ctypes
+        probe = _darwin_pidinfo()
+        # XNU proc_info.c: PROC_PIDTBSDINFO (3) needs a nonzero third argument to find zombies.
+        # proc_bsdinfo is 136 bytes with pbi_status in the second uint32. A short read is unknown.
+        info = (ctypes.c_uint32 * 34)()
+        return probe is None or probe(pid, 3, 1, info, 136) != 136 or info[1] != 5  # SZOMB
     return True
 
 
@@ -1050,6 +1064,16 @@ def selftest():
 
         if sys.platform.startswith('linux') or sys.platform == 'darwin':
             from unittest.mock import patch
+
+            def pidinfo(pid, flavor, findzomb, info, size):
+                if (flavor, findzomb, size) != (3, 1, 136):
+                    return 0
+                info[1] = status
+                return count
+
+            with patch.object(sys, 'platform', 'darwin'), patch(__name__ + '._darwin_pidinfo', return_value=pidinfo):
+                for status, count, want in ((5, 136, False), (2, 136, True), (5, 0, True)):
+                    expect(f'macOS status {status}, {count} bytes', pid_alive(os.getpid()) == want)
             with patch.object(os, 'kill', side_effect=PermissionError):
                 expect('an owner the OS refuses to check keeps its folder', live({'pid': os.getpid()}))
             # T-1604: no poll() or wait() until the context exits. Signal zero still finds this child.

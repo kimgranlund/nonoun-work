@@ -2909,7 +2909,7 @@ def st_control(h, case, patch, want):
     with open(copy, 'w', encoding='utf-8') as f:
         f.write(src.replace(anchor, '\n' + patch + '\n' + anchor))
     shutil.copyfile(h.msg, os.path.join(d, 'messages.py'))
-    for module in ('roots.py', 'wtroot.py', 'gate_lock.py'):
+    for module in ('roots.py', 'wtroot.py'):
         shutil.copyfile(os.path.join(os.path.dirname(h.msg), module), os.path.join(d, module))
     t2 = h.fresh('control-harness')
     os.mkdir(t2)
