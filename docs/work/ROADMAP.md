@@ -32,7 +32,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1625 | [1625-brief-for-a-lane-without-a-ticket](https://github.com/kimgranlund/nonoun-work/issues/1254) | sdlc: one command writes the checker brief for a lane without a ticket | feature | L2 | P2 | none | 🔵 ready |
 | T-1626 | [1626-builder-cache-with-agent-teams](https://github.com/kimgranlund/nonoun-work/issues/1255) | sdlc: a builder keeps its cache for one hour also when agent teams are on | bug | L2 | P2 | none | 🔵 ready |
 | T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🔵 ready |
-| T-1628 | [1628-second-stop-leaves-a-checkout](1628-second-stop-leaves-a-checkout/handoff.md) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
+| T-1628 | [1628-second-stop-leaves-a-checkout](https://github.com/kimgranlund/nonoun-work/issues/1260) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1557 done, 35 dropped (git log or .NNNN-* folders)
 
