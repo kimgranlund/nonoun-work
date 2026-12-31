@@ -14,6 +14,7 @@ sys.path.insert(0, str(SKILL / 'scripts'))
 FORBIDDEN = ('socket.', 'subprocess.', 'urllib.', 'http.', 'shutil.', 'os.system', 'os.exec', 'os.fork', 'os.posix_spawn', 'os.spawn',
              'os.remove', 'os.rename', 'os.mkdir', 'os.rmdir', 'os.link', 'os.symlink', 'os.truncate', 'os.chmod', 'os.utime')
 on = False
+into = None  # the only folder that the script may make and write to
 opened = []
 
 
@@ -21,15 +22,20 @@ class Refused(BaseException):
     """Not an Exception, so that no `except` in a script can hide it."""
 
 
+def inside(path):
+    return into in (Path(path), *Path(path).parents)
+
+
 def hook(event, args):
     if not on:
         return
-    if event.startswith(FORBIDDEN):
+    if event.startswith(FORBIDDEN) and not (event == 'os.mkdir' and inside(args[0])):
         raise Refused(event)
     if event == 'open':
         path, mode, flags = args
         if set(mode or '') & set('wax+') or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT):
-            raise Refused('write')
+            if not inside(path):
+                raise Refused('write')
         opened.append(str(path))
 
 
@@ -37,20 +43,20 @@ sys.addaudithook(hook)
 
 
 @contextlib.contextmanager
-def guarded():
-    global on
+def guarded(folder=None):
+    global on, into
     opened.clear()
-    on = True
+    on, into = True, folder
     try:
         yield
     finally:
         on = False
 
 
-def run(script, *args):
-    """(exit status, output) of a script under the guard."""
+def run(script, *args, folder=None):
+    """(exit status, output) of a script under the guard, which lets it write below `folder` only."""
     out = io.TextIOWrapper(io.BytesIO(), 'utf-8')
-    with patch.object(sys, 'argv', [script.__file__, *map(str, args)]), contextlib.redirect_stdout(out), guarded():
+    with patch.object(sys, 'argv', [script.__file__, *map(str, args)]), contextlib.redirect_stdout(out), guarded(folder):
         status = script.main()
     out.flush()
     return status, out.buffer.getvalue().decode('utf-8')

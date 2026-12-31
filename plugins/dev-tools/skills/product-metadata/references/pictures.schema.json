@@ -1,0 +1,395 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "product-metadata pictures, version 1",
+ "description": "The plan for assets.py. references/destinations.md explains it and the rules that go beyond types.",
+ "type": "object",
+ "required": [
+  "version",
+  "profiles",
+  "sources",
+  "exports"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "enum": [
+    1
+   ]
+  },
+  "profiles": {
+   "type": "object",
+   "description": "What each destination asks for",
+   "additionalProperties": {
+    "$ref": "#/$defs/profile"
+   }
+  },
+  "sources": {
+   "type": "object",
+   "description": "The approved masters",
+   "additionalProperties": {
+    "$ref": "#/$defs/source"
+   }
+  },
+  "fonts": {
+   "type": "object",
+   "description": "Fonts for labels, besides the default one of Pillow",
+   "additionalProperties": {
+    "$ref": "#/$defs/font"
+   }
+  },
+  "exports": {
+   "type": "object",
+   "description": "One entry for each file to make. Its key is the file name",
+   "additionalProperties": {
+    "$ref": "#/$defs/export"
+   }
+  },
+  "reviews": {
+   "type": "object",
+   "description": "What people saw, for an export of the same name",
+   "additionalProperties": {
+    "$ref": "#/$defs/review"
+   }
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "profile": {
+   "type": "object",
+   "required": [
+    "surface",
+    "purpose",
+    "reference",
+    "checked",
+    "format",
+    "logical",
+    "density",
+    "pixels",
+    "safe_area",
+    "opaque"
+   ],
+   "properties": {
+    "surface": {
+     "type": "string",
+     "description": "Where it is seen. The proof sheet simulates this place",
+     "enum": [
+      "tab",
+      "bookmark",
+      "search",
+      "touch",
+      "any",
+      "maskable",
+      "store",
+      "promo",
+      "social",
+      "poster"
+     ]
+    },
+    "purpose": {
+     "type": "string"
+    },
+    "reference": {
+     "type": "string",
+     "description": "The page of the owner of the destination"
+    },
+    "checked": {
+     "type": "string",
+     "description": "The day it was read, YYYY-MM-DD"
+    },
+    "format": {
+     "type": "string",
+     "enum": [
+      "png",
+      "ico",
+      "svg"
+     ]
+    },
+    "logical": {
+     "type": "array",
+     "description": "Width and height in CSS pixels",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "density": {
+     "type": "integer",
+     "description": "Bitmap pixels for one CSS pixel"
+    },
+    "pixels": {
+     "type": "array",
+     "description": "Width and height of the bitmap",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "safe_area": {
+     "type": "integer",
+     "description": "CSS pixels on each side that the drawing, the subject and the label stay out of"
+    },
+    "opaque": {
+     "type": "boolean"
+    },
+    "optical": {
+     "type": "integer",
+     "description": "For an icon: the size in CSS pixels that its drawing must be made for"
+    },
+    "cuts": {
+     "type": "array",
+     "description": "For a picture: shapes such as [1, 1] that a surface cuts from the middle",
+     "items": {
+      "type": "array",
+      "description": "Width and height",
+      "items": {
+       "type": "integer"
+      }
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "file",
+    "sha256",
+    "alt",
+    "audience",
+    "source",
+    "rights",
+    "approval"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "description": "Below the folder of the plan"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "alt": {
+     "type": "string",
+     "description": "What the picture shows"
+    },
+    "audience": {
+     "type": "string",
+     "description": "restricted: nothing is made from it",
+     "enum": [
+      "public",
+      "restricted"
+     ]
+    },
+    "source": {
+     "type": "string",
+     "description": "Where the master comes from"
+    },
+    "rights": {
+     "type": "string",
+     "description": "Where the right to use it is recorded"
+    },
+    "approval": {
+     "type": "string",
+     "description": "Where the approval of the master is recorded"
+    },
+    "optical": {
+     "type": "integer",
+     "description": "For an icon: the size in CSS pixels that it was drawn for, whatever the size of the file"
+    },
+    "subject": {
+     "type": "array",
+     "description": "For a picture: left, top, right, bottom of what must stay visible, in pixels of the master",
+     "items": {
+      "type": "integer"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "font": {
+   "type": "object",
+   "required": [
+    "file",
+    "sha256",
+    "audience",
+    "source",
+    "rights"
+   ],
+   "properties": {
+    "file": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string"
+    },
+    "audience": {
+     "type": "string",
+     "description": "restricted: nothing is made from it",
+     "enum": [
+      "public",
+      "restricted"
+     ]
+    },
+    "source": {
+     "type": "string"
+    },
+    "rights": {
+     "type": "string",
+     "description": "The license that allows pictures with this font"
+    }
+   },
+   "additionalProperties": false
+  },
+  "export": {
+   "type": "object",
+   "required": [
+    "profile",
+    "source"
+   ],
+   "properties": {
+    "profile": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "background": {
+     "type": "string",
+     "description": "#rrggbb. Without it the picture stays transparent where the master is"
+    },
+    "crop": {
+     "type": "array",
+     "description": "For a picture: left, top, right, bottom in pixels of the master",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "label": {
+     "type": "object",
+     "required": [
+      "text",
+      "font",
+      "px",
+      "color",
+      "at"
+     ],
+     "properties": {
+      "text": {
+       "type": "string",
+       "description": "One line"
+      },
+      "font": {
+       "type": "string",
+       "description": "default, or a key of fonts"
+      },
+      "px": {
+       "type": "integer",
+       "description": "Size in pixels of the export"
+      },
+      "color": {
+       "type": "string",
+       "description": "#rrggbb"
+      },
+      "at": {
+       "type": "array",
+       "description": "Left and top in pixels of the export",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "review": {
+   "type": "object",
+   "properties": {
+    "native": {
+     "type": "object",
+     "description": "Seen on the real surface",
+     "required": [
+      "sha256",
+      "by",
+      "on",
+      "how"
+     ],
+     "properties": {
+      "sha256": {
+       "type": "string",
+       "description": "Of the exported file that this person saw"
+      },
+      "by": {
+       "type": "string"
+      },
+      "on": {
+       "type": "string",
+       "description": "YYYY-MM-DD"
+      },
+      "how": {
+       "type": "string",
+       "description": "Device, app, question, answer"
+      }
+     },
+     "additionalProperties": false
+    },
+    "recognition": {
+     "type": "object",
+     "description": "Recognized by a person who did not make it",
+     "required": [
+      "sha256",
+      "by",
+      "on",
+      "how"
+     ],
+     "properties": {
+      "sha256": {
+       "type": "string",
+       "description": "Of the exported file that this person saw"
+      },
+      "by": {
+       "type": "string"
+      },
+      "on": {
+       "type": "string",
+       "description": "YYYY-MM-DD"
+      },
+      "how": {
+       "type": "string",
+       "description": "Device, app, question, answer"
+      }
+     },
+     "additionalProperties": false
+    },
+    "approval": {
+     "type": "object",
+     "description": "Approved for publishing",
+     "required": [
+      "sha256",
+      "by",
+      "on",
+      "how"
+     ],
+     "properties": {
+      "sha256": {
+       "type": "string",
+       "description": "Of the exported file that this person saw"
+      },
+      "by": {
+       "type": "string"
+      },
+      "on": {
+       "type": "string",
+       "description": "YYYY-MM-DD"
+      },
+      "how": {
+       "type": "string",
+       "description": "Device, app, question, answer"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}
