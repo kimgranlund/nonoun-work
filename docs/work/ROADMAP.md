@@ -31,9 +31,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1621 | [1621-one-command-to-finish-a-release](https://github.com/kimgranlund/nonoun-work/issues/1246) | repository: one command takes a checked release from the tag to stable | feature | L3 | P2 | none | 🔵 ready |
 | T-1622 | [1622-release-check-runs-all-parts](https://github.com/kimgranlund/nonoun-work/issues/1249) | repository: the release check runs all three parts after a red one | bug | L2 | P2 | none | 🔵 ready |
 | T-1623 | [1623-report-names-red-then-green](https://github.com/kimgranlund/nonoun-work/issues/1250) | repository: the release report names a check that was red before it was green | feature | L2 | P2 | none | 🔵 ready |
-| T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🟡 claimed |
+| T-1624 | [1624-browser-runner-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1251) | repository: the test of the browser check runner takes less time | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1624-t1624) |
 | T-1625 | [1625-brief-for-a-lane-without-a-ticket](https://github.com/kimgranlund/nonoun-work/issues/1254) | sdlc: one command writes the checker brief for a lane without a ticket | feature | L2 | P2 | none | 🔵 ready |
-| T-1626 | [1626-builder-cache-with-agent-teams](1626-builder-cache-with-agent-teams/handoff.md) | sdlc: a builder keeps its cache for one hour also when agent teams are on | bug | L2 | P2 | none | 🔵 ready |
+| T-1626 | [1626-builder-cache-with-agent-teams](https://github.com/kimgranlund/nonoun-work/issues/1255) | sdlc: a builder keeps its cache for one hour also when agent teams are on | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1554 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -70,7 +70,7 @@ Closed: 1554 done, 35 dropped (git log or .NNNN-* folders)
   - T-1626 sdlc: a builder keeps its cache for one hour also when agent teams are on (1626-builder-cache-with-agent-teams)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time), claimed by nonoun-author 2026-12-31
+  - T-1624 repository: the test of the browser check runner takes less time (1624-browser-runner-test-takes-less-time), claimed by nonoun-author 2026-12-31, branch lane/T-1624-t1624
 - paused: 0
 - blocked: 0
 - done: 1554
