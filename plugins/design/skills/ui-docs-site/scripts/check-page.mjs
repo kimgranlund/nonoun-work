@@ -12,7 +12,7 @@ if (!o._[0] || !o.record) { console.error('usage: node check-page.mjs page.html 
 const record = JSON.parse(readFileSync(o.record, 'utf8')), folder = dirname(file), options = record.options ?? [], forms = record.forms ?? [], original = readFileSync(file, 'utf8');
 const WIDTHS = (o.widths ?? '1920,1440,1200,1000,390,320').split(',').map(Number), ignore = (o.ignore ?? []).map((x) => new RegExp(x));
 if (o.measured) withMeasured(record, JSON.parse(readFileSync(o.measured, 'utf8'))); // hold the drawing to the lengths measured before
-const browser = await launch();
+const browser = await launch(), engine = `Chromium ${browser.version()}`;
 
 /** A step that throws is a finding, not a crash: a broken page must be reported as broken. */
 async function run(html, md, how = {}) {
@@ -87,6 +87,7 @@ async function steps(html, md, { quick = false }, { bad, missing, measured }) {
 const mdFile = file.replace(/\.html$/, '.md'), md = existsSync(mdFile) ? readFileSync(mdFile, 'utf8') : '';
 let code = 0;
 if (o['self-test']) {
+  console.log(`Testing deliberate breaks in ${engine}`);
   const geo = blocksOf(record).find((b) => b.type === 'geometry' && b.lengths.some((l) => l.values)), geoLen = geo?.lengths.find((l) => l.values), old = record.sections.find((s) => s.aliases?.length), row = blocksOf(record).find((b) => b.type === 'rows')?.items[0].name;
   const first = forms.length && record.renderings[keyOf(options, defaults(options))].code[forms[0].id], spec = (h, f) => h.replace(/<script type="application\/json">([\s\S]*?)<\/script><\/div>/, (m, j) => m.replace(j, () => JSON.stringify(f(JSON.parse(j))).replace(/</g, '\\u003c')));
   const breaks = { 'something wider than the screen': (h) => h.replace('<main ', '<div style="width:4000px;height:1px"></div><main '), 'a section renamed': (h) => h.replace(`id="${record.sections[0].id}"`, 'id="renamed"'),
@@ -97,7 +98,8 @@ if (o['self-test']) {
   for (const [name, change] of Object.entries(breaks)) { const h = change(original); if (h === original) { console.log(`MISSED  ${name}: the break changed nothing`); code = 1; continue; } const { bad } = await run(h, md, { quick: true }); if (!bad.length) code = 1; console.log(`${bad.length ? 'caught ' : 'MISSED '} ${name}${bad.length ? `: ${bad[0]}` : ''}`); }
   if (row) { const { bad } = await run(original, md.replaceAll(row, 'zzz'), { quick: true }); if (!bad.length) code = 1; console.log(`${bad.length ? 'caught ' : 'MISSED '} a fact missing from the Markdown${bad.length ? `: ${bad[0]}` : ''}`); }
 } else {
-  const { bad, measured } = await run(original, md); if (o.measure) writeFileSync(o.measure, JSON.stringify({ engine: `Chromium ${browser.version()}`, geometry: measured }, null, 1));
-  console.log(bad.length ? bad.map((x) => `problem  ${x}`).join('\n') : `${record.page.id}: 0 problems at ${WIDTHS.length} widths, ${combinations(options).length * forms.length} code samples, ${measured.length} drawing(s)`); code = bad.length ? 1 : 0;
+  const { bad, measured } = await run(original, md); if (o.measure) writeFileSync(o.measure, JSON.stringify({ engine, geometry: measured }, null, 1));
+  if (bad.length) console.log(`${record.page.id}: ${bad.length} problem(s) (${engine})`);
+  console.log(bad.length ? bad.map((x) => `problem  ${x}`).join('\n') : `${record.page.id}: 0 problems at ${WIDTHS.length} widths, ${combinations(options).length * forms.length} code samples, ${measured.length} drawing(s) (${engine})`); code = bad.length ? 1 : 0;
 }
 await browser.close(); process.exit(code);
