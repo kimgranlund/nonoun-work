@@ -74,6 +74,8 @@ An explicit policy comes first: `--branch`, a `branch:` line in the ticket, or `
 | Close a landed lane | `python3 "$SDLC/scripts/lanes.py" close fix-picker` | the same |
 | Preview cleanup | `python3 "$SDLC/scripts/lanes.py" sweep` | the same |
 
+Use `lanes.py finish <lane> --private-notes` to keep verifier notes in ignored run records and skip filing all filer follow-ups, even on a retry or with `--backup`.
+
 Codex needs full access for open and close: both write outside the checkout, which the `workspace-write` sandbox denies.
 
 Probe and open reuse a lane only when the whole request matches its registration (T-1282):
