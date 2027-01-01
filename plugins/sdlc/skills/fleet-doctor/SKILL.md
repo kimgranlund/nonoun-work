@@ -17,7 +17,7 @@ Arguments: `$ARGUMENTS`
 
 ## 1. Collect and detect
 
-From the main project root run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py collect <repo>...`, then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py detect`. With explicit paths put `.` first (collect writes there, detect reads here). With none, omit all paths. Exit 2: report stderr and stop.
+From the main project root, use the supplied paths or, if none, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show --active` (last field is the path). Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py collect . <repo>...` with only the other paths, each quoted. If no other paths remain or lookup finds no registry use `collect .`. Keep dot first so the snapshot belongs here. Then run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py detect`. Exit 2: report stderr and stop.
 
 ## 2. Print it
 
