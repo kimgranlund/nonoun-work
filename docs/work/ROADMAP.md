@@ -26,17 +26,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1653 | [1653-no-python-parts-about-to-go](https://github.com/kimgranlund/nonoun-work/issues/1299) | repository: no script uses a part of Python that is about to go | chore | L2 | P2 | none | 🔵 ready |
-| T-1668 | [1668-check-brand-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1326) | brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1671 | [1671-instructions-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1329) | code-projects: instructions, memory and context are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1672 | [1672-landing-command-takes-an-approval](https://github.com/kimgranlund/nonoun-work/issues/1347) | repository: the landing command takes a written approval for a loosened check | feature | L2 | P2 | none | 🔵 ready |
 | T-1673 | [1673-moved-links-name-their-new-home](https://github.com/kimgranlund/nonoun-work/issues/1348) | repository: links that moved for good name their new home | chore | L1 | P2 | none | 🔵 ready |
 | T-1674 | [1674-dispatch-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1349) | sdlc: the tests of dispatch.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
 | T-1675 | [1675-tickets-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1350) | sdlc: the tests of tickets.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
-| T-1676 | [1676-cloudflare-worker-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1351) | dev-tools: cloudflare-worker is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1677 | [1677-skill-report-card-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1352) | dev-tools: skill-report-card is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1678 | [1678-testing-review-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1353) | dev-tools: testing-review is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1679 | [1679-port-zombie-sweep-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1354) | dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1680 | [1680-grill-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1355) | sdlc: charter, grill and open-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1681 | [1681-system-atlas-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1356) | context: system-atlas is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
@@ -44,8 +38,23 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1683 | [1683-classify-and-resolve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1358) | context: classify-and-resolve is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1684 | [1684-ui-style-frames-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1359) | design: ui-style-frames is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1685 | [1685-make-brand-stack-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1360) | brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1686 | [1686-two-web-sources-say-what-we-cite](https://github.com/kimgranlund/nonoun-work/issues/1374) | design: two statements about the web say what their sources say today | bug | L1 | P2 | none | 🔵 ready |
+| T-1687 | [1687-agent-contracts-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1375) | context: agent-contracts is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1688 | [1688-context-fog-of-war-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1376) | context: context-fog-of-war is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1689 | [1689-onboard-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1377) | sdlc: onboard is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1690 | [1690-ticket-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1378) | sdlc: ticket, clarify and decompose are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1691 | [1691-checks-that-bite-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1379) | sdlc: checks-that-bite, checking-rules and plan-verification are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1692 | [1692-fleet-doctor-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1380) | sdlc: fleet-doctor, fleet-retro and review-traces are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1693 | [1693-repo-organization-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1381) | dev-tools: repo-organization is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1694 | [1694-input-request-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1382) | dev-tools: input-request and find-input-requests are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1695 | [1695-claude-code-projects-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1383) | dev-tools: claude-code-projects is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1696 | [1696-model-gateway-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1384) | dev-tools: model-gateway is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1697 | [1697-explore-variants-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1385) | design: explore-variants and fill-worksheet are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1698 | [1698-ui-content-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1386) | design: ui-content and ui-anatomy are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1699 | [1699-ui-geometry-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1387) | design: ui-geometry and ui-colors are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1700 | [1700-authoring-voice-tried-from-start-to-end](1700-authoring-voice-tried-from-start-to-end/handoff.md) | brand-design: authoring-voice is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1603 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -66,22 +75,16 @@ Closed: 1603 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 22
+- ready: 31
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1653 repository: no script uses a part of Python that is about to go (1653-no-python-parts-about-to-go)
-  - T-1668 brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample (1668-check-brand-rubric-tried-from-start-to-end)
   - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
-  - T-1670 rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample (1670-council-solve-tried-from-start-to-end)
-  - T-1671 code-projects: instructions, memory and context are tried from start to end on a small sample (1671-instructions-tried-from-start-to-end)
-  - T-1672 repository: the landing command takes a written approval for a loosened check (1672-landing-command-takes-an-approval)
   - T-1673 repository: links that moved for good name their new home (1673-moved-links-name-their-new-home)
   - T-1674 sdlc: the tests of dispatch.py stand in their own folder (1674-dispatch-tests-in-their-own-folder)
   - T-1675 sdlc: the tests of tickets.py stand in their own folder (1675-tickets-tests-in-their-own-folder)
-  - T-1676 dev-tools: cloudflare-worker is tried from start to end on a small sample (1676-cloudflare-worker-tried-from-start-to-end)
   - T-1677 dev-tools: skill-report-card is tried from start to end on a small sample (1677-skill-report-card-tried-from-start-to-end)
-  - T-1678 dev-tools: testing-review is tried from start to end on a small sample (1678-testing-review-tried-from-start-to-end)
   - T-1679 dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample (1679-port-zombie-sweep-tried-from-start-to-end)
   - T-1680 sdlc: charter, grill and open-questions are tried from start to end on a small sample (1680-grill-tried-from-start-to-end)
   - T-1681 context: system-atlas is tried from start to end on a small sample (1681-system-atlas-tried-from-start-to-end)
@@ -89,11 +92,26 @@ Closed: 1603 done, 35 dropped (git log or .NNNN-* folders)
   - T-1683 context: classify-and-resolve is tried from start to end on a small sample (1683-classify-and-resolve-tried-from-start-to-end)
   - T-1684 design: ui-style-frames is tried from start to end on a small sample (1684-ui-style-frames-tried-from-start-to-end)
   - T-1685 brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample (1685-make-brand-stack-tried-from-start-to-end)
+  - T-1686 design: two statements about the web say what their sources say today (1686-two-web-sources-say-what-we-cite)
+  - T-1687 context: agent-contracts is tried from start to end on a small sample (1687-agent-contracts-tried-from-start-to-end)
+  - T-1688 context: context-fog-of-war is tried from start to end on a small sample (1688-context-fog-of-war-tried-from-start-to-end)
+  - T-1689 sdlc: onboard is tried from start to end on a small sample (1689-onboard-tried-from-start-to-end)
+  - T-1690 sdlc: ticket, clarify and decompose are tried from start to end on a small sample (1690-ticket-tried-from-start-to-end)
+  - T-1691 sdlc: checks-that-bite, checking-rules and plan-verification are tried from start to end on a small sample (1691-checks-that-bite-tried-from-start-to-end)
+  - T-1692 sdlc: fleet-doctor, fleet-retro and review-traces are tried from start to end on a small sample (1692-fleet-doctor-tried-from-start-to-end)
+  - T-1693 dev-tools: repo-organization is tried from start to end on a small sample (1693-repo-organization-tried-from-start-to-end)
+  - T-1694 dev-tools: input-request and find-input-requests are tried from start to end on a small sample (1694-input-request-tried-from-start-to-end)
+  - T-1695 dev-tools: claude-code-projects is tried from start to end on a small sample (1695-claude-code-projects-tried-from-start-to-end)
+  - T-1696 dev-tools: model-gateway is tried from start to end on a small sample (1696-model-gateway-tried-from-start-to-end)
+  - T-1697 design: explore-variants and fill-worksheet are tried from start to end on a small sample (1697-explore-variants-tried-from-start-to-end)
+  - T-1698 design: ui-content and ui-anatomy are tried from start to end on a small sample (1698-ui-content-tried-from-start-to-end)
+  - T-1699 design: ui-geometry and ui-colors are tried from start to end on a small sample (1699-ui-geometry-tried-from-start-to-end)
+  - T-1700 brand-design: authoring-voice is tried from start to end on a small sample (1700-authoring-voice-tried-from-start-to-end)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1603
+- done: 1609
 - dropped: 35
 
 ## Open follow-ups

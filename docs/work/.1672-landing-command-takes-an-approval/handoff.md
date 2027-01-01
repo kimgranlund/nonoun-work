@@ -3,7 +3,7 @@ id: T-1672
 issue: 1347
 title: "repository: the landing command takes a written approval for a loosened check"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ On 1 January a batch added five tests that run only on Linux. `loosened.py signs
 ## Constraints
 - Files: `scripts/land-batch.py`, `scripts/test_land_batch.py`, `docs/references/maintainer-guide.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1672: The approval is limited to the exact lines and is kept for a resumed landing. The landing test is green on the Mac. Commit 95c7d6f5fab93d7a7537c03fcc5ea49244cb46aa is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
