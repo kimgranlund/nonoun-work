@@ -4,6 +4,14 @@ Scores a **brand strategy / foundation**: the load-bearing thinking a brand stan
 
 Score each dimension 1–5. Attach **evidence** (quote the strategy) and **the test**. Dimensions marked _(directional)_ resist mechanical scoring — score as a lens, lean on the council, do not average the number into a single grade as if it were measured.
 
+Score each positioning on its own, even a single paragraph. Judge the stated position, without
+borrowing a better claim from background facts or another draft. Use 2 and 4 between anchors.
+A cap is a ceiling. A category restatement stays at 1. A clear claim two rivals can also make
+starts at 3 and falls to 2. If a specific claim lacks rival evidence, mark exclusivity
+`unmeasured` and withhold 5. For a dimension with no relevant text, report `unmeasured`
+and name what to supply. A weak answer still earns its anchor, subject to caps. Mark unknown
+gap owners or review dates as unassigned or unscheduled.
+
 ---
 
 ## D1 — Cultural root _(directional)_
@@ -28,7 +36,7 @@ _Does the position carve a space that excludes?_
 
 **Hard test:** complete "the only brand that **_, for _**, _unlike_ \_\_\_." If you cannot, or a competitor could complete it identically → cap at 2.
 
-## D3 — Point of view
+## D3 Point of view _(directional)_
 
 _Is there a real, arguable belief — not an adjective?_
 

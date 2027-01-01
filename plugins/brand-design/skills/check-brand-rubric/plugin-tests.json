@@ -1,0 +1,3 @@
+{
+  "tests": [{"name": "check-brand-rubric", "run": ["python3", "-I", "test_rubric.py"]}]
+}

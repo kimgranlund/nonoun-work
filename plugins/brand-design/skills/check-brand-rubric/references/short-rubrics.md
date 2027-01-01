@@ -40,11 +40,19 @@ rubric and wins where the two differ.
 
 ## Brand strategy
 
+Score each positioning on its own, even a single paragraph. Judge the stated position, without
+borrowing a better claim from background facts or another draft. Use 2 and 4 between anchors.
+A cap is a ceiling. A category restatement stays at 1. A clear claim two rivals can also make
+starts at 3 and falls to 2. If a specific claim lacks rival evidence, mark exclusivity
+`unmeasured` and withhold 5. For a dimension with no relevant text, report `unmeasured`
+and name what to supply. A weak answer still earns its anchor, subject to caps. Mark unknown
+gap owners or review dates as unassigned or unscheduled.
+
 | Dimension | 1 | 3 | 5 | Hard test |
 |---|---|---|---|---|
 | Cultural root (d) | a competitor survey | a real world, desk research only | fieldwork, archives, lived practice | the only sources are other brands, cap 2 |
 | Position | restates the category | clear, but two rivals could claim it | owns a space, says who it is not for and what it will not do | you cannot complete, or a rival can complete "the only brand that ..., for ..., unlike ...", cap 2 |
-| Point of view | adjectives | a belief the category shares | "we believe X, so we refuse Y" | it refuses nothing, cap 2 |
+| Point of view (d) | adjectives | a belief the category shares | "we believe X, so we refuse Y" | it refuses nothing, cap 2 |
 | Enemy or tension | none | a token enemy at no cost | a named enemy the brand pays to oppose | nothing is lost by holding the line, cap 2 |
 | Customer transformation | a persona | a vague benefit | a clear before-self and after-self | it describes the person, not who they become, cap 2 |
 | Trade-off integrity | values as wishes | implied trade-offs | each value names what it sacrifices | a value has no answer to "what would you give up?", cap 2 |
@@ -101,7 +109,7 @@ This scores how the work was run, not the work.
 
 ## Passage diagnostic
 
-For a headline, a paragraph or an excerpt. Score 0, 1 or 2; never convert these or add them to a 1 to 5 score.
+For a headline, paragraph or excerpt reviewed as copy. Score 0, 1 or 2; never convert these or add them to a 1 to 5 score.
 
 1. Read the title without its image, eyebrow, paragraph or the author's reasons. Write down the subject and what you
    expect to get, and score the title now. Test an exported title separately, and a utility label in its group.

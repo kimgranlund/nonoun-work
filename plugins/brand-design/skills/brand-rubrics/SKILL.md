@@ -10,22 +10,18 @@ user-invocable: true
 
 # Brand Rubrics
 
-The review seat of the studio. Where `brand-methodology-rules` **makes**, this skill **judges** — and it judges adversarially. A maker who grades their own work grades on a curve; this skill is the council that refuses to.
-
-4 declared axes (Strategic · Visual · Process · Voice — pack-writing-rules' 3-7 threshold), 5
-shipped exemplar files (the ~22-rubric library's extension point is the rest). Flat consult table
-below, no `references/INDEX.md`.
+Judge the work independently of its maker. Four families, five shipped rubrics.
 
 ## Consult table
 
 | Ask | Load |
 |---|---|
 | Score a creative or strategy brief | `references/rubric-brief-quality.md` |
-| Score a brand strategy / foundation | `references/rubric-brand-strategy.md` |
+| Score a brand strategy, foundation or positioning (even one paragraph) | `references/rubric-brand-strategy.md` |
 | Score a visual identity system (marks, type, color, expression) | `references/rubric-visual-identity.md` |
 | Score how a brand engagement was RUN — the three-seat process, not the artifact | `references/rubric-creative-collaboration.md` |
 | Score a brand's verbal system — voice, tone, nomenclature, copy | `references/rubric-brand-voice.md` |
-| Diagnose a headline, passage or excerpt | [Editorial review](references/editorial-review.md). One passage gets this 0–2 diagnostic only, with the Voice rubric reported as not scored. In a Voice evaluation it supplies evidence, kept separate from the 1–5 scores. |
+| Diagnose a headline, passage or excerpt as copy | [Editorial review](references/editorial-review.md). One passage gets this 0 to 2 diagnostic only, with the Voice rubric reported as not scored. In a Voice evaluation it supplies evidence, kept separate from the 1 to 5 scores. |
 
 ## The Evaluate posture
 
@@ -62,10 +58,9 @@ verify, not facts. → Full boundary + examples: [`references/evaluation-posture
 
 ## How to run an evaluation
 
-Identify the artifact type → select and load the matching rubric(s) → score each dimension with
-evidence + the test → run `check-brand-council` (fans out `brand-judge` per persona) for what
-resists rubric scoring → synthesize severity-sorted findings into a ship / fix-then-ship / rebuild
-verdict. → Full step detail: [`references/evaluation-posture.md`](references/evaluation-posture.md).
+Load the matching rubric and [evaluation posture](references/evaluation-posture.md).
+Score each dimension with evidence and a test. Sort findings by severity and give a
+ship / fix-then-ship / rebuild verdict. A separate `check-brand-council` review is optional.
 
 ## Provenance
 
