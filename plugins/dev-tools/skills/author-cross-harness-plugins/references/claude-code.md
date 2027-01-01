@@ -66,7 +66,9 @@ request and branch when required inputs are missing.
 
 ## Hooks and local executables
 
-Claude hook config retains the outer `hooks` wrapper. Use
+For a shared hook, follow the [offline example](architecture.md#first-plugin-offline)
+and omit `hooks` from both manifests. The example below is Claude-only.
+It assumes an executable script with a shebang and a Claude tool matcher. Use
 `${CLAUDE_PLUGIN_ROOT}` for bundled executables inside the Claude adapter:
 
 ```json
@@ -97,6 +99,6 @@ Codex adapter provides an equivalent store and lifecycle.
 key in the Claude manifest, whether or not its path exists, from the CLI 2.1.250
 rule above; it does not run Claude or test other versions.
 
-Run Claude's plugin validator against the plugin root when the CLI is
-available, then load with `--plugin-dir` or the intended marketplace. Test in a
+With Claude Code installed and `plugin` set to the absolute plugin directory, run
+`claude plugin validate "$plugin"`, then `claude --plugin-dir "$plugin"`. Test in a
 fresh session; a previously loaded skill body can mask a bad edit.

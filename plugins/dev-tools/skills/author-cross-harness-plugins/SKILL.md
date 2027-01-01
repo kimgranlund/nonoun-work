@@ -5,9 +5,8 @@ description: "Build, port or audit one plugin that loads in both Claude Code and
 
 # Cross-Harness Plugin Authoring
 
-Build one behavioral source of truth with two package adapters. A surface is
-portable only when both harnesses preserve its invocation, inputs, tools,
-side effects, and output—not merely when both load a file with the same name.
+Use one workflow and two adapters. Both hosts need
+to preserve invocation, inputs, tools, side effects and output.
 
 ## Operating contract
 
@@ -29,8 +28,8 @@ side effects, and output—not merely when both load a file with the same name.
 
 ## Authoring route
 
-- Read [architecture.md](references/architecture.md) before choosing or
-  changing the plugin tree.
+- Read [architecture.md](references/architecture.md) before choosing a layout. Try the
+  [offline example](references/architecture.md#first-plugin-offline).
 - Read [surface-matrix.md](references/surface-matrix.md) for every surface the
   requested plugin ships. It defines the portable subset and the adapter rule.
 - Read [claude-code.md](references/claude-code.md) when writing the Claude
@@ -58,10 +57,10 @@ the shared core, then reduce each adapter to its real host delta.
 
 ## Verification
 
-Run:
+Set `plugin` to the absolute plugin path. From this authoring skill directory run
 
 ```bash
-python3 <this-skill-dir>/scripts/validate_cross_harness.py <plugin-root>
+python3 scripts/validate_cross_harness.py "${plugin:?}"
 ```
 
 Errors block completion. Warnings require either a correction or an explicit
@@ -96,6 +95,5 @@ Report:
 - per-stage evidence outcomes and retained raw-event locations;
 - documented degradations, unverified stages or missing live-harness verification.
 
-Done means both manifests load the intended surfaces and essential behavior has
-an equivalent path in each harness. A package that only loads without preserving
-behavior is not done.
+Both hosts must load the intended surfaces and preserve essential behavior.
+Offline, report structure and helper results separately. Live stages stay unverified.
