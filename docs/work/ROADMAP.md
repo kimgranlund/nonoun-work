@@ -30,6 +30,26 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1636 | [1636-lowest-git-version](https://github.com/kimgranlund/nonoun-work/issues/1278) | sdlc: the lowest Git version is known, stated and checked | bug | L2 | P2 | none | 🔵 ready |
 | T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
 | T-1639 | [1639-queue-test-names-the-git-error](https://github.com/kimgranlund/nonoun-work/issues/1282) | sdlc: the queue test says why a Git call failed | bug | L1 | P2 | none | 🔵 ready |
+| T-1640 | [1640-cross-repo-review-fetches-nothing](https://github.com/kimgranlund/nonoun-work/issues/1286) | context: cross-repo-review fetches nothing, also with an older Git | bug | L1 | P2 | none | 🔵 ready |
+| T-1641 | [1641-queue-orphan-test-any-parent](https://github.com/kimgranlund/nonoun-work/issues/1287) | sdlc: the queue test for orphans passes wherever the system hands them over | bug | L1 | P2 | none | 🔵 ready |
+| T-1642 | [1642-prune-list-stays-short](https://github.com/kimgranlund/nonoun-work/issues/1288) | sdlc: the list of finished agents to stop stays short | bug | L2 | P2 | none | 🔵 ready |
+| T-1643 | [1643-time-budget-says-what-was-waiting](https://github.com/kimgranlund/nonoun-work/issues/1289) | sdlc: the time budget says how much of the time was waiting | feature | L2 | P2 | none | 🔵 ready |
+| T-1644 | [1644-land-a-checked-batch](https://github.com/kimgranlund/nonoun-work/issues/1290) | repository: one command lands a checked batch of pull requests | feature | L2 | P2 | none | 🔵 ready |
+| T-1645 | [1645-look-knows-what-is-new](https://github.com/kimgranlund/nonoun-work/issues/1291) | repository: the coordination look remembers what it has shown | feature | L2 | P2 | none | 🔵 ready |
+| T-1646 | [1646-release-finish-leaves-nothing](https://github.com/kimgranlund/nonoun-work/issues/1292) | repository: finishing a release leaves nothing to do by hand | feature | L2 | P2 | none | 🔵 ready |
+| T-1647 | [1647-outside-links-still-answer](https://github.com/kimgranlund/nonoun-work/issues/1293) | repository: a command says which outside links in the skills no longer answer | feature | L2 | P2 | none | 🔵 ready |
+| T-1648 | [1648-steps-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1294) | sdlc: the tests of steps.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
+| T-1649 | [1649-fanout-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1295) | sdlc: the tests of fanout.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
+| T-1650 | [1650-messages-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1296) | sdlc: the tests of messages.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
+| T-1651 | [1651-fleet-status-shows-waiting-questions](https://github.com/kimgranlund/nonoun-work/issues/1297) | sdlc: fleet-status shows the questions that wait in every project | feature | L2 | P2 | none | 🔵 ready |
+| T-1652 | [1652-lowest-node-version-known](https://github.com/kimgranlund/nonoun-work/issues/1298) | repository: the lowest Node version is known, stated and checked | feature | L2 | P2 | none | 🔵 ready |
+| T-1653 | [1653-no-python-parts-about-to-go](https://github.com/kimgranlund/nonoun-work/issues/1299) | repository: no script uses a part of Python that is about to go | chore | L2 | P2 | none | 🔵 ready |
+| T-1654 | [1654-what-works-on-windows](https://github.com/kimgranlund/nonoun-work/issues/1300) | sdlc: a report says what works on Windows | spike | L2 | P2 | none | 🔵 ready |
+| T-1655 | [1655-git-bare-repo-setup-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1301) | dev-tools: git-bare-repo-setup is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1656 | [1656-author-cross-harness-plugins-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1302) | dev-tools: author-cross-harness-plugins is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1657 | [1657-icm-architect-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1303) | context: icm-architect is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1658 | [1658-council-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1304) | context: council-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1659 | [1659-transfer-tried-from-start-to-end](1659-transfer-tried-from-start-to-end/handoff.md) | code-projects: transfer is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -52,7 +72,7 @@ Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 7
+- ready: 27
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -60,6 +80,26 @@ Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
   - T-1636 sdlc: the lowest Git version is known, stated and checked (1636-lowest-git-version)
   - T-1638 sdlc: the notes of finished tickets stand in files by month (1638-notes-by-month)
   - T-1639 sdlc: the queue test says why a Git call failed (1639-queue-test-names-the-git-error)
+  - T-1640 context: cross-repo-review fetches nothing, also with an older Git (1640-cross-repo-review-fetches-nothing)
+  - T-1641 sdlc: the queue test for orphans passes wherever the system hands them over (1641-queue-orphan-test-any-parent)
+  - T-1642 sdlc: the list of finished agents to stop stays short (1642-prune-list-stays-short)
+  - T-1643 sdlc: the time budget says how much of the time was waiting (1643-time-budget-says-what-was-waiting)
+  - T-1644 repository: one command lands a checked batch of pull requests (1644-land-a-checked-batch)
+  - T-1645 repository: the coordination look remembers what it has shown (1645-look-knows-what-is-new)
+  - T-1646 repository: finishing a release leaves nothing to do by hand (1646-release-finish-leaves-nothing)
+  - T-1647 repository: a command says which outside links in the skills no longer answer (1647-outside-links-still-answer)
+  - T-1648 sdlc: the tests of steps.py stand in their own folder (1648-steps-tests-in-their-own-folder)
+  - T-1649 sdlc: the tests of fanout.py stand in their own folder (1649-fanout-tests-in-their-own-folder)
+  - T-1650 sdlc: the tests of messages.py stand in their own folder (1650-messages-tests-in-their-own-folder)
+  - T-1651 sdlc: fleet-status shows the questions that wait in every project (1651-fleet-status-shows-waiting-questions)
+  - T-1652 repository: the lowest Node version is known, stated and checked (1652-lowest-node-version-known)
+  - T-1653 repository: no script uses a part of Python that is about to go (1653-no-python-parts-about-to-go)
+  - T-1654 sdlc: a report says what works on Windows (1654-what-works-on-windows)
+  - T-1655 dev-tools: git-bare-repo-setup is tried from start to end on a small sample (1655-git-bare-repo-setup-tried-from-start-to-end)
+  - T-1656 dev-tools: author-cross-harness-plugins is tried from start to end on a small sample (1656-author-cross-harness-plugins-tried-from-start-to-end)
+  - T-1657 context: icm-architect is tried from start to end on a small sample (1657-icm-architect-tried-from-start-to-end)
+  - T-1658 context: council-system is tried from start to end on a small sample (1658-council-system-tried-from-start-to-end)
+  - T-1659 code-projects: transfer is tried from start to end on a small sample (1659-transfer-tried-from-start-to-end)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
