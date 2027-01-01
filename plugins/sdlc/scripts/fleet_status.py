@@ -818,9 +818,6 @@ def waiting_questions(out, root, now, gh, blocked):
         # Factory work stays under Stale or stuck. Its question still belongs under Needs you.
         if existing and existing['owner'] == 'factory':
             existing = None
-        if existing and source == path and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
-            existing['question'] = question
-            continue
         age = None
         if not source.startswith(('https://', 'http://')):
             stamp = stamps.get(path)
@@ -831,7 +828,8 @@ def waiting_questions(out, root, now, gh, blocked):
             if stamp is None:
                 stamp = os.stat(path).st_mtime
             age = max(0, int(now.timestamp() - stamp))
-            if existing and question == existing['title']:
+            if existing and (question == existing['title'] or
+                             (source == path and question == 'What unblocks %s?' % (existing['id'] or existing['task']))):
                 existing.update(question=question, age_s=age)
                 continue
             source = os.path.relpath(path, repo) + source[len(path):]
@@ -1047,7 +1045,7 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
 
     # Overlap remote reads across projects. map keeps registry order and snapshots stay single-writer.
     if gh and len(entries) > 1:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=10) as pool:
             repos = list(pool.map(inspect, entries))
     else:
         repos = list(map(inspect, entries))
@@ -2045,6 +2043,18 @@ def selftest_collect():
         ok('questions: single-question handoffs share a history read, edited questions use file time',
            blame.call_count == 1 and len(found) == 9 and found['Edited?']['age_s'] < 3600
            and all(found[f'Ask {i}?']['age_s'] >= 5 * 86400 for i in range(7)))
+
+        tea = pathlib.Path(ticket(many, '0012-tea', 'T-0012', 'ready', False, 'owner: user'), 'handoff.md')
+        git(many, 'add', '.sdlc/0012-tea')
+        with patch.dict(os.environ, GIT_COMMITTER_DATE=iso(now_utc() - datetime.timedelta(days=3))):
+            git(many, 'commit', '-qm', 'ready')
+        tea.write_text(tea.read_text().replace('status: ready', 'status: blocked'))
+        age(many / 'TODO.md', 2 * 86400)
+        updated = collect([{'name': 'tea', 'path': str(many)}], gh=False, write=False, procs=[])
+        needs = render(updated, ping=True).split('Moving')[0]
+        ok('questions: a newly blocked ticket uses the edit time and follows an older list item',
+           any(n.get('question') == 'What unblocks T-0012?' and n['age_s'] < 3600 for n in updated['needs_you'])
+           and 0 <= needs.find('List item?') < needs.find('What unblocks T-0012?'))
 
         # A serial scan would time out at the barrier. Neither probe can reach a live account.
         import threading
