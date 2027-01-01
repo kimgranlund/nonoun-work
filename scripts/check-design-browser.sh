@@ -301,7 +301,8 @@ support = {
     'ui-content': 'check',
     'ui-design-system': 'drift-browser drift package press-page press',
     'ui-frameworks': 'verify-kit-browser',
-    'ui-geometry': 'check-emit-browser conditions conditions.test neighbours neighbours.test observe peer-copies',
+    # kit-fixture --linked calls linked-kit-parity with two external package builds.
+    'ui-geometry': 'check-emit-browser conditions conditions.test linked-kit-parity neighbours neighbours.test observe peer-copies',
     'ui-kit-inspector': 'browser',
     'ui-showcase-bento': 'check-fixtures',
     'ui-style-frames': 'export-tile',
