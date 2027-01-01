@@ -29,7 +29,7 @@ Two or three repositories and at most 15 questions. More only when the first rou
 
 ## Rules
 
-- **Pinned commits only.** Other people and agents work in those folders. Never check out, fetch or edit there.
+- **Pinned commits only.** Other people and agents work in those folders. Never check out, fetch or edit there. For manual Git reads, set `GIT_ALLOW_PROTOCOL=''` and `GIT_NO_LAZY_FETCH=1` in the command environment. If an object is missing, name the repository and ask for a complete clone.
 - **Three answers:** `found`, `absent`, `unclear`. An answer nobody proved is `unclear`.
 - **A chosen difference is not a fault.** To advise against a recorded decision, say what is new since then.
 - **Harm needs a failure that somebody saw.** Everything else is at most a default for new work.

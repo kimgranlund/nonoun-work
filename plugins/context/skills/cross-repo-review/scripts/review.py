@@ -51,7 +51,9 @@ def load(path):
 # A variable such as GIT_DIR, set inside a hook, would send git to another repository. Replaced objects are not what was
 # pinned, and a clone that lacks objects must not fetch them.
 ENV = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-ENV.update(GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+ENV.update(GIT_NO_REPLACE_OBJECTS='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+# Git 2.34 ignores GIT_NO_LAZY_FETCH. Deny every transport, including local files.
+ENV.update(GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='')
 
 
 def git(repo, *args, data=None):
@@ -95,8 +97,11 @@ class Repo:
     def files(self):
         """Path to blob id. A symbolic link or a submodule has None: its name counts, its text is not read."""
         if self._files is None:
+            listing = git(self.path, 'ls-tree', '-r', '-z', '--full-tree', self.commit)
+            if listing is None:
+                raise Unreadable(f'{self.name}: cannot read the file list at {self.commit[:12]}. Check the commit or use a complete clone.')
             self._files = {}
-            for row in (git(self.path, 'ls-tree', '-r', '-z', '--full-tree', self.commit) or b'').split(b'\0'):
+            for row in listing.split(b'\0'):
                 if row:
                     meta, name = row.split(b'\t', 1)
                     mode, kind, blob = meta.split()

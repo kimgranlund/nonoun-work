@@ -76,7 +76,7 @@ class ReviewTest(unittest.TestCase):
     def test_good_review_passes(self):
         code, out = self.run_tool('check')
         self.assertEqual(code, 0, out)
-        self.assertIn('2 captures, 4 records, 0 problems', out)
+        self.assertEqual(out, 'PASS: 2 captures, 4 records, 0 problems, 0 notes\n')
 
     def test_quotes(self):
         cases = [({'quote': 'this stands nowhere'}, 'is not in docs/api.md'), ({'ref': 'docs/api.md:40'}, 'is at line 3 of docs/api.md, not 40'),
@@ -356,13 +356,46 @@ class ReviewTest(unittest.TestCase):
             self.assertIsNone(one.problem())
             self.assertEqual(tool.quote_problem(one, {'ref': 'a.md:1', 'quote': 'the true sentence'}), '')
 
-    def test_missing_objects_are_not_fetched(self):
+    def partial_clone(self, filter_spec):
         repo = self.make({'a.md': 'ordinary'})
         self.git(repo, 'config', 'uploadpack.allowFilter', 'true')
         part = self.dir / 'part'
-        self.git(self.dir, 'clone', '-q', '--no-checkout', '--filter=blob:none', repo.as_uri(), str(part))
-        with self.assertRaisesRegex(tool.Unreadable, 'not in this clone'):
+        self.git(self.dir, 'clone', '-q', '--no-checkout', '--filter=' + filter_spec, repo.as_uri(), str(part))
+        return part
+
+    def missing(self, repo):
+        objects = self.git(repo, 'rev-list', '--objects', '--missing=print', 'HEAD')
+        return [row for row in objects.splitlines() if row.startswith('?')]
+
+    def test_missing_objects_are_not_fetched(self):
+        part = self.partial_clone('blob:none')
+        before = self.missing(part)
+        self.assertEqual(len(before), 1)
+        with self.assertRaisesRegex(tool.Unreadable, 'extra: the content of a.md is not in this clone. Fetch it yourself'):
             self.search(part, pattern='nowhere')
+        self.assertEqual(self.missing(part), before)
+
+    def check_partial(self, filter_spec):
+        part = self.partial_clone(filter_spec)
+        before = self.missing(part)
+        self.assertEqual(len(before), 1)
+        commit = self.git(part, 'rev-parse', 'HEAD')
+        self.review['repos'][1].update(path=str(part), commit=commit)
+        self.captures['meadow'].update(commit=commit)
+        self.record()['evidence'] = [{'ref': 'a.md:1', 'quote': 'ordinary'}]
+        code, out = self.run_tool('check')
+        self.assertEqual(self.missing(part), before)
+        self.assertEqual(code, 2, out)
+        return out
+
+    def test_check_leaves_missing_blob_alone(self):
+        out = self.check_partial('blob:none')
+        self.assertIn('meadow: the content of a.md is not in this clone. Fetch it yourself', out)
+
+    def test_check_leaves_missing_tree_alone(self):
+        out = self.check_partial('tree:0')
+        self.assertIn('meadow: cannot read the file list', out)
+        self.assertIn('use a complete clone', out)
 
     def test_review_folder_inside_a_repository(self):
         self.git(self.dir, 'init', '-q')
