@@ -1230,15 +1230,23 @@ def ticket_minutes(ticket, tree=None, charged=None):
             data = json.loads(f.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
-        if not isinstance(data, dict) or data.get('status') not in ('completed', 'failed') or data.get('attempt_id') in seen:
+        if not isinstance(data, dict) or data.get('status') not in ('completed', 'failed'):
             continue
+        aid = data.get('attempt_id')
         began, ended = iso_epoch(data.get('started_at')), iso_epoch(data.get('finished_at'))
+        if aid in seen:
+            # The run already supplied its duration. Only narrow the window for matching receipts.
+            if charged is not None:
+                seconds, lower, upper = charged[aid]
+                charged[aid] = (seconds, max(lower, began) if began is not None else lower,
+                                min(upper, ended) if ended is not None else upper)
+            continue
         if began is not None and ended is not None and ended > began:
             total += (ended - began) / 60
             if charged is not None:
-                charged[data.get('attempt_id')] = (ended - began, began, ended)
-            if data.get('attempt_id'):
-                seen.add(data['attempt_id'])
+                charged[aid] = (ended - began, began, ended)
+            if aid:
+                seen.add(aid)
     return total
 
 
@@ -4115,7 +4123,8 @@ def selftest(spec=None, listing=False):
         ticket(task, 'L1')
         store = tmp / 'gate' / 'receipts'
         env = dict(SDLC_GATE_DIR=str(store.parent))
-        put(R(task) / 'runs.jsonl', json.dumps(dict(role='solo', duration_ms=40 * 60000, attempt_id='solo')))
+        solo_row = json.dumps(dict(role='solo', duration_ms=40 * 60000, attempt_id='solo'))
+        put(R(task) / 'runs.jsonl', solo_row)
         put(R(task) / 'step-1' / 'builder-L1.attempt.json', json.dumps(dict(
             attempt_id='build', status='completed', role='builder', level='L1',
             started_at='2020-10-14T10:00:00Z', finished_at='2020-10-14T10:30:00Z')))
@@ -4140,6 +4149,14 @@ def selftest(spec=None, listing=False):
         receipt('broken.json', 'build', 12, 10)
         put(store / 'truncated.json', '{')
         check('broken and unrelated records', 'check queue wait unknown')
+        # A timed run supplies the charged duration. Its closed attempt still bounds the wait.
+        put(R(task) / 'runs.jsonl', '\n'.join(json.dumps(dict(role=role, attempt_id=aid, duration_ms=minutes * 60000))
+                                             for role, aid, minutes in [('solo', 'solo', 45), ('builder', 'build', 25)]))
+        receipt('early.json', 'build', -5, -1)
+        check('run duration wins but early and late waits stay out', 'check queue wait unknown')
+        receipt('one.json', 'build', 2, 9)
+        check('a wait inside a timed run still counts', 'recorded check queue wait 7m')
+        put(R(task) / 'runs.jsonl', solo_row)
         receipt('one.json', 'build', 0, 0)
         check('recorded zero wait', 'recorded check queue wait 0m (unrecorded time unknown)')
         receipt('one.json', 'build', 0, 12)
