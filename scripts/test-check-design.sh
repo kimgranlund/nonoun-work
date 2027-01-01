@@ -4,7 +4,7 @@ set -eu
 gate="$(dirname "$0")/check-design.sh"
 python3 -E - "$BASH" "$gate" <<'PY'
 from pathlib import Path
-import os, re, signal, subprocess, sys, tempfile, time
+import json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 bash, gate = sys.argv[1:]
 source = Path(gate).read_text()
@@ -73,6 +73,62 @@ ui-colors|.|../../../../probe signal
     assert shown == expected * 2, output
     assert 'design gate: 4 checks, 3 failed,' in output, output
     print('ok - long checks first, untimed row included, both failure lists in table order')
+
+    # T-1627: which Git a check finds. Stand-ins take the place of the starter of Apple, of uname and of the program folder.
+    probe.write_text("""#!/usr/bin/env python3
+import json, os, shutil, subprocess
+made = os.path.join(os.environ['CTL'], 'made')
+shutil.rmtree(made, ignore_errors=True)
+subprocess.run(['git', 'init', '-q', made], check=True)
+tools = [shutil.which(x) for x in ('python3', 'bash', 'sh', 'node', 'cc', 'uname')]
+with open(os.path.join(os.environ['CTL'], 'found'), 'w') as fh:
+    json.dump([os.environ['PATH'], shutil.which('git'), sorted(os.listdir(made + '/.git')), tools], fh)
+""")
+    install('@test|.|./probe')
+    code = runner.read_text()
+    real = shutil.which('git')
+    starter, program, dead, empty, other, home = (root / x for x in ('starter', 'program', 'dead', 'empty', 'other', 'home'))
+    home.mkdir()
+    asks = '[ "$1" = --exec-path ] && { echo "$FOLDER"; exit "$FOLDER_RC"; }\n'
+    for file, text in ((starter / 'git', f'{asks}exec "{real}" "$@"'), (other / 'git', f'{asks}exec "{real}" "$@"'),
+                       (starter / 'uname', 'echo "$SYSTEM"'), (program / 'git', f'exec "{real}" "$@"'),
+                       (dead / 'git', 'exit 1'), (empty / 'git-shell', 'exit 0')):
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(f'#!/bin/sh\n{text}\n')
+        file.chmod(0o755)
+
+    def which_git(name, path, first, folder=program, rc='0', system='Darwin', stubs=True):
+        """first: the folder the gate puts in front of path, '' for none."""
+        runner.write_text(code.replace('/usr/bin/git', str(starter / 'git')) if stubs else code)
+        env = {k: v for k, v in os.environ.items() if k != 'GIT_EXEC_PATH'}
+        env.update(PATH=path, FOLDER=str(folder), FOLDER_RC=rc, SYSTEM=system, HOME=str(home), PYTHONDONTWRITEBYTECODE='1')
+        (root / 'found').unlink(missing_ok=True)
+        p = subprocess.run([bash, runner], cwd=root, env=env, capture_output=True, text=True, timeout=30)
+        assert p.returncode == 0 and p.stderr == '', (name, p.stdout, p.stderr)
+        want_path = f'{first}:{path}' if first else path
+        git_path = shutil.which('git', path=want_path)
+        found = json.loads((root / 'found').read_text())
+        assert found[:2] == [want_path, git_path], (name, found)
+        assert found[3] == [shutil.which(x, path=path) for x in ('python3', 'bash', 'sh', 'node', 'cc', 'uname')], (name, found)
+        assert {'hooks', 'info'} <= set(found[2]), (name, found)
+        assert p.stdout.startswith(f'git: {git_path}\n'), (name, p.stdout)
+        assert not list(home.iterdir()), (name, list(home.iterdir()))
+        print('ok - git: ' + name)
+
+    path = f'{starter}:{os.environ["PATH"]}'
+    which_git('a check finds the Git of the program folder first, and each other program as before', path, program)
+    which_git('the program folder already first stays there once', f'{program}:{path}', '')
+    which_git('a starter that fails changes nothing', path, '', rc='1')
+    which_git('a folder that is not there changes nothing', path, '', folder=root / 'absent')
+    which_git('a folder without git changes nothing', path, '', folder=empty)
+    which_git('a folder with a git that does not run changes nothing', path, '', folder=dead)
+    which_git('Linux changes nothing', path, '', system='Linux')
+    which_git('another git than the starter changes nothing', f'{other}:{path}', '')
+    if sys.platform == 'darwin':  # the real starter, where it finds a Git
+        clean = {k: v for k, v in os.environ.items() if k != 'GIT_EXEC_PATH'}
+        p = subprocess.run(['/usr/bin/git', '--exec-path'], env=clean, capture_output=True, text=True)
+        which_git('the starter of this Mac', '/usr/bin:' + os.environ['PATH'], p.stdout.strip(), stubs=False)
+    runner.write_text(code)
 
     probe.write_text("""#!/bin/sh
 sleep 10 &
