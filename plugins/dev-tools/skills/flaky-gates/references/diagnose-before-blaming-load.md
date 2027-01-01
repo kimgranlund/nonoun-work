@@ -1,13 +1,13 @@
 # Diagnose before blaming load
 
-Two ways a red gate gets the wrong explanation, each with a runnable synthetic fixture. Both
-scripts are stdlib Python, write only to a temp dir, and exit 0 when every expectation holds.
+Two ways a red gate gets the wrong explanation, each with a runnable synthetic fixture. From the skill
+folder with Python 3 and Git, expect exit 0 when every expectation holds.
 `same_pattern.py` exits 2 when a leg did not complete (section 2).
 
 ```sh
-python3 plugins/dev-tools/skills/flaky-gates/scripts/stale_order.py      # section 1
-python3 plugins/dev-tools/skills/flaky-gates/scripts/same_pattern.py     # section 2
-python3 plugins/dev-tools/skills/flaky-gates/scripts/test_fixtures.py    # runs both
+python3 -B scripts/stale_order.py      # section 1
+python3 -B scripts/same_pattern.py     # section 2
+python3 -B scripts/test_fixtures.py    # runs both
 ```
 
 Add `--json` to either fixture for the full record (digests, git status, per-run environment).

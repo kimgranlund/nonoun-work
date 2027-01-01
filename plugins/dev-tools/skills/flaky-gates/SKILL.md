@@ -7,46 +7,26 @@ user-invocable: true
 
 # flaky-gates
 
-A red gate on a loaded host is a claim about the host, not yet about the code. This decides
-which one it is, in a fixed order — machine first, then the evidence pair, then the flake
-mode — and a red never reaches a fixing seat until that order has run.
+A failure under load needs a controlled comparison before anyone changes code.
+**Never stop processes during diagnosis.** Report suspected leftovers to their owner.
 
-Two invariants:
-- **MUST NOT hand a file to a seat to "fix" on the strength of a contended run.** A file
-  named only by a loaded run is a suspect, not a defect.
-- **MUST NOT judge a gate by its output text.** The exit code is the verdict.
+## 1. Check the machine
 
-## 1. Reap the machine before reading anything
-
-Orphaned test-browser processes outlive the run that spawned them and never exit. Measured
-2026-07-29: two `WebKit.WebContent.xpc` processes parented to launchd (ppid 1) at 124% and
-101% CPU for ~5h, 1.8 GB RSS each — ~2.5 cores of permanent load. Reaping them dropped load
-average 173 → 4.4, and the SAME commit went 891s-red → 64.65s-green. A 14× spread with a
-zero-byte diff: nothing measured before the reap means anything.
+On Linux or macOS, sample twice a few seconds apart. Compare the same PID and start time:
 
 ```sh
-ps -axo pid,ppid,%cpu,rss,etime,comm | grep -Ei 'WebKit|Chromium|node|tsc' | awk '$2==1'
+ps -axo pid,ppid,%cpu,rss,time,lstart,comm | awk '$2 == 1 && tolower($0) ~ /webkit|chromium|node|tsc/'
 uptime
 ```
 
-An orphan is: ppid 1 + hours of accumulated CPU + growing RSS + no live test runner to own
-it. All four, before any kill. Anything short of all four gets reported, not killed.
+Look for sustained CPU use (TIME is accumulated CPU), growing RSS and no owning runner.
+PID 1 can also parent services. If the machine stays busy, wait or use a quiet test host.
 
-## 2. The process-count check lies twice — pair it with load
+## 2. Check other work
 
-`ps aux | grep -c '[v]itest'` is the reflex, and it is wrong in two measured ways: it
-**self-matches** when the surrounding command line contains the literal string (a sibling's
-wait loop, or your own `echo "vitest done"` — the `[v]` trick hides the grep itself and
-nothing else), and it has a **blind spot** — a measured load of 82.7 read as ZERO because the
-load was `tsc` at 141% plus WebKit orphans, no vitest at all.
-
-```sh
-ps aux | grep '[v]itest' | grep -v 'grep -q' | grep -vc 'shell-snapshots'
-uptime
-```
-
-Both, always. **A zero count with a high load average is still a loaded host**: believe the
-load average, then run section 3 before naming a cause.
+A process count misses other tools and can match a shell's own arguments. Compare load
+with the host's usual idle readings and available capacity. Check for competing jobs
+even at low load. Neither a high average nor seeing a browser proves contention.
 
 ## 3. The evidence pair starts the diagnosis
 
@@ -54,18 +34,18 @@ Red under load plus green in isolation is a reason to investigate, not proof of 
 Isolation also changes output ownership, execution order, profile, cache and listener readiness,
 and a different set of files failing each run fits shared mutable state as well as load.
 
-1. Before any rerun, run the gate's read-only form on the untouched tree and record the exit
-   code, `git status --porcelain --ignored` and the digests of the outputs it may write. A
-   generator, snapshot update, auto-fix or install hook can repair the red before the rerun.
-   Report the original checkout verdict apart from the regenerated one.
-2. Red with one worker on a reaped, quiet machine, in the foreground, no siblings = regression.
-   Route it.
-3. Otherwise keep the worker count fixed and isolate mutable output (per-worker directories,
-   ports, profiles, caches). Green now = shared mutable state, not load.
-4. Still red: keep output isolated and vary only load. Failures that follow load = resource
-   pressure.
-5. Neither leg moves it, or a leg was not run: report the verdict as inconclusive, with the
-   next check that would separate the causes left standing. Never pick the likeliest one.
+1. In the project record `git status --porcelain --ignored` and digests of potential outputs
+   before and after a read-only check. Keep the original verdict separate from any rebuild.
+   Use disposable copies for writes. If no read-only check exists, report that gap.
+2. Run the failing test alone in the foreground with one worker on a quiet host. If
+   consistently red, route the isolated failure for regression investigation.
+3. Restore the original worker count and load. Compare shared and per-worker outputs
+   (directories, ports, profiles, caches). Recovery only with isolation points to shared state.
+4. Still red or no shared output? Keep workers and isolated output fixed. Compare quiet and
+   loaded runs using bounded local contention. Repeated failures only under load point to
+   resource pressure.
+5. Missing worker results invalidate a run. If comparisons are incomplete or inconclusive,
+   name the next check. Never assign a fix on the loaded result alone.
 
 Record failing identities, environment, duration and exit status for every run. Runnable
 fixtures for both command orders and for three causes with one pattern:
@@ -73,54 +53,27 @@ fixtures for both command orders and for three causes with one pattern:
 
 ## 4. Exit-code discipline
 
-- Never pipe a gate. `npm test | tail -20` reports the exit code of `tail`; a red gate reads
-  green. Run it bare, read `$?`.
-- A wrapper `cmd; echo "EXIT=$?"` always exits 0 itself, so a background-task notification
-  reports the WRAPPER's success. Read the printed `EXIT=` value; never the notification's
-  status line.
+Run the gate directly and record `$?` immediately. A pipeline can return the last
+command's status and a logging wrapper can exit successfully after a failed test.
+Use the gate's own exit status once all expected tests have reported.
 
 ## 5. Two flake modes, two different remedies
 
 | Mode | Symptom | Remedy |
 |---|---|---|
-| **A — the runner's bound is short** | `Test timed out in Nms` | First rule out the causes listed in the reference linked from section 3. Then raise the per-file timeout, for the scheduler-waiting class only. Never globally: a genuine hang then takes 2× longer to surface, which is accepted for that class alone. |
-| **B — the test's own bounded wait false-settles** | a NORMAL assertion fails, reading exactly like a real regression | No timeout raise reaches this. The wait helper is the defect — it exhausted its budget and returned a stale value as if settled. Fix the helper. |
-
-Mode B is the expensive one: it wears the costume of a regression. A red assertion inside a
-file that also carries a bounded wait gets the helper's exhaustion path read before the
-assertion is believed.
+| **A. The runner's bound is short** | `Test timed out in Nms` | Rule out the causes in the section 3 reference. Raise the per-file timeout only for confirmed scheduler delays. A global increase hides hangs for longer. |
+| **B. The test's own bounded wait false-settles** | an assertion fails after a bounded wait | Check whether the helper returned stale data on exhaustion. Fix it if confirmed. |
 
 ## 6. Prevention
 
-Stagger gate-heavy seats — one seat's full browser suite poisons every sibling's gates for
-its whole duration. Sequential shards exist for this reason; a seat that backgrounds its
-suite and moves on has handed the next seat a contended machine.
+Stagger heavy suites. Wait for each one to finish before starting another.
 
-## 7. Layer coverage — a green gate proves only the layers it runs
+## 7. State what the gate covered
 
-"Gates green" is a claim about the LAYERS the gates exercise, nothing more. Two measured
-instances, one night (agent-ui, 2026-08-13):
-
-- **The unexercised layer**: the docs-site deploy was red for 16 straight pushes while
-  `check`/`test` stayed green throughout — only the wrangler Worker bundler resolves the
-  `node:fs` alias to `fs-shim.ts`, and no standing gate ran that bundler, so a missing
-  `statSync` export was invisible until deploy time (agent-ui #811). The first diagnosis
-  probe repeated the mistake: `npm run build` (the SITE build) exited 0 — wrong layer,
-  the Worker bundle was the red one. Remedy shape, both halves: a one-shot probe at the
-  failing layer itself (`wrangler deploy --dry-run` — the exact step that fails), then a
-  TRIP-WIRE test that drags the failure class into a layer the standing gates DO run
-  (every `node:fs` named import in the aliased modules must be a shim export — now red in
-  `npm test`, not at deploy).
-- **The proxy layer**: a blocked lane re-checked its external dependency four times over
-  two months by watching an upstream ISSUE's open/closed state — while the artifact the
-  lane actually waited on (the `/conformance/suites/*.yaml` convention) had been live on
-  that repo's main since June (agent-ui #616; the issue tracked an ADDITIONAL suite, not
-  the convention). A tracker's status is a proxy, and proxies rot silently: probe the
-  artifact — the directory listing, the API response, the file's bytes — never the
-  tracker row that talks about it.
-
-State a gate verdict with its coverage: "check+test green (deploy pipeline not exercised)"
-is honest; "gates green" alone is the claim that bit both times.
+A passing site build says nothing about a separate deployment bundle. Reproduce the
+failing step itself in a local test and add a check that catches the original failure.
+For an external dependency, verify the required artifact directly when authorized.
+Report any untested layers with the verdict.
 
 Cross-links: a check that can never go red is a different defect →
 [[checks-that-bite]]. Dev servers holding a port → [[port-zombie-sweep]].

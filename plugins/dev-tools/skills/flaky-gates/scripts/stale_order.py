@@ -7,7 +7,7 @@ the seed twice and runs check then build in one copy, build then check in the ot
 digests, exit codes and changes to tracked and ignored outputs, then prints the original
 checkout verdict apart from the regenerated artifact verdict. A clean seed is the control.
 
-Run: python3 plugins/dev-tools/skills/flaky-gates/scripts/stale_order.py [--json]
+From the skill folder: python3 -B scripts/stale_order.py [--json]
 Exit 0 when every expectation holds, 1 when one does not.
 """
 import hashlib

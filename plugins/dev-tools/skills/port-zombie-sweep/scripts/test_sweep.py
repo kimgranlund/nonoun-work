@@ -99,6 +99,21 @@ class Sweep(unittest.TestCase):
         out = self.sweep([proc(91006, ppid=42, cwd="/gone")], "--kill-list", gone=("/gone",))[0]
         self.assertEqual(out.split(), ["91006"])
 
+    def test_two_servers_from_the_guide(self):
+        pair = [proc(91001, ppid=42, cwd="/gone", args="workerd config.capnp"),
+                proc(91002, ppid=42, ports=(5022,), args="python3 -m http.server")]
+        gone = ("/gone",)
+        self.assertEqual(self.sweep(pair, "--kill-list", gone=gone)[0].split(), ["91001"])
+        out, err, code = self.recheck(pair, pair, 91001, 91002, gone_before=gone, gone_after=gone)
+        self.assertEqual((out, code), (["91001"], 1))
+        self.assertIn("skip 91002:", err)
+
+    def test_unreadable_cwd_diagnostic_is_not_a_deleted_project(self):
+        denied = "/proc/91001/cwd (readlink: Permission denied)"
+        rows = [proc(91001, cwd=denied)]
+        self.assertEqual(self.sweep(rows, "--kill-list", gone=(denied,))[0].split(), [])
+        self.skipped("unverifiable", rows, rows, 91001, gone_before=(denied,), gone_after=(denied,))
+
     # recheck: selection
 
     def test_only_the_approved_unchanged_process_survives(self):
