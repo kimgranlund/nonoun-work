@@ -20,7 +20,7 @@ Existing [native-select](../select/contract.json) and [navigation-menu](../navig
 
 Check geometry, states and task behavior of the families you use in the rendered artifact. Also run the existing spacing/product gates after changing shared CSS. Chromium results do not establish Safari, Firefox or assistive-technology behavior. Native range pseudo-elements have separate WebKit and Firefox rules; both need actual-browser review before claiming cross-browser parity.
 
-References: [WAI patterns](https://www.w3.org/WAI/ARIA/apg/patterns/), [target sizing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum/), [Phosphor](https://phosphoricons.com/). These define interaction/accessibility guidance or icon provenance, not our visual ratios.
+References: [WAI patterns](https://www.w3.org/WAI/ARIA/apg/patterns/), [target sizing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [Phosphor](https://phosphoricons.com/). These define interaction/accessibility guidance or icon provenance, not our visual ratios.
 
 Implementation evidence and limits: [component-family report](../../../../wireframe-review/references/reports/component-families-2026-10-09.md).
 

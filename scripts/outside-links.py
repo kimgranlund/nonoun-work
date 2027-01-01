@@ -4,7 +4,7 @@
 Skip reserved example domains and subdomains (example.com/net/org, .example,
 .test, .invalid), local names, literals, URL templates, this repository,
 service endpoints and credentials. Only numeric bug IDs are accepted in queries.
-Fragments share one page request. A GET reads only response headers, without
+Fragments share one page request. Read response headers only (HEAD for tar.gz archives, otherwise GET), without
 cookies, credentials, retries or following redirects. Temporary redirects count
 as answers. Only HTTP 404 and 410 count as gone. Other failures are inconclusive.
 """
@@ -21,30 +21,42 @@ import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener, getproxies
+from urllib.request import HTTPRedirectHandler, Request, build_opener, getproxies
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ("answers", "moved for good", "gone", "refused to an automatic reader", "no answer")
 SKIP = ("example.com", "example.org", "example.net", "example", "test", "invalid",
         "localhost", "local", "internal", "onion", "account.github.io",
         "name.account-name.workers.dev", "api.github.com", "clients2.google.com",
-        "datastudio.google.com", "www.googletagmanager.com", "codeload.github.com",
-        "claude.ai")
+        "datastudio.google.com", "www.googletagmanager.com")
 URL = re.compile(r"""\bhttps?://[^\s"'`>\[\]|]+""", re.I)
 
 
 def page(raw):
+    # Stop at the Markdown delimiter even when another link immediately
+    # follows it. Preserve nested parentheses in API and article paths.
+    depth = 0
+    for index, char in enumerate(raw):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            if not depth:
+                raw = raw[:index]
+                break
+            depth -= 1
     raw = raw.rstrip(".,;:!?*")
-    while raw.endswith(")") and raw.count(")") > raw.count("("):
-        raw = raw[:-1].rstrip(".,;:!?*")
     if re.search(r"[<>{}\\]|\$[A-Z]|\.\.\.", raw):
         return None
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
     host = parts.hostname
     if (not host or host != parts.netloc.lower()
             or not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host)
             or any(host == name or host.endswith("." + name) for name in SKIP)
             or (host == "github.com" and parts.path.lower().startswith("/kimgranlund/nonoun-work"))
+            or (host == "claude.ai" and parts.path != "/customize/skills")
             or (parts.query and not re.fullmatch("id=[0-9]+", parts.query))):
         return None
     return parts._replace(netloc=host, path=parts.path or "/", fragment="").geturl()
@@ -68,8 +80,10 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def request(url):
+    path = urlsplit(url).path
+    method = "HEAD" if "/tar.gz/" in path or path.endswith(".tar.gz") else "GET"
     try:
-        response = build_opener(NoRedirect).open(url, timeout=8)
+        response = build_opener(NoRedirect).open(Request(url, method=method), timeout=8)
     except HTTPError as error:
         response = error
     with response:
