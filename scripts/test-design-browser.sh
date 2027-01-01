@@ -37,7 +37,8 @@ fs.appendFileSync(`${ctl}/exec.log`, `${id}\n`);
 fs.appendFileSync(`${ctl}/starts`, `${Date.now()} ${id}\n`);
 if (fs.existsSync(`${ctl}/children`)) {
   const { spawn } = await import('node:child_process');
-  const child = spawn('sleep', ['60']);
+  // macOS can hide /bin/sleep's environment. Use the same runtime as the stub.
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
   fs.appendFileSync(`${ctl}/children`, child.pid + '\n');
 }
 fs.appendFileSync(`${ctl}/events`, `begin ${id} ${process.pid}\n`);
@@ -95,44 +96,72 @@ unset DESIGN_BROWSER_CHECK
 cat >"$T/workers.py" <<'PYTHON'
 import os, re, signal, subprocess, sys, time
 
-def workers(key):
+def rows(options):
     # BSD ps flags on macOS and Linux. Never print a command or environment.
-    # Check our own row first so hidden environments cannot give a false pass.
-    marker = b' ' + key + b'=' + os.environb[key] + b' '
-    rows = {}
-    for line in subprocess.check_output(['ps', 'axeww', '-o', 'pid=,command=']).splitlines():
+    try:
+        output = subprocess.check_output(['ps', options, '-o', 'pid=,command='])
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit('cannot verify processes with ps')
+    for line in output.splitlines():
         fields = line.split(None, 1)
-        if len(fields) == 2 and fields[0].isdigit() and marker in line + b' ':
-            rows[int(fields[0])] = fields[1]
-    if b' STUB_PROBE=yes ' not in rows.get(os.getpid(), b'') + b' ':
-        sys.exit('cannot verify stub identity with ps')
-    del rows[os.getpid()]
-    return rows.items()
+        if len(fields) == 2 and fields[0].isdigit():
+            yield int(fields[0]), fields[1]
+
+def stubs():
+    ctl = b' STUB_CTL=' + os.environb[b'STUB_CTL'] + b' '
+    found = {}
+    for pid, row in rows('axeww'):
+        row = b' ' + row + b' '
+        if ctl not in row:
+            continue
+        check = re.search(rb' DESIGN_BROWSER_CHECK=([a-zA-Z0-9_./:-]+) ', row)
+        if check:
+            found[pid] = check[1].decode()
+    return found
+
+def runners(script, scratch):
+    # macOS can hide the environment of /bin/bash. Match the actual script
+    # and this test's private scratch argument, shared by all parallel calls.
+    args = re.escape(os.fsencode(script + ' ' + scratch))
+    command = re.compile(rb'^(?:\S*/)?bash ' + args + rb'(?: |$)')
+    return [pid for pid, row in rows('axww') if command.match(row)]
 
 if len(sys.argv) == 1:
-    live = False
-    for pid, row in workers(b'STUB_CTL'):
-        check = re.search(rb' DESIGN_BROWSER_CHECK=([a-zA-Z0-9_./:-]+)(?: |$)', row)
-        if check:
-            print(f'    | still running: {check[1].decode()} (pid {pid})')
-            live = True
-    sys.exit(live)
+    # Probe with the same runtime and markers as both the stub and its child.
+    with subprocess.Popen(['node', '-e', 'process.stdin.resume()'], stdin=subprocess.PIPE,
+                          env=dict(os.environ, DESIGN_BROWSER_CHECK='probe')) as probe:
+        live = stubs()
+        if live.pop(probe.pid, None) != 'probe':
+            sys.exit('cannot verify stub identity with ps')
+    for pid, name in live.items():
+        print(f'    | still running: {name} (pid {pid})')
+    sys.exit(bool(live))
+
+owner, script, scratch = sys.argv[1:]
+if owner == 'probe':
+    with subprocess.Popen(['bash', script, scratch], stdin=subprocess.PIPE) as probe:
+        if probe.pid not in runners(script, scratch):
+            sys.exit('cannot verify runner identity with ps')
+    sys.exit(0)
 
 # If the test shell alone dies, ask its runners to clean up their own
 # checks and inspector servers. This works even after an untrappable KILL.
-while os.getppid() == int(sys.argv[1]):
+while os.getppid() == int(owner):
     time.sleep(0.2)
-# Parallel windows have separate STUB_CTL folders but share one workflow.
-for pid, row in workers(b'DESIGN_WORKFLOW_CHECK'):
-    if re.search(rb'(?:^|[ /])bash .*?/check-design-browser[.]sh ', row):
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+for pid in runners(script, scratch):
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
 PYTHON
-no_stubs() { STUB_PROBE=yes python3 "$T/workers.py"; }
+no_stubs() { python3 "$T/workers.py"; }
+# Confirm both kinds of process are visible before starting any runners.
+# Both probes exit when Python closes their stdin.
+no_stubs || exit 1
+echo 'read -r _' >"$T/check-design-browser.sh"
+python3 "$T/workers.py" probe "$T/check-design-browser.sh" "$T/scratch" || exit 1
 # Keep the watcher out of the two bare waits below.
-STUB_PROBE=yes python3 "$T/workers.py" "$$" &
+python3 "$T/workers.py" "$$" "$gate" "$T/scratch" &
 disown "$!"
 
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; : >"$STUB_CTL/starts"; }
