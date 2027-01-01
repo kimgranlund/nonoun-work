@@ -239,11 +239,11 @@ def common_is_bare(common):
 
 
 def worktrees(cwd):
-    r = git(cwd, 'worktree', 'list', '--porcelain', '-z')
+    r = git(cwd, 'worktree', 'list', '--porcelain')  # without -z, which needs Git 2.36
     if r.returncode:
         raise LaneError(f'not a git repository: {cwd} ({err(r)})')
     res, cur = [], None
-    for line in r.stdout.split('\0'):
+    for line in r.stdout.splitlines() + ['']:
         if line.startswith('worktree '):
             cur = dict(path=line[9:], head=None, branch=None, locked=None, bare=False)
         elif cur is None:
