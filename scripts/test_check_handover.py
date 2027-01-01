@@ -175,6 +175,114 @@ class Command(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result.stdout
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_python_cache(self):
+        name = 'scripts/test_cache.py'
+        source = """
+import os, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+class Cache(unittest.TestCase):
+    def test_snapshot(self):
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HOME=home)
+            subprocess.run([sys.executable, '-c', 'import fractions'], env=env, check=True)
+            self.assertEqual(list(Path(home).iterdir()), [])
+"""
+        self.write(name, source)
+        out = self.invoke(status=1, PYTHONDONTWRITEBYTECODE='1')
+        self.assertIn('HOME/Library/Caches', out)
+        self.assertIn('test_snapshot', out)
+        self.assertIn('no proof for a Mac', out)
+        self.write(name, source.replace('HOME=home', 'HOME=home, PYTHONDONTWRITEBYTECODE="1"'))
+        self.assertIn('no proof for a Mac', self.invoke())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_unittest_runner(self):
+        name = 'plugins/context/skills/context-system/tests/test_temp.py'
+        source = """
+import os, subprocess, tempfile, unittest
+from pathlib import Path
+
+class Temp(unittest.TestCase):
+    def test_directory(self):
+        # Fixture for the __main__ entry point
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.check_output(['mktemp', '-d'], text=True, env=dict(os.environ, TMPDIR=tmp))
+            self.assertEqual(Path(result.strip()).parent, Path(tmp))
+"""
+        self.write(name, source)
+        out = self.invoke('--slow', status=1)
+        self.assertIn('python3 -m unittest test_temp.py', out)
+        self.assertIn('test_directory', out)
+        self.assertIn('ignores TMPDIR', out)
+        self.write(name, source + "\nif __name__ == '__main__': unittest.main()\n")
+        out = self.invoke(status=1)
+        self.assertIn('python3 ' + name, out)
+        self.assertIn('test_directory', out)
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_mktemp(self):
+        name = 'plugins/example/skills/sample/scripts/test_example.py'
+        source = """
+import os, subprocess, tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as tmp:
+    result = subprocess.check_output(['mktemp', '-d'], text=True, env=dict(os.environ, TMPDIR=tmp))
+    actual = Path(result.strip())
+    assert actual.parent == Path(tmp), 'wrong folder'
+"""
+        self.write(name, source)
+        out = self.invoke(status=1)
+        self.assertIn('mktemp -d, which ignores TMPDIR', out)
+        self.assertIn('wrong folder', out)
+        self.write(name, source.replace("actual.parent == Path(tmp)", "actual.is_dir()"))
+        self.assertIn('no proof for a Mac', self.invoke())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_selection(self):
+        fail = 'raise AssertionError("unrelated test ran")'
+        self.write('scripts/test_old.py', fail)
+        self.write('scripts/test_deleted.py', fail)
+        self.commit()
+        self.write('scripts/helpers.py', fail)
+        self.write('plugins/sample/fixtures/scripts/test_case.py', fail)
+        self.write('plugins/sample/templates/test_setup.py', fail)
+        self.assertNotIn('Mac simulation', self.invoke('HEAD'))
+        self.write('scripts/test_new file.py', "open('replayed', 'x').close()")
+        self.assertIn('test_new file.py', self.invoke('HEAD'))
+        self.assertFalse((self.root / 'replayed').exists())
+        (self.root / 'scripts/test_deleted.py').unlink()
+        self.assertFalse(any(c.mac for c in handover.select(self.root, {'scripts/test_deleted.py'})))
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_incomplete(self):
+        self.write('scripts/test_sample.py', 'raise AssertionError("test ran")')
+        scratch = self.root.parent / 'temp:folder'
+        scratch.mkdir()
+        out = self.invoke(status=2, TMPDIR=str(scratch))
+        self.assertIn('PATH separator', out)
+        self.assertNotIn('test ran', out)
+        self.assertEqual(list(scratch.iterdir()), [])
+
+        tools = self.root.parent / 'tools'
+        tools.mkdir()
+        python = tools / 'python3'
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" -S "$@"\n')
+        python.chmod(0o755)
+        self.write('scripts/test_sample.py', 'pass')
+        self.assertIn('needs Python sitecustomize', self.invoke(status=2, PATH=f'{tools}:{os.environ["PATH"]}'))
+
+        outside = self.root.parent / 'outside'
+        outside.mkdir()
+        self.write('scripts/test_sample.py', f"""
+import os, subprocess, sys
+subprocess.run([sys.executable, '-c', 'import fractions'], env=dict(os.environ, HOME={str(outside)!r}), check=True)
+""")
+        self.assertIn('needs HOME inside', self.invoke(status=2))
+        self.assertEqual(list(outside.iterdir()), [])
+
     def test_python_syntax(self):
         self.write('old.py', 'match old:\n    case _: pass\n')
         self.write('edited file.py', 'pass\n')
