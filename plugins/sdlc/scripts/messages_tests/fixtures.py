@@ -1,12 +1,10 @@
-import contextlib
 import datetime
-import io
 import os
 import re
 import subprocess
 import sys
 from messages import __file__ as SCRIPT
-from messages import STATES, listdir, main, short
+from messages import STATES, listdir, short, st_run
 
 
 # Both paths through the CLI use throwaway git repos. The selftest reads what the CLI wrote
@@ -93,29 +91,6 @@ def st_git(args, cwd, env):
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if r.returncode != 0:
         st_fail(f'git {" ".join(args)} failed: {r.stderr.decode("utf-8", "replace").strip()}')
-
-
-def st_run(args, cwd, env, stdin=b''):
-    """Drive the messages CLI in this process for synchronous mailbox tests and supervisor fixtures."""
-    old_dir, old_env, old_in = os.getcwd(), dict(os.environ), sys.stdin
-    out = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
-    err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
-    try:
-        os.chdir(cwd)
-        os.environ.clear()
-        os.environ.update(env)
-        sys.stdin = io.TextIOWrapper(io.BytesIO(stdin), encoding='utf-8')
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            try:
-                rc = main(list(args))
-            except SystemExit as e:  # argparse
-                rc = e.code
-        return subprocess.CompletedProcess(args, rc, out.buffer.getvalue(), err.buffer.getvalue())
-    finally:
-        sys.stdin = old_in
-        os.environ.clear()
-        os.environ.update(old_env)
-        os.chdir(old_dir)
 
 
 class Harness:

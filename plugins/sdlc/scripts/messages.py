@@ -2165,6 +2165,32 @@ def cmd_thread(a):
     return 0
 
 
+def st_run(args, cwd, env, stdin=b''):
+    """Drive the messages CLI in this process for synchronous mailbox tests and supervisor fixtures."""
+    import contextlib
+    import io
+
+    old_dir, old_env, old_in = os.getcwd(), dict(os.environ), sys.stdin
+    out = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
+    err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', write_through=True)
+    try:
+        os.chdir(cwd)
+        os.environ.clear()
+        os.environ.update(env)
+        sys.stdin = io.TextIOWrapper(io.BytesIO(stdin), encoding='utf-8')
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = main(list(args))
+            except SystemExit as e:  # argparse
+                rc = e.code
+        return subprocess.CompletedProcess(args, rc, out.buffer.getvalue(), err.buffer.getvalue())
+    finally:
+        sys.stdin = old_in
+        os.environ.clear()
+        os.environ.update(old_env)
+        os.chdir(old_dir)
+
+
 def cmd_selftest(a):
     from messages_tests import run_tests
     return run_tests()
