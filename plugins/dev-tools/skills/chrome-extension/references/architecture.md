@@ -15,11 +15,46 @@ Write the smallest contract you can test. Fill one row per action, including any
 
 ## Start a small extension
 
-For an empty project, copy [Heading Count](../templates/heading-count/manifest.json) with its [popup](../templates/heading-count/popup.html) and [script](../templates/heading-count/popup.js) into a fresh folder. It needs no bundler, worker, broad hosts or persistent state. Replace the count with the smallest operation the product needs. Keep established project tooling for an existing extension.
+For a new project, [Heading Count](../templates/heading-count/manifest.json) needs no bundler, worker, broad hosts or persistent state. From this skill folder set `BUILD="$(mktemp -d)"` and, on success, run `cp templates/heading-count/* "$BUILD/"`. For an existing extension keep its tooling and set `BUILD` to its absolute unpacked output path.
 
-1. Inspect the folder with `node scripts/inspect-build.mjs "$BUILD"`. In an isolated Chrome profile, open `chrome://extensions`, enable Developer mode and load that folder unpacked.
-2. Open a local HTTP test page with one h1 and two h2 elements, plus an iframe with a heading. Invoke Heading Count. Expect three main-document headings. Open a page without headings and expect zero.
-3. Invoke on a restricted page where Chrome allows the popup to open but rejects injection. Expect a recovery message. Close and reopen on the original page. Confirm the count is fresh and the host layout is unchanged. Automate these four cases with `node scripts/verify-popup.mjs "$PW_PROJECT"` using the [Playwright setup](verification.md#run-the-example). On Chromium builds where the popup is missing from Playwright’s page list, inspect the exact extension popup target over CDP.
+1. Run `node scripts/inspect-build.mjs "$BUILD"`. In an isolated Chrome profile, open `chrome://extensions`, enable Developer mode and load that folder unpacked.
+2. Invoke the popup from the toolbar on a local HTTP page containing `<h1>A B</h1><h2>C</h2><h2>D</h2><iframe srcdoc="<h1>Excluded</h1>"></iframe>`. Expect three main-document headings. Try `<p></p>` for zero.
+3. Invoke on `chrome://extensions/` where Chromium rejects injection. Expect a recovery message. Reopen on the original page and check freshness and unchanged layout. With [Playwright](verification.md#run-the-example), `node scripts/verify-popup.mjs "$PW_PROJECT"` tests the bundled Heading Count only. It dispatches a simulated action and reads the popup target through CDP, even if Playwright omits it from its page list. Check layout separately.
+
+## Word Count
+
+For a different operation, build a fresh copy from this skill folder in Bash. Count whitespace-separated runs in rendered main-document text, including headings. Hidden text and frame contents stay out. Only the number returns to the popup.
+
+```bash
+BUILD="$(mktemp -d "${TMPDIR:-/tmp}/words.XXXXXXXX")" && (
+for file in manifest.json popup.html popup.js; do
+  sed -e 's/Heading/Word/g; s/heading/word/g; s/HTML words/words/' \
+      -e 's|func: .*|func: () => document.body.innerText.match(/\\S+/g)?.length ?? 0,|' \
+      "templates/heading-count/$file" > "$BUILD/$file" || exit 1
+done
+echo "$BUILD"
+)
+```
+
+Continue only if the folder printed. Inspection lists rights. Run this extra check in the same shell to reject any beyond temporary access after invocation (`activeTab`) and running the counter (`scripting`). Querying the active tab ID needs no `tabs` permission.
+
+```bash
+node --input-type=module - "$BUILD" <<'JS'
+import assert from 'node:assert/strict'
+import { inspectBuild } from './scripts/inspect-build.mjs'
+const build = inspectBuild(process.argv[2])
+assert.deepEqual(build.permissions.sort(), ['activeTab', 'scripting'])
+for (const field of ['optional_permissions', 'host_permissions', 'optional_host_permissions', 'content_script_matches'])
+  assert.deepEqual(build[field], [], field)
+console.log('Word Count access OK', build.treeSha256)
+JS
+```
+
+Repeat steps 1 to 3 with this folder. Expect four words, zero, recovery, then four. Change A B to A and reopen for three.
+
+For automation copy `scripts/` outside the build, point `dir` in `verify-popup.mjs` at the printed folder, replace its pages with the two above (even “None” counts as one), and change both expected counts and units. Match the logged hash to the check above.
+
+Without Chromium, `node --test scripts/inspect-build.test.mjs` exercises this recipe on a separate copy with simulated tab access and text. Installation, rendering and the toolbar remain unverified.
 
 ## Assign responsibilities
 
