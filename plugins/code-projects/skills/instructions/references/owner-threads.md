@@ -166,7 +166,7 @@ Below, "a good record" means one that names the PR's latest commit and shows eve
 | The merge-gate workflow runs on `pull_request_target` | whoever merges runs the gate script and path list from main, never the PR's own copy |
 | The gate adds and removes `waiting-on-<login>` | whoever runs the gate script does it |
 | Prerequisite: "CI, branch protection that requires it, and auto-merge enabled" | branch protection still requires a PR but no hosted check, and GitHub auto-merge is off, because nothing would hold it back |
-| Setup: a workflow reads the Lane field and turns on auto-merge or adds `needs-human` | whoever merges reads the field and the Review section; a Deep PR still gets its label |
+| Setup: a workflow reads the Lane field and turns on auto-merge or labels a Deep PR | whoever merges reads the field and the Review section; a Deep PR still gets its label |
 | Setup: a throwaway Quick PR "that merges itself" | a throwaway Quick PR merged on its record, after the merge was refused once with an old record |
 | Setup: "Until the branch rules are active", draft PRs only | draft PRs only until that throwaway PR has passed |
 

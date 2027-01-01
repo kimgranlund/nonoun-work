@@ -16,11 +16,11 @@ The person should never have to search GitHub for what waits on them. Every proj
 The page is a view, not a home: every item links to where the fact lives (the PR, the card, the decision record). The `waiting-on-<login>` label on GitHub stays the source of truth for PRs, so even a stale page never hides one.
 
 ## Created at setup
-Drafting the instructions is not finished until the page exists:
+After approval, complete setup as follows. For an offline trial, link a local preview (for example `docs/status.md`) from both entries. Mark it as a preview and leave publishing, pinning, labels, scheduling and live proof pending.
 1. Publish the **Project status** artifact, using the project's artifact kit if it has one. Rebuild it from data (a script or the same query each time), never by editing the last version by hand.
 2. Pin it where the person sees it first.
 3. Link it from the instructions ("Status: <link>") and from the root entry file or its Facts list, so a fresh session finds it without asking.
-4. Create the `waiting-on-<login>` label in the repository (`gh label create --force`).
+4. In the GitHub checkout, set `login` to the GitHub username of the person. If the label is missing, run `gh label create "waiting-on-$login"` with authenticated GitHub CLI and issues write access.
 5. Set up the daily digest below.
 
 When an older project has the rule but no page, the next thread that touches the instructions builds it before anything else.
