@@ -635,6 +635,36 @@ def fence_after(line, fence):
     return start.group(1) if start else ''
 
 
+def visible_lines(lines):
+    """One (text, open fence line) per input line. Fences hide comment markers
+    and comments hide fences. Leave unmatched comment openers alone."""
+    fence, opened, comment = '', 0, False
+    last_close = max((i for i, line in enumerate(lines, 1) if '-->' in line), default=0)
+    for n, raw in enumerate(lines, 1):
+        line = raw.rstrip()
+        if fence:
+            fence = fence_after(line, fence)
+            yield '', opened if fence else 0
+            continue
+        if comment:
+            _, end, line = line.partition('-->')
+            comment = not end
+        if not comment:
+            fence = fence_after(line, '')
+            if fence:
+                opened = n
+                yield '', opened
+                continue
+            while '<!--' in line:
+                prefix, _, rest = line.partition('<!--')
+                _, end, suffix = rest.partition('-->')
+                if not end and n >= last_close:
+                    break
+                comment = not end
+                line = prefix + suffix
+        yield line.rstrip(), 0
+
+
 def decision_preview(top, original, months):
     """Compare actual visible decisions by original line, even for duplicate questions."""
     import task_paths
@@ -661,11 +691,10 @@ def split_file(r, original, apply):
     target = r.notes
     text = original.decode('utf-8')
     lines = text.splitlines(keepends=True)
-    starts, fence = [0], ''
-    for i, line in enumerate(lines):
-        if not fence and line.startswith('## '):
+    starts = [0]
+    for i, (line, _) in enumerate(visible_lines(lines)):
+        if line.startswith('## ') and lines[i].startswith('## '):
             starts.append(i)
-        fence = fence_after(line.rstrip(), fence)
     starts.append(len(lines))
     blocks = [''.join(lines[a:b]) for a, b in zip(starts, starts[1:])]
     entries = []
@@ -876,6 +905,28 @@ def notes_cases(need):
             need(len(before) == len(after) == 10 and after == [f'Late {n}?' for n in range(10)]
                  and (before == after if not reversed_months else before == after[1:] + ['Early?']),
                  'last ten disagree with preview')
+
+    for before, inside in (('', ''), ('', '~~~md\n'), ('```html\n<!--\n```\n', '')):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            first = ('## January (2025-01-01)\n- waits for you: Publish?\n\n'
+                     + before + '<!--\n' + inside + '## Archived (2025-02-01)\n'
+                     '- answer: 2025-02-01, asked "Publish?", said "yes"\n\n-->\n\n')
+            last = '## March (2025-03-01)\n- waits for you: Ship?\n'
+            r.notes.write_bytes((first + last).encode())
+            for migrate in (False, True):
+                if migrate:
+                    need('2 entries in 2 files: notes-2025-01.md, notes-2025-03.md' in split_notes(r),
+                         'comment affected preview')
+                    split_notes(r, True)
+                    need([p.read_bytes() for p in note_files(r).files] == [first.encode(), last.encode()],
+                         'comment split across monthly files')
+                unread = []
+                rows = task_paths.list_rows(r, [], unread, [])
+                need(not unread and [row['question'] for row in rows] == ['Publish?', 'Ship?'],
+                     f'comment affected questions, migrated={migrate}: {unread}')
 
     for fence in ('~~~', '```', '~~~~', '````'):
         with tempfile.TemporaryDirectory() as tmp:

@@ -204,17 +204,8 @@ def read(path):
 
 def bullets(text, where=str, unread=None):
     """(line number, section, [bullet, sub-bullet, ...]) per top bullet, each part on one line; code blocks and comments left out."""
-    blank = lambda m: '\n' * m.group(0).count('\n')
-    text = re.sub(r'(?s)<!--.*?-->', blank, text)
-    out, section, now, gap = [], '', None, False
-    fence, opened = '', 0
-    for n, line in enumerate(map(str.rstrip, text.splitlines()), 1):
-        before = fence
-        fence = roots.fence_after(line, fence)
-        if before or fence:
-            if not before:
-                opened, gap = n, True
-            continue
+    out, section, now, gap, opened = [], '', None, False, 0
+    for n, (line, opened) in enumerate(roots.visible_lines(text.splitlines()), 1):
         head, bullet = re.match(r'#+\s+(.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)])\s(.*)', line)
         if head:
             section, now = head.group(1), None
@@ -229,7 +220,7 @@ def bullets(text, where=str, unread=None):
             else:
                 now[-1] += ' ' + line
         gap = not line
-    if fence and unread is not None:
+    if opened and unread is not None:
         unread.append(f'{where(opened)}: unclosed code fence, rest of file skipped')
     return [(n, section, [one_line(p) for p in parts]) for n, section, parts in out]
 
