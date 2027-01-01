@@ -46,6 +46,18 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1657 | [1657-icm-architect-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1303) | context: icm-architect is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1658 | [1658-council-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1304) | context: council-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1659 | [1659-transfer-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1305) | code-projects: transfer is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1660 | [1660-handover-finds-what-only-a-mac-shows](https://github.com/kimgranlund/nonoun-work/issues/1318) | repository: the handover check finds tests that would be red only on a Mac | feature | L2 | P2 | none | 🔵 ready |
+| T-1661 | [1661-land-batch-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1319) | repository: the test of land-batch.py takes less than half the time | chore | L1 | P2 | none | 🔵 ready |
+| T-1662 | [1662-closed-loop-run-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1320) | dev-tools: closed-loop-run is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1663 | [1663-corpus-kit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1321) | context: corpus-kit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1664 | [1664-generative-systems-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1322) | context: generative-systems is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1665 | [1665-design-crit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1323) | design: design-crit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1666 | [1666-make-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1324) | brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1667 | [1667-make-council-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1325) | brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1668 | [1668-check-brand-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1326) | brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1671 | [1671-instructions-tried-from-start-to-end](1671-instructions-tried-from-start-to-end/handoff.md) | code-projects: instructions, memory and context are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1575 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -68,7 +80,7 @@ Closed: 1575 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 24
+- ready: 36
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -93,6 +105,18 @@ Closed: 1575 done, 35 dropped (git log or .NNNN-* folders)
   - T-1657 context: icm-architect is tried from start to end on a small sample (1657-icm-architect-tried-from-start-to-end)
   - T-1658 context: council-system is tried from start to end on a small sample (1658-council-system-tried-from-start-to-end)
   - T-1659 code-projects: transfer is tried from start to end on a small sample (1659-transfer-tried-from-start-to-end)
+  - T-1660 repository: the handover check finds tests that would be red only on a Mac (1660-handover-finds-what-only-a-mac-shows)
+  - T-1661 repository: the test of land-batch.py takes less than half the time (1661-land-batch-test-takes-less-time)
+  - T-1662 dev-tools: closed-loop-run is tried from start to end on a small sample (1662-closed-loop-run-tried-from-start-to-end)
+  - T-1663 context: corpus-kit is tried from start to end on a small sample (1663-corpus-kit-tried-from-start-to-end)
+  - T-1664 context: generative-systems is tried from start to end on a small sample (1664-generative-systems-tried-from-start-to-end)
+  - T-1665 design: design-crit is tried from start to end on a small sample (1665-design-crit-tried-from-start-to-end)
+  - T-1666 brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample (1666-make-brand-tried-from-start-to-end)
+  - T-1667 brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample (1667-make-council-tried-from-start-to-end)
+  - T-1668 brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample (1668-check-brand-rubric-tried-from-start-to-end)
+  - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
+  - T-1670 rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample (1670-council-solve-tried-from-start-to-end)
+  - T-1671 code-projects: instructions, memory and context are tried from start to end on a small sample (1671-instructions-tried-from-start-to-end)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
