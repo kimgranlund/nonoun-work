@@ -2577,9 +2577,12 @@ def _require_main(root, *args):
             and repo_root(root)):
         return
     command = _command(*args)
-    # The linked tree's own config may not see core.bare when extensions.worktreeConfig is enabled.
-    first = _git_text(root, 'worktree', 'list', '--porcelain', '-z').partition('\0\0')[0].split('\0')
-    if 'bare' in first:
+    from lane_shared import common_is_bare, LaneError
+    try:
+        bare = common_is_bare(os.path.realpath(os.path.join(root, dirs[1])))
+    except LaneError as e:
+        raise SetupError(str(e)) from e
+    if bare:
         try:
             main = _bare_checkout(root)
         except SetupError as e:
@@ -2590,7 +2593,8 @@ def _require_main(root, *args):
         # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
         import wtroot
         main = wtroot.main_top(root)
-        if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
+        main = main and os.path.realpath(main)  # core.worktree may name it through a link, Git answers without one
+        if not main or main == os.path.realpath(root) or repo_root(main) != main:
             raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
     raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
                      % (shlex.quote(main), command))
@@ -7274,6 +7278,59 @@ def gate_mode_worktrees(skip):
                     where = 'no main checkout' if kind == 'bare' else 'cd %s && ' % shlex.quote(os.path.realpath(main))
                     expect(rc == 1 and not out and where in err and err.rstrip().endswith(command)
                            and (_state(main), _state(tree)) == before, '%s %s: exit %d, %r' % (kind, command, rc, err))
+
+        # T-1635: the caller cannot read core.bare from its own worktree config.
+        primary = root + '-primary'
+        _git(separate, 'worktree', 'add', '-q', primary, _git_text(main, 'branch', '--show-current').strip())
+        linked = root + '-separate'
+        before = _state(linked)
+        rc, out, err = _script('onboard.py', linked, 'mode', 'live')
+        expect(rc == 1 and 'cd %s && ' % shlex.quote(os.path.realpath(primary)) in err
+               and err.rstrip().endswith('mode live') and _state(linked) == before, err)
+        rc, out, err = _script('onboard.py', primary, 'mode', 'live')
+        expect(rc == 0 and _is_mode(primary, 'live', MODES['live']) and _state(linked) == before, err)
+
+        # Reproduce Git 2.47's first record even on a host that always prints "bare".
+        import lane_shared
+        from unittest.mock import patch
+        run = subprocess.run
+        head = _git_text(primary, 'rev-parse', 'HEAD').strip()
+        ref = _git_text(primary, 'symbolic-ref', 'HEAD').strip()
+
+        def old_list(cmd, *args, **kwargs):
+            result = run(cmd, *args, **kwargs)
+            if cmd[0] == 'git' and 'worktree' in cmd and 'list' in cmd:
+                binary = isinstance(result.stdout, bytes)
+                listing = result.stdout.decode() if binary else result.stdout
+                sep = '\0' if '-z' in cmd else '\n'
+                first, _, rest = listing.partition(sep * 2)
+                listing = sep.join([first.split(sep)[0], 'HEAD ' + head, 'branch ' + ref, '', rest])
+                result.stdout = listing.encode() if binary else listing
+            return result
+
+        with patch.object(subprocess, 'run', old_list):
+            first = lane_shared.worktrees(linked)[0]
+            expect(first['bare'] and first['head'] is None and first['branch'] is None, str(first))
+            _require_main(primary, 'mode', 'live')
+
+        # Two listings of one ordinary repo, from different checkouts, cost at most one extra call.
+        with patch.object(subprocess, 'run', wraps=run) as calls:
+            lane_shared.worktrees(main)
+            lane_shared.worktrees(root + '-plain')
+            expect(calls.call_count <= 3, str(calls.call_args_list))
+
+        # A separate Git directory with core.worktree and an absorbed submodule both name a checkout.
+        external = root + '-external'
+        _git(main, 'clone', '-q', '--separate-git-dir', root + '-metadata', main, external)
+        _git(external, 'config', 'core.worktree', external)
+        _git(main, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', main, 'child')
+        for checkout in (external, os.path.join(main, 'child')):
+            tree = checkout + '-linked'
+            _git(checkout, 'worktree', 'add', '-q', '--detach', tree, 'HEAD')
+            _require_main(checkout, 'mode', 'live')
+            expect(not lane_shared.worktrees(tree)[0]['bare'], checkout)
+            rc, out, err = _said(run_mode, tree, 'live')
+            expect(rc == 1 and 'cd %s && ' % shlex.quote(os.path.realpath(checkout)) in err, err)
 
 
 def gate_bare_mode(fault):

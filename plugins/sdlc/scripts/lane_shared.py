@@ -1,7 +1,7 @@
 """lane_shared.py: what several areas of lanes.py use: git, the config, the lanes of a repository and their records, and who.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import contextlib, datetime, fcntl, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile
+import contextlib, datetime, fcntl, functools, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile
 import tickets  # same scripts/ dir: the only front matter parser
 import roots  # same scripts/ dir: the project settings (T-1336)
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
@@ -228,8 +228,18 @@ def config(toplevel):
                 shared_paths=[g for g in map(claim_path, shared) if g], gate_files=own, gate_prompts=prompts, areas=areas, area_faults=faults)
 
 
+@functools.lru_cache(maxsize=32)
+def common_is_bare(common):
+    """Ask Git in the shared directory once per command, including across worktree refreshes.
+    A linked checkout may not see the main worktree's config.worktree (Git 2.47)."""
+    value = out(common, '--git-dir=.', 'rev-parse', '--is-bare-repository')
+    if value not in ('true', 'false'):
+        raise LaneError(f'cannot identify the shared Git directory: {common}')
+    return value == 'true'
+
+
 def worktrees(cwd):
-    r = git(cwd, 'worktree', 'list', '--porcelain')
+    r = git(cwd, 'worktree', 'list', '--porcelain')  # without -z, which needs Git 2.36
     if r.returncode:
         raise LaneError(f'not a git repository: {cwd} ({err(r)})')
     res, cur = [], None
@@ -243,13 +253,18 @@ def worktrees(cwd):
         elif line.startswith('branch '):
             b = line[7:]
             cur['branch'] = b[len('refs/heads/'):] if b.startswith('refs/heads/') else b
-        elif line == 'bare':
-            cur['bare'] = True
         elif line == 'locked' or line.startswith('locked '):
             cur['locked'] = line[7:]
         elif line == '':
             res.append(cur)
             cur = None
+    # Git lists the common directory first, stripping a final /.git even for a bare clone.
+    first = res[0]
+    path = Path(first['path'])
+    common = path / '.git' if (path / '.git').is_dir() else path
+    if common_is_bare(str(common)):
+        # Older Git can present the bare HEAD as a checkout of the default branch.
+        first.update(bare=True, head=None, branch=None)
     return res
 
 

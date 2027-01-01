@@ -4,6 +4,35 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.102] - 2026-12-31
+
+Report: [docs/reports/2026-12-31-release-1-0-102.md](docs/reports/2026-12-31-release-1-0-102.md)
+
+Marketplace release: `sdlc` 1.32.0, `design` 0.33.2 and `brand-design` 0.26.2; `code-projects` 0.5.2, `context` 0.19.1, `dev-tools` 0.17.1 and `rsi` 0.3.1 unchanged. Builders keep their cache for one hour with agent teams on, two lanes can no longer claim the same file, and the last release steps are one command.
+
+### Added
+
+- Maintainers can preview and resume the final release steps from the checked report through stable and read-back. (T-1621)
+- Release reports name jobs that failed before passing on the same commit and ask for the cause and ticket. (T-1623)
+- For a lane without a ticket, `dispatch.py lane-brief` prints a checker brief with the commit and changed `hash_bound:` paths. (T-1625)
+
+### Changed
+
+- On macOS the design gate starts the longest checks first and fills each free slot without waiting for a batch. (T-1618)
+- Filing or closing tickets during a release no longer requires repeating the Codex Linux check. (T-1620)
+- The test of the design browser runner takes about a quarter less time, with every case kept. (T-1624)
+
+### Fixed
+
+- When a role is stopped, the worktree checks load while it exits. Cleanup waits for the role to stop and has more of the five-second deadline left. (T-1605)
+- Changing the worktree or lane folder no longer lets a second lane claim a file another lane owns. (T-1614)
+- Onboard directs start and mode to the main checkout, including the default branch’s worktree in a bare repository. (T-1615)
+- Tests that copy Python scripts now include newly imported helpers automatically. (T-1617)
+- Joined trials print the same base commit for the batch check and its repair commands, so passing jobs can be reused when main moves (T-1619).
+- The local release check reports all three parts after a failure. A repeat with the same inputs keeps passing checks. (T-1622)
+- With Claude Code agent teams enabled, SDLC launches solos without a name so they keep their one hour cache setting. (T-1626)
+- SDLC finds the default checkout of a bare repository even when older Git omits the bare marker. (T-1635)
+
 ## [1.0.101] - 2026-12-31
 
 Report: [docs/reports/2026-12-31-release-1-0-101.md](docs/reports/2026-12-31-release-1-0-101.md)
