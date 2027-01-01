@@ -76,7 +76,7 @@ agent family.
    sub-council; a domain with three sub-councils mints three role agents, never one shared agent
    parameterized by an argument (that would reopen the same "which domain is this dispatch even
    for" ambiguity `brand-judge`'s own exception already rejected for critic shells).
-3. Keep the Method's SHAPE verbatim: resolve the roster, empty/VACANT-bench clean stop, unnamed
+3. Keep the Method's SHAPE verbatim: resolve the roster, stop only for zero active handles, unnamed
    same-turn fan-out to the new critic-shell agent (never a different domain's), bounded rejection,
    verbatim collection, the count of valid in-scope reports (0, 1, or 2 and more), 2-of-3 voting scoped to
    the SAME sub-council, the five synthesis shapes scoped to this lens, phase-1-only (deliberation stays the convening skill's own job).

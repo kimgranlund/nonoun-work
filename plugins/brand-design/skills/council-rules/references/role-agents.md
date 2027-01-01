@@ -21,10 +21,8 @@ convene:
 
 1. Read the roster file (`roster-file-contract.md`) and resolve ITS OWN sub-council's seated,
    active handles — never a different sub-council, never `full`.
-2. **Empty or all-`VACANT` bench → report "no seats" and stop cleanly.** This is not a failure
-   branch to work around — a newly-declared sub-council with nobody minted into it yet is a legal,
-   expected steady state (the same posture `check-brand-council` already takes for `advisory`),
-   never silently substituted with a different sub-council's roster.
+2. **Zero active handles** means "no seats". Stop without substitutes. A
+   [vacant lead](severity-and-voting.md#vacant-lead) leaves active members in play.
 3. Otherwise, fan the domain's critic-shell agent out — unnamed, same-turn, inlined persona per
    dispatch (`blind-fanout-mechanics.md`, cited not restated) — over every seated active handle in
    ITS OWN sub-council only.

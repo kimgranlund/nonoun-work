@@ -31,7 +31,7 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
   (`luke-s`, `paula-s`) — never a full real name (the attribution discipline below is exactly why).
 - **Lens/domain** — the specific point of view this critic holds that no existing roster member
   already covers. A lens that duplicates an existing critic's ground is a finding to surface, not
-  silently mint past. Names a specific lens sub-council (`strategy`/`design`/`voice` for
+  silently mint past. Names a specific lens sub-council (`strategy`/`design`/`creative`/`voice` for
   `check-brand-council`, or whatever the target council's own families are) only when the user
   explicitly wants that specialization; unstated → step 5 seats into `advisory` by default
   (`roster-file-contract.md`'s reserved, user-minted sub-council), never forced into a poor fit.
@@ -62,15 +62,15 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
    exercise with invented critics, label each draft fictional instead of claiming real
    sources. Skip the map and report it as inapplicable. Never install these practice seats.
 5. **Register in the roster, into the sub-council the lens actually belongs to.** Three cases:
-   - **User named an existing sub-council** → seat there: `role: member` (`lead` only if
-     explicitly filling a stated vacancy), `sub-councils: <that sub-council>`. A named sub-council
-     NOT already in the roster routes to the third case instead.
+   - **Named ordinary family** (even just a `leads:` declaration). Use its token and
+     `member`. Leave `VACANT` in place unless explicitly asked to fill the lead. For
+     `advisory` use the pairing below. For `full` ask for a family. It is a scope only.
    - **No sub-council named, and not explicitly a new one** (the ordinary case, including a lens
      that fits an existing family's pack but wasn't named as the destination) → **seat into
      `advisory` by default**: `role: advisor`, `sub-councils: advisory` (exact pairing per
      `roster-file-contract.md`; never mixed with `lead`/`member` or another sub-council). This is
      the expected default path, not a fallback of last resort.
-   - **The lens genuinely earns a whole NEW sub-council** (rare, user explicit) → propose the new
+   - **Unknown family.** Confirm a new family is intended before proposing the new
      grouping. Before seating, follow `make-council` steps 3 and 6 for its `VACANT` declaration,
      role mapping, convener and any host bindings.
 
