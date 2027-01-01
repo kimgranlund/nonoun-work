@@ -8,6 +8,8 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- T-1685 (#1360) makes orientation and the stack name conflicting claims and absent layers, checks the one-page example against its source layout and explains all six Muse lenses when no agent is registered.
+
 - T-1669 (#1327) gives file-brand a local stage guide and verifies printed package paths for multiword brands. A temporary four-form test runs the documented commands.
 
 - T-1668 (#1326) routes a one-paragraph positioning to Brand Strategy in both rubric skills and clarifies hard caps, evidence gaps and advisory lint.
