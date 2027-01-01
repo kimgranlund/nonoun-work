@@ -2139,9 +2139,12 @@ BACKGROUND_NOTE = "; if this solo ran as a background agent that already finishe
 
 PRUNE_LIMIT = 20
 PRUNE_HELP = (
-    'Listing forgets entries recorded before their session ended (sessions.jsonl), or on a done or dropped ticket '
-    'when the completed attempt matches the name and agent id and its Claude parent has exited. '
-    'It keeps current-session entries and those with a running attempt or live parent, owner or child process in any registered worktree, including legacy records under work_root. '
+    'Listing forgets entries recorded before another session ended (sessions.jsonl). '
+    'In any session, including a resumed one, it forgets a done or dropped ticket entry when a completed '
+    'attempt matches the name and agent id and its Claude parent has exited. '
+    'A running attempt or live parent, owner or child process in any registered worktree keeps the entry. '
+    'If the current session has no matching attempt, confirm the agent has stopped before running '
+    'dispatch.py prune --done NAME. This also tries to close its host lane. '
     'Above 20 entries it shows the newest 20 first. It never stops an agent.')
 
 
@@ -2213,12 +2216,9 @@ def prune_finished(root, entries, session):
     keep, gone = set(), set()
     for e in entries:
         sid, recorded = e.get('session'), iso_epoch(e.get('recorded_at'))
-        if session and sid == session:
-            keep.add(e['name'])
-        elif isinstance(sid, str) and sid in ended and recorded and recorded < ended[sid]:
+        # A resumed session reuses its id. Only the independent closed-ticket rule can retire its entries.
+        if isinstance(sid, str) and sid != session and sid in ended and recorded and recorded < ended[sid]:
             gone.add(e['name'])
-    if keep == by_name.keys():
-        return entries
     try:
         for directory, data in prune_attempts(folders):
             agent_id = data.get('agent_id')
@@ -6621,6 +6621,18 @@ def selftest(spec=None, listing=False):
                      and '6 from other sessions' in visible[-1] and '1 more; show all:' in visible[-1])
             put(queue, json.dumps(pending[:20]))
             case('T-1642 exactly 20 needs no summary', len(listing()) == 20 and listing() == listing('--all'))
+
+            with patch.dict(os.environ, CLAUDE_CODE_SESSION_ID='ended'):
+                finished = dict(name='finished', agent_id='finished-id', session='ended', recorded_at=before)
+                idle = dict(name='idle', agent_id='idle-id', session='ended', recorded_at=before)
+                put(queue, json.dumps([finished, idle]))
+                case('T-1642 resumed session drops only the closed ticket agent whose Claude parent exited',
+                     [line.split()[1] for line in listing()] == ['task_id=idle'] and json.loads(queue.read_text()) == [idle])
+                missing = dict(name='0900-verifier-L1', agent_id='gone-id', session='ended', recorded_at=before)
+                put(queue, json.dumps([missing]))
+                listing()
+                case('T-1642 a ticket number and earlier session end cannot replace a missing attempt',
+                     json.loads(queue.read_text()) == [missing])
 
             lane = tmp / 'live lane'
             subprocess.run(['git', '-C', str(repo), 'worktree', 'add', '-q', '--detach', str(lane)], check=True)
