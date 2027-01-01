@@ -36,7 +36,10 @@ class Example(unittest.TestCase):
             # macOS mktemp ignores TMPDIR, so take the folder from the example's own output.
             root = Path(output.splitlines()[1])
             self.assertEqual(root.name, "local-demo")
-            self.addCleanup(shutil.rmtree, root.parent)
+            # GNU mktemp uses TMPDIR, so TemporaryDirectory owns that case.
+            if not root.parent.parent.samefile(tmp):
+                self.addCleanup(root.parent.rmdir)
+                self.addCleanup(shutil.rmtree, root)
             for host in ("claude", "codex"):
                 manifest = json.loads((root / f".{host}-plugin/plugin.json").read_text())
                 self.assertEqual(manifest["skills"], "./skills/")
