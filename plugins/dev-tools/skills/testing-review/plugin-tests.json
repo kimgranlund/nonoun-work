@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "dev-tools-testing-review", "run": ["node", "--test", "tests/examples.test.mjs"]}
+  ]
+}

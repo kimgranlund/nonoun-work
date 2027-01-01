@@ -12,7 +12,7 @@ For step 5. Contents: [Options](#options) · [What each entry names](#what-each-
 | Add | a kind of mistake got through | a rule that everyday changes trip over |
 | Remove | another check catches every mistake this one catches | the last check for that mistake is gone |
 
-"Remove" needs the most evidence. No project that answered our questions reported a deleted test.
+For a slow test, separate setup, waits and assertions. Try shortening a needless wait while keeping the check. Cost alone never justifies removal.
 
 ## What each entry names
 
@@ -24,12 +24,12 @@ For step 5. Contents: [Options](#options) · [What each entry names](#what-each-
 
 ## Proof both ways
 
-Work in a copy outside the repository, never in the user's files.
+In a copy outside the repository, verify a green baseline. Try the proposal (including any removal) there before testing the remaining check. Compare timings under similar load before claiming savings.
 
 - **A planted mistake turns the remaining check red.** Plant the failure from point 1, not an easier one. Read the output: red for this reason, not for a missing file.
-- **A harmless everyday change passes.** Take one from the history, such as a new entry, a renamed heading or a changed text. A check that is red here will be switched off soon.
+- **A harmless everyday change passes.** Remove the planted fault first and confirm green. Try a change from history or describe a realistic example if history is missing.
 
-Take the mistake out again and see green, so that the red came from it. Red in both runs says that the check or its command is broken, not that it found the mistake. When only the everyday change is red, read why. The check may be too strict, or a limit may be almost used up. Both belong in the report.
+Red in both runs says that the check or its command is broken, not that it found the mistake. When only the everyday change is red, read why. The check may be too strict, or a limit may be almost used up. Both belong in the report.
 
 Write one of these next to each entry:
 

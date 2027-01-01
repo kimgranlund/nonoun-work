@@ -14,6 +14,8 @@ A mistake that was found before it left the release candidate did not get throug
 
 ## Green checks
 
+For each executed test, trace the product call and which wrong result would fail the test, including exceptions and side effects. Two constants compared with each other or a value compared with itself can pass despite a wrong answer. A call alone may still catch a crash. In a copy, change one result at a time, record which tests fail and why, restore it and check green. Record missed faults separately from real escapes. If no behavior is specified, ask what was intended and retain the test.
+
 **What does each check need from outside the repository, and who notices if it goes missing?** In one project a required script disappeared and the self-test stayed green. Follow each command from step 2 through the tool it checks. Trace paths, environment settings and setup steps to the files or programs they supply. In an isolated copy, point each required path in turn at a missing file without touching the original. Confirm the tool cannot run for that reason. Which check turns red for it? Restore the path and verify both pass. If another check catches it, name it.
 
 **Does each self-test start the real tool or only prepare its input?** In one project the tool passed on invented data and failed on the first real records. Follow the calls past any mock or dry run. Find the actual invocation and the assertion on its result. If in doubt, make the tool return an error in the copy and see whether the test notices. For invented inputs, ask for one run of the real tool on real records and compare the result with what those records should produce. Report the outcome without copying private records.
@@ -22,7 +24,7 @@ Apply the skill's run rules to every trial. Read the command first, use a copy o
 
 ## Tests that nothing starts
 
-Compare the test files in git with what the commands from step 2 start; [the selection](selection.md#tracked-tests-and-the-listing) says how to use the listing of the test runner for it. A test that runs only when somebody remembers it protects little, and nobody sees when it turns red. Tests in another folder, language or package are often left out. Read what each one does and run it once under the rules of the skill: ask first when you cannot tell what it changes. Report how many there are, how long they take and whether they are green. If they are quick, adding them is often the best entry of the review.
+Compare tracked tests with [the runner listing](selection.md#tracked-tests-and-the-listing), even without change selection. If listing is unsupported, use actual run reports and mark unconfirmed discovery "Unknown". For tests no command starts, read each and run once under the skill rules. Give count, duration and result. Consider adding quick ones.
 
 ## Types, compiler options and lint
 

@@ -44,9 +44,9 @@ One row per check. "Unknown" is a valid value. A guess is not. Say for each time
 
 Selection by change, if the project has one (sets of suites, "Unknown" where a step did not run):
 
-| Input and case | Expected, and who reads it | Selected | Executed | Missed | Extra |
-|---|---|---|---|---|---|
-| | | | | | |
+| Input and case | Expected, and who reads it | Selected | Listed | Executed | Missed | Extra |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
 Test files in no suite, in too many or in the wrong one: <list, or "none">. Smoke tests against the project's rule: <result, or "no written rule">.
 
@@ -55,6 +55,10 @@ Test files in no suite, in too many or in the wrong one: <list, or "none">. Smok
 | Mistake that got through, with source | Why no check saw it | Cheapest place that would |
 |---|---|---|
 | | | |
+
+| Test | Product call and assertion | Planted fault or unanswered question | Which tests failed and why | Restored result |
+|---|---|---|---|---|
+| | | | | |
 
 For each check and self-test, include the evidence or write "Unknown".
 
@@ -72,13 +76,13 @@ Tests that no command starts: <number, how long they take, green or red, or "non
 
 ### 1. <what to do>
 
-- Option: <run only when its inputs change, merge, move, add or remove>
+- Option: <run on input changes, merge, share setup, shorten a wait, move, add or remove>
 - Failure: <what goes wrong for a user or the project>
 - Check that stays: <command>
 - Saves or closes: <number with its source, or "Unknown">
 - Work and risk: <in one sentence>
 - Needs first: <another entry, or "nothing">
-- Proof, planted mistake: <change, command, result>
+- Proof in a copy: <proposal tried, baseline, planted mistake, command, result and restored result>
 - Proof, everyday change: <change, command, result>
 - State: <proven on <date>, or not proven yet>
 

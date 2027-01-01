@@ -12,14 +12,16 @@ If you cannot tell who reads a file, break it in a copy, run all suites, and not
 
 Suites that run on every change belong in a list of their own. Then they hide nothing.
 
-Compare both ways, with one suite name per line in each file (bash or zsh):
+In a fresh temporary folder outside the project, compare two complete lists, one suite per line without tabs (bash or zsh):
 
 ```sh
-comm -23 <(sort -u expected.txt) <(sort -u selected.txt)   # missed: a gap
-comm -13 <(sort -u expected.txt) <(sort -u selected.txt)   # extra: an unnecessary run
+export LC_ALL=C
+sort -u expected.txt > expected.sorted &&
+sort -u selected.txt > selected.sorted &&
+comm -3 expected.sorted selected.sorted
 ```
 
-No output from both is the only match. An extra suite is a cost, not a gap, and may be wanted: name the policy that wants it, or list it as repeated work.
+A line starting with a tab is extra. An unindented line is missed. Only success with no output means a match. On error report "Unknown". Name the policy requiring any extras or list them as repeated work.
 
 ## The cases
 
@@ -32,12 +34,12 @@ No output from both is the only match. An extra suite is a cost, not a gap, and 
 
 - Take the shared input and its neighbor from the same folder if you can. Mistakes that got through before are the best inputs: run them against the selector from before the fix too, and see them missed there.
 - Always keep a suite C that must stay out. Without it, "everything ran" looks like a pass.
-- Write the move twice in a copy: once with `git mv`, once as a deleted file plus a new file that git does not track yet. Both must give the same set.
+- In separate copies, try the move with `git mv old new` (substitute paths) and as deletion plus an untracked file. Compare both if the selector covers working trees. For commit comparisons, commit both sides first.
 - Where the project has two modes, such as a quick one and one for landing, write the expected set for each. A mode that runs everything for a moved file on purpose cannot show that C stays out.
 
 ## Tracked tests and the listing
 
-Ask the test runner once for a listing that a script can read (for Playwright `npx playwright test --list --reporter=json`), save it, and use that one file for this section and the next. Listing loads the test files and the settings, so read them first. If the runner is not installed, compare the settings with the files by reading, and write that the listing did not run.
+Save one machine-readable listing for both sections. Listing loads settings and tests, so inspect both first. For Playwright with Node, npm and a verified local install, run `npx playwright test --list --reporter=json` under the skill rules. Otherwise read settings and files and say the listing did not run.
 
 Compare the test files in git (`git ls-files`, from the whole repository and not only the test folder) with the files in the listing:
 

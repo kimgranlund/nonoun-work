@@ -11,7 +11,7 @@ The request this skill was made for: "Review our codebase from a Typescript, Lin
 
 ## Rules
 
-- **The review only reads.** It changes no code, test, setting or CI file. The report is the only file you write, at the place the user names or outside the repository. Plant mistakes only in a copy outside the repository. Carry out advice only when the user asks for it afterwards.
+- **The review only reads.** Write only the report at the requested path or outside the repository. Use a fresh temporary folder outside it for scratch files and isolated copies. Try faults and proposed changes only there. Change the project only on later request.
 - **Run a check only when the run changes nothing.** First read what the command does. Ask before a run that rewrites files (auto-fix, snapshot update, code generation, install), needs a service, a network write or a paid call, or keeps the machine busy for long. A run that is known to rewrite only files inside its own folder may run unasked in a copy outside the repository. If you cannot tell, ask.
 - **Write "Unknown" where you have no source.** A guess in the table looks like a measurement.
 - **A number from another project is an example.** The ones here say "one project" and promise nothing for this one.
@@ -35,11 +35,11 @@ Give the counts for the period you read. Sort the last 20 failed runs, or all if
 
 In one project at least 65 of 72 failed runs lacked an approval label. Faster tests would have changed nothing there.
 
-If only green runs are recorded, say so. Then the causes of red are not known, and that is a finding of its own.
+Without records, mark counts and causes "Unknown" and continue. With only green runs, causes remain unknown.
 
 ### 2. List the checks with their cost
 
-One row per check in the form. A check is a command that somebody or something starts. When one command starts many jobs, give each job that takes a large part of the time its own row, put the rest in one row, and say how many it holds. Start from the commands that really run: CI files, package scripts, hooks, and the release and landing steps. Follow each command down to what it starts, because that shows which checks run inside others.
+Trace the commands in CI, scripts, hooks, release and landing steps to what they start. Give each command a row. Split out costly jobs or individual tests using runner timings, group the rest with a count and avoid counting the parent twice. Without a breakdown, mark individual costs "Unknown".
 
 - "Files it looks at" comes from the tool's own output or its file list, not from its name or its setting.
 - A time needs its date and the machine load. A time taken on a busy machine is not comparable with a quiet one. A saved record often has neither: use the file's date, say so, and write "Unknown" for the load. When jobs run side by side, the sum of their times is the work and the time from start to end is the wait. Name which one you give.
@@ -55,7 +55,7 @@ Repeated setup is not the same as repeated checks. Sharing setup keeps every che
 
 ### 4. Find what no check looks at
 
-Read [gaps](references/gaps.md). Start from mistakes that got through. Even with none on record, trace outside dependencies and what self-tests run. Types, compiler options and lint are one answer among others.
+Read [gaps](references/gaps.md). Even without known escapes, trace dependencies and check what each test actually verifies. Consider types, compiler options and lint.
 
 ### 5. Recommend by value
 
@@ -63,7 +63,7 @@ Read [recommendations and proof](references/proof.md). Order the entries by what
 
 ### 6. Say what must stay, and why
 
-Name the checks that look expensive or doubled and should stay, each with the failure only it catches. Always look for these:
+Keep expensive or similar checks. Name each unique failure or write "Unknown" until replacement is proven. Look for:
 
 - tests that plant a mistake to see whether a check notices it;
 - a second run in another environment, such as CI on a clean machine;
@@ -72,6 +72,6 @@ Name the checks that look expensive or doubled and should stay, each with the fa
 
 ## Finish
 
-Read the report once as somebody who wants to refute it: does every number have a source, does every entry have its three parts, is every unproven one marked? Then give the user the path, the first recommendation, and the most important "Unknown".
+Check sources, all fields and proof labels. Give the report path, the first recommendation (or why none is safe), and the most important "Unknown".
 
-Leave to others: a test that fails now and then (`flaky-gates`), and making one single check able to fail (`sdlc:checks-that-bite`). If they are not installed, name the test or the check in the report and stop there.
+Leave flaky tests to `flaky-gates` and individual repairs to `sdlc:checks-that-bite`, if installed. Record the findings and finish the review either way.
