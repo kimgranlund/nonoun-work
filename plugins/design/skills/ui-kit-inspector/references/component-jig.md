@@ -12,7 +12,7 @@ It differs from a story with controls in what moves. A story's controls change t
 
 1. Find the component's source and its styles. List every token its rules read, for example each `var()` in its stylesheet or each theme key in its style object.
 2. Find each token's `home`: the file and the place where its literal value is written.
-3. List the component's props, variants and states from its own API: its prop types, its variant map, its documented states.
+3. Compare prop types, variant maps, state selectors and rendering branches with the docs. Show every supported state, including undocumented ones. For example, label the loading cell and export `"notes":["Button: loading is undocumented."]` under `checks.proposed`. Do not infer behavior or invent a contract failure.
 4. Find which other components read each of those tokens. A search of the source for the token name is enough.
 5. Find the rules that apply to it: a minimum size, a contrast rule, an accessibility test.
 
@@ -62,7 +62,7 @@ Sort what you found.
 ## Done when
 
 - Every control maps to a token the component reads in its source, or sits in the proposals group with `home: null`.
-- The matrix shows every variant and state the component's API declares.
+- Compare the matrix against the source list by hand. Every variant and state appears, with documentation gaps named in the panel and export.
 - Moving a token moves every cell that reads it, and the panel says which other components read that token.
 - A per-component wish exports under `overrides`, never under `changes`.
 - The panel root carries `data-jig="component"`, and `node scripts/check-jig.mjs <page>` exits 0 with no `skip` line. At least one constant is a number field, so the `edit` check runs.

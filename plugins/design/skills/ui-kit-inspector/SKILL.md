@@ -5,7 +5,7 @@ description: Design and build a jig, a live panel that tunes a UI system's const
 
 # UI kit inspector
 
-A jig is a live panel beside a real canvas. A person moves a constant of a UI system, sees every screen that derives from it change at once, and leaves with one change set that an agent or an engineer can apply and verify. This skill teaches how to design and build one for any project and any framework, in plain HTML, CSS and DOM terms.
+A jig is a live panel beside a real canvas. Move a system constant, see every dependent screen change and export one change set to apply and verify.
 
 Read this file whole. Then read only the reference for the kind of jig you are building.
 
@@ -75,9 +75,9 @@ If the request is one of these, say so in one line and stop. Loading this skill 
 ## Workflow
 
 1. Pick the kind from the table in Kinds of jig, and read only that reference.
-2. Discover the host. Find its tokens, formulas, rules and components. Before you build anything, write the list: each constant with its `home`, each derived value with its formula, each rule with where it is stated. The reference for the kind says where to look.
+2. Discover the host. List each constant with its `home`, derived value with its formula and rule with its source. Compare states in code and docs. Name undocumented states in the panel and `checks.proposed.notes`.
 3. Build the core loop to the jig contract in Checking a jig: the canvas, the constants, the change set and the checks. Keep three kinds of control visibly apart: context (a viewpoint that changes nothing), constants (the real knobs) and overrides (one derived value pinned, exported as a request).
-4. Run the checker and read its exit code. Fix what fails before adding anything.
+4. Run the checker. Fix failures and read exported notes. A pass does not prove state coverage.
 5. Add what the work asks for, one at a time, from [references/patterns.md](references/patterns.md): inspection in both directions, before and after, undo and redo, presets, a whole-system view, help. Run the checker again after each.
 6. Hand off with Copy as prompt. Report the change set, the checker's verdict, and every gap you found: constants with no home, rules the host does not state, links you could not trace.
 
@@ -151,15 +151,15 @@ Every jig meets the jig contract, so a person, a script or another agent can che
 
 An export and its effect are two claims: a jig can export a valid change while its canvas stays put. In `probes`, list under each constant's path the parts that must follow it and those that must not, as `{ selector, property or box, before, after, context? }`: a selector inside the canvas, a computed property or a box `width` or `height`, and its values around one ArrowUp from the base, after any clamp or rounding. The fields and an example are in [references/patterns.md](references/patterns.md#canvas-probes).
 
-Two scripts check a jig. Both paths are relative to the skill folder.
+Run from the skill folder. Substitute your own local jig or loopback URL and output file. Check all assets before loading. The fixture command tests the checker itself (repeat with `view` and `effects`).
 
 ```
-node scripts/check-jig.mjs <page.html or http URL> [--save <file>]
-node scripts/check-jig.mjs --fixtures <round-trip | view | effects>
-node scripts/validate-changeset.mjs <file.json>
+node scripts/check-jig.mjs examples/minimal-system-jig/jig.html --save edit.json
+node scripts/validate-changeset.mjs edit.json
+node scripts/check-jig.mjs --fixtures round-trip
 ```
 
-If a relative path misses, resolve the skill folder first; do not conclude the script is absent. The skill folder is the folder that holds this file.
+For a real handoff, validate the user's export too. `--save` captures the checker's trial edit.
 
 The verdict comes from running the script and reading its exit code. Reading the page's source and judging that it conforms is not a check.
 
@@ -169,7 +169,7 @@ The verdict comes from running the script and reading its exit code. Reading the
 | 1 | A check failed | Fix the jig and run it again. Each `fail` line names the check. |
 | 2 | It could not run, and prints `cannot check: <reason>` | Walk the nine checks below by hand in a browser, and say in your report that the jig was not machine-checked. |
 
-`check-jig.mjs` needs Playwright, which the skill does not ship. It loads it from the folder you run the command in, then from the page's folder, so run it from a project that has Playwright installed.
+`check-jig.mjs` needs Playwright with its Chromium installed. It looks in the working folder then the page's folder. From a Playwright project, use absolute paths to the skill scripts and local page.
 
 The nine checks, in order:
 

@@ -5,28 +5,27 @@ description: Design, build or check a documentation site for a UI kit in any fra
 
 # UI docs site
 
-Write one component page that answers a reader's questions in the order they come up, generated from the kit's own sources, then repeat it for the rest. A person gets HTML. An agent gets the same facts as Markdown. Neither is written by hand twice.
+Generate HTML and Markdown from one page record per component. Answer questions in reading order.
 
-The method names no kit. A kit supplies three things: an **adapter** that reads its sources, a **skin** that draws the page in its own look, and its facts.
+The adapter reads kit sources. The skin draws the page with the kit.
 
 ```
-kit sources ──adapter──> page record ──build──> button.html   (with the kit's skin)
-                         (one shape)            button.md
-a folder of records ──build-site──> every page, index, llms.txt, components.json
+kit sources -> adapter -> page record -> build -> <id>.html and <id>.md
+records/ -> build-site -> pages, index, llms.txt, components.json
 ```
 
 Write in American English unless the project's own docs use another language or spelling. Keep the kit's names, code and quoted text as they are.
 
 ## Steps
 
-1. **Look before designing.** Run `audit.mjs` on two or three live pages, and open them in a browser. Note what already works: the new page must not lose a fact, a section link or a capability. Read the repo's agent file and its recorded decisions.
-2. **Find where each fact lives.** Props, states, events, keyboard, use and avoid, tokens, lengths. Name one source for each section. If a fact has no source, it is a gap to report, not a sentence to invent.
-3. **Choose one hard component.** Button is usually right: it has variants, sizes, states, icons and several ways to write it. Finish it before starting a second.
-4. **Write the adapter,** and check that its record builds. Start from the example closest to the kit.
-5. **Write the skin** from the kit's own tokens and controls, so the page is also a proof that the kit works.
-6. **Look at it** at desktop and phone widths, in light and dark. Fix what you see before running checks.
-7. **Check it, then break it on purpose.** Run `check-page.mjs`, then the same command with `--self-test`. Compare every code form you call equal.
-8. **Ask the owner about conflicts.** Where the design meets a recorded decision (addresses, spelling, what agents may read), give two or three options and recommend one. Don't settle it silently.
+1. **Look first.** Read the project's guidance and decisions. Audit two or three existing pages and open them offline or at verified addresses. Preserve facts, links and capabilities. Skip the audit for a new site.
+2. **Trace the facts.** Name one source per section for props, events, keyboard, use and avoid, tokens and lengths. Report gaps. Compare states in code with the docs. Name each undocumented state on the page and in your report. Never guess behavior.
+3. **Finish one hard component first**, often Button with its variants, states, icons and code forms.
+4. **Write the adapter** from the closest example. Check its record builds.
+5. **Write skin.mjs** with the kit's tokens and controls. Put local assets beside the output, including in `site/`.
+6. **Inspect** phone and desktop widths in both themes. Fix what you see.
+7. **Check and challenge.** Run `check-page.mjs`, then repeat with `--self-test`. Compare forms you call equal.
+8. **Ask the owner about conflicts** with decisions on addresses, spelling or agent access. Give two or three options and recommend one.
 9. **Hand it over** as pull-request-sized steps with a "done when" for each.
 
 For an audit, do steps 1 and 2, and report. For a design with no code, do steps 1 to 3 and give the section order with sources. Don't change the kit's repo, publish a page or open a pull request without a yes.
@@ -46,21 +45,22 @@ For an audit, do steps 1 and 2, and report. For a design with no code, do steps 
 
 ## Commands
 
-Plain Node 22 or later, nothing to install. The browser commands use the project's own Playwright; without it they print `NOT RUN`, and you report them as not run. `<skill>` is this folder.
+Node 22+. Replace `<skill>` with this folder. In a scratch copy, substitute your manifest's tag, content, options (include boolean states), kit and version. Repeat per tag before building the site. Without a manifest, supply your own adapter's JSON instead.
 
 ```sh
-node <skill>/scripts/audit.mjs https://kit.example/docs/button.html      # what an agent with no browser gets
-node <skill>/scripts/adapters/custom-elements.mjs custom-elements.json my-button --content "Save" > record.json
-node <skill>/scripts/build.mjs record.json --skin skin.mjs               # <id>.html and <id>.md
-node <skill>/scripts/check-page.mjs button.html --record record.json     # add --self-test to prove the checks
-node <skill>/scripts/compare-forms.mjs forms.json                        # do two ways to write it draw the same thing?
+node <skill>/scripts/audit.mjs old-button.html old-badge.html  # if present
+mkdir -p records
+node <skill>/scripts/adapters/custom-elements.mjs custom-elements.json my-button --content Save --options loading --kit Demo --version 1 > records/my-button.json
+node <skill>/scripts/build.mjs records/my-button.json --skin skin.mjs
+node <skill>/scripts/check-page.mjs my-button.html --record records/my-button.json
+node <skill>/scripts/compare-forms.mjs forms.json  # multiple forms only, see Variants and geometry
 node <skill>/scripts/build-site.mjs records/ --out site/ --skin skin.mjs
-node <skill>/scripts/test.mjs                                            # this skill's own test
+node <skill>/scripts/test.mjs
 ```
 
-To test against a local build, answer the kit's CDN address from a folder: `--serve https://cdn.example/kit@1.0.0/=dist`. `PLAYWRIGHT_FROM` names a project that has Playwright; `CHROME_PATH` names a browser.
+Browser checks need Playwright and Chromium (see [Checks](references/checks.md)). Report `NOT RUN` as untested. Map requests locally with `--serve https://cdn.example/kit@1.0.0/=dist`. Review addresses before allowing network access.
 
-If the kit already has a docs generator, keep it. Take the record's sections, the checks and the agent files, and port them into it. The built page is then the target to compare with, not code to drop in.
+Keep existing generators. Port the sections, checks and agent files. Compare against the built page.
 
 ## Rules
 
