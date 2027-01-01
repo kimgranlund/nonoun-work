@@ -84,11 +84,34 @@ class Check:
     folder: str = '.'
     slow: bool = False
     sources: tuple = ()
+    mac: bool = False
 
     def display(self):
         if self.folder == '.':
-            return self.command
-        return f'(cd {shlex.quote(self.folder)} && {self.command})'
+            command = self.command
+        else:
+            command = f'(cd {shlex.quote(self.folder)} && {self.command})'
+        return ('Mac simulation: ' if self.mac else '') + command
+
+
+def mac_tests(root, sources):
+    for name in sources:
+        path = Path(name)
+        if (path.parts[0] not in ('scripts', 'plugins')
+                or not {'scripts', 'tests'}.intersection(path.parts[:-1])
+                or {'fixtures', 'templates'}.intersection(path.parts[:-1])
+                or not re.fullmatch(r'test(?:[-_].*)?|.+_test', path.stem)):
+            continue
+        # Some unittest files have no main block. Run just that module, without
+        # discovering its neighbours. Other tests are executable examples.
+        source = (root / path).read_bytes()
+        if b'unittest' in source and b'__main__' not in source:
+            command = 'python3 -m unittest ' + shlex.quote(path.name)
+            folder = str(path.parent)
+        else:
+            command = 'python3 ' + shlex.quote(name)
+            folder = '.'
+        yield Check(command, 'check the test under the simulated Mac settings', folder, mac=True)
 
 
 def select(root, changed, base='HEAD'):
@@ -98,6 +121,8 @@ def select(root, changed, base='HEAD'):
     if sources:
         yield Check(f'{shlex.quote(python_reader())} -I -S scripts/check-handover.py --python-syntax',
                     'use syntax supported by Python 3.9', sources=sources)
+        if sys.platform.startswith('linux'):
+            yield from mac_tests(root, sources)
     # Packaging looks for conflict markers across the entire tree.
     yield Check('python3 scripts/check-packaging.py',
                 'fix the named file; shorten oversized guides by moving detail into references/')
@@ -241,11 +266,65 @@ def request_keys():
     return int(bool(missing))
 
 
+def mac_environment(folder, env):
+    """Imitate two observed differences only, inside one disposable folder."""
+    home = folder / 'home'
+    home.mkdir()
+    env.update(HOME=str(home), GIT_ALLOW_PROTOCOL='file')
+    tmp = folder / 'tmp'
+    tmp.mkdir()
+    env.update(dict.fromkeys(TEMP_KEYS, str(tmp)))
+    # #1311: Apple's Python writes bytecode under HOME/Library/Caches. A
+    # subprocess may set its own HOME, so resolve it at interpreter startup.
+    env.pop('PYTHONDONTWRITEBYTECODE', None)
+    env.pop('PYTHONPYCACHEPREFIX', None)
+    env['PYTHONPATH'] = os.pathsep.join(filter(None, (str(folder), env.get('PYTHONPATH'))))
+    (folder / 'sitecustomize.py').write_text(
+        'import os, sys\n'
+        'if not sys.dont_write_bytecode and "HOME" in os.environ:\n'
+        '    sys.pycache_prefix = os.path.join(os.environ["HOME"], "Library", "Caches", "Python")\n'
+        f'    if os.environ["HOME"] != {str(home)!r}:\n'
+        f'        open({str(folder / "cache-used")!r}, "a").close()\n')
+    # #1313: bare mktemp -d ignores TMPDIR. Keep its output in our own
+    # scratch space even if the test fails before it can remove the result.
+    real = shutil.which('mktemp')
+    if not real:
+        raise FileNotFoundError('mktemp')
+    wrapper = folder / 'mktemp'
+    wrapper.write_text(
+        '#!/bin/sh\n'
+        'if [ "$#" = 1 ] && [ "$1" = -d ]; then\n'
+        f'    : > {shlex.quote(str(folder / "mktemp-used"))}\n'
+        f'    set -- -d {shlex.quote(str(folder / "mac.XXXXXXXXXX"))}\n'
+        'fi\n'
+        f'exec {shlex.quote(real)} "$@"\n')
+    wrapper.chmod(0o700)
+    env['PATH'] = str(folder) + os.pathsep + env.get('PATH', os.defpath)
+
+
 def run(root, check, slow):
     if check.slow and not slow:
         return 2, 'not checked (slow check, use --slow)'
     env = dict(environment(), PYTHONDONTWRITEBYTECODE='1',
                AGENT_CONTRACTS=str(root / 'plugins/context/skills/agent-contracts'))
+    if check.mac:
+        try:
+            with tempfile.TemporaryDirectory(dir=temp_root()) as tmp:
+                folder = Path(tmp)
+                mac_environment(folder, env)
+                status, message = execute(root, check, slow, env)
+                if status == 1:
+                    if (folder / 'cache-used').exists():
+                        message += '. Check for Python bytecode under the new HOME/Library/Caches (#1311)'
+                    if (folder / 'mktemp-used').exists():
+                        message += '. Use the path printed by mktemp -d, which ignores TMPDIR (#1313)'
+                return status, message
+        except OSError as error:
+            return 2, f'not checked ({error})'
+    return execute(root, check, slow, env)
+
+
+def execute(root, check, slow, env):
     try:
         with subprocess.Popen(shlex.split(check.command), cwd=root / check.folder, env=env,
                               start_new_session=True, stdin=subprocess.PIPE if check.sources else None,
@@ -308,6 +387,8 @@ def main():
         if ancestor != base:
             print(f'document warning base: common ancestor of {args.base} and HEAD at {ancestor}', flush=True)
         checks = list(select(ROOT, changed, ancestor))
+        if any(c.mac for c in checks):
+            print('Mac simulation on Linux, no proof for a Mac.', flush=True)
         if not checks:
             print('nothing to check')
             return 0

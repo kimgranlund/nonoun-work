@@ -112,6 +112,8 @@ Run commands from the repository root. Select checks for the affected behavior; 
 
 As the last step before handing over a trusted change, run `python3 scripts/check-handover.py [<base>]` from the repository root. It compares the working tree, including untracked files, with `origin/main` by default. It runs the relevant quick checks in parallel in a temporary copy, including headless checks for changed design skills. Browser checks and the full gates stay with the maintainer.
 
+On Linux, the check also runs changed Python tests in `scripts/` and plugin `scripts/` or `tests/` folders. It matches `test.py`, `test_*.py`, `test-*.py` and `*_test.py`, excluding fixtures and templates. Each test file gets a temporary home. Python can write bytecode under `HOME/Library/Caches`, and bare `mktemp -d` ignores `TMPDIR`. This simulation cannot prove that a test passes on a Mac.
+
 Each line gives the time and command. Fix any reported faults and run it again. Exit 1 means a check failed. Exit 2 means the result is incomplete, including when another check failed. Install missing tools or add `--slow` for checks known to take over 60 seconds and for any that hit that limit here. Report any remaining gaps with the handover.
 
 ### What a landing leaves to the release
