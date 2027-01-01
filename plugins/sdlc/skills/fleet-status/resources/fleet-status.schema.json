@@ -114,6 +114,7 @@
         "path": {"type": "string"},
         "factory": {"type": ["string", "null"]},
         "gh": {"type": ["string", "null"], "description": "owner/repo for gh -R, null to use the checkout's remote."},
+        "comments_unread": {"type": "array", "items": {"type": "string"}, "description": "Issue numbers whose comment pages could not be read."},
         "questions_unread": {"type": "boolean", "description": "The project question scan is incomplete."},
         "error": {"type": "string", "description": "Present only for a registry repo whose directory is missing or unreadable; the repo is listed and not inspected."},
         "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}},

@@ -53,6 +53,7 @@ dig    resolves one investigation before a role is launched. Prints `<key> TAB <
 """
 import argparse
 import collections
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import datetime
 import hashlib
@@ -470,6 +471,10 @@ def list_rows(r, extra, unread, skipped):
     return rows
 
 
+# Shared by all projects in a fleet report. Only comment GETs run here, never the project scans.
+COMMENT_READS = ThreadPoolExecutor(max_workers=8)
+
+
 def issue_rows(r, root, local, unread, skipped):
     """The rows of the open issues that are no ticket of this list."""
     repo = tickets.config_ticket_repo(root)
@@ -481,6 +486,7 @@ def issue_rows(r, root, local, unread, skipped):
     found = get(f'/issues?state=open&sort=updated&per_page={ISSUES}')
     if len(found) == ISSUES:
         skipped.append(f'issues: all but the {ISSUES} open issues and pull requests that changed last')
+    pending = []
     for i in found:
         if 'pull_request' in i or str(i['number']) in local:
             continue
@@ -489,10 +495,28 @@ def issue_rows(r, root, local, unread, skipped):
         if not mine and any(x['name'] in ISSUE_LABELS for x in i['labels']):
             mine = [row(one_line(i['title']), i['html_url'], 'labels: ' + ', '.join(x['name'] for x in i['labels']))]
         plain += not mine
+        if not mine:
+            continue
+        comments = None
+        if i['comments']:
+            path = f'/issues/{i["number"]}/comments?per_page=100&page={(i["comments"] + 99) // 100}'
+            comments = COMMENT_READS.submit(get, path)
+        pending.append((i['number'], where, mine, comments))
+
+    # Consume in issue order, even when the last response arrives first.
+    for number, where, mine, comments in pending:
         said = []
-        if mine and i['comments']:
-            for c in get(f'/issues/{i["number"]}/comments?per_page=100&page={(i["comments"] + 99) // 100}'):
-                said += answers_of(bullets(c['body'], where, unread), where, unread) if c['author_association'] in TRUSTED else []
+        if comments is not None:
+            try:
+                page = comments.result()
+                if not isinstance(page, list):
+                    raise Fail('expected a list of comments')
+                for c in page:
+                    if c['author_association'] in TRUSTED:
+                        said += answers_of(bullets(c['body'], where, unread), where, unread)
+            except (Fail, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+                unread.append(f'comments on issue #{number}: {one_line(str(e))}')
+                said = []
         rows += unsettled(mine, said, r.top)
     if plain:
         skipped.append(f'{plain} open issues with no question in the form and no label {", ".join(ISSUE_LABELS)}')
@@ -1013,6 +1037,23 @@ def waits_cases(c, tmp):
     c.expect('waits: a page that is not full says nothing of more', not any('all but the' in x for x in got['Not looked at']), text)
     c.expect('waits: an issue without a question is counted', any(x.startswith('1 open issues with no question') for x in got['Not looked at'])
              and got['Waits for you']['Labelled status']['evidence'] == 'labels: bug, status:blocked', text)
+    import threading
+    from unittest.mock import patch
+    gate = threading.Barrier(3, timeout=10)
+
+    def delayed(method, endpoint, data, cwd):
+        if '/comments?' not in endpoint:
+            return [issue(n, 'x', form(f'Item {n}?'), comments=1) for n in (8, 6, 7)]
+        gate.wait()
+        if '/6/' in endpoint:
+            raise Fail('offline')
+        return [comment('OWNER', 'Item 7?')] if '/7/' in endpoint else []
+
+    with patch.object(ticket_issues, 'gh_api', delayed):
+        rc, got, text = ask(top)
+    c.expect('waits: concurrent comment reads keep order, name an unread page and apply other answers',
+             rc == 1 and got['Not read'] == ['comments on issue #6: offline']
+             and [q for q in got['Waits for you'] if q.startswith('Item ')] == ['Item 8?', 'Item 6?'], text)
     said[f'{path}?state=open&sort=updated&per_page=100'] = [issue(n, 'x') for n in range(100, 200)]
     c.put(base, 'bin/answers.json', json.dumps(said))
     c.expect('waits: a full page of issues says that more are open', any('all but the 100 open issues' in x for x in ask(top)[1]['Not looked at']))

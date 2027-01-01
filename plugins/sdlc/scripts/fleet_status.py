@@ -797,6 +797,9 @@ def waiting_questions(out, root, now, gh, blocked):
     lines, unread = task_paths.waits(root, None, [], now.date(), gh)
     if unread:
         out['questions_unread'] = True
+        issues = [m[1] for item in unread if (m := re.match(r'comments on issue (#\d+):', item))]
+        if issues:
+            out['comments_unread'] = issues
     repo = root.parent.resolve()
     pending = []
     for i, line in enumerate(lines):
@@ -1043,9 +1046,10 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
                 'error': error, 'rows': [], 'counts': {}, 'needs_you': [], 'prs': 'skipped',
                 'release': None, 'worktrees': 0, 'tickets': {}, 'unread': [], 'supervisor': None, 'pruning': []}
 
-    # Overlap remote reads across projects. map keeps registry order and snapshots stay single-writer.
+    # Eight project requests plus task_paths' eight shared comment reads give at most sixteen.
+    # map keeps registry order and snapshots stay single-writer.
     if gh and len(entries) > 1:
-        with ThreadPoolExecutor(max_workers=10) as pool:
+        with ThreadPoolExecutor(max_workers=8) as pool:
             repos = list(pool.map(inspect, entries))
     else:
         repos = list(map(inspect, entries))
@@ -1438,7 +1442,8 @@ def build(data, caps, ping):
     notes = []
     if blind:
         notes.append('PRs not checked: ' + ', '.join(blind[:3]) + (' +%d' % (len(blind) - 3) if len(blind) > 3 else ''))
-    unread = [clean(r['name']) for r in data['repos'] if r.get('error') or r.get('questions_unread')]
+    unread = [clean(r['name']) + (' (comments on %s)' % ', '.join(r['comments_unread']) if r.get('comments_unread') else '')
+              for r in data['repos'] if r.get('error') or r.get('questions_unread')]
     if unread:
         notes.append('questions not read: ' + ', '.join(unread))
     lines.append(head('Needs you', len(needs), 'incomplete' if unread else 'nothing', ', '.join(notes)))
@@ -2055,6 +2060,13 @@ def selftest_collect():
         ok('questions: a newly blocked ticket uses the edit time and follows an older list item',
            any(n.get('question') == 'What unblocks T-0012?' and n['age_s'] < 3600 for n in updated['needs_you'])
            and 0 <= needs.find('List item?') < needs.find('What unblocks T-0012?'))
+
+        with patch.object(task_paths, 'waits', return_value=(['1. Which day?', '   - from: https://example.org/issues/6'],
+                                                            ['comments on issue #6: offline'])):
+            partial = collect(entries[:1], gh=False, write=False, procs=[])
+        ok('questions: an unread comment page keeps its question and names the issue',
+           not schema_errors(partial, schema) and 'questions not read: left (comments on #6)' in render(partial)
+           and 'Which day?' in render(partial))
 
         # A serial scan would time out at the barrier. Neither probe can reach a live account.
         import threading
