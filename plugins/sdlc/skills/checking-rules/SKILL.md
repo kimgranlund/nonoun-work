@@ -5,20 +5,13 @@ disable-model-invocation: false
 user-invocable: true
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
+**Codex host:** In SDLC, first apply the adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md`. Standalone, use native tools and only local files.
 
 
 # Verifier discipline
 
-A pass that holds only because nobody checked the dismissal is worse than no verification: it
-turns a false "all clear" into a verdict with a verifier's name on it. This skill sets four
-rules a verifier applies to every criterion and every concern: a dismissal needs the same
-evidence as a confirmation, a builder's claim is checked against the artifact instead of taken
-from its summary, every fail reason survives one self-directed rebuttal before it is filed, and
-a quantified prose criterion is answered item by item.
-
-It complements the `checks-that-bite` skill, which a verifier also loads. That skill makes each
-check able to go red; this one governs how the verifier treats claims, dismissals, and findings.
+Verify each criterion independently. For each test, break the behavior in a disposable
+copy, observe the intended failure, restore and rerun. See `checks-that-bite` for more.
 
 ## Procedure
 
@@ -30,7 +23,9 @@ Every verification runs all four rules. No precondition skips one.
    cited check is not dismissed; it is an unexamined finding.
 2. Runtime over claim: the builder's `builder-*.md` summary is the claim under review. Its
    `## Checks` lines and "done" status are checked against the actual tree: read the file, run the
-   command, look at `git diff`. Only the check you ran clears the claim.
+   command, compare against the step's baseline and inspect untracked files too.
+   If required proof is absent, fail the criterion. If only the summary lacks evidence,
+   try to reproduce it. Cite your own result or fail as UNVERIFIED.
 3. Steelman before filing: before a fail reason goes into the verdict, draft the rebuttal the
    builder would write back. If that rebuttal would hold (the finding rests on a wrong assumption,
    or misses something the change actually handles), revise or drop the finding now. Filing the
@@ -46,7 +41,7 @@ The verdict's per-criterion shape:
   not a bare verdict like "looks fine".
 - Every builder claim accepted as true cites the check that confirmed it: a command's real
   output, or a file read, not the builder's wording restated.
-- The steelman pass covers every fail reason; at least one entry shows its rebuttal (revised,
+- If any fail reasons arise, rebut each and show at least one rebuttal (revised,
   dropped, or confirmed to survive) as proof the pass happened.
 
 ## Failure branches
@@ -64,7 +59,7 @@ check, or the first rebuttal a fail reason meets is the builder's.
 
 A criterion about a shipped release: check the packaged artifact through install, not the build
 tree, per [references/release-artifact.md](references/release-artifact.md).
-A claim that depends on a host: keep simulated and native evidence apart, per
+A simulation cannot prove native behavior. In SDLC see
 `${CLAUDE_PLUGIN_ROOT}/skills/checks-that-bite/references/simulated-vs-native.md`.
 
 ## Example
@@ -72,8 +67,8 @@ A claim that depends on a host: keep simulated and native evidence apart, per
 Bad (do not imitate): "Criterion 3 passes: the builder ran the tests and they are green." The
 builder's claim restated, with no check of its own.
 
-Good (confirmation): "Criterion 3: ran `pytest tests/test_parse.py` in the tree, 12 passed; then
-ran it in a throwaway worktree at HEAD, 2 failed, so the check bites. Pass."
+Good (failure): "Criterion 3 requires proof.txt. The file is absent. A green rerun
+could confirm current behavior but cannot supply the required record. Fail."
 
 Good (dismissal): "`scripts/util.sh` changed outside the step's files. Read the diff: one
 shellcheck quoting fix on a line the step's new call passes through, required for criterion 5.

@@ -63,6 +63,9 @@ character-count check, has no fault mode and stays predicted.
 
 ## 3. Runnable controls
 
+These commands need Python 3 and the SDLC architect skill under `CLAUDE_PLUGIN_ROOT`.
+Replace `<name>` with a fault from the table.
+
 `${CLAUDE_PLUGIN_ROOT}/skills/architect/references/resource_budget_example.py` runs every fixture
 above, plus the at-limit and one-over pair for each bound, through a synthetic producer (a real
 file over an earlier export in a temporary folder) and a consumer (a simulated host document):

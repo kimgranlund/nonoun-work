@@ -6,7 +6,8 @@ source, generation, build, packaging, installation. Check the stages it has and 
 does not have; a stage the project does not ship needs no check, and a stage it ships but that
 went unchecked is unverified.
 
-The example below is synthetic: a tool `demo-cli` that ships a web UI bundle inside a ZIP.
+The synthetic example assumes Git, a project generator with a freshness check, and a ZIP
+install of `demo-cli` with a web UI. Substitute your project's tools and commands.
 
 ## 1. Drift check first, before any command rewrites tracked files
 
