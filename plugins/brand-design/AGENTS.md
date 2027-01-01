@@ -8,6 +8,8 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- T-1668 (#1326) routes a one-paragraph positioning to Brand Strategy in both rubric skills and clarifies hard caps, evidence gaps and advisory lint.
+
 - T-1667 (#1325) prepares roles before critics, documents a fictional rehearsal and checks the reply example against `council_check.py`.
 
 - T-1666 (#1324) links strategy claims to source notes, keeps sample voice provisional and tests the filing guide's source check and selective site export.
