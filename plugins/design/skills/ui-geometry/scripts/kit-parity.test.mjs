@@ -122,3 +122,39 @@ test('emit coverage: every affine row is emitted unless its group is excluded wi
   const t = E.find((e) => e.id === 'controls.mark.range-track.sm')
   assert.match(t.css, /\(1 \/ 3\) \* 1em/); assert.doesNotMatch(t.css + t.fallback, /3333/)
 })
+
+import { LINKED } from './kit-map.mjs'
+import { compare, samples } from './linked-kit-parity.mjs'
+const readReport = name => JSON.parse(readFileSync(new URL('../references/' + name + '.json', import.meta.url)))
+const candidate = readReport('linked-candidates')
+const released = readReport('published-defaults')
+
+for (const [kit, map] of Object.entries(LINKED)) {
+  test(kit + ' maps every shared role and measures button and field boxes across tiers', () => {
+    assert.equal(samples.length, 19)
+    assert.deepEqual(Object.keys(map).sort(), Object.keys(samples[0].expectedPx).sort())
+    assert.deepEqual(compare(candidate[kit].rows), { missing: [], known: [], fixed: [], unexpected: [] })
+    for (const report of [candidate, released]) {
+      assert.equal(report[kit].packages.length, kit === 'affine' ? 2 : 1)
+      for (const p of report[kit].packages) {
+        assert.match(p.sha256, /^[0-9a-f]{64}$/)
+        assert.ok(p.name && p.version)
+        assert.equal(p.source, report === released ? 'npm ' + p.name + '@' + p.version : 'local candidate build')
+      }
+    }
+    // Only compare the release to its own default, never to an unshipped profile.
+    assert.equal(released[kit].rows.standard.buttonHeight, kit === 'affine' ? 38 : 32)
+    assert.equal(released[kit].rows['standard-14'].buttonHeight, kit === 'affine' ? 30 : 28)
+  })
+  test(kit + ' separates missing lengths, known deviations and fixes from a doubled gap', () => {
+    const rows = structuredClone(candidate[kit].rows)
+    rows.standard.buttonGap *= 2
+    delete rows.small.textStep
+    rows.large.fieldHeight++
+    const c = compare(rows, { 'large.fieldHeight': 'fixture fault', 'large.textStep': 'fixed' })
+    assert.deepEqual(c.missing, ['small.textStep'])
+    assert.deepEqual(c.fixed, ['large.textStep'])
+    assert.equal(c.known[0].key, 'large.fieldHeight')
+    assert.deepEqual(c.unexpected.map(d => d.key), ['standard.buttonGap'])
+  })
+}

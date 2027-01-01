@@ -75,7 +75,11 @@ export function resolve(chrome, pkg, theme) {
 }
 
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
-if (isMain()) {
+// Separate, explicit opt-in. This mode executes the supplied kit modules in a browser.
+if (isMain() && process.argv[2] === '--linked') {
+  const { run } = await import('./linked-kit-parity.mjs')
+  await run(process.argv.slice(3))
+} else if (isMain()) {
   const argv = process.argv.slice(2), pkg = argv[0], flag = argv.includes('--check') ? '--check' : undefined
   const theme = argv.includes('--theme') ? argv[argv.indexOf('--theme') + 1] : undefined, FILE = fixtureFile(theme)
   if (!pkg || !existsSync(join(pkg, 'geometry.css'))) { console.error('usage: node scripts/kit-fixture.mjs <unpacked @affine-ui/tokens folder> [--check]'); process.exit(2) }
