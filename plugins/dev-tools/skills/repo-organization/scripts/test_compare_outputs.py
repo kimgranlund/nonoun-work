@@ -8,11 +8,13 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -470,6 +472,46 @@ class WithoutABuild(Case):
         if repair:
             put(self.repo, 'docs/guide.md', FILES['docs/guide.md'].replace('src/legacy', 'src/old'))
         commit(self.repo)
+
+    def test_no_build_walkthrough(self):
+        skill = Path(HERE).parent
+        guide = (skill / 'references/before-and-after.md').read_text(encoding='utf-8')
+        section = guide.split('## Without a build\n')[1].split('\n## ')[0]
+        steps = re.findall(r'```sh\n(.*?)```', section, re.S)
+        self.assertEqual(len(steps), 2, 'need both baseline and comparison commands')
+        before, after = steps
+        move = re.search(r'^moved .+$', section, re.M)[0]
+
+        def example(commands, expected=0):
+            done = subprocess.run(['sh', '-ec', commands], cwd=skill, capture_output=True, text=True,
+                                  env={**os.environ, 'HOME': self.tmp, 'PYTHONDONTWRITEBYTECODE': '1'})
+            self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+            return done.stdout
+
+        root = Path(self.tmp) / 'moves'
+        root.mkdir()
+        scans = re.findall(r'python3 scripts/path_mentions.py [^`\n]+', (skill / 'SKILL.md').read_text(encoding='utf-8'))
+        self.assertEqual(len(scans), 2)
+        shutil.copytree(self.repo, root / 'repo')
+        example(scans[0])
+        first = (root / 'first.txt').read_bytes()
+        self.assertIn('as in the first run', example(scans[1]))
+        self.assertEqual((root / 'first.txt').read_bytes(), first)
+        shutil.copytree(self.repo, root / 'before')
+        copy = shutil.copytree(self.repo, root / 'after')
+        example(before)
+        git(copy, 'mv', 'src/legacy', 'src/reports')
+        accepted = root / '2/accepted.txt'
+        accepted.write_text(move + '\n')
+        self.assertIn('links/docs/guide.md > src/legacy/logo.svg', example(after, 1))
+        put(copy, 'docs/guide.md', FILES['docs/guide.md'].replace('src/legacy', 'src/reports'))
+        result = example(after, 1)
+        self.assertIn('MISSING: 0', result)
+        self.assertIn('ADDED: 0', result)
+        row = re.search(r'changed [0-9a-f]+ files/docs/guide.md', result)[0]
+        with accepted.open('a') as fh:
+            fh.write(row + ' -- updated relative path\n')
+        self.assertIn('CHANGED: 1, 1 of them accepted', example(after))
 
     def test_a_move_with_its_links_repaired(self):
         rows = 'src/legacy/a.test.js > adds', 'src/legacy/a.test.js > adds', 'other/src/legacy/b.test.js', 'src/legacyx.js', 'run src/legacy/a.js'
