@@ -31,7 +31,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - any path of this repository: check.py and packaging, which read every tracked text file (product name, broken link,
     conflict marker) (T-1351)
   - outside plugins/sdlc/: the jobs whose command names the path (`$root/../dev-tools/...`) or the skill folder it is in
-    (T-1347); docs/: docs-repo; a changelog: changelog-repo; a path of PEERS: context_review; a path of READERS: the jobs
+    (T-1347); docs/: docs-repo; a changelog: changelog-repo; a path of PEERS: context_review and node-limits; a path of READERS: the jobs
     named there. Any other path is unknown and starts every fast job (T-1351). An installed sdlc plugin has none of the
     repository's scripts beside it, so a path outside it selects nothing there.
   - any path: also the test commands of the other plugins that scripts/plugin-tests.py of this repository picks for it
@@ -107,7 +107,7 @@ READERS = {
 }
 # T-1351: where a new file starts its own jobs and WALKERS, the jobs that list the whole repository, not every fast job.
 NEW_IN = ('docs/', 'changelog.d/', 'plugins/design/changelog.d/', 'plugins/design/skills/')
-WALKERS = {'changelog-repo', 'context_review', 'docs-repo', 'plugin-tests'}
+WALKERS = {'changelog-repo', 'context_review', 'docs-repo', 'node-limits', 'plugin-tests'}
 # T-1427: a trace of check.sh on 08fe4486f. Keep this set current when adding a reader.
 REFERENCE_PAGE = re.compile(r'plugins/sdlc/references/(?![.])[^/]+[.]md')
 REFERENCE_JOBS = {'check.py', 'codex-selftest', 'gate_lock', 'messages',
@@ -286,7 +286,7 @@ class Selector:
         rel = posixpath.relpath(path, PREFIX.rstrip('/'))
         own = set(self.owners(rel) + self.owners('/'.join(rel.split('/')[:4])))  # ../<plugin>/skills/<skill>
         if path.startswith(PEERS):
-            return own | {'context_review'}
+            return own | {'context_review', 'node-limits'}
         return own if own and not landing else FAST
 
     def one(self, path, landing=False):
@@ -1283,7 +1283,7 @@ PYTHON
     docs = s.select(['docs/references/sdlc-internals.md'])
     check('docs-only path: check.py and docs-repo', docs == sel('check.py', 'docs-repo'), docs)
     got = s.select(['README.md', 'plugins/design/x.md'])
-    check('outside the plugin: no job of its own', got == sel(*(['context_review'] if s.here else [])), got)
+    check('outside the plugin: no job of its own', got == sel(*(['context_review', 'node-limits'] if s.here else [])), got)
     check('changelog and its entry files: their check', s.select(['CHANGELOG.md']) == sel('changelog-repo')
           and s.select(['plugins/design/changelog.d/T-1.md']) == sel('changelog-repo'))
     check('check.sh itself: all', s.select([PREFIX + 'scripts/check.sh']) == s.names)
@@ -1350,7 +1350,7 @@ PYTHON
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
-    peer = ['context_review']  # T-1351: a file of another plugin
+    peer = ['context_review', 'node-limits']  # T-1351: a file of another plugin
     check('outside path a job names: that job only', devtools == sel('recording_proof', *listed, *peer), devtools)
     check('outside path no job names: no job of its own', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == sel(*peer))
     gateway = 'plugins/dev-tools/skills/model-gateway/'  # T-1347: the job names the folder, so a file added later counts too
@@ -1362,11 +1362,11 @@ PYTHON
                     'plugins/dev-tools/AGENTS.md', 'plugins/design/skills/model-gateway/core/retry.ts'])
     check('a skill folder a job names: files beside it do not select it', got == sel(*listed, *peer), got)
     if s.others:  # T-1350: the test commands of the other plugins
-        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['plugin-tests', 'rsi-spawn_log', 'context_review']),
-                           ('plugins/brand-design/scripts/_council/test_check.py', ['plugin-tests', 'brand-council_codex', 'brand-council_check', 'context_review']),
-                           ('plugins/dev-tools/skills/figma-plugin/scripts/label.test.mjs', ['plugin-tests', 'dev-tools-figma-plugin', 'context_review']),
-                           ('plugins/context/skills/context-system/tests/test_trials.py', ['plugin-tests', 'context-context-system', 'context_review']),
-                           ('plugins/rsi/README.md', ['context_review']), ('README.md', []), ('plugins/design/scripts/x.mjs', ['context_review'])):
+        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['plugin-tests', 'rsi-spawn_log', 'context_review', 'node-limits']),
+                           ('plugins/brand-design/scripts/_council/test_check.py', ['plugin-tests', 'brand-council_codex', 'brand-council_check', 'context_review', 'node-limits']),
+                           ('plugins/dev-tools/skills/figma-plugin/scripts/label.test.mjs', ['plugin-tests', 'dev-tools-figma-plugin', 'context_review', 'node-limits']),
+                           ('plugins/context/skills/context-system/tests/test_trials.py', ['plugin-tests', 'context-context-system', 'context_review', 'node-limits']),
+                           ('plugins/rsi/README.md', ['context_review', 'node-limits']), ('README.md', []), ('plugins/design/scripts/x.mjs', ['context_review', 'node-limits'])):
             got = s.select([path])
             check('plugin tests: %s selects %s' % (path, want), got == sel(*want), got)
         got = s.select(['scripts/plugin-tests.py'])
@@ -1381,10 +1381,10 @@ PYTHON
                            ('.claude-plugin/marketplace.json', []), ('.agents/plugins/marketplace.json', []),
                            ('scripts/skill-independence.json', []), ('scripts/check-design.sh', []),
                            ('scripts/check-design-browser.sh', []), ('scripts/test-design-browser.sh', []),
-                           ('plugins/design/skills/ui-colors/SKILL.md', ['context_review']),
-                           ('plugins/context/new.bin', ['context_review']), ('plugins/code-projects/AGENTS.md', ['context_review']),
-                           ('plugins/brand-design/.mcp.json', ['context_review']), ('plugins/dev-tools/AGENTS.md', ['context_review']),
-                           ('plugins/rsi/hooks/spawn_log.py', ['context_review', 'plugin-tests', 'rsi-spawn_log'])):
+                           ('plugins/design/skills/ui-colors/SKILL.md', ['context_review', 'node-limits']),
+                           ('plugins/context/new.bin', ['context_review', 'node-limits']), ('plugins/code-projects/AGENTS.md', ['context_review', 'node-limits']),
+                           ('plugins/brand-design/.mcp.json', ['context_review', 'node-limits']), ('plugins/dev-tools/AGENTS.md', ['context_review', 'node-limits']),
+                           ('plugins/rsi/hooks/spawn_log.py', ['context_review', 'node-limits', 'plugin-tests', 'rsi-spawn_log'])):
             got = s.one(path, True)
             got = got if got == 'fast' else got | s.others.pick(s.top, [path]) | {'check.py', 'packaging'}
             check('landing: %s starts %s' % (path, want), got == {'check.py', 'packaging', *want}, got)
@@ -1403,7 +1403,7 @@ PYTHON
         for path in ('docs/CONTEXT.md', 'plugins/design/skills/ui-content/SKILL.md'):
             got = s.select([path], True, {path})
             check('landing: %s as a new file starts the jobs that list the whole repository' % path, got == sel(
-                'plugin-tests', 'docs-repo', 'changelog-repo', 'context_review') and s.wide == '', (got, s.wide))
+                'plugin-tests', 'docs-repo', 'changelog-repo', 'context_review', 'node-limits') and s.wide == '', (got, s.wide))
         path = 'plugins/dev-tools/skills/app-as-cli/examples/sound/store.py'
         got = s.select([path], True, {path})
         check('landing: a new script beside the examples of app-as-cli starts app_as_cli_checker and every fast job',
