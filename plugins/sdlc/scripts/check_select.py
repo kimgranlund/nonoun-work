@@ -45,6 +45,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
   - scripts/<name>.py: also the jobs of shell scripts in scripts/ that import it directly in embedded
     Python (here documents and quoted -c programs). run-selftest.sh tests run.sh (T-1559).
+  - scripts/messages_tests/: as scripts/messages.py, including its importers (T-1650)
   - scripts/steps_tests/: as scripts/steps.py, including its importers (T-1648)
   - any other .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
@@ -347,6 +348,8 @@ class Selector:
         for p in paths:
             if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/steps_tests/'):
                 p = PREFIX + 'scripts/steps.py'
+            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/messages_tests/'):
+                p = PREFIX + 'scripts/messages.py'
             if p.removeprefix('./') in REMOVAL_INPUTS:
                 want.add('removal-sites')
             got = self.one(p, landing)
@@ -1288,6 +1291,10 @@ PYTHON
           and s.select(['plugins/design/changelog.d/T-1.md']) == sel('changelog-repo'))
     check('check.sh itself: all', s.select([PREFIX + 'scripts/check.sh']) == s.names)
     check('check_pool.py: all', s.select([PREFIX + 'scripts/check_pool.py']) == s.names)
+    for f in ('__init__', 'fixtures', 'messenger'):
+        got = s.select([PREFIX + 'scripts/messages_tests/%s.py' % f])
+        check('messages_tests/%s.py: the jobs of messages.py and its importers' % f,
+              got == s.select([PREFIX + 'scripts/messages.py']) and 'messages' in got and len(got) < n_all, got)
     page = PREFIX + 'references/pull-request-messages.md'
     jobs = s.select([page, PREFIX + 'scripts/messages.py', PREFIX + 'AGENTS.md',
                      'docs/references/sdlc-internals.md', 'docs/work/ROADMAP.md', 'changelog.d/T-1389.md'])
