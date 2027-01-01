@@ -3,7 +3,7 @@ id: T-1631
 issue: 1267
 title: "sdlc: the lanes tests no longer decide how long the full check takes"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ T-1302 set the rule that no lanes job takes more than 900 s. In the long check o
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1631: Measured on a quiet Mac, six jobs at a time: the longest of ten jobs takes 590 s, the longest of six took 895 s, for the same total work. All cases passed. Commit 751e7f4d7c5e4a44f281e26b24ddec9b35abc39d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1639
 issue: 1282
 title: "sdlc: the queue test says why a Git call failed"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ On 31 December `gate_lock.py selftest` failed once on a Mac. In the case `job ow
 ## Constraints
 - Files: `plugins/sdlc/scripts/gate_lock.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L1 · verdict: closed by reason (T-1639: Read in full and checked on the Mac with two other pull requests. Commit aa0f8daa36f74184564b51805da445475da606de is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1636
 issue: 1278
 title: "sdlc: the lowest Git version is known, stated and checked"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Nothing states a lowest version. T-1635 showed that Git 2.47.3 and 2.56.1 differ
 ## Constraints
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/lane_view.py`, `plugins/sdlc/scripts/lane_shared.py`, `plugins/sdlc/scripts/lane_opening.py`, `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/references/**`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1636: Read in full and checked on the Mac with two other pull requests. Commit 0aaa6c662f0e841b562ce37ba1e6b510e2c017af is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

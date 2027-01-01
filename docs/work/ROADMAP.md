@@ -26,10 +26,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1627-t1627) |
-| T-1631 | [1631-lanes-tests-in-more-jobs](https://github.com/kimgranlund/nonoun-work/issues/1267) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
-| T-1636 | [1636-lowest-git-version](https://github.com/kimgranlund/nonoun-work/issues/1278) | sdlc: the lowest Git version is known, stated and checked | bug | L2 | P2 | none | 🔵 ready |
 | T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
-| T-1639 | [1639-queue-test-names-the-git-error](https://github.com/kimgranlund/nonoun-work/issues/1282) | sdlc: the queue test says why a Git call failed | bug | L1 | P2 | none | 🔵 ready |
 | T-1640 | [1640-cross-repo-review-fetches-nothing](https://github.com/kimgranlund/nonoun-work/issues/1286) | context: cross-repo-review fetches nothing, also with an older Git | bug | L1 | P2 | none | 🔵 ready |
 | T-1641 | [1641-queue-orphan-test-any-parent](https://github.com/kimgranlund/nonoun-work/issues/1287) | sdlc: the queue test for orphans passes wherever the system hands them over | bug | L1 | P2 | none | 🔵 ready |
 | T-1642 | [1642-prune-list-stays-short](https://github.com/kimgranlund/nonoun-work/issues/1288) | sdlc: the list of finished agents to stop stays short | bug | L2 | P2 | none | 🔵 ready |
@@ -49,9 +46,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1656 | [1656-author-cross-harness-plugins-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1302) | dev-tools: author-cross-harness-plugins is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1657 | [1657-icm-architect-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1303) | context: icm-architect is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1658 | [1658-council-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1304) | context: council-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1659 | [1659-transfer-tried-from-start-to-end](1659-transfer-tried-from-start-to-end/handoff.md) | code-projects: transfer is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1659 | [1659-transfer-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1305) | code-projects: transfer is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1574 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -72,14 +69,11 @@ Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 27
+- ready: 24
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1631 sdlc: the lanes tests no longer decide how long the full check takes (1631-lanes-tests-in-more-jobs)
-  - T-1636 sdlc: the lowest Git version is known, stated and checked (1636-lowest-git-version)
   - T-1638 sdlc: the notes of finished tickets stand in files by month (1638-notes-by-month)
-  - T-1639 sdlc: the queue test says why a Git call failed (1639-queue-test-names-the-git-error)
   - T-1640 context: cross-repo-review fetches nothing, also with an older Git (1640-cross-repo-review-fetches-nothing)
   - T-1641 sdlc: the queue test for orphans passes wherever the system hands them over (1641-queue-orphan-test-any-parent)
   - T-1642 sdlc: the list of finished agents to stop stays short (1642-prune-list-stays-short)
@@ -105,7 +99,7 @@ Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
 - paused: 0
 - blocked: 0
-- done: 1571
+- done: 1574
 - dropped: 35
 
 ## Open follow-ups
