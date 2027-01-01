@@ -38,11 +38,16 @@ def case_git_version(script, base):
 
 def features(text):
     """Match literal options in Python argument lists and shell commands, including wrapped lines."""
-    for name in ('GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', '--write-tree', '--no-messages', '--orphan'):
+    for name in ('GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', '--write-tree', '--no-messages'):
         if re.search(re.escape(name) + r'(?![\w-])', text):
             yield name
-    if re.search(r'''\bworktree['",\s]+list['",\s]+(?:['",\s\\]|--porcelain)*-z\b''', text):
-        yield '-z'
+    # Both flags have older meanings elsewhere (e.g. status -z and checkout --orphan).
+    # Join continued shell lines and Python arguments before looking at the subcommand.
+    joined = re.sub(r'(?:,|\\)\s*\n', ' ', text)
+    for subcommand, args in re.findall(r'''\bworktree['",\s]+(list|add)\b([^\n#;|&)\]]*)''', joined):
+        flag = '-z' if subcommand == 'list' else '--orphan'
+        if re.search(r'''(?:^|['",\s])''' + flag + r'(?![\w-])', args):
+            yield flag
 
 
 def case_git_inventory():
@@ -63,9 +68,13 @@ def case_git_inventory():
     if found != listed:
         fails.append(f'git-versions.md: unlisted {sorted(found - listed)}, stale {sorted(listed - found)}')
     for key, sample in [('--write-tree', "git(top, 'merge-tree',\n    '--write-tree', a, b)"),
-                        ('-z', 'git worktree list --porcelain -z')]:
+                        ('-z', 'git worktree list --verbose -z --porcelain'),
+                        ('-z', "git(top, 'worktree', 'list',\n    '--porcelain', '--expire=now', '-z')"),
+                        ('--orphan', 'git worktree add --orphan tree')]:
         if key not in features(sample):
             fails.append(f'missed unlisted option: {sample}')
+    if list(features('git checkout --orphan docs && git status -z')):
+        fails.append('older options were mistaken for worktree flags')
     return fails
 
 
