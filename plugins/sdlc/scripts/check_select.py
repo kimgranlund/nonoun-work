@@ -41,6 +41,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
+  - scripts/dispatch_tests/: as scripts/dispatch.py, including its importers (T-1674)
   - scripts/fanout_tests/: as scripts/fanout.py, including its importers (T-1649)
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
@@ -350,6 +351,8 @@ class Selector:
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
+            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/dispatch_tests/'):
+                p = PREFIX + 'scripts/dispatch.py'
             if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/steps_tests/'):
                 p = PREFIX + 'scripts/steps.py'
             if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/messages_tests/'):
@@ -1229,6 +1232,10 @@ def selftest():
     check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
     dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
     check('dispatch.py alone exercises the hook', 'hook-selftest' in dispatch and len(dispatch) < n_all, dispatch)
+    for f in ('__init__', 'fixtures', 'recording'):
+        got = s.select([PREFIX + 'scripts/dispatch_tests/%s.py' % f])
+        check('dispatch_tests/%s.py: the jobs of dispatch.py and its importers' % f,
+              got == dispatch and {'dispatch-1', 'dispatch-2', 'dispatch-3'} <= set(got), got)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
     check('leaf script: its job, check.py and the settings search', leaf == sel('check.py', 'cite_check', 'settings_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])
