@@ -11,7 +11,7 @@
 - **Derive from both planes every round.** Pull forks from Structural **and** Mechanism; a round drawn
   from one plane only inherits that plane's blindness (a scope with no idea what's hard to build, or
   clever primitives with no agreed shape).
-- **Rank by cascade reach, not by how unsure you feel.** Ask the fork whose answer most reshapes the
+- **Rank by cascade reach.** Start with choices that most affect the rest of the design.
   Ask up to two open forks per axis first. Count file-backed decisions without asking again.
 - **Ground every option in the codebase first.** Inspect the catalog / tokens / constraints so each
   option is concrete ("align to the reserved `Row`/`Column`/`Card` names"), with a recommendation + its

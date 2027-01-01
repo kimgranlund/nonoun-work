@@ -52,6 +52,6 @@ Mechanisms: <primitives, semantics, fidelity>
 
 Never edit a ratified design. For changed constraints or scope revisit affected forks in a fresh file and update the pointer.
 
-Keep durable copies in `docs/designs/<slug>.md`. A replacement gets a new slug and `supersedes: <old file>` in front matter (D-15 checks the path).
+For durable copies use `docs/designs/<slug>.md`. A replacement gets a new slug and `supersedes: <old file>` in front matter (D-15 checks the path).
 
 Done when both axes have grounded decisions, deferred forks have defaults and /decompose needs no further round.
