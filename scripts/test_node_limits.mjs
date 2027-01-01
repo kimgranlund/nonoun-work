@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import { isBuiltin } from 'node:module'
 
 const root = fileURLToPath(new URL('../plugins/', import.meta.url))
 const minimum = 22 // oldest maintained major, even where an older runtime happens to work
@@ -39,12 +40,58 @@ const standalone = new Set([
   'ui-anatomy/compare-record', 'ui-colors/system', 'ui-colors/fit-seeds',
 ])
 
+// Regenerate this table with Node 22.0.0: node scripts/test_node_limits.mjs --exports
+// It lists the ESM exports of builtins with named imports in the skills. A new
+// module needs a fresh snapshot. Normal checks never load the imported modules.
+const exportsAtFloor = {
+  'child_process': 'ChildProcess _forkChild default exec execFile execFileSync execSync fork spawn spawnSync',
+  'crypto': 'Certificate Cipher Cipheriv Decipher Decipheriv DiffieHellman DiffieHellmanGroup ECDH Hash Hmac KeyObject Sign Verify X509Certificate checkPrime checkPrimeSync constants createCipheriv createDecipheriv createDiffieHellman createDiffieHellmanGroup createECDH createHash createHmac createPrivateKey createPublicKey createSecretKey createSign createVerify default diffieHellman generateKey generateKeyPair generateKeyPairSync generateKeySync generatePrime generatePrimeSync getCipherInfo getCiphers getCurves getDiffieHellman getFips getHashes getRandomValues hash hkdf hkdfSync pbkdf2 pbkdf2Sync privateDecrypt privateEncrypt publicDecrypt publicEncrypt randomBytes randomFill randomFillSync randomInt randomUUID scrypt scryptSync secureHeapUsed setEngine setFips sign subtle timingSafeEqual verify webcrypto',
+  'dgram': 'Socket _createSocketHandle createSocket default',
+  'events': 'EventEmitter EventEmitterAsyncResource addAbortListener captureRejectionSymbol captureRejections default defaultMaxListeners errorMonitor getEventListeners getMaxListeners init listenerCount on once setMaxListeners usingDomains',
+  'fs': 'Dir Dirent F_OK FileReadStream FileWriteStream R_OK ReadStream Stats W_OK WriteStream X_OK _toUnixTimestamp access accessSync appendFile appendFileSync chmod chmodSync chown chownSync close closeSync constants copyFile copyFileSync cp cpSync createReadStream createWriteStream default exists existsSync fchmod fchmodSync fchown fchownSync fdatasync fdatasyncSync fstat fstatSync fsync fsyncSync ftruncate ftruncateSync futimes futimesSync glob globSync lchmod lchmodSync lchown lchownSync link linkSync lstat lstatSync lutimes lutimesSync mkdir mkdirSync mkdtemp mkdtempSync open openAsBlob openSync opendir opendirSync promises read readFile readFileSync readSync readdir readdirSync readlink readlinkSync readv readvSync realpath realpathSync rename renameSync rm rmSync rmdir rmdirSync stat statSync statfs statfsSync symlink symlinkSync truncate truncateSync unlink unlinkSync unwatchFile utimes utimesSync watch watchFile write writeFile writeFileSync writeSync writev writevSync',
+  'http': 'Agent ClientRequest IncomingMessage METHODS OutgoingMessage STATUS_CODES Server ServerResponse _connectionListener createServer default get globalAgent maxHeaderSize request setMaxIdleHTTPParsers validateHeaderName validateHeaderValue',
+  'module': 'Module SourceMap _cache _debug _extensions _findPath _initPaths _load _nodeModulePaths _pathCache _preloadModules _resolveFilename _resolveLookupPaths builtinModules createRequire default findSourceMap globalPaths isBuiltin register runMain syncBuiltinESMExports',
+  'net': 'BlockList Server Socket SocketAddress Stream _createServerHandle _normalizeArgs _setSimultaneousAccepts connect createConnection createServer default getDefaultAutoSelectFamily getDefaultAutoSelectFamilyAttemptTimeout isIP isIPv4 isIPv6 setDefaultAutoSelectFamily setDefaultAutoSelectFamilyAttemptTimeout',
+  'os': 'EOL arch availableParallelism constants cpus default devNull endianness freemem getPriority homedir hostname loadavg machine networkInterfaces platform release setPriority tmpdir totalmem type uptime userInfo version',
+  'path': '_makeLong basename default delimiter dirname extname format isAbsolute join normalize parse posix relative resolve sep toNamespacedPath win32',
+  'test': 'after afterEach before beforeEach default describe it mock only run skip suite test todo',
+  'timers/promises': 'default scheduler setImmediate setInterval setTimeout',
+  'url': 'URL URLSearchParams Url default domainToASCII domainToUnicode fileURLToPath format parse pathToFileURL resolve resolveObject urlToHttpOptions',
+  'util': 'MIMEParams MIMEType TextDecoder TextEncoder _errnoException _exceptionWithHostPort _extend aborted callbackify debug debuglog default deprecate format formatWithOptions getSystemErrorMap getSystemErrorName inherits inspect isArray isBoolean isBuffer isDate isDeepStrictEqual isError isFunction isNull isNullOrUndefined isNumber isObject isPrimitive isRegExp isString isSymbol isUndefined log parseArgs parseEnv promisify stripVTControlCharacters styleText toUSVString transferableAbortController transferableAbortSignal types',
+  'vm': 'Script compileFunction constants createContext createScript default isContext measureMemory runInContext runInNewContext runInThisContext',
+  'zlib': 'BrotliCompress BrotliDecompress Deflate DeflateRaw Gunzip Gzip Inflate InflateRaw Unzip brotliCompress brotliCompressSync brotliDecompress brotliDecompressSync codes constants createBrotliCompress createBrotliDecompress createDeflate createDeflateRaw createGunzip createGzip createInflate createInflateRaw createUnzip default deflate deflateRaw deflateRawSync deflateSync gunzip gunzipSync gzip gzipSync inflate inflateRaw inflateRawSync inflateSync unzip unzipSync',
+}
+const refresh = process.argv[2] === '--exports'
+if (refresh) assert.equal(process.versions.node, minimum + '.0.0')
+const used = new Set()
+function namedImports(source) {
+  let missing
+  const imports = /(?:^|;)\s*(?:import|export)\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*(['"])([\w:/-]+)\2/gm
+  for (const [, bindings, , specifier] of source.matchAll(imports)) {
+    if (!specifier.startsWith('node:') && !isBuiltin(specifier)) continue
+    const id = specifier.replace(/^node:/, '')
+    used.add(id)
+    const names = Object.hasOwn(exportsAtFloor, id) ? exportsAtFloor[id].split(' ') : []
+    const list = bindings.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ')
+    for (const item of list.split(',')) {
+      const name = item.trim().split(/\s+/)[0].replace(/['"]/g, '')
+      if (name && !names.includes(name)) missing ??= 'node:' + id + '.' + name
+    }
+  }
+  return missing
+}
+assert.equal(namedImports("import { diff } from 'node:util'"), 'node:util.diff')
+assert.equal(namedImports("import { parseArgs,\n getCallSite as site } from 'util'"), 'node:util.getCallSite')
+assert.equal(namedImports("import { parseArgs as parse } from 'node:util'"), undefined)
+assert.equal(namedImports("// import { diff } from 'node:util'"), undefined)
+used.clear()
+
 // A tripwire for APIs absent in 22.0, including later additions to the same
 // major. Match both calls and named imports. No evaluation of plugin code.
 const newer = [
   /\b(?:RegExp\.escape|URL\.parse|Promise\.try|Error\.isError|Uint8Array\.from(?:Base64|Hex)|Atomics\.pause|Math\.f16round|Intl\.DurationFormat|Float16Array|URLPattern|process\.(?:getBuiltinModule|finalization|execve|ref|unref|threadCpuUsage))\b/,
   /\b(?:matchesGlob|registerHooks|stripTypeScriptTypes|enableCompileCache|getCompileCacheDir|flushCompileCache|mkdtempDisposableSync|mkdtempDisposable|isFloat16Array|toBase64|toHex|setFromBase64|setFromHex)\b/,
-  /\b(?:partialDeepStrictEqual|findPackageJSON|getSourceMapsSupport|setSourceMapsSupport|fileURLToPathBuffer|postMessageToThread|markAsUncloneable|getCallSites|getSystemErrorMessage|duplexPair|crc32|zstd(?:Dec|C)ompress(?:Sync)?)\b/,
+  /\b(?:partialDeepStrictEqual|findPackageJSON|getSourceMapsSupport|setSourceMapsSupport|fileURLToPathBuffer|postMessageToThread|markAsUncloneable|getCallSites?|util\.diff|getSystemErrorMessage|duplexPair|crc32|zstd(?:Dec|C)ompress(?:Sync)?)\b/,
   /['"]node:sqlite['"]/,
 ]
 function aboveFloor(source) {
@@ -58,8 +105,8 @@ assert.equal(aboveFloor("import { matchesGlob as match } from 'node:path'"), 'ma
 assert.equal(aboveFloor('Promise.withResolvers()'), undefined)
 
 let commands = 0, modules = 0
-console.log('| Plugin | Minimum supported Node.js for .mjs | API used |')
-console.log('|---|---|---|')
+if (!refresh) console.log('| Plugin | Minimum supported Node.js for .mjs | API used |')
+if (!refresh) console.log('|---|---|---|')
 for (const plugin of names(root)) {
   const skills = join(root, plugin, 'skills')
   if (!existsSync(skills)) continue
@@ -85,7 +132,9 @@ for (const plugin of names(root)) {
       const file = join(dir, name)
       const source = read(file)
       modules++
-      const api = aboveFloor(source)
+      const binding = namedImports(source)
+      if (binding) fail(file, binding + ' is missing from the Node.js ' + minimum + '.0 exports (see --exports)')
+      const api = !binding && aboveFloor(source)
       if (api) fail(file, api + ' is unavailable in Node.js ' + minimum + '.0')
       const stem = name.slice(0, -4)
       if (name.endsWith('.test.mjs') || (name.includes('/') && !name.startsWith('adapters/'))) continue
@@ -126,10 +175,17 @@ for (const plugin of names(root)) {
     const file = join(root, plugin, 'README.md')
     if (!cases[plugin]) fail(file, 'record the measured Node API boundary')
     if (!existsSync(file) || !new RegExp('Node[.]js ' + minimum + '(?![.0-9])').test(read(file))) fail(file, 'state the Node.js minimum')
-    console.log(`| ${plugin} | ${minimum} | ${cases[plugin]} |`)
-  } else console.log(`| ${plugin} | None | No Node.js command |`)
+    if (!refresh) console.log(`| ${plugin} | ${minimum} | ${cases[plugin]} |`)
+  } else if (!refresh) console.log(`| ${plugin} | None | No Node.js command |`)
 }
-if (problems.length) {
+if (refresh) {
+  console.log('const exportsAtFloor = {')
+  for (const id of [...used].sort()) {
+    const names = Object.keys(await import('node:' + id)).sort().join(' ')
+    console.log(`  '${id}': '${names}',`)
+  }
+  console.log('}')
+} else if (problems.length) {
   console.error(problems.join('\n'))
   process.exitCode = 1
 } else console.log(`Node.js ${minimum} floor: ${commands} commands, ${modules} modules checked`)
