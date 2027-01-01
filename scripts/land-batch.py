@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Land a trusted join-prs trial from the maintainer's clean main checkout.
 
+Use Git 2.38 or later for the merge-tree preflight.
 Save the successful release-check-local.py --changed output outside the tree.
 Run python3 scripts/land-batch.py trial --local LOG --draft DRAFT to preview.
 Only after authorization append --go. Repeat with the same inputs to resume.
