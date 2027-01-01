@@ -473,3 +473,34 @@ test('duplicate loads: layout and page components, and unconnected files', () =>
   assert.match(unknown, /cannot tell whether.*run together.*x.tsx:1.*y.tsx:1/)
   assert.doesNotMatch(unknown, /count twice/)
 })
+
+test('the two local audit commands in the guide handle spaces and expose three gaps', t => {
+  const guide = readFileSync(path.join(here, '../SKILL.md'), 'utf8')
+  const commands = guide.match(/node scripts\/audit\.mjs "\$COPY".*/g) ?? []
+  assert.equal(commands.length, 2)
+  const consent = guide.match(/node scripts\/consent\.mjs .*/)?.[0]
+  assert.match(consent, /--from "\$COPY"$/)
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'shop trial '))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const copy = path.join(folder, 'shop')
+  const file = path.join(folder, 'plan.json')
+  mkdirSync(copy)
+  const names = ['cart_open', 'details_open', 'shipping_open']
+  writeFileSync(path.join(copy, 'index.html'), names.map(n => `<button id="${n}">${n}</button>`).join(''))
+  const plan = { site: 'https://shop.invalid/', pages: ['./'], measurementId: null, consent: null,
+    questions: names.map(n => ({ question: `How often is ${n} used?`, metric: `Share of visits with ${n}`,
+      events: [n], decision: 'Proposed: move it up if rare' })),
+    events: names.map(name => ({ name, trigger: 'press', params: [], steps: [`click #${name}`] })) }
+  writeFileSync(file, JSON.stringify(plan))
+  const run = command => {
+    const args = command.split(' ').slice(2).map(arg => ({ '"$COPY"': copy, '"$PLAN"': file })[arg])
+    assert.ok(args.every(Boolean))
+    return cli(...args)
+  }
+  const before = run(commands[0])
+  assert.equal(before.status, 0)
+  const compared = run(commands[1])
+  assert.equal(compared.status, 1)
+  for (const name of names) assert.ok(compared.stdout.includes('`' + name + '` is planned but not wired'))
+  assert.equal(run(commands[0]).stdout, before.stdout)
+})

@@ -48,7 +48,7 @@ From the skill folder:
 
 ```
 node --test tests/audit.test.mjs tests/judge.test.mjs tests/starter.test.mjs
-node tests/verify-consent.mjs <folder with Playwright>
+node tests/verify-consent.mjs "$PW_PROJECT"
 ```
 
 The second one runs the test on [the example site](../examples/site/index.html) as it is, and with one fault planted at a time. Add part of a case's name to run only that one.
