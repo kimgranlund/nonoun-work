@@ -75,8 +75,8 @@ Stage gates, demotion, gates in `gates.yaml` and the walkthrough from "should we
 2. **Check for evidence first.** Name the rules and observed data that already decide some items. Ask only about the rest.
 3. **Find what exists.** A question set, a vocabulary, a gates registry, an eval suite, recorded answers. Run `validate_questions.py` on any question set.
 4. **Pick the shape** from the table above and the stage whose entry criterion the evidence meets. Make only the change that stage allows.
-5. **Seed (Stage 0).** Copy `templates/question-set.yaml` and `templates/seed-cases.yaml`. Compile options from the KOS scheme with `compile_questions.py` where a vocabulary exists. Pin `model`. Write the instructions as decision-question sentences with the boundary cases stated.
-6. **Measure (Stage 1).** Generate the suite with `make_eval_cases.py`, run it through the adapter with `evaluation-system`'s `run_suite.py`, and read accuracy per direction, coverage and calibration. When two options are confused, author an `excludes` entry in KOS, recompile, and re-run against the previous version.
+5. **Seed (Stage 0).** Copy `templates/question-set.yaml` and `templates/seed-cases.yaml`. Pin `model`, state boundaries and compile KOS options where available. Mark invented seeds `source: synthetic` (default is production). Log answers for review.
+6. **Measure (Stage 1).** Follow the [offline walkthrough](references/growth.md#walkthrough-from-a-question-to-stage-1) with `evaluation-system`. Check the key before treating misses as confusions. Compare accuracy, coverage and calibration before and after adding KOS contrast.
 7. **Promote** one question only when its gate is recorded `passed` on the pinned model version and owner-only cases, with the role's proof in `role_evidence`. Demote when a gate fails or goes stale.
 8. **Report** the question set id, version, pinned model, shape, role, each question's decision mode with its bands or margin, gate status per question, and the evidence the next stage needs.
 
@@ -106,7 +106,7 @@ How to spot and fix each is in [references/growth.md](references/growth.md). The
 
 ## Scripts
 
-Standard library plus PyYAML, Python 3.9 or later. Output is deterministic; every script exits non-zero on an error, so each can run in CI.
+Run from a writable skill copy with Python 3.9+ and PyYAML. Replace capitals, omit optional brackets and choose one alternative per `|`.
 
 ```bash
 python3 scripts/validate_questions.py QUESTION_SET [...] [--gates FILE] [--vocabulary FILE] [--rules FILE] [--lint FILE] [--strict]

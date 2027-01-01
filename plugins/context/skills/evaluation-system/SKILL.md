@@ -8,11 +8,11 @@ description: >-
 
 # Evaluation System
 
-Decide whether something is good enough, with evidence a second person can check. The "something" can be a prompt, an agent, a classifier or resolver, a skill's triggering, a linter's precision, any generated artifact, or a process people carry out. Start with a handful of hand-written cases and grow into sampled, gated evaluation only as evidence demands.
+Test a prompt, agent, classifier, resolver, skill trigger, linter, artifact or process with evidence others can check. Start with a few hand-written cases. Add sampling and gates as evidence warrants.
 
 ## The five parts
 
-Call something an evaluation only when all five exist. If one is missing, say which, and build that part before quoting any number.
+Use all five for a decision. Before gates, report diagnostics only.
 
 1. **Target.** The behavior under test, stated as a spec (`target_spec`), as `context-system` statements where a rule set exists.
 2. **Case set.** Inputs with expected outcomes, each traceable to the evidence that produced it (`added_because`).
@@ -60,15 +60,15 @@ Allowed artifacts, the gate to leave each stage, the case lifecycle and the anti
 3. **Name the evidence.** For a new suite: the real failure or expected behavior that starts it. For a new case: its `added_because`. For a new stage: the entry criterion it meets. No evidence, no change: say what evidence would justify it and stop.
 4. **Pick the stage** whose entry criterion the evidence meets. Make only the change that stage allows.
 5. **Seed (Stage 0).** Copy `templates/suite.yaml`. Write the target spec, 10 to 20 cases from known failures and the spec, and one `exact` or `programmatic` grader. Wrap the target in an adapter that reads one input as JSON on stdin and writes JSON on stdout.
-6. **Run.** Run the validator, then the runner. Read every slice with its `n` and interval; report counts ("7 of 10"), not bare percentages.
-7. **Fix and grow.** Fix the target, not the cases. Each new failure becomes a `regression` case in the same change as its fix. Move up a stage only when its entry criterion holds.
+6. **Run.** Validate, then run with the target version and a fresh output folder. Without a gate, even failed cases can exit 0. Check `report.md` for failures, coverage and counts with intervals.
+7. **Check the key before fixing the target.** Group variants by `variant_of`. Re-label each original input from the spec and evidence without seeing predictions or the key. Resolve disputes with the owner. [Correct confirmed errors](references/growth.md#case-lifecycle) and rerun. Add a regression case with each target fix.
 8. **Report** the target and version, the suite id and version, the stage, each slice's n, value, interval and coverage (per direction for propositions), each gate's status with its owner, cases added or retired with their evidence, the `LESSONS.md` rows written, and what evidence the next stage needs.
 
 When you only review a claim and no suite exists, still apply the five parts: ask for the cases behind the claim, the grader, the n and the decision it drives. Offer Stage 0 when the user names a real failure or expected behavior.
 
 ## Rules
 
-- **Evidence before cases.** Every case states `added_because`: a bug link, a log id, a spec clause. Synthetic cases are allowed but never make up a whole suite.
+- **Evidence before cases.** Cite a bug, log or spec clause in `added_because`. All-synthetic runs are rehearsals only, never evidence for promotion.
 - **No metric without a decision.** Every Stage 3 metric is read by a gate; anything else is a dashboard.
 - **Small n honesty.** Below `min_n` a gate reports `insufficient_n`, never pass. Reports show counts beside rates and an interval for every rate.
 - **Holdout is sacred.** Tune prompts, rules and thresholds on `dev` only. Holdout runs are logged so overuse shows.
@@ -98,7 +98,7 @@ How to spot and fix each is in [references/growth.md](references/growth.md).
 
 ## Scripts
 
-Standard library plus PyYAML, Python 3.9 or later. Output is deterministic, one finding per line with rule id, subject and fix.
+From a writable skill copy, use Python 3.9+ with PyYAML. Replace capitals, omit optional brackets and choose one alternative per `|`.
 
 ```bash
 python3 scripts/validate_suite.py SUITE [SUITE ...] [--gates FILE] [--vocabulary FILE] [--tune FILE] [--rules FILE] [--target-version V] [--runs PATH] [--strict]

@@ -2,7 +2,7 @@
 # Copy it next to the target and replace every "Replace with" value. Each case states the evidence
 # that produced it in added_because. Spine and field semantics: references/model.md. Check:
 #   python3 scripts/validate_suite.py suite.yaml
-# Run (the target is any command that reads one case's input as JSON on stdin and writes JSON on stdout):
+# The echo smoke test fails all three placeholders (exit 0 without gates). Use your adapter to score real cases:
 #   python3 scripts/run_suite.py suite.yaml --target "python3 scripts/echo_target.py" --out eval-runs/first
 #
 # Full case shape (optional fields are added only when a stage allows them):

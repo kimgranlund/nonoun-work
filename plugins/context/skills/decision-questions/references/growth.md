@@ -44,11 +44,11 @@ gates:
 
 ### Which split decides a gate
 
-A gate with `min_coverage` reads calibration, and `run_suite.py` measures calibration on dev cases only. A `--split holdout` run therefore fails the gate whatever its pass rate (`min_coverage needs calibration, and no answered dev case returned a confidence`). Dev cases are the ones the bands were tuned on, so a pass rate pooled with them is the weaker evidence. Run both, on the same suite version and `--target-version`, holdout first so the `all` run is the latest one `validate_suite.py --runs` checks:
+Calibration needs dev answers. A holdout-only gate with `min_coverage` cannot pass. Run holdout first so `validate_suite.py --runs` sees the calibrated run last. These commands need the version 3 suite and gate registry above. Set `EVAL` to the absolute path of the `evaluation-system` folder and `TARGET` to your pinned adapter command at the preselection band (`--abstain-below act` for the fixture).
 
 ```bash
-python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split holdout --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3-holdout
-python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split all --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3
+python3 "$EVAL"/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split holdout --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3-holdout
+python3 "$EVAL"/scripts/run_suite.py evals/support-team.suite.yaml --gates evals/gates.yaml --split all --target "$TARGET" --target-version example-model-2026-11-01 --out eval-runs/v3
 ```
 
 - The `all` run gives the gate its calibration, from the dev cases, and its status is the one to record.
@@ -114,39 +114,44 @@ A support team routes customer messages to teams. Keyword rules already route me
 
 **Should we ask a model this?** The decision is bounded: one team out of three, or none. Rules cover the invoice-number messages, and no observed data (such as the product area of a linked error) exists for the rest. The decision qualifies for Stage 0.
 
-**Stage 0.** Copy `templates/question-set.yaml` and `templates/seed-cases.yaml`. Pin `model` to the exact version the adapter reports and check the file:
+**Stage 0.** Work in a fresh writable copy of this skill, from its root. Replay the supplied examples as a rehearsal only. For your own messages copy both templates, pin the adapter version and use your own target. The fixture looks up state ids, so reusing an id with new text can replay an unrelated answer.
 
 ```bash
-python3 scripts/validate_questions.py questions/support-team.yaml
-# 1 question set(s): 0 error(s), 0 warning(s)
+python3 scripts/validate_questions.py templates/question-set.yaml
+# Without context-system expect one peer-absent warning. Check phrasing by eye.
 ```
 
-Ask the 13 seed messages by hand through the adapter and log each answer next to its seed. Nothing acts on them. On inspection the answers look useful: the confident ones are right, and the misses cluster on locked-for-payment messages.
+For each seed send the adapter one JSON object on stdin with `question_id` from `question` and the seed's `state`. Log the answer for review. The 13 example answers are already recorded. With no evaluator, stop here at checker.
 
-**Stage 1, measure.** Generate the suite and run it on dev with the adapter (here the fixture adapter replaying recorded answers):
+**Stage 1, measure.** Set `EVAL` to the absolute path of the installed `evaluation-system` folder. The example uses the default split (about 30% holdout per answer, rounded down). For a disposable exercise on every seed, use `--holdout-percent 0` with no explicit holdout seeds. Keep real holdout cases out of tuning.
 
 ```bash
-python3 scripts/make_eval_cases.py questions/support-team.yaml --seeds questions/support-team.seeds.yaml --out evals/support-team.suite.yaml
-python3 <evaluation-system>/scripts/run_suite.py evals/support-team.suite.yaml \
-  --target "python3 adapters/fixture.py --recordings fixtures/recorded-answers.yaml --question-set questions/support-team.yaml" \
+python3 scripts/make_eval_cases.py templates/question-set.yaml --seeds templates/seed-cases.yaml --out support-team.suite.yaml
+python3 "$EVAL"/scripts/validate_suite.py support-team.suite.yaml
+python3 "$EVAL"/scripts/run_suite.py support-team.suite.yaml \
+  --target "python3 adapters/fixture.py --recordings fixtures/recorded-answers.yaml --question-set templates/question-set.yaml" \
   --target-version example-model-2026-11-01 --out eval-runs/v1
 ```
 
-The report shows pass rate 0.88 on 33 answered cases, coverage 0.92 (3 below the review band), calibration bands with every answer at 0.6 or above right, and four failures: `t13` and its two permutations picked `account-access` for a locked-for-payment message, and `t02-perm1` picked `none` when the options were reversed.
+Read `eval-runs/v1/report.md` even on exit 0. Twelve dev seeds with two permutations each give 36 rows. Of 33 answered, 29 pass (coverage 0.92). Group failures by `variant_of` in the suite. Check each seed against its evidence independently before blaming the classifier.
 
-**Move the options to KOS.** Compile the options from the team's vocabulary instead of writing them inline, passing the run so confusions are checked:
+Before correcting a key, copy each original case's `split` from the generated suite to its seed by id. Otherwise changing `expected` can move holdout cases into dev. Correct the seed with its basis and evidence, bump the question set version (copied into the suite) and regenerate. Verify the same ids remain in each split, including variants. Rerun the unchanged target on the original split to a fresh folder.
+
+Here the key holds. All three orders miss `t13` (locked for payment), but only the reversed order misses `t02`.
+
+**Move the options to KOS.** The shipped vocabulary already includes the repair below. Compile it against the original run:
 
 ```bash
-python3 scripts/compile_questions.py vocabulary.yaml --template questions/support-team.yaml \
-  --shape single-choice --allow-none --run eval-runs/v1/run.json --out questions/support-team.yaml
-# WARNING unaddressed-confusion support-team options.account-access: the last evaluation run confused
-#   'account-access' and 'billing', and neither option has an excludes entry naming the other. ...
-# WARNING unaddressed-confusion support-team options.billing: the last evaluation run confused 'billing' and 'none', ...
+python3 scripts/compile_questions.py fixtures/support.vocabulary.yaml --template templates/question-set.yaml \
+  --shape single-choice --allow-none --run eval-runs/v1/run.json --out compiled.yaml
+# Only the order-sensitive confusion remains.
+# WARNING unaddressed-confusion support-team options.billing:
+#   the last evaluation run confused 'billing' and 'none', ...
 ```
 
-The second warning comes from `t02-perm1`, an invariance failure: the answer moved with the option order, which contrast does not fix. Record it and watch it across runs.
+Record the order effect and watch it across runs. Contrast does not fix it.
 
-**Author the contrast.** The first warning is a real confusion. Write the `excludes` entry by hand in the vocabulary, with the run as evidence:
+**Author the contrast.** For the repeated confusion, the team added this entry by hand with the run as evidence:
 
 ```diff
    - id: account-access
@@ -160,7 +165,7 @@ The second warning comes from `t02-perm1`, an invariance failure: the answer mov
 +    evidence: [questions/triage.md:11, "eval run support-team-cases v1: t13, a locked-for-payment message, picked account-access in all three option orders"]
 ```
 
-Check it with `context-system`'s `validate_kos.py`, then recompile. The option gains the entry verbatim and the first warning is gone:
+If installed, use `context-system` to validate the vocabulary. Otherwise check the definition and neighbor by eye. The compiler copies the entry verbatim:
 
 ```diff
      account-access:
@@ -174,4 +179,4 @@ Check it with `context-system`'s `validate_kos.py`, then recompile. The option g
 
 `fixtures/support.vocabulary.yaml` is the vocabulary after this change.
 
-**Re-run and compare.** Bump the set's `version`, regenerate the suite, re-ask the seeds on the same model version, and run again to `eval-runs/v2`. Compare v1 and v2 case by case on the same suite version and split (the paired comparison in `evaluation-system`'s `references/graders.md`); with this few cases the comparison is `insufficient_n`, so the contrast stays on the strength of the observed confusion and the suite grows until it can be measured. Tune `bands` on dev only, and only then write the per-question gate for Stage 2.
+**Re-run and compare.** With a live adapter, bump the compiled set version and ask again. Replay cannot measure changed wording. Compare both sets on the same frozen suite, model and split. This sample is too small for promotion. Tune bands on dev only.
