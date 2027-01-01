@@ -29,7 +29,7 @@
   dispatch.py started --agent-id ID <dispatch.json>   store the spawned sub-agent's id in its running attempt, so status can show its last activity (T-0476)
   dispatch.py ui-mode < <hook input>      the mode, report path and, with no mode, the reason for the ui-designer run that made this tool call,
                                           for hooks/block-role-write.sh (T-1301): see ui_mode
-  dispatch.py prune [--root DIR] [--done NAME | --add NAME | --forget-stale]   the queue of finished sub-agents to stop (T-0368); --done also closes the agent's host lane (T-0453)
+  dispatch.py prune [--root DIR] [--done NAME | --add NAME | --forget-stale | --all]   the queue of finished sub-agents to stop (T-0368); --done also closes the agent's host lane (T-0453)
   dispatch.py status <handoff dir>        each attempt: running, completed, failed, orphaned (also a running one whose ticket is done or dropped,
                                           T-0796), or interrupted; a running one with a stored agent id and a
                                           transcript also shows `last activity <age>`, and `silent` after 30 minutes without a write (T-0476);
@@ -234,7 +234,8 @@ close consumes, T-0531). `dispatch.py prune` lists the queue with the stop call 
 (`TaskStop task_id=<name>`, and for a solo, which may be a background agent that already finished, a note that a `No task found` failure is then safe to ignore, T-0746); `--done NAME` removes an entry once stopped; `--add NAME` queues a landed builder or solo
 (`fanout.py land` does it for a merged solo, under the newest solo dispatch's name or id, skipping an unnamed solo without an id). The queue
 lives in the main checkout, also when the call runs in a linked worktree, and session is CLAUDE_CODE_SESSION_ID (a
-sub-agent shares its parent's). In a Claude session the listing shows only that session's entries and ends with
+sub-agent shares its parent's). See prune --help for automatic cleanup. Above 20 eligible entries it shows the newest
+20 first and counts the rest (--all shows all). In a Claude session it shows only that session's entries and includes
 `prune: <n> from other sessions not listed; drop them: dispatch.py prune --forget-stale` when others exist;
 `--forget-stale` removes those and prints `forgot: <name>` per entry (T-0601). The listing adds `; lane open <path>` to an entry whose host lane (lanes.py) still
 exists, and `--done NAME` then closes that lane through lanes.close_lane and prints `closed lane <path> (<reason>)` or
@@ -2032,7 +2033,10 @@ def prune_edit(root, change):
         (path.parent / '.gitignore').write_text('*\n', encoding='utf-8')
     with (path.parent / 'prune.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        entries = change(prune_read(root))
+        before = prune_read(root)
+        entries = change(before)
+        if entries == before:
+            return entries
         temp = path.with_name(path.name + '.tmp-' + uuid.uuid4().hex)
         temp.write_text(json.dumps(entries, indent=2) + '\n', encoding='utf-8')
         temp.replace(path)
@@ -2133,14 +2137,98 @@ def prune_lane(root, name):
 BACKGROUND_NOTE = "; if this solo ran as a background agent that already finished, a 'No task found' failure from TaskStop is safe to ignore; still run --done"
 
 
-def prune_lines(root='.'):
-    """One stop call per entry of the current session (every entry outside a Claude session), then one line counting
-    the entries of other sessions, which no TaskStop here can reach (T-0601)."""
-    session, entries = prune_session(), prune_read(root)
-    stale = [e for e in entries if session and e.get('session') != session]
-    entries = [e for e in entries if e not in stale]
-    tail = (['prune: %d from other sessions not listed; drop them: dispatch.py prune --forget-stale' % len(stale)]
+PRUNE_LIMIT = 20
+PRUNE_HELP = (
+    'Listing forgets entries recorded before their session ended (sessions.jsonl), or on a done or dropped ticket '
+    'when the completed attempt matches the name and agent id and its Claude parent has exited. '
+    'It keeps current-session entries and those with a running attempt or live parent, owner or child process. '
+    'Above 20 entries it shows the newest 20 first. It never stops an agent.')
+
+
+def prune_finished(root, entries, session):
+    """Use positive evidence of shutdown. A different session, old age or a closed ticket alone proves nothing."""
+    ended = {}
+    try:
+        with (Path(root) / PRUNE_REL.parent / 'sessions.jsonl').open(encoding='utf-8') as rows:
+            for line in rows:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(row, dict) and isinstance(row.get('session_id'), str):
+                    sid = row['session_id']
+                    end = iso_epoch(row.get('ended_at'))
+                    if sid and end and end <= time.time():
+                        ended[sid] = max(ended.get(sid, 0), end)
+    except (OSError, ValueError):
+        pass
+
+    # Scan attempts once for the whole queue. A running attempt wins even on a closed ticket.
+    by_name = {e['name']: e for e in entries}
+    if len(by_name) != len(entries):
+        return entries  # ambiguous legacy names
+    aliases = {}
+    for e in entries:
+        if isinstance(e.get('agent_id'), str) and e['agent_id']:
+            aliases.setdefault(e['agent_id'], set()).add(e['name'])
+    keep, gone = set(), set()
+    for e in entries:
+        sid, recorded = e.get('session'), iso_epoch(e.get('recorded_at'))
+        if session and sid == session:
+            keep.add(e['name'])
+        elif isinstance(sid, str) and sid in ended and recorded and recorded < ended[sid]:
+            gone.add(e['name'])
+    if keep == by_name.keys():
+        return entries
+    for directory in attempt_dirs(root):
+        for path in Path(directory).glob('*.attempt.json'):
+            try:
+                data = read_attempt(path)
+            except (OSError, Refuse):
+                return entries  # cannot rule out a running attempt
+            agent_id = data.get('agent_id')
+            name = data.get('agent_name')
+            matches = {n for n in (name, data.get('name'), agent_id) if isinstance(n, str) and n in by_name}
+            if isinstance(agent_id, str):
+                matches.update(aliases.get(agent_id, ()))
+            if not matches - keep:
+                continue
+            if data.get('status') == 'running' or any(wtroot.pid_alive(data.get(k)) for k in ('parent_pid', 'owner_pid', 'process_pid')):
+                keep.update(matches)
+                continue
+            pid = data.get('parent_pid')
+            if (data.get('status') == 'completed' and data.get('parent_pid_source') == 'claude'
+                    and type(pid) is int and pid > 0 and isinstance(name, str) and name in by_name
+                    and isinstance(agent_id, str) and agent_id and agent_id == by_name[name].get('agent_id')):
+                task = order.task_dir(directory)
+                if task and ticket_closed(task):
+                    gone.add(name)
+    return [e for e in entries if e['name'] in keep or e['name'] not in gone]
+
+
+def prune_lines(root='.', show_all=False):
+    """List reachable stop calls, with a count of other sessions and a hint for a long queue."""
+    session = prune_session()
+    project = prune_root(root)
+    entries = prune_read(project)
+    if entries:
+        try:
+            entries = prune_edit(project, lambda es: prune_finished(project, es, session))
+        except OSError:  # listing still works in a read-only checkout
+            pass
+    visible = [e for e in entries if not session or e.get('session') == session]
+    stale = len(entries) - len(visible)
+    entries = visible
+    tail = (['prune: %d from other sessions not listed; drop them: dispatch.py prune --forget-stale' % stale]
             if stale else [])
+    if len(entries) > PRUNE_LIMIT:
+        # Later additions win ties, including old files without timestamps.
+        entries = sorted(reversed(entries), key=lambda e: iso_epoch(e.get('recorded_at')) or 0, reverse=True)
+        if not show_all:
+            command = 'dispatch.py prune --all' + (' --root ' + shlex.quote(str(root)) if str(root) != '.' else '')
+            summary = 'prune: %d more; show all: %s' % (len(entries) - PRUNE_LIMIT, command)
+            tail = ['; '.join(tail + [summary])]
+            entries = entries[:PRUNE_LIMIT]
     if not entries:
         return ['prune: nothing queued'] + tail
     open_ = host_lanes(root, [e['name'] for e in entries])
@@ -3364,11 +3452,12 @@ def main(argv):
     rs.add_argument('name', help='the attempt stem, Agent name or unnamed solo id')
     rs.add_argument('--limit', action='store_true', help='mark a running attempt stopped by a spend or session limit limit-stopped and write its .limit marker (T-0537)')
     rs.add_argument('--root', default='.', help='where to search for attempt records')
-    pr = sub.add_parser('prune', help='list the finished sub-agents to stop, with the stop call for each')
+    pr = sub.add_parser('prune', description=PRUNE_HELP, help='list the finished sub-agents to stop, with the stop call for each')
     pr.add_argument('--root', default='.', help='the project root holding .sdlc/runtime/prune.json')
     pg2 = pr.add_mutually_exclusive_group()
     pg2.add_argument('--done', metavar='NAME', help='remove NAME from the queue once it is stopped')
     pg2.add_argument('--add', metavar='NAME', help='queue NAME (a landed builder or solo)')
+    pg2.add_argument('--all', action='store_true', help='list every eligible entry, including those beyond 20')
     pg2.add_argument('--forget-stale', action='store_true', help='drop the entries another session queued (T-0601)')
     pr.add_argument('--role', default='', help='with --add: the agent role')
     pr.add_argument('--level', default='', help='with --add: the agent level')
@@ -3431,7 +3520,7 @@ def main(argv):
                 gone = prune_forget_stale(args.root)
                 print('\n'.join('forgot: ' + n for n in gone) if gone else 'forgot: nothing')
             else:
-                print('\n'.join(prune_lines(args.root)))
+                print('\n'.join(prune_lines(args.root, args.all)))
         except Refuse as r:
             for line in r.lines:
                 print(line, file=sys.stderr)
@@ -6441,6 +6530,60 @@ def selftest(spec=None, listing=False):
         with contextlib.redirect_stdout(empty):
             main(['prune', '--root', str(rp)])
         case('prune on an empty queue says so', empty.getvalue().strip() == 'prune: nothing queued')
+
+    @cases(1)
+    def case_short_prune():
+        repo = tmp / 'old queue'
+        init_repo(repo)
+        queue = repo / PRUNE_REL
+        before, after = '2020-01-01T00:00:00Z', '2020-01-03T00:00:00Z'
+        put(queue.with_name('sessions.jsonl'), 'bad row\n' + json.dumps(dict(session_id='ended', ended_at='2020-01-02T00:00:00Z')))
+        closed = repo / '.sdlc' / '0900-test'
+        put(closed / 'handoff.md', '---\nid: T-0900\nstatus: done\n---\n')
+        for name, pid, status in [('finished', dead, 'completed'), ('busy', dead, 'running'),
+                                  ('idle', live, 'completed'), ('reused', dead, 'completed')]:
+            put(R(closed) / (name + '.attempt.json'), json.dumps(dict(
+                agent_name=name, agent_id=name + '-id', status=status, parent_pid=pid, parent_pid_source='claude')))
+        put(R(closed) / 'child.attempt.json', json.dumps(dict(agent_name='alias', agent_id='child-id',
+            status='completed', parent_pid=dead, parent_pid_source='claude', process_pid=live)))
+        old = [dict(name='old-%d' % n, recorded_at=before, session='ended') for n in range(500)]
+        survivors = [dict(name='busy', session='ended', recorded_at=before),
+                     dict(name='idle', agent_id='idle-id', session='ended', recorded_at=before),
+                     dict(name='reused', agent_id='different'), dict(name='unknown'),
+                     dict(name='child', agent_id='child-id', session='ended', recorded_at=before),
+                     dict(name='resumed', session='ended', recorded_at=after)]
+        pending = [dict(name='live-%d' % n, session='other', recorded_at='2020-01-01T00:00:%02dZ' % n)
+                   for n in range(21)]
+        put(queue, json.dumps(old + survivors + [dict(name='finished', agent_id='finished-id')] + pending[::-1]))
+
+        def listing(*flags):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(['prune', '--root', str(repo), *flags])
+            return buf.getvalue().splitlines() if rc == 0 else []
+
+        with patch.dict(os.environ, CLAUDE_CODE_SESSION_ID='ended'):
+            case('T-1642 current session survives an earlier end record', len(listing('--all')) == 505)
+        with patch.dict(os.environ, CLAUDE_CODE_SESSION_ID=''):
+            lines = listing()
+            kept = json.loads(queue.read_text())
+            case('T-1642 closed ticket and dead Claude parent retire the matching entry',
+                 'finished' not in [e['name'] for e in kept])
+            case('T-1642 ended session clears 500 older entries and preserves every possible live agent',
+                 kept == survivors + pending[::-1])
+            case('T-1642 newest 20 and one count with a usable command',
+                 len(lines) == 21 and [l.split()[1] for l in lines[:-1]] ==
+                 ['task_id=resumed'] + ['task_id=live-%d' % n for n in range(20, 1, -1)]
+                 and lines[-1] == "prune: 7 more; show all: dispatch.py prune --all --root " + shlex.quote(str(repo)))
+            full = listing('--all')
+            case('T-1642 --all shows the complete queue', len(full) == 27 and full[:20] == lines[:20]
+                 and {l.split()[1] for l in full} == {'task_id=' + e['name'] for e in kept})
+            with patch.dict(os.environ, CLAUDE_CODE_SESSION_ID='other'):
+                visible = listing()
+                case('T-1642 count only the current session against the limit', len(visible) == 21
+                     and '6 from other sessions' in visible[-1] and '1 more; show all:' in visible[-1])
+            put(queue, json.dumps(pending[:20]))
+            case('T-1642 exactly 20 needs no summary', len(listing()) == 20 and listing() == listing('--all'))
 
     @cases(2)
     def case_team_solo():
