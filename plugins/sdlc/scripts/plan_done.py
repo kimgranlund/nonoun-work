@@ -49,7 +49,6 @@ MEASURE_TIMEOUT = 120
 CLASSES = ('C1', 'C2', 'C3', 'C4', 'C5')
 TARGET_RE = re.compile(r'^\s*(<=|>=|==|=|<|>)?\s*(-?\d+(?:\.\d+)?)\s*%?\s*$')
 NUM_RE = re.compile(r'^-?\d+(?:\.\d+)?$')
-NOTES_RE = re.compile(r'\.sdlc/(notes/notes\.md|notes\.md)')
 
 
 # ---- records -------------------------------------------------------------------------------------------------
@@ -370,11 +369,9 @@ def notes_path(plan, root):
     except OSError:
         return None
     budget = plan_doc.parse(text).section('Budget and stop rules') or ''
-    rel = plan_check.notes_rel(root)  # work_root: the plan names the work root's NOTES.md
-    if rel:
-        return roots.resolve(pathlib.Path(root)).notes if rel in budget else None
-    m = NOTES_RE.search(budget)
-    return pathlib.Path(root) / m.group(1) if m else None
+    if re.search(plan_check.notes_rule(root)[0], budget):
+        return roots.note_files(roots.resolve(root)).target
+    return None
 
 
 def write_state(plan, state):
@@ -394,9 +391,7 @@ def note(plan, root, line):
     path = notes_path(plan, root)
     if path is None:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, 'a', encoding='utf-8') as f:
-        f.write(line + '\n')
+    roots.append_note(path, line + '\n')
 
 
 def default_resume(plan):
@@ -807,6 +802,10 @@ def main(argv):
             return 2
         try:
             read_state(a.plan)
+            notes_path(a.plan, a.root)
+        except roots.Fail as e:
+            print(f'plan defect: {e}', file=sys.stderr)
+            return 2
         except StateAmbiguous as e:
             print(f'plan defect: state-ambiguous: {e}', file=sys.stderr)
             return 2

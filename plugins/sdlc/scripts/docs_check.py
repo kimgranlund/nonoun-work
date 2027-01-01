@@ -271,10 +271,16 @@ def record_findings(paths, prefix, record_dirs, loose_md, work_repo=None):
         if not rel.lower().endswith('.md'):
             continue
         if '/' not in rel:
-            if rel not in loose_md:
+            single = roots.NOTES if work_repo is not None else 'notes.md'
+            if rel not in loose_md and not roots.note_month(rel, single):
                 out.append(Finding('warning', 'B-2a', prefix + rel, 'loose Markdown file outside the record types'))
             continue
         top = rel.split('/', 1)[0]
+        if top == 'notes' and top in record_dirs:
+            name = rel.split('/', 1)[1]
+            if name not in loose_md and not roots.note_month(name, 'notes.md'):
+                out.append(Finding('warning', 'B-2a', prefix + rel, 'unexpected Markdown file beside notes'))
+            continue
         if top in record_dirs or TICKET_DIR.match(top) or top.startswith('verify-') or top in flagged:
             continue
         if (work_repo is not None and rel == top + '/plan-doc.md'
@@ -1411,14 +1417,16 @@ def gate_work_home(runner):
         _write(tmp, 'docs/work/DECISIONS.md', '# Decisions\n')
         _write(tmp, 'docs/work/ROADMAP.md', '# R\n')
         _write(tmp, 'docs/work/NOTES.md', '# N\n')
+        _write(tmp, 'docs/work/NOTES-2026-09.md', '# N\n')
         bad = [f.line() for f in runner(tmp) if f.level != 'info']
         if bad:
             raise GateFailure('work records were flagged: %r' % bad)
         _write(tmp, 'docs/work/stray.md', '# S\n')
+        _write(tmp, 'docs/work/NOTES-2026-13.md', '# S\n')
         _write(tmp, 'docs/work/plan-example/stray.md', plan)
         _write(tmp, 'docs/work/plan-other/plan-doc.md', plan)
         got = {f.path for f in runner(tmp) if f.rule == 'B-2a'}
-        if got != {'docs/work/stray.md', 'docs/work/plan-example/', 'docs/work/plan-other/'}:
+        if got != {'docs/work/NOTES-2026-13.md', 'docs/work/stray.md', 'docs/work/plan-example/', 'docs/work/plan-other/'}:
             raise GateFailure('expected a stray file, a stray beside a plan and a mismatched plan id, got %r' % got)
 
 

@@ -3,6 +3,7 @@
 work, tickets, roadmap, notes, tasks, archive, evals, proposals and the fleet registry (T-0621).
 
 Usage: roots.py paths [--root DIR]   print `key<TAB>path` for each Roots field (default --root .sdlc)
+       roots.py split-notes [--root DIR] [--apply]   preview or move notes into monthly files with writers idle
        roots.py state-of PATH        print the state root that owns PATH (state_of), or an empty line: the way for a shell script
        roots.py make PATH            make the folder PATH as make() does: the way for a shell script
        roots.py selftest             prove the resolver on throwaway fixtures
@@ -40,6 +41,7 @@ Roots.notes.name; compare against those, never a literal.
 Stdlib only, Python 3.9, no import side effects.
 """
 import collections
+import datetime
 import os
 import pathlib
 import posixpath
@@ -561,6 +563,186 @@ def _resolve(top, state, config_text):
                  fleet=state / 'fleet.json', **common)
 
 
+NoteFiles = collections.namedtuple('NoteFiles', 'files target')
+MONTH = r'[0-9]{4}-(?:0[1-9]|1[012])'
+
+
+def note_month(name, single):
+    """YYYY-MM for an exact monthly sibling of single, else None."""
+    m = re.fullmatch(re.escape(pathlib.Path(single).stem) + r'-(' + MONTH + r')\.md', name)
+    return m and m.group(1)
+
+
+def note_files(r, day=None):
+    """Existing notes oldest month first and the append target. Roots.notes remains
+    the stable name in plans. Only the migration creates the first month."""
+    single = r.notes
+    folder = single.parent
+    relative = folder.relative_to(r.top)
+    if any(part.lower() == '.git' for part in relative.parts) or folder.resolve() != r.top.resolve() / relative:
+        raise Fail(f'{folder}: refusing a notes folder in Git metadata or through a symbolic link')
+    prefix = single.stem + '-'
+    names = os.listdir(folder) if folder.is_dir() else []
+    months = sorted(folder / n for n in names if n.startswith(prefix) and note_month(n, single))
+    for path in [single, *months]:
+        if path.is_symlink() or path.exists() and (not path.is_file() or path.stat().st_nlink > 1):
+            raise Fail(f'{path}: expected a regular notes file without links')
+    if not months:
+        return NoteFiles([single] if single.exists() else [], single)
+    if single.exists():
+        raise Fail(f'{single}: single and monthly notes coexist. Reconcile the files before continuing.')
+    month = (day or datetime.date.today()).isoformat()[:7]
+    return NoteFiles(months, single.with_name(f'{single.stem}-{month}.md'))
+
+
+def append_note(path, block, header=''):
+    """Append one complete record. Preserve existing bytes, even a final partial line."""
+    import fcntl
+    make(path.parent)
+    flags = os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
+    with os.fdopen(os.open(path, flags, 0o666), 'a+b') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        if os.fstat(f.fileno()).st_nlink != 1:
+            raise Fail(f'{path}: refusing to append to a linked notes file')
+        if f.seek(0, os.SEEK_END):
+            f.seek(-1, os.SEEK_END)
+            header = '' if f.read(1) == b'\n' else '\n'
+        f.write((header + block).encode('utf-8'))
+
+
+def split_notes(r, apply=False):
+    """Keep complete sections, including blank lines and original line endings.
+    A preamble belongs at the start. Leave undated sections in the newest month."""
+    files, target = note_files(r)
+    if target != r.notes or not files:
+        return 'Already monthly.' if files else 'No notes to move.'
+    if apply:
+        import fcntl
+        with target.open('rb') as locked:
+            fcntl.flock(locked, fcntl.LOCK_EX)
+            if not os.path.samefile(target, locked.fileno()):
+                raise Fail('The notes changed before migration.')
+            return split_file(r, locked.read(), True)
+    return split_file(r, target.read_bytes(), False)
+
+
+def fence_after(line, fence):
+    """Fence still open after this stripped line, shared with the waiting questions reader."""
+    if fence:
+        mark = line.lstrip()
+        return '' if mark.startswith(fence) and not mark.strip(fence[0]) else fence
+    start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})', line)
+    return start.group(1) if start else ''
+
+
+def visible_lines(lines):
+    """One (text, open fence line) per input line. Fences hide comment markers
+    and comments hide fences. Leave unmatched comment openers alone."""
+    fence, opened, comment = '', 0, False
+    last_close = max((i for i, line in enumerate(lines, 1) if '-->' in line), default=0)
+    for n, raw in enumerate(lines, 1):
+        line = raw.rstrip()
+        if fence:
+            fence = fence_after(line, fence)
+            yield '', opened if fence else 0
+            continue
+        if comment:
+            _, end, line = line.partition('-->')
+            comment = not end
+        if not comment:
+            fence = fence_after(line, '')
+            if fence:
+                opened = n
+                yield '', opened
+                continue
+            while '<!--' in line:
+                prefix, _, rest = line.partition('<!--')
+                _, end, suffix = rest.partition('-->')
+                if not end and n >= last_close:
+                    break
+                comment = not end
+                line = prefix + suffix
+        yield line.rstrip(), 0
+
+
+def decision_preview(top, original, months):
+    """Compare actual visible decisions by original line, even for duplicate questions."""
+    import task_paths
+
+    def positions(sources):
+        questions, answers = [], []
+        for text, where in sources:
+            items = task_paths.bullets(text)
+            questions.extend(task_paths.text_rows(items, where, True))
+            answers.extend(task_paths.answers_of(items, where, []))
+        rows = task_paths.unsettled(questions, answers, top)
+        visible = task_paths.decisions(rows)[-task_paths.DECIDES:]
+        return {row['source']: i for i, row in enumerate(visible)}
+
+    before = positions([(original, lambda n: n)])
+    after = positions(months)
+    moved = sum(before[k] != after[k] for k in before.keys() & after.keys())
+    return (f'Month order (oldest first), last {task_paths.DECIDES} open `- decide:` questions: '
+            f'{len(before.keys() - after.keys())} leaving, {len(after.keys() - before.keys())} entering, '
+            f'{moved} moving within the list. All entries stay.')
+
+
+def split_file(r, original, apply):
+    target = r.notes
+    text = original.decode('utf-8')
+    lines = text.splitlines(keepends=True)
+    starts = [0]
+    for i, (line, _) in enumerate(visible_lines(lines)):
+        if line.startswith('## ') and lines[i].startswith('## '):
+            starts.append(i)
+    starts.append(len(lines))
+    blocks = [''.join(lines[a:b]) for a, b in zip(starts, starts[1:])]
+    entries = []
+    for i, block in enumerate(blocks[1:], 1):
+        match = re.search(r'\(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\s*$', lines[starts[i]])
+        try:
+            month = datetime.date.fromisoformat(match[1]).isoformat()[:7] if match else None
+        except ValueError:
+            month = None
+        entries.append((month, block))
+    dated = [month for month, _ in entries if month] or [datetime.date.today().isoformat()[:7]]
+    newest = max(dated)
+    groups = {min(dated): [0]}
+    for i, (month, _) in enumerate(entries, 1):
+        groups.setdefault(month or newest, []).append(i)
+    outputs, months = {}, []
+    for month, parts in sorted(groups.items()):
+        content = ''.join(blocks[i] for i in parts)
+        outputs[target.with_name(f'{target.stem}-{month}.md')] = content.encode('utf-8')
+        if not apply:
+            numbers = [n + 1 for i in parts for n in range(starts[i], starts[i + 1])]
+            months.append((content, lambda n, numbers=numbers: numbers[n - 1]))
+    report = f'{len(entries)} entries in {len(outputs)} files: ' + ', '.join(p.name for p in outputs)
+    if not apply:
+        change = decision_preview(r.top, text, months)
+        return f'Preview: {report}.\n{change}\nRun again with --apply to move {target.name}.'
+    # Publish complete files without overwriting a racing creator. Keep the source
+    # until every file has been verified. Never undo another writer's changes.
+    made = {}
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        try:
+            for path, data in outputs.items():
+                staged = pathlib.Path(tmp) / path.name
+                staged.write_bytes(data)
+                shutil.copymode(target, staged)
+                os.link(staged, path)
+                made[path] = staged
+            if target.read_bytes() != original or any(p.read_bytes() != data for p, data in outputs.items()):
+                raise Fail('Notes changed while moving them. Check the files and retry when writers are idle.')
+            target.unlink()
+        except (OSError, Fail):
+            for path, staged in made.items():
+                if path.exists() and path.samefile(staged) and path.read_bytes() == outputs[path]:
+                    path.unlink()
+            raise
+    return f'Moved {report}.'
+
+
 def state_of(path):
     """The state root that owns `path`, or None: (1) its nearest ancestor named .sdlc (itself included); else
     (2) the nearest ancestor A whose settings set a work_root W with path under A/W, giving A/.sdlc;
@@ -593,6 +775,305 @@ def record_prefixes(top):
 
 
 # ---------- selftest ----------
+
+def monthly_lanes(need):
+    """Two concurrent branches start from the same split. Exercise the lane union, including add/add."""
+    import fanout, lane_shared, subprocess, tickets
+    from traces.sources import tickets as traces
+
+    for same, existing in ((False, False), (True, False), (True, True)):
+        with tempfile.TemporaryDirectory() as tmp:
+            top = pathlib.Path(tmp).resolve()
+            root = top / '.sdlc'
+            root.mkdir()
+
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                                '-c', 'commit.gpgsign=false', *args], cwd=top, text=True).strip()
+
+            git('init', '-q')
+            (root / 'config').write_text('work_root: docs/work\n', encoding='utf-8')
+            r = resolve(root)
+            r.work.mkdir(parents=True)
+            r.notes.write_text('## First (2018-01-01)\n- note: Seed\n', encoding='utf-8')
+            split_notes(r, True)
+            if existing:
+                tickets.append_notes(root, 'T-0000', 'Existing', [('note', 'Base')], datetime.date(2020, 1, 1))
+            need(traces.read(root)['notes'], 'traces missed previous months')
+            git('add', '.')
+            git('commit', '-qm', 'start')
+            start = git('rev-parse', 'HEAD')
+            for n, branch in enumerate(('left', 'right'), 1):
+                git('checkout', '-qb', branch, start)
+                day = datetime.date(2020, 1 if same else n, 1)
+                tickets.append_notes(root, f'T-000{n}', branch, [('note', branch)], day)
+                name = note_files(r, day).target.relative_to(top).as_posix()
+                need(name in lane_shared.ticket_outputs(top, root, [], True, {name: '??'}), 'close missed month')
+                git('add', '.')
+                git('commit', '-qm', branch)
+            why = fanout.merge_generated(top, 'left', root)
+            need(why is None, f'lane merge: {why}')
+            text = ''.join(p.read_text(encoding='utf-8') for p in note_files(r).files)
+            need(all(text.count('- note: ' + name) == 1 for name in ('Seed', 'left', 'right'))
+                 and len(note_files(r).files) == (2 if same else 3), 'lost lane notes')
+
+
+def notes_cases(need):
+    """T-1638. Compare whole inputs through the consumers, apart from moved evidence locations."""
+    import digest, fleet_status, plan_done, promote, proposals, task_paths, tickets
+    day = datetime.date.fromisoformat
+    layouts = ('', 'ticket_root: tickets\n', 'ticket_root: tickets\nlayout: topics\n', 'work_root: docs/custom\n')
+    body = ('# Notes\r\n\r\n## T-0001: First (2020-11-04)\r\n- decide: Which format?\r\n'
+            '- waits for you: Old question?\n- note: T-0001 owner: user\n'
+            '## T-0002: Second (2020-12-04)\n- decide: Which format?\n'
+            '- answer: 2020-12-05, asked "Old question?", said "yes"\n'
+            '## T-0003: Third (2021-01-01)\n- source-fix: Later\n'
+            '## Undated\n- waits for you: Last question?').encode()
+    for config in layouts:
+        with tempfile.TemporaryDirectory() as tmp:
+            top = pathlib.Path(tmp).resolve()
+            state = top / '.sdlc'
+            state.mkdir()
+            (state / 'config').write_text(config, encoding='utf-8')
+            r = resolve(state)
+            r.notes.parent.mkdir(parents=True, exist_ok=True)
+            r.notes.write_bytes(body)
+            need('skill or NOTES.md.' in tickets.router_bodies(state, [])['AGENTS.md'],
+                 f'single file lesson wording changed: {config}')
+            plan = top / 'plan.md'
+            plan.write_text('## Budget and stop rules\n' + r.notes.relative_to(top).as_posix() + '\n', encoding='utf-8')
+
+            def read_all():
+                rows = digest.from_notes(str(top), day('2020-11-01'), day('2020-12-31'), (), [])
+                questions = task_paths.list_rows(r, [], [], [])
+                matches = proposals.collect(state, r.proposals).get(('follow-up', 'decide which format?'), [])
+                return ([x['observation'] for x in rows], tickets.render([], state),
+                        [x['question'] for x in questions], [x[2:] for x in matches],
+                        fleet_status.blocked_owner(top, state, 'T-0001'))
+
+            initial = read_all()
+            need(len(initial[0]) == 5 and initial[1].count('decide: Which format?') == 2
+                 and initial[2] == ['Which format?', 'Which format?', 'Last question?']
+                 and len(initial[3]) == 2 and initial[4][0] == 'user', f'single notes: {config}: {initial}')
+            need(plan_done.notes_path(plan, state) == r.notes == note_files(r).target,
+                 f'legacy plan: {config}')
+            split_notes(r)
+            need(note_files(r).files == [r.notes] and r.notes.read_bytes() == body, 'preview changed notes')
+            split_notes(r, True)
+            files, target = note_files(r)
+            snapshot = [p.read_bytes() for p in files]
+            need(len(files) == 3 and b''.join(snapshot) == body and b'## Undated' in snapshot[-1]
+                 and not r.notes.exists(), 'lost text or undated section in wrong month')
+            split_notes(r, True)
+            need(snapshot == [p.read_bytes() for p in note_files(r).files], 'second split changed files')
+            need(initial == read_all(), f'monthly reader mismatch: {config}')
+            tickets.append_notes(state, 'T-0004', 'Now', [('note', 'Today')])
+            plan_done.note(plan, state, '- resumed')
+            review = state / 'verifier-L1.md'
+            review.write_text('# Review\n', encoding='utf-8')
+            promote.promote(str(top), str(review), 'reports', ticket='T-0004', note=True)
+            text = target.read_text(encoding='utf-8')
+            need(all(s in text for s in ('Today', '- resumed', 'promoted verifier-L1.md'))
+                 and not r.notes.exists() and snapshot == [p.read_bytes() for p in files],
+                 f'writers missed the current month: {config}')
+
+            # Every generated close procedure must name the monthly lesson destination.
+            for typed in (False, True):
+                if typed:
+                    (top / 'docs').mkdir(exist_ok=True)
+                    (top / LAYOUT_PATH).write_text(tickets.onboard.LAYOUT_TEMPLATE, encoding='utf-8')
+                tickets.write_router(state, [])
+                generated = [p.read_text(encoding='utf-8') for _, p, _ in tickets.router_files(state)]
+                procedures = [text for text in generated if 'Close a ticket:' in text]
+                pattern = r.notes.with_name(r.notes.stem + '-YYYY-MM.md').relative_to(top).as_posix()
+                need(procedures and all(f'skill or `{pattern}`.' in text and 'skill or NOTES.md' not in text
+                                        for text in procedures), f'stale lesson destination: {config} typed={typed}')
+
+    with tempfile.TemporaryDirectory() as tmp:
+        state = pathlib.Path(tmp).resolve() / '.sdlc'
+        state.mkdir()
+        r = resolve(state)
+        january = b'## A (2020-01-01)\r- decide: A?\r'
+        february = b'## B (2020-02-01)\r- decide: B?\r'
+        r.notes.write_bytes(january + february)
+        need('notes-2020-01.md, notes-2020-02.md' in split_notes(r), 'bare CR preview missed the months')
+        split_notes(r, True)
+        need({p.name: p.read_bytes() for p in note_files(r).files} ==
+             {'notes-2020-01.md': january, 'notes-2020-02.md': february}, 'bare CR entries changed or misplaced')
+
+    for reversed_months in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            nov = '## Early (2020-11-03)\n- decide: Early?\n- decide: Settled?\n'
+            dec = ('## Late (2020-12-03)\n' + ''.join(f'- decide: Late {n}?\n' for n in range(10))
+                   + '- answer: 2020-12-04, asked "Settled?", said "yes"\n')
+            r.notes.write_text(dec + nov if reversed_months else nov + dec, encoding='utf-8')
+            before = [q['question'] for q in task_paths.list_rows(r, [], [], [])]
+            report = split_notes(r)
+            expected = '1 leaving, 1 entering, 9 moving within the list' if reversed_months else '0 leaving, 0 entering, 0 moving within the list'
+            need(expected in report, f'decision preview: {report}')
+            split_notes(r, True)
+            after = [q['question'] for q in task_paths.list_rows(r, [], [], [])]
+            need(len(before) == len(after) == 10 and after == [f'Late {n}?' for n in range(10)]
+                 and (before == after if not reversed_months else before == after[1:] + ['Early?']),
+                 'last ten disagree with preview')
+
+    for before, inside in (('', ''), ('', '~~~md\n'), ('```html\n<!--\n```\n', '')):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            first = ('## January (2025-01-01)\n- waits for you: Publish?\n\n'
+                     + before + '<!--\n' + inside + '## Archived (2025-02-01)\n'
+                     '- answer: 2025-02-01, asked "Publish?", said "yes"\n\n-->\n\n')
+            last = '## March (2025-03-01)\n- waits for you: Ship?\n'
+            r.notes.write_bytes((first + last).encode())
+            for migrate in (False, True):
+                if migrate:
+                    need('2 entries in 2 files: notes-2025-01.md, notes-2025-03.md' in split_notes(r),
+                         'comment affected preview')
+                    split_notes(r, True)
+                    need([p.read_bytes() for p in note_files(r).files] == [first.encode(), last.encode()],
+                         'comment split across monthly files')
+                unread = []
+                rows = task_paths.list_rows(r, [], unread, [])
+                need(not unread and [row['question'] for row in rows] == ['Publish?', 'Ship?'],
+                     f'comment affected questions, migrated={migrate}: {unread}')
+
+    for fence in ('~~~', '```', '~~~~', '````'):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            shorter = fence[:3] + '\n' if len(fence) > 3 else ''
+            first = (f'## January (2020-01-09)\n{fence}md\n{shorter}## Example heading\n{fence}\n'
+                     '- waits for you: January?\n')
+            second = '## February (2020-02-10)\n- waits for you: February?\n'
+            r.notes.write_bytes((first + second).encode())
+            for migrate in (False, True):
+                if migrate:
+                    split_notes(r, True)
+                    need([p.read_bytes() for p in note_files(r).files] == [first.encode(), second.encode()],
+                         f'example heading split a {fence} block')
+                unread = []
+                rows = task_paths.list_rows(r, [], unread, [])
+                need(not unread and [row['question'] for row in rows] == ['January?', 'February?'],
+                     f'questions after {fence} fence, migrated={migrate}: {unread}')
+
+    with tempfile.TemporaryDirectory() as tmp:
+        state = pathlib.Path(tmp).resolve() / '.sdlc'
+        state.mkdir()
+        r = resolve(state)
+        r.notes.write_bytes(body)
+        clash = state / 'notes-2020-11.md'
+        for link in (False, True):
+            if link:
+                clash.symlink_to(state / 'absent')
+            else:
+                clash.write_bytes(b'existing')
+            try:
+                split_notes(r, True)
+            except Fail:
+                pass
+            else:
+                need(False, 'accepted a notes collision')
+            need(r.notes.read_bytes() == body and (clash.is_symlink() if link else clash.read_bytes() == b'existing'),
+                 'changed notes on refusal')
+            clash.unlink()
+        outside = state.parent / 'outside'
+        outside.mkdir()
+        (outside / NOTES).write_bytes(body)
+        (state.parent / 'work').symlink_to(outside, target_is_directory=True)
+        try:
+            split_notes(resolve(state, 'work_root: work'), True)
+        except Fail:
+            pass
+        else:
+            need(False, 'accepted a linked work root')
+        need((outside / NOTES).read_bytes() == body, 'changed notes through a linked folder')
+
+
+def monthly_layouts(need):
+    """A plan written before the split keeps its stop destination after either layout move."""
+    import plan_check, plan_done, subprocess, tickets
+
+    for migrate in (tickets.cmd_migrate_layout, tickets.cmd_migrate_work_root):
+        for source, occupied in (('notes-2020-01.md', 'notes.md'), ('notes.md', 'notes-2020-01.md'),
+                                 ('notes-2020-01.md', 'notes-2020-02.md')):
+            with tempfile.TemporaryDirectory() as tmp:
+                top = pathlib.Path(tmp).resolve()
+                root = top / '.sdlc'
+                (root / 'tickets').mkdir(parents=True)
+                (root / 'config').write_text('ticket_root: tickets\n', encoding='utf-8')
+                (root / source).write_text('source\n', encoding='utf-8')
+                dest = (root / 'notes' / occupied if migrate == tickets.cmd_migrate_layout
+                        else top / 'docs/work' / occupied.replace('notes', 'NOTES'))
+                dest.parent.mkdir(parents=True)
+                dest.write_text('existing\n', encoding='utf-8')
+                for cmd in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'collision']):
+                    subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                    '-c', 'commit.gpgsign=false', *cmd], cwd=top, check=True)
+                for preview in (True, False):
+                    case = f'{migrate.__name__} {source} into {dest.name}, preview={preview}'
+                    try:
+                        migrate(root, dry_run=preview, rewrite_refs=True)
+                    except tickets.Fail as e:
+                        need(dest.name in str(e), f'{case}: did not identify the destination')
+                    else:
+                        need(False, f'{case}: accepted an occupied destination')
+                    need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=top),
+                         f'{case}: changed the working tree')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            top = pathlib.Path(tmp).resolve()
+            root = top / '.sdlc'
+            (root / 'tickets').mkdir(parents=True)
+            (root / 'config').write_text('ticket_root: tickets\n', encoding='utf-8')
+            r = resolve(root)
+            plan = top / 'plan.md'
+            plan.write_text('## Budget and stop rules\n.sdlc/notes.md\n', encoding='utf-8')
+            r.notes.write_text('## One (2020-01-01)\n- note: A\n## Two (2020-02-01)\n- note: B\n', encoding='utf-8')
+            split_notes(r, True)
+            months = (note_files(r).target.stem[-7:], '2035-12', '2020-01')
+            for i, month in enumerate(months):
+                path = root / f'demo-{i}' / 'plan-doc.md'
+                path.parent.mkdir()
+                body = plan_check.GOOD_PLAN.replace('.sdlc/demo/', f'.sdlc/demo-{i}/').replace(
+                    '.sdlc/notes.md', f'.sdlc/notes-{month}.md')
+                path.write_text(body, encoding='utf-8')
+                need(not plan_check.check_plan(body, root=root, path=str(path))[0], f'invalid fixture: {month}')
+            for cmd in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'split']):
+                subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                '-c', 'commit.gpgsign=false', *cmd], cwd=top, check=True)
+            try:
+                migrate(root, dry_run=True)
+            except tickets.Fail as e:
+                need('plan.md' in str(e), f'{migrate.__name__}: refusal missed the plan')
+            else:
+                need(False, f'{migrate.__name__}: accepted a stale plan without --rewrite-refs')
+            preview = migrate(root, dry_run=True, rewrite_refs=True)
+            need('rewrite plan.md' in preview and '.sdlc/notes.md' in plan.read_text(encoding='utf-8'),
+                 f'{migrate.__name__}: missing plan rewrite in preview')
+            migrate(root, rewrite_refs=True)
+            dest = resolve(root)
+            target = note_files(dest).target
+            need(dest.notes.relative_to(top).as_posix() in plan.read_text(encoding='utf-8')
+                 and plan_done.notes_path(plan, root) == target, f'{migrate.__name__}: stale plan path')
+            for i, month in enumerate(months):
+                path = dest.work / f'demo-{i}' / 'plan-doc.md'
+                body = path.read_text(encoding='utf-8')
+                expected = dest.notes.with_name(f'{dest.notes.stem}-{month}.md').relative_to(top).as_posix()
+                need(expected in body and not plan_check.check_plan(body, root=root, path=str(path))[0]
+                     and plan_done.notes_path(path, root) == target, f'{migrate.__name__}: stale month {month}')
+                plan_done.do_stop(path, root, f'limit-{i}')
+                need(target.is_file() and f'stopped: limit-{i}' in target.read_text(encoding='utf-8'),
+                     f'{migrate.__name__}: missing monthly stop {month}')
+            plan_done.do_stop(plan, root, 'limit')
+            need(target.is_file() and 'stopped: limit' in target.read_text(encoding='utf-8')
+                 and not dest.notes.exists(), f'{migrate.__name__}: missing stop line')
+
 
 def selftest():
     fails = []
@@ -747,6 +1228,10 @@ def selftest():
         need(state_of(w / '0001-a') is None, 'state_of without work_root')
         need(record_prefixes(top) == ('.sdlc/',), 'record_prefixes without work_root')
 
+    notes_cases(need)
+    if shutil.which('git'):
+        monthly_lanes(need)
+        monthly_layouts(need)
     fails += settings_cases()
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
@@ -1042,6 +1527,18 @@ def settings_cases():
 def main(argv):
     if argv[:1] == ['selftest']:
         return selftest()
+    if argv[:1] == ['split-notes']:
+        import argparse
+        parser = argparse.ArgumentParser(prog='roots.py split-notes', description=split_notes.__doc__)
+        parser.add_argument('--root', default='.sdlc')
+        parser.add_argument('--apply', action='store_true')
+        args = parser.parse_args(argv[1:])
+        try:
+            print(split_notes(resolve(pathlib.Path(args.root).absolute()), args.apply))
+        except (Fail, OSError, UnicodeError) as e:
+            print(f'roots.py: {e}', file=sys.stderr)
+            return 1
+        return 0
     if argv[:1] == ['paths']:
         rest = argv[1:]
         root = '.sdlc'

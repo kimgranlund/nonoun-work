@@ -224,6 +224,7 @@ def collect(root, proposals):
     found = {}
     r = roots.resolve(root)
     work = r.work if r.work != root and root not in r.work.parents else None  # a work_root: line is set
+    notes = set(roots.note_files(r).files)
     bases = [root] + ([work] if work is not None and work.is_dir() else [])
 
     def add(kind, subj, path, line, where, q, extra=''):
@@ -273,7 +274,7 @@ def collect(root, proposals):
                     if role == 'builder' and level not in levels:
                         levels.add(level)
                         add('builder-bump', subj, path, n, 'run', quote(q))
-            elif (here == root and name == 'notes.md') or (work is not None and path == r.notes):  # rule: notes
+            elif path in notes:  # rule: notes
                 try:
                     text = read_source(path)
                 except OSError:
