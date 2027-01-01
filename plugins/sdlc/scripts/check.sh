@@ -193,6 +193,7 @@ job fast migrate-worktrees bash "$root/scripts/migrate-worktrees.sh" --selftest
 job fast rollback_proof python3 "$root/skills/checks-that-bite/scripts/rollback_proof.py"
 job fast cache_probe python3 "$root/skills/checks-that-bite/scripts/cache_probe.py" gate
 job fast resource_budget_example python3 "$root/skills/architect/references/resource_budget_example.py" --self-test
+job fast grill-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' grill-example "$root/skills/grill"
 # The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
 # The guard is the sibling's manifest, not the proof files (T-1146): a deleted proof keeps its job, which then fails
 # naming the missing path, instead of silently dropping out of the list.
