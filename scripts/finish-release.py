@@ -136,12 +136,13 @@ class Release:
         elif self.filled:
             require(self.current == self.checked, "open or altered check results")
 
-    def check_main(self, pushed):
+    def check_main(self, pushed, stable):
         """Inspect a newly advertised tip without changing local refs, objects or FETCH_HEAD."""
         self.merge = False
+        self.changed_entry = None
         self.published = False
         self.backed_up = self.backup_tip == self.tip
-        if self.committed and self.tip == self.head:
+        if self.committed and self.tip == self.head and not stable:
             return True
         parent = git("rev-parse", self.base + "^")
         if self.tip == parent and not pushed:
@@ -155,15 +156,20 @@ class Release:
             if self.committed:
                 ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", self.head, self.tip], cwd=scratch)
                 if ancestor.returncode == 0:
-                    if self.finished:
-                        entry = git("-C", scratch, "ls-tree", self.tip, "--", str(self.report))
-                        self.published = entry == self.report_entry(self.current)
-                        # Later work on main is outside an already completed release.
-                        if self.published and not self.backed_up and self.backup_tip:
-                            git("-C", scratch, "fetch", "-q", "--no-tags", git("remote", "get-url", "origin"),
-                                self.backup_tip)
-                            self.backed_up = entry == git("-C", scratch, "ls-tree", self.backup_tip,
-                                                          "--", str(self.report))
+                    entry = git("-C", scratch, "ls-tree", self.tip, "--", str(self.report))
+                    if entry != git("ls-tree", self.head, "--", str(self.report)):
+                        self.changed_entry = entry
+                        self.published = self.finished and entry == self.report_entry(self.current)
+                    # Later work is outside this release. Only repair an older backup.
+                    if stable and not self.backed_up and self.backup_tip:
+                        git("-C", scratch, "fetch", "-q", "--no-tags", git("remote", "get-url", "origin"),
+                            self.backup_tip)
+                        backup = git("-C", scratch, "ls-tree", self.backup_tip, "--", str(self.report))
+                        self.backed_up = self.changed_entry is not None and backup == entry
+                        if not self.backed_up:
+                            ancestor = subprocess.run(["git", "merge-base", "--is-ancestor",
+                                                       self.backup_tip, self.tip], cwd=scratch)
+                            require(ancestor.returncode == 0, "backup changed, inspect origin/wip/main")
                     return True
                 require(ancestor.returncode == 1, "cannot check origin/main history")
             require(not pushed, "origin/main lost the published release")
@@ -195,7 +201,7 @@ class Release:
                                text=True, env=env, check=True)
                 tree = subprocess.check_output(["git", "write-tree"], env=env, text=True).strip()
             source = git("commit-tree", tree, "-p", self.tip, "-m", f"release {self.version}: read-back")
-        if source != self.tip or source != self.backup_tip:
+        if source != self.tip or not self.backed_up:
             check_origin()
             git("push", "--atomic", "--no-follow-tags", "--force-with-lease=" + MAIN + ":" + self.tip,
                 "--force-with-lease=" + BACKUP + ":" + self.backup_tip, "origin",
@@ -244,8 +250,8 @@ class Release:
         self.tip = remote[MAIN]
         self.backup_tip = remote.get(BACKUP, "")
         self.tracked_backup = local.get("refs/remotes/origin/wip/main", "")
-        main = self.check_main(pushed)
         stable = self.committed and remote.get(STABLE) == self.head
+        main = self.check_main(pushed, stable)
         require(not stable or pushed, "stable without the pushed tag")
         require(not self.finished or stable, "final rows before stable")
         self.done = dict(fill=self.filled, commit=self.committed, tag=tagged, main=main, push=pushed,
@@ -291,6 +297,10 @@ class Release:
         if self.finished and not self.problem:
             require(self.done["attach"] and self.current == self.read_back(),
                     "final report differs from published release")
+        if self.changed_entry is not None and not self.published:
+            # The atomic push can succeed before the local copy is written.
+            require(self.done["stable"] and not self.finished and
+                    self.changed_entry == self.report_entry(self.read_back()), "report changed on origin/main")
         for step, action in STEPS.items():
             state = "done" if self.done[step] else "next" if step == self.next_step() else "later"
             if step == "main" and self.merge:

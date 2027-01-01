@@ -205,12 +205,35 @@ class Finish(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(self.git("rev-parse", "origin/wip/main"), original)
 
+        # Resume after the remote push but before saving the local report.
+        self.git("restore", REPORT)
+        self.call(WORDS)
+        self.assertEqual(before, self.snapshot())
+
         # A backup that lacks the final rows still needs repair.
         self.git("--git-dir", str(self.root / "remote"), "update-ref", "refs/heads/wip/main", TAG + "^{commit}")
         self.git("fetch", "-q", "origin")
         self.call(WORDS)
         self.assertEqual(self.git("rev-parse", "origin/wip/main"), landed)
         self.assertEqual(self.git("rev-parse", "origin/main"), landed)
+
+    def test_repeat_report_conflict(self):
+        self.call(WORDS)
+        self.land(REPORT, "another writer")
+        before = self.snapshot()
+        self.call(WORDS, "report changed on origin/main")
+        self.assertEqual(before, self.snapshot())
+
+    def test_repeat_backup_conflict(self):
+        self.call(WORDS)
+        self.report.write_text("other backup")
+        self.commit("backup")
+        self.git("push", "-q", "origin", "HEAD:wip/main", "--force")
+        self.git("reset", "--hard", TAG)
+        self.report.write_text(self.git("show", "origin/main:" + REPORT) + "\n")
+        before = self.snapshot()
+        self.call(WORDS, "backup changed")
+        self.assertEqual(before, self.snapshot())
 
     def test_red_wait(self):
         self.ci(conclusion="failure")
@@ -224,8 +247,8 @@ class Finish(unittest.TestCase):
         for step in ("fill", "commit", "tag", "main", "push", "backup", "attach", "stable"):
             self.call(step)
         self.land(REPORT, "another writer")
-        self.call("backup")
         before = self.snapshot()
+        self.call("backup", "report changed on origin/main")
         self.call("read-back", "report changed on origin/main")
         self.assertEqual(self.snapshot(), before)
 
