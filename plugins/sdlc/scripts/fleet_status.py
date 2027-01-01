@@ -71,7 +71,7 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 snapshot, and machine.ranked: the classes with a count, by cpu_pct descending; machine.error when
                 `ps` failed. watchers: vite, nodemon, fswatch, watchman, chokidar, tsc -w, supervisor.py watch, any
                 `--watch`.
-  repos[]       name, path, factory, gh, error (a missing directory only), rows[], counts, needs_you[], prs,
+  repos[]       name, path, factory, gh, error (missing or unreadable directory), rows[], counts, needs_you[], prs,
                 release, worktrees (linked worktree count), work_dir (the repo-relative dir of the ticket folders:
                 the work root under a work_root line, else .sdlc; Done since Source cells name it), unread[] (ids of the messages in
                 .sdlc/messages/new/<receiver>/, from file names only), supervisor (null, {error}, or {running,
@@ -100,7 +100,7 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 REST, below; `--no-gh` skips; age_s since it was opened). detail joins the review decision
                 (APPROVED or CHANGES_REQUESTED from each reviewer's latest review; none when no review decides) and
                 the merge state (REST mergeable_state upper-cased: CLEAN, BLOCKED, BEHIND, DIRTY, UNSTABLE, ...)
-                A question carries question, source, age_s and basis (source file age as an estimate, or time
+                A question carries question, source, age_s and basis (source line or file age as an estimate, or time
                 since first seen for an issue). questions_unread marks a partial or failed read.
     prs         {open[], drafts, error?} or "skipped"
     release     branch, default, local, remote, ahead, behind, last_tag, tag_distance, fetched_age_s, unpushed[]
@@ -754,14 +754,26 @@ def since_report(entry, rec, since, gh):
     return closed, merged
 
 
-def waiting_questions(out, root, now, gh):
+def question_dates(repo, path):
+    """One blame per list. Uncommitted lines get Git's zero object id and use the file timestamp."""
+    text = git_out(repo, 'blame', '--line-porcelain', '--no-textconv', '--', os.path.relpath(path, repo))
+    dates = {}
+    line = None
+    for row in (text or '').split('\n'):
+        header = re.fullmatch(r'([0-9a-f]{40,64}) \d+ (\d+)(?: \d+)?', row)
+        if header:
+            line = int(header[2]) if header[1].strip('0') else None
+        elif line and row.startswith('committer-time ') and row[15:].isdigit():
+            dates[line] = int(row[15:])
+    return dates
+
+
+def waiting_questions(out, root, now, gh, blocked):
     """Read waits in process. Keep its list elements intact: embedded text cannot introduce another row."""
     lines, unread = task_paths.waits(root, None, [], now.date(), gh)
     if unread:
         out['questions_unread'] = True
-    blocked = {task_paths.show(root.parent / out['work_dir'] / n['task'] / 'handoff.md'): n
-               for n in out['needs_you'] if n['kind'] == 'blocked'}
-    ages = {}
+    dates = {}
     for i, line in enumerate(lines):
         if line.startswith('## Waits for others:'):
             break
@@ -772,15 +784,22 @@ def waiting_questions(out, root, now, gh):
         source = lines[i + 1].removeprefix('   - from: ')
         # waits synthesizes this question only when the blocked ticket has no specific question.
         existing = blocked.get(source)
-        if existing and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
+        # Factory work stays under Stale or stuck. Its question still belongs under Needs you.
+        if existing and existing['owner'] != 'factory' and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
             existing['question'] = question
             continue
         age = None
         if not source.startswith(('https://', 'http://')):
             path = re.sub(r':\d+$', '', source)
-            if path not in ages:
-                ages[path] = file_age_s(root.parent, path, now.timestamp())
-            age = ages[path]
+            if source != path:
+                if path not in dates:
+                    dates[path] = question_dates(root.parent, path)
+                stamp = dates[path].get(int(source[len(path) + 1:]))
+                if stamp is None:
+                    stamp = os.stat(path).st_mtime
+                age = max(0, int(now.timestamp() - stamp))
+            else:
+                age = file_age_s(root.parent, path, now.timestamp())
             source = os.path.relpath(path, root.parent) + source[len(path):]
         out['needs_you'].append({'kind': 'question', 'question': question, 'source': source,
                                  'age_s': age, 'basis': 'source' if age is not None else 'first seen'})
@@ -812,6 +831,7 @@ def scan_repo(entry, procs, now, active_s, gh, since=None):
     linked = [w for w in linked if os.path.isdir(w)]
     out['worktrees'] = len(linked)
     now_ts = now.timestamp()
+    blocked = {}
     if sdlc_roots.in_use(root):
         for task in sorted(board.task_dirs(root), key=lambda t: t.name.lstrip('.')):
             try:
@@ -829,6 +849,7 @@ def scan_repo(entry, procs, now, active_s, gh, since=None):
                 out['needs_you'].append({'kind': 'blocked', 'id': tid, 'task': task.name, 'title': title,
                                          'owner': owner, 'note': note,
                                          'age_s': file_age_s(repo, str(task / 'handoff.md'), now_ts)})
+                blocked[task_paths.show(task / 'handoff.md')] = out['needs_you'][-1]
             if not board.belongs_on_board(task):
                 continue
             try:
@@ -867,7 +888,7 @@ def scan_repo(entry, procs, now, active_s, gh, since=None):
                                      'detail': ', '.join(x for x in (p['review'], p['merge_state']) if x),
                                      'age_s': max(0, int(now_ts - made.timestamp())) if made else None})
     try:
-        waiting_questions(out, root, now, gh)
+        waiting_questions(out, root, now, gh, blocked)
     except (task_paths.Fail, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError):
         out['questions_unread'] = True
     if since is not None:
@@ -1378,7 +1399,7 @@ def build(data, caps, ping):
     if unread:
         notes.append('questions not read: ' + ', '.join(unread))
     lines.append(head('Needs you', len(needs), 'incomplete' if unread else 'nothing', ', '.join(notes)))
-    complete = any('question' in n and n.get('owner') != 'factory' for n in data['needs_you'])
+    complete = any('question' in n for n in data['needs_you'])
     lines += listed(needs, len(needs) if complete else caps['needs'])
     # Moving: one row per repo with its liveness mark, then the rows that are live or idle
     moving = sum(1 for r in data['repos'] for x in r['rows'] if x['state'] in ('live', 'idle'))
@@ -1921,9 +1942,18 @@ def selftest_collect():
               '- waits for you: Settled?\n  - answer: 2026-01-01, asked "Settled?", said "Yes"\n'
               + ''.join('- waits for you: choice %d?\n' % i for i in range(9)))
         write(os.path.join(right, 'TODO.md'), '- waits for you: Old? ``` $(touch %s) \x1b[2J\u202e\n' % marker)
-        age(os.path.join(right, 'TODO.md'), 3 * 86400)
         write(os.path.join(left, 'QUESTIONS.md'), '```\n')
-        ticket(right, '0017-blocked', 'T-0017', 'blocked', False)
+        write(os.path.join(right, '.sdlc', 'config'), 'ticket_root: tickets\n')
+        git(right, 'init', '-q', '-b', 'main')
+        git(right, 'add', 'TODO.md')
+        from unittest.mock import patch
+        with patch.dict(os.environ, GIT_COMMITTER_DATE=iso(now_utc() - datetime.timedelta(days=3))):
+            git(right, 'commit', '-qm', 'old question')
+        old_list = pathlib.Path(right, 'TODO.md')
+        old_list.write_text(old_list.read_text() + '- waits for you: Just added?\n')
+        age(old_list, 60)
+        ticket(right, 'tickets/0017-blocked', 'T-0017', 'blocked', False)
+        ticket(right, 'tickets/0018-factory', 'T-0018', 'blocked', False, 'owner: factory')
         entries = [{'name': name, 'path': os.path.join(tmp, name)} for name in ('left', 'right', 'missing')]
         got = collect(entries, gh=False, write=False, procs=[])
         text = render(got).split('Moving')[0]
@@ -1931,11 +1961,15 @@ def selftest_collect():
            not schema_errors(got, schema) and 'right' in text and 'source 3d ago' in text and '[TODO.md:1]' in text
            and 0 <= text.find('Old?') < text.find('New?') and text.count('choice ') == 9
            and 'theirs?' not in text and 'Settled?' not in text)
+        ok('questions: an uncommitted addition does not inherit an earlier question date',
+           any(n.get('question') == 'Just added?' and 60 <= n['age_s'] < 3600 for n in got['needs_you']))
         ok('questions: partial and missing projects are named even without rows',
            'questions not read: left, missing' in text and 'Needs you: incomplete' in
            render(collect(entries[-1:], gh=False, write=False, procs=[])))
         ok('questions: a blocked ticket carries its question once', sum('T-0017' in row for row in text.splitlines()) == 1
            and text.count('What unblocks T-0017?') == 1 and text.count('0017-blocked') == 1)
+        ok('questions: the factory ticket stays stale but its unblock question appears once',
+           text.count('What unblocks T-0018?') == 1 and 'owner factory' in render(got).split('Stale or stuck')[-1])
         ok('questions: shell syntax is data, fences and controls cannot escape the display',
            '$(touch ' in text and not os.path.exists(marker) and not any(x in text for x in ('```', '\x1b', '\u202e')))
 
