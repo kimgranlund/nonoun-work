@@ -27,6 +27,13 @@
 # job fails when a case is in no shard job or in two.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# On macOS /usr/bin/git only finds and starts the real Git, about 7 ms a call (T-1627). Put the program folder of that
+# Git first on PATH, as Git does itself for the programs it starts. scripts/check-design.sh and check.sh hold the same lines.
+if [ "$(uname -s)" = Darwin ] && [ "$(command -v git)" = /usr/bin/git ] &&
+   git_folder=$(git --exec-path) && "$git_folder/git" --version >/dev/null 2>&1; then
+  PATH="$git_folder:$PATH"
+fi
+echo "git: $(command -v git)"
 tier=full
 fallback=${SDLC_CHECK_FALLBACK:-}
 unset SDLC_CHECK_FALLBACK

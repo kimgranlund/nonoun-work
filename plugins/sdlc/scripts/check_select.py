@@ -820,6 +820,66 @@ def proof_cases(env):
     finally:
         shutil.rmtree(top, ignore_errors=True)
 
+    # T-1627: which Git a job finds. Stand-ins take the place of the starter of Apple, of uname and of the program folder.
+    top = fixture(False)
+    try:
+        gate = os.path.join(top, PREFIX, 'scripts', 'check.sh')
+        with open(gate) as fh:
+            code = fh.read()
+        with open(os.path.join(top, PREFIX, 'scripts', 'check.py'), 'w') as fh:
+            fh.write('import json, os, shutil, subprocess\n'
+                     'repo = os.path.join(os.environ["TMPDIR"], "made")\n'
+                     'subprocess.run(["git", "init", "-q", repo], check=True)\n'
+                     'print("found " + json.dumps([os.environ["PATH"], shutil.which("git"), sorted(os.listdir(repo + "/.git")),\n'
+                     '      [shutil.which(x) for x in ("python3", "bash", "sh", "node", "cc", "uname")]]))\n')
+        real = shutil.which('git')
+        starter, program, dead, empty, other, home = (os.path.join(top, '.git', x) for x in
+                                                      ('starter', 'program', 'dead', 'empty', 'other', 'home'))
+        asks = '[ "$1" = --exec-path ] && { echo "$FOLDER"; exit "$FOLDER_RC"; }\n'
+        for folder, name, text in ((starter, 'git', asks + 'exec "%s" "$@"' % real), (other, 'git', asks + 'exec "%s" "$@"' % real),
+                                   (starter, 'uname', 'echo "$SYSTEM"'), (program, 'git', 'exec "%s" "$@"' % real),
+                                   (dead, 'git', 'exit 1'), (empty, 'git-shell', 'exit 0')):
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, name), 'w') as fh:
+                fh.write('#!/bin/sh\n%s\n' % text)
+            os.chmod(os.path.join(folder, name), 0o755)
+        os.makedirs(home)
+
+        def which_git(name, path, first, folder=program, rc='0', system='Darwin', stubs=True):
+            """first: the folder the check puts in front of path, '' for none."""
+            with open(gate, 'w') as fh:
+                fh.write(code.replace('/usr/bin/git', os.path.join(starter, 'git')) if stubs else code)
+            subprocess.run(['git', '-C', top, 'commit', '-qam', name, '--allow-empty', '--no-gpg-sign'], check=True, env=env)
+            with open(os.path.join(top, PREFIX, 'scripts', 'check.py'), 'a') as fh:  # this edit starts the job check.py alone
+                fh.write('# edit\n')
+            with tempfile.TemporaryDirectory() as tmp:
+                run_env = {k: v for k, v in env.items() if k not in ('SDLC_BASE_SHA', 'SDLC_CHECK_RECORD', 'GIT_EXEC_PATH')}
+                run_env.update(PATH=path, FOLDER=folder, FOLDER_RC=rc, SYSTEM=system, TMPDIR=tmp, HOME=home, PYTHONDONTWRITEBYTECODE='1')
+                r = subprocess.run(['bash', gate, '--changed', '--jobs', '1'], cwd=top, env=run_env, capture_output=True, text=True)
+            found = [json.loads(x[6:]) for x in r.stdout.splitlines() if x.startswith('found ')]
+            want_path = first + ':' + path if first else path
+            tools = [shutil.which(x, path=path) for x in ('python3', 'bash', 'sh', 'node', 'cc', 'uname')]
+            git_path = shutil.which('git', path=want_path)
+            cases.append(('git: ' + name, r.returncode == 0 and len(found) == 1 and found[0][:2] == [want_path, git_path] and found[0][3] == tools
+                          and {'hooks', 'info'} <= set(found[0][2]) and r.stdout.startswith('git: %s\n' % git_path)
+                          and r.stderr == '' and os.listdir(home) == [], (found, r.stdout, r.stderr)))
+
+        path = starter + ':' + env.get('PATH', os.environ['PATH'])
+        which_git('a job finds the Git of the program folder first, and each other program as before', path, program)
+        which_git('the program folder already first stays there once', program + ':' + path, '')
+        which_git('a starter that fails changes nothing', path, '', rc='1')
+        which_git('a folder that is not there changes nothing', path, '', folder=os.path.join(top, 'absent'))
+        which_git('a folder without git changes nothing', path, '', folder=empty)
+        which_git('a folder with a git that does not run changes nothing', path, '', folder=dead)
+        which_git('Linux changes nothing', path, '', system='Linux')
+        which_git('another git than the starter changes nothing', other + ':' + path, '')
+        if sys.platform == 'darwin':  # the real starter, where it finds a Git
+            r = subprocess.run(['/usr/bin/git', '--exec-path'], capture_output=True, text=True,
+                               env={k: v for k, v in env.items() if k != 'GIT_EXEC_PATH'})
+            which_git('the starter of this Mac', '/usr/bin:' + os.environ['PATH'], r.stdout.strip(), stubs=False)
+    finally:
+        shutil.rmtree(top, ignore_errors=True)
+
     # T-1350: the test commands of the other plugins, with a planted skill that names its own.
     source = os.path.join(HERE, '..', '..', '..', 'scripts', 'plugin-tests.py')
     if not os.path.isfile(source):

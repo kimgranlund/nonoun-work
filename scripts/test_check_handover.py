@@ -361,8 +361,11 @@ for key in ('TMPDIR', 'TMP', 'TEMP'):
         self.write('plugins/design/skills/other/new', '')
         tools = self.root.parent / 'tools'
         tools.mkdir()
-        for tool in ('python3', 'git', 'bash'):
+        for tool in ('python3', 'bash'):
             (tools / tool).symlink_to(shutil.which(tool))
+        # Git started through a link looks for its own commands beside the link (T-1627).
+        (tools / 'git').write_text(f'#!/bin/sh\nexec "{shutil.which("git")}" "$@"\n')
+        (tools / 'git').chmod(0o755)
         out = self.invoke(status=2, PATH=str(tools))
         self.assertIn('not checked', out)
         self.assertIn('node', out)
