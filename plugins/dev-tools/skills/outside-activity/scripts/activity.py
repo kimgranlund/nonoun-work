@@ -178,11 +178,18 @@ def scan(repo, start, owner, excluded, errors):
         yield item
 
 
+def day(text):
+    # Python 3.11 and newer would also take 20261201, and older ones would not.
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text, re.ASCII):
+        raise ValueError("expected YYYY-MM-DD")
+    return date.fromisoformat(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repositories", nargs="*", metavar="OWNER/REPO")
     parser.add_argument("--file", type=Path, help="one OWNER/REPO per line")
-    parser.add_argument("--since", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
+    parser.add_argument("--since", type=day, required=True, metavar="YYYY-MM-DD")
     parser.add_argument("--owner", help="account answering, defaults to the signed-in user")
     parser.add_argument("--exclude", action="append", default=[], metavar="LOGIN")
     parser.add_argument("--json", action="store_true")

@@ -193,6 +193,11 @@ class Activity(unittest.TestCase):
         self.assertEqual(error.exception.code, 2)
         self.assertFalse(self.gh.calls)
 
+    def test_date_has_one_form(self):
+        for text in ("20261201", "2026-W49-2", "2026-12-1", "2026-13-01"):
+            with self.subTest(text), self.assertRaises(ValueError):
+                activity.day(text)
+
     def test_quiet(self):
         self.assertEqual(self.invoke(REPO), "No outside activity.\n")
 

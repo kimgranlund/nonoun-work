@@ -28,6 +28,7 @@ If it cannot, the question stays open.
 
 - Once, reserve the owner's account on a separate device. Give agents only [app installation access](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation), attributed to the app.
   This avoids a second free personal account, which [GitHub's terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) prohibit.
+  The same terms allow one free machine account beside it, used only for automated work. Agents could write through that account instead of an app.
 - Each time, add a [reaction](https://docs.github.com/en/rest/reactions/reactions) or submit a [pull request review](https://docs.github.com/en/rest/pulls/reviews).
   Cloud readers can fetch either. A reaction names its target but carries no copy of the question. Editing the target can change its meaning.
 - A review can carry the full answer and commit ID. An agent would need the owner's access or control of the reader to pass as that account.
