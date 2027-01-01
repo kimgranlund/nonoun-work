@@ -21,7 +21,25 @@ True
 ...     _ = (root / 'sitecustomize.py').write_text("import os, subprocess\nos.getloadavg = lambda: (0,0,0)\ndef unavailable(*a, **kw): raise FileNotFoundError()\nsubprocess.Popen = unavailable\n")
 ...     args = [sys.executable, str(skill.parents[1] / 'scripts/fleet_status.py'), 'render', flag]
 ...     reply = subprocess.check_output(args, cwd=tmp, text=True, env=dict(HOME=tmp, PYTHONPATH=tmp))
+...     handoff = task / 'handoff.md'
+...     _ = handoff.write_text(handoff.read_text() + 'owner: factory\n')
+...     args += ['--repos', 'app', '--ping', '--since', 'last']
+...     factory = subprocess.check_output(args, cwd=tmp, text=True, env=dict(HOME=tmp, PYTHONPATH=tmp))
 >>> 'PRs not checked' in reply and 'T-0003' in reply.partition('Moving')[0] and 'decision' in reply and '[0003-mail]' in reply
+True
+>>> 'blocked, owner factory' in factory and 'missing approval' not in factory
+True
+>>> 'question' in factory and 'decision' not in factory
+True
+
+```
+
+A display-only question cannot carry the missing reason. Include the stop
+in the output before the no-questions exit.
+
+```pycon
+>>> output = text.split('## 2. Print it')[1].split('## 3. Ask once')[0]
+>>> all(word in output for word in ('factory-owned', 'handoff.md', 'reason unknown', 'even when no question'))
 True
 
 ```
