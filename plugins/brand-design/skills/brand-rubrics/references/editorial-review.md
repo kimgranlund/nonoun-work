@@ -1,6 +1,6 @@
 # Review a headline or passage in context
 
-Use this diagnostic for individual passages, including pieces in a larger audit. For one passage, return this
+Use this diagnostic for passages reviewed as copy, including pieces in a larger audit. For one passage, return this
 diagnostic only and say that the Brand Voice rubric was not scored: one line cannot show tone across surfaces or a
 naming system. For a formal Brand Voice evaluation, attach relevant findings as evidence under
 [D3 and D4](rubric-brand-voice.md). Retain existing 1–5 scores and severity.
