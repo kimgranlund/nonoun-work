@@ -52,7 +52,24 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1697 | [1697-explore-variants-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1385) | design: explore-variants and fill-worksheet are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1698 | [1698-ui-content-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1386) | design: ui-content and ui-anatomy are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1699 | [1699-ui-geometry-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1387) | design: ui-geometry and ui-colors are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1700 | [1700-authoring-voice-tried-from-start-to-end](1700-authoring-voice-tried-from-start-to-end/handoff.md) | brand-design: authoring-voice is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1700 | [1700-authoring-voice-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1388) | brand-design: authoring-voice is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1701 | [1701-ended-process-group-on-a-mac](https://github.com/kimgranlund/nonoun-work/issues/1405) | all: a program that ended by itself a moment ago does not turn its stop into an error on a Mac | bug | L2 | P2 | none | 🔵 ready |
+| T-1702 | [1702-component-variants-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1406) | design: component-variants and wireframe-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1703 | [1703-ui-materials-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1407) | design: ui-materials is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1704 | [1704-svg-figure-authoring-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1408) | design: svg-figure-authoring and ship-digest are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1705 | [1705-ui-docs-site-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1409) | design: ui-docs-site and ui-kit-inspector are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1706 | [1706-ui-iconographer-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1410) | design: ui-iconographer and ui-showcase-bento are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1707 | [1707-creative-team-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1411) | design: creative-team and brand-system are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1708 | [1708-ui-interaction-dev-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1412) | design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1709 | [1709-ui-design-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1413) | design: ui-design-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1710 | [1710-make-brand-guidelines-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1414) | brand-design: make-brand-guidelines and brand-expression are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1711 | [1711-council-rules-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1415) | brand-design: council-rules, brand-methodology-rules, make-critic and make-council are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1712 | [1712-chrome-extension-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1416) | dev-tools: chrome-extension and browser-extension-verify are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1713 | [1713-figma-plugin-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1417) | dev-tools: figma-plugin and google-analytics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1714 | [1714-release-reconciliation-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1418) | dev-tools: release-reconciliation, outside-activity and git-bare-repo-setup are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1715 | [1715-handoff-format-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1419) | sdlc: handoff-format, handoff and plan are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1716 | [1716-report-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1420) | sdlc: report, board and fleet-status are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1717 | [1717-fanout-tried-from-start-to-end](1717-fanout-tried-from-start-to-end/handoff.md) | sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -75,7 +92,7 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 31
+- ready: 48
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -107,6 +124,23 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1698 design: ui-content and ui-anatomy are tried from start to end on a small sample (1698-ui-content-tried-from-start-to-end)
   - T-1699 design: ui-geometry and ui-colors are tried from start to end on a small sample (1699-ui-geometry-tried-from-start-to-end)
   - T-1700 brand-design: authoring-voice is tried from start to end on a small sample (1700-authoring-voice-tried-from-start-to-end)
+  - T-1701 all: a program that ended by itself a moment ago does not turn its stop into an error on a Mac (1701-ended-process-group-on-a-mac)
+  - T-1702 design: component-variants and wireframe-review are tried from start to end on a small sample (1702-component-variants-tried-from-start-to-end)
+  - T-1703 design: ui-materials is tried from start to end on a small sample (1703-ui-materials-tried-from-start-to-end)
+  - T-1704 design: svg-figure-authoring and ship-digest are tried from start to end on a small sample (1704-svg-figure-authoring-tried-from-start-to-end)
+  - T-1705 design: ui-docs-site and ui-kit-inspector are tried from start to end on a small sample (1705-ui-docs-site-tried-from-start-to-end)
+  - T-1706 design: ui-iconographer and ui-showcase-bento are tried from start to end on a small sample (1706-ui-iconographer-tried-from-start-to-end)
+  - T-1707 design: creative-team and brand-system are tried from start to end on a small sample (1707-creative-team-tried-from-start-to-end)
+  - T-1708 design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample (1708-ui-interaction-dev-tried-from-start-to-end)
+  - T-1709 design: ui-design-system is tried from start to end on a small sample (1709-ui-design-system-tried-from-start-to-end)
+  - T-1710 brand-design: make-brand-guidelines and brand-expression are tried from start to end on a small sample (1710-make-brand-guidelines-tried-from-start-to-end)
+  - T-1711 brand-design: council-rules, brand-methodology-rules, make-critic and make-council are tried from start to end on a small sample (1711-council-rules-tried-from-start-to-end)
+  - T-1712 dev-tools: chrome-extension and browser-extension-verify are tried from start to end on a small sample (1712-chrome-extension-tried-from-start-to-end)
+  - T-1713 dev-tools: figma-plugin and google-analytics are tried from start to end on a small sample (1713-figma-plugin-tried-from-start-to-end)
+  - T-1714 dev-tools: release-reconciliation, outside-activity and git-bare-repo-setup are tried from start to end on a small sample (1714-release-reconciliation-tried-from-start-to-end)
+  - T-1715 sdlc: handoff-format, handoff and plan are tried from start to end on a small sample (1715-handoff-format-tried-from-start-to-end)
+  - T-1716 sdlc: report, board and fleet-status are tried from start to end on a small sample (1716-report-tried-from-start-to-end)
+  - T-1717 sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample (1717-fanout-tried-from-start-to-end)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
