@@ -10,7 +10,7 @@ The validator prints the stage a suite's contents imply (`inferred stage N`): 1 
 
 - Entry: a target exists and at least one real failure or expected behavior is known.
 - Allowed artifacts: one suite copied from `templates/suite.yaml`; 10 to 20 hand-written cases, each with `added_because`; one `exact` or `programmatic` grader; a target adapter; manual runs.
-- Not allowed: gates, splits, model judges, cases with no evidence, a suite made only of `synthetic` cases.
+- Not allowed: gates, splits, model judges, cases with no evidence, using an all-synthetic rehearsal as evidence to leave Stage 0.
 - Gate to leave: validation succeeds and every case passes. Read the report even on exit 0.
 
 ### Stage 1 (Regression)

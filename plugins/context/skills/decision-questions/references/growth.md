@@ -133,7 +133,9 @@ python3 "$EVAL"/scripts/run_suite.py support-team.suite.yaml \
   --target-version example-model-2026-11-01 --out eval-runs/v1
 ```
 
-Read `eval-runs/v1/report.md` even on exit 0. Twelve dev seeds with two permutations each give 36 rows. Of 33 answered, 29 pass (coverage 0.92). Group failures by `variant_of` in the suite. Check each seed against its evidence independently before blaming the classifier. For wrong gold, correct the seed with its basis and evidence, bump the question set version (copied into the suite), regenerate and rerun the unchanged target to a fresh folder.
+Read `eval-runs/v1/report.md` even on exit 0. Twelve dev seeds with two permutations each give 36 rows. Of 33 answered, 29 pass (coverage 0.92). Group failures by `variant_of` in the suite. Check each seed against its evidence independently before blaming the classifier.
+
+Before correcting a key, copy each original case's `split` from the generated suite to its seed by id. Otherwise changing `expected` can move holdout cases into dev. Correct the seed with its basis and evidence, bump the question set version (copied into the suite) and regenerate. Verify the same ids remain in each split, including variants. Rerun the unchanged target on the original split to a fresh folder.
 
 Here the key holds. All three orders miss `t13` (locked for payment), but only the reversed order misses `t02`.
 
