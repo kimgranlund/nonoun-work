@@ -14,19 +14,15 @@ user-invocable: true
 
 **Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
 
-You are convening the **brand council**: an adversarial review where named practitioners critique
-the work from their own distinct, uncompromising points of view. This is the harshest read in the
-studio. **The council reviews, evaluates, and guides; it does not produce.** A council that only
-compliments is not doing its job.
+Give brand work an adversarial review through distinct lenses and guide revisions. Never produce the work. For a project roster
+run its own convening skill.
 
-**This is the brand instance of `council-rules`' general council machinery.** The roster, the
-sub-council groupings, and the persona files under `references/critics/` are this procedure's own
-configuration; the fan-out mechanics, severity taxonomy, 2-of-3 voting, synthesis shapes, and the
-two-phase model are `council-rules`' machinery, cited throughout rather than restated. Read
-`council-rules` first for the mechanism; this file states only what's brand-specific.
+Read `council-rules` first for fan-out, severity, voting, synthesis and the two-phase
+model. This skill supplies the brand roster, groupings and personas.
 
-**Choose the host before dispatch.** The orchestrator runs phase 1 directly. One isolated
-Chair rolls up anonymous replies when requested. In Codex read [the CLI collection protocol](references/codex.md)
+**Choose the mode before dispatch** (Run modes). For Project single-context simulate only
+phase 1. For isolated runs the host routes critics privately and one isolated Chair rolls up
+anonymous replies when requested. In Codex read [the CLI collection protocol](references/codex.md)
 before convening. It implements the dispatches below for both phases, one critic and scoped
 votes. In Claude Code use unnamed synchronous `Agent` calls. The `Agent` syntax and
 unnamed-dispatch requirement below apply to Claude Code. The input, voting, retry and
@@ -106,9 +102,9 @@ than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps
    every critic persona in the selected sub-council:
    a. `Read` that persona's full file at `${CLAUDE_PLUGIN_ROOT}/skills/check-brand-council/references/critics/critic-<name>.md`.
    b. Dispatch ONE **unnamed** `Agent`-tool call to `brand-judge` (no `name:` field) with a sealed
-      prompt carrying: the full persona file content INLINED (never a path — `brand-judge` does
-      not read the persona off disk itself), the artifact (inlined or its path), and the corpus
-      context (inlined or its path).
+      prompt. Inline the complete persona, artifact and corpus. Supply the roster handle and
+      one common artifact label for the report, following the
+      [blind reply example](references/council-check.md#blind-reply-example) in either mode.
    c. Issue every selected sub-council's dispatches in the SAME turn so they run concurrently —
       not one critic at a time, so an earlier critic's findings never bias a later one.
 3. **Bounded rejection** — `council-rules`' own convention: one re-dispatch on a malformed or
@@ -117,8 +113,9 @@ than restated here. Application points: phase 1 step 4 (ADVISORY tagging), steps
 4. **Collect** every critic's findings **verbatim** — never lossily paraphrased. Any critic seated
    with role `advisor` has its findings tagged **ADVISORY** at this step, carried through every
    later step's output.
-5. **Count the valid independent reports** before any vote, synthesis or Chair dispatch, by the
-   four outcomes: leads and members, or only advisors in an `advisory` run. With a shell use
+5. **Count valid reports** before voting, synthesis or Chair dispatch. In Project mode this
+   counts simulated reads only. Count leads and members, or only advisors in an
+   `advisory` run. Apply the four outcomes. With a shell use
    [the checker](references/council-check.md), also in steps 3, 6, 9 and 11. Name every
    abstention and UNMEASURED seat in every output. Worked case: `leads --deliberate`
    (`luke-s`, `paula-s`, `david-a`), failed seats already retried once:
@@ -168,8 +165,8 @@ For phase 2, follow [steps 9 and 10](references/deliberation-dispatch.md) before
 
 ## Synthesis prompts (B-S1–B-S5) — `council-rules`' five synthesis shapes
 
-- **B-S1 — Convergence.** Which failure did **two or more** critics independently name?
-  Convergence is the highest-confidence problem; lead with it.
+- **B-S1. Convergence.** Which failure did at least two critics independently name? Lead
+  with it. In Project mode describe overlap only, never independent convergence.
 - **B-S2 — Highest severity.** Across all critics, the single most load-bearing finding — the one
   that, unaddressed, makes the rest moot. Name it and why.
 - **B-S3 — The productive tension.** Where do two critics genuinely disagree (e.g., John H.'s

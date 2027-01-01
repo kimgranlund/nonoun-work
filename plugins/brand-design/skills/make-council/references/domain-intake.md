@@ -46,11 +46,9 @@ finalizing the split.
 
 ## 4. Is a sub-council split earned at all?
 
-A domain with genuinely one coherent lens (a narrow artifact type reviewed by one kind of
-practitioner) does not need sub-councils invented to look more like the brand instance. State this
-explicitly in the new skill's own body — "this instance runs `full` only, no sub-council split,
-because <reason>" — rather than manufacturing a second family with one member each just to have a
-table with more than one row.
+One family needs no split. Default to `full`, but seat both critics under one ordinary
+token such as `label`. Use that token for the lead declaration and convener mapping too.
+`full` selects the active roster and can never be a membership.
 
 ## Output of this step
 

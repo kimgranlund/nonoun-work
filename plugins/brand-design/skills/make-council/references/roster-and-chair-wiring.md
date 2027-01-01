@@ -2,23 +2,15 @@
 
 ## Why `council-chair-agent` is reused, never re-minted, by default
 
-`agents/council-chair-agent.md`'s own input contract already treats the critic-shell agent as a named
-PARAMETER, not a hardcoded fact: "the critic-shell agent's name (e.g. `brand-judge`) and its
-deliberation-round output contract" is item 5 of what every dispatch to it must carry. Read its
-body end to end — nowhere does it mention brand, brand-judge's severity table, or any brand-
-specific artifact type. Its whole contribution is routing, collection, anonymization bookkeeping,
-and roll-up formatting — genuinely domain-neutral mechanics, already generalized in the S3 build
-this ticket's campaign completed before S4. A new council instance dispatches this SAME agent for
-its own phase 2, naming its own critic-shell agent and its own anonymized finding set in the sealed
-prompt; nothing about `council-chair-agent`'s file changes.
+The host keeps the roster, assignments and judge prompts private. Follow
+[deliberation dispatch](../../check-brand-council/references/deliberation-dispatch.md).
+The Chair sees anonymous claims and replies by slot and returns a roll-up.
 
-**When a new Chair agent would actually be earned (rare):** only if a new domain's phase 2
-genuinely needs a contract change to what the Chair collects, routes, or returns — not a
-preference, a structural gap (e.g., a domain whose deliberation round needs a fundamentally
-different roll-up shape). That is a shared-agent contract change, which touches every existing
-consumer (`check-brand-council` included), so it routes to `planner` for a real design decision,
-never a silent per-domain fork of `council-chair-agent`'s body. This is the estate's ordinary
-generator/consumer boundary, not a make-council-specific rule.
+If a domain requires a different roll-up contract, escalate to `planner`. Never fork the
+shared Chair in place.
+
+For a project reusing the bundled shell follow [project wiring](project-council.md).
+The new shell instructions below apply only when a different shell is needed.
 
 ## Why the critic-shell agent is the ONE exception to "cite, don't restate"
 
@@ -50,10 +42,8 @@ model/tool tier" to the domain instance, per its own "what a domain instance sup
    Critical/Major/Minor/Noise (recommended, for cross-domain legibility) or adapt to the domain's
    own convention if one already exists elsewhere in that domain's plugin, stated explicitly either
    way.
-5. Dispatch `harness:agent-checker` on the new file before it seats (main procedure step 9),
-   or its fresh-context general sub-agent fallback when `harness` is not installed — this
-   is a genuinely new prompt-carrying artifact, not a citation of an existing one, so it earns the
-   full independent pass `brand-judge` itself already received when it was authored.
+5. Check the shell under step 9 of `make-council`. Full mode requires a fresh reviewer.
+   Only Project single-context uses disclosed self-review.
 
 ## Role-agent wiring — a second per-instance agent family, patterned off `strategy-convener`
 
@@ -94,6 +84,4 @@ agent family.
    enforced by `roster_check.py` on the `## Role agents` section too.
 5. Add its row to the new `roster.md`'s `## Role agents` section (main procedure step 3) — the key
    is the sub-council's own token, the value is the new agent's `name:` handle.
-6. Dispatch `harness:agent-checker` on the new file before it seats (main procedure step 9),
-   or its fresh-context general sub-agent fallback when `harness` is not installed — same
-   independent-pass requirement as the critic-shell agent, once per role agent minted.
+6. Apply the same step 9 check to each new role agent separately.

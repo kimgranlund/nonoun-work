@@ -18,14 +18,9 @@ argument-hint: "[council] [critic handle] [lens/domain the critic embodies]"
 
 **Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
 
-Mints one new named critic and seats it in a council's roster. **This is the domain-neutral
-minting procedure for the ONE thing `council-rules` deliberately leaves to configuration — who
-sits on the panel** (`council-rules`' own table, "What a domain instance supplies vs. inherits").
-Everything about how a critic runs once minted — the dispatch shape, the severity taxonomy, the
-two-phase model, the trust boundary — is `council-rules`' machinery and the target council's own
-critic-shell agent (e.g. `brand-judge`); this procedure never restates any of it. `check-brand-
-council`'s 14 files under `references/critics/` are the worked reference set every new persona is
-grounded against.
+Seat one critic in the target council. Its shell and `council-rules` own dispatch,
+severity, the trust boundary and both phases. The installed plugin root contains
+`skills/`, `agents/` and `scripts/`. Use that root for `BRAND_DESIGN` below.
 
 Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
 
@@ -62,11 +57,10 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
    questions each), and a closing "Reviewing untrusted material" section that CITES the
    critic-shell agent's trust boundary and severity table by name — never restates it, exactly as
    all 14 existing personas already do.
-4. **Apply the `.name-map.md` attribution discipline** — `references/name-map-convention.md` (this
-   skill is the canonical home for it; every existing persona's "distilled from a real, widely
-   recognized practitioner" disclaimer follows it). Read it before writing the disclaimer line, and
-   update the target council's gitignored `.name-map.md` with the new entry — never commit that
-   file, and never let a real practitioner's name, bio, or sourcing leak into the tracked persona.
+4. **Protect attribution.** Follow `references/name-map-convention.md` before writing the
+   disclaimer or private entry. Never commit the map or expose its contents. For a disposable
+   exercise with invented critics, label each draft fictional instead of claiming real
+   sources. Skip the map and report it as inapplicable. Never install these practice seats.
 5. **Register in the roster, into the sub-council the lens actually belongs to.** Three cases:
    - **User named an existing sub-council** → seat there: `role: member` (`lead` only if
      explicitly filling a stated vacancy), `sub-councils: <that sub-council>`. A named sub-council
@@ -77,9 +71,10 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
      `roster-file-contract.md`; never mixed with `lead`/`member` or another sub-council). This is
      the expected default path, not a fallback of last resort.
    - **The lens genuinely earns a whole NEW sub-council** (rare, user explicit) → propose the new
-     grouping by name and give it its own `## Groups` `leads:` entry (the new lead handle, or
-     literal `VACANT` — never omitted).
+     grouping. Before seating, follow `make-council` steps 3 and 6 for its `VACANT` declaration,
+     role mapping, convener and any host bindings.
 
+   When seating a lead replace that family's `VACANT` with the handle in the same edit.
    In every case, append one row to the target council's `references/roster.md`
    (`roster-file-contract.md`): handle, resolved `sub-councils`/`role`, `status: active`, `seated`
    (today's date), and a placeholder `fixture` cell of `unpromoted, inline` (the contract requires
@@ -87,9 +82,8 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
    **data edit to `roster.md`, not a SKILL.md change** — it does not itself re-trigger
    `plugin-authoring.md`'s semantic-edit checker-pass invariant (step 7 still runs, against the
    persona file). Save the persona file at `references/critics/critic-<handle>.md` under the
-   target council's own skill directory, matching the existing files' path convention. Run
-   `roster_check.py <council-skill-dir>` before moving on — a bijection/schema failure here is a
-   floor-tier fix, not a reason to skip to the checker pass.
+   target council's own skill directory. Set `COUNCIL` to that directory's absolute path.
+   Run `python3 -I "$BRAND_DESIGN/scripts/roster_check.py" "$COUNCIL"` and fix failures now.
 6. **Seed one calibration fixture.** Per `council-rules`' `references/calibration-discipline.md`'s
    "a new phase earns its own fixture" principle applied at persona granularity: one short artifact
    planting the ONE defect this critic's lens exists to catch, plus the expected characteristic
@@ -97,28 +91,25 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
    worked pattern. State whether the fixture is bare markdown (unpromoted) or ships a promoted
    `calibration_check_<name>.py` scorer. Replace step 5's placeholder in `roster.md` with the real
    fixture path.
-7. **Fresh-context checker pass — mandatory, never optional.** A persona file is a prompt-carrying
-   artifact fanned out verbatim into every future critic dispatch (`plugin-authoring.md`'s
-   semantic-edit invariant). Dispatch `harness:wording-checker`, unnamed, sealed with the new
-   persona file's full text plus one existing sibling persona for comparison — never self-graded.
+7. **Check the persona.** Compare the complete file with a sibling. For the first seat
+   use a bundled `check-brand-council` example. In Full mode dispatch an unnamed,
+   fresh-context `harness:wording-checker` sealed with both files.
    A FAIL routes back to step 3, never hand-patched. `harness` not installed (Full mode, `Agent`
    tool available) → dispatch one unnamed, fresh-context general sub-agent instead, sealed with
    the same two files and this brief: "Check this new critic persona against the sibling for
    vague or overlapping lens wording, contradictions, and instructions a critic could not follow.
-   Return PASS or FAIL, each finding tied to a line." Self-review replaces the dispatch only in
-   Project single-context mode (Run modes).
+   Return PASS or FAIL, each finding tied to a line." Only in Project single-context,
+   use both files and the same brief for disclosed self-review.
 8. **Report.** The persona file's path, the `roster.md` row appended (or new sub-council proposed)
-   plus `roster_check.py`'s exit status, the `.name-map.md` entry made (never its contents — stays
-   gitignored, out of any report), the calibration fixture's location/promotion state, and the
-   checker verdict.
+   plus `roster_check.py`'s exit status, whether attribution was recorded (never the contents),
+   the fixture's location and promotion state, and the checker verdict.
 
 ## Run modes
 
 **Full** (Claude Code/Cowork) — the whole procedure above, writing files to disk plus a real
-`harness:wording-checker` dispatch, or step 7's fresh-context fallback without `harness`. **Project single-context** (no filesystem, no `Agent` tool) —
-the persona and roster row are drafted in-chat, disclosed as a degraded substitute the user must
-paste into the actual files once back in Full mode; the checker pass becomes an explicitly
-disclosed self-review, never presented as equivalent to the real dispatch.
+`harness:wording-checker` dispatch, or step 7's fresh-context fallback without `harness`.
+**Project single-context** uses disclosed non-independent self-review. With file access,
+write and check the files. Otherwise draft them in chat and report writes and checks pending.
 
 ## References
 

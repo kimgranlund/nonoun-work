@@ -8,10 +8,10 @@ document. `make-critic` step 4 points here; nothing else restates this.
 
 ## Why the map exists at all
 
-Every persona is deliberately **distilled from** a real, identifiable practitioner's public body of
-work and point of view — that's what gives a lens genuine authority instead of a generic invented
-opinion. But the tracked, committed persona file (`critic-<handle>.md`) never names that real
-person, carries their bio, or cites their sources directly. Two reasons, both load-bearing:
+Every permanent persona draws on a real practitioner's public work. Disposable fictional
+drafts have no real sources. Label them fictional instead of using the template disclaimer,
+skip the map entirely and discard them after the exercise. Keep the practitioner's
+name, bio and sources out of every tracked `critic-<handle>.md`. Two reasons, both load-bearing:
 
 1. **Consent and attribution risk.** A committed, publicly-readable file that puts adversarial,
    sometimes harsh critique in a specific named real person's mouth — without that person's
@@ -36,10 +36,7 @@ person, carries their bio, or cites their sources directly. Two reasons, both lo
 - **The tracked persona file never references the map's contents**, only its existence — the
   standing disclaimer line ("The attribution, bio, and sources live in the git-ignored
   `.name-map.md`") is the ONLY place the map is mentioned in tracked material.
-- **A new council instance (`make-council`) gets its own `.name-map.md`**, gitignored the same way,
-  from its first critic — this is not a brand-design-specific convention, it is the general
-  discipline every council instance inherits the moment it mints its first `make-critic`-drafted
-  persona.
+- **A new permanent council** gets its own ignored map from its first critic.
 
 ## Failure branches
 

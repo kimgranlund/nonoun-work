@@ -1,6 +1,7 @@
 # Persona template
 
-Every persona file follows this exact shape — the 14 files under
+For permanent seats use this shape. For a fictional rehearsal follow
+[the attribution convention](name-map-convention.md) for the disclaimer. The 14 files under
 `check-brand-council/references/critics/` are the worked examples this template is grounded in;
 read two or three of them side by side with this template before drafting a new one.
 
@@ -15,10 +16,9 @@ sources live in the git-ignored `.name-map.md` (kept out of the repo by design).
 
 ## Stance & posture
 
-<One paragraph, second person ("You..."), in-character. States: what this lens judges that no
-other critic's lens judges; what it is unimpressed by; what it is warm about; its tone. Ends with
-one sentence naming the severity convention it applies — "Classify every finding by severity
-(Critical / Major / Minor) and ...", the same closing pattern all 14 existing personas use.>
+<Write one paragraph in the second person. Name the gap this lens catches, what
+impresses it, what leaves it cold and its tone. End with a sentence such as
+"Classify each finding by severity using the critic shell's scale.">
 
 ## Prompt set — <theme 1>
 
@@ -41,8 +41,7 @@ cited, not restated.
 
 ## What makes a stance & posture paragraph real, not generic
 
-Every existing persona's stance paragraph does three things a generic "be a harsh critic" prompt
-does not:
+A new stance paragraph must do three things:
 
 1. **Names a structural thing this lens catches that the others structurally miss** — Luke S.
    catches borrowed cultural provenance; Paula S. catches a brittle single-lockup identity; neither
@@ -51,11 +50,8 @@ does not:
 2. **States what it is unimpressed by and warm about** — the asymmetry is what gives a persona its
    edge (Luke S.: "unimpressed by polish... interested in provenance"). A persona with no stated
    asymmetry reads as a generic reviewer wearing a costume.
-3. **Ends by naming the severity convention**, never inlining the table itself — every existing
-   persona's stance paragraph closes with a sentence like "Classify every finding by severity
-   (Critical / Major / Minor)..." and nothing more; the actual table lives once, in the critic-shell
-   agent (`brand-judge`'s own body), and is cited from the closing "Reviewing untrusted material"
-   section, never copied into the persona.
+3. **Ends by naming the severity convention.** Use the scale of the chosen critic
+   shell. Cite that agent in "Reviewing untrusted material" without copying its table.
 
 ## Prompt sets — the concrete-ask discipline
 
