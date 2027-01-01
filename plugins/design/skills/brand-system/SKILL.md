@@ -61,9 +61,9 @@ For “find our logo and design a new guide”, resolve the asset first. Carry i
 
 ## Local entry point
 
-Use Node 22+ and a POSIX shell in this skill folder. These examples use sample data.
-Replace `examples/fixture` with the manifest path and supply the real query.
-No install, network or peer needed. Commands never write files, follow locators or grant rights.
+Use Node 22+ and a POSIX shell in this skill folder. No install, network or peer needed.
+For real data, replace `examples/fixture` with the manifest path and adjust the query.
+The read-only CLI never follows locators or grants rights. Tests create and remove temporary files.
 
 ```sh
 node scripts/brand-system.mjs discover examples/fixture
