@@ -3,7 +3,7 @@ id: T-1637
 issue: 1279
 title: "repository: the document check shows no warnings that everybody skips"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Each run prints 10 warnings and every report calls them older and goes on. Two a
 ## Constraints
 - Files: `docs/work/DECISIONS.md`, `docs/work/NOTES.md`, `docs/work/notes/**`, `docs/work/plan-doc-hardening/**`, `docs/reports/**`, `docs/planning/**`, `docs/specs/**`, `plugins/sdlc/scripts/docs_check.py`
 - Shared: `changelog.d/**`, `docs/INDEX.md`, `docs/README.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1637: Eight of ten standing warnings are gone, each by its cause. The notes file is T-1638, and the long reference page is the one left. Commit da97da1f2b6ef813e8f028fc54498e772bb84912 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

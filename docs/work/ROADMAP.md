@@ -26,19 +26,12 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1627-t1627) |
-| T-1628 | [1628-second-stop-leaves-a-checkout](https://github.com/kimgranlund/nonoun-work/issues/1260) | sdlc: a second stop signal leaves no checkout behind | bug | L2 | P2 | none | 🔵 ready |
-| T-1629 | [1629-copied-files-are-no-test-cases](https://github.com/kimgranlund/nonoun-work/issues/1264) | sdlc: a loop that only prepares files does not count as test cases | bug | L2 | P2 | none | 🔵 ready |
-| T-1630 | [1630-left-over-check-is-seen](https://github.com/kimgranlund/nonoun-work/issues/1265) | repository: the browser runner test sees a check that was left running | bug | L1 | P2 | none | 🔵 ready |
 | T-1631 | [1631-lanes-tests-in-more-jobs](https://github.com/kimgranlund/nonoun-work/issues/1267) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
-| T-1632 | [1632-app-as-cli-cloud-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/1270) | dev-tools: app-as-cli says what two trials with a cloud agent showed | feature | L2 | P2 | none | 🔵 ready |
-| T-1633 | [1633-what-others-wrote](https://github.com/kimgranlund/nonoun-work/issues/1271) | dev-tools: a read-only command lists what other people wrote in your repositories | feature | L3 | P2 | none | 🔵 ready |
-| T-1634 | [1634-where-an-owner-answers-once](https://github.com/kimgranlund/nonoun-work/issues/1272) | sdlc: a report on where an owner can give an answer that no agent can forge | chore | L2 | P2 | none | 🔵 ready |
 | T-1636 | [1636-lowest-git-version](https://github.com/kimgranlund/nonoun-work/issues/1278) | sdlc: the lowest Git version is known, stated and checked | bug | L2 | P2 | none | 🔵 ready |
-| T-1637 | [1637-document-check-without-standing-warnings](https://github.com/kimgranlund/nonoun-work/issues/1279) | repository: the document check shows no warnings that everybody skips | chore | L2 | P2 | none | 🔵 ready |
 | T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
-| T-1639 | [1639-queue-test-names-the-git-error](1639-queue-test-names-the-git-error/handoff.md) | sdlc: the queue test says why a Git call failed | bug | L1 | P2 | none | 🔵 ready |
+| T-1639 | [1639-queue-test-names-the-git-error](https://github.com/kimgranlund/nonoun-work/issues/1282) | sdlc: the queue test says why a Git call failed | bug | L1 | P2 | none | 🔵 ready |
 
-Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1571 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -59,19 +52,12 @@ Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 14
+- ready: 7
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1628 sdlc: a second stop signal leaves no checkout behind (1628-second-stop-leaves-a-checkout)
-  - T-1629 sdlc: a loop that only prepares files does not count as test cases (1629-copied-files-are-no-test-cases)
-  - T-1630 repository: the browser runner test sees a check that was left running (1630-left-over-check-is-seen)
   - T-1631 sdlc: the lanes tests no longer decide how long the full check takes (1631-lanes-tests-in-more-jobs)
-  - T-1632 dev-tools: app-as-cli says what two trials with a cloud agent showed (1632-app-as-cli-cloud-agent-trials)
-  - T-1633 dev-tools: a read-only command lists what other people wrote in your repositories (1633-what-others-wrote)
-  - T-1634 sdlc: a report on where an owner can give an answer that no agent can forge (1634-where-an-owner-answers-once)
   - T-1636 sdlc: the lowest Git version is known, stated and checked (1636-lowest-git-version)
-  - T-1637 repository: the document check shows no warnings that everybody skips (1637-document-check-without-standing-warnings)
   - T-1638 sdlc: the notes of finished tickets stand in files by month (1638-notes-by-month)
   - T-1639 sdlc: the queue test says why a Git call failed (1639-queue-test-names-the-git-error)
 - claimed: 2
@@ -79,7 +65,7 @@ Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
 - paused: 0
 - blocked: 0
-- done: 1564
+- done: 1571
 - dropped: 35
 
 ## Open follow-ups

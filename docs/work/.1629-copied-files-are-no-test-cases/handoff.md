@@ -3,7 +3,7 @@ id: T-1629
 issue: 1264
 title: "sdlc: a loop that only prepares files does not count as test cases"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A landing is not stopped because a test copies fewer files, while a lost test ca
 ## Constraints
 - Files: `plugins/sdlc/scripts/loosened.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1629: Tried on nine risky forms: only plain file preparation stops counting as a case. The guard on main finds no loosened check in the joined change. Commit af9fed7be8eb68aa64ae622fd52a401e6bc86dd2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

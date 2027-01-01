@@ -3,7 +3,7 @@ id: T-1633
 issue: 1271
 title: "dev-tools: a read-only command lists what other people wrote in your repositories"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -35,3 +35,9 @@ An owner whose agents write most issues and comments still sees what another per
 ## Constraints
 - Files: `plugins/dev-tools/skills/outside-activity/**`, `scripts/context_review_probes.json`, `plugins/dev-tools/README.md`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-31 · lane: full L3 · verdict: closed by reason (T-1633: A read-only run on two public repositories gave 2 and 18 items with exit 0. One repair while joining: the start date has one form, YYYY-MM-DD, in every Python version. Commit 93e6492858c3d168fe4d44f1ef1ef40fa6d4e025 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1628
 issue: 1260
 title: "sdlc: a second stop signal leaves no checkout behind"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ Found with T-1605 (#1208, #1258). Two TERM signals 800 ms apart to the lifecycle
 ## Constraints
 - Files: `plugins/sdlc/scripts/run.sh`, `plugins/sdlc/scripts/run_lifecycle.py`, `plugins/sdlc/scripts/run-selftest.sh`, `plugins/sdlc/scripts/lifecycle-selftest.py`
 - Shared: `changelog.d/**`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1628: Read in full and checked together with six other pull requests in the long check on the Mac. Commit 328a62e8123f1d2debc06df6e00e4def361b81a2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

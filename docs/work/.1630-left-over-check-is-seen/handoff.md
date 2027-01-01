@@ -3,7 +3,7 @@ id: T-1630
 issue: 1265
 title: "repository: the browser runner test sees a check that was left running"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The case searches the process list for the folder of the test. The runner starts
 ## Constraints
 - Files: `scripts/test-design-browser.sh`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L1 · verdict: closed by reason (T-1630: Tried on the Mac: a clean run with 141 cases, and no process left after INT, TERM and KILL to the test shell. Commit f73f533710df286ab1990225f99d9a91f561e283 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

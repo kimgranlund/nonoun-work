@@ -3,7 +3,7 @@ id: T-1632
 issue: 1270
 title: "dev-tools: app-as-cli says what two trials with a cloud agent showed"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A person who opens an app to an agent in the cloud avoids what went wrong in two
 ## Constraints
 - Files: `plugins/dev-tools/skills/app-as-cli/**`
 - Shared: `changelog.d/**`, `plugins/dev-tools/AGENTS.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1632: Read in full and checked together with six other pull requests in the long check on the Mac. Commit c0529f1a46205c51afc9441b07a8c6b2fe01a767 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

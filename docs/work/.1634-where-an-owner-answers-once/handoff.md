@@ -3,7 +3,7 @@ id: T-1634
 issue: 1272
 title: "sdlc: a report on where an owner can give an answer that no agent can forge"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Kim can decide where an answer that counts for every session is given.
 ## Constraints
 - Files: `docs/reports/2026-12-31-where-an-owner-answers-once.md`
 - Shared: `docs/reports/**`, `docs/INDEX.md`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1634: Read in full. Two additions while joining: GitHub's terms allow one free machine account beside a personal one, and the report has its line in the index. Commit c7a96a0cf51205cac44e59ba3febc05d0027248c is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
