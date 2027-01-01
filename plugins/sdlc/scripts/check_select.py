@@ -41,7 +41,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
-  - scripts/<name>_tests/ for steps, fanout, messages and dispatch: as scripts/<name>.py, including its
+  - scripts/<name>_tests/ for steps, fanout, messages, dispatch and tickets: as scripts/<name>.py, including its
     importers. Imports in the tests count as imports by the program too (T-1648, T-1649, T-1650, T-1674).
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
@@ -128,7 +128,7 @@ ROOT_TOKEN = re.compile(r'\$root/(\S+)')
 REMOVAL_INPUTS = {PREFIX + rel for rel in (
     'scripts/ticket_issues.py', 'scripts/tickets.py', 'scripts/gate_receipt.py', 'scripts/gate_lock.py',
     'scripts/check_select.py', 'scripts/settings_check.py', 'scripts/records.sh', 'hooks/warn-risky-change.sh')}
-TEST_PROGRAMS = {f'scripts/{name}_tests': f'scripts/{name}.py' for name in ('dispatch', 'fanout', 'messages', 'steps')}
+TEST_PROGRAMS = {f'scripts/{name}_tests': f'scripts/{name}.py' for name in ('dispatch', 'fanout', 'messages', 'steps', 'tickets')}
 TESTS_RE = re.compile(r'scripts/(\w+_tests)/')
 
 
@@ -1243,6 +1243,11 @@ def selftest():
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
+    tickets = s.select([PREFIX + 'scripts/tickets.py'])
+    for f in ('__init__', 'creation', 'archive', 'installation'):
+        got = s.select([PREFIX + 'scripts/tickets_tests/%s.py' % f])
+        check('tickets_tests/%s.py: the jobs of tickets.py and its importers' % f,
+              got == tickets and 'tickets' in got and len(got) < n_all, got)
     dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
     check('dispatch.py alone exercises the hook', 'hook-selftest' in dispatch and len(dispatch) < n_all, dispatch)
     for f in ('__init__', 'fixtures', 'recording'):
