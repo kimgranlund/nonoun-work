@@ -14,7 +14,7 @@ The raw material a brand is *built from*, kept verbatim and **never deleted afte
 
 ### 01 — Foundation _(load-bearing)_
 
-The strategy everything else stands on. Contents: the cultural root, the position, the point of view, the enemy/tension, the customer transformation, the editorial principles. This is the 3-page minimum-viable foundation (see `brand-methodology-rules`). **If 01 is missing or undecided, every layer below it is decoration.**
+The strategy everything else stands on. Contents: the cultural root, the position, the point of view, the enemy/tension, the customer transformation, the editorial principles. Keep the foundation to at most three pages (see `brand-methodology-rules`). **If 01 is missing or undecided, every layer below it is decoration.**
 
 ### 02 — Positioning
 
@@ -106,7 +106,7 @@ A corpus is **wholly flat or wholly nested**. Mixing breaks retrieval (the MCP a
 
 | Stage | Enter when… | Exit (→ next) when… |
 | --- | --- | --- |
-| **0 — Empty** | Nothing structured exists | The 3-page foundation is written |
+| **0 Empty** | Nothing structured exists | All six foundation parts are decided and written in at most three pages |
 | **1 — Seed** | 01 foundation exists and is decided | Positioning territories are chosen |
 | **2 — Positioned** | 01–02 complete | A visual identity exists |
 | **3 — Identified** | 03 identity descends from 01 | A working expression system exists |
@@ -174,7 +174,7 @@ The minimum coverage a layer holds before it is **mature** (fewer → still `for
 | Layer | Mature manifest (the contents this layer expects) |
 | --- | --- |
 | **00 Sources** | the retained raw inputs the brand was built from — interviews, legacy brand books, research, competitor/cultural references; **archived, not scored** (it is the evidence 01 traces to, not a brand layer that matures) |
-| **01 Foundation** | cultural root · position · point of view · enemy/tension · customer transformation · editorial principles — the 3-page MVF (one file or six, but all six contents present) |
+| **01 Foundation** | cultural root · position · point of view · enemy/tension · customer transformation · editorial principles (all six in at most three pages, whether in one file or six) |
 | **02 Positioning** | the chosen territory (+ the candidates weighed) · the category-design narrative · competitive archaeology |
 | **03 Identity** | logo system + lockups · the single visual idea, traced to 01's POV |
 | **04 Expression** | type scale + pairings · color strategy · layout/grid · imagery direction · motion |
