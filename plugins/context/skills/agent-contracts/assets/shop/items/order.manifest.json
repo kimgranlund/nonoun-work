@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "order",
+  "category": "shop",
+  "owner": "shop",
+  "kind": "resource",
+  "purpose": "A single shop order.",
+  "status": "active",
+  "links": []
+}

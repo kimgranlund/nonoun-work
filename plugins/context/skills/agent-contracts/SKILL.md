@@ -26,7 +26,7 @@ Use Node.js 22 or newer for the runnable examples and checks.
 | Need release dependency checks, scoped evidence, exceptions or adversarial fixtures? | [Conformance model and executable checks](references/conformance.md) |
 | Already have a domain registry, taxonomy or component inventory? | [Read-only resource catalogues](references/catalog.md) for producer projections, typed links, provenance and lookup |
 | Which CSS declaration wins here, and who consumes a token? | [Optional style projection](references/styles.md) for contextual lookup, evidence limits and drift checks |
-| Need a runnable example, a data model or an adapter starting point? | [Local walkthrough](references/example.md) and [JSON Schema](assets/contracts.schema.json) |
+| Need a runnable example, agent-specific limits or an adapter? | [Local walkthrough](references/example.md) and [JSON Schema](assets/contracts.schema.json) |
 
 ## Work from the consumer backwards
 

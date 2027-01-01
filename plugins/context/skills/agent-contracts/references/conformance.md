@@ -12,7 +12,7 @@ node scripts/conformance.mjs assets/conformance/release.json assets/conformance/
 npm test
 ```
 
-The first command checks dependencies and lists expected targets and the release digest. The second matches every observation to one expected target. To start an exception register and evidence report, run `node scripts/conformance.mjs RELEASE.json --template` and save its output separately. Every check starts unknown. The commands use the [exchange schema](../assets/conformance.schema.json) and [checker](../scripts/conformance.mjs). Exit 0 means current graph or passing assessment, 1 means invalid input, 2 means a valid result requiring interpretation. Inspect the state and counts. No command publishes anything.
+The first command checks dependencies and lists expected targets and the release digest. The second matches every observation to one expected target. To start an exception register and evidence report, run `node scripts/conformance.mjs assets/conformance/release.json --template` and save its output separately. Every check starts unknown. The commands use the [exchange schema](../assets/conformance.schema.json) and [checker](../scripts/conformance.mjs). Exit 0 means current graph or passing assessment, 1 means invalid input, 2 means a valid result requiring interpretation. Inspect the state and counts. No command publishes anything.
 
 ## Build the graph
 

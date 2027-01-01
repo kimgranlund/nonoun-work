@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "revision": "shop.1",
+  "available": [
+    "take-order",
+    "refund"
+  ],
+  "facts": [
+    "take-order-allowed"
+  ]
+}
