@@ -10,6 +10,8 @@ adversarial named-critic **Council** (`check-brand-council`, fanning out `brand-
 with one persona inlined per call — no separate orchestrator agent). One invariant carries every
 seam: no seat judges its own work.
 
+For [authoring-voice](skills/authoring-voice/SKILL.md), use Node.js 22 or newer. Check with `node --version`. The voice checks use `structuredClone()` and `Object.hasOwn()`.
+
 For a focused creative brief, use [brand-expression](skills/brand-expression/SKILL.md) to try a territory across media without assembling a council.
 
 | Artifact | Type | Invocation | What it carries |

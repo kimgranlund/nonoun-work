@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Reports structural mistakes on a rendered page: half-built patterns, relations that lead nowhere, doubled roles,
 // popups without a name, labels tied to nothing, nested controls, extra tab stops, focus lost in a redraw.
 //

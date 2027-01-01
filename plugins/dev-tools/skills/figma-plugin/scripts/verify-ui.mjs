@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Real Chromium frames, simulated editor messages. No Figma account or external requests.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

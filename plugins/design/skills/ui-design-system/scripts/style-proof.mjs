@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Integration exercise. Run with three trusted skill copies and an external Playwright project.
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';

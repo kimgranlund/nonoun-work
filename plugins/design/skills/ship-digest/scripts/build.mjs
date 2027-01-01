@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Build one self-contained ship digest page from a digest JSON (the object `digest.py collect` prints).
 //
 //   node scripts/build.mjs <digest.json> <page.html>

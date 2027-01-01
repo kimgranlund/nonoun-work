@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 const [out,pw]=process.argv.slice(2);if(!out||!pw)throw Error('Usage: check-sheets.mjs OUTPUT PLAYWRIGHT');
 const inventory=JSON.parse(fs.readFileSync(path.join(out,'inventory.json'))),gaps=JSON.parse(fs.readFileSync(path.join(out,'gaps.json')));const hash=s=>createHash('sha256').update(s).digest('hex');

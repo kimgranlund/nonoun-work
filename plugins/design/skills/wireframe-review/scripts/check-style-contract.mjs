@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';

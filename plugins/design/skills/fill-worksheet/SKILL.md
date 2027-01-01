@@ -87,6 +87,8 @@ not compile, a template with a script or a load. Fix the spec; never loosen the 
 
 ## Build and publish
 
+Use Node.js 22 or newer for the bundled scripts.
+
 ```
 node <skill>/scripts/build.mjs <worksheet.json> <page.html>
 ```

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Proves, or disproves, that several ways to write a component draw the same thing. Never call two forms equal until this has compared them.
 //   node compare-forms.mjs forms.json [--serve address=folder …] [--open]
 // forms.json: { "head": "<link …>", "base": "utilities", "items": [{ "key": "primary/md", "forms": { "utilities": "<button …>", "recipe": "<button …>" } }], "ignore": ["^transition"] }

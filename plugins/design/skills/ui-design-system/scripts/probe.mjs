@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Run only in a disposable page with a trusted Playwright install.
 import assert from 'node:assert/strict';
 import { existsSync, realpathSync } from 'node:fs';

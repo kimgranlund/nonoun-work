@@ -1,13 +1,15 @@
+import './node-version.mjs';
 // Read-only inventory. The order is traversal order, never a claim about the winning rule.
-import Ajv from 'ajv';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import postcss from 'postcss';
-import nesting from 'postcss-nesting';
-import parse from 'postcss-selector-parser';
-import values from 'postcss-value-parser';
-import { selectorSpecificity, compare } from '@csstools/selector-specificity';
+// Resolve npm packages only after the Node version check.
+const { default: Ajv } = await import('ajv');
+const { default: postcss } = await import('postcss');
+const { default: nesting } = await import('postcss-nesting');
+const { default: parse } = await import('postcss-selector-parser');
+const { default: values } = await import('postcss-value-parser');
+const { selectorSpecificity, compare } = await import('@csstools/selector-specificity');
 
 const flag = { type: 'boolean' };
 const name = { type: 'string', minLength: 1 };

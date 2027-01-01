@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Render a trusted, self-contained canvas scene. See references/tiles.md.
 import { execFileSync } from 'node:child_process'
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

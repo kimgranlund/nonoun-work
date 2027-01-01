@@ -34,6 +34,8 @@ Sources layer in the order given. Merge rules: `references/contract.md` › Merg
 
 ## Procedure
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Run scripts by full path from `scripts/`. `--work <dir>` is where generated tokens and the page live.
 
 1. **Choose sources.** A named skill → `sources/<id>.json`; a framework or brand → copy a template and fill it in (`references/sources.md`). Read each source's `brief`: it holds the required depictions and wins over anything here. Add a layout source when one exists for the content source: `geometry-28-1280` for the `ui-geometry` content at full size, `aria-24-1280` for a source that shows ARIA 24 alone. Add a local source last for the title or canvas.

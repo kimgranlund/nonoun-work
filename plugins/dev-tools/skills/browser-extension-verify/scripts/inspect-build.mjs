@@ -1,4 +1,5 @@
 // Generated copy of plugins/dev-tools/skills/chrome-extension/scripts/inspect-build.mjs. Do not edit: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.
+import './node-version.mjs';
 // Inspect a stable unpacked build, without executing extension code. Use the same directory for the browser run.
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'

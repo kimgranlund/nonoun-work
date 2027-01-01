@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Runs the in-page checker (check.js) on fixture pages in headless Chromium: a passing sheet and its broken copies (CASES),
 // a one-button tile restyled per case (TILE_CASES), and one specimen's slot changed per case (SLOT_CASES).
 // Each broken case must fail on its own error; the passing sheet must pass with every axis combination checked.

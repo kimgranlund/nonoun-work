@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Verify an installed MV3 extension in a real Chromium, from the toolbar action to exported bytes.
 //
 //   node scripts/verify.mjs <project-with-playwright> [--extension <build dir>] [--inject-failure]

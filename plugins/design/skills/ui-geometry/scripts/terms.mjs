@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Keeps references/terms.json in step with what the scripts emit.
 //   node terms.mjs --check   exit 1 on any finding
 // Rules: every name resolves to something emitted (a derive symbol, alias or id, a fit role, a preset key path, a stratum,

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Original teaching artwork. Coordinates below are in specimen CSS pixels.
 // Scale into the master before applying the grid and cabinet keylines.
 import { realpathSync } from 'node:fs'

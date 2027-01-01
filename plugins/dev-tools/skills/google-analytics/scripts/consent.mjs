@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Does the site measure only after a yes? Opens its pages in a real browser and stops every request that leaves the site.
 //   node consent.mjs <plan.json> --playwright <project> --library <gtag.js> [--from <folder>] [--allow <host>]... [--wait <ms>]
 //   --playwright  a folder whose node_modules hold Playwright and its Chromium

@@ -28,6 +28,8 @@ Identify the editor, command, document scope, intended change and current build.
 
 ## Run the tools
 
+Use Node.js 22 or newer for the bundled scripts.
+
 From this skill's directory, use absolute paths to the actual manifest and a trusted project with Playwright and full Chromium. See [verification](references/verification.md) for setup and the limits of each command.
 
 ```sh

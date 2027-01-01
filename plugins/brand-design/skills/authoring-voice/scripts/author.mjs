@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The commands for one voice.manifest.json. No dependency. Run with no command for the usage.
 // Exit 0: done, nothing to fix. 1: something to fix or ask. 2: the call or a file cannot be used.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'

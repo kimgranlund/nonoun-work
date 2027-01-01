@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Invoked in the dependency-installed fixture copy by check-packages.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

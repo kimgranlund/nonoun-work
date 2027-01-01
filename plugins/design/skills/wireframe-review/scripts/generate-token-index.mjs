@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {root,createIndex} from './token-index.mjs';
 const args=process.argv.slice(2);
 if(args.length===1&&args[0]==='--help'){

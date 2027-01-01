@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // ui-materials checks: the vocabulary and closed sets in references/terms.json against everything that copies or uses them,
 // then a negative control per check (a mutated copy that must fail). Node built-ins only; reads no network and runs no
 // project code. Exit 0 when every check passes and every control bites; 1 otherwise.

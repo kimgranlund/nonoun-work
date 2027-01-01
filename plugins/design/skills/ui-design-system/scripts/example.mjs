@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Prints the bundled inventory. --shared-label adds a second product area where two controls both say Undo.
 // Project adapter. The fixture owns its actual names, action, eligibility and token IDs.
 import { readFileSync } from 'node:fs';

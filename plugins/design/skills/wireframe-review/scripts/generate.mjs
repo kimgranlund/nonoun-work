@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Standard skill generation: publish only after all mandatory gates succeed.
 import fs from 'node:fs';import path from 'node:path';import {spawnSync}from'node:child_process';import {createHash} from 'node:crypto';import {reviewRoot as root,loadUI} from './ui-kit.mjs';const sha=b=>createHash('sha256').update(b).digest('hex');
 import {verifySource} from './lib/source-preservation.mjs';

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Build a maintained shell around an authored review.mjs and local preview files.
 import fs from 'node:fs';
 import path from 'node:path';

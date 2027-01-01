@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {pathToFileURL} from 'node:url';import {createRequire} from 'node:module';import {validateAcceptance,runRequirement} from './lib/acceptance.mjs';
 import {qualifyScheme} from './lib/scheme.mjs';
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');

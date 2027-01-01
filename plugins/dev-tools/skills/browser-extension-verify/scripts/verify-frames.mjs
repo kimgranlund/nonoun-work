@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Generated copy of plugins/dev-tools/skills/chrome-extension/scripts/verify-frames.mjs. Do not edit: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.
+import './node-version.mjs';
 // Check an embedded app's reply receiver across real frame boundaries in Chromium, on synthetic fixtures.
 //
 //   node scripts/verify-frames.mjs <project-with-playwright>

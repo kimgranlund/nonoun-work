@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // named.mjs: a named-color reference as DTCG (named.dtcg.json) and CSS (named.css). Contract: ../references/named.md.
 //   --source css (default)        the bundled CSS Color 4 named colors (system/named-colors.json), no network
 //   --from FILE                   a saved file: a ColorItem JSON array, a cache this script wrote, or the saved

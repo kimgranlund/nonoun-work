@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Compares named controls in a guide and in a running product, state by state, and lists copies in the guide.
 //
 //   node drift.mjs <list.json> [options]

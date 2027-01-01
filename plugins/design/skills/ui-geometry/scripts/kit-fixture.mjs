@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Writes references/affine-kit.json: the length of every geometry token of a published @affine-ui/tokens, resolved in
 // headless Chrome at each whole base text size from 10 to 22px in the kit's three space tiers. scripts/kit-parity.test.mjs
 // holds the affine preset to it without a browser or the network.

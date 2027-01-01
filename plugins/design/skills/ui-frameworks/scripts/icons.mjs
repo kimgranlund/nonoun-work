@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Writes kit/styles/icons.css from the SVG files that kit/styles/kit.config.json names (docs/specs/icons.md, I2 and I3).
 //
 //   node scripts/icons.mjs                     write the file

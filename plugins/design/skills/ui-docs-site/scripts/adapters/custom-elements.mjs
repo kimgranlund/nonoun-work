@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../node-version.mjs';
 // Starts a page record from a Custom Elements Manifest (custom-elements.json), the file most web-component tools write.
 //   node custom-elements.mjs custom-elements.json my-button --content "Save changes" [--options variant,size,disabled] [--set "label='Hi'"] [--kit "Kit name"] [--version 1.0.0] > record.json
 // --options picks what the example lets a reader change (default: the attributes with a short list of values); --set adds attributes to every example;

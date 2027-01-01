@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Exercise the bundled workerless popup through the action. Test-only protocol calls stay outside the build.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'

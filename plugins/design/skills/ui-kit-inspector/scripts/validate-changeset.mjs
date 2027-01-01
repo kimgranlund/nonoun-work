@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Validate a jig change set (jig.changeset/1). No dependency.
 //
 //   node validate-changeset.mjs <file.json>

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The worked examples of references/values.md in a real page, with scripts/values.mjs loaded as it is:
 //
 //   node scripts/check-examples-browser.mjs [draft|dimensions] [<project-with-playwright>]

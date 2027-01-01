@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Optional browser check: suite output directory, then installed Playwright path.
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync} from 'node:fs';

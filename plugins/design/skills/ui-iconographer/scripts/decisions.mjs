@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Check one drawing entry, or the entry template of a family record.
 import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

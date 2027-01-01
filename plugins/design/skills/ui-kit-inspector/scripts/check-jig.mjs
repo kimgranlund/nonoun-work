@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Check that a page meets the jig contract, in Chromium.
 //
 //   node check-jig.mjs <page.html or http URL> [--save <file>]

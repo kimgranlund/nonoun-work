@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // preset.mjs — a named set of seed colours (scripts/presets.json) as source palettes: one scripts/generate.cjs run per colour
 // with that colour as its exact tagged source, merged into one output in the generator's own shape, each palette named by
 // its colour id (--color-<id>-base-050 … -950 and the Primes). Use for fixed brand sets that aren't an evenly spaced hue

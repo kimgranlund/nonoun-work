@@ -41,7 +41,7 @@ For a page that asks Claude. Skip this for another kind of Worker.
 
 1. Copy `templates/key-proxy/` into the project, for example as `server/key-proxy/`, and `templates/deploy.yml` to `.github/workflows/`.
 2. Fill in `config.mjs` (the models a page may choose from, the page's own tools, the first instructions) and `wrangler.toml` (the name, the origins, the two limits). Wrangler refuses the name until `PROJECT` is replaced. An origin has no path: `https://ACCOUNT.github.io` lets in every page of that account.
-3. Run `node --test worker.test.mjs` in the folder. It needs no network and no key.
+3. Run `node --test worker.test.mjs` in the folder with Node.js 22 or newer. It needs no network and no key.
 4. Tell the page the address, from a setting that the site's build fills in. With no address the page says that no model answers. The page asks `GET /v1/messages` first: it shows the chat when `ready` is true, and offers the names in `models`. It sends one of those names as `model`; the first is used without one.
 5. Work out the worst day for the user before anything is live: calls a day × (the largest request × the input price of the dearest model + the longest answer × the output price). Read the prices on the provider's page. The largest request is `maxBytes`: count four bytes to a token, and one byte to a token as the upper bound.
 

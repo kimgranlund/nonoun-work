@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import assert from 'node:assert/strict';
 import {compileControls} from './compile-controls.mjs';import {SELECT_INDICATOR} from '../assets/control-markup.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');

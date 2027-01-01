@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';import {resolveEvidence} from './lib/sheet-evidence.mjs';
 if(process.argv.includes('--help')){console.log('Usage: node scripts/attach-sheet-evidence.mjs INPUT OUTPUT REPORT ROUTES PLAYWRIGHT\nCreates a new evidence presentation directory. Source identity stays unchanged; report and rendered-output identity remain separate. Does not publish live files.');process.exit(0);}
 const [input,output,reportFile,routesFile,pw]=process.argv.slice(2);

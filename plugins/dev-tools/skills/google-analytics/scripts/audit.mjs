@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // What does this site measure? Reads a folder, or the public pages below an address. Runs nothing, writes nothing.
 //   node audit.mjs <folder | https://site/path/> [plan.json]
 // Ends with 0, with 1 when the plan and the code differ, with 2 when it could not judge.

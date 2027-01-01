@@ -11,6 +11,8 @@ Contents: [Route](#route) · [Axioms](#axioms) · [Presets](#presets) · [Proced
 
 ## Route
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Read the row whose question is open. Paths are relative to this file.
 
 | Question | Read | Load when |

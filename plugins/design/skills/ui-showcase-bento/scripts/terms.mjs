@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Keeps references/terms.json closed both ways against what the skill emits:
 //   every emitted name (spec keys and closed sets, data attributes, --b-* variables, axis ids, CLI flags, page API)
 //   is listed in some concept's names or aliases, and every listed name is emitted.

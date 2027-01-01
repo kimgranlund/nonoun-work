@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Build the bento page: node scaffold.mjs <spec|source> [more…] --out page.html
 //   [--content id] [--specimens dir] [--style file.css] [--mins needs.json] [--areas file.json] [--work dir] [--standalone]
 // The page is an Artifact body (no doctype); --standalone adds the doctype and metas for a local file.

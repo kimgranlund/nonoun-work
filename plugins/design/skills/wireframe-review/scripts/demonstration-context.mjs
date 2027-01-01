@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';
 const usage='Usage: demonstration-context.mjs ID|--list [--root CORPUS_ROOT] [--output NEW_FILE]';
 const args=process.argv.slice(2);if(args[0]==='--help'){console.log(usage+'\nReturns one exact authored canonical-example guide and keyed dependency identities. It does not expand CSS/runtime or certify states. Family/dedicated contracts remain behavioral authority; source binding changes fail rather than silently refreshing old instructions. Save outside the corpus and record with read-context.mjs.');process.exit(0);}

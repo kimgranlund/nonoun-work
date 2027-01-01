@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // The recipe lint: checks every kit/components/<id>/<id>.css against docs/specs/css-contract.md.
 //
 //   node scripts/lint-recipes.mjs    exit 1 if a recipe breaks a rule

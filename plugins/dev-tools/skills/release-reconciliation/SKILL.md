@@ -22,7 +22,7 @@ Answer one question for each channel (a store, a registry, a release page, a web
 1. **List the channels and use what the project has.** Look for its release notes, publishing workflow, release checklist, and any check or monitor of its own. Read the last result of a monitor. Do not start a second one. Name what you did not look at.
 2. **Read each source** with [the reading guide](references/reading.md): what each one proves, the commands, and how to rebuild a timeline.
 3. **Write the record.** Copy [the example](examples/record.json) to a folder outside the project and fill in what you read. Leave out what you did not read. A `step` in place of a value replaces the general advice with the exact step for this project.
-4. **Compare.** From this skill's folder, with Node 20 or newer (tried with 24):
+4. **Compare.** From this skill's folder, with Node 22 or newer (tried with 24):
 
    ```
    node scripts/reconcile.mjs <record.json>

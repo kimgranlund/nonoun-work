@@ -11,6 +11,8 @@ Contents: [Route](#route) · [Words](#words) · [Procedure](#procedure) · [Neig
 
 ## Route
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Read the row whose question is open.
 
 | Question | Read |

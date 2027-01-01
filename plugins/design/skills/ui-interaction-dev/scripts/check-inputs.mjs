@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Which control, action and value an interaction owns, proved with real browser input on offline pages.
 //
 //   node scripts/check-inputs.mjs <project-with-playwright> [all|shadow|escape|copy|save|plane] [chromium,webkit,firefox]

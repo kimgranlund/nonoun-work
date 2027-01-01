@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath}from'node:url';import {root,sha}from'./token-index.mjs';
 export function selectChecks(files){
  const checks=new Map(),manual=[];const add=(command,stage,file)=>{if(!checks.has(command))checks.set(command,{command,stage,reasons:[]});checks.get(command).reasons.push(file);};

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The skill's own check. No dependency: node scripts/check.mjs
 //
 // Each check reads the guides, the skill's text files or the functions of scripts/values.mjs and scripts/words.mjs, and

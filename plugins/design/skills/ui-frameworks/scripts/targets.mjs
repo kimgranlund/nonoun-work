@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Writes the recipes of the framework targets (docs/specs/targets.md, X3; CSS contract, C23 and C24).
 //
 //   node scripts/targets.mjs           write kit/<target>/<id>/<id>.css for every component a manifest marks

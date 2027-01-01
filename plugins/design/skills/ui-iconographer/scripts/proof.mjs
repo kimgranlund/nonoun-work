@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Offline drawing proof. Input is geometry data only, never arbitrary SVG markup.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

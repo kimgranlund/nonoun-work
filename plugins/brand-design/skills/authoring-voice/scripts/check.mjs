@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The skill's own check. No dependency: node scripts/check.mjs
 //
 // Each check uses the scripts, the two invented voices under examples/ or the guides, and returns the faults it finds. Each

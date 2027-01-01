@@ -11,6 +11,8 @@ Match the deliverable to the brief. For a request about how existing frames coul
 
 ## Choose the outputs
 
+The tile exporter needs Node.js 22 or newer.
+
 Honor the requested formats and count. For a portfolio series with open formats, pair each wide 16:9 composition with a 1:1 tile, both a still and a rendered loop. For square tiles alone, deliver the still and animation unless the user requests only one. A subject counts once across formats. For square work, read [Square tiles](references/tiles.md) for composition, export and review.
 
 ## Work from evidence

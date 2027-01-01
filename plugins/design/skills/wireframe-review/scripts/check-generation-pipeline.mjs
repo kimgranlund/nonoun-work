@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from'node:fs';import path from'node:path';import os from'node:os';import assert from'node:assert/strict';import{spawnSync}from'node:child_process';import{root,sha}from'./token-index.mjs';
 const[pw]=process.argv.slice(2);if(!pw)throw Error('Pass Playwright module path');const out=fs.mkdtempSync(path.join(os.tmpdir(),'wireframe-pipeline-')),base=JSON.parse(fs.readFileSync(path.join(root,'assets/example.manifest.json'))),results=[];
 function test(name,mutate,expected,extra=[],runtime=pw){const m=structuredClone(base);mutate(m);const input=path.join(out,name+'.json'),dest=path.join(out,name);fs.writeFileSync(input,JSON.stringify(m));const r=spawnSync(process.execPath,[path.join(root,'scripts/generate.mjs'),input,dest,runtime,...extra],{encoding:'utf8'});assert.equal(r.status,expected?1:0,r.stderr);let report;

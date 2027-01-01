@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Zero-dependency synthetic scenario suite. Authored specimens, not product claims.
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync,existsSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';

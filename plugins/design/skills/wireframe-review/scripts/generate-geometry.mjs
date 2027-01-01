@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Generates assets/foundation/maison/geometry.{json,css} from ui-geometry's calculator (derive.mjs --json),
 // which this skill ships as the generated copy scripts/derive.mjs.
 // This file holds derive inputs only (n per cell, density); every length comes from a derive row.

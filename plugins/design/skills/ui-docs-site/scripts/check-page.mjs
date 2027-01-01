@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Opens a built docs page and holds it to its record.
 //   node check-page.mjs page.html --record record.json [--serve https://cdn/kit@1/=folder …] [--open] [--measure measured.json] [--self-test]
 // --serve answers an address from a folder; --open lets every other request through; --measure writes the lengths the drawing read, for a kit with no formulas; --measured holds the page to that file;

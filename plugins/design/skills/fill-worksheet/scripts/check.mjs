@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The skill's own check: do the build and the page do what SKILL.md says?
 //
 //   node scripts/check.mjs <project-with-playwright> [chromium,webkit,firefox]   (chromium,webkit without the list)

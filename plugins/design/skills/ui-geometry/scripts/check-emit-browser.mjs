@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Checks `derive.mjs --emit css` in headless Chrome: each emitted custom property, read at every whole n from the
 // preset's unit.nMin to 24 under standard, ladder, affine, affine-square-dense and affine-editorial, and affine's content and brand space tiers (--space, n
 // the tier's own font size), equals derive() px there within 0.01px.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The wording faults a script can find. No dependency:
 //
 //   node scripts/words.mjs label|instruction [--term <name>]... [--voice <file>] "<text>"...

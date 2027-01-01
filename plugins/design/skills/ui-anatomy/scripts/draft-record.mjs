@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Writes a first parts record from a rendered page, to standard output. It looks at the page as loaded and then at one
 // named state after another. What a page cannot say, such as who owns a part, is "?" in the record.
 //

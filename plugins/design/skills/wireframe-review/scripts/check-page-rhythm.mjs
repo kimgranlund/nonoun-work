@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 const [out,pw]=process.argv.slice(2);const {chromium}=createRequire(import.meta.url)(pw);const b=await chromium.launch();const results=[];let mutations=0;
 try{const p=await b.newPage();for(const file of ['index','tokens','colors','components','gaps'])for(const width of [360,1200])for(const size of ['sm','md','lg']){

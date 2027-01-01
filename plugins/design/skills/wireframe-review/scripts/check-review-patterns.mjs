@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Renders the four review-pattern families in headless Chrome (no Playwright): each family's markup is the first
 // ```html fence under its "## <family>" heading in references/review-patterns.md, styled by the stylesheets
 // references/style/contract.json lists (the foundation, then assets/wireframe.css), in a same-origin iframe 390px

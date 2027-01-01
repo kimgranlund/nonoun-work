@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from'node:fs';import path from'node:path';import os from'node:os';import assert from'node:assert/strict';import{spawnSync}from'node:child_process';import{root,sha}from'./token-index.mjs';import{selectChecks,reuseEligibility}from'./select-checks.mjs';
 const[pw]=process.argv.slice(2);if(!pw)throw Error('Pass Playwright path');const out=fs.mkdtempSync(path.join(os.tmpdir(),'wireframe-preventive-')),results=[];
 function check(name,html,expected=[],warnings=[],policy){const input=path.join(out,name+'.html'),report=path.join(out,name+'.json');fs.writeFileSync(input,html);const args=[path.join(root,'scripts/lint-artifact.mjs'),input,pw,report];if(policy){const pp=path.join(out,name+'-policy.json');fs.writeFileSync(pp,JSON.stringify(policy));args.push(pp);}
