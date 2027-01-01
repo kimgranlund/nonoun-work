@@ -669,8 +669,8 @@ def split_file(r, original, apply):
     starts.append(len(lines))
     blocks = [''.join(lines[a:b]) for a, b in zip(starts, starts[1:])]
     entries = []
-    for block in blocks[1:]:
-        match = re.search(r'\(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\s*$', block.partition('\n')[0])
+    for i, block in enumerate(blocks[1:], 1):
+        match = re.search(r'\(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\s*$', lines[starts[i]])
         try:
             month = datetime.date.fromisoformat(match[1]).isoformat()[:7] if match else None
         except ValueError:
@@ -845,6 +845,18 @@ def notes_cases(need):
             need(all(s in text for s in ('Today', '- resumed', 'promoted verifier-L1.md'))
                  and not r.notes.exists() and snapshot == [p.read_bytes() for p in files],
                  f'writers missed the current month: {config}')
+
+    with tempfile.TemporaryDirectory() as tmp:
+        state = pathlib.Path(tmp).resolve() / '.sdlc'
+        state.mkdir()
+        r = resolve(state)
+        january = b'## A (2020-01-01)\r- decide: A?\r'
+        february = b'## B (2020-02-01)\r- decide: B?\r'
+        r.notes.write_bytes(january + february)
+        need('notes-2020-01.md, notes-2020-02.md' in split_notes(r), 'bare CR preview missed the months')
+        split_notes(r, True)
+        need({p.name: p.read_bytes() for p in note_files(r).files} ==
+             {'notes-2020-01.md': january, 'notes-2020-02.md': february}, 'bare CR entries changed or misplaced')
 
     for reversed_months in (False, True):
         with tempfile.TemporaryDirectory() as tmp:
