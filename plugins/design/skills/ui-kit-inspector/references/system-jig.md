@@ -82,3 +82,7 @@ When the host states no rule, `checks.contract` is null. Say so in the panel.
 - The exported change set passes `node scripts/validate-changeset.mjs <file.json>`.
 
 The worked example in [../examples/README.md](../examples/README.md) is a system jig of this shape.
+
+## Linked spacing
+
+Trace the linked profile from local text size to height, control unit and part gap. Show both the formula and the rendered value. Keep the panel’s chrome independent of the subject. See the [working example](../examples/inspector-panel/examples/linked.html) served over HTTP.

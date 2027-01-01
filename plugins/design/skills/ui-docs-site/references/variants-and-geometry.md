@@ -60,3 +60,9 @@ Two ways to fill `values`:
 2. **Measured,** when the kit publishes no lengths: leave `values` out, run `check-page.mjs … --measure measured.json`, then build and check with `--measured measured.json`. The page says that they were measured and in which browser. Later runs catch drift.
 
 Draw what is hard to guess: which side of an icon has less padding, what the border adds, what stays fixed while the rest grows. A component with one plain box doesn't need a drawing.
+
+## Compare current and linked spacing
+
+Keep published defaults in their own section. State the icon box and measurement origin before comparing values. A cell can touch a label even when its glyph does not. Normalize the text, height, border, icon and end treatment in the second section. Keep any deliberate override visible, such as thirds on a pill's text end.
+
+The [paired example](../examples/linked/index.md) uses two versioned records for both outputs. Run `node examples/linked/build.mjs --refresh <geometry-references-directory>` with the three measured and example files described in the geometry skill's linked kit parity guide. Then `node examples/linked/build.mjs --check` reproduces both outputs offline. The records preserve source versions and digests separately from the archived single-kit pages.

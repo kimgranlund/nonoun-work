@@ -68,3 +68,7 @@ The density a person views at is context. The amount a density step moves is a c
 - Content stress is one control away, and the proposed checks run across every range.
 - The panel root carries `data-jig="layout"`, and `node scripts/check-jig.mjs <page>` exits 0 with no `skip` line. At least one constant is a number field, so the `edit` check runs.
 - The exported change set passes `node scripts/validate-changeset.mjs <file.json>`, and its `context` records the width and the content setting.
+
+## Linked spacing
+
+Switch standard to roomy with height held constant. Measure the gap between controls. The icon-to-label gap and text padding inside them should stay put. See the [working example](../examples/inspector-panel/examples/linked.html) served over HTTP.

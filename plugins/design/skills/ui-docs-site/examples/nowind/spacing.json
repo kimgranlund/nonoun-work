@@ -1,0 +1,121 @@
+{
+  "published": [
+    {
+      "name": "@nowind-ui/core",
+      "version": "1.12.0",
+      "source": "npm @nowind-ui/core@1.12.0",
+      "sha256": "68098351e6363739ab3da2875f8489b6b9bc3bdbf28c424f41d9435b47631c8f"
+    }
+  ],
+  "candidate": [
+    {
+      "name": "@nowind-ui/core",
+      "version": "1.12.0",
+      "source": "local candidate build",
+      "sha256": "ae91cd3eb533f0004742920a974059e7a04fdf7fc14ef328b873fe6bd47fd805"
+    }
+  ],
+  "defaults": [
+    {
+      "id": "standard-14",
+      "labelPx": 14,
+      "border": 1,
+      "radius": 14,
+      "iconBox": 17.5,
+      "buttonHeight": 28,
+      "buttonStart": 14,
+      "buttonGap": 3.5,
+      "buttonEnd": 14
+    },
+    {
+      "id": "standard",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 16,
+      "iconBox": 20,
+      "buttonHeight": 32,
+      "buttonStart": 16,
+      "buttonGap": 4,
+      "buttonEnd": 16
+    }
+  ],
+  "linked": [
+    {
+      "id": "standard-14",
+      "labelPx": 14,
+      "border": 1,
+      "radius": 5.25,
+      "iconBox": 17.5,
+      "buttonHeight": 28,
+      "buttonStart": 7,
+      "buttonGap": 7,
+      "buttonEnd": 7
+    },
+    {
+      "id": "small",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 5.25,
+      "iconBox": 20,
+      "buttonHeight": 28,
+      "buttonStart": 7,
+      "buttonGap": 7,
+      "buttonEnd": 7
+    },
+    {
+      "id": "standard",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 6,
+      "iconBox": 20,
+      "buttonHeight": 32,
+      "buttonStart": 8,
+      "buttonGap": 8,
+      "buttonEnd": 8
+    },
+    {
+      "id": "large",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 6.75,
+      "iconBox": 20,
+      "buttonHeight": 36,
+      "buttonStart": 9,
+      "buttonGap": 9,
+      "buttonEnd": 9
+    },
+    {
+      "id": "extra-large",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 7.5,
+      "iconBox": 20,
+      "buttonHeight": 40,
+      "buttonStart": 10,
+      "buttonGap": 10,
+      "buttonEnd": 10
+    },
+    {
+      "id": "spacious",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 9,
+      "iconBox": 20,
+      "buttonHeight": 48,
+      "buttonStart": 12,
+      "buttonGap": 12,
+      "buttonEnd": 12
+    },
+    {
+      "id": "pill-thirds",
+      "labelPx": 16,
+      "border": 2,
+      "radius": 16,
+      "iconBox": 20,
+      "buttonHeight": 32,
+      "buttonStart": 8,
+      "buttonGap": 8,
+      "buttonEnd": 16
+    }
+  ]
+}

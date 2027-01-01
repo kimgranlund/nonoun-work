@@ -166,3 +166,7 @@ Working with JSON Patch hosts: when the constants live in one JSON document and 
 ```
 
 This export is lossy. It drops `base`, `context`, `overrides`, `checks`, `effects` and `note`, and JSON Patch gives no place to put them, since members it does not define are ignored. Offer it as an extra beside the change set, never in place of it.
+
+## Linked spacing
+
+The linked inspector records profile, scope and explicit overrides. An empty overrides object means inherit. Copy JSON captures the inspector inputs. Translate them with the target adapter before using an Affine design or a Nowind theme importer. See the [working example](../examples/inspector-panel/examples/linked.html) served over HTTP.

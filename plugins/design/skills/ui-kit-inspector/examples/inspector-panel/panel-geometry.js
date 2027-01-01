@@ -1,4 +1,4 @@
-import { PRESETS, crisp, system } from './geometry-runtime/derive.js';
+import { derive, linkedInputs, PRESETS, crisp, system } from './geometry-runtime/derive.js';
 // Consumer adapter: ui-geometry lengths for the panel's own chrome, mapped to CSS pixels exactly once.
 // The panel is a card at d = 2I; controls are h = S + 2I tall with text at T = 2I from their edge.
 const px = (v) => `${Math.round(v * 1000) / 1000}px`;
@@ -20,4 +20,18 @@ export function panelGeometry({ n = 14, border = 0, controlDensity = 'default', 
     'collection-padding': Ic, 'collection-gap': Ic, 'multiline-height': S + 2 * Ic,
     'choice-size': P.icons.md * q, 'choice-radius': P.marks.checkRadius * q, 'choice-edge': I,
   }).map(([key, value]) => [`--ip-${key}`, px(value)]));
+}
+
+// Keep the inspected control independent of the panel's own chrome.
+// An empty override inherits the latest parent value, including subsequent edits.
+export function linkedInspection(parent = {}, toolbar = {}) {
+  const inputs = linkedInputs({ ...parent, ...toolbar });
+  const rows = derive({ profile: 'linked', linked: inputs });
+  const local = { textEnd: 'sidePaddingUnits', iconEnd: 'iconPaddingUnits', partGap: 'partGapUnits' };
+  for (const key of Object.keys(toolbar))
+    if (!Object.values(local).includes(key)) throw Error('Unsupported toolbar edit: ' + key);
+  return {
+    profile: 'linked', inputs, edit: { scope: 'toolbar', overrides: { ...toolbar } },
+    rows: rows.map(row => ({ ...row, source: Object.hasOwn(toolbar, local[row.symbol]) ? 'Toolbar' : 'Theme' })),
+  };
 }

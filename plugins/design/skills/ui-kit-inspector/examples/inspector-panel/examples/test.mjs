@@ -245,6 +245,23 @@ ok("one update under 16ms", ms < 16, `${ms.toFixed(2)} ms`);
 const unlabelled = await p.$$eval(".ip [data-path]", (els) => els.filter((e) => !(e.labels?.length || e.getAttribute("aria-label"))).map((e) => e.id));
 ok("every control has a label", unlabelled.length === 0, unlabelled.join(","));
 
+await p.goto(URL.replace('demo.html', 'linked.html'));
+const measured = (name, value) => p.waitForFunction(([key, px]) =>
+  document.querySelector('[data-role="' + key + '"] td:last-child')?.textContent === px + "px", [name,value]);
+await measured("partGap",8);
+await p.evaluate(() => window.panel.set(["heightSteps"], 10));
+await measured("partGap",10);
+await measured("controlGap",8);
+await p.evaluate(() => window.panel.set(["layoutFactor"], 1.25));
+await measured("controlGap",10);
+await p.evaluate(() => window.panel.set(["toolbar"], 3));
+await measured("textEnd",15);
+await measured("partGap",10);
+await p.evaluate(() => window.panel.set(["toolbar"], 0));
+await measured("textEnd",10);
+await p.evaluate(() => window.panel.set(["sidePaddingUnits"], 4));
+await measured("textEnd",20);
+ok("reset follows the next parent edit", await text('[data-role="textEnd"] td:nth-child(2)') === "Theme");
 ok("no page errors at the end", errs.length === 0, errs.join(" | "));
 await p.evaluate(() => { window.scrollTo(0, 0); document.querySelector(".ip-mount").scrollTop = 0; });
 await frame();

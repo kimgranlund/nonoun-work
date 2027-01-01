@@ -56,3 +56,5 @@ Extra files:
 ## What stayed the same
 
 All three use the core unchanged. The differences are in `adapter.mjs` (what the kit's files look like) and `skin.mjs` (what its controls look like). If a new kit seems to need a change in the core, first check whether it belongs in one of those.
+
+[Compare Affine and Nowind side by side](linked/index.html) or [read the same numbers in Markdown](linked/index.md). The linked example is self-contained. It uses the two spacing.json files in affine/ and nowind/. See [variants and geometry](../references/variants-and-geometry.md) for the update procedure.

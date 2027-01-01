@@ -47,6 +47,8 @@ const page = [join(here, 'check-page.mjs'), join(dir, 'button.html'), '--record'
 
 // Launch stand-ins record each attempt. They can start but cannot check a page.
 if (!process.argv.includes('--child')) {
+  const linked = node([join(here, '../examples/linked/build.mjs'), '--check']);
+  ok('both linked comparisons match the measured records', linked.code === 0, linked.out);
   const chosen = join(dir, 'named project'), empty = join(dir, 'empty');
   mkdirSync(empty);
   for (const [folder, name] of [[dir, 'local'], [chosen, 'chosen']]) {
@@ -105,6 +107,10 @@ if (process.argv[2] === '--no-browser') {
 const check = node(page), notRun = check.code === 3;
 if (notRun) console.log(`NOT RUN  the browser checks. ${check.out.trim()}`);
 else {
+  if (!process.argv.includes('--child')) {
+    const linked = node([join(here, '../examples/linked/browser.mjs')]);
+    ok('the comparison has named controls, working links and fits both schemes', linked.code === 0, linked.out);
+  }
   ok('the page has 0 problems', check.code === 0, check.out);
   ok('the result names the browser and version', /^button: .*\(Chromium \d+(?:\.\d+)+\)$/m.test(check.out), check.out);
   const self = node([...page, '--self-test']); ok('every deliberate break is caught', self.code === 0 && !/MISSED|NOT RUN/.test(self.out), self.out);

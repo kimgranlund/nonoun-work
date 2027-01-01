@@ -77,3 +77,7 @@ Measure contrast from the colours the browser computes on the canvas, so the che
 - Contrast is reported per pair and per mode, with the host's rule and the jig's proposals in separate groups.
 - The panel root carries `data-jig="theme"`, and `node scripts/check-jig.mjs <page>` exits 0 with no `skip` line.
 - The exported change set passes `node scripts/validate-changeset.mjs <file.json>`.
+
+## Linked spacing
+
+Choose Inherit on the toolbar and edit padding in the theme again. The toolbar must follow the new value. Clearing the local key restores this behavior. See the [working example](../examples/inspector-panel/examples/linked.html) served over HTTP.
