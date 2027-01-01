@@ -17,9 +17,11 @@ episode:
     forbidden: ["areas it must not change"]
   invariants:
     - "conditions that must remain true"
+  hypotheses: []
   verification:
     direct: "cheapest discriminating check"
     local: "affected unit/subsystem check"
+    representative: "integration check if needed"
   budget:
     attempts: 4
     wall_time: null
@@ -29,13 +31,16 @@ episode:
   stop:
     no_progress_after: 2
     confidence_floor: null
+  attempts: []
+  terminal_state: null
+  residual_risk: []
 ```
 
 Adjust budgets to the task. If wall time or monetary cost cannot be measured, use attempts plus scope and verification limits.
 
 ## Attempt record
 
-For each attempt, record at minimum:
+Append each attempt's fields under `episode.attempts`. At the stop, set `terminal_state` (section 10) and record any residual risk.
 
 ```yaml
 attempt:
@@ -46,6 +51,7 @@ attempt:
   observed_signal: "what actually happened"
   outcome_delta: "better | worse | unchanged | unknown"
   information_delta: "higher | lower | unchanged uncertainty"
+  verification_level: "V0"
   decision: "continue | resolve | revert | escalate | stop"
 ```
 
@@ -89,7 +95,9 @@ The final report SHOULD contain:
 cycle_report:
   cycle_id: CLR-001
   intent: "what this run was meant to establish"
-  baseline: "checkpoint/version/state"
+  baseline: "starting state"
+  checkpoint: "last validated state and any unverified edits"
+  stop_reason: "completion or trigger, including usage against limit"
   verification_summary:
     passed: 0
     failed: 0
@@ -100,6 +108,7 @@ cycle_report:
     blocked: []
     escalated: []
     exhausted: []
+    invalidated: []
   regressions: []
   new_findings: []
   root_cause_patterns: []
@@ -117,7 +126,7 @@ cycle_report:
     recommended_scope: []
 ```
 
-The report is the handoff boundary between H3 cycles. A new cycle starts from this report rather than from hidden reasoning or an ever-growing recursive context.
+Count final cases once, including skipped cases. List each episode ID under one state with its stop reason and decisive evidence (expected and actual). Put work still queued in `new_findings`. Give the first reproducible check, permitted scope and any budget or access needed in `next_cycle.recommended_scope`. Omit `series` for a single run.
 
 ### Series fields
 
