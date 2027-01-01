@@ -358,6 +358,39 @@ exec {real} "$@"
     def test_sigterm_after_checkout(self):
         self.interrupt_checkout("TERM")
 
+    def remote_advance(self, when):
+        self.git("config", "user.name", "Other", tree=self.origin)
+        self.git("config", "user.email", "other@example.invalid", tree=self.origin)
+        new = self.git("commit-tree", "main^{tree}", "-p", self.main, "-m", "concurrent", tree=self.origin)
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        marker = self.root.parent / "checkout-started"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$PWD" = {shlex.quote(str(self.root))}; then
+    if test "$1" = read-tree && test "$4" = {self.main}; then
+        touch {shlex.quote(str(marker))}
+    fi
+    if test "$1" = {when} && ! test -f {shlex.quote(str(marker))}.moved; then
+        {real} --git-dir={shlex.quote(str(self.origin))} update-ref refs/heads/main {new} {self.main} || exit 1
+        touch {shlex.quote(str(marker))}.moved
+    fi
+fi
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="origin/main moved", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("rev-parse", "main"), self.main)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), new)
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+        self.assertEqual(marker.exists(), when == "read-tree")
+
+    def test_remote_advance_before_prepare(self):
+        self.remote_advance("update-ref")
+
+    def test_remote_advance_during_checkout(self):
+        self.remote_advance("read-tree")
+
     def test_main_lease_race(self):
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"

@@ -216,6 +216,11 @@ class Batch:
         finally:
             signal.pthread_sigmask(signal.SIG_SETMASK, previous)
 
+    def verify_remote(self):
+        origin, backup = remote()
+        require(origin == self.base, "origin/main moved")
+        require(backup == self.backup, "origin/wip/main moved")
+
     def checkout(self, tree, branch, before, target, other, expected):
         # Preparing an update through HEAD locks both HEAD and its referent.
         # Check the branch name under those locks, even if the SHA still matches.
@@ -230,7 +235,18 @@ class Batch:
             send(f"update HEAD {target} {before}\nverify {other} {expected}\nprepare", "prepare: ok")
             require(self.local() == (self.base, self.tip), "main or trial moved before fast-forward")
             check_destinations(tree, before, target)
+            # Local locks cannot pin the remote. Check both sides of checkout,
+            # then keep the exact leases for changes after the last observation.
+            if branch == MAIN:
+                self.verify_remote()
             git(tree, "read-tree", "-u", "-m", before, target)
+            if branch == MAIN:
+                try:
+                    self.verify_remote()
+                except Exception:
+                    # Reverse the checkout while HEAD and both refs are locked.
+                    git(tree, "read-tree", "-u", "-m", target, before)
+                    raise
             try:
                 send("commit", "commit: ok")
             except (OSError, ValueError, KeyboardInterrupt):
