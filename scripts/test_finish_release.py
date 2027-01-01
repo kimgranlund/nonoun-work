@@ -196,6 +196,22 @@ class Finish(unittest.TestCase):
         self.call(WORDS, wait=True)
         self.assertEqual(before, self.snapshot())
 
+    def test_repeat_after_landing(self):
+        self.call(WORDS)
+        original = self.git("rev-parse", "origin/wip/main")
+        landed = self.land("scripts/later.py", "pass")
+        before = self.snapshot()
+        self.call(WORDS)
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(self.git("rev-parse", "origin/wip/main"), original)
+
+        # A backup that lacks the final rows still needs repair.
+        self.git("--git-dir", str(self.root / "remote"), "update-ref", "refs/heads/wip/main", TAG + "^{commit}")
+        self.git("fetch", "-q", "origin")
+        self.call(WORDS)
+        self.assertEqual(self.git("rev-parse", "origin/wip/main"), landed)
+        self.assertEqual(self.git("rev-parse", "origin/main"), landed)
+
     def test_red_wait(self):
         self.ci(conclusion="failure")
         error = self.call(WORDS, "tag CI failure", wait=True)

@@ -140,6 +140,7 @@ class Release:
         """Inspect a newly advertised tip without changing local refs, objects or FETCH_HEAD."""
         self.merge = False
         self.published = False
+        self.backed_up = self.backup_tip == self.tip
         if self.committed and self.tip == self.head:
             return True
         parent = git("rev-parse", self.base + "^")
@@ -157,6 +158,12 @@ class Release:
                     if self.finished:
                         entry = git("-C", scratch, "ls-tree", self.tip, "--", str(self.report))
                         self.published = entry == self.report_entry(self.current)
+                        # Later work on main is outside an already completed release.
+                        if self.published and not self.backed_up and self.backup_tip:
+                            git("-C", scratch, "fetch", "-q", "--no-tags", git("remote", "get-url", "origin"),
+                                self.backup_tip)
+                            self.backed_up = entry == git("-C", scratch, "ls-tree", self.backup_tip,
+                                                          "--", str(self.report))
                     return True
                 require(ancestor.returncode == 1, "cannot check origin/main history")
             require(not pushed, "origin/main lost the published release")
@@ -242,7 +249,7 @@ class Release:
         require(not stable or pushed, "stable without the pushed tag")
         require(not self.finished or stable, "final rows before stable")
         self.done = dict(fill=self.filled, commit=self.committed, tag=tagged, main=main, push=pushed,
-                         backup=main and remote.get(BACKUP) == self.tip,
+                         backup=main and self.backed_up,
                          ci=False, attach=False, stable=stable, **{"read-back": self.published})
 
     def check_assets(self):
