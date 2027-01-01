@@ -12,7 +12,7 @@
       "name": "@nowind-ui/core",
       "version": "1.12.0",
       "source": "local candidate build",
-      "sha256": "4a885b3215c32f3394b6e3ed2b87dc20553bf94ce6892346cc4df0338c877ee6"
+      "sha256": "0cfca4093e1a514263e0902359797451f6c10b9a8a13b483f80eeca30904a32b"
     }
   ],
   "defaults": [
