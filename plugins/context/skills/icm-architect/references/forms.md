@@ -23,9 +23,9 @@ The paper's canonical shape. The same sequence runs weekly or daily with differe
 
 ```
 workspace/
-├─ CLAUDE.md               identity + routing table
+├─ AGENTS.md               identity + routing table
 ├─ CONTEXT.md              the pipeline in one screen
-├─ stages/
+├─ stages/                 CONTEXT.md routes to the stage contracts
 │  ├─ 01_research/   {CONTEXT.md, references/, output/}
 │  ├─ 02_script/     {CONTEXT.md, references/, output/}
 │  └─ 03_production/ {CONTEXT.md, references/, output/}
@@ -34,9 +34,9 @@ workspace/
 ```
 
 **Defining moves:**
-- Handoff = one stage's `output/` is the next stage's input. A human edits the file in between; the next stage reads whatever is there.
+- Handoff = one stage's `output/{id}.md` is the next stage's input. A human edits the file in between; the next stage reads whatever is there.
 - Each contract carries a "load this / do NOT load that" inputs table.
-- `status` is answered by scanning `stages/*/output/` for files.
+- `status` is answered by checking `stages/*/output/{id}.md` for the selected run.
 - Stage boundaries sit where the human naturally pauses to check — surfacing the judgment call (an outline, a structural plan) as an editable file *before* the expensive downstream work is the whole trick. Correction is cheapest at the earliest gate.
 
 **Expect a U-curve of human editing:** heavy at the first stage (direction-setting), light in the middle (constrained by both anchors), heavy at the last (aligning output with earlier decisions). Design the first and last outputs to be especially easy to edit.
@@ -49,7 +49,7 @@ Several distinct production lines share one brand, voice, and reference layer. T
 
 ```
 workspace/
-├─ CLAUDE.md               the map: what lives where, which pipeline for which job
+├─ AGENTS.md               the map: what lives where, which pipeline for which job
 ├─ 01-pillars/             shared factory: positioning, pillars
 ├─ 02-brand-voice/         shared factory: voice, style
 ├─ 03-video-production/    a full Pipeline workspace (own CONTEXT.md)
@@ -94,7 +94,7 @@ The deliverable is a navigable body of knowledge: a brain, a domain wiki, a mode
 
 ```
 workspace/
-├─ CLAUDE.md
+├─ AGENTS.md
 ├─ corpus/                 raw sources + _index.md checkbox manifest (state surface)
 ├─ extraction/             the factory: an ICM Pipeline whose output is the bundle
 └─ bundle/                 the product:
@@ -119,7 +119,7 @@ The subject is a company or team: who does what, what data moves where, what's r
 
 ```
 workspace/
-├─ CLAUDE.md / AGENTS.md   entry (one generated from the other)
+├─ AGENTS.md               entry
 ├─ FILE-MAP.md             GENERATED index — agents jump here, never crawl
 ├─ _meta/                  the rules: schema.md, maturity-levels.md, ritual docs
 ├─ teams/
@@ -148,7 +148,7 @@ The subject is a tree someone will change: a repository, a markdown vault, or bo
 
 ```
 subject/
-├─ CLAUDE.md                 existing entry — add one row pointing at map/CONTEXT.md
+├─ AGENTS.md                 existing entry — add one row pointing at map/CONTEXT.md
 └─ map/
    ├─ CONTEXT.md             catalog: universes + name collisions
    ├─ _meta/schema.md

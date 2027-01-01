@@ -11,7 +11,7 @@ description: >-
 
 Build workspaces where the folder structure does the orchestration. One agent, reading the right files at the right moment, replaces a multi-agent framework: numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state. A human can open any folder and see exactly what state the system is in, because state is just files.
 
-Think of the workspace as a library. The routing files are the catalog: small, stable, they point at everything and store almost nothing. The content lives on the shelves (stage folders, node files, reference material). One librarian — one model — walks the building, and the question decides which shelf gets walked to. Nobody photocopies the library into a backpack; that is what context-stuffing is. The catalog is small on purpose.
+Keep the catalog small. Store content on the shelves (stage folders, node files, reference material) and load only what a task needs.
 
 Method: Interpretable Context Methodology (Van Clief & McDermott, arXiv:2603.16021, MIT-licensed).
 
@@ -19,10 +19,10 @@ Method: Interpretable Context Methodology (Van Clief & McDermott, arXiv:2603.160
 
 Every ICM, whatever its form, obeys these. When building or restructuring, enforce all ten:
 
-1. **One folder, one job.** Each folder does a single step or holds a single kind of thing, and states its own purpose in a file inside itself. The structure is the documentation.
-2. **A small, stable entry file.** `CLAUDE.md` (or `AGENTS.md`) at the root answers "where am I, where does everything live, where do I go for task X" — and nothing else. Target under ~60 lines. It routes; it never holds content. Where entry files and folder contracts may live is one rule, owned by `context-system`'s folder contracts (`context-system` skill, `references/routing/entry-files.md` § Folder contracts); follow it, do not restate it. An existing software repository that wants routes without a contract in every folder uses the opt-in lean repository profile there instead (`context-system` skill, `references/routing/entry-files.md` § Lean repository profile); Full ICM stays as written here.
+1. **One folder, one job.** Each folder does one step or holds one kind of thing. Name its purpose in its contract or the parent route.
+2. **A small, stable entry file.** Keep entry files at the root only. `AGENTS.md` gives identity and task routes in under ~60 lines. Point `CLAUDE.md` at it if needed. Preserve existing instructions. For more on folder contracts or the opt-in lean repository profile for software repos, see `context-system` if installed.
 3. **Numbering encodes order.** `01_`, `02_`, … where sequence matters. Renaming folders reorders the pipeline — that is the point.
-4. **Every folder-level contract is explicit.** A `CONTEXT.md` per working folder: what it reads (inputs), what it does (process), what it writes (outputs), what a human checks. Each is reached by a route row from its parent (folder contracts (`context-system` skill, `references/routing/entry-files.md` § Folder contracts)). See [assets/templates/stage-CONTEXT.md](assets/templates/stage-CONTEXT.md).
+4. **Explicit contracts.** Give every hub and every folder responsible for two or more documents a `CONTEXT.md`: purpose, routes, inputs, process, outputs and human check. Route to it from the parent contract or root entry with a row saying when to read it. Link a lone document directly. See [assets/templates/stage-CONTEXT.md](assets/templates/stage-CONTEXT.md).
 5. **Factory vs. product.** Reference material (rules, voice, schemas, templates — stable across runs) lives structurally apart from working artifacts (outputs, drafts — new every run). Configure the factory once; the product is what each run emits.
 6. **Every output is an edit surface.** Intermediate outputs are plain files a human can open, edit, and save before the next step reads them. Nothing moves forward until a person has read the last output.
 7. **Load only what the step needs.** An agent executing a step reads its contract, its references, and its inputs — not the whole workspace. 2,000–8,000 tokens per step is the healthy range.
@@ -63,7 +63,7 @@ Real workspaces mix forms (a record library whose records are mini knowledge bun
 
 **3. Scaffold the smallest structure that carries the work.** Copy starters from [assets/templates/](assets/templates/) and fill them in. Do not create folders for stages that don't exist yet, empty "misc" buckets, or speculative depth. Three real stages beat seven imagined ones. If the whole job fits in one saved prompt, say so and don't build a workspace at all.
 
-**4. Write the contracts.** Root `CLAUDE.md` (identity + routing table), root `CONTEXT.md` (the pipeline or schema definition), one `CONTEXT.md` per stage/hub folder, each linked by a route row from the root entry or its parent `CONTEXT.md`, `setup/questionnaire.md` if the factory needs configuring per user. Write inputs as explicit file paths, split into working (this run) and reference (every run).
+**4. Write the contracts.** Use the `CLAUDE.md` starter for root `AGENTS.md`. Link the root `CONTEXT.md` (pipeline or schema) and route to each stage or hub per rule 4. Keep `setup/questionnaire.md` only for per-user configuration. Remove unused rows. Write exact input paths relative to the contract, split into working and reference.
 
 **5. Validate with the walk test** (below).
 
@@ -71,20 +71,20 @@ Real workspaces mix forms (a record library whose records are mini knowledge bun
 
 **1. Inventory before touching.** List the tree. For each area note: what it is, when last touched, what refers to it. Never delete or move in this pass.
 
-**2. Find the hidden form.** Ask the owner (or infer and confirm): what is the repeating unit here? Where does work enter and leave? The mess usually contains a real pipeline, library, or map that grew without a skeleton — extract it, don't replace it. Interview the folder the way you'd interview the person.
+**2. Find the hidden form.** Choose from [references/forms.md](references/forms.md). Confirm with the owner what repeats, where work enters and leaves, and where a person checks it.
 
 **3. Classify every file** into one of five roles:
-- **Catalog** — identity/routing (becomes or feeds `CLAUDE.md` / index files)
+- **Catalog** supplies identity and routes for root `AGENTS.md` or indexes.
 - **Contract** — describes how a step works (becomes a `CONTEXT.md`)
 - **Factory** — stable reference (→ `_shared/`, `_system/`, or `references/`)
 - **Product** — run-specific artifacts (→ stage `output/` or record folders)
-- **Dead** — stale, duplicated, or superseded (→ propose `_archive/`, never silently delete). A file is Dead only after step 4 confirms nothing depends on it — apparent disuse is not proof.
+- **Dead** — stale, duplicated, or superseded (→ propose `_archive/`, never silently delete). Mark it Dead only after step 4 confirms nothing depends on it.
 
-**4. Verify reference integrity — before proposing.** Apparent disuse is not proof of safety. Before any file is proposed for a move — especially a `Dead → _archive/` move — enumerate what points at it: in-vault, sibling-path (`../`), symlink, and outside this workspace (other repos, configs, scheduled jobs that hardcode a path in). External consumers are a question for the human gate, not an unbounded grep. A file with a live referrer is held, or moved only if every referrer is updated in the same change. See [references/reference-integrity.md](references/reference-integrity.md).
+**4. Verify reference integrity before proposing.** Follow [references/reference-integrity.md](references/reference-integrity.md). Check incoming and outgoing links, sibling paths and symlinks. Ask the owner about external consumers. Hold a file unless all affected references can be updated together.
 
-**5. Propose before moving.** Present the target tree and a migration map (old path → new path → role → referrers found). Get approval. This is a human gate in a method built on human gates — honor it. The reviewer approves against the reference report from step 4, not against a hunch.
+**5. Propose before moving.** Compare case-folded destinations against existing paths and each other, including new contracts. Present the target tree and migration map (old path → new path → role → referrers → link edits). Resolve collisions with the owner and confirm a backup. Get approval.
 
-**6. Migrate — copy, verify, then remove.** Never move-and-hope. Before any copy or rename, check whether the destination already exists **case-folded** — on Windows and macOS, `CLAUDE.md` → `CONTEXT.md` silently overwrites an existing `context.md`, and a file-inventory map will not show the collision. Surface every hit at the approval gate. Then copy to the new home, verify parity (file count and content hash) against the source, and only then remove the original. Write the entry file and contracts, de-duplicate toward one-home-per-fact (leave a link where the copy lived if anything referenced it). Separate method from instance: if the structure will be reused elsewhere, the blank template lives apart from this filled-in deployment.
+**6. Migrate safely.** Recheck destinations. Copy the batch, verify counts and hashes, then update references, confirm external updates with the owner and test final paths before removing originals (see step 4). Stop on any mismatch. Write contracts as in Build step 4, link duplicate facts to one home and keep blank templates separate.
 
 **7. Validate with the walk test.**
 
@@ -94,11 +94,11 @@ Validate any ICM — new or restructured — by walking it cold, as an agent wit
 
 - Open the root. Can you answer *where am I* and *where do I go for the current task* within the entry file plus at most two more reads?
 - Pick any stage/node. Does its contract name exact input paths, the job, the output, and the human check?
-- Can you state pipeline status purely by scanning what exists in `output/` folders (or node frontmatter)?
+- For the selected run ID, which outputs exist? Does the next step have human approval? A file alone cannot prove approval. For nodes read frontmatter.
 - Is any routing file carrying content payload? Move the payload to a shelf; leave a pointer.
 - Is any fact stored in two places? Pick one home; link from the other.
 - After a restructure: does every reference that existed *before* the move still resolve? A moved file that something still points at is a break, not a tidy-up.
-- Token check: entry file + one contract + its inputs should land in roughly 2k–8k tokens.
+- Token check: aim for roughly 2k to 8k tokens for entry + contract + inputs. Do not pad a shorter set.
 - System map only: can a cold agent answer *what is X* and *what else moves if I change X* from `map/CONTEXT.md` plus one card? Extra checks are in [references/system-map.md](references/system-map.md).
 
 If a step fails, fix the structure — not by explaining more, but by moving or splitting files until the walk works.

@@ -20,7 +20,7 @@ The consequence, stated once: *stage sequencing is the folder numbering; context
 
 | Layer | Typical file | Question it answers | Role | Size |
 |---|---|---|---|---|
-| L0 | root `CLAUDE.md` | Where am I? | routing | 300–800 tokens |
+| L0 | root `AGENTS.md` | Where am I? | routing | 300–800 tokens |
 | L1 | root `CONTEXT.md` | Where do I go? | routing | 200–500 tokens |
 | L2 | stage `CONTEXT.md` | What do I do? | **the control point** | 200–500 tokens |
 | L3 | `references/`, `_shared/` | What rules apply? | factory (stable) | 500–2k tokens |
@@ -28,7 +28,7 @@ The consequence, stated once: *stage sequencing is the folder numbering; context
 
 - L0–L2 are the catalog: small, stable, no content payload.
 - L2 is the control surface of the whole system — its Inputs section is what makes context selection explicit, editable, and auditable instead of left to agent judgment.
-- L3 vs L4 is the factory/product split. L3 = the recipe (voice.md, design-system.md, schema.md). L4 = the ingredients and the dish (research-output.md, draft.md).
+- L3 vs L4 is the factory/product split. L3 = the recipe (voice.md, design-system.md, schema.md). L4 = the ingredients and the dish (research and script files for the same run).
 - Large L3 collections get their own internal `CONTEXT.md` router — the L1 routing pattern applied recursively. The hierarchy is self-similar at every depth; apply it inside any folder that grows past easy scanning.
 
 ## Stage contract format
@@ -41,17 +41,17 @@ Every working folder carries a `CONTEXT.md` shaped like this (copy from `assets/
 One job: write the script from the research output.
 
 ## Inputs
-- Working (this run): ../01_research/output/research.md
+- Working (this run): ../01_research/output/{id}.md
 - Reference (every run): ../../_shared/voice.md
 - Reference (every run): references/structure.md
 
 ## Process
-1. Read the research output.
+1. Read the approved research for this run. Use its unique {id} for the script.
 2. Draft to the structure in structure.md, in the tone of voice.md.
 3. Keep under 90 seconds spoken.
 
 ## Outputs
-- script_draft.md → output/
+- output/{id}.md
 
 ## Human check
 Read the draft aloud. Verify the argument order survived from research. Edit in place; the next stage reads whatever is here.
@@ -65,7 +65,7 @@ Rules: inputs are exact paths, split working vs reference. The process is number
 - Meta/system folders get an underscore prefix and sort to the top: `_meta/`, `_system/`, `_shared/`, `_config/`, `_templates/`, `_index/`, `_archive/`. Underscore = "about the workspace, not of the work."
 - Records and nodes: kebab-case slugs for machine-facing files, or human-readable Title Case where a person browses daily (an Obsidian vault). Pick one per workspace and write the choice into the schema — drift between schema and files is the most common decay.
 - Typed content files may prefix their type: `data-customer-list.md`.
-- Entry file, at the root only: `CLAUDE.md` for Claude Code, `AGENTS.md` for other agents; every other folder routes through its `CONTEXT.md` (folder contracts (`context-system` skill, `references/routing/entry-files.md` § Folder contracts)). If both exist, one is generated from the other or is a one-line pointer — never two hand-maintained copies.
+- Root entry and folder contracts follow SKILL.md rules 2 and 4.
 - Templates are blank, named for what they produce, and live together: `_templates/pilot-brief.md`.
 
 ## Library rules
