@@ -73,6 +73,7 @@ CHECKS='ui-colors|.|node scripts/check.mjs
 brand-system|.|node --test scripts/brand-system.test.mjs
 creative-team|.|node --test scripts/reconcile.test.mjs
 ui-design-system|.|node --test
+design-crit|.|python3 -m doctest tests/handoff.md
 ui-design-system|.|node scripts/check-packages.mjs fixture
 ui-design-system|.|node scripts/check-packages.mjs pair
 ui-geometry|.|node --test
