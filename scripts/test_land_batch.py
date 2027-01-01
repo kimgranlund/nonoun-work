@@ -189,6 +189,20 @@ class Landing(unittest.TestCase):
         self.land(error="long dash")
         self.unlanded()
 
+    def test_copied_dash(self):
+        self.git("config", "diff.renames", "copies")
+        original = "docs/work/original"
+        text = "existing \u2014 line\n"
+        self.main = self.commit(self.root, original, text)
+        self.git("push", "-q", "origin", "main")
+        self.git("merge", "--no-edit", self.main, tree=self.tree)
+        (self.tree / "docs/work/copy").write_text(text)
+        self.commit(self.tree, original, text + "plain line\n")
+        self.assertIn("C100\tdocs/work/original\tdocs/work/copy",
+                      self.git("diff", "--name-status", "main", "trial"))
+        self.land(error="long dash in added line")
+        self.unlanded()
+
     def test_colored_diff(self):
         self.git("config", "color.diff", "always")
         self.commit(self.tree, "docs/work/new", "bad \u2013 line")
