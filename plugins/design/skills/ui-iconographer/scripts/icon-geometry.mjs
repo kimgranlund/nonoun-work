@@ -173,7 +173,8 @@ export function measureIcon(drawing, {cssSize,deviceScale=1,pixelOrigin=[0,0],or
   })
   const {shapes,report} = geometry({...drawing,paths},tolerance)
   // Record exact effective source data. Flattening alone could hide a changed handle.
-  const pathData = paths?.map(({d,stroke,rule='nonzero'}) => [d,stroke,rule]) ?? []
+  const pathData = paths?.map(({d,stroke,rule='nonzero',cap='round',join='round'}) =>
+    cap==='round' && join==='round' ? [d,stroke,rule] : [d,stroke,rule,cap,join]) ?? []
   const circleData = drawing.circles?.map(({cx,cy,r,stroke}) => [cx,cy,r,stroke]) ?? []
   target.geometry = createHash('sha256').update(JSON.stringify([box,pathData,circleData,drawing.dots ?? []])).digest('hex')
   const vector = {...report,symmetry:symmetryError(shapes,report.bounds,symmetry),...measureGaps(probes,(at,j) => slice(shapes,at,j))}

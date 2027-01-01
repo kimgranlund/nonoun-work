@@ -1,0 +1,220 @@
+{
+  "family": "Field signs",
+  "revision": "field-1",
+  "schema": 1,
+  "iconography": {
+    "version": 1,
+    "source": "field-signs.json",
+    "author": "Field study",
+    "rules": {
+      "box": {
+        "field": "box",
+        "ref": "box",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "origin": {
+        "field": "origin",
+        "ref": "origin",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "grid": {
+        "field": "grid",
+        "ref": "grid",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "stroke": {
+        "field": "stroke",
+        "ref": "stroke",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "cap": {
+        "field": "cap",
+        "ref": "cap",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "join": {
+        "field": "join",
+        "ref": "join",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      },
+      "minGap": {
+        "field": "minGap",
+        "ref": "minGap",
+        "status": "approved",
+        "enforcement": "required",
+        "scope": {},
+        "reason": "Match the supplied trail markers.",
+        "evidence": "Reference row A"
+      }
+    },
+    "tokens": {
+      "box": {
+        "value": [
+          24,
+          24
+        ],
+        "unit": "source"
+      },
+      "origin": {
+        "value": [
+          0,
+          0
+        ],
+        "unit": "source"
+      },
+      "grid": {
+        "value": 0.5,
+        "unit": "source"
+      },
+      "stroke": {
+        "value": 1.5,
+        "unit": "source"
+      },
+      "cap": {
+        "value": "square",
+        "unit": "keyword"
+      },
+      "join": {
+        "value": "bevel",
+        "unit": "keyword"
+      },
+      "minGap": {
+        "value": 1,
+        "unit": "source"
+      }
+    }
+  },
+  "defaults": {
+    "box": [
+      24,
+      24
+    ],
+    "step": 0.5,
+    "stroke": "1.5 source units",
+    "terminals": "square",
+    "joins": "bevel"
+  },
+  "referenceRow": {
+    "flat": "cabin",
+    "diagonal": "ridge",
+    "dense": "pines"
+  },
+  "authoring": {
+    "version": 1,
+    "icon": "camp",
+    "revision": "camp-1",
+    "intent": "overnight camping",
+    "question": "Is the sign for a general campsite or an overnight stay?",
+    "cues": [
+      "crossed poles",
+      "triangular entrance",
+      "crescent moon"
+    ],
+    "failure": "A roof without poles can resemble a cabin. Losing the crescent removes the night cue.",
+    "locked": [
+      "poles",
+      "entrance",
+      "fly"
+    ],
+    "pending": [
+      "recognition",
+      "consumer",
+      "clearance"
+    ],
+    "style": "outline",
+    "role": "wayfinding",
+    "state": "rest",
+    "references": [
+      {
+        "id": "cabin",
+        "revision": "field-1",
+        "status": "approved",
+        "reason": "Rule out a closed cabin",
+        "paths": [
+          "M3 11L12 3L21 11",
+          "M5 10V20H19V10",
+          "M10 20V14H14V20"
+        ]
+      },
+      {
+        "id": "ridge",
+        "revision": "field-1",
+        "status": "approved",
+        "reason": "Distinguish a tent from a ridge",
+        "paths": [
+          "M2 19L10 5L18 19Z",
+          "M14 12L17 8L22 19H18",
+          "M7.5 9.5L10 11L12.5 9.5"
+        ]
+      },
+      {
+        "id": "pines",
+        "revision": "field-1",
+        "status": "approved",
+        "reason": "Compare the crossed diagonals",
+        "paths": [
+          "M8 3L2 16H14Z",
+          "M8 16V21",
+          "M12 11L16 5L22 17H17",
+          "M16 17V21"
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "size": 18,
+        "master": "small",
+        "parts": {
+          "poles": "M12 5L2 20L18 20L8 5",
+          "entrance": "M6.5 19.5L10 13.5L13.5 19.5",
+          "fly": "M11 8.5L15.5 10L22 18L18 20",
+          "crescent": "M18.5 2C12 3 18 11.5 22 5.5C19.5 5.5 18.5 4.5 18.5 2Z"
+        }
+      },
+      {
+        "size": 24,
+        "master": "regular",
+        "parts": {
+          "poles": "M12 5L2 20L18 20L8 5",
+          "entrance": "M7 19.5L10 14L13 19.5",
+          "fly": "M11 8.5L15.5 9.5L22 18L18 20",
+          "crescent": "M18.5 2C13 3 18 11 22 5.5C19.5 6 18 4.5 18.5 2Z"
+        }
+      }
+    ],
+    "edits": [
+      {
+        "operation": "replace",
+        "part": "crescent",
+        "value": "wider",
+        "paths": {
+          "small": "M18 2C11 2 16 12.5 22 5.5C19 6 17 4.5 18 2Z"
+        }
+      }
+    ]
+  }
+}
