@@ -1,6 +1,6 @@
 # Handing over the choice
 
-Read when `overall.next` is `build`, and again when the build is finished. The hand-over has three parts: a short
+Read after confirming a complete choice for `build`, and again when the build is finished. The hand-over has three parts: a short
 spec, a record of the decision and a list of cases. The list is used twice: the builder builds against it, and
 afterwards the finished work is compared with it.
 
@@ -34,7 +34,7 @@ as unconfirmed, any accepted risk with its fallback, and what was not chosen. Th
   nothing, and one that is not in `offered` was never asked. A choice they did not object to is still "Decided alone".
 - On a page with `data-pick="one"`, the last verdict on a variant with no note and no aspects may come from the
   page's own rule, because choosing one moves the others. Write "not chosen, moved by the page" and not "rejected".
-- Read every saved `feedback.round-<n>.json`, not only the last: words and rules from an earlier round still count.
+- Read every saved paste, including copies from the same round. Keep earlier rules and check any conflict with the reader.
 
 ## The cases
 
