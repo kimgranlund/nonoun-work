@@ -57,6 +57,8 @@ it got before. Nothing here writes one (docs/specs/repo-onboarding/icm-layout.md
 A home of kind `work` holds ticket and task records, not documents: D-7, D-9, D-12 and B-1a skip it, and the
 record rule B-2a applies instead, as it does under .sdlc/ (ticket and task folders, the record folders, the
 entry files and the ROADMAP.md and NOTES.md singletons named by roots.py).
+DECISIONS.md in a work home records standing maintainer rulings and open caveats.
+A work home's <slug>/plan-doc.md is an execution record when its id is PD-<slug>. This covers only the plan itself.
 
 D-10 (T-0959): a relative link that does not resolve, outside fenced blocks and inline code spans. A `## Levels`
 line (- `D-10` error) raises it for live documents only: a link in a reports home, a report evidence folder or a
@@ -137,7 +139,7 @@ SDLC_RECORD_DIRS = ('tickets', 'work', 'notes', 'messages', 'evals', 'proposals'
 SDLC_LOOSE_MD = ('AGENTS.md', 'CLAUDE.md', 'CONTEXT.md', 'INSTRUCTIONS.md', 'notes.md', 'roadmap.md', 'board.md')  # CONTEXT.md: the router when declared (T-0925)
 TICKET_DIR = re.compile(r'^\.?\d{4}-')
 WORK_RECORD_DIRS = ('archive', 'evals', 'proposals', 'drafts')  # drafts: T-1048
-WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES, 'by-hand.md')  # by-hand.md: T-1338
+WORK_LOOSE_MD = ENTRY_FILES + (roots.ROADMAP, roots.NOTES, 'DECISIONS.md', 'by-hand.md')  # by-hand.md: T-1338
 PLANNING_AGE_DAYS = 30
 OTHER_MAX_AHEAD_DAYS = 90
 ENTRY_TARGET_DOCS = 60
@@ -260,7 +262,7 @@ def singletons(layout):
     return {rid.rstrip('/'): set(SINGLETON_FORM.findall(row.get('form', ''))) for rid, row in layout.kinds.items()}
 
 
-def record_findings(paths, prefix, record_dirs, loose_md):
+def record_findings(paths, prefix, record_dirs, loose_md, work_repo=None):
     """B-2a over one record home: paths are relative to it, prefix is the home as a finding path."""
     have = set(paths)
     flagged = set()
@@ -274,6 +276,9 @@ def record_findings(paths, prefix, record_dirs, loose_md):
             continue
         top = rel.split('/', 1)[0]
         if top in record_dirs or TICKET_DIR.match(top) or top.startswith('verify-') or top in flagged:
+            continue
+        if (work_repo is not None and rel == top + '/plan-doc.md'
+                and front_matter(work_repo.text(prefix + rel)).get('id') == 'PD-' + top):
             continue
         if top + '/handoff.md' in have or any(p.startswith(top + '/step-') for p in paths):
             continue
@@ -573,7 +578,7 @@ def run(root, only=None, today=None, disable=(), git_env=None):
         out.extend(record_findings(sdlc, '.sdlc/', SDLC_RECORD_DIRS, SDLC_LOOSE_MD))
         for name in sorted({rel.split('/', 1)[0] for rel in files if work(rel)}):
             inside = [rel[len(name) + 1:] for rel in files if rel.startswith(name + '/')]
-            out.extend(record_findings(inside, 'docs/' + name + '/', WORK_RECORD_DIRS, WORK_LOOSE_MD))
+            out.extend(record_findings(inside, 'docs/' + name + '/', WORK_RECORD_DIRS, WORK_LOOSE_MD, work_repo=repo))
     switch = 'typed-switch' not in disable and os.environ.get(NO_TYPED_ENV) == '1'
     if not switch and ('typed-declared' in disable or roots.typed_declared(root)):
         out.extend(typed_rules(root, repo, on))
@@ -1401,14 +1406,20 @@ def gate_work_home(runner):
         _clean(tmp)
         _write(tmp, 'docs/work/0001-a/handoff.md', '# H\n')
         _write(tmp, 'docs/work/.0002-b/builder-L1-2.md', '# B\n')
+        plan = '---\nid: PD-plan-example\nstatus: approved\n---\n'
+        _write(tmp, 'docs/work/plan-example/plan-doc.md', plan)
+        _write(tmp, 'docs/work/DECISIONS.md', '# Decisions\n')
         _write(tmp, 'docs/work/ROADMAP.md', '# R\n')
         _write(tmp, 'docs/work/NOTES.md', '# N\n')
         bad = [f.line() for f in runner(tmp) if f.level != 'info']
         if bad:
             raise GateFailure('work records were flagged: %r' % bad)
         _write(tmp, 'docs/work/stray.md', '# S\n')
-        if not any(f.path == 'docs/work/stray.md' for f in runner(tmp)):
-            raise GateFailure('a stray file under docs/work/ was not flagged')
+        _write(tmp, 'docs/work/plan-example/stray.md', plan)
+        _write(tmp, 'docs/work/plan-other/plan-doc.md', plan)
+        got = {f.path for f in runner(tmp) if f.rule == 'B-2a'}
+        if got != {'docs/work/stray.md', 'docs/work/plan-example/', 'docs/work/plan-other/'}:
+            raise GateFailure('expected a stray file, a stray beside a plan and a mismatched plan id, got %r' % got)
 
 
 def gate_index_cap(runner):

@@ -1,4 +1,4 @@
-<!-- sdlc:managed:start v4 sha256:4c4ae7df22a2 -->
+<!-- sdlc:managed:start v7 sha256:8e61119670a7 -->
 ## Contents
 
 - [README.md](README.md)
@@ -14,6 +14,7 @@
 - [plan-verification.md](plan-verification.md)
 - [restart-and-blocked-run-plan.md](restart-and-blocked-run-plan.md)
 - [verifier-held-criteria.md](verifier-held-criteria.md)
+- [lanes/close.md](lanes/close.md)
 - [solo-lane/solo-lane-assessment.md](solo-lane/solo-lane-assessment.md)
 - [solo-lane/solo-lane-contract.md](solo-lane/solo-lane-contract.md)
 <!-- sdlc:managed:end -->

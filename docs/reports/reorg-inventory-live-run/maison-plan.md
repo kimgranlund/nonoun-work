@@ -74,7 +74,7 @@ No move is proposed, so no move breaks a link. These are the `broken_links` rows
   - Line 46 is `<a href="…">` inside example prose, so the link extractor misread example markup.
   - The file is generated. Leave.
 - `examples/fourth-wave-domain/component.md` (`orphan`):
-  - Add one line to `examples/fourth-wave-domain/README.md`, a 3-line file with no inbound links: "Specimen contract: [component.md](component.md)."
+  - Add one line to `examples/fourth-wave-domain/README.md`, a 3-line file with no inbound links: `"Specimen contract: [component.md](component.md)."` The example target is absent here. See `examples/fourth-wave-domain/component.md` at commit `01951d4e` in the source repository.
   - Alternative: link it from `examples/component.md`, which already links `fourth-wave/component.md` at line 52. That also makes the folder reachable from the index, but I only grepped that file.
 - `docs/maintenance/gen-ui-audit-2026-10-03/implementation-plan.md` (`orphan`):
   - Create `docs/maintenance/README.md` listing the audit folder's implementation plan and gap analysis.

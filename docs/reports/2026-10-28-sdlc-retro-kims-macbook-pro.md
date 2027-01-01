@@ -132,137 +132,27 @@ Top-level keys: repo, summary, window, env, runs, plan_review_share, results, pl
 {
  "repo": "/Users/kimba/Projects/ultimate-tokens",
  "summary": "runs: 0 deduped, $0.00, 0 interrupted, 0 limit markers",
- "window": {
-  "since": "2026-10-14",
-  "until": null
- },
- "env": {
-  "plugin": {
-   "version": "0.38.0",
+ "window": { "since": "2026-10-14", "until": null },
+ "env": { "plugin": { "version": "0.38.0",
    "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-   "installed": [
-    {
-     "key": "sdlc-lite@sdlc-lite",
-     "version": "0.38.0",
+   "installed": [ { "key": "sdlc-lite@sdlc-lite", "version": "0.38.0",
      "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-     "scope": "user"
-    }
-   ]
-  },
-  "claude_version": "2.1.312 (Claude Code)",
-  "time": "2026-10-28T16:25:15Z",
-  "uptime_load": {
-   "uptime_s": 489230,
-   "load1": 5.35,
-   "load5": 6.36,
-   "load15": 5.63,
-   "cpus": 18
-  }
- },
- "runs": {
-  "total": 0,
-  "cost_usd": 0.0,
-  "duration_s": 0.0,
-  "unmetered": 0,
-  "by_role": {},
-  "by_lane": {
-   "solo": {
-    "count": 0,
-    "cost_usd": 0.0,
-    "duration_s": 0.0
-   },
-   "full": {
-    "count": 0,
-    "cost_usd": 0.0,
-    "duration_s": 0.0
-   }
-  },
-  "by_ticket": {},
-  "interrupted": {
-   "count": 0,
-   "attempts": [],
-   "lost_min_median": null,
-   "lost_min_total": 0
-  },
-  "orphaned": {
-   "count": 0,
-   "attempts": []
-  },
-  "limit_markers": {
-   "count": 0,
-   "files": []
-  },
-  "lane_overrides": [],
-  "duplicates_dropped": 0,
-  "undated_dropped": 0,
-  "sources": {
-   "roots": 1,
-   "runs_files": 105
-  }
- },
+     "scope": "user" } ] }, "claude_version": "2.1.312 (Claude Code)", "time": "2026-10-28T16:25:15Z", "uptime_load": { "uptime_s": 489230, "load1": 5.35,
+   "load5": 6.36, "load15": 5.63, "cpus": 18 } },
+ "runs": { "total": 0, "cost_usd": 0.0, "duration_s": 0.0, "unmetered": 0, "by_role": {}, "by_lane": { "solo": { "count": 0, "cost_usd": 0.0, "duration_s": 0.0 },
+   "full": { "count": 0, "cost_usd": 0.0, "duration_s": 0.0 } }, "by_ticket": {}, "interrupted": { "count": 0, "attempts": [], "lost_min_median": null,
+   "lost_min_total": 0 }, "orphaned": { "count": 0, "attempts": [] }, "limit_markers": { "count": 0, "files": [] }, "lane_overrides": [], "duplicates_dropped": 0,
+  "undated_dropped": 0, "sources": { "roots": 1, "runs_files": 105 } },
  "plan_review_share": null,
- "results": {
-  "builder": {
-   "total": 0,
-   "blocked": 0
-  }
- },
- "plan_defects": {
-  "late": 0,
-  "early": 0
- },
- "processes": {
-  "chromium": {
-   "count": 64,
-   "cpu_pct": 6.2,
-   "rss_mb": 16967.7
-  },
-  "hooks": {
-   "count": 0,
-   "cpu_pct": 0.0,
-   "rss_mb": 0.0,
-   "items": []
-  },
-  "claude": {
-   "count": 5,
-   "cpu_pct": 10.5,
-   "rss_mb": 2282.1
-  }
- },
- "ci": {
-  "since": "2026-10-14",
-  "window_days": 7,
-  "runs": 2,
-  "wall_minutes": 0.4,
-  "failed": 2,
-  "by_workflow": {
-   "Describe-palette golden eval": {
-    "runs": 2,
-    "wall_minutes": 0.4,
-    "failed": 2,
-    "by_event": {
-     "schedule": 2
-    },
-    "push_runs_7d": 0,
-    "pull_request_runs_7d": 0,
-    "push_dup_7d": 0
-   }
-  }
- },
- "tickets": {
-  "count": 46,
-  "items": "omitted (19 items)"
- },
- "worktrees": {
-  "count": 0,
-  "size": "0.0 MB",
-  "size_kb_known": 0,
-  "items": "omitted (0 items)"
- },
- "attempts": {
-  "by_role": {}
- }
-}
+ "results": { "builder": { "total": 0, "blocked": 0 } },
+ "plan_defects": { "late": 0, "early": 0 },
+ "processes": { "chromium": { "count": 64, "cpu_pct": 6.2, "rss_mb": 16967.7 }, "hooks": { "count": 0, "cpu_pct": 0.0, "rss_mb": 0.0, "items": [] }, "claude": {
+   "count": 5, "cpu_pct": 10.5, "rss_mb": 2282.1 } },
+ "ci": { "since": "2026-10-14", "window_days": 7, "runs": 2, "wall_minutes": 0.4, "failed": 2, "by_workflow": { "Describe-palette golden eval": { "runs": 2,
+    "wall_minutes": 0.4, "failed": 2, "by_event": { "schedule": 2 }, "push_runs_7d": 0, "pull_request_runs_7d": 0, "push_dup_7d": 0 } } },
+ "tickets": { "count": 46, "items": "omitted (19 items)" },
+ "worktrees": { "count": 0, "size": "0.0 MB", "size_kb_known": 0, "items": "omitted (0 items)" },
+ "attempts": { "by_role": {} } }
 ```
 
 ### ui-kit-neue
@@ -273,309 +163,49 @@ Top-level keys: repo, summary, window, env, runs, plan_review_share, results, pl
 {
  "repo": "/Users/kimba/Projects/ui-kit-neue",
  "summary": "runs: 1197 deduped, $1799.82, 4 interrupted, 0 limit markers",
- "window": {
-  "since": "2026-10-14",
-  "until": null
- },
- "env": {
-  "plugin": {
-   "version": "0.38.0",
+ "window": { "since": "2026-10-14", "until": null },
+ "env": { "plugin": { "version": "0.38.0",
    "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-   "installed": [
-    {
-     "key": "sdlc-lite@sdlc-lite",
-     "version": "0.38.0",
+   "installed": [ { "key": "sdlc-lite@sdlc-lite", "version": "0.38.0",
      "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-     "scope": "user"
-    }
-   ]
-  },
-  "claude_version": "2.1.312 (Claude Code)",
-  "time": "2026-10-28T16:25:17Z",
-  "uptime_load": {
-   "uptime_s": 489232,
-   "load1": 5.0,
-   "load5": 6.27,
-   "load15": 5.6,
-   "cpus": 18
-  }
- },
- "runs": {
-  "total": 1197,
-  "cost_usd": 1799.8162,
-  "duration_s": 0.0,
-  "unmetered": 40,
-  "by_role": {
-   "solo": {
-    "count": 227,
-    "cost_usd": 384.4816,
-    "duration_s": 0.0
-   },
-   "researcher": {
-    "count": 8,
-    "cost_usd": 31.3996,
-    "duration_s": 0.0
-   },
-   "planner": {
-    "count": 97,
-    "cost_usd": 273.7409,
-    "duration_s": 0.0
-   },
-   "plan-reviewer": {
-    "count": 47,
-    "cost_usd": 186.7783,
-    "duration_s": 0.0
-   },
-   "builder": {
-    "count": 203,
-    "cost_usd": 321.8114,
-    "duration_s": 0.0
-   },
-   "verifier": {
-    "count": 382,
-    "cost_usd": 322.181,
-    "duration_s": 0.0
-   },
-   "ui-designer": {
-    "count": 232,
-    "cost_usd": 276.3222,
-    "duration_s": 0.0
-   },
-   "architect": {
-    "count": 1,
-    "cost_usd": 3.1011,
-    "duration_s": 0.0
-   }
-  },
-  "by_lane": {
-   "solo": {
-    "count": 412,
-    "cost_usd": 517.3447,
-    "duration_s": 0.0
-   },
-   "full": {
-    "count": 785,
-    "cost_usd": 1282.4714,
-    "duration_s": 0.0
-   }
-  },
-  "by_ticket": {
-   "_cut_note": "by_ticket: 299 of 319 entries cut; kept top 20 by cost_usd",
-   ".0001-dev-server": {
-    "solo": 1
-   },
-   ".0002-button-survey": {
-    "researcher": 1
-   },
-   ".0003-button": {
-    "builder": 7,
-    "plan-reviewer": 1,
-    "planner": 2,
-    "verifier": 7
-   },
-   ".0004-geometry": {
-    "builder": 2,
-    "planner": 1,
-    "verifier": 2
-   },
-   ".0005-nested-geometry-context": {
-    "solo": 1,
-    "verifier": 1
-   },
-   ".0006-machine-handler-repaint": {
-    "solo": 1
-   },
-   ".0007-select-menu-survey": {
-    "researcher": 1
-   },
-   ".0008-forms-survey": {
-    "researcher": 1
-   },
-   ".0009-source-palettes": {
-    "builder": 3,
-    "planner": 1,
-    "verifier": 2
-   },
-   ".0010-row-geometry": {
-    "builder": 1,
-    "planner": 1,
-    "verifier": 1
-   },
-   ".0011-local-skills": {
-    "solo": 1
-   },
-   ".0012-typography-layout-geometry": {
-    "builder": 2,
-    "planner": 2,
-    "verifier": 1
-   },
-   ".0013-overlays-survey": {
-    "researcher": 1
-   },
-   ".0014-text-heading": {
-    "solo": 1
-   },
-   ".0015-icon-avatar": {
-    "solo": 1
-   },
-   ".0016-link": {
-    "solo": 1
-   },
-   ".0017-badge-tag": {
-    "solo": 1
-   },
-   ".0018-separator-spinner-progress": {
-    "solo": 1
-   },
-   ".0019-surface-layout": {
-    "builder": 2,
-    "planner": 1,
-    "verifier": 2
-   },
-   ".0020-overlay-layer": {
-    "builder": 3,
-    "plan-reviewer": 2,
-    "planner": 2,
-    "verifier": 3
-   }
-  },
-  "interrupted": {
-   "count": 4,
-   "attempts": [
-    {
-     "attempt_id": "3be0c3d0e3374cc7920193f335c87b44",
-     "role": "verifier",
-     "level": "L2",
-     "started_at": "2026-10-21T22:00:40.806876+00:00",
+     "scope": "user" } ] }, "claude_version": "2.1.312 (Claude Code)", "time": "2026-10-28T16:25:17Z", "uptime_load": { "uptime_s": 489232, "load1": 5.0, "load5": 6.27,
+   "load15": 5.6, "cpus": 18 } },
+ "runs": { "total": 1197, "cost_usd": 1799.8162, "duration_s": 0.0, "unmetered": 40, "by_role": { "solo": { "count": 227, "cost_usd": 384.4816, "duration_s": 0.0 },
+   "researcher": { "count": 8, "cost_usd": 31.3996, "duration_s": 0.0 }, "planner": { "count": 97, "cost_usd": 273.7409, "duration_s": 0.0 }, "plan-reviewer": {
+    "count": 47, "cost_usd": 186.7783, "duration_s": 0.0 }, "builder": { "count": 203, "cost_usd": 321.8114, "duration_s": 0.0 }, "verifier": { "count": 382,
+    "cost_usd": 322.181, "duration_s": 0.0 }, "ui-designer": { "count": 232, "cost_usd": 276.3222, "duration_s": 0.0 }, "architect": { "count": 1, "cost_usd": 3.1011,
+    "duration_s": 0.0 } }, "by_lane": { "solo": { "count": 412, "cost_usd": 517.3447, "duration_s": 0.0 }, "full": { "count": 785, "cost_usd": 1282.4714,
+    "duration_s": 0.0 } }, "by_ticket": { "_cut_note": "by_ticket: 299 of 319 entries cut; kept top 20 by cost_usd", ".0001-dev-server": { "solo": 1 },
+   ".0002-button-survey": { "researcher": 1 }, ".0003-button": { "builder": 7, "plan-reviewer": 1, "planner": 2, "verifier": 7 }, ".0004-geometry": { "builder": 2,
+    "planner": 1, "verifier": 2 }, ".0005-nested-geometry-context": { "solo": 1, "verifier": 1 }, ".0006-machine-handler-repaint": { "solo": 1 },
+   ".0007-select-menu-survey": { "researcher": 1 }, ".0008-forms-survey": { "researcher": 1 }, ".0009-source-palettes": { "builder": 3, "planner": 1, "verifier": 2 },
+   ".0010-row-geometry": { "builder": 1, "planner": 1, "verifier": 1 }, ".0011-local-skills": { "solo": 1 }, ".0012-typography-layout-geometry": { "builder": 2,
+    "planner": 2, "verifier": 1 }, ".0013-overlays-survey": { "researcher": 1 }, ".0014-text-heading": { "solo": 1 }, ".0015-icon-avatar": { "solo": 1 },
+   ".0016-link": { "solo": 1 }, ".0017-badge-tag": { "solo": 1 }, ".0018-separator-spinner-progress": { "solo": 1 }, ".0019-surface-layout": { "builder": 2,
+    "planner": 1, "verifier": 2 }, ".0020-overlay-layer": { "builder": 3, "plan-reviewer": 2, "planner": 2, "verifier": 3 } }, "interrupted": { "count": 4,
+   "attempts": [ { "attempt_id": "3be0c3d0e3374cc7920193f335c87b44", "role": "verifier", "level": "L2", "started_at": "2026-10-21T22:00:40.806876+00:00",
      "lost_min": 11.5,
      "path": "/Users/kimba/Projects/ui-kit-neue/.sdlc/runtime/tasks/0252-tabs-trigger-construction/verifier-L2.attempt.json"
-    },
-    {
-     "attempt_id": "c5019e91634f4b0c944e110a410c99ef",
-     "role": "verifier",
-     "level": "L2",
-     "started_at": "2026-10-21T21:59:45.841443+00:00",
-     "lost_min": 12.4,
+    }, { "attempt_id": "c5019e91634f4b0c944e110a410c99ef", "role": "verifier", "level": "L2", "started_at": "2026-10-21T21:59:45.841443+00:00", "lost_min": 12.4,
      "path": "/Users/kimba/Projects/ui-kit-neue/.sdlc/runtime/tasks/0257-label-padding-contract-rows/verifier-L2-2.attempt.json"
-    },
-    {
-     "attempt_id": "3a84f990f23840c8bc0d3e5433a1d623",
-     "role": "verifier",
-     "level": "L2",
-     "started_at": "2026-10-22T13:56:37.718250+00:00",
-     "lost_min": 637.3,
+    }, { "attempt_id": "3a84f990f23840c8bc0d3e5433a1d623", "role": "verifier", "level": "L2", "started_at": "2026-10-22T13:56:37.718250+00:00", "lost_min": 637.3,
      "path": "/Users/kimba/Projects/ui-kit-neue/.sdlc/runtime/tasks/0284-recipe-font-weight-token/verifier-L2.attempt.json"
-    },
-    {
-     "attempt_id": "451b7d26289d4238bf96cf2ce01c38dd",
-     "role": "planner",
-     "level": "L3",
-     "started_at": "2026-10-23T00:20:58.950935+00:00",
-     "lost_min": 13.5,
+    }, { "attempt_id": "451b7d26289d4238bf96cf2ce01c38dd", "role": "planner", "level": "L3", "started_at": "2026-10-23T00:20:58.950935+00:00", "lost_min": 13.5,
      "path": "/Users/kimba/Projects/ui-kit-neue/.sdlc/runtime/tasks/0320-geometry-mds-revendor-contract/planner-L3.attempt.json"
-    }
-   ],
-   "lost_min_median": 12.9,
-   "lost_min_total": 674.7
-  },
-  "orphaned": {
-   "count": 0,
-   "attempts": []
-  },
-  "limit_markers": {
-   "count": 0,
-   "files": []
-  },
-  "lane_overrides": [],
-  "duplicates_dropped": 64,
-  "undated_dropped": 0,
-  "sources": {
-   "roots": 34,
-   "runs_files": 747
-  }
- },
+    } ], "lost_min_median": 12.9, "lost_min_total": 674.7 }, "orphaned": { "count": 0, "attempts": [] }, "limit_markers": { "count": 0, "files": [] },
+  "lane_overrides": [], "duplicates_dropped": 64, "undated_dropped": 0, "sources": { "roots": 34, "runs_files": 747 } },
  "plan_review_share": 0.2559,
- "results": {
-  "builder": {
-   "total": 203,
-   "blocked": 26
-  }
- },
- "plan_defects": {
-  "late": 33,
-  "early": 40
- },
- "processes": {
-  "chromium": {
-   "count": 64,
-   "cpu_pct": 0.8,
-   "rss_mb": 16967.3
-  },
-  "hooks": {
-   "count": 0,
-   "cpu_pct": 0.0,
-   "rss_mb": 0.0,
-   "items": []
-  },
-  "claude": {
-   "count": 5,
-   "cpu_pct": 0.8,
-   "rss_mb": 2282.1
-  }
- },
- "ci": {
-  "error": "unable to expand placeholder in path: no git remotes found"
- },
- "tickets": {
-  "count": 324,
-  "items": "omitted (220 items)"
- },
- "worktrees": {
-  "count": 33,
-  "size": "unknown",
-  "size_kb_known": 1130904,
-  "items": "omitted (33 items)"
- },
- "attempts": {
-  "by_role": {
-   "architect": {
-    "count": 1,
-    "median_min": 10.0,
-    "max_min": 10.0
-   },
-   "builder": {
-    "count": 203,
-    "median_min": 5.5,
-    "max_min": 385.5
-   },
-   "plan-reviewer": {
-    "count": 47,
-    "median_min": 7.6,
-    "max_min": 384.4
-   },
-   "planner": {
-    "count": 97,
-    "median_min": 11.3,
-    "max_min": 395.1
-   },
-   "researcher": {
-    "count": 9,
-    "median_min": 16.8,
-    "max_min": 23.8
-   },
-   "ui-designer": {
-    "count": 231,
-    "median_min": 4.6,
-    "max_min": 387.1
-   },
-   "verifier": {
-    "count": 406,
-    "median_min": 3.8,
-    "max_min": 383.6
-   }
-  }
- }
-}
+ "results": { "builder": { "total": 203, "blocked": 26 } },
+ "plan_defects": { "late": 33, "early": 40 },
+ "processes": { "chromium": { "count": 64, "cpu_pct": 0.8, "rss_mb": 16967.3 }, "hooks": { "count": 0, "cpu_pct": 0.0, "rss_mb": 0.0, "items": [] }, "claude": {
+   "count": 5, "cpu_pct": 0.8, "rss_mb": 2282.1 } },
+ "ci": { "error": "unable to expand placeholder in path: no git remotes found" },
+ "tickets": { "count": 324, "items": "omitted (220 items)" },
+ "worktrees": { "count": 33, "size": "unknown", "size_kb_known": 1130904, "items": "omitted (33 items)" },
+ "attempts": { "by_role": { "architect": { "count": 1, "median_min": 10.0, "max_min": 10.0 }, "builder": { "count": 203, "median_min": 5.5, "max_min": 385.5 },
+   "plan-reviewer": { "count": 47, "median_min": 7.6, "max_min": 384.4 }, "planner": { "count": 97, "median_min": 11.3, "max_min": 395.1 }, "researcher": { "count": 9,
+    "median_min": 16.8, "max_min": 23.8 }, "ui-designer": { "count": 231, "median_min": 4.6, "max_min": 387.1 }, "verifier": { "count": 406, "median_min": 3.8,
+    "max_min": 383.6 } } } }
 ```
 
 ### ultimate-tokens-color-science
@@ -586,300 +216,47 @@ Top-level keys: repo, summary, window, env, runs, plan_review_share, results, pl
 {
  "repo": "/Users/kimba/Projects/ultimate-tokens-color-science",
  "summary": "runs: 523 deduped, $1074.24, 2 interrupted, 1 limit markers",
- "window": {
-  "since": "2026-10-14",
-  "until": null
- },
- "env": {
-  "plugin": {
-   "version": "0.38.0",
+ "window": { "since": "2026-10-14", "until": null },
+ "env": { "plugin": { "version": "0.38.0",
    "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-   "installed": [
-    {
-     "key": "sdlc-lite@sdlc-lite",
-     "version": "0.38.0",
+   "installed": [ { "key": "sdlc-lite@sdlc-lite", "version": "0.38.0",
      "path": "/Users/kimba/.claude/plugins/cache/sdlc-lite/sdlc-lite/0.38.0",
-     "scope": "user"
-    }
-   ]
-  },
-  "claude_version": "2.1.312 (Claude Code)",
-  "time": "2026-10-28T16:25:19Z",
-  "uptime_load": {
-   "uptime_s": 489234,
-   "load1": 5.0,
-   "load5": 6.27,
-   "load15": 5.6,
-   "cpus": 18
-  }
- },
- "runs": {
-  "total": 523,
-  "cost_usd": 1074.2447,
-  "duration_s": 30096.8,
-  "unmetered": 1,
-  "by_role": {
-   "planner": {
-    "count": 57,
-    "cost_usd": 180.449,
-    "duration_s": 8051.9
-   },
-   "builder": {
-    "count": 115,
-    "cost_usd": 260.0759,
-    "duration_s": 5791.2
-   },
-   "verifier": {
-    "count": 212,
-    "cost_usd": 344.5572,
-    "duration_s": 12445.9
-   },
-   "plan-reviewer": {
-    "count": 26,
-    "cost_usd": 122.0411,
-    "duration_s": 3807.7
-   },
-   "solo": {
-    "count": 110,
-    "cost_usd": 162.9271,
-    "duration_s": 0.0
-   },
-   "ui-designer": {
-    "count": 1,
-    "cost_usd": 1.6066,
-    "duration_s": 0.0
-   },
-   "scout": {
-    "count": 1,
-    "cost_usd": 0.3532,
-    "duration_s": 0.0
-   },
-   "architect": {
-    "count": 1,
-    "cost_usd": 2.2345,
-    "duration_s": 0.0
-   }
-  },
-  "by_lane": {
-   "solo": {
-    "count": 212,
-    "cost_usd": 322.9784,
-    "duration_s": 6474.5
-   },
-   "full": {
-    "count": 311,
-    "cost_usd": 751.2663,
-    "duration_s": 23622.2
-   }
-  },
-  "by_ticket": {
-   "_cut_note": "by_ticket: 170 of 190 entries cut; kept top 20 by cost_usd",
-   ".0009-geometry-authoring-spec": {
-    "builder": 1,
-    "planner": 1,
-    "verifier": 1
-   },
-   ".0012-global-authoring-standards": {
-    "builder": 4,
-    "planner": 1,
-    "verifier": 4
-   },
-   ".0013-typescript-vite-tooling": {
-    "verifier": 1
-   },
-   ".0014-typescript-conversion-plan": {
-    "builder": 1,
-    "plan-reviewer": 1,
-    "planner": 1,
-    "verifier": 1
-   },
-   ".0015-ui-reactive-core": {
-    "verifier": 1
-   },
-   ".0016-ui-element-base": {
-    "builder": 3,
-    "plan-reviewer": 2,
-    "planner": 2,
-    "verifier": 3
-   },
-   ".0017-ui-style-layers-tokens": {
-    "verifier": 1
-   },
-   ".0018-ui-browser-harness": {
-    "verifier": 1
-   },
-   ".0020-reactive-theme-store": {
-    "builder": 4,
-    "plan-reviewer": 2,
-    "planner": 2,
-    "verifier": 3
-   },
-   ".0021-theme-repository-local": {
-    "verifier": 1
-   },
-   ".0022-theme-manifest-schema-registry": {
-    "builder": 1,
-    "plan-reviewer": 1,
-    "planner": 2,
-    "verifier": 1
-   },
-   ".0023-theme-sync-protocol": {
-    "verifier": 1
-   },
-   ".0024-reactive-regions-ui-state": {
-    "verifier": 1
-   },
-   ".0025-lazy-stage-selectors": {
-    "verifier": 1
-   },
-   ".0026-app-router": {
-    "verifier": 1
-   },
-   ".0027-ui-app-shell": {
-    "verifier": 1
-   },
-   ".0028-workbench-in-app-shell": {
-    "verifier": 1
-   },
-   ".0029-ui-dashboard": {
-    "verifier": 1
-   },
-   ".0030-ui-editor-shell": {
-    "verifier": 1
-   },
-   ".0031-ui-tabs-toolbar-menus": {
-    "verifier": 1
-   }
-  },
-  "interrupted": {
-   "count": 2,
-   "attempts": [
-    {
-     "attempt_id": "c89844976de8412eb8d2ba79cadae9e3",
-     "role": "verifier",
-     "level": "L3",
-     "started_at": "2026-10-21T22:02:16.000697+00:00",
-     "lost_min": 10.1,
+     "scope": "user" } ] }, "claude_version": "2.1.312 (Claude Code)", "time": "2026-10-28T16:25:19Z", "uptime_load": { "uptime_s": 489234, "load1": 5.0, "load5": 6.27,
+   "load15": 5.6, "cpus": 18 } },
+ "runs": { "total": 523, "cost_usd": 1074.2447, "duration_s": 30096.8, "unmetered": 1, "by_role": { "planner": { "count": 57, "cost_usd": 180.449, "duration_s": 8051.9
+   }, "builder": { "count": 115, "cost_usd": 260.0759, "duration_s": 5791.2 }, "verifier": { "count": 212, "cost_usd": 344.5572, "duration_s": 12445.9 },
+   "plan-reviewer": { "count": 26, "cost_usd": 122.0411, "duration_s": 3807.7 }, "solo": { "count": 110, "cost_usd": 162.9271, "duration_s": 0.0 }, "ui-designer": {
+    "count": 1, "cost_usd": 1.6066, "duration_s": 0.0 }, "scout": { "count": 1, "cost_usd": 0.3532, "duration_s": 0.0 }, "architect": { "count": 1, "cost_usd": 2.2345,
+    "duration_s": 0.0 } }, "by_lane": { "solo": { "count": 212, "cost_usd": 322.9784, "duration_s": 6474.5 }, "full": { "count": 311, "cost_usd": 751.2663,
+    "duration_s": 23622.2 } }, "by_ticket": { "_cut_note": "by_ticket: 170 of 190 entries cut; kept top 20 by cost_usd", ".0009-geometry-authoring-spec": {
+    "builder": 1, "planner": 1, "verifier": 1 }, ".0012-global-authoring-standards": { "builder": 4, "planner": 1, "verifier": 4 }, ".0013-typescript-vite-tooling": {
+    "verifier": 1 }, ".0014-typescript-conversion-plan": { "builder": 1, "plan-reviewer": 1, "planner": 1, "verifier": 1 }, ".0015-ui-reactive-core": { "verifier": 1 },
+   ".0016-ui-element-base": { "builder": 3, "plan-reviewer": 2, "planner": 2, "verifier": 3 }, ".0017-ui-style-layers-tokens": { "verifier": 1 },
+   ".0018-ui-browser-harness": { "verifier": 1 }, ".0020-reactive-theme-store": { "builder": 4, "plan-reviewer": 2, "planner": 2, "verifier": 3 },
+   ".0021-theme-repository-local": { "verifier": 1 }, ".0022-theme-manifest-schema-registry": { "builder": 1, "plan-reviewer": 1, "planner": 2, "verifier": 1 },
+   ".0023-theme-sync-protocol": { "verifier": 1 }, ".0024-reactive-regions-ui-state": { "verifier": 1 }, ".0025-lazy-stage-selectors": { "verifier": 1 },
+   ".0026-app-router": { "verifier": 1 }, ".0027-ui-app-shell": { "verifier": 1 }, ".0028-workbench-in-app-shell": { "verifier": 1 }, ".0029-ui-dashboard": {
+    "verifier": 1 }, ".0030-ui-editor-shell": { "verifier": 1 }, ".0031-ui-tabs-toolbar-menus": { "verifier": 1 } }, "interrupted": { "count": 2, "attempts": [ {
+     "attempt_id": "c89844976de8412eb8d2ba79cadae9e3", "role": "verifier", "level": "L3", "started_at": "2026-10-21T22:02:16.000697+00:00", "lost_min": 10.1,
      "path": "/Users/kimba/Projects/ultimate-tokens-color-science/.sdlc/runtime/tasks/0020-reactive-theme-store/step-3/verifier-L3.attempt.json"
-    },
-    {
-     "attempt_id": "61f941dcac974437acac95ec54c914b1",
-     "role": "verifier",
-     "level": "L3",
-     "started_at": "2026-10-22T02:27:57.860790+00:00",
-     "lost_min": 1335.0,
+    }, { "attempt_id": "61f941dcac974437acac95ec54c914b1", "role": "verifier", "level": "L3", "started_at": "2026-10-22T02:27:57.860790+00:00", "lost_min": 1335.0,
      "path": "/Users/kimba/Projects/ultimate-tokens-color-science/.sdlc/runtime/tasks/0062-ui-context-typography-density/verifier-L3-2.attempt.json"
-    }
-   ],
-   "lost_min_median": 672.5,
-   "lost_min_total": 1345.1
-  },
-  "orphaned": {
-   "count": 0,
-   "attempts": []
-  },
-  "limit_markers": {
-   "count": 1,
-   "files": [
-    {
+    } ], "lost_min_median": 672.5, "lost_min_total": 1345.1 }, "orphaned": { "count": 0, "attempts": [] }, "limit_markers": { "count": 1, "files": [ {
      "file": "/Users/kimba/Projects/ultimate-tokens-color-science/.sdlc/runtime/tasks/0042-ts-computation-creative-core/planner-L3.limit",
-     "role": "planner",
-     "level": "L3",
-     "ts": "2026-10-24T12:53:01Z",
-     "reset": null
-    }
-   ]
-  },
-  "lane_overrides": [],
-  "duplicates_dropped": 492,
-  "undated_dropped": 0,
-  "sources": {
-   "roots": 8,
-   "runs_files": 564
-  }
- },
+     "role": "planner", "level": "L3", "ts": "2026-10-24T12:53:01Z", "reset": null } ] }, "lane_overrides": [], "duplicates_dropped": 492, "undated_dropped": 0,
+  "sources": { "roots": 8, "runs_files": 564 } },
  "plan_review_share": 0.2816,
- "results": {
-  "builder": {
-   "total": 115,
-   "blocked": 14
-  }
- },
- "plan_defects": {
-  "late": 17,
-  "early": 30
- },
- "processes": {
-  "chromium": {
-   "count": 64,
-   "cpu_pct": 2.2,
-   "rss_mb": 16967.8
-  },
-  "hooks": {
-   "count": 0,
-   "cpu_pct": 0.0,
-   "rss_mb": 0.0,
-   "items": []
-  },
-  "claude": {
-   "count": 5,
-   "cpu_pct": 3.5,
-   "rss_mb": 2282.1
-  }
- },
- "ci": {
-  "error": "unable to expand placeholder in path: no git remotes found"
- },
- "tickets": {
-  "count": 221,
-  "items": "omitted (103 items)"
- },
- "worktrees": {
-  "count": 7,
-  "size": "11693.3 MB",
-  "size_kb_known": 11973904,
-  "items": "omitted (7 items)"
- },
- "attempts": {
-  "by_role": {
-   "architect": {
-    "count": 1,
-    "median_min": 7.7,
-    "max_min": 7.7
-   },
-   "builder": {
-    "count": 115,
-    "median_min": 9.2,
-    "max_min": 82.9
-   },
-   "plan-reviewer": {
-    "count": 26,
-    "median_min": 6.9,
-    "max_min": 56.1
-   },
-   "planner": {
-    "count": 57,
-    "median_min": 10.5,
-    "max_min": 58.2
-   },
-   "scout": {
-    "count": 2,
-    "median_min": 1.4,
-    "max_min": 1.5
-   },
-   "ui-designer": {
-    "count": 1,
-    "median_min": 6.0,
-    "max_min": 6.0
-   },
-   "verifier": {
-    "count": 212,
-    "median_min": 5.8,
-    "max_min": 228.0
-   }
-  }
- }
-}
+ "results": { "builder": { "total": 115, "blocked": 14 } },
+ "plan_defects": { "late": 17, "early": 30 },
+ "processes": { "chromium": { "count": 64, "cpu_pct": 2.2, "rss_mb": 16967.8 }, "hooks": { "count": 0, "cpu_pct": 0.0, "rss_mb": 0.0, "items": [] }, "claude": {
+   "count": 5, "cpu_pct": 3.5, "rss_mb": 2282.1 } },
+ "ci": { "error": "unable to expand placeholder in path: no git remotes found" },
+ "tickets": { "count": 221, "items": "omitted (103 items)" },
+ "worktrees": { "count": 7, "size": "11693.3 MB", "size_kb_known": 11973904, "items": "omitted (7 items)" },
+ "attempts": { "by_role": { "architect": { "count": 1, "median_min": 7.7, "max_min": 7.7 }, "builder": { "count": 115, "median_min": 9.2, "max_min": 82.9 },
+   "plan-reviewer": { "count": 26, "median_min": 6.9, "max_min": 56.1 }, "planner": { "count": 57, "median_min": 10.5, "max_min": 58.2 }, "scout": { "count": 2,
+    "median_min": 1.4, "max_min": 1.5 }, "ui-designer": { "count": 1, "median_min": 6.0, "max_min": 6.0 }, "verifier": { "count": 212, "median_min": 5.8,
+    "max_min": 228.0 } } } }
 ```
 
 ## Appendix C: commands run

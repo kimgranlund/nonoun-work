@@ -1,6 +1,6 @@
 # Plan doc live run (T-0433, items 1 to 4 of section 8.1)
 
-Recorded: 2026-10-10. Design: [plan-doc-executor.md](../specs/sdlc-lite/plan-doc-executor.md) section 8.1. Material assessed: the `plan-doc` and `run-plan` skills as built by T-0433, `plan_check.py plan` and `plan_done.py` at the base commit 8edb33de. Driver: Haiku 5.5 high (`claude -p --model claude-haiku-5-5 --effort high`, `SDLC_ROLE=conductor`, `SDLC_HEADLESS=1`, `--plugin-dir` on the worktree plugin), the cheapest candidate of section 6. Workers and sub-agents: the model `fanout.py prep` printed (Sonnet low for an L1 solo). Item 5 (the goal 002 run) is not part of this ticket.
+Recorded: 2026-10-10. Design: [plan-doc-executor.md](../specs/sdlc/plan-doc-executor.md) section 8.1. Material assessed: the `plan-doc` and `run-plan` skills as built by T-0433, `plan_check.py plan` and `plan_done.py` at the base commit 8edb33de. Driver: Haiku 5.5 high (`claude -p --model claude-haiku-5-5 --effort high`, `SDLC_ROLE=conductor`, `SDLC_HEADLESS=1`, `--plugin-dir` on the worktree plugin), the cheapest candidate of section 6. Workers and sub-agents: the model `fanout.py prep` printed (Sonnet low for an L1 solo). Item 5 (the goal 002 run) is not part of this ticket.
 
 ## Result in one table
 
