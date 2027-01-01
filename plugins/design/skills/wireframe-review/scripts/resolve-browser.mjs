@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Bounded dependency discovery: no filesystem crawling or automatic install/download.
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import{createRequire}from'node:module';
 const require=createRequire(import.meta.url),args=process.argv.slice(2);let check=false,moduleOverride,executableOverride;

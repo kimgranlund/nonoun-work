@@ -41,9 +41,10 @@ const standalone = new Set([
 ])
 
 // Regenerate this table with Node 22.0.0: node scripts/test_node_limits.mjs --exports
-// It lists the ESM exports of builtins with named imports in the skills. A new
+// It lists the ESM exports of builtins imported by the skills. A new
 // module needs a fresh snapshot. Normal checks never load the imported modules.
 const exportsAtFloor = {
+  'assert/strict': 'AssertionError CallTracker deepEqual deepStrictEqual default doesNotMatch doesNotReject doesNotThrow equal fail ifError match notDeepEqual notDeepStrictEqual notEqual notStrictEqual ok rejects strict strictEqual throws',
   'child_process': 'ChildProcess _forkChild default exec execFile execFileSync execSync fork spawn spawnSync',
   'crypto': 'Certificate Cipher Cipheriv Decipher Decipheriv DiffieHellman DiffieHellmanGroup ECDH Hash Hmac KeyObject Sign Verify X509Certificate checkPrime checkPrimeSync constants createCipheriv createDecipheriv createDiffieHellman createDiffieHellmanGroup createECDH createHash createHmac createPrivateKey createPublicKey createSecretKey createSign createVerify default diffieHellman generateKey generateKeyPair generateKeyPairSync generateKeySync generatePrime generatePrimeSync getCipherInfo getCiphers getCurves getDiffieHellman getFips getHashes getRandomValues hash hkdf hkdfSync pbkdf2 pbkdf2Sync privateDecrypt privateEncrypt publicDecrypt publicEncrypt randomBytes randomFill randomFillSync randomInt randomUUID scrypt scryptSync secureHeapUsed setEngine setFips sign subtle timingSafeEqual verify webcrypto',
   'dgram': 'Socket _createSocketHandle createSocket default',
@@ -64,26 +65,43 @@ const exportsAtFloor = {
 const refresh = process.argv[2] === '--exports'
 if (refresh) assert.equal(process.versions.node, minimum + '.0.0')
 const used = new Set()
-function namedImports(source) {
+function missingExport(source) {
   let missing
-  const imports = /(?:^|;)\s*(?:import|export)\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*(['"])([\w:/-]+)\2/gm
-  for (const [, bindings, , specifier] of source.matchAll(imports)) {
+  const aliases = new Map()
+  const imports = /(?:^|;)\s*(?:import|export)\s*(?:([\w$]+)\s*,?\s*)?(?:\{([^{}]*)\}|\*\s+as\s+([\w$]+))?\s*from\s*(['"])([\w:/-]+)\4/gm
+  for (const [, direct, bindings, namespace, , specifier] of source.matchAll(imports)) {
     if (!specifier.startsWith('node:') && !isBuiltin(specifier)) continue
     const id = specifier.replace(/^node:/, '')
     used.add(id)
-    const names = Object.hasOwn(exportsAtFloor, id) ? exportsAtFloor[id].split(' ') : []
+    if (direct) aliases.set(direct, id)
+    if (namespace) aliases.set(namespace, id)
+    if (!bindings) continue
     const list = bindings.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ')
     for (const item of list.split(',')) {
-      const name = item.trim().split(/\s+/)[0].replace(/['"]/g, '')
-      if (name && !names.includes(name)) missing ??= 'node:' + id + '.' + name
+      const [name, alias] = item.trim().split(/\s+as\s+/)
+      if (name === 'default' && alias) aliases.set(alias, id)
+      if (name) check(id, name.replace(/['"]/g, ''))
     }
+  }
+  // Resolve simple calls through namespace and default imports, not calls
+  // through another object's property of the same name.
+  const calls = /(?<![\w$.])([\w$]+)\s*\??\.\s*([\w$]+)\s*(?:\?\.)?\(/g
+  for (const [, alias, name] of source.matchAll(calls)) {
+    if (aliases.has(alias)) check(aliases.get(alias), name)
+  }
+  function check(id, name) {
+    if (!Object.hasOwn(exportsAtFloor, id) || !exportsAtFloor[id].split(' ').includes(name))
+      missing ??= 'node:' + id + '.' + name
   }
   return missing
 }
-assert.equal(namedImports("import { diff } from 'node:util'"), 'node:util.diff')
-assert.equal(namedImports("import { parseArgs,\n getCallSite as site } from 'util'"), 'node:util.getCallSite')
-assert.equal(namedImports("import { parseArgs as parse } from 'node:util'"), undefined)
-assert.equal(namedImports("// import { diff } from 'node:util'"), undefined)
+assert.equal(missingExport("import { diff } from 'node:util'"), 'node:util.diff')
+assert.equal(missingExport("import { parseArgs,\n getCallSite as site } from 'util'"), 'node:util.getCallSite')
+assert.equal(missingExport("import { parseArgs as parse } from 'node:util'"), undefined)
+assert.equal(missingExport("// import { diff } from 'node:util'"), undefined)
+assert.equal(missingExport("import * as tools from 'node:util'; tools.diff('a', 'b')"), 'node:util.diff')
+assert.equal(missingExport("import tools from 'node:util'; tools.diff()"), 'node:util.diff')
+assert.equal(missingExport("import * as tools from 'node:util'; tools.parseArgs(); obj.tools.diff()"), undefined)
 used.clear()
 
 // A tripwire for APIs absent in 22.0, including later additions to the same
@@ -132,13 +150,17 @@ for (const plugin of names(root)) {
       const file = join(dir, name)
       const source = read(file)
       modules++
-      const binding = namedImports(source)
+      const binding = missingExport(source)
       if (binding) fail(file, binding + ' is missing from the Node.js ' + minimum + '.0 exports (see --exports)')
       const api = !binding && aboveFloor(source)
       if (api) fail(file, api + ' is unavailable in Node.js ' + minimum + '.0')
       const stem = name.slice(0, -4)
       if (name.endsWith('.test.mjs') || (name.includes('/') && !name.startsWith('adapters/'))) continue
-      if (!documented.has(stem.split('/').at(-1)) && !(guide.includes(name) && source.includes('process.argv')) &&
+      // Some commands advertise their usage only in the executable. Exclude
+      // repository maintenance, test probes and internal evaluation scripts.
+      const cli = source.includes('process.argv') && !/^(?:check-|copy-|peer-|eval-|init-eval-)|-probe$/.test(stem) &&
+        source.split('\n').some(line => /usage:|^\/\/\s+node /i.test(line) && line.includes(name))
+      if (!cli && !documented.has(stem.split('/').at(-1)) && !(guide.includes(name) && source.includes('process.argv')) &&
           !['component-variants/geometry', 'wireframe-review/check-review-patterns'].includes(skill + '/' + stem)) continue
       commands++
       // The peer copier owns generated files and checks their exact bytes.
