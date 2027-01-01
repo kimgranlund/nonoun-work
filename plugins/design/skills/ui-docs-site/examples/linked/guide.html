@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · Affine and Nowind</title>
+<style>
+{{css}}</style>
+<body>
+<header>
+  <strong><svg width="23" height="22" aria-hidden="true" viewBox="0 0 23 22"><path d="M0 22V15H6V22ZM8 22V8H14V22ZM16 22V1H22V22Z"/></svg> Affine &amp; Nowind</strong>
+  <nav><a href="#spacing">Spacing</a><a href="#parts">Parts</a><a href="#defaults">Defaults</a><a href="#linked">Linked builds</a><a href="index.md">Markdown</a><button id="print">Print / Save PDF</button></nav>
+</header>
+<main>
+<div class="hero">
+  <div><h1>Sizing in <em>steps</em></h1><p>{{intro}}</p></div>
+  <div class="ruler"><strong id="total"></strong><div class="brace"></div>
+    <div class="steps" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b></div>
+    <span id="unit"></span>
+  </div>
+</div>
+<section id="spacing">
+  <div class="row"><h2>Linked controls</h2><span class="tag">Opt-in candidates</span></div>
+  <div class="lab">
+    <div class="stage">
+      <div id="diagram" aria-hidden="true"></div>
+      <div id="toolbar">
+        <button disabled class="sample" id="add">{{plus}}<span>Add</span></button>
+        <button disabled class="sample">Edit</button>
+      </div>
+      <output id="metrics" aria-live="polite"></output>
+    </div>
+    <form id="settings">
+      <label>Text size<select name="size"><option value="14">14px</option><option value="16" selected>16px</option></select></label>
+      <label>Height<select name="steps"><option value="7">7</option><option value="8" selected>8</option><option value="9">9</option><option value="10">10</option><option value="12">12</option></select></label>
+      <label>Side padding<select name="padding"><option value="1">1 unit</option><option value="2" selected>2 units</option><option value="3">3 units</option></select></label>
+      <label>Part gap<select name="gap"><option value="1">1 unit</option><option value="2" selected>2 units</option><option value="3">3 units</option></select></label>
+      <label>Layout density<select name="density"><option value=".75">Compact</option><option value="1" selected>Standard</option><option value="1.25">Roomy</option></select></label>
+      <label>Control gap<select name="outside"><option value="1">1 layout unit</option><option value="2" selected>2 layout units</option><option value="3">3 layout units</option></select></label>
+      <label>Corners<select name="radius"><option value="0">Square</option><option value="1.5" selected>Rounded</option><option value="4">Pill</option></select></label>
+      <label>Text ends<select name="adaptive"><option value="0">Use padding</option><option value="1">Adaptive</option></select></label>
+      <div class="row"><button type="reset">Reset all</button><button type="button" id="share">Copy link</button></div>
+    </form>
+  </div>
+  <p id="units"></p><p>{{rules}}</p>
+  <div id="compare"></div>
+  <p class="fine">{{sources}}</p>
+</section>
+<section id="parts">
+  <h2>Start, main and end</h2>
+  <p>The main part holds the label or value. Start and end can hold several parts. Hide one and its gap disappears.</p>
+  <div class="patterns">
+    <div><span>Text alone</span><button class="sample" disabled>Save</button></div>
+    <div><span>Leading</span><button class="sample" disabled>{{plus}}<span>Add</span></button></div>
+    <div><span>Trailing</span><button class="sample" disabled><span>Sort</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button></div>
+    <div><span>Both</span><button class="sample" disabled>{{plus}}<span>Add</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button></div>
+    <div><span>Icon only</span><button class="sample square" disabled aria-label="Add item">{{plus}}</button></div>
+  </div>
+  <div class="field">
+    <div><label for="price">Monthly price</label>
+      <div class="sample" id="field"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h8l8 8-8 8-8-8Z"/><circle cx="6" cy="6" r="1"/></svg><span>USD</span><input id="price" readonly value="120"><span>/ mo</span></div>
+    </div>
+    <label><input type="checkbox" name="hide" form="settings"> Hide start icon</label>
+    <label><input type="checkbox" name="rtl" form="settings"> Right to left</label>
+  </div>
+  <p>{{thirds}}</p>
+  <div class="row" id="jig"><h3>Affine Jig</h3>
+    <label>Toolbar gap <select name="local" form="settings"><option value="0">Inherit part gap</option><option value="1">1 unit</option><option value="2">2 units</option><option value="3">3 units</option></select></label>
+    <button id="restore">Reset toolbar gap</button>
+  </div>
+  <div class="row"><p>In Jig, choose Control spacing → Linked. Change Toolbar gap to override just the part gap in this row. Reset to inherit again.</p>
+    <button class="sample" disabled id="localExample">{{plus}}<span>Add</span></button>
+    <output id="localValue"></output>
+  </div>
+  <details id="code">
+    <summary>Copy the current settings for each kit</summary>
+    <p>Load the matching candidate styles and register Affine’s elements and plus icon. Use a browser with CSS @scope support. Both snippets reproduce the Add and Edit row. Remove the linked attribute to inherit again.</p>
+    <div class="snippets">
+      <div><div class="row"><h3>Affine</h3><button data-copy="affine">Copy Affine</button></div><pre id="affine"></pre></div>
+      <div><div class="row"><h3>Nowind</h3><button data-copy="nowind">Copy Nowind</button></div><pre id="nowind"></pre></div>
+    </div>
+    <p>Affine calls the text step <code>--control-step</code> and Nowind calls it <code>--step</code>. Both expose <code>--control-unit</code>, <code>--control-side-padding</code>, <code>--control-icon-padding</code> and <code>--control-part-gap</code>. The row uses <code>--control-gap</code> by default.</p>
+    <p>To use the Jig override, set <code>toolbarGapUnits</code> in the exported design and put <code>class="scope" data-affine-spacing="toolbar"</code> on the nested toolbar. In Nowind set <code>--control-part-gap-units</code> on that toolbar. Remove the override to reset.</p>
+  </details>
+</section>
+<section id="measure">
+  <h2>Which edges count?</h2>
+  <p>{{origin}}</p>
+  <div class="scale">
+    <div class="icons" aria-hidden="true">{{plus}}{{plus}}{{plus}}<button disabled class="sample square">{{plus}}</button></div>
+    <p>{{type}}</p>
+  </div>
+  <p>{{exceptions}}</p>
+</section>
+<div id="reference">{{sections}}</div>
+</main>
+<footer><p>These illustrations use one typeface and palette to compare measured geometry.</p>
+  <nav><a href="../affine/spacing.json">Affine records</a><a href="../nowind/spacing.json">Nowind records</a><a href="#spacing">Back to controls</a></nav>
+</footer>
+<script>
+const records = {{records}}
+{{script}}</script>
+</body>
+</html>
