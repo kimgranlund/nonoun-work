@@ -5823,7 +5823,8 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
         raise Fail('\n'.join(errs + ['nothing written: fix the problems above first']))
     router_preflight(root)
     entries = sorted(root.iterdir()) if root.is_dir() else []
-    records = roots.note_files(roots.resolve(root)).files
+    old = roots.resolve(root)
+    records = roots.note_files(old).files
     loose = [e.name for e in entries if e not in records and not e.is_dir() and e.name not in ROOT_ALLOWED
              and not e.name.startswith(('_', '.')) and e.name not in ('roadmap.md', 'notes.md')]
     if loose:
@@ -5848,10 +5849,15 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
     config = ensure_topics_config(root, write=False)
     if not moves and not config:
         return 'nothing to migrate\n' + cmd_check(root)
-    tmoves = [((rel / s).as_posix(), (rel / d).as_posix()) for s, d in moves]
+    # Plans may still name the single file after a split. Rewrite that reference
+    # without scheduling a move for a file that no longer exists.
+    cites = moves.copy()
+    if records and old.notes not in records and old.notes.parent == root:
+        cites.append((old.notes.name, f'notes/{old.notes.name}'))
+    tmoves = [((rel / s).as_posix(), (rel / d).as_posix()) for s, d in cites]
     old_roadmap = (rel / 'roadmap.md').as_posix()
     cands = set()
-    for s, _ in moves:
+    for s, _ in cites:
         t, _, _, files = outside_refs(root, s, own=True, roadmap=root / 'roadmap.md')
         if t is None:
             raise Fail('migrate-layout: cite scan failed (git grep); nothing written')
@@ -6023,11 +6029,14 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
         raise Fail(f'{label}: {", ".join(d.relative_to(top).as_posix() for d in clash)} already exist(s); '
                    f'nothing written')
     tmoves = [(s.relative_to(top).as_posix(), d.relative_to(top).as_posix()) for s, d in moves]
+    cites = tmoves.copy()
+    if records and old.notes not in records:
+        cites.append((old.notes.relative_to(top).as_posix(), new.notes.relative_to(top).as_posix()))
     skip = {old.roadmap.relative_to(top).as_posix()} | {s.relative_to(top).as_posix() for s in subs}
     runtime = old.runtime.relative_to(top).as_posix() + '/'
     cands = set()
     if moves:
-        names = sorted({posixpath.basename(s) for s, _ in tmoves})
+        names = sorted({posixpath.basename(s) for s, _ in cites})
         for extra, paths in ((['--untracked'], []),
                              (['--untracked', '--no-exclude-standard'], [rel.as_posix()] + [s for s, _ in tmoves])):
             pats = [x for n in names for x in ('-e', n)] + (['-e', '../'] if paths else [])
@@ -6046,7 +6055,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
         except OSError:
             unreadable.append(f)
             continue
-        if migrate_text(body, top, f, tmoves) == body:
+        if migrate_text(body, top, f, cites) == body:
             continue
         sub = f[len(tdir) + 1:] if f.startswith(tdir + '/') else ''
         if f.startswith('docs/reports/'):
@@ -6054,7 +6063,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
         elif sub and DOT_RE.fullmatch(sub.split('/', 1)[0]):
             keeps.append((f, 'frozen closed-ticket record'))
         else:
-            rewrites[f] = migrate_text(body, top, f, tmoves)
+            rewrites[f] = migrate_text(body, top, f, cites)
     if unreadable:
         raise Fail(f'{label}: cannot read these files to scan them for cites:\n'
                    + ''.join(f'  {f}\n' for f in unreadable) + 'nothing written')

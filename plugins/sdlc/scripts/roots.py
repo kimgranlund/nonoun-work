@@ -918,6 +918,43 @@ def notes_cases(need):
         need((outside / NOTES).read_bytes() == body, 'changed notes through a linked folder')
 
 
+def monthly_layouts(need):
+    """A plan written before the split keeps its stop destination after either layout move."""
+    import plan_done, subprocess, tickets
+
+    for migrate in (tickets.cmd_migrate_layout, tickets.cmd_migrate_work_root):
+        with tempfile.TemporaryDirectory() as tmp:
+            top = pathlib.Path(tmp).resolve()
+            root = top / '.sdlc'
+            (root / 'tickets').mkdir(parents=True)
+            (root / 'config').write_text('ticket_root: tickets\n', encoding='utf-8')
+            r = resolve(root)
+            plan = top / 'plan.md'
+            plan.write_text('## Budget and stop rules\n.sdlc/notes.md\n', encoding='utf-8')
+            r.notes.write_text('## One (2020-01-01)\n- note: A\n## Two (2020-02-01)\n- note: B\n', encoding='utf-8')
+            split_notes(r, True)
+            for cmd in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'split']):
+                subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                '-c', 'commit.gpgsign=false', *cmd], cwd=top, check=True)
+            try:
+                migrate(root, dry_run=True)
+            except tickets.Fail as e:
+                need('plan.md' in str(e), f'{migrate.__name__}: refusal missed the plan')
+            else:
+                need(False, f'{migrate.__name__}: accepted a stale plan without --rewrite-refs')
+            preview = migrate(root, dry_run=True, rewrite_refs=True)
+            need('rewrite plan.md' in preview and '.sdlc/notes.md' in plan.read_text(encoding='utf-8'),
+                 f'{migrate.__name__}: missing plan rewrite in preview')
+            migrate(root, rewrite_refs=True)
+            dest = resolve(root)
+            target = note_files(dest).target
+            need(dest.notes.relative_to(top).as_posix() in plan.read_text(encoding='utf-8')
+                 and plan_done.notes_path(plan, root) == target, f'{migrate.__name__}: stale plan path')
+            plan_done.do_stop(plan, root, 'limit')
+            need(target.is_file() and 'stopped: limit' in target.read_text(encoding='utf-8')
+                 and not dest.notes.exists(), f'{migrate.__name__}: missing stop line')
+
+
 def selftest():
     fails = []
 
@@ -1074,6 +1111,7 @@ def selftest():
     notes_cases(need)
     if shutil.which('git'):
         monthly_lanes(need)
+        monthly_layouts(need)
     fails += settings_cases()
     for f in fails:
         print(f'FAIL: {f}', file=sys.stderr)
