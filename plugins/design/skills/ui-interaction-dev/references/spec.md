@@ -83,7 +83,7 @@ Escape, pointercancel and the page becoming hidden MUST cancel a live drag, put 
 - Validated 2026-11-13, a self-contained page, vanilla JS on Pointer Events: a sortable list of six rows in a page that scrolls, each dragged by a handle (mouse past 4px, finger after 250ms), with a keyboard mode on the handle and Move up and Move down buttons; headless Chromium 158 and WebKit 27.2 on macOS driven by page.mouse and page.keyboard, touch by CDP touch events under touch emulation in Chromium only: Space or Enter on the handle picked the row up, ArrowDown and ArrowUp carried it one place a press with focus kept on the handle, the same key dropped it with one change event, and Escape put it back with no change event; each stage was announced. Without the restore on Escape the row stayed where it was carried and no change event had fired. Both engines. Check: "keys: Space picks up, the arrows carry, Space drops", "keys: Enter picks up, the arrows carry, Enter drops" (control: no keyboard mode), "keys: Escape puts the carried row back and fires no change" (control: Escape ends the mode without restoring).
 - Validated 2026-11-13, controls whose drag sets a value (a rotary choice, a number window, a scrubbed number with a letter handle, a two-axis colour plane) and a canvas node moved by drag, web components, headless Chromium with page.mouse and the keyboard: Escape with the button down put each back to the value before the press and fired no change event; the canvas node announced the cancel. The release that followed did nothing Check: each control's "Escape reverts" test, and the scrub test's event log with no change; fails on the code before the change (negative control run by the build session, not re-run here).
 
-Sources: <https://primer.style/accessibility/patterns/drag-and-drop>
+Sources: <https://primer.style/accessibility/patterns/drag-and-drop/>
 
 ### drag.swallow-click (validated)
 
@@ -351,7 +351,7 @@ A keyboard drag mode (a key picks up, arrows carry, a key drops, Escape cancels)
 
 *Why:* Primer and React Aria build keyboard drag modes; Atlassian advises menus instead, since arrow carrying is hard without sight, needs a mode switch in JAWS and takes many keystrokes.
 
-Sources: <https://primer.style/accessibility/patterns/drag-and-drop>, <https://react-aria.adobe.com/blog/drag-and-drop>, <https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/>
+Sources: <https://primer.style/accessibility/patterns/drag-and-drop/>, <https://react-aria.adobe.com/blog/drag-and-drop>, <https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/>
 
 ### alternative.table-names (validated)
 
@@ -410,7 +410,7 @@ A live region MUST announce pick-up, each change of position or container, the d
 - Validated 2026-11-13, a web-component kanban board, Chromium (Playwright): Pointer drop, cancel and menu move each announce the card, lane and position. Check: browser test waits for the live region's text.
 - Validated 2026-11-13, a self-contained page, vanilla JS on Pointer Events: an HTML table of 6 columns and 8 rows in a scroll box, with a sticky header row and a sticky first column, columns reordered by the header and rows by a handle; headless Chromium 159 and WebKit 27.2 on macOS driven by page.mouse and the keyboard, touch by CDP touch events under touch emulation in Chromium only: Holds unchanged for a table column reordered by its header and for a row reordered by a handle. Check: "col: pick-up is announced with name and position" and "row: pick-up is announced with name and position", "col: a new landing place is announced while carried" and "row: a new landing place is announced while carried", "col: the drop is announced with name and position" and "row: the drop is announced with name and position", "col: a cancel is announced" and "row: a cancel is announced", "col: a menu move is announced" and "row: a menu move is announced" (control for all: the announcer does nothing). The table has no container to name; the texts name the header and the kind: "Team column dropped, position 4 of 6", "Chen Wei row put back, position 3 of 8"..
 
-Sources: <https://primer.style/accessibility/patterns/drag-and-drop>, <https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/>
+Sources: <https://primer.style/accessibility/patterns/drag-and-drop/>, <https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/>
 
 ### announce.no-grabbed (sourced)
 
@@ -886,7 +886,7 @@ A page that locks scroll with overflow: hidden on the root SHOULD set scrollbar-
 
 - Validated 2026-11-13, a tall page with a centred column, a right-anchored and a fixed mark, headed Chromium 158 with classic 15px scrollbars (overlay scrollbars disabled by flag): The plain lock moved the column 7.5px and both marks 15px. With scrollbar-gutter: stable on the root nothing moved. With padding-right of the bar's width the column held and both marks still moved 15px. WebKit could not be made to draw a classic scrollbar, so it was not measured there. Check: drop the gutter declaration: the column moves 7.5px and the right-anchored marks 15px.
 
-Sources: <https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter>
+Sources: <https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-gutter>
 
 ### overlay.escape-unsent-edit (validated)
 

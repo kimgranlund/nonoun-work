@@ -147,7 +147,7 @@ No existing format the research read carries from, to, base and reason in one ob
 | JSON Patch, RFC 6902 | An ordered list of operations on a JSON document | `replace` carries only the new value; no base identity and no reason field; the RFC's base check is the HTTP `If-Match` header, outside the patch | The `test` idea: assert the old value, and apply nothing on a mismatch |
 | JSON Merge Patch, RFC 7396 | A partial document that mirrors the target | New values only: no old value, no base identity, no intent | Nothing. It is named so nobody mistakes it for enough. |
 
-Sources: DTCG format (https://www.designtokens.org/tr/2025.10/format/), JSON Patch (https://www.rfc-editor.org/rfc/rfc6902), JSON Merge Patch (https://www.rfc-editor.org/rfc/rfc7396).
+Sources: DTCG format (https://www.designtokens.org/tr/2025.10/format/), JSON Patch (https://www.rfc-editor.org/info/rfc6902/), JSON Merge Patch (https://www.rfc-editor.org/info/rfc7396/).
 
 Working with DTCG hosts:
 

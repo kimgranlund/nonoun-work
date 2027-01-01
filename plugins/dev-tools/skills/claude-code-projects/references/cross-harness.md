@@ -13,10 +13,10 @@ Keep one canonical copy of instructions and skills, and let each harness find it
 | Harness-only config | `.claude/settings.json`, `.claude/agents`, hooks | `~/.codex/config.toml`, `agents/openai.yaml` | `.pi/` settings |
 
 Sources:
-- Codex: [skills](https://learn.chatgpt.com/docs/build-skills.md), [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [cloud environments](https://developers.openai.com/codex/cloud/environments), [agent internet access](https://developers.openai.com/codex/cloud/agent-internet)
+- Codex: [skills](https://learn.chatgpt.com/docs/build-skills.md), [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environment), [agent internet access](https://learn.chatgpt.com/docs/cloud/internet-access)
 - Pi (npm docs, v1.5.2): [skills](https://app.unpkg.com/@earendil-works/pi-coding-agent@1.5.2/files/docs/skills.md), [settings](https://app.unpkg.com/@earendil-works/pi-coding-agent@1.5.2/files/docs/settings.md)
 - Claude Code: [official-docs.md](official-docs.md)
-- Format: [agentskills.io](https://agentskills.io)
+- Format: [agentskills.io](https://agentskills.io/home)
 
 ## Layout
 
