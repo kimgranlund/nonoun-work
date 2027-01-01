@@ -5782,6 +5782,18 @@ def cmd_number(root, dry_run=False):
                       'dropped ones'] + kept)
 
 
+def migration_notes(old, new, label):
+    """Check the whole destination before changing references, settings or files.
+    Distinct names can still mix single and monthly notes or join unrelated histories."""
+    records = roots.note_files(old).files
+    if old.notes != new.notes:
+        existing = roots.note_files(new).files
+        if records and existing:
+            names = ', '.join(path.relative_to(new.top).as_posix() for path in existing)
+            raise Fail(f'{label}: {names} already exist(s); nothing written')
+    return records
+
+
 def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
     """Move a flat root to the topics layout: ticket folders directly under <root> (load's rule, or a .NNNN-<slug>
     name) to tickets/<name>, every other non-allowed dir to work/<name>, roadmap.md to tickets/roadmap.md and
@@ -5824,7 +5836,8 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
     router_preflight(root)
     entries = sorted(root.iterdir()) if root.is_dir() else []
     old = roots.resolve(root)
-    records = roots.note_files(old).files
+    topics = roots.resolve(root, 'ticket_root: tickets\nlayout: topics\n')
+    records = migration_notes(old, topics, 'migrate-layout')
     loose = [e.name for e in entries if e not in records and not e.is_dir() and e.name not in ROOT_ALLOWED
              and not e.name.startswith(('_', '.')) and e.name not in ('roadmap.md', 'notes.md')]
     if loose:
@@ -5992,7 +6005,7 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
                 add(e, new.tickets / e.name)
             else:
                 unknown.append(e)
-    records = roots.note_files(old).files
+    records = migration_notes(old, new, label)
     if old.layout == 'topics':
         for e in sorted(old.tasks.iterdir()) if old.tasks.is_dir() else []:
             if e not in subs and e != old.archive:

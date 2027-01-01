@@ -935,6 +935,32 @@ def monthly_layouts(need):
     import plan_done, subprocess, tickets
 
     for migrate in (tickets.cmd_migrate_layout, tickets.cmd_migrate_work_root):
+        for source, occupied in (('notes-2020-01.md', 'notes.md'), ('notes.md', 'notes-2020-01.md'),
+                                 ('notes-2020-01.md', 'notes-2020-02.md')):
+            with tempfile.TemporaryDirectory() as tmp:
+                top = pathlib.Path(tmp).resolve()
+                root = top / '.sdlc'
+                (root / 'tickets').mkdir(parents=True)
+                (root / 'config').write_text('ticket_root: tickets\n', encoding='utf-8')
+                (root / source).write_text('source\n', encoding='utf-8')
+                dest = (root / 'notes' / occupied if migrate == tickets.cmd_migrate_layout
+                        else top / 'docs/work' / occupied.replace('notes', 'NOTES'))
+                dest.parent.mkdir(parents=True)
+                dest.write_text('existing\n', encoding='utf-8')
+                for cmd in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'collision']):
+                    subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                    '-c', 'commit.gpgsign=false', *cmd], cwd=top, check=True)
+                for preview in (True, False):
+                    case = f'{migrate.__name__} {source} into {dest.name}, preview={preview}'
+                    try:
+                        migrate(root, dry_run=preview, rewrite_refs=True)
+                    except tickets.Fail as e:
+                        need(dest.name in str(e), f'{case}: did not identify the destination')
+                    else:
+                        need(False, f'{case}: accepted an occupied destination')
+                    need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=top),
+                         f'{case}: changed the working tree')
+
         with tempfile.TemporaryDirectory() as tmp:
             top = pathlib.Path(tmp).resolve()
             root = top / '.sdlc'
