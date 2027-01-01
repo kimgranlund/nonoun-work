@@ -40,14 +40,15 @@ def features(text):
     """Match literal options in Python argument lists and shell commands, including wrapped lines."""
     for name in ('GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', '--write-tree', '--no-messages'):
         if re.search(re.escape(name) + r'(?![\w-])', text):
-            yield name
-    # Both flags have older meanings elsewhere (e.g. status -z and checkout --orphan).
-    # Join continued shell lines and Python arguments before looking at the subcommand.
+            yield 'merge-tree ' + name if name.startswith('--') else name
+    # Other commands use these flags on older Git. Keep the command with each flag.
     joined = re.sub(r'(?:,|\\)\s*\n', ' ', text)
-    for subcommand, args in re.findall(r'''\bworktree['",\s]+(list|add)\b([^\n#;|&)\]]*)''', joined):
-        flag = '-z' if subcommand == 'list' else '--orphan'
-        if re.search(r'''(?:^|['",\s])''' + flag + r'(?![\w-])', args):
-            yield flag
+    for command, flags in [('worktree list', ['-z']), ('worktree add', ['--orphan']), ('merge-tree', ['--name-only', '-z'])]:
+        pattern = r'\b' + command.replace(' ', r'''['",\s]+''') + r'\b([^\n#;|&)\]]*)'
+        for args in re.findall(pattern, joined):
+            for flag in flags:
+                if re.search(r'''(?:^|['",\s])''' + flag + r'(?![\w-])', args):
+                    yield f'{command} {flag}'
 
 
 def case_git_inventory():
@@ -57,7 +58,7 @@ def case_git_inventory():
     for line in doc.splitlines():
         if line.startswith('| `'):
             _, feature, _, scripts, _, _ = line.split('|')
-            key = feature.strip(' `').split()[-1]
+            key = feature.strip(' `')
             listed.update((key, path) for path in re.findall(r'`([^`]+)`', scripts))
     for version in MIN_GIT, MERGE_TREE_GIT:
         if 'Git %d.%d or later' % version not in doc:
@@ -67,14 +68,17 @@ def case_git_inventory():
              for key in features(p.read_text())}
     if found != listed:
         fails.append(f'git-versions.md: unlisted {sorted(found - listed)}, stale {sorted(listed - found)}')
-    for key, sample in [('--write-tree', "git(top, 'merge-tree',\n    '--write-tree', a, b)"),
-                        ('-z', 'git worktree list --verbose -z --porcelain'),
-                        ('-z', "git(top, 'worktree', 'list',\n    '--porcelain', '--expire=now', '-z')"),
-                        ('--orphan', 'git worktree add --orphan tree')]:
+    for key, sample in [('merge-tree --name-only', 'git merge-tree --name-only HEAD HEAD'),
+                        ('merge-tree -z', 'git merge-tree -z HEAD HEAD'),
+                        ('merge-tree --no-messages', 'git merge-tree --no-messages HEAD HEAD'),
+                        ('merge-tree --write-tree', "git(top, 'merge-tree',\n    '--write-tree', a, b)"),
+                        ('worktree list -z', 'git worktree list --verbose -z --porcelain'),
+                        ('worktree list -z', "git(top, 'worktree', 'list',\n    '--porcelain', '--expire=now', '-z')"),
+                        ('worktree add --orphan', 'git worktree add --orphan tree')]:
         if key not in features(sample):
             fails.append(f'missed unlisted option: {sample}')
-    if list(features('git checkout --orphan docs && git status -z')):
-        fails.append('older options were mistaken for worktree flags')
+    if list(features('git checkout --orphan docs && git status -z && git diff --name-only')):
+        fails.append('older uses of the same flags were counted')
     return fails
 
 

@@ -24,5 +24,7 @@ and run `python3 scripts/lanes.py selftest --case git_versions` from the plugin 
 | `GIT_CONFIG_SYSTEM` | 2.32 | `changelog.py` | Git can read system settings in the fixture. |
 | `worktree list -z` | 2.36 | None | SDLC uses line-based porcelain output. |
 | `merge-tree --write-tree` | 2.38 | `lane_view.py`, `lane_landing.py` | Status reports unknown. Finish stops when it needs the merge. |
-| `merge-tree --name-only -z --no-messages` | 2.38 | `lane_landing.py` | No substitute for the list of conflicts. |
+| `merge-tree --name-only` | 2.38 | `lane_landing.py` | No substitute for the list of conflicts. |
+| `merge-tree -z` | 2.38 | `lane_landing.py` | The parser needs NUL-separated paths. |
+| `merge-tree --no-messages` | 2.38 | `lane_landing.py` | The parser needs paths without merge messages. |
 | `worktree add --orphan` | 2.42 | `hook-selftest.sh` | Only input to a hook refusal test. Git never runs it. |
