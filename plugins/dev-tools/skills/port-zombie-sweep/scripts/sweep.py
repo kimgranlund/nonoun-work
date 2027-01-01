@@ -16,7 +16,7 @@ from collections import defaultdict
 
 DEV = re.compile(r"\b(node|bun|deno|vite|next|webpack|esbuild|astro|nuxt|remix|storybook|"
                  r"python\d*(\.\d+)?|uvicorn|gunicorn|flask|ruby|rails|puma|php|java|hugo|"
-                 r"jekyll|wrangler|http-server|serve)\b", re.I)
+                 r"jekyll|wrangler|workerd|http-server|serve)\b", re.I)
 
 # What makes a process the one that was approved. The running time is left out: it always changes.
 IDENTITY = ("start", "uid", "ppid", "args", "cwd", "cwd_gone", "ports")
@@ -90,7 +90,10 @@ if ports:
         if identify: ident[f[0]] = {"uid": f[3], "start": " ".join(f[4:9])}
     for line in run(["lsof", "-a", "-d", "cwd", "-Fn", "-p", ",".join(ports)]).splitlines():
         if line[0] == "p": pid = line[1:]
-        elif line[0] == "n": cwd[pid] = line[1:]
+        elif line[0] == "n":
+            # Linux lsof can put a readlink error in the name field instead of a path.
+            if line.startswith("n/") and " (readlink:" not in line:
+                cwd[pid] = line[1:]
 
 rows = []
 for pid, ps in ports.items():

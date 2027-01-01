@@ -1,8 +1,8 @@
 # Prevention: disposable servers with an owned lifecycle
 
-The sweep cleans up after a server that lost its owner. This example keeps the owner. It is
+The sweep reports servers that may have lost their owners. This example keeps the owner. It is
 for test fixtures and other disposable servers a run starts for itself; recovery of any other
-process stays under the sweep's rule: suggest, and kill only what the user picks.
+process stays under the sweep's rule: suggest only, never signal.
 
 The scenario is a local cache fixture of the kind the `sdlc:checks-that-bite` skill describes
 (`references/harness-effects.md`, a local HTTP server whose request count is the evidence). Two
@@ -12,10 +12,11 @@ content.
 
 ## Run it
 
-From this skill's folder:
+From this skill's folder on Linux or macOS with Python 3, ps and lsof. This optional test
+stops its own disposable processes, including a simulated crash.
 
 ```sh
-scripts/owned_servers.py     # standard library only; exits 0 when every check passes
+scripts/owned_servers.py     # exits 0 when every check passes
 ```
 
 Each line is one check with its evidence. Ports differ per run.
@@ -52,7 +53,7 @@ The harness starts a separate long-running listener of its own before any case a
 for the whole run. After every case it requests the control's marker; after the read-only
 sweep it checks the control is still answering and is not in `--kill-list`. No teardown and no
 sweep may stop it. Only the harness releases it, after the survival assertions. The control
-stands in for every other listener on the host, which the script never inspects or touches.
+stands in for every other listener on the host, which the sweep can list but must never stop.
 
 ## Subprocesses and abrupt termination
 

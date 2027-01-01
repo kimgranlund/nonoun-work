@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs both flaky-gates fixtures from their documented commands and checks the recorded results.
 
-Run: python3 plugins/dev-tools/skills/flaky-gates/scripts/test_fixtures.py
+From the skill folder: python3 -B scripts/test_fixtures.py
 """
 import json
 import os

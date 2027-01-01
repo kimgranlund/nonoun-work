@@ -20,7 +20,7 @@ or ends without a result is an infrastructure failure: the run stops there and p
 The procedure: the initial pair (parallel under load, then isolation) proves nothing alone. Leg A
 keeps the worker count fixed and isolates output. Leg B keeps output isolated and varies load.
 
-Run: python3 plugins/dev-tools/skills/flaky-gates/scripts/same_pattern.py [--json]
+From the skill folder: python3 -B scripts/same_pattern.py [--json]
 Exit 0 when every expectation holds, 1 when one does not, 2 on an infrastructure failure.
 """
 import json
