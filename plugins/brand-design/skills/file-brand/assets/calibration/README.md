@@ -1,19 +1,14 @@
-# stamp-smoke — the generator-output gate (S9/S10)
+# Stamp smoke test
 
-`bin/brand-stamp plugin` emits a child plugin "built to pass `validate_plugin.py`," but nothing
-asserted the generated output actually does — the generator-untested gap the v0.2 red-team flagged
-(David F., S9/S10). This fixture closes it: `corpus/` is a tiny two-layer brand corpus that CI stamps
-into a plugin, then runs the harness validator (`plugins-factory/bin/validate_plugin.py --strict`) on
-the result.
+The stamp script's selftest uses the two flat documents in `corpus/` to check packaging.
+They are working examples. Their contents do not establish brand readiness.
 
-The check lives in CI (`.github/workflows/ci.yml`), not in either plugin: brand-forge must not depend
-on plugins-factory (and vice versa) — the zero-cross-plugin-dependency rule — so CI is the only legal
-place to orchestrate `brand-stamp` (brand-forge) → `validate_plugin` (plugins-factory). Reproduce locally:
+To run the commands from the filing guide on a separate synthetic sample, start in the
+installed plugin's `skills/file-brand/` directory with Bash and Python 3 available.
 
 ```sh
-python3 brand-forge/bin/brand-stamp plugin brand-forge/evals/stamp-smoke/corpus --name smoke -o /tmp/stamp
-python3 plugins-factory/bin/validate_plugin.py plugin /tmp/stamp/plugin/smoke-brand --strict
+python3 -B tests/test_stamp.py
 ```
 
-The corpus is intentionally minimal — the gate proves the *generator's* output is structurally valid,
-not that any particular brand content is good (that judgment lives in `/brand-stamp` + the council).
+The test writes all four forms in a temporary directory and checks them with the bundled
+verifier. It neither installs anything nor checks loading in a host.
