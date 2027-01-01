@@ -209,14 +209,11 @@ def bullets(text, where=str, unread=None):
     out, section, now, gap = [], '', None, False
     fence, opened = '', 0
     for n, line in enumerate(map(str.rstrip, text.splitlines()), 1):
-        if fence:
-            mark = line.lstrip()
-            if mark.startswith(fence) and not mark.strip(fence[0]):
-                fence = ''
-            continue
-        start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})', line)
-        if start:
-            fence, opened, gap = start.group(1), n, True
+        before = fence
+        fence = roots.fence_after(line, fence)
+        if before or fence:
+            if not before:
+                opened, gap = n, True
             continue
         head, bullet = re.match(r'#+\s+(.*)', line), re.match(r'(\s*)(?:[-*+]|\d+[.)])\s(.*)', line)
         if head:

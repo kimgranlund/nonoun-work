@@ -626,9 +626,24 @@ def split_notes(r, apply=False):
     return split_file(target, target.read_bytes(), False)
 
 
+def fence_after(line, fence):
+    """Fence still open after this stripped line, shared with the waiting questions reader."""
+    if fence:
+        mark = line.lstrip()
+        return '' if mark.startswith(fence) and not mark.strip(fence[0]) else fence
+    start = re.match(r'\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})', line)
+    return start.group(1) if start else ''
+
+
 def split_file(target, original, apply):
-    text = original.decode('utf-8')
-    blocks = re.split(r'(?m)(?=^## )', text)
+    lines = original.decode('utf-8').splitlines(keepends=True)
+    starts, fence = [0], ''
+    for i, line in enumerate(lines):
+        if not fence and line.startswith('## '):
+            starts.append(i)
+        fence = fence_after(line.rstrip(), fence)
+    starts.append(len(lines))
+    blocks = [''.join(lines[a:b]) for a, b in zip(starts, starts[1:])]
     entries = []
     for block in blocks[1:]:
         match = re.search(r'\(([0-9]{4}-[0-9]{2}-[0-9]{2})\)\s*$', block.partition('\n')[0])
@@ -800,6 +815,26 @@ def notes_cases(need):
             need(all(s in text for s in ('Today', '- resumed', 'promoted verifier-L1.md'))
                  and not r.notes.exists() and snapshot == [p.read_bytes() for p in files],
                  f'writers missed the current month: {config}')
+
+    for fence in ('~~~', '```', '~~~~', '````'):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            shorter = fence[:3] + '\n' if len(fence) > 3 else ''
+            first = (f'## January (2020-01-09)\n{fence}md\n{shorter}## Example heading\n{fence}\n'
+                     '- waits for you: January?\n')
+            second = '## February (2020-02-10)\n- waits for you: February?\n'
+            r.notes.write_bytes((first + second).encode())
+            for migrate in (False, True):
+                if migrate:
+                    split_notes(r, True)
+                    need([p.read_bytes() for p in note_files(r).files] == [first.encode(), second.encode()],
+                         f'example heading split a {fence} block')
+                unread = []
+                rows = task_paths.list_rows(r, [], unread, [])
+                need(not unread and [row['question'] for row in rows] == ['January?', 'February?'],
+                     f'questions after {fence} fence, migrated={migrate}: {unread}')
 
     with tempfile.TemporaryDirectory() as tmp:
         state = pathlib.Path(tmp).resolve() / '.sdlc'
