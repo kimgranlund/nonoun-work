@@ -3,7 +3,7 @@
 Section 8 of [SKILL.md](../SKILL.md). Section numbers below are sections of that file.
 
 Project instructions govern how the work runs. The repo's Claude layer governs the code itself, and is versioned with it.
-- **CLAUDE.md:** short. It covers the invariants, the lanes, which layer owns which folder, and links to schemas. It points to the code and docs rather than copying them.
+- **CLAUDE.md:** import the root rules and routes with `@AGENTS.md`. Add only Claude-specific rules. Keep shared invariants, folder ownership and links to schemas and project instructions in `AGENTS.md`.
 - **Rules (`.claude/rules/`):** path-scoped, one per layer, with only the invariants that are easy to break there.
 - **Skills:** repeatable procedures such as scaffolding a unit, a schema or version change, or a domain checklist. Defer any skill that depends on an open decision.
 - Keep project instructions for how people work together, and the repo's CLAUDE.md and rules for how the code must be. Don't duplicate them.

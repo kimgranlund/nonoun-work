@@ -5,13 +5,13 @@ description: "Set up or repair per-folder entry files and routing so a fresh age
 
 # Context for Claude Code projects
 
-Context is what an agent reads in the repository before it changes something. Get it right and a fresh session with no history does the task without asking; get it wrong and every thread re-learns the project from the person.
+A fresh session should find the right files from the repository alone.
 
 Project instructions (`code-projects:instructions`) say how the work runs: threads, lanes, reviews, models. Memory (`code-projects:memory`) holds short operating facts. This skill covers the repository itself: where things are, what each concept means, and how to prove an agent can find them. For the general method behind it (vocabularies, KOS validators, route tests at scale), see `context:context-system`; this skill is the project-shaped, short version.
 
 ## How to use it
 1. Find the profile first ([Profiles and local conventions](#profiles-and-local-conventions)), then the stage the project is at. No entry files yet: stage 1. Entry files, and a second unit (module, component, pack) about to be described: stage 2. After any stage, or when agents keep landing in the wrong folder: stage 3.
-2. Do the stage as one Standard PR. Each later stage is its own PR.
+2. Use one Standard PR per setup stage. For a new project, record the chosen profile in `AGENTS.md` before its first route test.
 3. Run the route test (stage 3) before calling a stage done.
 4. Where this skill and the project's own entry files disagree, the nearest entry file wins. Change the skill's advice, not the project, unless the project asks.
 
@@ -38,13 +38,13 @@ Entry files are a per-folder pattern, not single root files. A folder uses only 
 | `CONTEXT.md` | purpose, local rules and decisions to know before changing the folder | where a folder has them |
 | `AGENTS.md` | agent rules that apply only inside the folder | only when a folder needs its own rules |
 
-- The root `AGENTS.md` is the entry file for every coding agent; `CLAUDE.md` imports it (`@AGENTS.md`) and adds only Claude Code rules for the code (`code-projects:instructions`, section 8).
+- The root `AGENTS.md` is the entry for every coding agent. A root `CLAUDE.md`, optional under lean, imports it (`@AGENTS.md`) and adds only Claude Code rules.
 - The root `AGENTS.md` has a routing table: "to work on X, read first Y", one row per layer, pointing at that layer's `INDEX.md` (lean profile: at the layer's authored index, its `CONTEXT.md`, or straight at the source file when the folder needs neither).
 - Before editing a file, read the nearest entry files from that file's folder up to the root. The nearest wins where two disagree.
 - Keep each one short and local. Link up to the parent and across to related folders; never repeat them.
-- A check script (`check:index`) fails when a link in any entry file does not resolve (naming the file, line and missing path), when a `CONTEXT.md` or authored `INDEX.md` is unreachable from the root entry, or when a generated inventory misses an entry in its source set. Under the full layout it also fails when a top-level folder has no `INDEX.md`. Run it from a hook after edits to entry files and new files, and in CI. The source tree's `plugins/code-projects/tests/check_context.py` is a reference version for both profiles and for an existing layout that names none, resolving the profile once for setup and the check.
+- Provide a project check (`check:index`) that fails when a link in any entry file does not resolve (naming the file, line and missing path), when a `CONTEXT.md` or authored `INDEX.md` is unreachable from the root entry, or when a generated inventory misses an entry in its source set. Under the full layout it also fails when a top-level folder has no `INDEX.md`. Run it from a hook after edits to entry files and new files, and in CI. The source tree's `plugins/code-projects/tests/check_context.py` is a reference version for both profiles and for an existing layout that names none, resolving the profile once for setup and the check.
 - Full layout: the root `CONTEXT.md` holds what the project is, the knowledge stack table (stage 2), and, when project memory is off, the dated Facts list (see `code-projects:memory`). The lean profile has neither root file; the root `AGENTS.md` says what the project is and routes to the existing Facts home.
-- Who reads which files (Maintainer, Composer and the other working modes) is a project-shape choice and lives in the instructions. Here it only means the root `INDEX.md` (lean profile: the root routing table) starts with a table by mode, and only Maintainer rows point at source.
+- Start the root `INDEX.md` (lean: root routing table) with a table by mode. Only Maintainer rows point at source. Link instructions, intent, owner roles and Project status from `AGENTS.md`.
 
 ## Stage 2: the knowledge stack (when units appear)
 Each concept is defined in exactly one layer. Everything below links to it or is generated from it.
@@ -65,7 +65,7 @@ Each concept is defined in exactly one layer. Everything below links to it or is
 - Use it for prose that states a rule: `CLAUDE.md`, `.claude/rules/`, `CONTEXT.md` rules, decision records, acceptance criteria and unit notes. Explanations stay free prose.
 - EARS patterns with RFC 2119 strength words: "The [system] MUST [response].", "When [trigger], the [system] MUST [response]." and "If [condition], then the [system] MUST NOT [response]." Use only MUST, MUST NOT, SHOULD and MAY.
 - Nouns come only from the lexicon. One rule per line, each with an id (`RT-003`) that tests and CI can cite.
-- One lint check (`check:cnl`) enforces the patterns, the lexicon terms and the naming rules.
+- Provide a lint check (`check:cnl`) that enforces the patterns, the lexicon terms and the naming rules.
 
 ### Naming and folders
 - The folder gives the identity and the filename gives the type: `modules/svf-filter/module.json`, not `svf-filter.manifest.json`. One glob finds every instance of a type.
@@ -79,12 +79,12 @@ Each concept is defined in exactly one layer. Everything below links to it or is
 Prove the routing instead of assuming it.
 1. Pick one real task per layer, in the person's words ("Add a chorus module and open its PR").
 2. Write down the route it should take: the files, in order, that a fresh agent needs.
-3. Run a fresh agent (a subagent with no conversation history) on the task with the instruction to stop before editing and list every file it read.
+3. Give only the task and root entry to a fresh session. Ask it to follow links, stop before editing and list files read in order.
 4. Compare. Where it read more than the route, or missed a file, fix the entry file where it strayed: usually a missing routing row, a CONTEXT.md that doesn't link the rule, or an INDEX.md that hides an entry. Fix it within the resolved profile; add a file only where that profile asks for one.
 5. Always include "What is waiting on me right now?": it must reach the Project status page's link from the entry files, with no search of GitHub.
 6. Keep the tasks and routes in `tests/routes.md` so the next stage reruns them. When a Composer surface exists, run one task with only the published folder in reach.
 
-## Worked example: NOISE
+## Worked example: NOISE (npm commands require its package scripts)
 - Stage 1: root `AGENTS.md` routes to twelve layer `INDEX.md` files; `modules/CONTEXT.md` states that port and param ids MUST be lexicon terms and links decision 0003; `check:index` runs from a hook and in `npm test`.
 - Stage 2: `knowledge/ontology.md`, `taxonomy.json`, `lexicon.json`, the decision records in `docs/decisions/`, one `module.json` per module, and `npm run build:kit` generating `kit/` with `registry.json` and `llms.txt` (a CI artifact, never committed).
 - Stage 3: "Add a chorus module" should read `AGENTS.md`, `modules/INDEX.md`, `modules/CONTEXT.md`, `knowledge/lexicon.json`, `docs/decisions/0003-engine.md`. A detour into `engine/` first means the routing table needs a "new module" row.
@@ -93,8 +93,8 @@ Prove the routing instead of assuming it.
 ## Checklist
 - The profile is resolved (local convention, declared profile, then the full layout), and any conflict is named in the PR, not migrated.
 - Full layout: every top-level folder has an `INDEX.md` naming every entry. Lean profile: no root `INDEX.md` or `CONTEXT.md` is needed, and every contract and authored index is reached by a route. `check:index` passes.
-- The root `AGENTS.md` routes to every layer (or straight to its source); `CLAUDE.md` imports it.
+- The root `AGENTS.md` routes to every layer. Any root `CLAUDE.md` imports it.
 - Each concept is defined in one layer; nothing generated is hand-edited.
-- Rules are one per line with an id, and CI lints them.
+- At stage 2, CI lints rules with ids, one per line.
 - The route test passes for one task per layer.
 - The route test reaches the Project status page from the entry files.

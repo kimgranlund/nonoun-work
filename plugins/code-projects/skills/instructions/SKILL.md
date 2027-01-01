@@ -5,15 +5,15 @@ description: "Write or revise a project's standing instructions: threads, lanes,
 
 # Project instructions for Claude Code projects
 
-Use this skill to draft or tighten a project's standing instructions. These are the rules every thread follows. The aim is a project that stays fast as it grows: PRs that don't pile up, process sized to the change, parallel threads that don't collide, and models picked on purpose.
+Draft the standing rules every thread follows. Size the process to the change, keep threads from colliding and pick models on purpose.
 
 ## How to use it
-1. Read the project's source material, such as the first thread, existing docs or the repository. Pull out only what is durable: the architecture rules, the vocabulary, the visual direction, and the open decisions.
-2. Draft the instructions using the sections below. Fill in the project-specific parts and keep everything else generic. Aim for about one screen; cut anything a thread would do anyway. Ask which owner threads apply (section 2).
-3. Show the draft to the person before applying it. Apply it only once they approve.
-4. Once approved, create the Project status page (section 15) before any build thread starts. Setup is not done without it.
-5. List open decisions explicitly as "Still open: ... Ask before assuming."
-6. Where the repository already runs its own process (for example `sdlc`), that process wins where it and these instructions differ, above all on lanes, reviews and models (sections 4, 5 and 7).
+1. Read the first thread and repository for architecture rules, vocabulary, visual direction and open decisions. Resolve the context profile before adding entry files (section 10).
+2. Draft one screen from the template. Link the detailed rules and owners (section 2). Confirm owners and whether to use local verification.
+3. Show the draft. Once the person approves, use the project's instructions home or `docs/instructions.md`. Link it from the root `AGENTS.md`.
+4. Create the Project status page (section 15) before any build. An offline preview leaves setup pending.
+5. Link intent, owners, status and, with memory off, the Facts home from `AGENTS.md`. Test in a fresh session (section 10).
+6. The repository's own process (such as `sdlc`) wins on conflicts, including lanes, reviews and models.
 
 ## Template
 
@@ -23,7 +23,7 @@ Use this skill to draft or tighten a project's standing instructions. These are 
 - The hard technical rules a thread could break without noticing: threading model, data model, contracts, and invariants.
 - Vocabulary: the names and standards to reuse.
 - Design direction, if there's a UI.
-- Still open: the undecided forks. Ask before assuming either. When one is decided, move it to a "Decided" line and update the decision record in the same change, so no thread asks again.
+- List undecided forks as "Still open: ... Ask before assuming." When one is decided, move it to a "Decided" line and update the decision record in the same change, so no thread asks again.
 
 ### 2. Threads
 - Two kinds: a **goal thread** builds one thing and follows this section. An **owner thread** looks after one area, stays open and builds little; the rules below on one goal, goal titles, ending and resolving do not apply to it. Which owners, their rules, and local checks instead of CI: [references/owner-threads.md](references/owner-threads.md).
@@ -89,7 +89,7 @@ When setting up pull requests and CI, follow [Repository setup](references/repos
 - Rebase on main before merging, and merge one at a time.
 
 ### 7. Models and effort
-Name the latest model of each family when writing the instructions.
+Use the latest models the person has enabled. Confirm missing tiers before assigning work. `/code-review` needs that command installed in Claude Code.
 - **Haiku, low effort:** Quick lane, lookups, renames, formatting, lint fixes, changelogs, digests, and sorting asks into lanes.
 - **Sonnet, medium effort:** the default for Standard work. That covers components and modules behind a fixed contract, schema edits, tests, demo pages, and research-based reports.
 - **Opus, high effort:** Deep build work where correctness is hard. That covers concurrency, real-time and memory code, compilers and graph logic, and tricky bugs.
@@ -124,7 +124,7 @@ Moved whole to [references/command-api.md](references/command-api.md): named com
 Moved whole to [references/ui-architecture.md](references/ui-architecture.md): cascade layers, scale-based color tokens, a folder per level, views through queries and commands.
 
 ### 15. Project status page (made at setup)
-The person never searches GitHub for what waits on them. Setup publishes and pins one **Project status** page, **Waiting on you** first, linked from the instructions and the root entry file. It is rebuilt on every PR open, merge or close, every question to the person and answer, and at thread end. A report-only daily digest lists what waits and flags a missing or stale page. Contents, setup steps and proof: [references/status-page.md](references/status-page.md).
+Setup publishes and pins one **Project status** page, **Waiting on you** first, linked from the instructions and root entry. Rebuild on PR and waiting-label changes, questions, answers and thread end. The daily digest reports waits and missing or stale pages. Contents, setup and proof: [references/status-page.md](references/status-page.md).
 
 ## Scheduled tasks
 Always set up the daily status digest (section 15). Offer at most two more, and only if they're useful:

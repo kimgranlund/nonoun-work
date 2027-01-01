@@ -5,9 +5,9 @@ description: "Decide where a project fact lives (memory, docs or instructions) a
 
 # Memory for Claude Code projects
 
-A fresh session starts with no history. Anything it needs that isn't written down, it asks the person again. This skill makes sure each fact a thread learns ends up in exactly one place a later session will read, whether or not project memory is turned on.
+Give each fact one home a fresh session can find. Check whether project memory is enabled. If the host does not say, ask.
 
-Memory is one home among several, not the only one. Most facts belong in the repository, where every tool, person and reviewer can see them. Project memory holds only the short operating facts that belong to no file.
+Most facts belong in the repository. Project memory holds only short operating facts that belong to no file.
 
 ## The homes table
 Put each fact in the first row that fits. One home per fact; everywhere else links to it.
@@ -31,14 +31,14 @@ Put each fact in the first row that fits. One home per fact; everywhere else lin
 
 ### When project memory is off
 - The facts live in a `## Facts` section, in the same one-line form, in the home the project already designates: the file a route from the root `AGENTS.md` leads to that has a `## Facts` section (a `docs/operating-notes.md`, say). Follow the repository's context profile and local conventions (`code-projects:context`, Profiles and local conventions); under the lean repository profile there is no root `CONTEXT.md`, and none is created for this.
-- No designated home yet: under the full layout, add the `## Facts` section at the end of the root `CONTEXT.md` and route to it from `AGENTS.md`. Otherwise, or when two routed files both carry a Facts list, ask the person which file is the home before creating or moving anything.
+- No designated home yet: under the full layout, add `## Facts` at the end of the root `CONTEXT.md` and route to it from `AGENTS.md`. Otherwise, or for multiple homes, ask before creating or moving anything. Once agreed, link the chosen file from `AGENTS.md` and add `## Facts` if missing.
 - Write the fact once. If it already lives anywhere in the repository, link to it instead of copying it.
-- The list is append-only within a PR, so parallel threads rarely conflict. If two PRs both add a fact, the second rebases and keeps both.
+- Append new facts. Rebase to keep parallel additions. Correct stale entries at audit.
 - When asked to "remember" something, say in one line that memory is off and where you wrote it instead.
 
 ### When project memory is on
 - Read memory first, then the repository.
-- Write operating facts to memory, and replace the Facts list in its home with one line that says memory holds them.
+- Move existing operating facts to memory with their dates and sources. Verify the save before replacing the list with a pointer to memory.
 - Don't copy into memory anything that already has a home in the table: it will drift from the original.
 - Memory is replaced as a whole when saved, so read it again right before writing.
 
@@ -75,5 +75,5 @@ A repository on the lean profile instead routes "run something the way CI does" 
 ## Checklist
 - Every fact the thread relied on has one home, listed in the table.
 - No decision or rule lives only in memory or chat.
-- The Facts list (or memory) is under about 30 lines, each with a source and date, in the one home the project designates; nothing was created or moved to make room for it.
+- The Facts list (or memory) has about 30 lines at most, each sourced and dated, in the designated home.
 - The thread's last message says what was recorded and where.
