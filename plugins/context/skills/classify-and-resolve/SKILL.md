@@ -8,7 +8,7 @@ description: >-
 
 # Classify and Resolve
 
-Give every incoming item a class from a closed set, then hand it to the one resolver that handles that class, with a contract that says what the resolver may do on its own. Items can be anything that arrives in a stream: requests, reports, documents, messages, alerts, records to clean up. Start with a handful of classes and people doing all the work; automate a class only when measured evidence allows it.
+Match each incoming item to one class and its resolver. If none fits, send it to a person via `unclassified_route`. Start with people handling every item. Automate only when measured evidence allows it.
 
 ## Topology
 
@@ -68,7 +68,7 @@ What each stage leaves behind, the taxonomy feedback loop and the anti-patterns 
 2. **Find what exists.** Look for a pipeline file, a vocabulary, a gates registry and logs. Run `validate_pipeline.py` on what exists, with `--log` when logs exist.
 3. **Name the evidence.** For a new class: the items that share its shape. For a rule: the log ids that show its signal. For a promotion: the gate and its recorded status. No evidence, no change: say what evidence would justify it and stop.
 4. **Pick the stage** whose entry criterion the evidence meets. Make only the change that stage allows.
-5. **Seed (Stage 0).** Copy `templates/scheme.yaml` (or reuse the project's vocabulary through `context-system`'s vocabulary layer) with 3 to 5 classes defined by meaning, not by who handles them. Copy `templates/pipeline.yaml`: one `human` step, a `manual` resolver per class, the `unclassified_route` to a human queue. Log every Classification and Resolution from the first item, with `#tag` rationale tags on unclassified items.
+5. **Seed (Stage 0).** Adapt the YAML templates or reuse the project vocabulary. Define 3 to 5 classes by meaning. Match their ids in `routes` and `accepts`. Keep one `human` step and all resolvers `manual`. Tag unmatched items with a `#tag` in `rationale`. Log each Classification and Resolution as [a pair](references/growth.md#stage-0-seed-a-scheme-a-manual-pipeline-and-a-log).
 6. **Grow.** Each window, run `validate_pipeline.py --log`, then `unclassified_report.py`, and take any candidate class to `context-system`'s vocabulary layer. Route the new class, bump `version`, and correct the backlog in the same change. Add a rule step (Stage 1) only for a signal the logs show, and check it with the suite from `logs_to_cases.py` before it ships.
 7. **Promote.** A resolver moves along the matrix only when `evaluation-system` records its gate as passed on that class's slice. Demote without a gate when a gate fails or a sample review finds harm.
 8. **Report** the pipeline id and version, the stage, the classes and their routes, each resolver's side effects, autonomy and gate status, the unclassified share, candidate classes with their evidence ids, and what evidence the next stage needs.
@@ -101,10 +101,10 @@ How to spot and fix each is in [references/growth.md](references/growth.md).
 
 ## Scripts
 
-Standard library plus PyYAML, Python 3.9 or later. Output is deterministic.
+Run from the skill folder with Python 3.9+ and PyYAML. Create output directories first. Repeat `--log` and `--question-set` per file.
 
 ```bash
-python3 scripts/validate_pipeline.py PIPELINE [PIPELINE ...] [--vocabulary FILE] [--gates FILE] [--question-set FILE ...] [--log FILE ...] [--strict]
+python3 scripts/validate_pipeline.py PIPELINE [PIPELINE ...] [--vocabulary FILE] [--gates FILE] [--question-set FILE] [--log FILE] [--strict]
 python3 scripts/logs_to_cases.py LOG [LOG ...] --pipeline FILE [--holdout-percent N] [--out FILE]
 python3 scripts/unclassified_report.py LOG [LOG ...] --pipeline FILE [--vocabulary FILE] [--min-items N] [--out FILE]
 ```
