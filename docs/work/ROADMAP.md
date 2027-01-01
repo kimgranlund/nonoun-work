@@ -25,7 +25,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1627 | [1627-checks-use-the-real-git-on-macos](https://github.com/kimgranlund/nonoun-work/issues/1259) | repository: the checks on a Mac start Git without the starter of Apple | chore | L2 | P2 | none | 🟡 claimed (branch lane/T-1627-t1627) |
 | T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
 | T-1640 | [1640-cross-repo-review-fetches-nothing](https://github.com/kimgranlund/nonoun-work/issues/1286) | context: cross-repo-review fetches nothing, also with an older Git | bug | L1 | P2 | none | 🔵 ready |
 | T-1641 | [1641-queue-orphan-test-any-parent](https://github.com/kimgranlund/nonoun-work/issues/1287) | sdlc: the queue test for orphans passes wherever the system hands them over | bug | L1 | P2 | none | 🔵 ready |
@@ -47,8 +46,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1657 | [1657-icm-architect-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1303) | context: icm-architect is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1658 | [1658-council-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1304) | context: council-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1659 | [1659-transfer-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1305) | code-projects: transfer is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1660 | [1660-handover-finds-what-only-a-mac-shows](https://github.com/kimgranlund/nonoun-work/issues/1318) | repository: the handover check finds tests that would be red only on a Mac | feature | L2 | P2 | none | 🔵 ready |
+| T-1661 | [1661-land-batch-test-takes-less-time](https://github.com/kimgranlund/nonoun-work/issues/1319) | repository: the test of land-batch.py takes less than half the time | chore | L1 | P2 | none | 🔵 ready |
+| T-1662 | [1662-closed-loop-run-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1320) | dev-tools: closed-loop-run is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1663 | [1663-corpus-kit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1321) | context: corpus-kit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1664 | [1664-generative-systems-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1322) | context: generative-systems is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1665 | [1665-design-crit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1323) | design: design-crit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1666 | [1666-make-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1324) | brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1667 | [1667-make-council-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1325) | brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1668 | [1668-check-brand-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1326) | brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1671 | [1671-instructions-tried-from-start-to-end](1671-instructions-tried-from-start-to-end/handoff.md) | code-projects: instructions, memory and context are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1574 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1575 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -69,7 +80,7 @@ Closed: 1574 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 24
+- ready: 36
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -94,12 +105,23 @@ Closed: 1574 done, 35 dropped (git log or .NNNN-* folders)
   - T-1657 context: icm-architect is tried from start to end on a small sample (1657-icm-architect-tried-from-start-to-end)
   - T-1658 context: council-system is tried from start to end on a small sample (1658-council-system-tried-from-start-to-end)
   - T-1659 code-projects: transfer is tried from start to end on a small sample (1659-transfer-tried-from-start-to-end)
-- claimed: 2
+  - T-1660 repository: the handover check finds tests that would be red only on a Mac (1660-handover-finds-what-only-a-mac-shows)
+  - T-1661 repository: the test of land-batch.py takes less than half the time (1661-land-batch-test-takes-less-time)
+  - T-1662 dev-tools: closed-loop-run is tried from start to end on a small sample (1662-closed-loop-run-tried-from-start-to-end)
+  - T-1663 context: corpus-kit is tried from start to end on a small sample (1663-corpus-kit-tried-from-start-to-end)
+  - T-1664 context: generative-systems is tried from start to end on a small sample (1664-generative-systems-tried-from-start-to-end)
+  - T-1665 design: design-crit is tried from start to end on a small sample (1665-design-crit-tried-from-start-to-end)
+  - T-1666 brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample (1666-make-brand-tried-from-start-to-end)
+  - T-1667 brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample (1667-make-council-tried-from-start-to-end)
+  - T-1668 brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample (1668-check-brand-rubric-tried-from-start-to-end)
+  - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
+  - T-1670 rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample (1670-council-solve-tried-from-start-to-end)
+  - T-1671 code-projects: instructions, memory and context are tried from start to end on a small sample (1671-instructions-tried-from-start-to-end)
+- claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
-  - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
 - paused: 0
 - blocked: 0
-- done: 1574
+- done: 1575
 - dropped: 35
 
 ## Open follow-ups
@@ -161,3 +183,5 @@ Closed: 1574 done, 35 dropped (git log or .NNNN-* folders)
 - decide: `plugins/sdlc/scripts/onboard.sh:14` the limit of three answers lives in the shell, not in `onboard.py`. (from T-1400: sdlc: onboard asks how you want to work and switches the mode with one command (2026-12-29))
 - decide: plugins/dev-tools/skills/product-metadata/scripts/audit.py the builder reports that Python 3.9 drops an HTML comment inside a `<title>`, which gave a META finding on an unfilled template; I did not reproduce this. (from T-1402: product-metadata P1 — portable contract, discovery and read-only audit (2026-12-30))
 - decide: scripts/test-design-browser.sh:662 the builder reports that "no stub left running after the host kill" searches a path most stubs do not carry, so the case may see little; pre-existing, not tested by me. (from T-1624: repository: the test of the browser check runner takes less time (2026-12-31))
+- decide: docs/work/1627-checks-use-the-real-git-on-macos/handoff.md criterion 6 was measured as sums of cases; say whether a run of the six whole jobs is still wanted. (from T-1627: repository: the checks on a Mac start Git without the starter of Apple (2027-01-01))
+- decide: plugins/sdlc/scripts/gate_lock.py selftest failed once with `git commit` exit 128 with the program folder first (builder report); cause unknown, not rerun by me. (from T-1627: repository: the checks on a Mac start Git without the starter of Apple (2027-01-01))
