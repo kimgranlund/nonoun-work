@@ -164,6 +164,40 @@ class Batch:
             "compare both remote branches": main == origin == backup == tip,
         }
 
+    def fast_forward(self):
+        require(ancestor(ROOT, self.base, self.tip), "main would not fast-forward")
+        # Preparing an update through HEAD locks both HEAD and its referent.
+        # Check the branch name under those locks, even if the SHA still matches.
+        # EOF before commit aborts the explicit transaction.
+        with subprocess.Popen(["git", "update-ref", "--stdin", "-m", "land checked batch"],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as tx:
+            def send(command, expected):
+                print(command, file=tx.stdin, flush=True)
+                require(tx.stdout.readline().strip() == expected, "failed ref transaction: " + expected)
+
+            send("start", "start: ok")
+            send(f"update HEAD {self.tip} {self.base}\nverify refs/heads/{self.args.name} {self.tip}\nprepare",
+                 "prepare: ok")
+            require(self.local() == (self.base, self.tip), "main or trial moved before fast-forward")
+            # read-tree can overwrite ignored files. Refuse occupied destinations,
+            # including file/directory replacements, before updating the checkout.
+            added = git(ROOT, "diff", "--no-renames", "--name-only", "--diff-filter=A", "-z",
+                        self.base, self.tip, "--")
+            for name in filter(None, added.split("\0")):
+                path = Path(name)
+                require(not os.path.lexists(path) and all(not p.is_symlink() and
+                        (not p.exists() or p.is_dir()) for p in path.parents), f"occupied destination: {name!r}")
+            git(ROOT, "read-tree", "-u", "-m", self.base, self.tip)
+            try:
+                send("commit", "commit: ok")
+            except (OSError, ValueError, KeyboardInterrupt):
+                # Wait for the actual ref outcome before reversing our two-tree checkout.
+                tx.stdin.close()
+                tx.wait()
+                if git(ROOT, "symbolic-ref", "HEAD") == MAIN and git(ROOT, "rev-parse", "HEAD") == self.base:
+                    git(ROOT, "read-tree", "-u", "-m", self.tip, self.base)
+                raise
+
     def land(self):
         print("checked", self.checked, "trial", self.tip, "main", self.base)
         done = self.inspect()
@@ -186,11 +220,14 @@ class Batch:
                     self.passed.append(name)
                     self.save()
             if not self.inspect()["fast-forward main"]:
-                git(ROOT, "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", self.tip)
+                self.fast_forward()
             done = self.inspect()
             require(done["fast-forward main"], "local main did not advance")
             if not done["push main"]:
-                git(ROOT, "push", "--no-follow-tags", "--recurse-submodules=no", "origin", self.tip + ":" + MAIN)
+                # The lease also rejects a rewind to an ancestor after inspection.
+                require(ancestor(ROOT, self.base, self.tip), "origin/main would not fast-forward")
+                git(ROOT, "push", "--no-follow-tags", "--recurse-submodules=no",
+                    "--force-with-lease=" + MAIN + ":" + self.base, "origin", self.tip + ":" + MAIN)
             done = self.inspect()
             require(done["push main"], "main push did not persist")
             if not done["push wip/main with lease"]:

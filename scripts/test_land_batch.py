@@ -172,6 +172,69 @@ class Landing(unittest.TestCase):
         self.land(error="origin/main moved")
         self.assertEqual(self.git("rev-parse", "main"), self.main)
 
+    def test_branch_switch_before_fast_forward(self):
+        # Same commit on the wrong branch defeats a check of the old SHA alone.
+        self.git("branch", "unrelated", self.main)
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+case "$*" in
+    "merge --ff-only"*|"update-ref --stdin"*) {real} switch -q unrelated || exit 1 ;;
+esac
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="expected branch main", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("symbolic-ref", "HEAD"), "refs/heads/unrelated")
+        self.assertEqual(self.git("rev-parse", "unrelated"), self.main)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.unlanded()
+
+    def test_checkout_obstruction(self):
+        self.commit(self.tree, "docs/reports/new", "checked")
+        (self.root / ".git/info/exclude").write_text("docs/reports/new\n")
+        path = self.root / "docs/reports/new"
+        path.parent.mkdir(parents=True)
+        path.write_text("private")
+        self.land(error="occupied destination")
+        self.assertEqual(path.read_text(), "private")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.unlanded()
+
+    def test_abort_after_checkout(self):
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$1" = update-ref; then
+    while read -r line; do
+        if test "$line" = commit; then echo abort; break; fi
+        echo "$line"
+    done | {real} "$@"
+    exit $?
+fi
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="failed ref transaction", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.unlanded()
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.land()
+
+    def test_main_lease_race(self):
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+case "$*" in
+    push*:refs/heads/main)
+        {real} --git-dir={shlex.quote(str(self.origin))} update-ref refs/heads/main {self.base} ;;
+esac
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="stale info", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.base)
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+
     def test_lease_race(self):
         # Change the backup after inspection, before Git advertises the push refs.
         real = shlex.quote(shutil.which("git"))
