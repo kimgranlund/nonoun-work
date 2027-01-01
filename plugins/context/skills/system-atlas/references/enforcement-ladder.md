@@ -32,29 +32,35 @@ claim with one evidence path.
 
 Before a rule is placed on rung 2 or lower, search the checks inventory (hooks, git hooks,
 checkers, evaluators, verifiers) twice: once for the rule's key terms, once for the path of the
-file the rule governs. Record both searches. Only when the checks inventory also shows nothing
-does the rule sit at rung 2, and only then is it a finding.
+file the rule governs (for an action, search its event and entry point). Record both results,
+including misses. Follow registrations and delegates even if they use other names. Check the
+condition and failure behavior: a warning or comment does not block anything. Check procedures
+too. A required field supplied by construction is rung 3 even without a hook.
 
-The two passes disagreeing is the normal case, not the failure case. On the first real run of
-this skill, two rules were headed for rung 2 on the rules pass alone while the checks pass
-already held the hook that enforced them.
+For a gap, pair the stated requirement with the independent check inventory and search
+record. Name the scope. If wiring is unavailable, report the uncertainty. For example, if
+one hook checks the title but ignores the reviewer, cite the registration and the condition
+for both rows. Only the reviewer requirement is loose if nothing else ensures it.
 
 ## The enforcement matrix
 
-Output 4. One row per rule, in this shape:
+Output 4. Give `matrix` one five-cell row per rule. Put independence and the observed
+control together in State for judged checks. Keep the command and output in the handoff.
 
-| Rule | Stated in | Rung | Enforcer | Independent? | Control seen red? |
-|---|---|---|---|---|---|
-| Seats are never subagents | CLAUDE.md | 4a | `hooks/no-seat-subagents.py` | n/a | 🟢 blocked call, observed |
-| No 🟢 row without a control | plan-rules | 4a | `verdict.py check` at commit-msg | n/a | 🟢 |
-| Review before any PR | pre-land-review | 4b | reviewer-l4 plus verifier-l3 | 🟡 same model family as the builder at L5 and above | 🔴 never observed failing |
-| Peer messages stay short | status-style | 2 | none | n/a | n/a |
+| Rule | Stated in | Rung | Enforcer | State |
+|---|---|---|---|---|
+| Seats are never subagents | CLAUDE.md | 4a | `hooks/no-seat-subagents.py` | 🟢 blocked call observed |
+| Review before any PR | pre-land-review | 4b | reviewer-l4 plus verifier-l3 | 🔴 fresh context, same model family, separate seat, no failing control seen |
+| Peer messages stay short | status-style | 2 | none | 🟡 prose only |
 
 Use 🟢 🟡 🔴 as state only. An empty cell is a finding, not a blank.
 
 ## Findings list
 
-Write each one as: the claim, the evidence path, and what would close it.
+Each `findings` row has three cells: State, Finding (claim), Detail (both evidence paths
+and what would close the gap). Include only supported findings. The builder requires nonempty
+tables. For an empty result, give one explicit scope summary such as
+`["n/a", "No findings in scope", "Checked both registered hooks against the two rules."]`.
 
 - A skill nothing references.
 - An agent nobody dispatches.
