@@ -2929,12 +2929,17 @@ def reap_case(py, tmp, label, tok, stop):
                 bad.append(f'adopter: expected both fakes skipped under the adopter, got {r.stdout!r} {r.stderr!r}')
             # A live subreaper (e.g. check_pool) protects its children from reap. Give just this
             # adopted fake a pid 1 parent in the test's ps output, including the pre-signal recheck.
-            ps = d / 'ps'
-            ps.write_text('#!/bin/sh\n'
-                          f'{shlex.quote(shutil.which("ps"))} "$@" | '
-                          f"sed -E 's/^[[:space:]]*{o}[[:space:]]+{parent}[[:space:]]/{o} 1 /'\n")
-            ps.chmod(0o700)
-            env['PATH'] = str(d) + os.pathsep + env.get('PATH', os.defpath)
+            runner = d / 'reap.py'
+            runner.write_text(f"""import importlib.util, sys
+spec = importlib.util.spec_from_file_location('subject', {str(py)!r})
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+real_rows = gate.ps_rows
+gate.ps_rows = lambda: [(pid, 1 if (pid, ppid) == ({o}, {parent}) else ppid, age, cmd)
+                        for pid, ppid, age, cmd in real_rows()]
+sys.exit(gate.main(sys.argv[1:]))
+""")
+            py = runner
         r = gl(py, env, 'reap', '--older-than', '0', *args)
         if not (r.returncode == 0 and listed(r.stdout, o) and 'nothing stopped' in r.stdout and alive(o)):
             bad.append(f'orphan: not listed by default or not left alone, rc={r.returncode} {r.stdout!r} {r.stderr!r}')
