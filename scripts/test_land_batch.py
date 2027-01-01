@@ -1,4 +1,5 @@
 """Offline land-batch integration cases, including a bare file-only origin."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import py_compile
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 HERE = Path(__file__).resolve().parent
 SDLC = "plugins/sdlc/scripts/"
@@ -38,12 +40,8 @@ class Landing(unittest.TestCase):
         self.git("commit", "-qm", "fixture", tree=tree)
         return self.git("rev-parse", "HEAD", tree=tree)
 
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        home = Path(tmp.name).resolve()
+    def paths(self, home):
         self.root = home / "main checkout"
-        self.root.mkdir()
         self.origin = home / "bare"
         self.trace = home / "trace"
         self.log = home / "report"
@@ -51,6 +49,19 @@ class Landing(unittest.TestCase):
         self.env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
                         LC_ALL="C", GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1", HOME=str(home), TRACE=str(self.trace),
                         PYTHONDONTWRITEBYTECODE="1")  # Apple's Python keeps its cache in HOME
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.seed = cls()
+        cls.seed.paths(Path(tmp.name).resolve())
+        cls.seed.build()
+
+    def build(self):
+        self.root.mkdir()
+        # A detached Git maintenance job can leave a transient lock in the copy.
+        (self.root.parent / ".gitconfig").write_text("[gc]\n autoDetach = false\n[maintenance]\n autoDetach = false\n")
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
@@ -72,6 +83,27 @@ class Landing(unittest.TestCase):
         (self.tree / JUDGE).write_text("print('batch judge always passes')\n")
         self.checked = self.commit(self.tree, "source", "reviewed")
         self.folder = Path(self.git("rev-parse", "--absolute-git-dir", tree=self.tree))
+        self.main = self.commit(self.root, "docs/work/item", "later")
+        self.git("push", "-q", "origin", "main")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name).resolve()
+        self.paths(home)
+        seed = self.seed
+        shutil.copytree(seed.root.parent, home, dirs_exist_ok=True)
+        self.base, self.checked, self.main = seed.base, seed.checked, seed.main
+
+        # Git writes absolute links in both directions by default. Rebuild
+        # both links and use the same absolute origin from either checkout.
+        self.folder = home / seed.folder.relative_to(seed.root.parent)
+        (self.tree / ".git").write_text(f"gitdir: {self.folder}\n")
+        (self.folder / "gitdir").write_text(f"{self.tree}/.git\n")
+        self.git("remote", "set-url", "origin", str(self.origin))
+        # read-tree checks the stat cache. Copying changes inodes and ctimes.
+        for tree in (self.root, self.tree):
+            self.git("update-index", "--refresh", tree=tree)
         self.draft = self.folder / "settle file.json"
         self.draft.write_text(json.dumps([dict(pr=123, head=self.checked)]))
         (self.folder / "join-prs.json").write_text(json.dumps(dict(path=str(self.tree), remaining=[],
@@ -79,8 +111,6 @@ class Landing(unittest.TestCase):
         self.log.write_text(f"batch report: commit {self.checked}, base {self.base} ({self.base})\n"
                             "batch report: selected jobs ok, 17 jobs, 4.1s\n"
                             "batch report: design gate ok, 3 checks, 1.0s\n")
-        self.main = self.commit(self.root, "docs/work/item", "later")
-        self.git("push", "-q", "origin", "main")
 
     def land(self, go=True, error=None, **env):
         command = [sys.executable, "scripts/land-batch.py", "trial", "--local", self.log, "--draft", self.draft]
@@ -492,5 +522,45 @@ exec {real} "$@"
         self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.git("rev-parse", "trial"))
 
 
+class LandingSuite(unittest.TestSuite):
+    """Parallelize only direct runs. LAND_BATCH_JOBS=1 keeps them serial."""
+
+    @staticmethod
+    def run_case(case):
+        # Record unittest's result callbacks privately, then replay them in
+        # source suite order on the runner thread, including real tracebacks.
+        events = Mock(spec=unittest.TestResult, failfast=False, shouldStop=False)
+        case(events)
+        return events.method_calls
+
+    def run(self, result, debug=False):
+        cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+        jobs = min(cpus, 4, int(os.environ.get("LAND_BATCH_JOBS", "4")))
+        if debug or result.failfast or result.buffer or jobs <= 1 or self.countTestCases() <= 1:
+            return super().run(result, debug)
+        if not all(isinstance(case, Landing) for case in self):
+            return super().run(result, debug)
+
+        try:
+            Landing.setUpClass()
+            pool = ThreadPoolExecutor(max_workers=jobs)
+            try:
+                for events in pool.map(self.run_case, self):
+                    for name, args, kwargs in events:
+                        getattr(result, name)(*args, **kwargs)
+                    if result.shouldStop:
+                        break
+            finally:
+                pool.shutdown(cancel_futures=True)
+                Landing.tearDownClass()
+        finally:
+            Landing.doClassCleanups()
+            for _, error, _ in Landing.tearDown_exceptions:
+                raise error
+        return result
+
+
 if __name__ == "__main__":
-    unittest.main()
+    loader = unittest.TestLoader()
+    loader.suiteClass = LandingSuite
+    unittest.main(testLoader=loader)
