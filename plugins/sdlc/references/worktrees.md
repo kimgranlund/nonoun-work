@@ -435,7 +435,7 @@ python3 plugins/sdlc/scripts/roots.py split-notes
 python3 plugins/sdlc/scripts/roots.py split-notes --apply
 ```
 
-The first command previews the file names and entry count. The second replaces the single file with siblings such as `NOTES-2026-11.md` and `NOTES-2026-12.md` in the work root. The older layouts use lowercase names beside the original `notes.md`. Refresh the generated instructions with `tickets.py roadmap`. Review and commit the move before opening new lanes. Update direct links to the moved entries.
+The first command previews the file names and entry count. It shows how many open decisions enter, leave or move within the last ten when the months are sorted. Every entry stays in the files. The second replaces the single file with siblings such as `NOTES-2026-11.md` and `NOTES-2026-12.md` in the work root. The older layouts use lowercase names beside the original `notes.md`. Refresh the generated instructions with `tickets.py roadmap`. Review and commit the move before opening new lanes. Update direct links to the moved entries.
 
 Readers visit months from oldest to newest. Entries keep their order within each month. Text before the first heading stays in the first file. An entry without a valid final `(YYYY-MM-DD)` goes in the newest month, or the current month if none is dated. Plans can still name the original path. A close, a plan stop or a promotion writes to the current month. Keep the monthly files together. If the original and monthly files coexist, compare their contents and reconcile them before continuing.
 

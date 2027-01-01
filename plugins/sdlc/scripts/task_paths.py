@@ -436,6 +436,11 @@ def ticket_rows(r, d, unread, main_tree, lanes):
     return unsettled(rows, answers_of(items, where, unread), r.top)
 
 
+def decisions(rows):
+    """Open rows subject to the last-ten limit in waits and the notes preview."""
+    return [x for x in rows if x['evidence'].startswith('under "')]
+
+
 def list_rows(r, extra, unread, skipped):
     """The rows of the notes and of the project's own lists."""
     files = []
@@ -466,7 +471,7 @@ def list_rows(r, extra, unread, skipped):
             questions.extend(text_rows(items, where, f in notes))
             answers.extend(answers_of(items, where, unread))
         mine = unsettled(questions, answers, r.top)
-        decides = [x for x in mine if x['evidence'].startswith('under "')]
+        decides = decisions(mine)
         if len(decides) > DECIDES:
             skipped.append(f'{len(decides) - DECIDES} older `- decide:` lines of {", ".join(map(show, group))}')
         old = [id(x) for x in decides[:-DECIDES]]

@@ -622,8 +622,8 @@ def split_notes(r, apply=False):
             fcntl.flock(locked, fcntl.LOCK_EX)
             if not os.path.samefile(target, locked.fileno()):
                 raise Fail('The notes changed before migration.')
-            return split_file(target, locked.read(), True)
-    return split_file(target, target.read_bytes(), False)
+            return split_file(r, locked.read(), True)
+    return split_file(r, target.read_bytes(), False)
 
 
 def fence_after(line, fence):
@@ -635,8 +635,32 @@ def fence_after(line, fence):
     return start.group(1) if start else ''
 
 
-def split_file(target, original, apply):
-    lines = original.decode('utf-8').splitlines(keepends=True)
+def decision_preview(top, original, months):
+    """Compare actual visible decisions by original line, even for duplicate questions."""
+    import task_paths
+
+    def positions(sources):
+        questions, answers = [], []
+        for text, where in sources:
+            items = task_paths.bullets(text)
+            questions.extend(task_paths.text_rows(items, where, True))
+            answers.extend(task_paths.answers_of(items, where, []))
+        rows = task_paths.unsettled(questions, answers, top)
+        visible = task_paths.decisions(rows)[-task_paths.DECIDES:]
+        return {row['source']: i for i, row in enumerate(visible)}
+
+    before = positions([(original, lambda n: n)])
+    after = positions(months)
+    moved = sum(before[k] != after[k] for k in before.keys() & after.keys())
+    return (f'Month order (oldest first), last {task_paths.DECIDES} open `- decide:` questions: '
+            f'{len(before.keys() - after.keys())} leaving, {len(after.keys() - before.keys())} entering, '
+            f'{moved} moving within the list. All entries stay.')
+
+
+def split_file(r, original, apply):
+    target = r.notes
+    text = original.decode('utf-8')
+    lines = text.splitlines(keepends=True)
     starts, fence = [0], ''
     for i, line in enumerate(lines):
         if not fence and line.startswith('## '):
@@ -654,14 +678,20 @@ def split_file(target, original, apply):
         entries.append((month, block))
     dated = [month for month, _ in entries if month] or [datetime.date.today().isoformat()[:7]]
     newest = max(dated)
-    groups = {min(dated): [blocks[0]]}
-    for month, block in entries:
-        groups.setdefault(month or newest, []).append(block)
-    outputs = {target.with_name(f'{target.stem}-{month}.md'): ''.join(parts).encode('utf-8')
-               for month, parts in sorted(groups.items())}
+    groups = {min(dated): [0]}
+    for i, (month, _) in enumerate(entries, 1):
+        groups.setdefault(month or newest, []).append(i)
+    outputs, months = {}, []
+    for month, parts in sorted(groups.items()):
+        content = ''.join(blocks[i] for i in parts)
+        outputs[target.with_name(f'{target.stem}-{month}.md')] = content.encode('utf-8')
+        if not apply:
+            numbers = [n + 1 for i in parts for n in range(starts[i], starts[i + 1])]
+            months.append((content, lambda n, numbers=numbers: numbers[n - 1]))
     report = f'{len(entries)} entries in {len(outputs)} files: ' + ', '.join(p.name for p in outputs)
     if not apply:
-        return f'Preview: {report}. Run again with --apply to move {target.name}.'
+        change = decision_preview(r.top, text, months)
+        return f'Preview: {report}.\n{change}\nRun again with --apply to move {target.name}.'
     # Publish complete files without overwriting a racing creator. Keep the source
     # until every file has been verified. Never undo another writer's changes.
     made = {}
@@ -815,6 +845,25 @@ def notes_cases(need):
             need(all(s in text for s in ('Today', '- resumed', 'promoted verifier-L1.md'))
                  and not r.notes.exists() and snapshot == [p.read_bytes() for p in files],
                  f'writers missed the current month: {config}')
+
+    for reversed_months in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = pathlib.Path(tmp).resolve() / '.sdlc'
+            state.mkdir()
+            r = resolve(state)
+            nov = '## Early (2020-11-03)\n- decide: Early?\n- decide: Settled?\n'
+            dec = ('## Late (2020-12-03)\n' + ''.join(f'- decide: Late {n}?\n' for n in range(10))
+                   + '- answer: 2020-12-04, asked "Settled?", said "yes"\n')
+            r.notes.write_text(dec + nov if reversed_months else nov + dec, encoding='utf-8')
+            before = [q['question'] for q in task_paths.list_rows(r, [], [], [])]
+            report = split_notes(r)
+            expected = '1 leaving, 1 entering, 9 moving within the list' if reversed_months else '0 leaving, 0 entering, 0 moving within the list'
+            need(expected in report, f'decision preview: {report}')
+            split_notes(r, True)
+            after = [q['question'] for q in task_paths.list_rows(r, [], [], [])]
+            need(len(before) == len(after) == 10 and after == [f'Late {n}?' for n in range(10)]
+                 and (before == after if not reversed_months else before == after[1:] + ['Early?']),
+                 'last ten disagree with preview')
 
     for fence in ('~~~', '```', '~~~~', '````'):
         with tempfile.TemporaryDirectory() as tmp:
