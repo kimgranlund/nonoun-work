@@ -73,6 +73,29 @@ def part(report, start):
     return lines[first:lines.index('', first)] if '' in lines[first:] else lines[first:]
 
 
+class Guide(Case):
+    def test_offline_review(self):
+        guide = read(os.path.join(HERE, '..', 'SKILL.md'))
+        self.assertIn('`gh issue view NUMBER --repo OWNER/NAME --json number,title,url,body,comments > saved.json`', guide)
+        self.assertIn('`python3 scripts/input_request.py check issue.md`', guide)
+        self.assertEqual(self.check(FILLED), ['ok'])
+        self.assertIn('`python3 scripts/input_request.py collect --from saved.json`', guide)
+        form = FILLED.split('```text\n')[-1].split('```')[0]
+
+        def reply(label, kind, finding):
+            text = re.sub(r'Project label: .*', 'Project label: ' + label, form)
+            text = re.sub(r'Kind of project: .*', 'Kind of project: ' + kind, text)
+            return text.replace('Q4 need:\n  - Seen:', 'Q4 need:\n  - Seen: ' + finding)
+
+        report = self.collect(reply('Fog', 'K1', 'Retry recovered a read'),
+                              reply('Snow', 'K1', 'Retry recovered a read'),
+                              reply('Hail', 'K2', 'Retry duplicated an order'))
+        block = '\n'.join(part(report, 'Q4 need:'))
+        self.assertIn('answered by 3 of 3', block)
+        self.assertEqual(block.count('Retry recovered a read'), 2)
+        self.assertIn('P3 (comment 3) [seen]\n    | - Seen: Retry duplicated an order', block)
+
+
 class Check(Case):
     def test_filled_template_is_clean(self):
         self.assertEqual(self.check(FILLED), ['ok'])

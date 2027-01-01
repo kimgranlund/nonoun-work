@@ -67,6 +67,20 @@ class Case(unittest.TestCase):
         self.assertEqual((code, err), (0, ''))
         return out
 
+    def test_saved_list_in_guide(self):
+        with open(os.path.join(HERE, '..', 'SKILL.md'), encoding='utf-8') as fh:
+            guide = fh.read()
+        self.assertIn('`python3 scripts/find_requests.py --from open.json --label LABEL`', guide)
+        self.assertIn('`gh issue list --repo OWNER/NAME --state open --limit 1000 '
+                      '--json number,title,url,state,labels,body,comments > open.json`', guide)
+        path = os.path.join(self.folder, 'open.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump([issue(comments=[answer('Other'), answer('LABEL')])], fh)
+        code, out, err = self.run_script('--from', path, '--label', 'LABEL')
+        self.assertEqual((code, err), (0, ''))
+        self.assertIn('comment-2', out)
+        self.assertNotIn('a finding', out)
+
     # what counts as a request
 
     def test_a_form_makes_a_request_and_the_page_says_what_it_asks(self):
