@@ -45,22 +45,22 @@ Lower horizons have narrower context, smaller authority, lower cost, and tighter
 Run the outer cycle in this order:
 
 1. **Frame:** establish intent, scope, constraints, expected outcomes, invariants, budgets, and exit conditions.
-2. **Baseline:** establish or restore a known-good checkpoint and capture the initial state.
+2. **Baseline:** save a reversible starting checkpoint, even if already failing. Identify any known-good comparison separately.
 3. **Verify:** run the broadest economically justified verification pass and collect evidence.
 4. **Triage:** classify, deduplicate, and cluster failures into episodes.
-5. **Resolve episodes:** give each episode an H1 repair window for bounded exploration and repair.
+5. **Resolve episodes:** open one bounded H1 window per episode. A local stop leaves independent work eligible within the cycle budget.
 6. **Integrate:** combine validated episode changes at a checkpoint.
 7. **Regress progressively:** widen verification from local to system-level.
 8. **Evaluate outside-in and inside-out:** confirm both structural correctness and actual outcome correctness.
 9. **Synthesize:** identify root causes, recurring patterns, residual risk, and confidence.
 10. **Learn and harden:** create regression coverage and update durable knowledge or structures when justified.
-11. **Report:** emit the cycle record with resolved, improved, blocked, escalated, exhausted, and newly discovered issues.
+11. **Report:** record outcomes and new findings. When a limit binds, stop the actions it covers immediately. Report queued work and unrun checks.
 
-Only begin another H3 cycle when the report or governing caller explicitly authorizes continuation. A cycle that spends money needs the owner's explicit approval first (section 17); a report's `next_cycle.required` is a recommendation, never that approval.
+Start another cycle only with explicit authority from the report or caller. `next_cycle.required` only recommends one. Paid cycles always need the owner's explicit approval (section 17).
 
 ## 4. H2 episode contract
 
-Create one episode per failure or tightly coupled failure cluster. An episode MUST declare its objective, the observed deviation, the expected result, its scope (allowed and forbidden areas), its invariants, its verification (direct and local checks), its budget (attempts, wall time, cost, change radius, whether architecture changes are allowed), and its stop rule (no-progress window, confidence floor). The full shape is in [references/records.md](references/records.md); the scaffold is `templates/episode.yaml`.
+Create one episode per failure or tightly coupled cluster. Declare its objective, observed and expected results, allowed and forbidden scope, invariants, direct and local checks, budget (attempts, time, cost, change radius, architecture changes) and stop rule (no-progress window, confidence floor). See [references/records.md](references/records.md) and `templates/episode.yaml`.
 
 Adjust budgets to the task. If wall time or monetary cost cannot be measured, use attempts plus scope and verification limits.
 
@@ -78,11 +78,11 @@ Observe local evidence
   → decide: continue | resolve | stop | escalate
 ```
 
-The repair window may improvise. It may try alternate implementations, probes, configurations, or hypotheses, but it MUST remain inside the episode contract.
+Count one probe or repair plus its targeted verification as one attempt. Count diagnostic experiments too. Check remaining limits before each action.
 
-Prefer experiments that maximize information per unit cost. Choose actions that either materially improve the local objective, or materially reduce uncertainty between competing causes. Do not spend attempts on changes that cannot distinguish hypotheses or be measured against the objective.
+Stay inside the episode contract. Only spend attempts on measurable changes or experiments that distinguish competing causes. Prefer cheap, informative probes.
 
-Track every attempt: hypothesis, action, expected and observed signal, outcome delta, information delta, decision ([references/records.md](references/records.md), `templates/attempt.yaml`). Do not require numeric confidence unless the domain supports it. Ordinal confidence is acceptable.
+Track each attempt in [the record format](references/records.md) (`templates/attempt.yaml`). Update confidence after each result. Ordinal confidence suffices.
 
 ## 6. Diagnosis protocol
 
@@ -130,8 +130,8 @@ Every episode MUST stop in exactly one of these states:
 - **RESOLVED:** objective satisfied and required local verification passes.
 - **IMPROVED:** meaningful measurable progress, but residual issue remains.
 - **BLOCKED:** missing dependency, information, access, resource, or external condition prevents progress.
-- **ESCALATED:** likely root cause lies outside the episode's permitted scope or authority.
-- **EXHAUSTED:** repair budget consumed without sufficient progress or information gain.
+- **ESCALATED:** a scope, safety, confidence or framing decision needs higher authority.
+- **EXHAUSTED:** reached a budget or no-progress limit without measurable outcome improvement, even if diagnosis advanced.
 
 Optionally use **INVALIDATED** when the original reported failure is proven not to be a real defect.
 
@@ -143,9 +143,9 @@ Stop an H1 window when any condition is true:
 
 - objective is satisfied;
 - attempt/time/cost budget is exhausted;
-- the same failure signature persists for the configured no-progress window;
-- successive attempts produce negligible outcome improvement and negligible information gain;
-- required changes exceed allowed scope or authority;
+- the same failure signature persists for the configured number of consecutive attempts without material information gain;
+- that many consecutive attempts yield neither material improvement nor new information, even if the signature changes;
+- confidence falls below the configured floor or required changes exceed allowed scope or authority;
 - a prerequisite is unavailable;
 - evidence shows the initial diagnosis is structurally wrong and requires H2/H3 reframing;
 - continuing would threaten an invariant or create disproportionate regression risk.
@@ -155,7 +155,7 @@ Never create a new repair loop inside a repair loop. New discoveries become:
 1. a child finding attached to the current episode if they are strictly local and within budget; or
 2. a queued episode for H2/H3 triage if they broaden scope.
 
-This is the primary anti-recursion rule.
+For unfinished work use BLOCKED for missing prerequisites and ESCALATED for scope, safety, low confidence or reframing decisions. Otherwise classify a partial gain as IMPROVED and a stalled or budget-limited attempt without one as EXHAUSTED.
 
 ## 12. Checkpoints and transactional change
 
@@ -177,11 +177,9 @@ Read [references/taxonomy-and-hardening.md](references/taxonomy-and-hardening.md
 
 ## 16. Records
 
-Every materially resolved or escalated episode gets a compact learning record, and every H3 cycle ends in a cycle report; the shapes, the series fields and the output behavior during a run are in [references/records.md](references/records.md), with scaffolds in `templates/`. Store only durable lessons.
+Return an H3 report and compact learning records for materially resolved or escalated episodes. See [references/records.md](references/records.md) and `templates/`. Include the stopping limit and usage, checkpoint, decisive evidence and next check. Start any authorized next cycle from this report.
 
-The report is the handoff boundary between H3 cycles. A new cycle starts from this report rather than from hidden reasoning or an ever-growing recursive context.
-
-During a run, keep raw evidence near the episode that produced it, keep the active context on current hypotheses and decisive evidence, summarize discarded experiments rather than carrying raw reasoning forward, distinguish known facts, supported inference, and unresolved uncertainty, preserve provenance from finding to resolution, and make stopping and escalation visible decisions, not silent failures. At completion, return the H3 cycle report plus any durable learning records and artifacts required by the caller.
+Keep raw evidence with its episode. Track current hypotheses and decisive evidence, summarize discarded experiments and distinguish facts, inference and uncertainty. Trace findings through resolution or explicit stop. Return any artifacts the caller requires.
 
 ## 17. Running a series
 

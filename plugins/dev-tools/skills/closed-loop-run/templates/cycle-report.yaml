@@ -2,6 +2,8 @@ cycle_report:
   cycle_id: "CLR-001"
   intent: ""
   baseline: ""
+  checkpoint: ""
+  stop_reason: ""
   verification_summary:
     passed: 0
     failed: 0
@@ -12,6 +14,7 @@ cycle_report:
     blocked: []
     escalated: []
     exhausted: []
+    invalidated: []
   regressions: []  # in a series, the same list as series.transitions.pass_to_fail
   new_findings: []
   root_cause_patterns: []
@@ -27,7 +30,7 @@ cycle_report:
     required: false
     reasons: []
     recommended_scope: []
-  series:
+  series:  # omit for a single run
     comparison_set: ""
     kind: "full | targeted"
     compared_to: ""

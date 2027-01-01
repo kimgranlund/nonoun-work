@@ -47,7 +47,7 @@ TRIAGE
   Deduplicate and cluster failures into episodes.
 
 FOR EACH EPISODE
-  Diagnose → open bounded repair window → progressively verify → terminate with explicit state.
+  Open bounded repair window → diagnose and repair → progressively verify → terminate with explicit state.
 
 INTEGRATE
   Combine validated changes at checkpoint.
