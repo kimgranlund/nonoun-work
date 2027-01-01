@@ -7,7 +7,7 @@ import roots  # same scripts/ dir: the file with the project settings (T-1336)
 import wtroot  # same scripts/ dir: the worktree root, owner markers and the crash sweep (T-0550)
 import plugin_min  # same scripts/ dir: the repo's minimum plugin version (T-0593)
 from lane_shared import (
-    AGENTS, commit_new, Ctx, discover, err, flock, git, has_ref, HERE, host_of, KINDS, lane_of, LaneError, LOCAL_ID, out, owner_text, Path,
+    AGENTS, check_git_version, commit_new, Ctx, discover, err, flock, git, has_ref, HERE, host_of, KINDS, lane_of, LaneError, LOCAL_ID, out, owner_text, Path,
     plain_under, porcelain, port_free, read_json, RECORD, resolve_into, result, samepath, script_run, script_why, short_branch, slug, ticket_notes, TICKETS,
     under, utcnow, worktrees)
 from lane_claims import area_refused, claims_meeting, held_claims, hold_claims, write_area
@@ -286,6 +286,8 @@ def integration_lock(top, tree):
 
 def merge_tickets(single, csv):
     """T-0691: --ticket ids then the ids of each --tickets T-1,T-2, in order, duplicates dropped."""
+    # First step of CLI open, even without tickets. open_lane would be too late for --claim.
+    check_git_version()  # GIT-OPEN
     out = []
     for t in list(single or ()) + [x.strip() for c in (csv or ()) for x in c.split(',')]:  # TICKETS-CSV
         if t and t not in out:
