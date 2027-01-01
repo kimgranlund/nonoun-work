@@ -10,7 +10,7 @@ Usage: fleet_status.py render [--repos A,B] [--since last|DATE] [--ping] [--flee
        fleet_status.py selftest
 
 render prints these sections in this order, at most 60 lines for three repos (the list caps shrink together until
-it fits, the cut rows become a `+N more` row; blank lines, table headers and rules count the same as any line). Needs
+it fits, except that waiting questions always stay visible; the cut rows become a `+N more` row; blank lines, table headers and rules count the same as any line). Needs
 you, Moving, Stale or stuck and Release state are plain aligned tables, indented two spaces: a header row, a dashed
 rule, then the rows, each column padded with spaces to its widest cell (a colored circle counts two columns), no
 pipes, and a blank line after the table. The columns are Repo, Row, State, Detail, Source; State carries the colored
@@ -19,7 +19,7 @@ emoji and its word, and an empty cell is a hyphen:
                   and the verdict (ok, NEAR or OVER the stop line)
   Needs you       open non-draft PRs (State merge) and blocked tickets whose owner is the user or unknown (State
                   credential when the title or note names a credential, token, login or the like, else decision),
-                  each with owner and age in Detail; user-owned first, oldest first. A blocked ticket the
+                  plus the Waits for you rows from task_paths, oldest first. Unread projects are named. A blocked ticket the
                   factory owns is stuck work and goes under Stale or stuck.
   Moving          one row per repo with its mark in State (green circle live, yellow idle, white nothing moving),
                   the row counts in Row, `unread N` and the supervisor state from .sdlc/supervisor/status.json in
@@ -100,6 +100,8 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 REST, below; `--no-gh` skips; age_s since it was opened). detail joins the review decision
                 (APPROVED or CHANGES_REQUESTED from each reviewer's latest review; none when no review decides) and
                 the merge state (REST mergeable_state upper-cased: CLEAN, BLOCKED, BEHIND, DIRTY, UNSTABLE, ...)
+                A question carries question, source, age_s and basis (source file age as an estimate, or time
+                since first seen for an issue). questions_unread marks a partial or failed read.
     prs         {open[], drafts, error?} or "skipped"
     release     branch, default, local, remote, ahead, behind, last_tag, tag_distance, fetched_age_s, unpushed[]
                 (commits the default branch holds that origin/<default> lacks, newest first, at most 10),
@@ -119,11 +121,12 @@ here or in scan_repo() and not in the schema fails the selftest. The notes below
                 when} (the `close T-NNNN` commits on the default branch since the date) and merged_since (PRs gh
                 lists as merged since it; null with --no-gh, {error} when gh failed)
   snapshot      {path, written}
-Read-only: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a repo (repos/<gh or {owner}/{repo}>/
+Questions use task_paths.waits in process, including issue and comment GETs unless --no-gh.
+Other probes: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a repo (repos/<gh or {owner}/{repo}>/
 pulls, pulls/<n> and pulls/<n>/reviews for each open non-draft PR, and pulls/<n> for each PR missing since the last
 snapshot; never `gh pr` or GraphQL, which a Claude Code cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
 """
-import datetime, json, os, pathlib, re, sys, tempfile, time, unicodedata
+import datetime, hashlib, json, os, pathlib, re, sys, tempfile, time, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -135,6 +138,7 @@ import fleet_config   # same scripts/ dir: the repo registry
 import messages       # same scripts/ dir: ID_RE only; a message file is never opened here
 import roots as sdlc_roots  # same scripts/ dir: where notes.md lives (T-0621)
 import order          # same scripts/ dir: records_dir, where a task's markers, attempts and runs live
+import task_paths     # the same open questions and answer rules as /ask
 import tickets        # same scripts/ dir: the only front matter parser
 
 UTC = datetime.timezone.utc
@@ -750,6 +754,52 @@ def since_report(entry, rec, since, gh):
     return closed, merged
 
 
+def waiting_questions(out, root, now, gh):
+    """Read waits in process. Keep its list elements intact: embedded text cannot introduce another row."""
+    lines, unread = task_paths.waits(root, None, [], now.date(), gh)
+    if unread:
+        out['questions_unread'] = True
+    blocked = {task_paths.show(root.parent / out['work_dir'] / n['task'] / 'handoff.md'): n
+               for n in out['needs_you'] if n['kind'] == 'blocked'}
+    ages = {}
+    for i, line in enumerate(lines):
+        if line.startswith('## Waits for others:'):
+            break
+        match = re.fullmatch(r'\d+\. (.+)', line, re.S)
+        if not match:
+            continue
+        question = match[1]
+        source = lines[i + 1].removeprefix('   - from: ')
+        # waits synthesizes this question only when the blocked ticket has no specific question.
+        existing = blocked.get(source)
+        if existing and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
+            existing['question'] = question
+            continue
+        age = None
+        if not source.startswith(('https://', 'http://')):
+            path = re.sub(r':\d+$', '', source)
+            if path not in ages:
+                ages[path] = file_age_s(root.parent, path, now.timestamp())
+            age = ages[path]
+            source = os.path.relpath(path, root.parent) + source[len(path):]
+        out['needs_you'].append({'kind': 'question', 'question': question, 'source': source,
+                                 'age_s': age, 'basis': 'source' if age is not None else 'first seen'})
+
+
+def first_seen(repo, previous, now):
+    """Remember only fingerprints and dates for questions without a dated source."""
+    before = previous.get('seen') if isinstance(previous, dict) else None
+    if not isinstance(before, dict):
+        before = {}
+    repo['seen'] = {}
+    for n in repo['needs_you']:
+        if n.get('basis') == 'first seen':
+            key = hashlib.sha256(json.dumps([n['source'], n['question']]).encode()).hexdigest()
+            start = parse_ts(before.get(key)) or now
+            repo['seen'][key] = iso(start)
+            n['age_s'] = max(0, int((now - start).total_seconds()))
+
+
 def scan_repo(entry, procs, now, active_s, gh, since=None):
     repo = entry['path']
     out = {'name': entry['name'], 'path': repo, 'factory': entry.get('factory'), 'gh': entry.get('gh'),
@@ -816,6 +866,10 @@ def scan_repo(entry, procs, now, active_s, gh, since=None):
             out['needs_you'].append({'kind': 'pr', 'number': p['number'], 'title': p['title'], 'url': p['url'],
                                      'detail': ', '.join(x for x in (p['review'], p['merge_state']) if x),
                                      'age_s': max(0, int(now_ts - made.timestamp())) if made else None})
+    try:
+        waiting_questions(out, root, now, gh)
+    except (task_paths.Fail, OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError):
+        out['questions_unread'] = True
     if since is not None:
         out['closed_since'], out['merged_since'] = since_report(entry, out, since, gh)
     return out
@@ -833,6 +887,7 @@ def make_snapshot(now, repos):
     for r in repos:
         prs, pending = r['prs'], r.get('prs_pending')
         snap['repos'][r['name']] = {
+            'seen': r.get('seen', {}),
             'tickets': {k: {kk: v[kk] for kk in ('id', 'task', 'title', 'status', 'state', 'board')}
                         for k, v in r['tickets'].items()},
             'prs': [{'number': p['number'], 'title': p['title']} for p in prs['open']] + (pending or [])
@@ -925,13 +980,19 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
     machine = dict({'load': load_report(prev_samples, cur, now, stop_line)}, **machine)
     repos = []
     for e in entries:
-        if not os.path.isdir(e['path']):
-            repos.append({'name': e['name'], 'path': e['path'], 'factory': e.get('factory'), 'gh': e.get('gh'),
-                          'error': 'no such directory', 'rows': [], 'counts': {}, 'needs_you': [], 'prs': 'skipped',
-                          'release': None, 'worktrees': 0, 'tickets': {}, 'unread': [], 'supervisor': None, 'pruning': []})
-            continue
-        repos.append(scan_repo(e, workers, now, active_minutes * 60.0, gh, since))
+        try:
+            if os.path.isdir(e['path']):
+                repos.append(scan_repo(e, workers, now, active_minutes * 60.0, gh, since))
+                continue
+            error = 'no such directory'
+        except (OSError, sdlc_roots.Fail, UnicodeError):
+            error = 'cannot read directory'
+        repos.append({'name': e['name'], 'path': e['path'], 'factory': e.get('factory'), 'gh': e.get('gh'),
+                      'error': error, 'rows': [], 'counts': {}, 'needs_you': [], 'prs': 'skipped',
+                      'release': None, 'worktrees': 0, 'tickets': {}, 'unread': [], 'supervisor': None, 'pruning': []})
     prev = read_snapshot(snap_path) if snap_path else None
+    for repo in repos:
+        first_seen(repo, (prev or {}).get('repos', {}).get(repo['name']) or {}, now)
     delta = compute_delta(prev, repos, entries)
     written = False
     if write and state_dir:
@@ -939,6 +1000,7 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
         write_json(snap_path, make_snapshot(now, repos))
         written = True
     for r in repos:
+        r.pop('seen', None)
         r.pop('tickets', None)
         r.pop('prs_pending', None)
     needs = [dict(n, repo=r['name']) for r in repos for n in r['needs_you']]
@@ -1063,6 +1125,7 @@ def clean(text, width=None):
     """One printable line: control characters gone, em and en dashes turned into a hyphen, a pipe into a slash (the
     output holds no pipe), optionally truncated."""
     t = re.sub(r'[\x00-\x1f\x7f]+', ' ', '' if text is None else str(text))
+    t = ''.join(c for c in t if c.isprintable() or c.isspace()).replace('```', '´´´')
     t = ' '.join(t.replace(EM_DASH, '-').replace(EN_DASH, '-').replace('|', '/').split())
     return t[:width - 3].rstrip() + '...' if width and len(t) > width else t
 
@@ -1177,14 +1240,17 @@ def needs_items(data):
     nobody owns. A blocked ticket the factory owns is stuck work, not a request to the user (see stale_items)."""
     items = []
     for n in data['needs_you']:
-        if n['kind'] == 'pr':
+        if n['kind'] == 'question':
+            detail = '%s %s ago' % (n['basis'], human_dur(n['age_s']))
+            items.append(((-n['age_s'], 0), (n['repo'], n['question'], 'question', detail, n['source'])))
+        elif n['kind'] == 'pr':
             detail = 'owner user, age %s%s' % (human_dur(n.get('age_s')), ('; ' + n['detail']) if n.get('detail') else '')
-            items.append(((0, -(n.get('age_s') or 0)), (n['repo'], 'PR #%s %s' % (n['number'], clean(n['title'], TITLE_W)),
+            items.append(((-(n.get('age_s') or 0), 0), (n['repo'], 'PR #%s %s' % (n['number'], clean(n['title'], TITLE_W)),
                                                          'merge', detail, 'PR #%s' % n['number'])))
         elif n['kind'] == 'blocked' and n['owner'] != 'factory':
-            label = n['id'] or n['task'].lstrip('.')
+            label = n.get('question') or n['id'] or n['task'].lstrip('.')
             kind = 'credential' if CREDENTIAL_RE.search('%s %s' % (n.get('title') or '', n.get('note') or '')) else 'decision'
-            items.append(((OWNER_ORDER.get(n['owner'], 2), -(n.get('age_s') or 0)),
+            items.append(((-(n.get('age_s') or 0), OWNER_ORDER.get(n['owner'], 2)),
                           (n['repo'], '%s %s' % (label, clean(n['title'], TITLE_W)), kind,
                            'owner %s, age %s' % (n['owner'], human_dur(n.get('age_s'))),
                            n['task'] or '')))
@@ -1305,9 +1371,15 @@ def build(data, caps, ping):
 
     needs = needs_items(data)
     blind = [r['name'] for r in data['repos'] if not r.get('error') and not (isinstance(r['prs'], dict) and 'open' in r['prs'])]
-    lines.append(head('Needs you', len(needs), note='PRs not checked: ' + ', '.join(blind[:3]) + (' +%d' % (len(blind) - 3) if len(blind) > 3 else '')
-                      if blind else ''))
-    lines += listed(needs, caps['needs'])
+    notes = []
+    if blind:
+        notes.append('PRs not checked: ' + ', '.join(blind[:3]) + (' +%d' % (len(blind) - 3) if len(blind) > 3 else ''))
+    unread = [clean(r['name']) for r in data['repos'] if r.get('error') or r.get('questions_unread')]
+    if unread:
+        notes.append('questions not read: ' + ', '.join(unread))
+    lines.append(head('Needs you', len(needs), 'incomplete' if unread else 'nothing', ', '.join(notes)))
+    complete = any('question' in n and n.get('owner') != 'factory' for n in data['needs_you'])
+    lines += listed(needs, len(needs) if complete else caps['needs'])
     # Moving: one row per repo with its liveness mark, then the rows that are live or idle
     moving = sum(1 for r in data['repos'] for x in r['rows'] if x['state'] in ('live', 'idle'))
     lines.append(head('Moving', moving, 'nothing live or idle'))
@@ -1359,7 +1431,7 @@ def render(data, ping=False):
     """The whole status as text, from one collect() object. Sections in the fixed order: Machine, Needs you, Moving,
     Stale or stuck, Done since last report, Release state; Needs you, Moving, Stale or stuck and Release state are
     plain aligned tables (see table()). Lists are capped, the caps shrunk together until the output is at most
-    MAX_LINES lines (three repos fit; a table's header, rule and blank line count like any other line). Every row
+    MAX_LINES lines when possible without hiding waiting questions (three repos normally fit; a table's header, rule and blank line count like any other line). Every row
     carries its source in brackets; a row with no source raises RenderError. No em dash and no pipe is ever printed."""
     caps = dict(CAP_START)
     while True:
@@ -1479,6 +1551,8 @@ def main(argv):
         return 2
     if argv[0] == 'selftest':
         return selftest()
+    for name in tickets.GIT_ENV_DROP:  # a caller's git hook must not redirect the other projects
+        os.environ.pop(name, None)
     if argv[0] == 'render':
         return render_main(argv[1:])
     if argv[0] != 'collect':
@@ -1536,6 +1610,10 @@ if a[:1] != ['api'] or 'graphql' in a:
     sys.stderr.write('HTTP 403: GitHub GraphQL is not available; use the REST API\n')
     sys.exit(1)
 route, _, query = a[-1].partition('?')
+if route.endswith('/issues'):
+    print(json.dumps([{'number': 41, 'body': '- waits for you: New colour?', 'comments': 0,
+                       'html_url': 'https://example.org/issues/41'}]))
+    sys.exit(0)
 m = re.search(r'/pulls(?:/(\d+))?(/reviews)?$', route)
 if not m:
     sys.stderr.write('fake gh: unexpected ' + ' '.join(a) + '\n')
@@ -1623,6 +1701,7 @@ def selftest_collect():
         repo = next(r for r in out['repos'] if r['name'] == name)
         return {r['id']: r['state'] for r in repo['rows']}
 
+    old_path = os.environ['PATH']
     saved = (PS_CMD, GH_CMD, GIT_CMD, LOAD_FN)
     kids = []
     tmp = tempfile.mkdtemp()
@@ -1836,6 +1915,30 @@ def selftest_collect():
         ok('needs you: no owner is reported as unknown, not dropped',
            next(n for n in out['needs_you'] if n['id'] == 'T-0011') is not None)
 
+        left, right = (os.path.join(tmp, name) for name in ('left', 'right'))
+        marker = os.path.join(tmp, 'should-not-exist')
+        write(os.path.join(left, 'TODO.md'), '- waits for you: New?\n- waits for others: Sam: theirs?\n'
+              '- waits for you: Settled?\n  - answer: 2026-01-01, asked "Settled?", said "Yes"\n'
+              + ''.join('- waits for you: choice %d?\n' % i for i in range(9)))
+        write(os.path.join(right, 'TODO.md'), '- waits for you: Old? ``` $(touch %s) \x1b[2J\u202e\n' % marker)
+        age(os.path.join(right, 'TODO.md'), 3 * 86400)
+        write(os.path.join(left, 'QUESTIONS.md'), '```\n')
+        ticket(right, '0017-blocked', 'T-0017', 'blocked', False)
+        entries = [{'name': name, 'path': os.path.join(tmp, name)} for name in ('left', 'right', 'missing')]
+        got = collect(entries, gh=False, write=False, procs=[])
+        text = render(got).split('Moving')[0]
+        ok('questions: oldest first across projects with age and source, even past the cap',
+           not schema_errors(got, schema) and 'right' in text and 'source 3d ago' in text and '[TODO.md:1]' in text
+           and 0 <= text.find('Old?') < text.find('New?') and text.count('choice ') == 9
+           and 'theirs?' not in text and 'Settled?' not in text)
+        ok('questions: partial and missing projects are named even without rows',
+           'questions not read: left, missing' in text and 'Needs you: incomplete' in
+           render(collect(entries[-1:], gh=False, write=False, procs=[])))
+        ok('questions: a blocked ticket carries its question once', sum('T-0017' in row for row in text.splitlines()) == 1
+           and text.count('What unblocks T-0017?') == 1 and text.count('0017-blocked') == 1)
+        ok('questions: shell syntax is data, fences and controls cannot escape the display',
+           '$(touch ' in text and not os.path.exists(marker) and not any(x in text for x in ('```', '\x1b', '\u202e')))
+
         # work_root (T-0629): the registry and the blocked ticket's owner note move to the work root
         wr = os.path.join(tmp, 'wrrepo')
         os.makedirs(wr)
@@ -1940,6 +2043,7 @@ def selftest_collect():
         write(gh_stub, FAKE_GH_REST)
         os.chmod(gh_stub, 0o755)
         GH_CMD = gh_stub
+        os.environ['PATH'] = os.path.dirname(gh_stub) + os.pathsep + old_path
         os.environ['GH_OPEN'] = os.path.join(tmp, 'open.json')
         os.environ['GH_MERGED'] = os.path.join(tmp, 'merged.json')
         approve = [{'user': {'login': 'r'}, 'state': 'CHANGES_REQUESTED'}, {'user': {'login': 'r'}, 'state': 'APPROVED'}]
@@ -1965,7 +2069,7 @@ def selftest_collect():
            not old.ok and '403' in old.err)
         ok('negative control: a top-level needs_you item without its repo, and a PR item with a stray key, are rejected',
            rejected(a, lambda d: d['needs_you'][0].pop('repo'), 'missing required key repo')
-           and rejected(a, lambda d: d['needs_you'][0].update(stray=1), 'matches 0 of 2 oneOf alternatives'))
+           and rejected(a, lambda d: d['needs_you'][0].update(stray=1), 'matches 0 of 3 oneOf alternatives'))
         os.unlink(os.path.join(t2, 'builder-L1.running'))
         os.rename(t3, os.path.join(repo, '.sdlc', '.0003-stale-row' + U))
         write(os.path.join(repo, '.sdlc', '.0003-stale-row' + U, 'handoff.md'),
@@ -1974,6 +2078,9 @@ def selftest_collect():
         write(os.environ['GH_MERGED'], json.dumps([rest_closed(7, 'seven', '2026-10-06T00:00:00Z'),
                                                    rest_closed(6, 'six closed unmerged')]))
         b = collect(ent, sd4, now=base + datetime.timedelta(seconds=90))
+        ok('questions: an issue uses first observation and --no-gh skips it',
+           any(n.get('question') == 'New colour?' and n['age_s'] == 90 for n in b['needs_you'])
+           and 'New colour?' not in render(out))
         d = b['delta']
         ok('delta: a ticket closed between two runs is listed once as closed, by id', [c['id'] for c in d['closed']] == ['T-0003']
            and not d['gone'] and not any(n['id'] == 'T-0003' for n in d['new']))
@@ -2133,6 +2240,7 @@ def selftest_collect():
             if k.poll() is None:
                 k.kill()
                 k.wait()
+        os.environ['PATH'] = old_path
         git_out = real_git_out
         PS_CMD, GH_CMD, GIT_CMD, LOAD_FN = saved
         os.environ.pop('GH_OPEN', None)
