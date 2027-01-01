@@ -91,17 +91,15 @@ Parse `$ARGUMENTS` as `[council] [critic handle] [lens/domain]`:
    worked pattern. State whether the fixture is bare markdown (unpromoted) or ships a promoted
    `calibration_check_<name>.py` scorer. Replace step 5's placeholder in `roster.md` with the real
    fixture path.
-7. **Fresh-context checker pass — mandatory, never optional.** A persona file is a prompt-carrying
-   artifact fanned out verbatim into every future critic dispatch (`plugin-authoring.md`'s
-   semantic-edit invariant). Dispatch `harness:wording-checker`, unnamed, sealed with the new
-   persona file's full text plus a sibling for comparison (for the first seat use a bundled
-   `check-brand-council` example).
+7. **Check the persona.** Compare the complete file with a sibling. For the first seat
+   use a bundled `check-brand-council` example. In Full mode dispatch an unnamed,
+   fresh-context `harness:wording-checker` sealed with both files.
    A FAIL routes back to step 3, never hand-patched. `harness` not installed (Full mode, `Agent`
    tool available) → dispatch one unnamed, fresh-context general sub-agent instead, sealed with
    the same two files and this brief: "Check this new critic persona against the sibling for
    vague or overlapping lens wording, contradictions, and instructions a critic could not follow.
-   Return PASS or FAIL, each finding tied to a line." Self-review replaces the dispatch only in
-   Project single-context mode (Run modes).
+   Return PASS or FAIL, each finding tied to a line." Only in Project single-context,
+   use both files and the same brief for disclosed self-review.
 8. **Report.** The persona file's path, the `roster.md` row appended (or new sub-council proposed)
    plus `roster_check.py`'s exit status, whether attribution was recorded (never the contents),
    the fixture's location and promotion state, and the checker verdict.

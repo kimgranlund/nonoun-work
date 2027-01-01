@@ -88,15 +88,15 @@ diffs"`, `product-copy "marketing landing pages"`.
    [shared CLI protocol](../check-brand-council/references/codex.md). Supply the project roster,
    eligibility rules and required corpus. Keep the runner in the plugin. A different critic
    shell needs its own compatible transport before it can claim isolated Codex support.
-9. **Fresh-context checker pass — mandatory** on the new convening skill's SKILL.md and every new
-   agent file (critic-shell agent AND every role agent minted in step 6) before any is reported
-   done. Dispatch `harness:skill-checker` for the skill and `harness:agent-checker` once per new
+9. **Check the skill and agents before reporting completion.** Review the convening skill's
+   SKILL.md, any new critic shell and each new role agent. In Full mode dispatch
+   `harness:skill-checker` for the skill and `harness:agent-checker` once per new
    agent file, unnamed, fresh context, never self-graded. `harness` not installed (Full mode,
    `Agent` tool available) → dispatch one unnamed, fresh-context general sub-agent per file
    instead, sealed with the file's full text and this brief: "Check this new skill (or agent)
    file for contradictions, unreachable or missing steps, undefined names and unclear contracts
-   (input, method, output). Return PASS or FAIL, each finding tied to a line." Self-review
-   replaces the dispatch only in Project single-context mode (Run modes).
+   (input, method, output). Return PASS or FAIL, each finding tied to a line." Only in
+   Project single-context, use the same brief for disclosed self-review of each file.
 10. **Report.** The new skill's path, its `roster.md` (handles + sub-councils + any `VACANT` leads
     + `## Role agents`) plus `roster_check.py`'s exit status, the critic-shell agent minted, every
     role agent minted, confirmation `council-chair-agent` was reused unchanged, the calibration
