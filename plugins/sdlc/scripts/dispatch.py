@@ -102,7 +102,9 @@ dir to its records dir; status reads the owner tree's twin of it when that holds
                wait or a stall, ask the person; a headless lane stops the ticket as blocked). --approved "<who: why>", else
                SDLC_TIME_APPROVED, lets the role through and appends `time budget approved: <used>m of <ceiling>m: <who: why>`
                to the ticket folder's skips.md; each such line raises the ceiling to <used> plus one budget. A dry run writes
-               nothing. No ticket or no size proceeds.
+               nothing. No ticket or no size proceeds. The refusal and status include check queue minutes from
+               retained gate_lock receipts for the charged attempt ids, counting overlaps once (T-1643). Missing
+               records mean unknown. Waiting is always charged in full.
   guidance     (T-0655) any role whose execution tree is a linked (lane) worktree: each backticked repo-relative path in the
                handoff that ends in SKILL.md, AGENTS.md, CLAUDE.md or CONTEXT.md (T-0919) or starts with .agents/ or .claude/skills/ must exist in
                that tree but held by the main checkout or the lane's .lane.json `into` branch, else exit 5 with one `guidance
@@ -1201,10 +1203,11 @@ def over_budget_lines(directory):
     return lines
 
 
-def ticket_minutes(ticket, tree=None):
+def ticket_minutes(ticket, tree=None, charged=None):
     """Agent minutes a ticket folder has used: each runs.jsonl row's duration_ms, else its closed (completed or failed)
     attempt record's started_at to finished_at, over its records dir, the records dir prepare writes from tree
-    (owned_records, T-0750) and the ticket folder, once per attempt_id."""
+    (owned_records, T-0750) and the ticket folder, once per attempt_id. For reporting, collect the charged
+    seconds and any known wall-clock bounds per id. Never subtract a queue wait from this sum."""
     roots = {order.records_dir(ticket).resolve(), owned_records(ticket, tree).resolve(), Path(ticket).resolve()}
     seen, total = set(), 0.0
     for f in sorted({f.resolve() for r in roots if r.is_dir() for f in r.rglob('runs.jsonl')}):
@@ -1218,6 +1221,8 @@ def ticket_minutes(ticket, tree=None):
             if not isinstance(ms, (int, float)) or isinstance(ms, bool) or ms <= 0 or aid in seen:
                 continue
             total += ms / 60000
+            if charged is not None:
+                charged[aid] = (ms / 1000, 0, float('inf'))
             if aid:
                 seen.add(aid)
     for f in sorted({f.resolve() for r in roots if r.is_dir() for f in r.rglob('*.attempt.json')}):
@@ -1230,12 +1235,55 @@ def ticket_minutes(ticket, tree=None):
         began, ended = iso_epoch(data.get('started_at')), iso_epoch(data.get('finished_at'))
         if began is not None and ended is not None and ended > began:
             total += (ended - began) / 60
+            if charged is not None:
+                charged[data.get('attempt_id')] = (ended - began, began, ended)
             if data.get('attempt_id'):
                 seen.add(data['attempt_id'])
     return total
 
 
-def ticket_time(ticket, tree=None):
+def wait_seconds(intervals):
+    """Length of the union, including simultaneous checks by different roles."""
+    seconds = end = 0
+    for start, stop in sorted(intervals):
+        seconds += max(0, stop - max(start, end))
+        end = max(end, stop)
+    return seconds
+
+
+def queue_wait(ticket, charged):
+    """Report only retained receipts for charged attempts. A shared checkout or session alone proves nothing."""
+    import gate_lock
+    import gate_receipt
+    unknown = 'check queue wait unknown'
+    intervals = {}
+    try:
+        receipts = gate_receipt.stored(gate_lock.state_root())
+    except (gate_lock.GateError, OSError, ValueError, RecursionError):
+        return unknown
+    repo = gate_lock.repo_identity(ticket)
+    now = time.time()
+    for row in receipts:
+        aid = row.get('attempt_id')
+        if not isinstance(aid, str) or not aid or aid not in charged or row.get('repo') != repo:
+            continue
+        start, end = row.get('enqueued_at'), row.get('queue_end')
+        _, began, ended = charged[aid]
+        if (all(type(t) in (float, int) and 0 < t <= now for t in (start, end, row['finished_at']))
+                and began <= start <= end <= min(ended, row['finished_at'])):
+            intervals.setdefault(aid, []).append((start, end))
+    waits = []
+    for aid, spans in intervals.items():
+        if wait_seconds(spans) <= charged[aid][0]:
+            waits.extend(spans)
+    if not waits:
+        return unknown
+    seconds = wait_seconds(waits)
+    minutes = '<1m' if 0 < seconds < 60 else '%dm' % (seconds / 60)
+    return 'recorded check queue wait %s (unrecorded time unknown)' % minutes
+
+
+def ticket_time(ticket, tree=None, charged=None):
     """(used minutes, ceiling minutes, budget minutes, size) for a ticket folder with a size budget, else None. Each
     `time budget approved: <n>m of ...` line in its skips.md raises the ceiling to n plus one budget."""
     meta = budget.front(Path(ticket) / 'handoff.md') or {}
@@ -1247,7 +1295,7 @@ def ticket_time(ticket, tree=None):
         approved = [int(m.group(1)) for m in TIME_APPROVED_RE.finditer(steps.skips_read_path(ticket).read_text(encoding='utf-8'))]
     except OSError:
         approved = []
-    return ticket_minutes(ticket, tree), max(approved, default=0) + TICKET_MINUTES[size], TICKET_MINUTES[size], size
+    return ticket_minutes(ticket, tree, charged), max(approved, default=0) + TICKET_MINUTES[size], TICKET_MINUTES[size], size
 
 
 def status(directory, orphans_only=False):
@@ -1691,12 +1739,13 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
     time_approved, time_ticket = '', None
     if 'time' not in skip:  # T-0555: a ticket past its agent-time budget waits for the person
         time_ticket = ticket
-        tt = ticket_time(time_ticket, run_tree) if time_ticket is not None else None
+        charged = {}
+        tt = ticket_time(time_ticket, run_tree, charged) if time_ticket is not None else None
         if tt and tt[0] >= tt[1]:
             time_approved = ' '.join(os.environ.get('SDLC_TIME_APPROVED', '').split())
             if not time_approved:
-                raise Refuse(2, 'dispatch.py: time budget: %s has used %dm of agent time, past its %dm (size %s, %dm per approval); %s %s needs the person\'s approval'
-                                % (time_ticket, tt[0], tt[1], tt[3], tt[2], role, level),
+                raise Refuse(2, 'dispatch.py: time budget: %s has used %dm of agent time, past its %dm (size %s, %dm per approval), %s; %s %s needs the person\'s approval'
+                                % (time_ticket, tt[0], tt[1], tt[3], tt[2], queue_wait(time_ticket, charged), role, level),
                              'dispatch.py: time budget: check the last role (a stdin wait, a stall), ask the person (go on, split the ticket, or drop scope), '
                              'then rerun prepare with --approved "<who: why>"; a headless lane stops the ticket as blocked')
             if not APPROVAL_RE.match(time_approved):
@@ -1800,6 +1849,9 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
             prompt += '\n' + skills
         for f in guidance_differs:
             prompt += '\nGuidance: read %s; it overrides the auto-attached main checkout copy' % os.path.join(toplevel, f)
+        if not dry_run:
+            attempt_id = uuid.uuid4().hex
+            prompt += '\nPrefix gate_lock.py run --receipt commands with SDLC_ATTEMPT_ID=%s to record check queue time.' % attempt_id
         minutes = role_minutes(role, level)
         prompt += '\n' + spending_line(ticket)
         prompt += ('\nTime budget: %dm wall clock for %s %s; past it, dispatch.py status flags this attempt and the factory checks on you'
@@ -1838,7 +1890,7 @@ def prepare(role, level, handoff, plugin=PLUGIN, dry_run=False, skip=(), solo=''
         if time_approved:  # in the ticket folder, where ticket_time reads it
             with steps.skips_path(time_ticket).open('a', encoding='utf-8') as f:
                 f.write(time_approved + '\n')
-        attempt = dict(attempt_id=uuid.uuid4().hex, name=stem, agent_name=name, role=role, level=level, backend='claude',
+        attempt = dict(attempt_id=attempt_id, name=stem, agent_name=name, role=role, level=level, backend='claude',
                        transport='subagent', model=model, effort=effort, routing_reason=dispatch['routing_reason'],
                        reason_source='caller' if reason else 'fallback', status='running', started_at=run_lifecycle.now(),
                        project=os.getcwd(), handoff=str(handoff), plugin_version=dispatch['plugin_version'], parent_pid=pid, parent_pid_source=source, handoff_sha256=sha, time_budget_min=minutes,
@@ -3598,6 +3650,15 @@ def main(argv):
                         args.directory = str(own)
             if args.cmd == 'status':
                 out = status(args.directory, args.orphans)
+                if not args.orphans:
+                    ticket = order.task_dir(given)
+                    charged = {}
+                    try:
+                        tt = ticket_time(ticket, charged=charged) if ticket else None
+                        if tt and tt[0]:
+                            out.append('time budget: used %dm of %dm, %s' % (tt[0], tt[1], queue_wait(ticket, charged)))
+                    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+                        out.append('time budget: unreadable records, check queue wait unknown')
             elif args.cmd == 'resume':
                 out = limit_stop(args.name, args.root) if args.limit else resume(args.name, args.root)
             elif args.cmd == 'recover' and args.root:
@@ -3703,6 +3764,7 @@ def clean_env(**extra):
     saved = dict(os.environ)
     for k in [k for k in os.environ if k.startswith('SDLC_')]:
         del os.environ[k]
+    os.environ['SDLC_GATE_DIR'] = str(Path(tempfile.gettempdir()) / 'gate')
     os.environ.update(extra)
     try:
         yield
@@ -4046,6 +4108,50 @@ def selftest(spec=None, listing=False):
             line = '\nRepo skills for this step: .agents/skills/recipe/SKILL.md\n'
             case('repo skills: a builder scoped to %s %s the Repo skills line' % (path, 'gets' if want else 'does not get'),
                  rc == 0 and ((line in got['prompt']) if want else 'Repo skills for this step' not in got['prompt']))
+
+    @cases(2)
+    def queue_minutes():
+        task = sdlc / 'queue'
+        ticket(task, 'L1')
+        store = tmp / 'gate' / 'receipts'
+        env = dict(SDLC_GATE_DIR=str(store.parent))
+        put(R(task) / 'runs.jsonl', json.dumps(dict(role='solo', duration_ms=40 * 60000, attempt_id='solo')))
+        put(R(task) / 'step-1' / 'builder-L1.attempt.json', json.dumps(dict(
+            attempt_id='build', status='completed', role='builder', level='L1',
+            started_at='2020-10-14T10:00:00Z', finished_at='2020-10-14T10:30:00Z')))
+        start = iso_epoch('2020-10-14T10:00:00Z')
+
+        def receipt(file, aid, began, ended, project=repo):
+            put(store / file, json.dumps(dict(command=['check'], repo=str(project / '.git'), attempt_id=aid,
+                                              enqueued_at=start + began * 60, queue_end=start + ended * 60, finished_at=start + 2400)))
+
+        def check(label, want):
+            rc, _, err = prep(repo, 'verifier', 'L1', '.sdlc/queue/handoff.md', '--dry-run', **env)
+            with clean_env(**env), cwd(repo), contextlib.redirect_stdout(io.StringIO()) as out:
+                result = main(['status', str(task)])
+            case('T-1643 ' + label, rc == 2 and 'used 70m' in err and 'past its 60m' in err
+                 and want in err and result == 0 and 'time budget: used 70m of 60m, ' + want in out.getvalue())
+
+        check('no receipt', 'check queue wait unknown')
+        receipt('other.json', 'other', 0, 30)
+        receipt('elsewhere.json', 'build', 0, 30, tmp)
+        receipt('legacy.json', None, 0, 30)
+        receipt('late.json', 'build', 31, 35)
+        receipt('broken.json', 'build', 12, 10)
+        put(store / 'truncated.json', '{')
+        check('broken and unrelated records', 'check queue wait unknown')
+        receipt('one.json', 'build', 0, 0)
+        check('recorded zero wait', 'recorded check queue wait 0m (unrecorded time unknown)')
+        receipt('one.json', 'build', 0, 12)
+        check('a wait still counts against the budget', 'recorded check queue wait 12m (unrecorded time unknown)')
+        receipt('two.json', 'solo', 8, 20)
+        receipt('three.json', 'build', 10, 11)
+        receipt('four.json', 'build', 23, 25)
+        check('overlaps across roles count once and gaps stay out', 'recorded check queue wait 22m')
+        rc, got, _ = prep(repo, 'verifier', 'L1', '.sdlc/queue/handoff.md', '--approved', 'owner: proceed', **env)
+        case('T-1643 approval still uses 70m and the new role gets its own attempt id',
+             rc == 0 and 'SDLC_ATTEMPT_ID=' + got['attempt_id'] in got['prompt']
+             and (task / 'skips.md').is_file() and (task / 'skips.md').read_text() == 'time budget approved: 70m of 60m: owner: proceed\n')
 
     @cases(58)
     def guidance_budgets_preflight():

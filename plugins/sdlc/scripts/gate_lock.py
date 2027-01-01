@@ -66,7 +66,8 @@ Usage: gate_lock.py run [--need RES=N[,RES=N...]] [--slots N] [--priority P] [--
           (SDLC_GATE_SLOTS=0) runs the command with no admission and no env change. --receipt writes a JSON
           receipt last (outcome, rc, wait_ms, run_ms, cleanup_ms, total_ms, and the tree, command, folder, host, finish
           time and log that gate_receipt.py covers checks) under <state root>/receipts, and a copy at FILE when given;
-          the output is copied to the log on its way out. run itself never reads a receipt: it always runs the command.
+          A top-level queue receipt includes SDLC_ATTEMPT_ID when set and the queue interval to grant or timeout
+          for dispatch.py's time report. The output is copied to the log on its way out. run itself never reads a receipt: it always runs the command.
   quiet     books a quiet time on this computer (T-1388). TIME is HH:MM (the next one), +DUR (+90m; for --until counted
             from the start), YYYY-MM-DDTHH:MM or now; --from defaults to now. The end is required, at most 4 h after the
             start, and the start at most 7 days ahead; a time that overlaps another booking is refused (exit 3). While a booking
@@ -1120,7 +1121,7 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
         me['expect_s'] = expect_s
     me['booking'] = booking  # QUIET-RUN
     gid, child, rc, outcome, pgid = me['id'], None, 1, 'ok', None
-    t_grant = t_run = t_exit = None
+    queue_end = t_grant = t_run = t_exit = None
     env = dict(os.environ)
     report = float(os.environ.get('SDLC_GATE_REPORT_SECS') or 15)
     try:
@@ -1157,6 +1158,7 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
             if pos is None:
                 raise GateError('state_unavailable', 'this run\'s queue entry was removed from the ledger')
             if now >= t0 + timeout:
+                queue_end = time.time()
                 outcome = 'timeout'
                 raise GateError('timeout', f'after {timeout:g}s waiting for a grant of {need_text(need)} ({holders}); command not run')
             if now >= next_report:
@@ -1172,6 +1174,7 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
             if now - last_legacy > 5:
                 legacy_n, last_legacy = len(legacy_holders()), now
             time.sleep(min(POLL, max(0.01, t0 + timeout - now)))
+        queue_end = mine.get('granted_at')
         t_grant = time.monotonic()
         if t_grant - t0 >= report:
             print(f'gate_lock: {name} got a slot after {int(t_grant - t0)}s', file=sys.stderr, flush=True)
@@ -1221,7 +1224,8 @@ def run_top(root, pol, need, name, nice, timeout, cmd, priority, repo_arg, recei
                             'outcome': outcome, 'rc': rc, 'wait_ms': int(((t_grant or t_end) - t0) * 1000),
                             'run_ms': int((t_exit - t_run) * 1000) if t_run is not None and t_exit is not None else None,
                             'cleanup_ms': int((t_end - (t_exit or t_end)) * 1000), 'total_ms': int((t_end - t0) * 1000),
-                            'enqueued_at': me['enqueued_at']})
+                            'enqueued_at': me['enqueued_at'], 'queue_end': queue_end,
+                            'attempt_id': os.environ.get('SDLC_ATTEMPT_ID')})
     return rc
 
 
@@ -3073,8 +3077,10 @@ def selftest():
         expect(f'receipt: outcome child_failed, rc and four durations, got {rec}',
                rec.get('outcome') == 'child_failed' and rec.get('rc') == 4 and r.returncode == 4 and rec.get('protocol') == PROTOCOL
                and all(isinstance(rec.get(k), int) for k in ('wait_ms', 'run_ms', 'cleanup_ms', 'total_ms')) and rec.get('grant'))
-        r = gl(script, env, 'run', '--receipt', str(base / 'r-ok2.json'), '--', 'true')
+        r = gl(script, dict(env, SDLC_ATTEMPT_ID='own-role'), 'run', '--receipt', str(base / 'r-ok2.json'), '--', 'true')
         rec = json.loads((base / 'r-ok2.json').read_text()) if (base / 'r-ok2.json').exists() else {}
+        expect('T-1643 receipt binds the queue interval to the role',
+               rec.get('attempt_id') == 'own-role' and rec['enqueued_at'] <= rec.get('queue_end', 0) <= rec['finished_at'])
         expect(f'receipt: outcome ok, got {rec}', rec.get('outcome') == 'ok' and rec.get('rc') == 0)
         r = gl(script, env, 'status')
         expect(f'status: nothing left after the runs, got {r.stdout!r}', r.stdout.splitlines()[-1:] == ['no holders'])
