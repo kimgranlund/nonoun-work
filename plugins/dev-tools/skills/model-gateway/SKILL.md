@@ -5,7 +5,7 @@ description: "Run one agent on several model providers with a core to copy. Use 
 
 # model-gateway
 
-Plan, build or review a project's own gateway to model providers. There is a small TypeScript core to copy, a test kit for any gateway, and a guide. It uses `fetch` and web streams and no package.
+Plan, build or review a gateway with a TypeScript core to copy and a test kit for any gateway. It uses `fetch` and web streams, no packages.
 
 ## First: do you need a gateway?
 
@@ -25,13 +25,13 @@ Plan, build or review a project's own gateway to model providers. There is a sma
 
 ## Read the official page first
 
-**Before you plan or write anything for a provider, read its official pages again.** They change within weeks. These pages give the addresses, the facts and the limits, with the day they were read: [OpenAI](references/openai-responses.md), [Anthropic](references/anthropic-messages.md), [Google](references/google-interactions.md). Where they and the official page disagree, the official page wins, for the code too.
+Offline, [copy the files](#copy-it) and [run the shop](#try-two-providers-offline). For real providers, recheck the official pages linked here: [OpenAI](references/openai-responses.md), [Anthropic](references/anthropic-messages.md), [Google](references/google-interactions.md). The official page wins, even over code.
 
 **Nothing here was tried live**: [what that leaves open](references/not-tried.md). Make a few cheap calls before you trust it. Ask the user before any call that costs money.
 
 ## The build order
 
-One step after another. A step is done when its test is green in your project. "Kit" is a check that `node kit/run.ts <your file>` prints, "test" is a name in `tests/`.
+Pass each step in order. "Kit" names a check from `node kit/run.ts`, "test" one in `tests/`.
 
 | Step | Done when | Read |
 |---|---|---|
@@ -66,11 +66,11 @@ In `core/`, `schema.ts`, `events.ts`, `transcript.ts` and `errors.ts` stand alon
 
 ## Copy it
 
-1. Copy `core/`, `adapters/`, `call.ts`, `kit/` and `tests/` side by side into the project. Delete the adapters you do not use, in `call.ts` too, and what the tests say about them. From then on it is the project's code.
+1. Copy `SKILL.md`, `references/`, `core/`, `adapters/`, `call.ts`, `kit/` and `tests/` together. Run commands from that folder. Keep all adapters for the tests and the shop.
 2. Run the tests there, with Node 22.18 or newer: `node --test "tests/*.test.ts"`. Node runs the TypeScript files as they are. If the nearest `package.json` says `"type": "commonjs"`, Node refuses them: put a `package.json` with `{"type": "module"}` beside the folders.
-3. In `tsconfig.json`, allow the imports that end in `.ts`: `allowImportingTsExtensions` with `noEmit`, or `rewriteRelativeImportExtensions` when `tsc` writes the files.
+3. For `tsc`, allow `.ts` imports in `tsconfig.json`: `allowImportingTsExtensions` with `noEmit`, or `rewriteRelativeImportExtensions` when `tsc` writes the files.
 
-For a browser, an edge function or a plain JavaScript project, strip the types once. `core/`, `adapters/` and `call.ts` use nothing from Node. A bundler does it, or the project's own TypeScript (tried with 5.9, for the core only):
+For browsers, edge functions or plain JS, strip types. The core, adapters and `call.ts` need no Node APIs. Use a bundler or local TypeScript 5.9 (core only):
 
 ```sh
 node node_modules/typescript/bin/tsc core/*.ts --outDir web --target es2023 --module esnext --strict --rewriteRelativeImportExtensions
@@ -78,67 +78,62 @@ node node_modules/typescript/bin/tsc core/*.ts --outDir web --target es2023 --mo
 
 Never put a provider key into code that runs in a browser. Send those calls through your own server.
 
-## One turn with it
+## Try two providers offline
 
-`kit/ours.ts` shows the whole loop with tools. This is one turn:
+Save `shop.ts` beside `call.ts`. Run `node shop.ts`. Two local servers answer a raincoat shop. Expect `Rain in Oslo, 12 °C. [complete]` then `Rain in Oslo, [incomplete: interrupted]`. The second stream ends early. The `cut-off` recording reports a token limit.
 
 ```ts
 import { callProvider, targetOf } from './call.ts';
-import { keyFor, openCatalog } from './core/catalog.ts';
+import { GatewayError } from './core/errors.ts';
 import { withRetry } from './core/retry.ts';
-import { prepareSchema } from './core/schema.ts';
 import { Transcript } from './core/transcript.ts';
-
-const { main } = openCatalog({
-  models: {
-    'big-1': {
-      adapter: 'anthropic-messages', address: 'https://red.example', keyVar: 'RED_KEY',
-      abilities: { thinking: ['low', 'high'], maxOutput: { min: 1, max: 64_000 } },
-    },
-  },
-  roles: { main: { models: ['big-1'], settings: { thinking: 'low', maxOutput: 8_000 } } },
-}, ['main']);
-
-const weather = prepareSchema({
-  type: 'object',
-  properties: { city: { type: 'string', minLength: 1 } },
-  required: ['city'],
-});
-const prompt = 'Answer briefly.';
-const tools = [{ name: 'weather', schema: weather.sent }];
+import { recorded, startFakeServer } from './kit/fake-server.ts';
 
 const transcript = new Transcript();
-transcript.append({ role: 'user', parts: [{ type: 'text', text: 'Is it raining in Oslo?' }] });
-
-const answer = await withRetry(main.models, async ({ model, signal, last, commit }) => {
-  const request = transcript.prepare({ prompt, tools }, targetOf(model), { withoutReasoning: last?.kind === 'history_changed' });
-  const { parts, raw } = await callProvider({
-    model, key: keyFor(model, process.env), settings: main.settings, prompt, tools, messages: request.messages, signal,
-    onEvent(event) {
-      if (event.type !== 'text') return;
-      commit();
-      process.stdout.write(event.delta);
-    },
-  });
-  return { role: 'assistant' as const, parts, raw, origin: targetOf(model).origin, before: request.before };
-}, { tries: 4, deadlineMs: 120_000 });
-transcript.append(answer);
-
-for (const part of answer.parts) {
-  if (part.type === 'tool_call') console.log(part.name, weather.check(part.args));
+const prompt = 'Give the weather briefly.';
+for (const adapter of ['openai-responses', 'anthropic-messages']) {
+  const { body } = recorded(adapter, 'text');
+  const delta = 'event: content_block_delta';
+  const partial = body.slice(0, body.lastIndexOf(delta));
+  const server = await startFakeServer([{ body: adapter === 'anthropic-messages' ? partial : body }]);
+  try {
+    const shop = { id: 'shop', adapter, address: server.address, abilities: {} };
+    transcript.append({ role: 'user', parts: [{ type: 'text', text: 'Rain in Oslo?' }] });
+    const answer = await withRetry([shop], async ({ model, signal, commit, last }) => {
+      const target = targetOf(model);
+      const { messages, before } = transcript.prepare({ prompt, tools: [] }, target,
+        { withoutReasoning: last?.kind === 'history_changed' });
+      const { parts, raw } = await callProvider({
+        model, key: undefined, settings: { maxOutput: 200 }, prompt, tools: [], messages, signal,
+        onEvent(event) {
+          if (event.type !== 'text') return;
+          commit();
+          process.stdout.write(event.delta);
+        },
+      });
+      return { parts, raw, origin: target.origin, before };
+    }, { tries: 3, deadlineMs: 5000 });
+    transcript.append({ role: 'assistant', ...answer });
+    console.log(' [complete]');
+  } catch (error) {
+    if (!(error instanceof GatewayError)) throw error;
+    console.log(`[incomplete: ${error.kind}]`);
+  } finally {
+    await server.close();
+  }
 }
 ```
 
-## Rules that keep it working
+For tools see `kit/ours.ts`. For a configured role use `openCatalog` and `keyFor(model, process.env)` on the server ([setup](references/setup.md)).
 
-The short list. The reasons and the rest stand in the topic pages.
+## Rules that keep it working
 
 - **Send the exact answer back to the model that wrote it.** `raw` is text for this reason. Put it into the request body as it is, without reading and writing it as JSON.
 - **Change the model between two user turns**, not inside a tool loop. Give `withRetry` all models of a role only for the first request of a turn.
 - **Give each answer the `before` of its own request.** It is how the transcript notices that the history, the prompt or the tools changed. Then it leaves out the reasoning of all kept answers and says so in `reasoningLeftOut`.
 - **To shorten a transcript, make a new one**: `new Transcript(transcript.turns.slice(4))`. Cut at a user turn: a result without its call is an error.
 - **Check every argument yourself**, also with strict mode. When `check` returns problems, do not run the tool, and send them back as a result with `isError`. An optional property may arrive as `null`, which means left out.
-- **A stream that just ends is no answer.** Without the final event of the provider the adapter throws `interrupted`, or `cut_tool_call` when a call was open. Never run such a call, and do not store the answer.
+- **A stream that just ends is no answer.** Keep any visible text marked incomplete. On clean EOF without the final event the adapter throws `interrupted`, or `cut_tool_call` when a call was open. Never run such a call, and do not store the answer.
 - **Call `commit` before the first output is shown and before a tool runs** inside `withRetry`. After it nothing starts again.
 - **Switch off all other retries**, such as those of an SDK or a queue. Two layers with three tries each make nine calls.
 - **Drop nothing in silence.** A setting or an event that an adapter does not know is an error or a warning.
@@ -157,6 +152,6 @@ node kit/run.ts                          # this gateway
 node kit/run.ts kit/example/connect.ts   # one that is not ours, with faults left in
 ```
 
-The kit calls no provider. It plants the situations in which gateways fail: a stream without its end, an error status, a redirect, a cut tool call, a change of provider and more. For your own gateway write one small file like `kit/example/connect.ts`, and add the way its history looks to `kit/wire.ts` if it speaks another format. The kit checks streamed answers only. The example ends with four red checks on purpose.
+The kit uses local servers to test interruptions, errors, redirects, cut tool calls and provider changes. For your own gateway write one small file like `kit/example/connect.ts`, and add the way its history looks to `kit/wire.ts` if it speaks another format. The kit checks streamed answers only. The example ends with four red checks on purpose.
 
 The kit knows 14 rules. [The audit](references/audit.md) has the others too, and says how bad a miss is.
