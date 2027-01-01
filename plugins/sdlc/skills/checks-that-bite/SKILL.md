@@ -22,9 +22,9 @@ accepts any returned value. Replace it with `inc(-1) == 0` and repeat the contro
 A negative control restores the pre-fix condition and must go red. Two that went green
 instead:
 
-- "restore `position: absolute`" didn't fail a popover probe — top-layer membership was the
+- "restore `position: absolute`" didn't fail a popover probe. Top-layer membership was the
   biting variable, and a promoted popover paints regardless of `position`.
-- "restore `inset-inline: 0`" didn't fail — the trait's inline styles beat any stylesheet
+- "restore `inset-inline: 0`" didn't fail. The trait's inline styles beat any stylesheet
   declaration, so the stylesheet edit was inert in both directions.
 
 So: state WHICH conjunct of a multi-part assertion bites, and which conjuncts can never bite.
@@ -40,35 +40,35 @@ For absence, accept only grep status 1.
 | `grep -c pat` to assert absence | exits 1 on zero matches | use the same guard above |
 | `computed.minInlineSize !== 'none'` | the initial value is `auto`, so it's true unconditionally | pin the VALUE (`toBe('20ch')`) |
 | `typeof x === 'number'` on an awaited `Promise<number>` | can only fail by throwing, which the await already surfaces | pin the value or its bound |
-| radius shorthand `not.toBe('0px')` | passes on `'0px 0px 18px 18px'` — the shorthand serializes as four longhands | read the longhands individually |
+| radius shorthand `not.toBe('0px')` | passes on `'0px 0px 18px 18px'` because the shorthand serializes as four longhands | read the longhands individually |
 | assert only "exit code 1" | a DIFFERENT branch also exits 1, so the check can't tell which fired | discriminate on stderr message content |
 
 ## Helpers proven, wiring unproven
 
-A suite that calls exported helpers directly proves the exports exist — not that production
+A suite that calls exported helpers directly proves the exports exist, not that production
 reaches them. Measured: delete the real call site and all 14 tests still pass. One
 subprocess/integration leg asserting the real entry point plus an unchanged side effect (a
 corpus hash) is worth more than the 14.
 
 ## Independence is a property of the mechanism
 
-A "second derivation" that reuses the first's technique is a TRANSCRIPTION — it agrees by
+A "second derivation" that reuses the first's technique is a transcription. It agrees by
 construction. Measured: two independent source re-scans both missed a planted commented-out
 `define()`; only the third leg, mechanism-distinct, caught it. Legs must differ in mechanism:
-**static artifact scan / source read / runtime observation** — pick two different ones.
+**static artifact scan / source read / runtime observation**. Pick two different ones.
 
 And sweeps are shape-shaped, not name-shaped: grep the idiom (`=== last ? streak + 1 : 0`),
 never the naming convention. A `wait*`/`poll*` name sweep missed `settledThemeColor` entirely.
 
 ## Prose is a check surface
 
-Confidently-false comments appear in the same voice as the verified facts beside them —
-measured examples: "the fleet has no such folder today" (four existed), "reproduced
+Confidently-false comments appear in the same voice as the verified facts beside them.
+Examples include "the fleet has no such folder today" (four existed), "reproduced
 deterministically" (the test never drove the sequence), "a direct port, transfers in full" (it
 dropped the one load-bearing element its own source docstring flagged).
 
 A claim in a comment, doc, or handoff gets verified at source before it is repeated or built
-on. Only an independent reader catches these reliably — generator ≠ critic applies to prose
+on. Only an independent reader catches these reliably. Generator ≠ critic applies to prose
 exactly as it does to code.
 
 ## Guards fail loudly or they don't guard
