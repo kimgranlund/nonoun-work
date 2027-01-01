@@ -72,14 +72,13 @@ Four bundle detectors share the normal diagnostic catalog and CLI:
 
 Every finding cites both records (stop-at-cap cites its one request). Eligible-pair counts distinguish zero signals from absent evidence. Absent arrays, incomplete snapshots, failures and ambiguous joins cause abstention, not omission findings. These detectors identify transport/binding signals, not semantic relevance or task success.
 
-## Evaluation
+## A missed rule file
 
-The repository's tests/test_bundle.py covers JSON/JSONL/log/HAR equivalence, shuffled records, clock skew, duplicate provenance, conflicting identities, failed tools, missing snapshots and identities, stream gaps, file limits, symlinks, tampered normalization and changed mapping provenance.
+For a synthetic trial, save just these two lines as `session.jsonl` in an empty folder. Here each chunk ID names one file. Run ingest on that folder without `--mapping` or `--repo`.
 
-experiments/web-chat/run.cjs runs a local browser chat with deterministic generation. The baseline drops retrieved/tool context and evaluates a stale artifact. The repaired condition propagates context and evaluates the delivered bytes; unchanged click/Escape checks verify the actual UI. A negative control propagates context but ignores it in generation, verifying that no detector signals does not imply outcome success. This trial changes two mechanisms together and establishes neither isolated causal attribution nor reliability for real model generations.
+```jsonl
+{"eventType":"retrieval","conversationId":"c","targetRequestId":"r","success":true,"chunkIds":["AGENTS.md","RULES.md"]}
+{"eventType":"model_request","conversationId":"c","requestId":"r","complete":true,"includedChunkIds":["AGENTS.md"],"toolResultIds":[]}
+```
 
-## Folder-based session bundles
-
-Moved from SKILL.md on 2026-10-16.
-
-For a folder of JSON/log/ledger output from a web-chat or custom harness, read bundle ingestion (this file). Use `engineer.py ingest`, inspect the inventory, and create or reuse a declarative mapping manifest for unfamiliar structures. Preserve uncertain semantics and missing evidence; never execute bundled code. Diagnose first, then register a bounded experiment and compare measured outcomes.
+Read `diagnosis.txt` and check the cited records in `session.json`. Report `RULES.md` retrieved at `session.jsonl:1` but absent from request r's complete list at `session.jsonl:2`. Cause unknown. Ask for the assembler's inclusion or exclusion decision. With an incomplete list even omission is unknown. For opaque IDs request the recorded ID-to-file mapping before naming a file. Audit any [conflicting rules](contract-audit.md) separately.

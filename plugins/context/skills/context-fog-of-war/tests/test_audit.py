@@ -1,3 +1,4 @@
+import shlex
 import unittest,tempfile,json,os,sys,io,contextlib
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
@@ -146,6 +147,38 @@ class Audit(unittest.TestCase):
   self.assertEqual(warn(run({'catalog.json':CATALOG,'examples/a.json':{}},{'surfaces':[surface('ex','exemplar',['examples/*.json'])]})),[])
   self.assertEqual(warn(audit.scan(FIXTURE,None)),[])
   self.assertEqual(warn(audit.scan(FIXTURE,json.loads((FIXTURE/'mapping.json').read_text()))),[])
+ def test_guide_example(self):
+  guide=(FIXTURE.parents[2]/'references'/'contract-audit.md').read_text()
+  command=guide.split('`audit.py scan --root ',1)[1].split('`',1)[0]
+  with tempfile.TemporaryDirectory() as t:
+   root=Path(t,'project')
+   root.mkdir()
+   (root/'AGENTS.md').write_text('Use JSON for releases.\n')
+   (root/'RULES.md').write_text('Never use JSON for releases.\n')
+   out=Path(t,'audit.json')
+   paths={'DIR':str(root),'OUT':str(out),'--out':'--out'}
+   args=['scan','--root']+[paths[word] for word in shlex.split(command)]
+   with contextlib.redirect_stdout(io.StringIO()):
+    self.assertEqual(audit.main(args),0)
+   self.assertIn('AGENTS.md',[s['path'] for s in json.loads(out.read_text())['inventory']])
+   mapping=json.loads(guide.split('```json\n',1)[1].split('```',1)[0])
+   conflict,=hits(audit.scan(root,mapping),'cross-surface-conflict')
+   self.assertEqual({(e['path'],e['line']) for e in conflict['evidence']},{('AGENTS.md',1),('RULES.md',1)})
+ def test_bundle_example(self):
+  from bundle import ingest
+  from reconstruct import reconstruct
+  guide=(FIXTURE.parents[2]/'references'/'bundles.md').read_text()
+  sample=guide.split('```jsonl\n',1)[1].split('```',1)[0]
+  with tempfile.TemporaryDirectory() as t:
+   path=Path(t,'session.jsonl')
+   path.write_text(sample)
+   finding,=hits(reconstruct(ingest(t))['diagnostics'],'retrieved-not-submitted')
+   self.assertIn('RULES.md',finding['observation'])
+   self.assertEqual([e['traceLine'] for e in finding['evidence']],[1,2])
+   records=list(map(json.loads,sample.splitlines()))
+   records[1]['complete']=False
+   path.write_text('\n'.join(map(json.dumps,records)))
+   self.assertEqual(hits(reconstruct(ingest(t))['diagnostics'],'retrieved-not-submitted'),[])
  def test_fixture_cli(self):
   with tempfile.TemporaryDirectory() as t:
    out=Path(t)/'r.json'

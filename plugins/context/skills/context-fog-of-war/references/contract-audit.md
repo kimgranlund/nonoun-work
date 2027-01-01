@@ -1,6 +1,6 @@
 # Contract audit: a harness's guidance surfaces, read statically
 
-Use this mode when the input is a codebase or a corpus with no trace, or to tie a trace finding to the contract that caused it. A trace shows what reached the model; this audit shows whether what the project tells the model is coherent before any live spend. In field rounds most failures were (b) conflicting or ambiguous guidance and (d) check, oracle or scenario defects, and both were visible in the files.
+Audit the current files independently of any trace. A contradiction here cannot explain a historical omission without evidence connecting them.
 
 The audit is read-only on the audited project. It never runs, imports or fetches what it reads. Script output is a candidate list; the verdict is the agent's semantic review with file:line evidence.
 
@@ -32,7 +32,17 @@ A surface is any file whose text or structure reaches the model, constrains its 
 6. Find the oracles: scenario files, eval cases, replay fixtures, and the assertion each makes.
 7. Load modes come from a trace or the loader code, never from the file name. Without that evidence mark a surface `unknown`, and the index-only detector abstains.
 
-`audit.py scan --root DIR` without a mapping inventories by discovery globs (schemas, catalogs, skills, prompts, agent guides, exemplars, generated files, oracles) and abstains where a detector needs mapping facts. Use that inventory to write the mapping.
+`audit.py scan --root DIR --out OUT` inventories likely files by glob. Check `inventory` against the actual rules, including nonstandard names. For a two-file project with “Use JSON for releases.” in `AGENTS.md` and “Never use JSON for releases.” in `RULES.md`, save this mapping outside the project and rerun the mapped scan below.
+
+```json
+{"version":1,"surfaces":[
+  {"id":"start","kind":"guide","paths":["AGENTS.md"],"load":"unknown"},
+  {"id":"extra","kind":"guide","paths":["RULES.md"],"load":"unknown"}],
+ "entities":{"names":["JSON"]},"topics":["releases"],
+ "noSurface":{"repair":"Only two guides","tool":"Only two guides"}}
+```
+
+Expect one conflict candidate. Adapt the paths, entity and shared topic to your rules. Even with zero candidates, compare both texts for incompatible requirements in the same situation (including two different mandatory formats). Check exceptions and precedence, quote both file:line excerpts and flag unresolved authority.
 
 ## Run the script
 
@@ -40,10 +50,10 @@ A surface is any file whose text or structure reaches the model, constrains its 
 python3 /absolute/skill/scripts/audit.py scan --root /project --mapping /outside/mapping.json \
   --out /outside/audit.json --text /outside/audit.txt
 python3 /absolute/skill/scripts/audit.py link --report /outside/audit.json --excerpt "finding title or quoted excerpt"
-python3 /absolute/skill/scripts/audit.py link --report /outside/audit.json --finding diag-3 --data /outside/session.json
+python3 /absolute/skill/scripts/audit.py link --report /outside/audit.json --finding FINDING_ID --data /outside/session.json
 ```
 
-`--out` must sit outside `--root`. Keep the mapping with the run's records and reuse it, as with a bundle mapping.
+Keep both output paths outside `--root`. For optional `link`, substitute the matching `diagnostics.findings[].id` or `findings[].id` from the supplied session for `FINDING_ID`. The engineering summary uses separate `F-...` identifiers.
 
 ### Mapping contract
 
@@ -156,8 +166,8 @@ One detector family per defect class. Each states the signal, its evidence rule,
 
 ## Link a trace finding to its contract
 
-`audit.py link` takes a trace finding (its id in a v2 `session.json`, or an excerpt) and lists the inventoried surfaces whose entities, ids or exact five-word phrases appear in it, with lines, plus the audit findings on those entities or files. The phrase match reads only each surface's mapped statement lines, so code outside its `regions` or `include` never matches. `link` ranks by the finding's own words, so write the finding to quote the guidance it suspects (one line); in the field it reached the guidance homes only once the hypothesis quoted them. A miss means quote more, not that no contract is involved. Put the top surface in the why-and-fix table's file column; when two surfaces match with opposite directives, the row is a cross-surface conflict and the fix is to settle one home ([guidance authoring](learnings/guidance-authoring.md)).
+`audit.py link` looks for indexed entities, IDs or shared five-word phrases in mapped statements. A filename alone may give no match. Read the named files directly or try a verbatim excerpt. Treat matches as leads. Check applicability before proposing a [guidance change](learnings/guidance-authoring.md).
 
 ## Reporting
 
-Report per detector: coverage state, eligible count, and findings. Then the semantic review: confirm or dismiss each candidate with the excerpts, apply the rubric-only families by hand, and give each confirmed defect one cause class and the one file to change. A finding without file:line evidence is not reported.
+Report coverage, eligible count and findings per detector. Confirm or dismiss candidates with excerpts and apply the manual checks. Classify confirmed defects separately from their effect on a run. If the cause is unknown, say so and request the missing evidence before choosing a repair.
