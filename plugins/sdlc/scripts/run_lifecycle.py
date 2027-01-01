@@ -119,6 +119,9 @@ def run(role, level, handoff, backend, model, effort):
         process = None
         interrupted = []
         def stop(sig, _):
+            # A second group TERM would also kill run.sh's checkout inspector.
+            if interrupted:
+                return
             interrupted.append(sig)
             if process is not None and process.poll() is None:
                 os.killpg(process.pid, signal.SIGTERM)

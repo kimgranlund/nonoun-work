@@ -34,8 +34,10 @@
 # Term cleanup (--term-cleanup runs just these cases): a stub claude adds a worktree under $SDLC_TMP_WORKTREES, ignores TERM (trap ''), writes
 # a ready marker holding its pid, and execs sleep 30 (which inherits the ignore). run.sh runs in the
 # background; once the marker appears, the run.sh pid (the run_lifecycle.py process) gets TERM and
-# must exit 143 inside five seconds with the stub and its checkout gone. Delay the exit sweep of
-# other runs. Test both an empty parent and a live sibling that must stay registered and untouched.
+# must exit 143 inside five seconds with the stub and its checkout gone. Repeat
+# stops 800 ms apart, keeping the first signal's status (130 for INT), and prove
+# that edits and unreferenced commits survive alongside a removed clean checkout.
+# Delay the exit sweep of other runs. Test both an empty parent and a live sibling that must stay registered and untouched.
 # Bash timeouts: the stub records BASH_DEFAULT_TIMEOUT_MS and BASH_MAX_TIMEOUT_MS; unset or an
 # inherited 120000 must reach it as 3600000, an inherited 7200000 as 7200000 (T-0105).
 # Build base: a stub records ${SDLC_BASE_SHA:-unset}. The first builder run writes base-sha equal
@@ -122,6 +124,15 @@ cat >"$tmp/tbin/claude" <<'EOF'
 trap '' TERM
 git worktree add -q --detach "$SDLC_TMP_WORKTREES/w" HEAD >/dev/null 2>&1 \
   || { echo "stub: git worktree add failed" >&2; exit 9; }
+if [[ "$KEEP_WORK" == yes ]]; then
+  set -e
+  git worktree add -q --detach "$SDLC_TMP_WORKTREES/edited" HEAD
+  echo edit >"$SDLC_TMP_WORKTREES/edited/h.md"
+  git worktree add -q --detach "$SDLC_TMP_WORKTREES/own" HEAD
+  git -C "$SDLC_TMP_WORKTREES/own" -c user.name=selftest -c user.email=selftest@example.invalid \
+    -c commit.gpgsign=false commit -q --allow-empty -m own
+  git -C "$SDLC_TMP_WORKTREES/own" rev-parse HEAD >"$STUB_READY.commit"
+fi
 echo "$$ $PPID" >"$STUB_READY.tmp" && mv "$STUB_READY.tmp" "$STUB_READY"
 exec sleep 30
 EOF
@@ -151,15 +162,29 @@ fi
 exec "$REAL_GIT" "$@"
 EOF
 chmod +x "$tmp/tbin/git"
+# Count inspections even when an earlier one already removed the clean checkout.
+real_python=$(command -v python3)
+cat >"$tmp/tbin/python3" <<'EOF'
+#!/bin/bash
+if [[ "$1" == */wtroot.py && "$2" == finish-run ]]; then
+  echo "$3" >>"$STUB_READY.finish"
+fi
+exec "$REAL_PYTHON" "$@"
+EOF
+chmod +x "$tmp/tbin/python3"
 term_cleanup() {
-  local peer=$1 before after elapsed total trc stub_pid
+  local peer=$1 keep=no before after elapsed total trc stub_pid want=143 prefix
+  shift
+  if [[ "$1" == --keep-work ]]; then keep=yes; shift; fi
+  [[ "$1" != INT ]] || want=130
+  : >"$tmp/term.ready.finish"
   before=$(git -C "$wrepo" worktree list --porcelain)
   rm -f "$tmp/term.ready" "$tmp/term.ready.sweep" "$wrec"/*-L*.md "$wrec"/*.log "$wrec"/*.attempt.json "$wrec/runs.jsonl"
   # The outer lifecycle process writes records after the runner exits. Measure
   # both separately. A forced kill after five seconds also returns 143 outside.
-  REAL_GIT="$real_git" REAL_BASH="$BASH" STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH" \
-    python3 - "$wrepo" "$here/run.sh" >"$tmp/term.time" 2>"$tmp/terr" <<'PYTERM' ||
-import os, pathlib, subprocess, sys, time
+  REAL_PYTHON="$real_python" KEEP_WORK="$keep" REAL_GIT="$real_git" REAL_BASH="$BASH" STUB_READY="$tmp/term.ready" PATH="$tmp/tbin:$PATH" \
+    python3 - "$wrepo" "$here/run.sh" "$@" >"$tmp/term.time" 2>"$tmp/terr" <<'PYTERM' ||
+import os, pathlib, signal, subprocess, sys, time
 ready = pathlib.Path(os.environ["STUB_READY"])
 with subprocess.Popen([sys.argv[2], "builder", "L1", "h.md"], cwd=sys.argv[1],
                       stdout=subprocess.DEVNULL) as owner:
@@ -172,7 +197,16 @@ with subprocess.Popen([sys.argv[2], "builder", "L1", "h.md"], cwd=sys.argv[1],
         time.sleep(.05)
     stub, runner = map(int, ready.read_text().split())
     start = time.monotonic()
-    owner.terminate()
+    for i, name in enumerate(sys.argv[3:]):
+        if i:
+            time.sleep(.8)
+            if owner.poll() is not None:
+                try:
+                    os.kill(stub, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                sys.exit("owner exited before " + name)
+        owner.send_signal(getattr(signal, "SIG" + name))
     while owner.poll() is None:
         try:
             os.kill(runner, 0)
@@ -186,23 +220,41 @@ PYTERM
     fail "term cleanup: $(cat "$tmp/terr")"
   read -r stub_pid trc elapsed total <"$tmp/term.time"
   after=$(git -C "$wrepo" worktree list --porcelain)
-  if [[ "$trc" != 143 || "$after" != "$before" ]] ||
+  if ps -p "$stub_pid" >/dev/null 2>&1; then
+    kill -KILL "$stub_pid" 2>/dev/null || true
+    fail "term cleanup ($*): the stub claude (pid $stub_pid) is still alive"
+  fi
+  [[ $(wc -l <"$tmp/term.ready.finish") -eq 1 ]] || fail "term cleanup ($*): expected one inspection"
+  if [[ "$keep" == yes ]]; then
+    read -r prefix <"$tmp/term.ready.finish"
+    grep -Fxq "worktree $prefix/edited" <<<"$after" && grep -qx edit "$prefix/edited/h.md" &&
+      grep -Fq "kept $prefix/edited: $prefix/edited holds h.md, which is in no commit" "$tmp/terr" ||
+      fail "term cleanup: missing edit or reason: $(cat "$tmp/terr")"
+    grep -Fxq "worktree $prefix/own" <<<"$after" &&
+      [[ $(git -C "$prefix/own" rev-parse HEAD) == "$(cat "$tmp/term.ready.commit")" ]] &&
+      grep -F "kept $prefix/own:" "$tmp/terr" | grep -q 'which no ref holds' ||
+      fail "term cleanup: missing commit or reason: $(cat "$tmp/terr")"
+    [[ ! -e "$prefix/w" ]] && ! grep -Fxq "worktree $prefix/w" <<<"$after" ||
+      fail "term cleanup: clean checkout survived beside saved work"
+  elif [[ "$after" != "$before" ]] ||
      { [[ -z "$peer" ]] && [[ -e "$wrepo.wt/tmp" ]]; } ||
      { [[ -n "$peer" ]] && [[ ! -d "$peer/w" || "$(find "$wrepo.wt/tmp" -mindepth 1 -maxdepth 1 -print)" != "$peer" ]]; }; then
-    fail "term cleanup: exit $trc (want 143), worktrees and leftovers after $elapsed s
+    fail "term cleanup: exit $trc (want $want), worktrees and leftovers after $elapsed s
   $after
   $(find "$wrepo.wt/tmp" -ls 2>&1)
   $(cat "$tmp/terr" "$tmp/term.ready.sweep" 2>/dev/null)"
   fi
+  [[ "$trc" == "$want" ]] || fail "term cleanup ($*): exit $trc, want $want"
+  [[ "$total" =~ ^[0-4][.][0-9]+$ ]] || fail "term cleanup ($*): owner took $total s"
   [[ "$elapsed" =~ ^[0-4][.][0-9]+$ ]] ||
     fail "term cleanup: runner took $elapsed s, want under 5 s (wrapper $total s)"
-  [[ "$term_only" != yes ]] || echo "term cleanup: exit $trc, runner $elapsed s, wrapper $total s"
-  if ps -p "$stub_pid" >/dev/null 2>&1; then
-    kill -KILL "$stub_pid" 2>/dev/null || true
-    fail "term cleanup: the stub claude (pid $stub_pid) is still alive"
-  fi
+  [[ "$term_only" != yes ]] || echo "term cleanup ($*): exit $trc, runner $elapsed s, wrapper $total s"
 }
-term_cleanup ""
+term_cleanup "" TERM
+term_cleanup "" TERM TERM
+term_cleanup "" INT INT
+term_cleanup "" INT TERM
+term_cleanup "" TERM INT HUP
 (
   # In the sibling case, force extra scheduling delay on each external poll.
   cat >"$tmp/tbin/sleep" <<'EOF'
@@ -216,12 +268,13 @@ EOF
   trap 'kill "$sibling" 2>/dev/null || true; wait "$sibling" 2>/dev/null || true' EXIT
   peer="$wrepo.wt/tmp/builder-$sibling"
   git -C "$wrepo" worktree add -q --detach "$peer/w" HEAD
-  term_cleanup "$peer"
+  term_cleanup "$peer" TERM
   kill -0 "$sibling" || fail "term cleanup: stopped sibling $sibling"
   git -C "$wrepo" worktree remove "$peer/w"
   rmdir "$peer" "$wrepo.wt/tmp"
 )
 
+term_cleanup "" --keep-work TERM TERM
 if [[ "$term_only" == yes ]]; then echo "term cleanup: PASS"; exit 0; fi
 
 # Stub claude: ignores its args, prints a run.sh-shaped JSON result numbered by a counter file.
