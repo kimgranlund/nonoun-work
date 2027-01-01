@@ -41,15 +41,12 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
-  - scripts/dispatch_tests/: as scripts/dispatch.py, including its importers. Imports in its tests also count
-    as imports by dispatch.py (T-1674)
-  - scripts/fanout_tests/: as scripts/fanout.py, including its importers (T-1649)
+  - scripts/<name>_tests/ for steps, fanout, messages and dispatch: as scripts/<name>.py, including its
+    importers. Imports in the tests count as imports by the program too (T-1648, T-1649, T-1650, T-1674).
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
   - scripts/<name>.py: also the jobs of shell scripts in scripts/ that import it directly in embedded
     Python (here documents and quoted -c programs). run-selftest.sh tests run.sh (T-1559).
-  - scripts/messages_tests/: as scripts/messages.py, including its importers (T-1650)
-  - scripts/steps_tests/: as scripts/steps.py, including its importers (T-1648)
   - any other .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
@@ -131,6 +128,7 @@ ROOT_TOKEN = re.compile(r'\$root/(\S+)')
 REMOVAL_INPUTS = {PREFIX + rel for rel in (
     'scripts/ticket_issues.py', 'scripts/tickets.py', 'scripts/gate_receipt.py', 'scripts/gate_lock.py',
     'scripts/check_select.py', 'scripts/settings_check.py', 'scripts/records.sh', 'hooks/warn-risky-change.sh')}
+TEST_PROGRAMS = {f'scripts/{name}_tests': f'scripts/{name}.py' for name in ('dispatch', 'fanout', 'messages', 'steps')}
 TESTS_RE = re.compile(r'scripts/(\w+_tests)/')
 
 
@@ -163,10 +161,17 @@ def parse_jobs(check_sh):
     return jobs
 
 
+def program_for_test(path):
+    for folder, program in TEST_PROGRAMS.items():
+        if path.removeprefix('./').startswith(PREFIX + folder + '/'):
+            return PREFIX + program
+    return path
+
+
 def script_files(plugin):
     out = []
     skills = sorted(os.listdir(os.path.join(plugin, 'skills')))
-    for d in ['scripts', 'scripts/dispatch_tests'] + ['skills/%s/scripts' % s for s in skills]:
+    for d in ['scripts', *TEST_PROGRAMS] + ['skills/%s/scripts' % s for s in skills]:
         full = os.path.join(plugin, d)
         if os.path.isdir(full):
             out += ['%s/%s' % (d, f) for f in sorted(os.listdir(full)) if f.endswith('.py')]
@@ -256,7 +261,7 @@ class Selector:
         self.tiers = parse_tiers(os.path.join(plugin, 'scripts', 'check.sh'))
         self.importers = {}  # module name -> [relative script path that imports it]
         for rel in script_files(plugin):
-            owner = 'scripts/dispatch.py' if rel.startswith('scripts/dispatch_tests/') else rel
+            owner = TEST_PROGRAMS.get(posixpath.dirname(rel), rel)
             for mod in imported_names(os.path.join(plugin, rel)):
                 self.importers.setdefault(mod, []).append(owner)
         self.shell_jobs = {}
@@ -348,18 +353,11 @@ class Selector:
     def select(self, paths, landing=False, added=()):
         """Selected job names in check.sh order. added: the paths that the base does not have."""
         if not landing:
-            paths = [PREFIX + 'scripts/fanout.py' if p.removeprefix('./').startswith(PREFIX + 'scripts/fanout_tests/')
-                     else p for p in paths]
+            paths = [program_for_test(p) for p in paths]
         want = self.others.pick(self.top, paths) if self.others else set()
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
-            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/dispatch_tests/'):
-                p = PREFIX + 'scripts/dispatch.py'
-            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/steps_tests/'):
-                p = PREFIX + 'scripts/steps.py'
-            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/messages_tests/'):
-                p = PREFIX + 'scripts/messages.py'
             if p.removeprefix('./') in REMOVAL_INPUTS:
                 want.add('removal-sites')
             got = self.one(p, landing)
@@ -1231,6 +1229,10 @@ def selftest():
         check(f'fanout_tests/{f}: the jobs of fanout.py and its importers',
               got == s.select([PREFIX + 'scripts/fanout.py']) and 'fanout-1' in got and len(got) < n_all, got)
 
+    onboard = s.select([PREFIX + 'scripts/onboard.py'])
+    check('onboard.py: imported by fanout tests',
+          {'fanout-1', 'fanout-2', 'fanout-3', 'fanout-4'} <= set(onboard) and len(onboard) < n_all, onboard)
+
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
     dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
@@ -1444,6 +1446,32 @@ PYTHON
         print('skip: plugin tests (no scripts/plugin-tests.py beside the plugin; repository checkout only)')
     check('union keeps check.sh order', s.select([PREFIX + 'scripts/wtroot.py', 'docs/x.md'])
           == [n for n in s.names if n in set(s.select([PREFIX + 'scripts/wtroot.py'])) | {'check.py', 'docs-repo'}])
+
+    # Move a direct import out of the program. Both the moved file and its dependency
+    # must still select exactly the old jobs, including the program's own importers.
+    with tempfile.TemporaryDirectory() as root:
+        plug = os.path.join(root, PREFIX)
+        scripts = os.path.join(plug, 'scripts')
+        os.makedirs(scripts)
+        os.makedirs(os.path.join(plug, 'skills'))
+        shutil.copy(os.path.join(HERE, 'check.sh'), scripts)
+        for name in ('dispatch', 'fanout', 'messages', 'steps'):
+            program = f'scripts/{name}.py'
+            moved = f'scripts/{name}_tests/example.py'
+            with open(os.path.join(scripts, 'tickets.py'), 'w') as fh:
+                fh.write(f'import {name}\n')
+            with open(os.path.join(plug, program), 'w') as fh:
+                fh.write('import board\n')
+            before = Selector(plug)
+            os.makedirs(os.path.dirname(os.path.join(plug, moved)))
+            os.rename(os.path.join(plug, program), os.path.join(plug, moved))
+            after = Selector(plug)
+            for old, new in ((program, moved), ('scripts/board.py', 'scripts/board.py')):
+                want = before.select([PREFIX + old])
+                got = after.select([PREFIX + new])
+                check(f'{name}: moving a case keeps the jobs for {new}',
+                      got == want and set(before.owners(program)) <= set(got) and len(got) < len(before.names), (want, got))
+            os.remove(os.path.join(plug, moved))
 
     # changed / prune on a throwaway repository: a copy of check.sh as the plugin, one edit, one untracked file.
     tmp = tempfile.mkdtemp(prefix='check-select-')
