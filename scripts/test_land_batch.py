@@ -220,6 +220,36 @@ exec {real} "$@"
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.land()
 
+    def interrupt_checkout(self, sig):
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$1" = read-tree; then
+    {real} "$@" || exit 1
+    echo "sending {sig} after checkout" >&2
+    kill -{sig} "$PPID"
+    exit 0
+fi
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error=f"sending {sig} after checkout", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "trial"))
+        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.main)
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+        self.assertIn("next push main", self.land(go=False))
+        self.land()
+        before = self.snapshot()
+        self.land()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_sigint_after_checkout(self):
+        self.interrupt_checkout("INT")
+
+    def test_sigterm_after_checkout(self):
+        self.interrupt_checkout("TERM")
+
     def test_main_lease_race(self):
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"

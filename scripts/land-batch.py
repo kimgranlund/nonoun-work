@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import runpy
 import shlex
+import signal
 import subprocess
 import sys
 
@@ -220,7 +221,13 @@ class Batch:
                     self.passed.append(name)
                     self.save()
             if not self.inspect()["fast-forward main"]:
-                self.fast_forward()
+                # Git children inherit the mask too. Honor a stop after checkout
+                # and ref commit (or rollback) agree, before either remote push.
+                previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+                try:
+                    self.fast_forward()
+                finally:
+                    signal.pthread_sigmask(signal.SIG_SETMASK, previous)
             done = self.inspect()
             require(done["fast-forward main"], "local main did not advance")
             if not done["push main"]:
