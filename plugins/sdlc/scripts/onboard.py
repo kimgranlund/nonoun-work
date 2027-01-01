@@ -1162,16 +1162,14 @@ def _sdlc_paths(root, config_text=None):
     import roots
     import tickets  # function-local: tickets.py imports this module at its top level
     try:
-        if config_text is None:
-            paths = tickets.layout_paths(pathlib.Path(root, '.sdlc'))
-        else:
-            paths = roots.resolve(pathlib.Path(root, '.sdlc'), config_text)
+        paths = roots.resolve(pathlib.Path(root, '.sdlc'), config_text)
+        notes = tickets.notes_pattern(paths)
     except tickets.Fail as e:
         raise SetupError(str(e))
     rel = lambda p: pathlib.Path(os.path.relpath(str(p), root)).as_posix()
     tickets_root = (rel(paths.tickets) + '/' if config_text is not None or os.path.isdir(os.path.join(root, '.sdlc'))
                     or settings_file(root) else None)
-    return rel(paths.roadmap), rel(paths.notes), rel(paths.work / 'archive') + '/', tickets_root
+    return rel(paths.roadmap), rel(notes), rel(paths.work / 'archive') + '/', tickets_root
 
 
 def _lane_root(root):
@@ -5563,6 +5561,29 @@ def _root_block(root, impl):
 
 
 def gate_block_paths(impl):
+    # Split a project with only historical notes. Neither the stale singleton nor
+    # the last historical month is where a new note belongs.
+    import pathlib
+    import tickets
+    with _fixture({'docs/layout.md': LAYOUT_TEMPLATE, '.sdlc/config': 'work_root: docs/work\n',
+                   'docs/work/NOTES.md': '## January (2020-01-01)\n- note: Old\n'}) as root:
+        state = pathlib.Path(root, '.sdlc')
+        rc, out, err = _call(run_setup, root, impl, init=True)
+        expect(rc == 0 and 'notes go to `docs/work/NOTES.md`' in _text(root, 'AGENTS.md'), out + err)
+        roots.split_notes(roots.resolve(state), True)
+        tickets.cmd_roadmap(state)
+        rc, out, err = _call(run_setup, root, impl)
+        block = _mode_block(root, 'monthly notes')
+        expect(rc == 0 and 'docs/work/NOTES-YYYY-MM.md' in block and 'docs/work/NOTES.md' not in block
+               and 'NOTES-2020-01.md' not in block, 'setup missed the monthly notes pattern: %s' % (out + err))
+        before = _snapshot(root)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and _snapshot(root) == before, 'second monthly setup changed files: %s' % (out + err))
+        tickets.append_notes(state, 'T-0002', 'Now', [('note', 'Current')])
+        before = _snapshot(root)
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and _snapshot(root) == before, 'a new month changed setup: %s' % (out + err))
+
     with _fixture({'.sdlc/config': ''}) as root:
         block = _root_block(root, impl)
         expect('`%s`' % DEFAULT_LANES in block and '`.sdlc/` holds SDLC tickets' in block,

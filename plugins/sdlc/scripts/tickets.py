@@ -3900,6 +3900,14 @@ def by_hand_body(root, ts):
             .replace('<DOCS_ENTRY>', contract_name(root)))
 
 
+def notes_pattern(resolved):
+    """Stable destination for generated instructions, including between months."""
+    single = resolved.notes
+    if roots.note_files(resolved).target == single:
+        return single
+    return single.with_name(f'{single.stem}-YYYY-MM.md')
+
+
 def router_bodies(root, ts):
     """{label: block text} for every managed AGENTS.md: the router at <root> and, with `ticket_root: tickets`,
     the tickets/AGENTS.md block. Text between the markers, ending with a newline. Under `layout: topics` the
@@ -3919,9 +3927,8 @@ def router_bodies(root, ts):
     name = contract_name(root)
     wd = work_dir(root)
     resolved = roots.resolve(root)
-    single = resolved.notes
-    monthly = roots.note_files(resolved).target != single
-    note_name = f'{single.stem}-YYYY-MM.md' if monthly else single.name
+    note_name = notes_pattern(resolved).name
+    monthly = note_name != resolved.notes.name
     if roots.local_state(root):
         lp, cmd = layout_paths(root), tickets_cmd(root)
         body = (WORK_ROOT_TEMPLATE.replace(WORK_ROOT_ROUTER, WORK_ROOT_SKILL + (WORK_ROOT_CMD.replace('<CMD>', cmd) if cmd else ''))
