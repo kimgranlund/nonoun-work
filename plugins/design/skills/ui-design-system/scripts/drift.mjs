@@ -130,7 +130,8 @@ function gapSource(el) {
     let rules;
     try { rules = parent.cssRules; } catch { return; } // cross-origin sheet
     for (const rule of rules ?? []) {
-      if (rule.selectorText && rule.style && el.matches(rule.selectorText)) {
+      // matches() would resolve :scope against the target and miss scoped or nested rules.
+      if (rule.selectorText && rule.style) {
         const found = test(rule.style, rule.selectorText);
         if (found) return found;
       }

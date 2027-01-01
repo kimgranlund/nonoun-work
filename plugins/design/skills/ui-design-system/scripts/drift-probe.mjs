@@ -483,6 +483,9 @@ try {
   const frozen = [['spacing.html', '/* override */', '.painted .product .large { column-gap: 8px }']];
   const fault = 'DIFFERS     Add / icon to label, rest, dark, 600 px: column-gap: guide 10px, product 8px (.painted .product .large { column-gap: 8px })';
   await check('frozen gap reports the winning declaration', copy(frozen), spacing, [fault], 1);
+  const scoped = [['spacing.html', '/* override */', '@scope (.painted .product) { :scope > button.large { column-gap: 8px !important } }']];
+  await check('a scoped gap reports its selector', copy(scoped), spacing,
+    [fault.replace('.painted .product .large { column-gap: 8px', ':scope > button.large { column-gap: 8px !important')], 1);
   await check('declared text-step override', copy([...frozen, ['spacing.json', list => {
     list.accepted = [{ control: 'Add / icon to label', state: 'rest', theme: 'dark', viewport: 600,
       property: 'column-gap', guide: '10px', product: '8px', reason: 'two text steps on this toolbar' }];
@@ -524,7 +527,7 @@ try {
   assert.equal(json.copies.found.length, 2);
   assert.deepEqual({ ...json.differences[0], reason: 'agreed on Monday' }, pressed(1280));
   console.log('ok  a difference in --json is an accepted difference without its reason');
-  console.log(`${cases.length + 9 - failed} of ${cases.length + 9} cases passed in ${engine}`);
+  console.log(`${cases.length + 10 - failed} of ${cases.length + 10} cases passed in ${engine}`);
   process.exitCode = failed ? 1 : 0;
 } finally {
   server.closeAllConnections();

@@ -269,7 +269,7 @@ In this profile the generated stylesheet adds the linked geometry in the tokens 
 
 - The geometry calculator shipped in `scripts/peers/` provides the live expressions. Run `SKILLS_DIR=/path/to/skills node scripts/tokens.mjs --check` to compare them with a sibling build.
 - Every button and text field reads the graph at its own height. `--button-height` or `--text-field-height` picks the nominal minimum. `--button-gap` or `--text-field-gap` takes precedence over the calculated part gap. Ghost buttons keep their host geometry.
-- One flex gap separates parts. An icon in a separate box contributes no extra margin. Wrap a mixed button's text in a span so CSS can identify each edge in thirds mode. An icon alone with `aria-label` or `aria-labelledby` has a square box. Reserve the icon-only naming pattern for that path.
+- One flex gap separates parts. An icon in a separate box contributes no extra margin. Wrap a mixed button's text in a span so CSS can identify each edge in thirds mode. Mark a square action with `data-icon-only` and give it an accessible name with `aria-label` or `aria-labelledby`. A named button with bare text keeps its text padding because CSS counts only elements when testing `:only-child`.
 - `--toolbar-gap` overrides spacing within one group. Remove the override to restore inheritance. The field label uses `--field-label-gap` and aligns to the outer edge.
 
 Run `PW=/path/to/project python3 scripts/verify-kit.py geometry`. The linked cases measure start and end distances in both directions, the icon box, a height override, toolbar layout, an unaffected sibling and rollback. The browser tolerance is 0.02 CSS px. Set `SKILLS_DIR` for a byte comparison with installed siblings as well.

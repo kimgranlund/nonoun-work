@@ -7,7 +7,8 @@
     --_gap: var(--button-gap, var(--control-part-gap));
     --_space: var(--_gap);
     --_inset: calc(var(--control-border) + var(--button-inset, var(--control-side-padding)));
-    --_radius: var(--button-radius, var(--control-radius));
+    --control-radius: clamp(0px, var(--button-radius, var(--linked-radius)), var(--control-height) / 2);
+    --_radius: var(--control-radius);
     --_reach: max(0px, (var(--controls-target-t_hit-touch) - var(--control-height)) / 2);
     --_icon-pull: initial;
   }
@@ -28,15 +29,16 @@
     --_text: var(--unit-scale-f);
     --_gap: var(--text-field-gap, var(--control-part-gap));
     --_inset: calc(var(--control-border) + var(--text-field-inset, var(--control-side-padding)));
-    --_radius: var(--text-field-radius, var(--control-radius));
+    --control-radius: clamp(0px, var(--text-field-radius, var(--linked-radius)), var(--control-height) / 2);
+    --_radius: var(--control-radius);
     --_width: 0;
     line-height: var(--label-line);
   }
 }
 @scope (:is(ui-button, ui-text-field, [data-ui="button"], [data-ui="text-field"]):not([variant="ghost"], [data-variant="ghost"])) {
   :scope { --_icon-edge: calc(var(--control-border) + var(--control-icon-padding)); }
-  :scope:has(> :is(ui-icon, [data-ui="icon"]):first-child) { padding-inline-start: var(--_icon-edge); }
-  :scope:has(> :is(ui-icon, [data-ui="icon"]):last-child) { padding-inline-end: var(--_icon-edge); }
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):nth-child(1 of :not([hidden])):not(:only-child)) { padding-inline-start: var(--_icon-edge); }
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):nth-last-child(1 of :not([hidden])):not(:only-child)) { padding-inline-end: var(--_icon-edge); }
   :scope > :is(ui-icon, [data-ui="icon"]) {
     --_height: var(--icon-height, var(--icon-medium));
     margin-inline: 0;
@@ -47,8 +49,8 @@
   :scope > :is(ui-icon, [data-ui="icon"]):is([size="lg"], [data-size="lg"]) {
     --_height: var(--icon-height, var(--icon-large));
   }
-  /* Require a name. :only-child alone also matches an icon beside a bare text node. */
-  :scope:is([aria-label], [aria-labelledby]):has(> :is(ui-icon, [data-ui="icon"]):only-child) {
+  /* CSS ignores bare text when counting children. A name alone cannot imply a square. */
+  :scope:is(ui-button, [data-ui="button"])[data-icon-only]:is([aria-label], [aria-labelledby]):has(> :is(ui-icon, [data-ui="icon"]):nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))) {
     inline-size: var(--control-height);
     padding-inline: 0;
   }

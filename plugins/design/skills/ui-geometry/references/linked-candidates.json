@@ -7,13 +7,13 @@
         "name": "@affine-ui/kit",
         "version": "0.56.0",
         "source": "local candidate build",
-        "sha256": "d719d0b147c0ec7f57faae8a86fe7c84d98433d03b18a2acfd8aa14a93f78302"
+        "sha256": "7d1de99fb2fd0ea2bdb8447a7bf48eda0af0048407113a37c7106637b7bea107"
       },
       {
         "name": "@affine-ui/tokens",
         "version": "0.56.0",
         "source": "local candidate build",
-        "sha256": "ae5ae69794df024a11200330286401fdf4071dab6bf275429f3197c2a2729960"
+        "sha256": "f0a8b6ef008f23a920515f2c62c1807147146a64180132ed0e65940260daa282"
       }
     ],
     "rows": {
@@ -601,7 +601,7 @@
         "name": "@nowind-ui/core",
         "version": "1.12.0",
         "source": "local candidate build",
-        "sha256": "ae91cd3eb533f0004742920a974059e7a04fdf7fc14ef328b873fe6bd47fd805"
+        "sha256": "6ffbc801fde6608b36677059d59c40f5ef02208ea799df58d79494531160a9cd"
       }
     ],
     "rows": {

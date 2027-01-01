@@ -137,6 +137,7 @@ ${rootSelector}, [data-scope], [data-density], ui-toolbar, ui-form-field, ui-but
   --body-line: 1.5;
   --nested-height: calc(6 * var(--step));
   --linked-height: ${rows.find((r) => r.symbol === 'controlHeight').css};
+  --linked-radius: ${rows.find((r) => r.symbol === 'controlRadius').css};
 ${variables.join('\n')}
 }${boundary}`;
   const recipes = fs.readFileSync(path.join(root, 'scripts/linked-recipes.css'), 'utf8').trimEnd();

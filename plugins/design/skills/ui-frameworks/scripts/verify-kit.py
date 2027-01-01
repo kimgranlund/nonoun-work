@@ -294,7 +294,8 @@ def linked_page(where, target):
     label = "<span>Save</span>"
     buttons = tag("button", label) + tag("button", icon + label, 'style="--button-height:40px"')
     controls = buttons + tag("text-field", '<input data-part="input" aria-label="Name">' + icon)
-    controls += tag("button", icon, 'aria-label="Confirm"')
+    controls += tag("button", icon + '<span hidden>Confirm</span>', 'data-icon-only aria-label="Confirm"')
+    controls += tag("button", icon + 'Save', 'aria-label="Save draft"')
     rows = "".join(f'<section dir="{direction}" data-density="{density}">{tag("toolbar", controls)}</section>'
                    for direction in ("ltr", "rtl") for density in DENSITIES)
     html = f"""<!doctype html><html class="light"><link rel="stylesheet" href="kit/styles/kit.css">
@@ -302,14 +303,15 @@ def linked_page(where, target):
     measure = """(() => {
       const box = el => el.getBoundingClientRect();
       const rows = [...document.querySelectorAll('section')].map(s => {
-        const [text, mixed, field, square] = s.firstElementChild.children;
+        const [text, mixed, field, square, named] = s.firstElementChild.children;
         const start = s.dir === 'rtl' ? 'right' : 'left', end = start === 'left' ? 'right' : 'left';
         const gap = (a,b) => Math.abs(box(a)[end] - box(b)[start]);
         const edge = (a, side) => Math.abs(box(a)[side] - box(side === start ? a.firstElementChild : a.lastElementChild)[side]);
         return [box(text).height, edge(text,start), edge(text,end), box(mixed).height,
           edge(mixed,start), gap(...mixed.children), edge(mixed,end), box(mixed.firstElementChild).width,
           box(field).height, edge(field,start), gap(...field.children), edge(field,end),
-          box(square).height, box(square).width, gap(text,mixed), gap(mixed,field)];
+          box(square).height, box(square).width, gap(text,mixed), gap(mixed,field),
+          Number(box(named).width > box(square).width), parseFloat(getComputedStyle(named).paddingInlineEnd)];
       });
       const outside = document.querySelector('#outside'), region = document.querySelector('[data-spacing]');
       const height = box(outside).height;
@@ -331,7 +333,7 @@ def linked_geometry(tmp):
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
             report(compared.returncode == 0, target + ": sibling and standalone linked CSS match", compared.stdout[-400:])
         pages.append(linked_page(where, target))
-    expected = [[32, 9, 9, 40, 11, 10, 11, 20, 32, 9, 8, 9, 32, 32, gap, gap] for gap in [6, 8, 10]] * 2
+    expected = [[32, 9, 9, 40, 11, 10, 11, 20, 32, 9, 8, 9, 32, 32, gap, gap, 1, 9] for gap in [6, 8, 10]] * 2
 
     def matches(result):
         return len(result) == len(expected) and all(len(a) == len(b) and all(abs(x-y) <= 0.02 for x, y in zip(a, b))
@@ -346,6 +348,23 @@ def linked_geometry(tmp):
         report(before == after == restored and before != 32, target + ": sibling and rollback", [before, after, restored])
         rows[0][5] = 8
         report(not matches(rows), target + ": frozen 8px gap at 40px fails")
+
+    # A local radius should affect thirds, and a hidden icon should expose the text edge.
+    where = tmp / "linked-web-components"
+    edit_config(where, lambda c: c.update(linked={"textPadding": "thirds"}))
+    must(where, "scripts/tokens.mjs")
+    example = linked_page(where, "web-components")
+    example["steps"] = [{"eval": """(() => {
+      const [plain, mixed, field] = document.querySelector('section').firstElementChild.children;
+      plain.style.setProperty('--button-radius', '16px');
+      field.style.setProperty('--text-field-radius', '16px');
+      mixed.firstElementChild.hidden = true;
+      return [plain, field, mixed].map(el => parseFloat(getComputedStyle(el).paddingInlineStart));
+    })()"""}]
+    probe, = browse([example])
+    actual = probe["results"][0]
+    report(len(actual) == 3 and all(abs(a-b) <= 0.02 for a, b in zip(actual, [17, 17, 1 + (40 + 7.5) / 3])),
+           "thirds follow component corners and visible parts", actual)
 
 
 
