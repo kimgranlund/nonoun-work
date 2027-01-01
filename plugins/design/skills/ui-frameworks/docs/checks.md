@@ -349,7 +349,7 @@ Versions:
 
 - [Safari 26.2](https://developer.apple.com/documentation/safari-release-notes/safari-26_2-release-notes), [26.4](https://developer.apple.com/documentation/safari-release-notes/safari-26_4-release-notes) and [27.3](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes) release notes
 - [Firefox 146](https://developer.mozilla.org/en-US/Firefox/Releases/146) and [147](https://developer.mozilla.org/en-US/Firefox/Releases/147) release notes
-- web-features: [`@scope`](https://web-platform-dx.github.io/web-features-explorer/features/scope), [anchor positioning](https://web-platform-dx.github.io/web-features-explorer/features/anchor-positioning), [`:state()`](https://web-platform-dx.github.io/web-features-explorer/features/state), [popover](https://web-platform-dx.github.io/web-features-explorer/features/popover)
+- web-features: [`@scope`](https://web-platform-dx.github.io/web-features-explorer/features/scope/), [anchor positioning](https://web-platform-dx.github.io/web-features-explorer/features/anchor-positioning), [`:state()`](https://web-platform-dx.github.io/web-features-explorer/features/state/), [popover](https://web-platform-dx.github.io/web-features-explorer/features/popover/)
 
 Panda:
 

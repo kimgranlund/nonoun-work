@@ -140,7 +140,7 @@
       "why": "A drag the user cannot abandon is a trap; a cancel that fires a change makes the app persist a move nobody made.",
       "status": "validated",
       "sources": [
-        "https://primer.style/accessibility/patterns/drag-and-drop"
+        "https://primer.style/accessibility/patterns/drag-and-drop/"
       ],
       "validated": [
         {
@@ -694,7 +694,7 @@
       "why": "Primer and React Aria build keyboard drag modes; Atlassian advises menus instead, since arrow carrying is hard without sight, needs a mode switch in JAWS and takes many keystrokes.",
       "status": "contested",
       "sources": [
-        "https://primer.style/accessibility/patterns/drag-and-drop",
+        "https://primer.style/accessibility/patterns/drag-and-drop/",
         "https://react-aria.adobe.com/blog/drag-and-drop",
         "https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/"
       ]
@@ -786,7 +786,7 @@
       "why": "A drag changes nothing a screen reader reads on its own; repeated rapid announcements interrupt each other.",
       "status": "validated",
       "sources": [
-        "https://primer.style/accessibility/patterns/drag-and-drop",
+        "https://primer.style/accessibility/patterns/drag-and-drop/",
         "https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/"
       ],
       "validated": [
@@ -1586,7 +1586,7 @@
       "why": "Where the scrollbar takes room, removing it widens the page by the bar's width: centred content jumps half of it and anything anchored to the right edge all of it, and jumps back when the dialog closes. A padding on the root does not move fixed or right-anchored absolute parts, which still jump. With overlay scrollbars the bar takes no room and neither is needed.",
       "status": "validated",
       "sources": [
-        "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter"
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-gutter"
       ],
       "validated": [
         {

@@ -23,7 +23,7 @@ Check: the local session reads the instructions mirror on its own when asked "ho
 
 ## To Codex
 
-Codex [discovers project guidance](https://developers.openai.com/codex/guides/agents-md/) from the repository root down to the working folder. Check `AGENTS.override.md`, then `AGENTS.md`, then configured fallback names in each directory. Repository skills live in `.agents/skills/`. Do not rely on Claude-specific settings, hooks or agents.
+Codex [discovers project guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md) from the repository root down to the working folder. Check `AGENTS.override.md`, then `AGENTS.md`, then configured fallback names in each directory. Repository skills live in `.agents/skills/`. Do not rely on Claude-specific settings, hooks or agents.
 
 1. Preserve existing entry files and route shared rules from `AGENTS.md`. For example, a repository whose `CLAUDE.md` imports `@docs/INTENT.md` or similar needs the same content routed from `AGENTS.md` by a link, because Codex does not follow `@` imports.
 2. Check the combined instructions against `project_doc_max_bytes` (32 KiB by default). Route detail out to linked files rather than trimming rules.
