@@ -1,0 +1,3 @@
+{
+  "tests": [{"name": "dev-tools-git-bare-repo-setup", "run": ["python3", "-B", "scripts/test_layout.py"]}]
+}
