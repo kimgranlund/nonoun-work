@@ -2,12 +2,11 @@
 import datetime
 import re
 
-# datetime.isoformat permits any one separator, hours through microseconds
-# and a signed offset with optional seconds. Leave calendar and range checks
-# to Python, but exclude the extra spellings accepted since 3.11.
+# Require T or a space between day and time on every Python version.
+# Leave calendar and range checks to Python.
 _STAMP = re.compile(
-    r'\d{4}-\d{2}-\d{2}(?:.\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
-    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII | re.DOTALL)
+    r'\d{4}-\d{2}-\d{2}(?:[T ]\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
+    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII)
 
 
 def day(text):

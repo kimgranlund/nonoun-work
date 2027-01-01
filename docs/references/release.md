@@ -10,6 +10,9 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 4. Check settings with `python3 scripts/prepare-release.py --check-settings ../data.json`. This reads the committed settings on `origin/main` (local `main` if the remote ref is absent). It starts no checks on GitHub and writes no release files.
 5. If the last tag lacks a key used in the root `AGENTS.md` settings block, follow the diagnostic. Land the indicated `plugin_min:` line in `.sdlc/config` on `main`. Repeat from step 3 until the command prints the ready commit. A change on the release branch alone would escape the Linux check. Preparation rejects that change under the same rule as `fill-release-report.py`.
 6. Have codex run the full fast tier on Linux at that exact commit with `bash plugins/sdlc/scripts/check.sh --fast`. Use no `--changed` filter. Wait for codex to report the full commit and all failed jobs. List failures specific to its machine separately with the reason for each. Fix repository failures on `main` and repeat from step 3. This run replaces neither the GitHub Linux check nor the local release check.
+
+    If the supported Python versions change, run `python3 scripts/check-python-warnings.py` once with the oldest supported interpreter and once with the newest. Install PyYAML and Pillow with FreeType for each. Require both full runs to pass before preparing the release. The fast tier runs only the warning controls and a scan for deprecated regular expression calls.
+
 7. Prepare the release with `python3 scripts/prepare-release.py ../data.json`. The command stops before the commit.
 8. Check the joined entries against the tickets, the diff and the new report in `git status`.
 

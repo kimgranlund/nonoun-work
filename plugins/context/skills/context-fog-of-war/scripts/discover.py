@@ -10,8 +10,8 @@ import re
 
 # Keep the ISO forms shared by Python 3.9 and newer, plus the hosts' UTC Z.
 _STAMP = re.compile(
-    r'\d{4}-\d{2}-\d{2}(?:.\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
-    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII | re.DOTALL)
+    r'\d{4}-\d{2}-\d{2}(?:[T ]\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
+    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII)
 
 
 def session_time(text):

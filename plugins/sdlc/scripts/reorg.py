@@ -444,7 +444,7 @@ def link_target(raw, c, base, base2, m, impl):
     if p is None or (p not in m and c not in m):
         return None
     p2 = m.get(p, p) if impl.after else p
-    suffix = raw[len(re.split(r'[#?]', raw, 1)[0]):]
+    suffix = raw[len(re.split(r'[#?]', raw, maxsplit=1)[0]):]
     if t.startswith('/'):
         new = '/' + p2
     else:

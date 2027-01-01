@@ -77,7 +77,7 @@ def strip_fences(text):
 
 def norm_target(raw):
     t = raw.strip().strip('<>')
-    t = re.split(r'[#?]', t, 1)[0]
+    t = re.split(r'[#?]', t, maxsplit=1)[0]
     return t
 
 
