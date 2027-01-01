@@ -21,18 +21,12 @@ Boundaries: sdlc `/report` answers this thread's state now, one session; sdlc `/
 `sdlc:fleet-retro` waste and stalls across repos, ranked by cost and filed as tickets. The digest answers one repo's
 finished, released work over a period and its learnings, for reading. It files nothing.
 
-Files, relative to this folder: `scripts/build.mjs` (JSON in, page out), `references/digest.schema.json` (the input
-contract), `references/feedback.schema.json` (the JSON the page copies), `assets/template.html`, `assets/digest.css`,
-`assets/feedback.css` and `assets/feedback.js` (the page and its answers), `assets/page.js` (opens an address),
-`assets/sample.digest.json` (three real releases with four
-made-up learnings in the record shape), `assets/one-release.digest.json` (one release, no learnings),
-`scripts/schema-copy.mjs` (writes and checks sdlc's copy of the schema) and `scripts/check.mjs` (the skill's own
-check; run it before and after any change to the scripts or assets). The build and the check validate with
-`scripts/schema.mjs`, a generated copy (`scripts/generated.json` names its source).
+Files are relative to this skill. `scripts/build.mjs` builds the page from `assets/`. See `assets/sample.digest.json` for three releases with four made-up learnings and `assets/one-release.digest.json` for one release.
+Run `node scripts/check.mjs` here before and after script or asset changes. Both scripts use `scripts/schema.mjs`, a generated copy (`scripts/generated.json` names its source).
 
 ## The input
 
-sdlc owns the data; this skill never reads `.sdlc/`. From the repository whose releases you show:
+With sdlc installed, run its collector from the repository whose releases you want. Replace the path and dates, omit optional flags as needed and remove brackets and ellipses. Only sdlc reads `.sdlc/`.
 
 ```
 python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--link LABEL=URL]... > digest.json
@@ -40,8 +34,8 @@ python3 <sdlc plugin>/scripts/digest.py collect --since <YYYY-MM-DD> [--until <Y
 
 If the builder reports an unknown key, your `design` plugin may be older than the file, so use your plugin manager to update it to at least the version `digest.py collect` prints on stderr and rebuild.
 
-Without sdlc, write the JSON yourself from the release tags and notes, in the shape of `assets/sample.digest.json`: a value you
-cannot read is null and named in `unknown[]`. The page then lacks the costs, lane times and mined learnings.
+Without sdlc, copy `assets/week.digest.json` to `digest.json`. Replace the example data with your tags and notes. Match each release’s ticket IDs to `tickets[]`.
+Keep required objects. For a missing cost set `cost.usd` to null and list `tickets[T-0002].cost.usd` in `unknown[]` using the actual ID. It reads “cost not recorded” and stays out of the average.
 
 The page shows every open learning in the JSON, whatever its date, but the collector gathers only those of its window.
 The stderr count covers older open bullets marked `learning:` or `open learning:` (optionally after `note:`) in dated
@@ -49,12 +43,12 @@ NOTES.md sections. It gives the dates to include them. It skips ordinary follow-
 CI or issues. The JSON stays within the requested dates.
 
 `references/digest.schema.json` is the contract, and its one home. sdlc keeps a byte-for-byte copy for its
-collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json` (its selftest validates the collector's output and the committed real day against it); edit the home, run `node scripts/schema-copy.mjs`, and the design
+collector's selftest at `plugins/sdlc/scripts/fixtures/digest.schema.json`. Only maintainers changing the schema in a full checkout run `node scripts/schema-copy.mjs` from the skill folder. The design
 gate fails while the copy differs. In short: `period` (day or week, with its zone), `repo`, `releases[]` (tag, time,
 report, plugins, tickets, CI run and jobs, local checks), `tickets[]` (title, plugin, issues, lane times, cost),
 `learnings[]` (below), `links[]` and `unknown[]`. Null is a field the collector could not read, named in `unknown[]`;
-the page prints "unknown" and never guesses, except a CI run in progress: its `conclusion` is null (`finished_at` may be
-null or already set), the page says "still running" and leaves it out of the average. An empty list named there
+the page marks missing data as unknown or not recorded. For a CI run in progress, `conclusion` is null (`finished_at` may be
+null or already set). The page says "still running" and leaves it out of the average. An empty list named there
 was not read either: with
 `releases[<tag>].tickets` or `tickets[<id>].issues` in `unknown[]` the page says tickets or issues are unknown where it
 would count them and marks the totals partial; an empty list not named there is a known zero. The build refuses a
@@ -67,21 +61,21 @@ and `change` (or `none`), and optionally `next` (the next step, one sentence) an
 (`.sdlc/runtime/...`), which no reader of the repository can open; the page marks it "not public".
 
 A release may also carry four keys from its report: `upgrade_notes`, `not_tested` and `known_limits` (lists of lines),
-and `changes` (`{tickets, text, check}`, `check` being the Verifier or Checked by cell of its Contents row, or `this row of the report has too few or too many cells` when the row does not fit). All five new keys are
+and `changes` (`{tickets, text, check}`, `check` being the Verifier or Checked by cell of its Contents row, or `this row of the report has too few or too many cells` when the row does not fit). All four keys are
 optional, so an older JSON still builds. A missing key or null reads "Not recorded for this release."; an empty list
 says that the report lists none. The contract grows by addition only: never rename, remove or require a key.
 
 ## Build and publish
 
-Use Node.js 22 or newer for the bundled scripts.
+From the folder with `digest.json`, set the shell variable `skill` to the absolute folder containing this file. Use Node.js 22 or newer.
 
 ```
-node <skill>/scripts/build.mjs <digest.json> <page.html>
+node "$skill/scripts/build.mjs" digest.json page.html
 ```
 
 It validates the JSON, then writes one HTML file with everything inlined (it loads nothing), or lists every problem
-and writes nothing. Publish it as an Artifact or hand over the file. In the reply say the headline of the newest
-release, how many learnings are open, and how many fields are unknown.
+and writes nothing. Open `page.html` in a browser. Publish it as an Artifact or hand over the file. Report the newest
+headline, the open learning count and the number of entries in `unknown[]` (under More when nonzero).
 
 The page, top to bottom (decided in `docs/specs/ship-digest.md`):
 
@@ -94,7 +88,7 @@ The page, top to bottom (decided in `docs/specs/ship-digest.md`):
    A release without a cost is a gap: it is named and left out of the average.
 4. The last ten releases, one row each on one time axis in the period's zone. A row opens its release.
 5. More, all closed: older releases, the other learnings by status, the flow from plugins to releases, other links and
-   the fields the collector could not read.
+   unknown fields.
 
 Rules the build keeps:
 
