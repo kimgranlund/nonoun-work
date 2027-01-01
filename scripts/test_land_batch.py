@@ -143,6 +143,18 @@ class Landing(unittest.TestCase):
         self.land(error="long dash")
         self.unlanded()
 
+    def test_colored_diff(self):
+        self.git("config", "color.diff", "always")
+        self.commit(self.tree, "docs/work/new", "bad \u2013 line")
+        self.land(error="long dash in added line")
+        self.unlanded()
+
+    def test_hidden_diff(self):
+        (self.root / ".git/info/attributes").write_text("docs/work/new -diff\n")
+        self.commit(self.tree, "docs/work/new", "bad \u2014 line")
+        self.land(error="long dash in added line")
+        self.unlanded()
+
     def test_wrong_evidence(self):
         log = self.log.read_text()
         for old, new, reason in (("gate ok", "gate FAILED", "design gate"),

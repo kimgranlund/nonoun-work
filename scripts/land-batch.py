@@ -68,7 +68,8 @@ def compare(checked, tip):
 
 
 def dashes(base, tip):
-    patch = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv", "-U0",
+    # Color can prefix the marker with an escape, and -diff attributes can hide whole files.
+    patch = subprocess.check_output(["git", "diff", "--no-color", "--text", "--no-ext-diff", "--no-textconv", "-U0",
                                      "--output-indicator-new=>", base, tip, "--"])
     for line in patch.split(b"\n"):
         if line.startswith(b">") and any(c.encode() in line for c in "\u2013\u2014"):
