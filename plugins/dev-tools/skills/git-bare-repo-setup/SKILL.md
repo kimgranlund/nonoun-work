@@ -80,10 +80,11 @@ git -C project/topic stash list &&
 git -C project/topic status --short --ignored --untracked-files=all
 ```
 
-Compare tips, tracking, stashes and both status columns. Expect + on main now.
+Compare tips, tracking, stashes and both status columns. From topic expect
+`+ main`. With only the main checkout expect `* main`.
 From the parent, `diff -r --no-dereference --exclude=.git old project/topic` (GNU diff)
-should print nothing. Check that both siblings report the same `.bare`
-with `git rev-parse --git-common-dir`. Keep `old` untouched.
+should print nothing. In each checkout, `git rev-parse --git-common-dir`
+should point to `project/.bare`. Keep `old` untouched.
 
 **Way back.** Before new work, return to `old` and repeat the dry run.
 This works even after a partial copy. If anything changed since copying,

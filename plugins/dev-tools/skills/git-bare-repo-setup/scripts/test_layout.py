@@ -71,3 +71,15 @@ git status --short --ignored --untracked-files=all"""
     run(migrate, root, success=False)  # refuse an existing destination
     assert run(inspect, root) == before
     assert run(snapshot, root / "old") == expected
+
+    # Follow the main-only variant: omit the second add, then substitute main.
+    single = root / "single"
+    single.mkdir()
+    run('git clone "$url" old && echo pending >>old/file', single)
+    run(migrate.replace("git -C project worktree add main main &&", "").replace("topic", "main"), single)
+    only = single / "project/main"
+    assert run(snapshot, only) == run(snapshot, single / "old")
+    assert run("git worktree list --porcelain", only).count(b"\nbranch ") == 1  # one checked-out branch
+    for checkout_dir in (topic, only):
+        marker = run("git branch --list main", checkout_dir).decode().strip()
+        assert f"`{marker}`" in guide
