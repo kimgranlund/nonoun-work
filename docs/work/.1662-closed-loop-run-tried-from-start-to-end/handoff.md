@@ -3,7 +3,7 @@ id: T-1662
 issue: 1320
 title: "dev-tools: closed-loop-run is tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ No test starts from the text of `closed-loop-run`. Its worth is in the stops, so
 ## Constraints
 - Files: `plugins/dev-tools/skills/closed-loop-run/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1662: The long check is green on a Mac, and the guide now counts a probe as an attempt and names where a stopped run resumes. Commit 5af0fb02ceddc24e7234dad2dbdb2546b332fec2 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
