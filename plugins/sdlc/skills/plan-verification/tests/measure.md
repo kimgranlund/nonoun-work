@@ -7,6 +7,9 @@ Exercise the published measure with the stated inputs, then repair the last test
 >>> import re, shlex, subprocess, tempfile
 >>> text = Path("references/outcome-block.md").read_text(encoding="utf-8")
 >>> command, before, target = re.search(r"Measured by: `([^`]+)`, before: (\d+), target: (\d+)", text).groups()
+>>> done, = re.findall(r"`Done when: ([^`]+)`", text)
+>>> done.startswith("measure reads " + target + " ")
+True
 >>> rows = re.findall(r"`(\w+ (?:FAIL|PASS))`", text)
 >>> def measure(root, cases):
 ...     (Path(root) / "control.txt").write_text("\n".join(cases) + "\n", encoding="utf-8")

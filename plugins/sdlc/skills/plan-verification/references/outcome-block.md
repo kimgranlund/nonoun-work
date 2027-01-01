@@ -18,7 +18,7 @@ The SDLC caller pipes the complete goal to `python3 "${CLAUDE_PLUGIN_ROOT}/scrip
 | Finding | When |
 |---|---|
 | FAIL outcome-block | No `Outcome` line with a `Why:`; no `Measured by` naming a `K-\d+` id or a backticked command with `before:` and `target:` (or `none: <reason>`); a Rubric with fewer than 3 or more than 5 numbered criteria, or a criterion without `pass:`; no `Negative control` line |
-| FAIL done-measured | `Done when` names neither the Measured by id or command nor its target, so closing tickets alone would satisfy it |
+| FAIL done-measured | `Done when` lacks all three alternatives: the whole measure id, the exact backticked command, or a measurement word such as `reads` immediately before the target |
 | warn before-unmeasured | The `before` value is `unmeasured: <reason>` |
 | warn no-measure | `Measured by: none: <reason>` |
 | warn kpi-unresolved | The block cites `K-NNN` and the repository keeps a `docs/kpi/` folder with no `NNN-*.md` file (the repository root is the parent of `--root`) |
@@ -42,7 +42,8 @@ Rubric:
 Negative control: comparing the negative result with itself leaves only two failures, below three.
 ```
 
-The caller includes the target in Done when. Return separately:
+The caller writes `Done when: measure reads 3 and proof.md records all rubric passes, or stopped on a limit with state in .sdlc/notes.md.`
+A bare count like `3 tests catch the fault` fails the goal check. Return separately:
 `Why this plan: awk '$2 == "FAIL" {n++} END {print n+0}' control.txt printed 2.`
 
 ## Boundaries
