@@ -17,6 +17,17 @@ class Pipeline(unittest.TestCase):
         for stage in stages:
             self.assertIn(f"`stages/{stage}/CONTEXT.md`", pipeline)
 
+    def test_two_runs_keep_separate_handoffs(self):
+        for source in ("references/core.md", "assets/templates/stage-CONTEXT.md"):
+            with self.subTest(source=source):
+                contract = (ROOT / source).read_text(encoding="utf-8")
+                working = re.search(r"(?m)^- Working[^:]*: (\S+)", contract)[1]
+                output = re.search(r"## Outputs\n- (\S+)", contract)[1]
+                for run in ("r1", "r2"):
+                    path = f"output/{run}.md"
+                    self.assertTrue(working.replace("{id}", run).endswith("/" + path))
+                    self.assertEqual(output.replace("{id}", run), path)
+
     def test_gate_order(self):
         guide = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         steps = guide.split("## Restructure mode")[1].split("## The walk test")[0]

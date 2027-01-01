@@ -28,7 +28,7 @@ The consequence, stated once: *stage sequencing is the folder numbering; context
 
 - L0–L2 are the catalog: small, stable, no content payload.
 - L2 is the control surface of the whole system — its Inputs section is what makes context selection explicit, editable, and auditable instead of left to agent judgment.
-- L3 vs L4 is the factory/product split. L3 = the recipe (voice.md, design-system.md, schema.md). L4 = the ingredients and the dish (research-output.md, draft.md).
+- L3 vs L4 is the factory/product split. L3 = the recipe (voice.md, design-system.md, schema.md). L4 = the ingredients and the dish (research and script files for the same run).
 - Large L3 collections get their own internal `CONTEXT.md` router — the L1 routing pattern applied recursively. The hierarchy is self-similar at every depth; apply it inside any folder that grows past easy scanning.
 
 ## Stage contract format
@@ -41,17 +41,17 @@ Every working folder carries a `CONTEXT.md` shaped like this (copy from `assets/
 One job: write the script from the research output.
 
 ## Inputs
-- Working (this run): ../01_research/output/research.md
+- Working (this run): ../01_research/output/{id}.md
 - Reference (every run): ../../_shared/voice.md
 - Reference (every run): references/structure.md
 
 ## Process
-1. Read the research output.
+1. Read the approved research for this run. Use its unique {id} for the script.
 2. Draft to the structure in structure.md, in the tone of voice.md.
 3. Keep under 90 seconds spoken.
 
 ## Outputs
-- script_draft.md → output/
+- output/{id}.md
 
 ## Human check
 Read the draft aloud. Verify the argument order survived from research. Edit in place; the next stage reads whatever is here.
