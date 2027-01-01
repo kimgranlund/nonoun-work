@@ -3,7 +3,7 @@ id: T-1657
 issue: 1303
 title: "context: icm-architect is tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A reader who follows `icm-architect` for the first time reaches the result witho
 ## Constraints
 - Files: `plugins/context/skills/icm-architect/**`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1657: Read in full and checked on the Mac. Commit 6b0152f0ad738b5f28bf24cb29a09b8638a04d55 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1647
 issue: 1293
 title: "repository: a command says which outside links in the skills no longer answer"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The Markdown files of the plugins name 540 different outside addresses. Nothing 
 ## Constraints
 - Files: `scripts/outside-links.py`, `scripts/test_outside_links.py`, `plugins/*/skills/**/*.md`
 - Shared: `changelog.d/**`, `plugins/*/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1647: Read in full and run once for real: 436 links, none gone, 25 moved for good, 56 refuse an automatic reader. Commit 4ecbcb494bdb537cea5926d98b548b70dbe00962 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

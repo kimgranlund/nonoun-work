@@ -3,7 +3,7 @@ id: T-1642
 issue: 1288
 title: "sdlc: the list of finished agents to stop stays short"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ In this repository `dispatch.py prune` prints 913 lines. They are 913 entries, t
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1642: Tried on the real list here: 285 of 913 entries leave, every possible live agent stays, 20 lines are shown. Commit 0e27cf5f51622df2c91d99cfb226cebe93977ca0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

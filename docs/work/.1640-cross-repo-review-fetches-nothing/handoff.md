@@ -3,7 +3,7 @@ id: T-1640
 issue: 1286
 title: "context: cross-repo-review fetches nothing, also with an older Git"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ You found this during #1278: with Git 2.34.1 `test_missing_objects_are_not_fetch
 ## Constraints
 - Files: `plugins/context/skills/cross-repo-review/**`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L1 · verdict: closed by reason (T-1640: Read in full and checked on the Mac with eleven other pull requests. Commit d6e4b2d36f83779fca499728ceb47d4e422deba1 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

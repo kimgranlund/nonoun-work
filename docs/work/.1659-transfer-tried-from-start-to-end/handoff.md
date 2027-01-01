@@ -3,7 +3,7 @@ id: T-1659
 issue: 1305
 title: "code-projects: transfer is tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A reader who follows `transfer` for the first time reaches the result without gu
 ## Constraints
 - Files: `plugins/code-projects/skills/**`
 - Shared: `plugins/code-projects/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1659: Read in full and checked on the Mac. Commit 35ef11c174a0261e92212a87e1d1ebd3ff4a0d52 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

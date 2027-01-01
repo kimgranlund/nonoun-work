@@ -3,7 +3,7 @@ id: T-1646
 issue: 1292
 title: "repository: finishing a release leaves nothing to do by hand"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ First real use on 31 December for 1.0.102: all steps worked. Two things stayed b
 ## Constraints
 - Files: `scripts/finish-release.py`, `scripts/test_finish_release.py`, `docs/references/release.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1646: Read in full and checked on the Mac. The first real use is the next release. Commit 880ec84be7df5345862edd40f9130f17d826c04b is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

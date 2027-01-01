@@ -3,7 +3,7 @@ id: T-1644
 issue: 1290
 title: "repository: one command lands a checked batch of pull requests"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Every batch today needs about ten steps by hand: merge main into the trial, list
 ## Constraints
 - Files: `scripts/land-batch.py`, `scripts/test_land_batch.py`, `scripts/plugin-tests.json`
 - Shared: `changelog.d/**`, `docs/references/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1644: Read in full and checked on the Mac. One test was repaired in the batch: the Python of Apple writes its cache under HOME. Commit a445baaffabeb0ae55089614d12415671653483f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

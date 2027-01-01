@@ -3,7 +3,7 @@ id: T-1645
 issue: 1291
 title: "repository: the coordination look remembers what it has shown"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ The start time is typed by hand in every look. A wrong one repeats old news or m
 ## Constraints
 - Files: `scripts/coordination-look.py`, `scripts/test_coordination_look.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1645: Read in full, tried against the live board and checked on the Mac. Commit 61dca6e563f1496ac04a7daac07346f27e74556f is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
