@@ -126,6 +126,7 @@ Other probes: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a 
 pulls, pulls/<n> and pulls/<n>/reviews for each open non-draft PR, and pulls/<n> for each PR missing since the last
 snapshot; never `gh pr` or GraphQL, which a Claude Code cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
 """
+from concurrent.futures import ThreadPoolExecutor
 import datetime, hashlib, json, os, pathlib, re, sys, tempfile, time, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -782,15 +783,16 @@ def waiting_questions(out, root, now, gh, blocked):
             continue
         question = match[1]
         source = lines[i + 1].removeprefix('   - from: ')
-        # waits synthesizes this question only when the blocked ticket has no specific question.
-        existing = blocked.get(source)
+        path = re.sub(r':\d+$', '', source)
+        existing = blocked.get(path)
         # Factory work stays under Stale or stuck. Its question still belongs under Needs you.
-        if existing and existing['owner'] != 'factory' and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
+        if existing and existing['owner'] == 'factory':
+            existing = None
+        if existing and source == path and question == 'What unblocks %s?' % (existing['id'] or existing['task']):
             existing['question'] = question
             continue
         age = None
         if not source.startswith(('https://', 'http://')):
-            path = re.sub(r':\d+$', '', source)
             if source != path:
                 if path not in dates:
                     dates[path] = question_dates(root.parent, path)
@@ -800,6 +802,9 @@ def waiting_questions(out, root, now, gh, blocked):
                 age = max(0, int(now.timestamp() - stamp))
             else:
                 age = file_age_s(root.parent, path, now.timestamp())
+            if existing and question == existing['title']:
+                existing.update(question=question, age_s=age)
+                continue
             source = os.path.relpath(path, root.parent) + source[len(path):]
         out['needs_you'].append({'kind': 'question', 'question': question, 'source': source,
                                  'age_s': age, 'basis': 'source' if age is not None else 'first seen'})
@@ -999,18 +1004,24 @@ def collect(entries, state_dir=None, stop_line=DEFAULT_STOP_LINE, active_minutes
     prev_samples = read_samples(load_path) if load_path else []
     cur = sample_load(now)
     machine = dict({'load': load_report(prev_samples, cur, now, stop_line)}, **machine)
-    repos = []
-    for e in entries:
+
+    def inspect(e):
         try:
             if os.path.isdir(e['path']):
-                repos.append(scan_repo(e, workers, now, active_minutes * 60.0, gh, since))
-                continue
+                return scan_repo(e, workers, now, active_minutes * 60.0, gh, since)
             error = 'no such directory'
         except (OSError, sdlc_roots.Fail, UnicodeError):
             error = 'cannot read directory'
-        repos.append({'name': e['name'], 'path': e['path'], 'factory': e.get('factory'), 'gh': e.get('gh'),
-                      'error': error, 'rows': [], 'counts': {}, 'needs_you': [], 'prs': 'skipped',
-                      'release': None, 'worktrees': 0, 'tickets': {}, 'unread': [], 'supervisor': None, 'pruning': []})
+        return {'name': e['name'], 'path': e['path'], 'factory': e.get('factory'), 'gh': e.get('gh'),
+                'error': error, 'rows': [], 'counts': {}, 'needs_you': [], 'prs': 'skipped',
+                'release': None, 'worktrees': 0, 'tickets': {}, 'unread': [], 'supervisor': None, 'pruning': []}
+
+    # Overlap remote reads across projects. map keeps registry order and snapshots stay single-writer.
+    if gh and len(entries) > 1:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            repos = list(pool.map(inspect, entries))
+    else:
+        repos = list(map(inspect, entries))
     prev = read_snapshot(snap_path) if snap_path else None
     for repo in repos:
         first_seen(repo, (prev or {}).get('repos', {}).get(repo['name']) or {}, now)
@@ -1269,10 +1280,15 @@ def needs_items(data):
             items.append(((-(n.get('age_s') or 0), 0), (n['repo'], 'PR #%s %s' % (n['number'], clean(n['title'], TITLE_W)),
                                                          'merge', detail, 'PR #%s' % n['number'])))
         elif n['kind'] == 'blocked' and n['owner'] != 'factory':
-            label = n.get('question') or n['id'] or n['task'].lstrip('.')
+            label = n['id'] or n['task'].lstrip('.')
+            title = clean(n['title'], TITLE_W)
+            if n.get('question') == n['title']:
+                title = n['title']
+            elif n.get('question'):
+                label = n['question']
             kind = 'credential' if CREDENTIAL_RE.search('%s %s' % (n.get('title') or '', n.get('note') or '')) else 'decision'
             items.append(((-(n.get('age_s') or 0), OWNER_ORDER.get(n['owner'], 2)),
-                          (n['repo'], '%s %s' % (label, clean(n['title'], TITLE_W)), kind,
+                          (n['repo'], '%s %s' % (label, title), kind,
                            'owner %s, age %s' % (n['owner'], human_dur(n.get('age_s'))),
                            n['task'] or '')))
     return [t for _k, t in sorted(items, key=lambda x: x[0])]
@@ -1954,6 +1970,9 @@ def selftest_collect():
         age(old_list, 60)
         ticket(right, 'tickets/0017-blocked', 'T-0017', 'blocked', False)
         ticket(right, 'tickets/0018-factory', 'T-0018', 'blocked', False, 'owner: factory')
+        write(os.path.join(right, '.sdlc', 'tickets', '0019-date', 'handoff.md'),
+              '---\nid: T-0019\ntitle: "When to ship?"\nstatus: blocked\n---\nowner: user\n'
+              '- waits for you: When to ship?\n- waits for you: Where to ship?\n')
         entries = [{'name': name, 'path': os.path.join(tmp, name)} for name in ('left', 'right', 'missing')]
         got = collect(entries, gh=False, write=False, procs=[])
         text = render(got).split('Moving')[0]
@@ -1970,8 +1989,23 @@ def selftest_collect():
            and text.count('What unblocks T-0017?') == 1 and text.count('0017-blocked') == 1)
         ok('questions: the factory ticket stays stale but its unblock question appears once',
            text.count('What unblocks T-0018?') == 1 and 'owner factory' in render(got).split('Stale or stuck')[-1])
+        ok('questions: a title repeated in its blocked handoff appears once, another question stays',
+           text.count('When to ship?') == 1 and text.count('Where to ship?') == 1 and 'T-0019 When to ship?' in text)
         ok('questions: shell syntax is data, fences and controls cannot escape the display',
            '$(touch ' in text and not os.path.exists(marker) and not any(x in text for x in ('```', '\x1b', '\u202e')))
+
+        # A serial scan would time out at the barrier. Neither probe can reach a live account.
+        import threading
+        both = threading.Barrier(2, timeout=10)
+
+        def together(root, scope, lists, today, issues):
+            both.wait()
+            return [f'1. {root.parent.name}?', '   - from: https://example.org/issues/1'], []
+
+        with patch.object(task_paths, 'waits', together), patch(__name__ + '.open_prs', return_value={'open': [], 'drafts': 0}):
+            parallel = collect(entries[:2], gh=True, write=False, procs=[])
+        ok('questions: project reads overlap and results stay in registry order',
+           [n['question'] for n in parallel['needs_you'] if n['kind'] == 'question'] == ['left?', 'right?'])
 
         # work_root (T-0629): the registry and the blocked ticket's owner note move to the work root
         wr = os.path.join(tmp, 'wrrepo')
