@@ -3,7 +3,7 @@ id: T-1643
 issue: 1289
 title: "sdlc: the time budget says how much of the time was waiting"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ On 31 December a ticket was refused with 184 of 120 minutes. A good part was wai
 ## Constraints
 - Files: `plugins/sdlc/scripts/dispatch.py`, `plugins/sdlc/scripts/gate_lock.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1643: The long check is green, and a refusal now names the recorded waiting time while the limit itself stays as strict as before. Commit aff2e66d412a89f664cbd8698d7cdf5eadcac956 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

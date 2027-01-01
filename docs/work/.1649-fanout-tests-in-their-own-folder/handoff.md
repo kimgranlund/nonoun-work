@@ -3,7 +3,7 @@ id: T-1649
 issue: 1295
 title: "sdlc: the tests of fanout.py stand in their own folder"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ An agent that changes `fanout.py` reads the program without its tests.
 ## Constraints
 - Files: `plugins/sdlc/scripts/fanout.py`, `plugins/sdlc/scripts/fanout_tests/**`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1649: The long check is green on a Mac, and all 66 cases of fanout.py stand in the new folder with the same names and order. Commit e32bd73ceff33aed26455ccf5adb40a5550f1b08 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

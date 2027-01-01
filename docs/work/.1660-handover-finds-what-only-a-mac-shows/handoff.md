@@ -3,7 +3,7 @@ id: T-1660
 issue: 1318
 title: "repository: the handover check finds tests that would be red only on a Mac"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ On 1 January two of four new tests were red on the Mac only. In #1311 the Python
 ## Constraints
 - Files: `scripts/check-handover.py`, `scripts/test_check_handover.py`, `docs/references/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1660: The long check is green on a Mac. The five new tests run only on Linux, which the maintainer's rule approved, and the release check there will run them. Commit 13f20c0c2dd87814fa577b8b76408f9989ecdd3d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

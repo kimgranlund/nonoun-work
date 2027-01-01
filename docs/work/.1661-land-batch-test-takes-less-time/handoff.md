@@ -3,7 +3,7 @@ id: T-1661
 issue: 1319
 title: "repository: the test of land-batch.py takes less than half the time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L1             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ On a quiet Mac the 33 cases take 113 s, and under load 319 s. Nearly all of it i
 ## Constraints
 - Files: `scripts/test_land_batch.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L1 · verdict: closed by reason (T-1661: The long check is green on a Mac with all 33 cases of the landing test, which now run four at a time. Commit 5a16ec0b4a76e3b4100950cbff0dff4b9fc88d9d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
