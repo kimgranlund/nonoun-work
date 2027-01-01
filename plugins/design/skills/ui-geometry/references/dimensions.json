@@ -1,6 +1,12 @@
 {
  "$description": "The dimensions measured pages vary along: principal components of rank-normalised observables over the measured pages, kept where they pass parallel analysis. position() in scripts/dimensions.mjs turns a page's observables into one score per component, in standard deviations of those pages. name is null where no observable loads at 0.5. quantiles: 41 evenly spaced quantiles of each observable over the measured pages. weights: one per observable, in the order of observables. archetypes: the mean and standard deviation of each archetype's pages on each component. A sample chosen by one person, one page per site; see references/equations.md section 20.",
  "version": 1,
+ "linkedSpacing": {
+  "evidence": "The measured corpus cannot distinguish spacing profiles from one height. Keep these sweeps separate from the fitted components.",
+  "heightSteps": ["controlHeight", "controlUnit", "textEnd", "iconEnd", "partGap", "controlRadius"],
+  "layoutFactor": ["layoutUnit", "controlGap", "fieldGroupGap", "cardInset", "pageInset"],
+  "reference": "linked-spacing-cases.json"
+ },
  "pages": 156,
  "need": 40,
  "observables": [

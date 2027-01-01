@@ -45,6 +45,8 @@ Read the row whose question is open. Paths are relative to this file.
 
 ## Presets
 
+For **linked control spacing**, keep a project's explicit choice. Select `node scripts/derive.mjs --preset linked --n 16 --json` for new linked work. The control unit follows nominal height and the layout unit follows type and layout spacing. Compare two heights and two layout settings before judging a fit. See [settings and local overrides](references/presets.md#linked-profile), [equations §22](references/equations.md#22-linked-control-spacing-v1) and [measurement roles](references/fit.md#declared-linked-measurements). The legacy identities below apply to the full presets.
+
 A preset fixes the constants; the equations never change. Every constant, with its meaning and the standard preset's value, is in `references/presets.md`.
 
 An archetype is a profile, not a preset: the band its measured pages fall in, per observable (`references/archetypes.json`; `references/equations.md` › 20). A preset or a fitted page is scored by its distance outside the bands. Its `dials` give an n, a density and a κ inside the bands a preset can reach. Checked: "every archetype's dials hold the identities, land the control on whole px and put h/F inside its band".

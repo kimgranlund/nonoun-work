@@ -11,12 +11,13 @@ import { derive, PRESETS, STRATA } from './derive.mjs'
 import { ROLES } from './fit.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const FLAGS = ['--n', '--density', '--kappa', '--card', '--preset', '--stratum', '--containers', '--elevation', '--scheme', '--nest', '--json', '--viewport', '--dpr', '--archetype', '--field', '--gutter', '--max-columns', '--lines', '--whole', '--emit', '--from', '--to']
+const FLAGS = ['--linked', '--n', '--density', '--kappa', '--card', '--preset', '--stratum', '--containers', '--elevation', '--scheme', '--nest', '--json', '--viewport', '--dpr', '--archetype', '--field', '--gutter', '--max-columns', '--lines', '--whole', '--emit', '--from', '--to']
 export const NOTATION = /^([A-Za-zκ](_[a-z]+)?)(\.[a-z]+)?$/
 const strip = (s) => s.replace(/\s+κ=[0-9.]+$/, '').trim()
 
 export function emitted() {
   const rows = ['compact', 'default', 'loose'].flatMap((density) => derive({ density }))
+  rows.push(...derive({ profile: 'linked' }))
   const keys = []
   const walk = (o, p) => { for (const [k, v] of Object.entries(o)) { const q = p ? `${p}.${k}` : k; keys.push(q); if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, q) } }
   walk(PRESETS.standard, '')

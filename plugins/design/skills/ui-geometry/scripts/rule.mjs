@@ -9,6 +9,7 @@ import './node-version.mjs';
 import { readFileSync, existsSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { cannot, count, flag } from './conditions.mjs'
+import { linkedInputs, linkedGeometry } from './derive.mjs'
 import { fitUnit } from './fit.mjs'
 
 export const RULE_FILE = 'ui-geometry.rule.json'
@@ -81,6 +82,15 @@ const readPart = (part, names, round, where) => {
 /** Reads and checks a rule: { unit, round, roles, accepted }. Throws on anything else. */
 export function readRule(text) {
   const file = JSON.parse(text)
+  if (file?.profile === 'linked') {
+    keys(file, ['profile', 'linked'], 'the linked rule')
+    const linked = linkedInputs(file.linked)
+    const roles = new Map(Object.keys(linkedGeometry(linked)).map((role) => [role, {
+      formula: 'linked.' + role, round: 'none',
+      of: ({ n, local }) => linkedGeometry({ ...linked, ...local, bodyPx: n })[role],
+    }]))
+    return { profile: 'linked', linked, unit: readPart('n / 4', ['n'], 'none', 'unit'), roles, accepted: [] }
+  }
   keys(file, ['unit', 'round', 'roles', 'accepted'], 'the rule')
   const { unit, roles, accepted = [] } = file, round = readRound(file.round)
   if (!isObject(roles)) throw new Error('roles must be an object with a formula per role')
@@ -101,7 +111,8 @@ export function readSizes(text) {
   if (!Array.isArray(file?.lengths) || !file.lengths.length) throw new Error('lengths must be a list with at least one size')
   if (typeof file.n === 'number' && !Number.isFinite(file.n)) throw new Error('file n must be finite')
   return file.lengths.map((l, i) => {
-    const s = { id: l?.id, role: l?.role, px: l?.px, n: l?.n ?? file.n }
+    const s = { id: l?.id, role: l?.role, px: l?.px, n: l?.n ?? l?.linked?.bodyPx ?? file.n }
+    if (l?.linked !== undefined) { linkedInputs(l.linked); s.linked = l.linked }
     if (!isText(s.id) || !Number.isFinite(s.px)) throw new Error(`size ${i + 1}: needs an id and px, a number`)
     if (!(Number.isFinite(s.n) && s.n > 0)) throw new Error(`${s.id}: needs n, the font size it belongs to in px, on the size or on the file`)
     return s
@@ -126,7 +137,7 @@ export function check(rule, sizes) {
       const u = tidy(rounded(rule.unit.of({ n: s.n }), rule.unit.round))
       if (!Number.isFinite(u)) throw new Error(`role "${s.role}": unit formula "${rule.unit.formula}" gives no finite number at n ${s.n}`)
       if (u <= 0) throw new Error(`the unit gives no size over 0 at n ${s.n}`)
-      const exact = part.of({ n: s.n, u }), gives = tidy(rounded(exact, part.round))
+      const exact = part.of({ n: s.n, u, local: s.linked }), gives = tidy(rounded(exact, part.round))
       if (!Number.isFinite(exact) || !Number.isFinite(gives)) throw new Error(`role "${s.role}": formula "${part.formula}" gives no finite number at n ${s.n}`)
       Object.assign(said, { u, gives, exact: tidy(exact) })
       said.state = near(s.px, said.gives) ? 'follows' : 'differs'
@@ -137,7 +148,7 @@ export function check(rule, sizes) {
     used.add(a)
     return { ...said, state: 'accepted', reason: a.reason }
   })
-  return { sizes: out, unused: rule.accepted.filter((a) => !used.has(a)), idle: [...rule.roles.keys()].filter((name) => !sizes.some((s) => s.role === name)) }
+  return { ...(rule.profile ? { profile: rule.profile } : {}), sizes: out, unused: rule.accepted.filter((a) => !used.has(a)), idle: [...rule.roles.keys()].filter((name) => !sizes.some((s) => s.role === name)) }
 }
 
 const NEVER = ['whether a size is large enough to read or to press: a size can follow the rule and still be too small', 'whether the rule itself is a good one', 'sizes that are not in the list of sizes', 'a size next to its neighbour (neighbours.mjs)', 'the page when it is narrow, low or has large text (conditions.mjs)']

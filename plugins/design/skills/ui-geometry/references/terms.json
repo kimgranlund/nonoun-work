@@ -15,6 +15,72 @@
  ],
  "concepts": [
   {
+   "id": "linked-step",
+   "term": "Text step",
+   "definition": "A quarter of local body type.",
+   "layer": "unit",
+   "intent": "Identify the source of a linked length.",
+   "names": [
+    "id:linked.textStep",
+    "id:linked.labelLine",
+    "id:linked.bodyLine",
+    "id:linked.iconSmall",
+    "id:linked.iconMedium",
+    "id:linked.iconLarge",
+    "flag:--linked"
+   ]
+  },
+  {
+   "id": "linked-height",
+   "term": "Control unit",
+   "definition": "One eighth of the nominal linked height.",
+   "layer": "controls",
+   "intent": "Identify the source of a linked length.",
+   "names": [
+    "id:linked.controlHeight",
+    "id:linked.controlUnit",
+    "id:linked.controlRadius"
+   ]
+  },
+  {
+   "id": "linked-cell",
+   "term": "Cell clearance",
+   "definition": "Outside inset of a centered medium icon, less one border inside.",
+   "layer": "controls",
+   "intent": "Identify the source of a linked length.",
+   "names": [
+    "id:linked.mediumIconOuterInset",
+    "id:linked.mediumIconClearance"
+   ]
+  },
+  {
+   "id": "linked-parts",
+   "term": "Part gap",
+   "definition": "One space between adjacent parts. Exposed ends have separate padding.",
+   "layer": "controls",
+   "intent": "Identify the source of a linked length.",
+   "names": [
+    "id:linked.textEnd",
+    "id:linked.iconEnd",
+    "id:linked.partGap"
+   ]
+  },
+  {
+   "id": "linked-layout",
+   "term": "Layout unit",
+   "definition": "A text step times the layout factor. The field label gap stays one text step.",
+   "layer": "layout",
+   "intent": "Identify the source of a linked length.",
+   "names": [
+    "id:linked.layoutUnit",
+    "id:linked.controlGap",
+    "id:linked.fieldLabelGap",
+    "id:linked.fieldGroupGap",
+    "id:linked.cardInset",
+    "id:linked.pageInset"
+   ]
+  },
+  {
    "id": "scope-size",
    "term": "n, F",
    "layer": "unit",

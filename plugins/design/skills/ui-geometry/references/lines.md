@@ -277,3 +277,7 @@ Each row of `node scripts/derive.mjs` at default density and κ, as the line a·
 | `layout.width.header` | 50 | — | — | 6n − 34 |
 | `layout.width.docking-width` | panel + measure + 2M: under it the panel does not fit beside a full measure | — | — | 68n − 36 |
 <!-- /generated:every -->
+
+## Linked spacing
+
+Use `--preset linked --lines`. For fixed height steps, layout factor and ratios each role is linear in local body size. Medium icon clearance has an offset of minus one border. A radius in control units reaches its cap at four units for every size. A fixed CSS length override can instead cross the half-height cap as type grows, changing the slope of thirds padding. A new size or local override starts another set of lines. `--emit css` keeps live dependencies and the cap. `--emit json` gives formulas, sampled lines and lengths. One standard-height measurement cannot distinguish control units from text steps.

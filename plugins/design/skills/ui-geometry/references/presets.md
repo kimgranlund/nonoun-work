@@ -44,3 +44,15 @@ Every constant a preset fixes, with the standard preset's value. The equations n
 | endCellShare, endEmptyShare | a button's icon end and empty end (×H) | 1, ½ | | , 1 |
 
 Colour, material, faces and a label's case and tracking are the theme's too, but not lengths, so not here. The colour-only themes (Mauve and Violet, Sage and Teal) change no length; Soft and Roomy and Glass are not carried yet. Under affine-editorial, the four corner rows nested in its 3px corner (r_o, r_s, r_row and the hosted ring radius) bend at 10 and 11px: `--emit` writes them as clamp(r/2, max(r − M, M), r) through `var()` of the rows they read, so they hold at every n, and `scripts/check-emit-browser.mjs` checks the preset like the others.
+
+## Linked profile
+
+Select `--preset linked` for new linked work. With no profile request preserve the project's preset or use the CLI default `affine`. This profile has its own 20 spacing and type rows, separate from the full preset tables. See [equations §22](equations.md#22-linked-control-spacing-v1).
+
+`LINKED_DEFAULTS` in `scripts/derive.mjs` uses 16px, 8 steps, standard layout, a 1px border and linked corners and ends. Save `{"profile":"linked","linked":{"heightSteps":10,"layoutFactor":1.25}}` and pass its path to `--preset`. `--linked` accepts a JSON object overriding individual saved settings. `--n` wins over `bodyPx`.
+
+- `bodyPx` (positive), `heightSteps`, `layoutFactor` (choices in §22), `borderPx` (0, 1 or 2).
+- `corner` (`linked`, `square`, `pill`), `radiusUnits` (linked corner only), `textPadding` (`linked` or `thirds`).
+- `sidePaddingUnits` (linked text ends only), `iconPaddingUnits`, `partGapUnits` (nonnegative). `partGapBasis` uses `control` by default. Choose `step` to pin the part gap to text steps.
+
+Run `node scripts/derive.mjs --preset linked --linked '{"heightSteps":10,"partGapUnits":3}' --json` for a 40px control with 10px padding and a 15px part gap. Replace `--json` with `--emit css --scope F` for rules on `:root, [data-scope]`. Put `data-scope` on each region or individual control changing `--control-height-steps`, `--layout-factor` or another multiplier. CSS substitutes variables where declared, so that element must re-declare dependent roles. Remove a local multiplier to inherit the parent again.

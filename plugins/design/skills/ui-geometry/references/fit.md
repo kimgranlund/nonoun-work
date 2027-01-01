@@ -141,3 +141,11 @@ A dense tool (a synth rack, a mixer, an inspector) often owns a page grid from i
 ## Worked example
 
 shadcn/ui dashboard-01 (new-york-v4) at 1440px, n = 14: q = 4px. Its button sizes are densities: S = 20px = 5q at every size, I = 1.5q (sm, h 32) and 2q (default, h 36), the same slot as the standard preset. Its tab list pads 3px, exactly the standard preset's frame padding d_c = ¾q; the segments inside are 29px where h − 2d_c gives 30, and their 8px corners miss the concentric r − d_c = 9 by a pixel. Sidebar rows are h at the sm density (32px); table rows (53px) are not a control height. It departs in four places: paddings do not absorb their 1px borders (17, 13, 25px), cards are less round than their padding (R 14px < d 24px, so nothing inside a card can be concentric with it), the card grid gutter is 16px where G = M/2 gives 12, and table rows hold 32px controls with 8px padding instead of hosting items. Layout margin fits: M = 6q.
+
+## Declared linked measurements
+
+Pass `--preset linked` or put `"profile":"linked"` on the lengths file. Use role names from [the cases](linked-spacing-cases.json) and record padding from inside the border. For example, measure `{"n":16,"lengths":[{"id":"large","role":"partGap","linked":{"heightSteps":10},"px":8}]}`. The fit reports a −2px residual. A single sample cannot establish the profile. Vary height for `partGap` and layout for `controlGap`, keeping other choices fixed. The sweep flags indicate coverage. Inspect the residuals to judge agreement.
+
+Use `{"profile":"linked"}` in the [rule file](rule.md) to check the same measurements. Set shared choices under `linked` on the rule and override individual keys on a measurement. An explicit `"partGapBasis":"step"` makes that 8px gap intentional.
+
+For cross-kit evidence, see [linked kit parity](linked-kit-parity.md). It separates the historical fit, published defaults and opt-in builds.
