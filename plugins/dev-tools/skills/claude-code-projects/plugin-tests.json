@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "dev-tools-cloud-preflight", "run": ["python3", "-B", "scripts/test_preflight.py"]}
+  ]
+}

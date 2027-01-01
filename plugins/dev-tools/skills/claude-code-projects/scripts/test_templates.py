@@ -54,6 +54,23 @@ class TemplateCase(unittest.TestCase):
         write(self.project / 'scripts/cloud-setup.sh', (TEMPLATES / 'cloud-setup.sh').read_text(), 0o755)
 
 
+class HookTests(TemplateCase):
+    def test_settings_skip_local_and_surface_remote_failure(self):
+        settings = json.loads((TEMPLATES / 'settings.json').read_text())
+        command = settings['hooks']['SessionStart'][0]['hooks'][0]['command']
+        project = self.tmp / 'project with spaces'
+        write(project / 'scripts/cloud-setup.sh', 'echo attempted\nexit 7\n')
+        for remote in (None, 'false', 'true'):
+            with self.subTest(remote=remote):
+                env = dict(PATH=os.environ['PATH'], CLAUDE_PROJECT_DIR=str(project))
+                if remote:
+                    env['CLAUDE_CODE_REMOTE'] = remote
+                run = subprocess.run(['bash', '-c', command], cwd=self.tmp, env=env,
+                                     stdout=subprocess.PIPE, text=True)
+                self.assertEqual('attempted\n' if remote == 'true' else '', run.stdout)
+                self.assertEqual(7 if remote == 'true' else 0, run.returncode)
+
+
 class DependencyTests(TemplateCase):
     def setUp(self):
         super().setUp()

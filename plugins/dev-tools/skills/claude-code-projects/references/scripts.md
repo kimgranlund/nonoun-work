@@ -4,7 +4,7 @@ The cloud VM is Ubuntu Linux, running setup as root. Local work is usually macOS
 
 ## Probe, then pin
 
-- **Find out what the VM has; don't assume it.** Have the first cloud session run this and paste the output into the entry file or the README: `uname -a; python3 --version; node --version; npm --version; git --version; command -v uv pnpm bun deno jq rg`. Image contents and versions can change, so record them with a date.
+- **Probe before setup.** In Bash run `uname -sm; python3 --version; node --version; npm --version; git --version; for t in uv pnpm bun deno jq rg; do command -v "$t" >/dev/null && echo "$t present" || echo "$t missing"; done`. Record versions and date without machine names or paths.
 - **Pin runtimes in the repo, not on the machine.**
   - Node: `.nvmrc` or `engines` in `package.json`, plus a committed lockfile, installed with `npm ci`.
   - Python: `requires-python`, or a documented minimum; a `requirements.txt` with a lockfile or exact pins; a `.venv` created by setup.
@@ -14,16 +14,16 @@ The cloud VM is Ubuntu Linux, running setup as root. Local work is usually macOS
 ## Shell (bash, sh)
 
 - **Use a portable first line.** Start scripts with `#!/usr/bin/env bash`. Declare bash features as bash, because `sh` is `dash` on Ubuntu. Use `set -uo pipefail` and handle each failure with a message. Avoid `set -e` in setup scripts, where one failed step should warn, not abort the rest.
-- **Commit the executable bit** (`git update-index --chmod=+x`), or call scripts as `bash script.sh`. Hooks and the entry file should use the `bash ...` form.
-- **macOS ships BSD tools and Linux ships GNU tools, and they differ:**
+- **Commit executable scripts.** After staging, use `git update-index --chmod=+x scripts/cloud-setup.sh` for the setup script. Also set the working copy executable with `chmod +x scripts/cloud-setup.sh`. Hooks and the entry invoke it through Bash.
+- **macOS ships BSD tools and Linux ships GNU tools.** These are flag comparisons, not commands to paste:
 
 | Breaks | macOS (BSD) | Linux (GNU) | Portable choice |
 |---|---|---|---|
-| In-place edit | `sed -i ''` | `sed -i` | `sed -i.bak ... && rm *.bak`, or Python |
+| In-place edit | `sed -i ''` | `sed -i` | Python or a backup suffix on a single file |
 | Resolve path | no `readlink -f` (older macOS) | `readlink -f` | `cd "$(dirname ...)" && pwd`, or `realpath` from Python |
 | Dates | `date -v-1d`, `date -j -f` | `date -d` | Python or Node for any date arithmetic |
 | File stats | `stat -f %z` | `stat -c %s` | `wc -c <file`, or Python |
-| Hashes | `shasum -a 256` | `sha256sum` | `python3 -c 'import hashlib,...'`, or check which exists |
+| Hashes | `shasum -a 256` | `sha256sum` | Python's hashlib, or check which exists |
 | Regex | `grep -E`; no `-P` | `grep -P` available | `grep -E` only |
 | Base64 | `base64 -D` (older) | `base64 -d` | `base64 --decode` |
 | `xargs`, `find` | no `-r`; `find -E` | `-r`; `-regextype` | avoid flags that only exist in one of them |
@@ -60,12 +60,12 @@ The cloud VM is Ubuntu Linux, running setup as root. Local work is usually macOS
 
 ## Pre-flight checks to run locally
 
-Each check below prints the matching lines, which a person then reads. They are a starting point for review, not a gate: comments and error messages match too. Patterns use POSIX ERE only (no `\b`), because macOS `git grep -E` does not support it; paths are quoted so zsh does not expand them.
+From the repository root, run these Bash checks on tracked files (stage reviewed additions first). Inspect matches locally. Exit 1 from grep means no matches, not a failed audit. Check errors separately. Quoted paths and POSIX ERE patterns work with macOS Git too.
 
 To make a lockfile without writing to the user's npm cache: `npm install --package-lock-only --cache "$(mktemp -d)"`.
 
 ```bash
-git grep -nE '/Users/|/home/|/opt/homebrew|/usr/local/Cellar|~/|\$HOME/\.claude' -- ':!*.md'
+git grep -nE '/Users/|/home/|/opt/homebrew|/usr/local/Cellar|~/|\$HOME/\.claude|\.\./[^[:space:]]*node_modules' -- ':!*.md'
 git grep -nE "sed -i ''|readlink -f|date -v|stat -f|shasum |grep -P|(^|[^[:alnum:]_])(open|pbcopy|osascript|brew) " -- '*.sh' '*.bash' '*.mk' 'Makefile' '.githooks/*'
 git grep -nE '^#!' -- '*.sh' '*.py' '*.mjs' | grep -v 'env '
 git ls-files -s -- '*.sh' | awk '$1 != "100755"'
