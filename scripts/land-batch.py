@@ -60,6 +60,21 @@ def remote():
     return tips[MAIN], tips.get(BACKUP, "")
 
 
+def check_destinations(tree, before, after):
+    # Both merge and read-tree can overwrite ignored files. Check every added
+    # path, including rename targets and file/directory replacements.
+    added = git(tree, "diff", "--no-renames", "--ignore-submodules=none", "--name-only",
+                "--diff-filter=A", "-z", before, after, "--")
+    for name in filter(None, added.split("\0")):
+        path = tree
+        for part in Path(name).parts:
+            path /= part
+            if not os.path.lexists(path):
+                break
+            require(path != tree / name and not path.is_symlink() and path.is_dir(),
+                    f"occupied destination: {name!r}")
+
+
 def compare(checked, tip):
     paths = git(ROOT, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z",
                 checked, tip, "--").split("\0")
@@ -180,14 +195,7 @@ class Batch:
             send(f"update HEAD {self.tip} {self.base}\nverify refs/heads/{self.args.name} {self.tip}\nprepare",
                  "prepare: ok")
             require(self.local() == (self.base, self.tip), "main or trial moved before fast-forward")
-            # read-tree can overwrite ignored files. Refuse occupied destinations,
-            # including file/directory replacements, before updating the checkout.
-            added = git(ROOT, "diff", "--no-renames", "--name-only", "--diff-filter=A", "-z",
-                        self.base, self.tip, "--")
-            for name in filter(None, added.split("\0")):
-                path = Path(name)
-                require(not os.path.lexists(path) and all(not p.is_symlink() and
-                        (not p.exists() or p.is_dir()) for p in path.parents), f"occupied destination: {name!r}")
+            check_destinations(ROOT, self.base, self.tip)
             git(ROOT, "read-tree", "-u", "-m", self.base, self.tip)
             try:
                 send("commit", "commit: ok")
@@ -208,7 +216,13 @@ class Batch:
         if self.args.go and first:
             self.save()
             if not done["merge main into trial"]:
-                git(self.tree, "merge", "--no-ff", "--no-edit", "--no-autostash", "--no-overwrite-ignore", self.base)
+                # Inspect the actual merge result, including directory renames,
+                # without first writing files or conflict markers into the trial.
+                merged = git(self.tree, "merge-tree", "--write-tree", self.tip, self.base)
+                require(re.fullmatch(SHA, merged), "unexpected merge tree")
+                check_destinations(self.tree, self.tip, merged)
+                git(self.tree, "merge", "--strategy=ort", "--no-ff", "--no-edit", "--no-autostash",
+                    "--no-overwrite-ignore", self.base)
                 self.tip = git(self.tree, "rev-parse", "HEAD")
                 require(self.inspect()["merge main into trial"], "merge did not bring in main")
                 self.save()

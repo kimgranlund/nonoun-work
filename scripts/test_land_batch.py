@@ -190,6 +190,36 @@ exec {real} "$@"
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.unlanded()
 
+    def trial_obstruction(self, name):
+        (self.root / ".git/info/exclude").write_text(name + "\n")
+        path = self.tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("private trial changes")
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+        refs = self.git("show-ref"), self.git("show-ref", tree=self.origin)
+        self.land(error="occupied destination")
+        self.assertEqual(path.read_text(), "private trial changes")
+        self.assertEqual((self.git("show-ref"), self.git("show-ref", tree=self.origin)), refs)
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+        self.assertFalse((self.folder / "MERGE_HEAD").exists())
+
+    def test_ignored_trial_file(self):
+        self.trial_obstruction("docs/work/item")
+
+    def test_ignored_trial_directory(self):
+        self.trial_obstruction("docs/work/item/subfolder/private")
+
+    def test_ignored_trial_parent(self):
+        self.trial_obstruction("docs/work")
+
+    def test_unrelated_ignored_file(self):
+        (self.root / ".git/info/exclude").write_text("docs/work/notes\n")
+        notes = self.tree / "docs/work/notes"
+        notes.parent.mkdir(parents=True)
+        notes.write_text("keep")
+        self.land()
+        self.assertEqual(notes.read_text(), "keep")
+
     def test_checkout_obstruction(self):
         self.commit(self.tree, "docs/reports/new", "checked")
         (self.root / ".git/info/exclude").write_text("docs/reports/new\n")
