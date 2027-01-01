@@ -33,7 +33,10 @@ class Example(unittest.TestCase):
                 env=dict(os.environ, TMPDIR=tmp))
             self.assertEqual(output.splitlines()[0], "pong")
             self.assertIn("CLEAN", output)
-            root, = Path(tmp).glob("*/local-demo")
+            # macOS mktemp ignores TMPDIR, so take the folder from the example's own output.
+            root = Path(output.splitlines()[1])
+            self.assertEqual(root.name, "local-demo")
+            self.addCleanup(shutil.rmtree, root.parent)
             for host in ("claude", "codex"):
                 manifest = json.loads((root / f".{host}-plugin/plugin.json").read_text())
                 self.assertEqual(manifest["skills"], "./skills/")

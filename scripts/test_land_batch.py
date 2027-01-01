@@ -49,7 +49,8 @@ class Landing(unittest.TestCase):
         self.log = home / "report"
         self.tree = self.root / ".worktrees/trial"
         self.env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
-                        LC_ALL="C", GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1", HOME=str(home), TRACE=str(self.trace))
+                        LC_ALL="C", GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1", HOME=str(home), TRACE=str(self.trace),
+                        PYTHONDONTWRITEBYTECODE="1")  # Apple's Python keeps its cache in HOME
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
