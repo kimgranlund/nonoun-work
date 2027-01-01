@@ -30,6 +30,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1629 | [1629-copied-files-are-no-test-cases](https://github.com/kimgranlund/nonoun-work/issues/1264) | sdlc: a loop that only prepares files does not count as test cases | bug | L2 | P2 | none | 🔵 ready |
 | T-1630 | [1630-left-over-check-is-seen](https://github.com/kimgranlund/nonoun-work/issues/1265) | repository: the browser runner test sees a check that was left running | bug | L1 | P2 | none | 🔵 ready |
 | T-1631 | [1631-lanes-tests-in-more-jobs](https://github.com/kimgranlund/nonoun-work/issues/1267) | sdlc: the lanes tests no longer decide how long the full check takes | chore | L2 | P2 | none | 🔵 ready |
+| T-1632 | [1632-app-as-cli-cloud-agent-trials](https://github.com/kimgranlund/nonoun-work/issues/1270) | dev-tools: app-as-cli says what two trials with a cloud agent showed | feature | L2 | P2 | none | 🔵 ready |
+| T-1633 | [1633-what-others-wrote](https://github.com/kimgranlund/nonoun-work/issues/1271) | dev-tools: a read-only command lists what other people wrote in your repositories | feature | L3 | P2 | none | 🔵 ready |
+| T-1634 | [1634-where-an-owner-answers-once](1634-where-an-owner-answers-once/handoff.md) | sdlc: a report on where an owner can give an answer that no agent can forge | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1563 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -52,7 +55,7 @@ Closed: 1563 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 7
+- ready: 10
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -60,6 +63,9 @@ Closed: 1563 done, 35 dropped (git log or .NNNN-* folders)
   - T-1629 sdlc: a loop that only prepares files does not count as test cases (1629-copied-files-are-no-test-cases)
   - T-1630 repository: the browser runner test sees a check that was left running (1630-left-over-check-is-seen)
   - T-1631 sdlc: the lanes tests no longer decide how long the full check takes (1631-lanes-tests-in-more-jobs)
+  - T-1632 dev-tools: app-as-cli says what two trials with a cloud agent showed (1632-app-as-cli-cloud-agent-trials)
+  - T-1633 dev-tools: a read-only command lists what other people wrote in your repositories (1633-what-others-wrote)
+  - T-1634 sdlc: a report on where an owner can give an answer that no agent can forge (1634-where-an-owner-answers-once)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
