@@ -51,7 +51,7 @@ Bash helper for known paths only. Use in an if condition with two commit IDs and
 ```sh
 needs_run() { # needs_run <base> <head> <path>...   0: run the suite, 1: leave it out
   local base=$1 head=$2; shift 2
-  ! git diff --quiet --no-renames "$base" "$head" -- "$@"
+  ! git --literal-pathspecs diff --quiet --no-renames "$base" "$head" -- "$@"
   # Changes and errors both mean run.
 }
 ```

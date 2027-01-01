@@ -27,9 +27,9 @@ For a slow test, separate setup, waits and assertions. Try shortening a needless
 In a copy outside the repository, verify a green baseline. Try the proposal (including any removal) there before testing the remaining check. Compare timings under similar load before claiming savings.
 
 - **A planted mistake turns the remaining check red.** Plant the failure from point 1, not an easier one. Read the output: red for this reason, not for a missing file.
-- **A harmless everyday change passes.** Restore the fault first and confirm green. Try a change from history or describe a realistic example if history is missing.
+- **A harmless everyday change passes.** Remove the planted fault first and confirm green. Try a change from history or describe a realistic example if history is missing.
 
-Take the mistake out again and see green, so that the red came from it. Red in both runs says that the check or its command is broken, not that it found the mistake. When only the everyday change is red, read why. The check may be too strict, or a limit may be almost used up. Both belong in the report.
+Red in both runs says that the check or its command is broken, not that it found the mistake. When only the everyday change is red, read why. The check may be too strict, or a limit may be almost used up. Both belong in the report.
 
 Write one of these next to each entry:
 
