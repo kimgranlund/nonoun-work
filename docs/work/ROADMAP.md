@@ -35,6 +35,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1634 | [1634-where-an-owner-answers-once](https://github.com/kimgranlund/nonoun-work/issues/1272) | sdlc: a report on where an owner can give an answer that no agent can forge | chore | L2 | P2 | none | 🔵 ready |
 | T-1636 | [1636-lowest-git-version](https://github.com/kimgranlund/nonoun-work/issues/1278) | sdlc: the lowest Git version is known, stated and checked | bug | L2 | P2 | none | 🔵 ready |
 | T-1637 | [1637-document-check-without-standing-warnings](https://github.com/kimgranlund/nonoun-work/issues/1279) | repository: the document check shows no warnings that everybody skips | chore | L2 | P2 | none | 🔵 ready |
+| T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
+| T-1639 | [1639-queue-test-names-the-git-error](1639-queue-test-names-the-git-error/handoff.md) | sdlc: the queue test says why a Git call failed | bug | L1 | P2 | none | 🔵 ready |
 
 Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -57,7 +59,7 @@ Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 12
+- ready: 14
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -70,6 +72,8 @@ Closed: 1564 done, 35 dropped (git log or .NNNN-* folders)
   - T-1634 sdlc: a report on where an owner can give an answer that no agent can forge (1634-where-an-owner-answers-once)
   - T-1636 sdlc: the lowest Git version is known, stated and checked (1636-lowest-git-version)
   - T-1637 repository: the document check shows no warnings that everybody skips (1637-document-check-without-standing-warnings)
+  - T-1638 sdlc: the notes of finished tickets stand in files by month (1638-notes-by-month)
+  - T-1639 sdlc: the queue test says why a Git call failed (1639-queue-test-names-the-git-error)
 - claimed: 2
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
   - T-1627 repository: the checks on a Mac start Git without the starter of Apple (1627-checks-use-the-real-git-on-macos), claimed by nonoun-author 2026-12-31, branch lane/T-1627-t1627
