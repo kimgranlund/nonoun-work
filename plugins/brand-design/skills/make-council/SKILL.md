@@ -18,12 +18,11 @@ argument-hint: "[domain name] [what's being judged]"
 
 **Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
 
-Stands up a brand-new council instance — the domain-neutral minting procedure for everything
-`council-rules` leaves to per-instance configuration, at the INSTANCE level rather than the
-single-persona level `make-critic` mints at. `check-brand-council` is this procedure's own worked
-reference instance throughout: its file layout, its `references/roster.md`, its
-`council-chair-agent` chair wiring, its four lens role agents (`strategy-convener` and siblings),
-and its calibration assets directory are what a new domain instance mirrors, not what it restates.
+Use `check-brand-council` as the model for a new council. Run the new skill for its own
+roster. The installed plugin root contains `skills/`, `agents/` and `scripts/`. Read
+`skills/council-rules/SKILL.md` there for shared mechanics. For each new seat follow
+`skills/make-critic/SKILL.md` with the new skill directory, handle, lens and agreed family.
+For a disposable rehearsal see `references/calibration-worked-example.md`.
 
 Parse `$ARGUMENTS` as `[domain name] [what's being judged]` — e.g. `code-review "pull request
 diffs"`, `product-copy "marketing landing pages"`.
@@ -35,9 +34,7 @@ diffs"`, `product-copy "marketing landing pages"`.
    - **What artifact type is under review** — a brief, a diff, a spec, a design file. This decides
      what "the artifact" means throughout the new convening skill.
    - **Which role families the roster needs** — the distinct lenses a real practitioner panel for
-     this domain would bring (analogous to brand's strategy/design/voice split). A domain that
-     genuinely needs only one lens may not need sub-councils at all — state that explicitly rather
-     than inventing a split with one member.
+     this domain would bring. For one family use one ordinary token without splitting it.
    - **Where it lives and for which hosts**: in a user's own project, ask for the hosts (Claude
      Code, Codex or both) and follow "Project-local instance" below.
    - **Minimum viable roster size** — no fixed number; as a floor, a sub-council needs two active
@@ -46,32 +43,25 @@ diffs"`, `product-copy "marketing landing pages"`.
      `references/severity-and-voting.md`, Eligibility).
 2. **Mint the new convening skill — the domain's own action-twin of `council-rules`, mirroring
    `check-brand-council`'s dual role (roster home + orchestrator + convening surface, all one
-   file).** New skill directory: `domain-council` or `check-domain-council` (substitute the actual
-   domain name; run the estate's naming validator against the manifest's ObjectVocab before
-   committing to one, never assume). Its SKILL.md:
+   file).** Choose a unique name like `check-product-copy-council`. Apply the project's
+   naming validator if it has one. Its SKILL.md:
    - Carries a "Roster" section that **cites `references/roster.md`** (seeded in step 3) — never a
      prose sub-council table — plus its own trust-boundary restatement of `council-rules`'
      principle applied to the new artifact type, and its own Phase 1/Phase 2 procedure copied in
      SHAPE from `check-brand-council`'s body, never its brand-specific content.
    - Cites `council-rules` for fan-out mechanics, severity/voting, synthesis shapes, calibration
      discipline, and the two-phase model — never restated locally.
-   - Houses its own critics at `<new-skill>/references/critics/critic-<handle>.md`, each minted via
-     `make-critic`, never hand-authored here.
-3. **Seed `references/roster.md`** — `council-rules`' `references/roster-file-contract.md` schema
-   (table + `## Groups` + `## Role agents`), one row per critic minted in step 2,
-   `role`/`status`/`seated`/`fixture` filled in as each critic seats. A role family with no lead
-   yet gets its own `## Groups` `leads:` entry naming that seat `VACANT` — one `leads:` entry per
-   sub-council is required, never left undeclared. Seed `## Role agents` too, mapping `chair` to
-   `council-chair-agent` (reused, step 4) and each ordinary sub-council to the role agent minted in
-   step 6 — every other key must match a `leads:` key exactly, `advisory` never appears as a key.
-   Run `scripts/roster_check.py <new-skill-dir>` against the seeded file before step 9's checker pass — a
-   bijection, mapping, or schema failure is fixed and re-run, never carried forward.
-4. **Chair wiring — reuse `council-chair-agent` by default.** Its input contract already
-   parameterizes the critic-shell agent by name and carries no brand-specific logic. A new domain
-   instance dispatches the SAME `council-chair-agent` for its own phase 2, naming its own
-   critic-shell agent in the sealed prompt — never a new Chair agent, unless phase 2 genuinely needs
-   a contract change to `council-chair-agent` itself, which forks back to `planner`
-   (`references/roster-and-chair-wiring.md` states the escalation path in full).
+   - Uses its own roster and persona paths. Keep the brand skill's reply format and check
+     (see [blind reply example](../check-brand-council/references/council-check.md#blind-reply-example)).
+3. **Prepare the roster before seating anyone.** Use `council-rules`' `references/roster-file-contract.md`.
+   Create `references/roster.md` with the table header and separator, `## Groups` with one
+   `leads:` line (each ordinary family starts at `VACANT`), and `## Role agents` mapping
+   `chair` and those families to their agent names. Even a single family needs its own
+   token and convener. Default to `full` for that case. Never map `full` or `advisory`.
+   **Finish steps 4 to 6 before calling make-critic.** Its check needs the role files.
+4. **Reuse `council-chair-agent`.** Follow [deliberation dispatch](../check-brand-council/references/deliberation-dispatch.md)
+   with the new shell. Route critics privately. Only anonymous claims and replies by slot
+   go to the Chair. See `references/roster-and-chair-wiring.md` for contract changes.
 5. **Mint the domain's own critic-shell agent, patterned off `brand-judge`.** Every council needs
    ONE critic-shell agent — the embodiment shell every persona in ITS roster runs inside. Pattern
    the new agent file off `brand-judge`'s body structurally verbatim (input contract, severity
@@ -83,20 +73,17 @@ diffs"`, `product-copy "marketing landing pages"`.
 6. **Mint ONE role agent per ordinary sub-council, patterned off `strategy-convener`.** Every
    sub-council needs its own addressable external seat (`council-rules`' `references/role-agents.md`)
    that a fleet or session can dispatch directly, bypassing the convening skill, to convene ONLY
-   that one sub-council and return a phase-1-only rolled-up read. Pattern each new agent file off
-   `strategy-convener`'s body structurally verbatim (input contract, method, output contract) —
-   only the `name:`, the sub-council/domain noun, and the description substitute. **Never one for
-   `full` or `advisory`** — the same reserved names `roster-file-contract.md` excludes from the
-   `sub-councils` column apply here. A sub-council seeded empty at mint time still gets its role
-   agent minted — its own empty-bench branch handles that at dispatch time.
-7. **Seed one calibration case.** `references/calibration-worked-example.md` walks a full worked
-   example — a tiny two-critic demo council standing up and catching one planted defect end to end.
+   that one sub-council and return a phase 1 read. Keep its input, method and output
+   structure. Adapt the name, description, family, roster and persona paths, shell and
+   host route to this instance. Even an empty ordinary family gets a convener.
+   Now seat each critic via `make-critic`, one row and matching file at a time. Check the final
+   roster again with `python3 -I "$BRAND_DESIGN/scripts/roster_check.py" "$COUNCIL"` (variables below).
+7. **Seed one calibration case.** See `references/calibration-worked-example.md`.
    Disclose the fixture as unpromoted markdown unless it has actually run enough live rounds to earn
    `calibration-discipline.md`'s promoted-script contract.
-8. **Declare both run modes explicitly** in the new skill's own body — Full (real `Agent`-tool
-   fan-out to the new critic-shell agent, `council-chair-agent` for phase 2) and Project
-   single-context (sequential persona simulation, Chair as an in-context role) — the same two rungs
-   `check-brand-council`'s "Run modes" states, mirrored not copied verbatim.
+8. **Declare both modes.** Full uses isolated critic calls and an isolated Chair for phase 2.
+   Project single-context simulates phase 1 sequentially. Disclose that reads are dependent
+   and mark requested deliberation UNMEASURED. Never simulate the Chair.
    For a brand instance using the bundled `brand-judge`, route Codex to the
    [shared CLI protocol](../check-brand-council/references/codex.md). Supply the project roster,
    eligibility rules and required corpus. Keep the runner in the plugin. A different critic
@@ -151,14 +138,13 @@ key such as `judge` or `critic-shell` fails the check. Reuse `brand-design:brand
 severity table fits, instead of step 5's new shell, and name it there: Claude Code dispatches it by
 that name, Codex uses the runner of step 8. The conveners name the same shell.
 
-**Nothing local is overwritten.** List the files to write first. If one exists, change nothing, name
-the path and the difference, and let the user decide. Add the `.name-map.md` line to `.gitignore`
-and confirm it with `git check-ignore` before you write the map.
+**Nothing local is overwritten.** List files first. If one exists, stop before writing,
+report the path and difference, and ask. Follow the ignore check in `references/project-council.md`.
 
-**Check each host on its own.** Step 3 runs the plain check on the roster. Once the thin files
-exist, run this plugin's `scripts/roster_check.py <council-skill-dir> --hosts claude,codex`, naming
-only the hosts the user chose. Each `FAIL` line starts with the part it belongs to: `Council`,
-`Claude Code` or `Codex`.
+**Checks for all instances.** Set `BRAND_DESIGN` to the installed plugin root and `COUNCIL` to
+the absolute new skill directory. Use Python 3. For projects, once the thin files exist run
+`python3 -I "$BRAND_DESIGN/scripts/roster_check.py" "$COUNCIL" --hosts claude,codex`
+with only the chosen hosts. Fix every failure before step 9.
 
 ## What this procedure does NOT do
 
@@ -171,25 +157,22 @@ later campaign step; this procedure's calibration seed is a disclosed worked exa
 
 **Full** (Claude Code/Cowork) — the whole procedure above, writing every file to disk and running
 real checker dispatches (the `harness` checkers, or step 9's fresh-context fallback without
-`harness`). **Project single-context** — the new skill's body, roster table, and
-critic-shell agent are drafted in-chat and disclosed as needing to be pasted into actual files once
-back in Full mode; the checker passes become self-review, disclosed as non-independent.
+`harness`). **Project single-context** uses disclosed non-independent self-review. With file
+access, write and check the project files. Without it, draft them in chat and report the file
+writes and checks still pending.
 
 ## Failure branches (not already covered in the steps above)
 
 - Domain intake surfaces only one role family → state explicitly that this instance runs with no
   sub-council split, never invent a second family to force one nobody asked for.
-- The proposed new skill name fails the naming validator → revise against `ObjectVocab`/`ProcessLex`
-  before minting anything.
+- If a project validator rejects the skill name, revise it before writing.
 - `council-chair-agent`'s existing contract genuinely cannot serve the new domain (a structural gap,
   not a convenience) → name the gap, escalate to `planner`, never fork the Chair in place.
 
 ## Done / NOT done
 
-Done when every checklist item in steps 1–10 above is satisfied and every checker pass is green
-(never an unresolved FAIL or a failing `roster_check.py`) — most notably: the new skill cites
-`council-rules` rather than restating it, `roster.md` passes `roster_check.py` including its
-`## Role agents` mapping, and no role agent was minted for `full` or `advisory`.
+Done when all ten steps pass, including the checker reviews and roster check. Verify the skill
+cites `council-rules` and no role agent was minted for `full` or `advisory`.
 
 ## References
 

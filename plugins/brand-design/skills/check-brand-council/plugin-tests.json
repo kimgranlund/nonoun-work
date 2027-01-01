@@ -1,0 +1,7 @@
+{
+  "tests": [{
+    "name": "brand-blind-example",
+    "run": ["python3", "-I", "tests/test_blind_example.py"],
+    "files": [".", "../../scripts/council_check.py"]
+  }]
+}

@@ -1,6 +1,7 @@
 # Persona template
 
-Every persona file follows this exact shape — the 14 files under
+For permanent seats use this shape. For a fictional rehearsal follow
+[the attribution convention](name-map-convention.md) for the disclaimer. The 14 files under
 `check-brand-council/references/critics/` are the worked examples this template is grounded in;
 read two or three of them side by side with this template before drafting a new one.
 

@@ -31,16 +31,16 @@ Never write the plugin's install path into the project: it differs per machine a
 
 ## Write order
 
-1. Ask for the hosts, then list every file above that they need.
+1. Ask for hosts. List the files above plus calibration fixtures and any private map.
 2. Look at each path before you write anything. If a file exists, leave it as it is, report the path
    and what you would have written, and ask. The same holds for `.claude/settings.json`,
    `.codex/config.toml` and hooks: this setup needs none of them, so it does not touch them.
 3. Append the name map to the project's `.gitignore`, without changing its other lines, for example
-   `/council/skills/<name>/.name-map.md`. Run
-   `git -c core.excludesFile=/dev/null check-ignore <that path>`, which leaves out your own global
-   ignore file, and go on only if it prints the path. If a rule in `.gitignore` conflicts with it, report the rule and stop.
-4. Write the council, the role texts and then the thin files. `make-critic` adds the personas, and
-   writes `.name-map.md` only now.
+   `/council/skills/<name>/.name-map.md`. From the project root set `MAP` to that path
+   **without** its leading slash. Run `git -c core.excludesFile=/dev/null check-ignore "$MAP"`
+   and continue only if it prints the path. Report conflicting rules and stop.
+   Keep the ignore rule even in a fictional rehearsal. Outside Git never write private data.
+4. Prepare the skill, roster and role texts before `make-critic`. Add the thin files last.
 5. Run the check for the chosen hosts and fix every `FAIL` line.
 6. When the user has committed the files, clone the repository into an empty temporary folder and
    run the check there. That shows what another person gets.
@@ -77,7 +77,7 @@ Roster: `references/roster.md`. Mechanics: brand-design's `council-rules`.
 - Claude Code: dispatch the shell with the Agent tool.
 - Codex: use the runner in brand-design's `check-brand-council`, `references/codex.md`. Find it in
   the installed plugin through the path of that skill.
-- Phase 2: the `chair` in the roster, with the shell's name in its input.
+- Phase 2: follow the plugin's deliberation dispatch. Only anonymous material goes to the Chair.
 ```
 
 File `council/skills/bakery-council/references/roster.md`:
@@ -189,7 +189,7 @@ For one host, leave out the other host's two files.
 
 ## What the check covers
 
-`roster_check.py <council> --hosts claude,codex` reports the shared council and each host apart. It
+The [skill's host check](../SKILL.md#project-local-instance) reports the shared council and each host apart. It
 fails:
 
 - a skill entry or role file that is missing, spelled in another case than on disk, or ignored by Git

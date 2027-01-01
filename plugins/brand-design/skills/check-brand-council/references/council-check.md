@@ -3,8 +3,8 @@
 `scripts/council_check.py` applies two `council-rules` tables on any host, without model calls:
 the [four outcomes of a blind reply](../../council-rules/references/blind-fanout-mechanics.md#four-outcomes-of-a-blind-reply)
 and the [three states of a joint finding](../../council-rules/references/two-phase-model.md#joint-findings-three-states).
-In Codex the [runner](codex.md) already applies both and writes `blind.json` and `joint.json`. In
-Claude Code run it yourself. Without a shell apply the tables by hand and say so.
+The isolated Codex [runner](codex.md) applies both. In Claude Code or a single context with
+shell access run the checker yourself. Without a shell apply the tables by hand and say so.
 
 Build each JSON input programmatically from the verbatim replies, outside Git. The packet has the
 fields in [Blind inputs](codex.md#blind-inputs), plus each critic's `report`. For this script only
@@ -22,7 +22,24 @@ fields in [Blind inputs](codex.md#blind-inputs), plus each critic's `report`. Fo
 python3 -I "$BRAND_DESIGN/scripts/council_check.py" outcomes < "$PACKET"
 ```
 
-`$BRAND_DESIGN` is the plugin root (`${CLAUDE_PLUGIN_ROOT}` in Claude Code).
+`$BRAND_DESIGN` is the plugin root (`${CLAUDE_PLUGIN_ROOT}` in Claude Code). Set `PACKET` to the
+private JSON file. Check the output even on exit 0. A failed seat appears in `retry`.
+
+## Blind reply example
+
+Tell each critic to use its exact roster handle for the persona name and the packet's
+`label` for the artifact. Require the four-column separator even for zero findings.
+For example, the `report` string for `participants["crumb-c"]` with label `Loaf` could read:
+
+```text
+Critic: crumb-c · Artifact: Loaf
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+| 1 | The ingredients contradict the allergy claim. | "Nut free" and "walnuts" | Critical |
+Verdict: Withdraw the claim before printing.
+```
+
+Use the same handle convention for deliberation. Never patch a returned report.
 
 ## Prepare the Claude Code Chair dispatch
 

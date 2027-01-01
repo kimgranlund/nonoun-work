@@ -2,23 +2,15 @@
 
 ## Why `council-chair-agent` is reused, never re-minted, by default
 
-`agents/council-chair-agent.md`'s own input contract already treats the critic-shell agent as a named
-PARAMETER, not a hardcoded fact: "the critic-shell agent's name (e.g. `brand-judge`) and its
-deliberation-round output contract" is item 5 of what every dispatch to it must carry. Read its
-body end to end — nowhere does it mention brand, brand-judge's severity table, or any brand-
-specific artifact type. Its whole contribution is routing, collection, anonymization bookkeeping,
-and roll-up formatting — genuinely domain-neutral mechanics, already generalized in the S3 build
-this ticket's campaign completed before S4. A new council instance dispatches this SAME agent for
-its own phase 2, naming its own critic-shell agent and its own anonymized finding set in the sealed
-prompt; nothing about `council-chair-agent`'s file changes.
+The host keeps the roster, assignments and judge prompts private. Follow
+[deliberation dispatch](../../check-brand-council/references/deliberation-dispatch.md).
+The Chair sees anonymous claims and replies by slot and returns a roll-up.
 
-**When a new Chair agent would actually be earned (rare):** only if a new domain's phase 2
-genuinely needs a contract change to what the Chair collects, routes, or returns — not a
-preference, a structural gap (e.g., a domain whose deliberation round needs a fundamentally
-different roll-up shape). That is a shared-agent contract change, which touches every existing
-consumer (`check-brand-council` included), so it routes to `planner` for a real design decision,
-never a silent per-domain fork of `council-chair-agent`'s body. This is the estate's ordinary
-generator/consumer boundary, not a make-council-specific rule.
+If a domain requires a different roll-up contract, escalate to `planner`. Never fork the
+shared Chair in place.
+
+For a project reusing the bundled shell follow [project wiring](project-council.md).
+The new shell instructions below apply only when a different shell is needed.
 
 ## Why the critic-shell agent is the ONE exception to "cite, don't restate"
 
