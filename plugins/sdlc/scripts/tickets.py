@@ -1002,7 +1002,11 @@ def layout_paths(root):
     <top>/W/NOTES.md, <top>/W). Any other value, both values in one file, topics without ticket_root: tickets, or
     an unsafe work_root raises Fail before anything is read or written, as ticket_dir does."""
     r = roots.resolve(root)
-    return LayoutPaths(r.layout, r.tickets, r.roadmap, r.notes, r.work)
+    # Consumers that need one existing path (lane merge, close staging and traces)
+    # use the active month once present, otherwise the latest file on this lane.
+    files, target = roots.note_files(r)
+    active = target if not files or target in files else files[-1]
+    return LayoutPaths(r.layout, r.tickets, r.roadmap, active, r.work)
 
 
 def work_dir(root):
@@ -1092,6 +1096,8 @@ def top_level_strays(root):
     allowed = ROOT_ALLOWED if lp.layout == 'topics' else TOP_ALLOWED  # check's allow list under topics (T-0586)
     if work_dir(root) is not None:  # T-0623: the roadmap and notes live in the work root, so a copy here is loose
         allowed = tuple(n for n in allowed if n not in ('roadmap.md', 'notes.md', 'notes'))
+    if lp.notes.parent == root:
+        allowed += tuple(p.name for p in roots.note_files(roots.resolve(root)).files)
     globs = config_top_level_allow(root)
     names = [p.name for p in sorted(root.iterdir())
              if p.name not in allowed and not p.name.startswith(('_', '.'))
@@ -2030,7 +2036,7 @@ def abs_path_warnings(root, ts):
     at most PLACEHOLDER_SHOWN lines, then one count line. Closed handoffs are history and never scanned. Nothing
     outside git."""
     base = file_base(root)
-    files = [layout_paths(root).notes, *roots.ledgers(root)]
+    files = [*roots.note_files(roots.resolve(root)).files, *roots.ledgers(root)]
     files += [layout_paths(root).tickets / slug / 'handoff.md' for slug, m in ts
               if not DOT_RE.fullmatch(slug) and m.get('status') not in ('done', 'dropped')]
     env = {k: v for k, v in os.environ.items() if k not in GIT_ENV_DROP}
@@ -3395,7 +3401,7 @@ def render(ts, root, links=None):
         href = (links or {}).get(m['id']) or f'{prefix}{slug}/handoff.md'
         rows.append(f"| {m['id']} | [{slug}]({href}) | {title} | {m['type']} |{area} {m['size']} | "
                     f"{m['priority']} | {deps} | {status} |")
-    follow = open_followups(lp.notes)
+    follow = [row for p in roots.note_files(roots.resolve(root)).files for row in open_followups(p)]
     tail = ('\n## Open follow-ups\n\n' + ''.join(f'- {line}\n' for line in follow)) if follow else ''
     stages = '\n## Stages\n\n' + '\n'.join(stage_lines(ts, prefix)) + '\n'  # T-1063: off the tracked entry files
     return (HEADER + '\n' + '\n'.join(rows) + '\n\n'
@@ -3912,10 +3918,14 @@ def router_bodies(root, ts):
     r, t = router_paths(root)
     name = contract_name(root)
     wd = work_dir(root)
+    resolved = roots.resolve(root)
+    single = resolved.notes
+    monthly = roots.note_files(resolved).target != single
+    note_name = f'{single.stem}-YYYY-MM.md' if monthly else single.name
     if roots.local_state(root):
         lp, cmd = layout_paths(root), tickets_cmd(root)
         body = (WORK_ROOT_TEMPLATE.replace(WORK_ROOT_ROUTER, WORK_ROOT_SKILL + (WORK_ROOT_CMD.replace('<CMD>', cmd) if cmd else ''))
-                .replace('<ROADMAP>', lp.roadmap.name).replace('<NOTES>', lp.notes.name))
+                .replace('<ROADMAP>', lp.roadmap.name).replace('<NOTES>', note_name))
         return {f'{t}/{name}': body, f'{t}/{BY_HAND}': by_hand_body(root, ts)}
     nested = ticket_dir(root) != root and wd is None
     topics = layout_paths(root).layout == 'topics'
@@ -3935,7 +3945,7 @@ def router_bodies(root, ts):
         lp = layout_paths(root)
         body = (body.replace(ROUTER_FLAT_INTRO, ROUTER_WORK_INTRO, 1).replace(ROUTER_FLAT_ALLOWED, ROUTER_WORK_ALLOWED, 1)
                 .replace('go to `notes.md`', 'go to `<NOTES>`').replace('<ROADMAP>', f'<T>/{lp.roadmap.name}')
-                .replace('<NOTES>', f'<T>/{lp.notes.name}'))
+                .replace('<NOTES>', f'<T>/{note_name}'))
     # archive/, work/archive/, or ../<work_root>/archive/ under a work root (T-0623)
     archive = pathlib.Path(os.path.relpath(layout_paths(root).work / 'archive', root)).as_posix() + '/'
     body, tickets_body = (b.replace('<ARCHIVE>', archive) for b in (body, tickets_body))
@@ -3973,11 +3983,13 @@ def router_bodies(root, ts):
     if wd is not None:
         up = pathlib.Path(os.path.relpath(root.resolve(), wd.resolve())).as_posix()
         out[f'{t}/{name}'] = (work_entry.replace('<ROADMAP>', layout_paths(root).roadmap.name)
-                              .replace('<NOTES>', layout_paths(root).notes.name).replace('<UP>', up)
+                              .replace('<NOTES>', note_name).replace('<UP>', up)
                               .replace('<R>', r))
     if topics:
         out[f'work/{name}'] = WORK_TEMPLATE
         out[f'notes/{name}'] = NOTES_TEMPLATE
+    if monthly and wd is None:
+        out = {label: text.replace('notes.md', note_name) for label, text in out.items()}
     out[BY_HAND] = by_hand_body(root, ts)
     return out
 
@@ -4653,20 +4665,16 @@ def private_notes_path(top, slug, revision=None):
     return path
 
 
-def append_notes(root, pid, title, entries):
+def append_notes(root, pid, title, entries, day=None):
     """Append one `## <id>: <title> (<date>)` block with a `- <tag>: <text>` line per entry to layout_paths(root).notes
     (<root>/notes.md, or <root>/notes/notes.md under `layout: topics`), creating its folder and the file with a
     heading first. Never a folder path, so the numbered reference scan never hits it, and never an absolute machine
     path (relative_paths, T-0662)."""
-    p = layout_paths(root).notes
-    p.parent.mkdir(parents=True, exist_ok=True)
-    old = p.read_text(encoding='utf-8') if p.is_file() else (
-        '# Notes\n\n`tickets.py close` appends follow-ups that did not become tickets.\n')
-    if not old.endswith('\n'):
-        old += '\n'
-    block = f'\n## {pid}: {title} ({datetime.date.today().isoformat()})\n\n' + ''.join(
+    day = day or datetime.date.today()
+    p = roots.note_files(roots.resolve(root), day).target
+    block = f'\n## {pid}: {title} ({day.isoformat()})\n\n' + ''.join(
         f'- {tag}: {relative_paths(text, root)}\n' for tag, text in entries)
-    p.write_text(old + block, encoding='utf-8')
+    roots.append_note(p, block, '# Notes\n\n`tickets.py close` appends follow-ups that did not become tickets.\n')
 
 
 def lane_report(root, pid):
@@ -5175,6 +5183,10 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         floor = max(floor, issue_store(root).max_id())
     # plan everything first, so a refusal in the middle writes nothing
     planned, notes, lines, dups, follow_lines, planned_at = [], [], [], [], [], None
+    day = datetime.date.today()
+    resolved = roots.resolve(root)
+    dest_notes = roots.note_files(resolved, day).target
+    sink = dest_notes.name if dest_notes != resolved.notes else 'notes.md'
     for i, item in enumerate(items, 1):
         tag, text = follow_tag(item)
         no_emphasis = re.sub(r'(?<!\w)_{1,2}(\S.*?\S|\S)_{1,2}(?!\w)', r'\1', text)
@@ -5209,7 +5221,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         if i != ticket:
             notes.append((tag, text))
             lines.append(f'{i}. {tag}: {title} note')
-            follow_lines.append(f'{tag}: {title} -> notes.md')
+            follow_lines.append(f'{tag}: {title} -> {sink}')
             continue
         def build(fl, base_=base_, title=title, ctx=f'Follow-up from {pid} ({origin}):\n\n{text}'):
             tid = f'T-{max(max((int(x["id"][2:]) for _, x in ts), default=0), fl) + 1:04d}'
@@ -5365,7 +5377,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         (td / s / 'handoff.md').write_text(t, encoding='utf-8')
         made.append(s)
     if notes:
-        append_notes(root, pid, meta.get('title') or slug, notes)
+        append_notes(root, pid, meta.get('title') or slug, notes, day)
     text = gh_text if gh_text is not None else final_text()
     h.write_bytes(text.encode('utf-8'))
     stray = closed_abs_paths(f'{h.parent.name}/handoff.md', text)  # T-0767
@@ -5386,7 +5398,7 @@ def cmd_close(root, slug, force=False, numbered=False, reason=None, dry_run=Fals
         ensure_numbered_config(root)
     out = (f'{pid} done' + (f' (closed by reason: {reason.strip()})' if reason is not None else '')
            + '; follow-up ticket: ' + (', '.join(made) or 'none')
-           + f'; {len(notes)} follow-up(s) appended to notes.md')
+           + f'; {len(notes)} follow-up(s) appended to {sink}')
     if dups:
         out += '; skipped duplicate(s): ' + ', '.join(dups)
     if skipped:
@@ -5562,9 +5574,10 @@ def cmd_check(root, numbered=False):
     if errs:
         raise Fail('\n'.join(errs))
     out = [f'ok: {len(ts)} tickets, roadmap current' if merged is None else f'ok: {len(merged)} tickets (issue store)']
-    follow = open_followups(layout_paths(root).notes)
+    files = roots.note_files(roots.resolve(root)).files
+    follow = [row for p in files for row in open_followups(p)]
     if follow:
-        out.append(f'open follow-ups: {len(follow)} unrouted in {layout_paths(root).notes}')
+        out.append(f'open follow-ups: {len(follow)} unrouted in {", ".join(map(str, files))}')
     out += placeholder_problems(root, td, ts)
     out += claim_warnings(root, td, ts)
     out += claim_ref_warnings(root, ts)
@@ -5810,7 +5823,8 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
         raise Fail('\n'.join(errs + ['nothing written: fix the problems above first']))
     router_preflight(root)
     entries = sorted(root.iterdir()) if root.is_dir() else []
-    loose = [e.name for e in entries if not e.is_dir() and e.name not in ROOT_ALLOWED
+    records = roots.note_files(roots.resolve(root)).files
+    loose = [e.name for e in entries if e not in records and not e.is_dir() and e.name not in ROOT_ALLOWED
              and not e.name.startswith(('_', '.')) and e.name not in ('roadmap.md', 'notes.md')]
     if loose:
         raise Fail('migrate-layout: these files at the root have no topic folder; move each into tickets/, work/ or '
@@ -5826,8 +5840,8 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
             moves.append((n, f'work/{n}'))
         elif n == 'roadmap.md' and e.is_file():
             moves.append((n, 'tickets/roadmap.md'))
-        elif n == 'notes.md' and e.is_file():
-            moves.append((n, 'notes/notes.md'))
+        elif e in records:
+            moves.append((n, f'notes/{n}'))
     taken = [dst for _, dst in moves if (root / dst).exists() or (root / dst).is_symlink()]
     if taken:
         raise Fail(f'migrate-layout: {", ".join(taken)} already exist(s); nothing written')
@@ -5972,18 +5986,21 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
                 add(e, new.tickets / e.name)
             else:
                 unknown.append(e)
+    records = roots.note_files(old).files
     if old.layout == 'topics':
         for e in sorted(old.tasks.iterdir()) if old.tasks.is_dir() else []:
             if e not in subs and e != old.archive:
                 add(e, new.tasks / e.name)
         for e in sorted(old.notes.parent.iterdir()) if old.notes.parent.is_dir() else []:
-            if e not in subs and e != old.notes:
+            if e not in subs and e not in records:
                 unknown.append(e)
     if unknown:
         raise Fail(f'{label}: these entries of an old topic dir have no place in the work root; move or remove each, '
                    f'commit, and rerun:\n' + ''.join(f'  {e.relative_to(top).as_posix()}\n' for e in unknown)
                    + 'nothing written')
-    for f in ('roadmap', 'notes', 'evals', 'proposals', 'archive', 'fleet'):
+    for path in records:
+        add(path, new.notes.with_name(new.notes.stem + path.name[len(old.notes.stem):]))
+    for f in ('roadmap', 'evals', 'proposals', 'archive', 'fleet'):
         add(getattr(old, f), getattr(new, f))
     moved = {s for s, _ in moves}
     globs = config_top_level_allow(root)

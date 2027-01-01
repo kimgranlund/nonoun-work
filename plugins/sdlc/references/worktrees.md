@@ -425,3 +425,18 @@ dry run; pass --apply to close
 Upgrading moves nothing. Lanes in `<project>.worktrees/`, `.worktrees/` and `.claude/worktrees/` stay registered, and every command still finds them. To move the eligible ones, run `bash "$SDLC/scripts/migrate-worktrees.sh"` from the primary checkout, read the plan, then repeat it with `--apply`. It keeps each tree's path below the old root, so `<project>.worktrees/inner/picker` goes to `inner/picker` under the root that probe names.
 
 It moves only landed, idle trees SDLC provably made, with `git worktree move`, and updates a record only after its move succeeded. The proof is a `.lane.json` whose lane, kind and branch match the tree and its Git registration, or, for a role's tree, a whole `.owner.json` in its `tmp/<name>/` whose run has ended. A folder name proves nothing: a tree with a missing, malformed or mismatched record stays, as does one whose destination is taken or redirected by a symlink. Preview and apply print a `skip <tree>: <reason>` line for each, and `--apply` checks everything again right before each move. A second run finds nothing to move.
+
+## Monthly ticket notes
+
+For a long history, wait until no lane is writing notes. Run these commands from the repository root with the SDLC scripts on hand.
+
+```sh
+python3 plugins/sdlc/scripts/roots.py split-notes
+python3 plugins/sdlc/scripts/roots.py split-notes --apply
+```
+
+The first command previews the file names and entry count. The second replaces the single file with siblings such as `NOTES-2026-11.md` and `NOTES-2026-12.md` in the work root. The older layouts use lowercase names beside the original `notes.md`. Refresh the generated instructions with `tickets.py roadmap`. Review and commit the move before opening new lanes. Update direct links to the moved entries.
+
+Readers visit months from oldest to newest. Entries keep their order within each month. Text before the first heading stays in the first file. An entry without a valid final `(YYYY-MM-DD)` goes in the newest month, or the current month if none is dated. Plans can still name the original path. A close, a plan stop or a promotion writes to the current month. Keep the monthly files together. If the original and monthly files coexist, compare their contents and reconcile them before continuing.
+
+When lanes add notes, the automatic union covers the current month if present, otherwise the newest existing month. Resolve a conflict in older history by hand.

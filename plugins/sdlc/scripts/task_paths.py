@@ -177,7 +177,10 @@ def sweep(root, scope=None):
             lines += [f'result\t{show(p)}\t{value}' for p, value in current_results(d)]
         except OSError as e:
             errors.append(f'{d}: cannot read its records: {e}')
-    lines.append(f'notes\t{show(r.notes)}' + ('' if r.notes.is_file() else '\tmissing'))
+    notes = roots.note_files(r)
+    lines.extend(f'notes\t{show(p)}' for p in notes.files)
+    if not notes.files:
+        lines.append(f'notes\t{show(notes.target)}\tmissing')
     return list(dict.fromkeys(lines)), errors
 
 
@@ -442,24 +445,33 @@ def list_rows(r, extra, unread, skipped):
     for folder in (r.top, r.top / 'docs'):
         if folder.is_dir():
             files += sorted(f for f in folder.iterdir() if f.name.lower() in LISTS and f.is_file())
-    if r.notes.is_file():
-        files.append(r.notes)
-    files = extra + files
+    notes = list(map(os.path.realpath, roots.note_files(r).files))
+    files = list(dict.fromkeys(map(os.path.realpath, extra + files + notes)))
     if not files:
         skipped.append('notes: this project has no notes file and no list; name one with --list FILE')
     rows = []
-    for f in dict.fromkeys(map(os.path.realpath, files)):
-        where = lambda n, f=f: f'{show(f)}:{n}'
-        try:
-            text = read(f)
-        except (OSError, UnicodeDecodeError) as e:
-            unread.append(f'{show(f)}: {e}')
+    # Monthly notes are one list: an answer may follow its question by months.
+    seen = set()
+    for f in files:
+        if f in seen:
             continue
-        items = bullets(text, where, unread)
-        mine = unsettled(text_rows(items, where, f == os.path.realpath(r.notes)), answers_of(items, where, unread), r.top)
+        group = notes if f in notes else [f]
+        seen.update(group)
+        questions, answers = [], []
+        for f in group:
+            where = lambda n, f=f: f'{show(f)}:{n}'
+            try:
+                text = read(f)
+            except (OSError, UnicodeDecodeError) as e:
+                unread.append(f'{show(f)}: {e}')
+                continue
+            items = bullets(text, where, unread)
+            questions.extend(text_rows(items, where, f in notes))
+            answers.extend(answers_of(items, where, unread))
+        mine = unsettled(questions, answers, r.top)
         decides = [x for x in mine if x['evidence'].startswith('under "')]
         if len(decides) > DECIDES:
-            skipped.append(f'{len(decides) - DECIDES} older `- decide:` lines of {show(f)}')
+            skipped.append(f'{len(decides) - DECIDES} older `- decide:` lines of {", ".join(map(show, group))}')
         old = [id(x) for x in decides[:-DECIDES]]
         rows += [x for x in mine if id(x) not in old]
     return rows

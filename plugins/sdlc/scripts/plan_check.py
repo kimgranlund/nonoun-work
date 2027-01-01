@@ -104,6 +104,15 @@ def notes_rel(root):
 def notes_rule(root):
     """(regex, where) for the stop-rule state path under root: the work-root NOTES.md, or the legacy .sdlc paths."""
     rel = notes_rel(root)
+    # Keep a plan written before migration valid, including across month boundaries.
+    try:
+        r = roots.resolve(root)
+        notes = roots.note_files(r)
+    except roots.Fail:
+        notes = None
+    if notes and notes.target != r.notes:
+        alias = r.notes.relative_to(r.top).as_posix()
+        return re.escape(alias[:-3]) + r'(?:-' + roots.MONTH + r')?\.md', alias
     if rel:
         return re.escape(rel), f'{rel}, the work root\'s notes file'
     return r'\.sdlc/notes(/notes)?\.md', '.sdlc/notes.md, or .sdlc/notes/notes.md with layout: topics'

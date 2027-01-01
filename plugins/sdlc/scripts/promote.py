@@ -63,16 +63,12 @@ def with_front_matter(text, keys):
     return '---\n' + ''.join('%s: %s\n' % kv for kv in keys) + '---\n\n' + text
 
 
-def notes_path(root):
-    state = os.path.join(root, '.sdlc')
+def notes_path(root, today=None):
     try:
-        notes = str(roots.resolve(pathlib.Path(state)).notes)
+        r = roots.resolve(pathlib.Path(root) / '.sdlc')
+        return str(roots.note_files(r, datetime.date.fromisoformat(today) if today else None).target)
     except roots.Fail as e:
         raise Refuse(str(e))
-    if os.path.commonpath([os.path.abspath(state), os.path.abspath(notes)]) != os.path.abspath(state):
-        return notes  # a work_root: line puts NOTES.md outside .sdlc
-    topics = os.path.join(state, 'notes', 'notes.md')
-    return topics if os.path.isfile(topics) else os.path.join(state, 'notes.md')
 
 
 def promote(root, artifact, home, slug=None, ticket=None, note=False, today=None):
@@ -107,16 +103,14 @@ def promote(root, artifact, home, slug=None, ticket=None, note=False, today=None
         raise Refuse('target exists, not overwriting: %s' % os.path.relpath(target, root))
     with open(artifact, encoding='utf-8') as f:
         body = f.read()
+    npath = notes_path(root, today) if note else None
     out = with_front_matter(body, keys)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     with open(target, 'x', encoding='utf-8') as f:
         f.write(out)
     rel = os.path.relpath(target, root)
-    if note:
-        npath = notes_path(root)
-        os.makedirs(os.path.dirname(npath), exist_ok=True)
-        with open(npath, 'a', encoding='utf-8') as f:
-            f.write('- %s: promoted %s to %s\n' % (today, orig, rel))
+    if npath:
+        roots.append_note(pathlib.Path(npath), '- %s: promoted %s to %s\n' % (today, orig, rel))
     return rel
 
 

@@ -636,10 +636,15 @@ def from_notes(repo, since, until, plugins, unknown, *, marked_only=False):
     line's commit time (git blame), else the heading date. A bullet whose first sentence records a criterion or gate
     as met (`<gate>: met`) is a pass, not a learning, and is skipped; `: partly met` and `: not met` stay."""
     try:
-        work = str(roots.ticket_dir(os.path.join(repo, '.sdlc')))
+        paths = roots.note_files(roots.resolve(os.path.join(repo, '.sdlc'))).files
     except roots.Fail:
-        work = None
-    path = os.path.join(work, 'NOTES.md') if work else None
+        paths = []
+    if not paths:
+        unknown.append('learnings.notes')
+    return [item for path in paths for item in notes_in(path, repo, since, until, plugins, unknown, marked_only)]
+
+
+def notes_in(path, repo, since, until, plugins, unknown, marked_only):
     text = read(path) if path else None
     if text is None:
         unknown.append('learnings.notes')

@@ -621,10 +621,10 @@ def blocked_owner(task, root, tid):
         return m.group(1).lower(), m.group(0).strip()[:120]
     if tid:
         try:
-            notes = sdlc_roots.resolve(pathlib.Path(root)).notes
+            paths = sdlc_roots.note_files(sdlc_roots.resolve(pathlib.Path(root))).files
         except sdlc_roots.Fail:
-            notes = pathlib.Path(root) / 'notes.md'
-        for line in fleet_collect.read_text(str(notes)).splitlines():
+            paths = []
+        for line in (line for p in paths for line in fleet_collect.read_text(str(p)).splitlines()):
             m = re.search(r'\bowner\s*[:=]\s*(user|factory)\b', line, re.I)
             if m and re.search(r'(?<![\w-])' + re.escape(tid) + r'(?!\d)', line):
                 return m.group(1).lower(), line.strip()[:120]
