@@ -1159,10 +1159,11 @@ def selftest():
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
+    lanes_jobs = ['lanes-%d' % i for i in range(1, 11)]  # T-1631
     for f in ('__init__', 'claims', 'closing', 'fixtures', 'landing', 'opening', 'ready', 'view'):  # T-1304
         got = s.select([PREFIX + 'scripts/lanes_tests/%s.py' % f])
         check('lanes_tests/%s.py: the lanes jobs and check.py' % f,
-              got == sel('lanes-1', 'lanes-2', 'lanes-3', 'lanes-4', 'lanes-5', 'lanes-6', 'check.py'), got)
+              got == sel(*lanes_jobs, 'check.py'), got)
     for f in ('claims', 'closing', 'landing', 'opening', 'ready', 'shared', 'view'):  # T-1305
         got = s.select([PREFIX + 'scripts/lane_%s.py' % f])
         check('lane_%s.py: the jobs of lanes.py, its importers\' too' % f, got == s.select([PREFIX + 'scripts/lanes.py'])
@@ -1208,7 +1209,7 @@ PYTHON
     check('lanes_tests/view.py: not migrate-worktrees', 'migrate-worktrees' not in got, got)
     for f in ('cost_estimate', 'fanout', 'gate_receipt', 'loosened', 'order', 'results', 'roots', 'steps', 'wtroot'):  # T-1305
         got = s.select([PREFIX + 'scripts/%s.py' % f])
-        check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, {'lanes-1', 'lanes-6'} <= set(got) and len(got) < n_all, got)
+        check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, set(lanes_jobs) <= set(got) and len(got) < n_all, got)
     check('a package that is no <name>_tests folder: all', s.select([PREFIX + 'scripts/traces/cli.py']) == s.names)
     skill_script = s.select([PREFIX + 'skills/decompose/scripts/coverage_check.py'])
     check('skill script: its job before the skills/ rule', skill_script == sel('check.py', 'coverage_check', 'settings_check'), skill_script)

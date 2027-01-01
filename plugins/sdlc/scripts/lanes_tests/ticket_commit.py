@@ -60,6 +60,6 @@ def case_ticket_commit(script, base):
 
 
 def register_selftest(script, base, cases, need, each_mutant):
-    @cases(10)
+    @cases(1)
     def ticket_commit():
         need('ticket commit', case_ticket_commit(script, base), 'only ticket outputs enter the commit')

@@ -1030,24 +1030,24 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(19)
+    @cases(8)
     def claim_roots():
         need('claim roots', case_claim_roots(script, base),
              'both root settings preserve claims across a change and drop them on release and close (T-1614)')
         need('claim root race', case_claim_root_race(script, base),
              'two processes preserve distinct claims, refuse collisions and recheck automatic open across roots (T-1614)')
 
-    @cases(9)
+    @cases(6)
     def claim_registration():
         need('claim registration', case_claim_registration(script, base),
              'the calling tree of a bare clone and a registered legacy lane retain ownership (T-1614)')
 
-    @cases(5)
+    @cases(1)
     def host_claim_root():
         need('host claim root', case_host_claim_root(script, base),
              'a registered host keeps its earlier claim without authority to acquire a new one (T-1614)')
 
-    @cases(19)
+    @cases(12)
     def claim_root_mutants():
         each_mutant((
             ('CLAIM-ROOTS', 'for w in ctx.wts:  # CLAIM-ROOTS', 'for w in ():', case_claim_roots,
@@ -1059,7 +1059,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'claim late open', 'without the final check a concurrent open can take an owned file (T-1614)'),
         ))
 
-    @cases(34)
+    @cases(16)
     def claims():
         need('claims', case_claims(script, base),
              'a second own claim is refused naming the owner, two append claims hold, --overlap and status show claims, '
@@ -1068,7 +1068,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'claims check refuses an owned path, warns on an append one and passes its own; ready, finish and finish '
              '--no-ticket stop with nothing pinned, committed or merged; released, ready pins and finish lands (T-0875)')
 
-    @cases(124)
+    @cases(45)
     def write_areas():
         need('area open', case_area_open(script, base),
              'open claims Files: own and Shared: and shared_paths: append; a folder, a glob, a new file and a pair of wildcards refuse '
@@ -1087,11 +1087,11 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('area sweep', case_area_sweep(script, base), 'a finished ticket and a live lane keep their claimed paths (T-1532)')
         need('area off', case_area_off(script, base), 'without the setting, or from fanout.py, nothing is claimed or refused (T-1286)')
 
-    @cases(179)
+    @cases(51)
     def area_mutants():
         each_mutant(AREA_MUTANTS)
 
-    @cases(80)
+    @cases(30)
     def areas():
         need('areas config', case_areas_config(script, base), 'an area: line has a name, alone when marked and paths; each bad line is named (T-1320)')
         need('areas match', case_areas_match(script, base), 'a path belongs to the first line that matches it, a shared one to none (T-1320)')
@@ -1104,11 +1104,11 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('areas cross', case_areas_cross(script, base), 'a ticket that crosses areas opens with one line, with a split from L3 up (T-1320)')
         need('areas bad', case_areas_bad(script, base), 'a bad line opens nothing; without the setting or a line nothing is said of areas (T-1320)')
 
-    @cases(4)
+    @cases(8)
     def list_bad_area():
         need('list bad area', case_list_bad_area(script, base), 'list reports bad area lines on stderr and keeps the rows (T-1539)')
 
-    @cases(8)
+    @cases(19)
     def list_bad_area_mutants():
         each_mutant((
             ('LIST-FAULT', 'config_areas(ctx)  # LIST-FAULT', 'pass', case_list_bad_area,
@@ -1117,10 +1117,10 @@ def register_selftest(script, base, cases, need, each_mutant):
              "list bad area empty ('--json',)", 'on stdout the warning breaks JSON (T-1539)'),
         ))
 
-    @cases(410)
+    @cases(174)
     def areas_mutants():
         each_mutant(AREAS_MUTANTS)
 
-    @cases(125)
+    @cases(52)
     def forward_mutants():
         each_mutant(FORWARD_MUTANTS)

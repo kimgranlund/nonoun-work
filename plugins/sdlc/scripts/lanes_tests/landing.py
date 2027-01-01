@@ -2646,7 +2646,7 @@ REWRITTEN_MUTANTS = (  # T-1314
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(252)
+    @cases(152)
     def finish():
         need('finish pass', case_finish_pass(script, base),
              'a pass verdict commits, lands through the gate, settles, closes, backs up and removes the lane; a rerun is done')
@@ -2712,37 +2712,37 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('finish live into', case_finish_live_into(script, base),
              'finish --no-ticket lands a live lane --into another branch there, main unmoved (T-0872)')
 
-    @cases(34)
+    @cases(10)
     def rewritten_report():
         need('finish rewritten', case_finish_rewritten(script, base) + case_finish_rewritten_step(script, base),
              'finish stops, nothing committed or merged, on a passing report that is not the recorded one, of any step; the recorded one lands (T-1314)')
         each_mutant(REWRITTEN_MUTANTS)
 
-    @cases(12)
+    @cases(9)
     def issue_store_claim_finish():
         need('issue store', case_issue_store_claim_finish(script, base),
              'with ticket_store: github open --claim claims a ticket only a ticket issue holds and commits its folder; '
              'finish closes the issue with its ## Outcome and drops the remote claim ref (T-0997)')
 
-    @cases(72)
+    @cases(53)
     def roadmap_warning():
         need('roadmap warning', [error for fail in (True, False) for mode in ('finish', 'finish after merge', 'land')
                                  for error in case_roadmap_warning(script, base, mode, fail)],
              'open, finish and land show one repair line only when the refresh fails (T-1585)')
 
-    @cases(139)
+    @cases(90)
     def ticket_notes():
         need('ticket notes', case_ticket_notes(script, base) + case_ticket_notes(script, base, True),
              'open and finish print each warning of the tickets.py call they ran and the source issue still open, and nothing else of it (T-1330)')
         each_mutant(NOTES_MUTANTS)
 
-    @cases(40)
+    @cases(48)
     def replaced():
         need('finish replaced', case_finish_replaced(script, base),
              'a lane that replaces every script finish runs from lands, and finish loads none of the new ones (T-1305)')
         each_mutant(LATE_MUTANTS)
 
-    @cases(99)
+    @cases(65)
     def landing():
         need('land paths', case_land_paths(script, base),
              'a file main brought is not the lane\'s after one merge, two, one not committed, a rebase, a stacked lane, a rewritten main and an upstream; one both '
@@ -2756,36 +2756,36 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('land red', case_land_red(script, base),
              'the second of two lanes that fail only together stops at land or settle, main unmoved; fixed, it lands (T-1288)')
 
-    @cases(154)
+    @cases(104)
     def land_mutants():
         each_mutant(LAND_MUTANTS)
 
-    @cases(64)
+    @cases(24)
     def interrupted_land():
         need('interrupted land', case_interrupted_land(script, base), 'only a reproducible automatic merge resumes after an interrupt (T-1528)')
 
-    @cases(16)
+    @cases(3)
     def first_check():
         need('first check', case_first_check(script, base), 'the first check runs even with an exact green receipt (T-1528)')
 
-    @cases(68)
+    @cases(38)
     def resume_mutants():
         each_mutant(RESUME_MUTANTS)
 
-    @cases(115)
+    @cases(60)
     def hand_resolution():
         need('hand resolution', case_hand_checks(script, base), 'a manual resolution passes marker, loosening and protected checks before settle (T-1527)')
 
-    @cases(36)
+    @cases(20)
     def hand_equal_counts():
         need('hand equal counts', case_hand_checks(script, base, 'equal') + case_hand_checks(script, base, 'equal_case'),
              'keeping only one parent loses a distinct assertion or test even when both sides have the same count (T-1527)')
 
-    @cases(50)
+    @cases(31)
     def resolution_mutants():
         each_mutant(RESOLUTION_MUTANTS)
 
-    @cases(193)
+    @cases(123)
     def by_hand_checks():
         need('hand open', case_hand_open(script, base),
              'a merge left open in the finish tree: finish names the files in conflict, or the command that commits it, and then lands it, the setting on or off (T-1311)')
@@ -2793,22 +2793,22 @@ def register_selftest(script, base, cases, need, each_mutant):
              'a file a commit in the finish tree changes is printed and needs a claim; a resolved conflict changes only the files in conflict, generated or not; main never moves on a stop (T-1311, T-1340)')
         need('hand own', case_hand_own(script, base), 'the commits finish makes there itself are not checked, on a rerun either (T-1311)')
 
-    @cases(360)
+    @cases(130)
     def hand_mutants_1():
         each_mutant(HAND_MUTANTS[::2])
 
-    @cases(360)
+    @cases(167)
     def hand_mutants_2():
         each_mutant(HAND_MUTANTS[1::2])
 
-    @cases(210)
+    @cases(151)
     def loosened_checks():
         need('loosened', case_loosened(script, base) + case_loosened_not(script, base) + case_loosened_gate(script, base),
              'finish stops with a line per loosened check, or without the section, and lands with --approved, kept in the Outcome; a neighbour that loosens '
              'nothing lands; a failed verdict, a red gate and a value that is no "<who: why>" still stop (T-1297)')
         each_mutant(LOOSE_MUTANTS)
 
-    @cases(160)
+    @cases(32)
     def new_skill_prompts():
         need('prompts', case_prompts(script, base),
              "only a new skill's own prompts can skip the extra gate, never the normal gate (T-1432)")
@@ -2816,7 +2816,7 @@ def register_selftest(script, base, cases, need, each_mutant):
             each_mutant([('PROMPTS-' + label, line, replacement, lambda s, b: case_prompts(s, b, label), 'prompts ' + label,
                           f'without this rule the {label} case skips the extra gate (T-1432)')])
 
-    @cases(370)
+    @cases(307)
     def own_checks():
         need('checks refuse', case_checks_refuse(script, base),
              'a lane that guts the gate script and breaks the code is refused with nothing merged and no tree left, after a killed finish too; without gate_files: it lands (T-1298)')
@@ -2828,7 +2828,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              "finish --no-ticket asks main's own checks too; no receipt stands in for either run, and a run that tests nothing is no pass (T-1298)")
         each_mutant(CHECKS_MUTANTS)
 
-    @cases(222)
+    @cases(172)
     def one_run():
         need('once', case_once(script, base),
              "the land gate runs once when only the ticket's records, its section of the notes file and generated files changed since, and finish names that run and its log; anything else, "
@@ -2836,14 +2836,14 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('once checks', case_once_checks(script, base), "the extra run with main's gate files stays and stands in for no normal run (T-1303)")
         each_mutant(ONCE_MUTANTS)
 
-    @cases(152)
+    @cases(144)
     def one_list():
         need('rule added', case_rule_added(script, base),
              'a made-up rule in the list stops finish with and without a ticket; one for a single form stops that form alone (T-1306)')
         need('rule killed', case_rule_killed(script, base), 'finish killed after each rule goes on from there in both forms and lands the lane once (T-1306)')
         each_mutant(LIST_MUTANTS)
 
-    @cases(97)
+    @cases(46)
     def gaps():
         need('judged', case_judged(script, base),
              'the pass of a hash_bound: lane with no ticket counts for the commit its verifier was sent, with write_areas: on; a later change, no commit, or one quoted in a line, stops it (T-1331, T-1340)')
@@ -2854,10 +2854,10 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('backup into', case_backup_into(script, base), '--backup on a finished lane pushes main only when the lane last landed into main (T-1331)')
         need('after due', case_after_due(script, base), 'a finish after one cut short between the landing and lane_after_land: names the commands and exits 1 (T-1331)')
 
-    @cases(138)
+    @cases(84)
     def gap_mutants_1():
         each_mutant(GAP_MUTANTS_1)
 
-    @cases(271)
+    @cases(147)
     def gap_mutants_2():
         each_mutant(GAP_MUTANTS_2)

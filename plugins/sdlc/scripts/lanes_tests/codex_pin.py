@@ -53,6 +53,6 @@ print('{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":5}}')
 
 
 def register_selftest(script, base, cases, need, each_mutant):
-    @cases(20)
+    @cases(15)
     def codex_pin():
         need('Codex pin', case_codex_pin(script, base), 'only the content sent to the verifier may land')
