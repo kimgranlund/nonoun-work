@@ -263,7 +263,7 @@ export function render(record, { channels, pages }) {
     out.push('', `## ${title}`, '')
     if (live) out.push(`Public: ${version ?? 'yes, the page names no version'}.`)
     else if (live === false) out.push(`Public: no, the page answered ${status} and offers no install.`)
-    else out.push('Public: unverified. A source version, a receipt, a dashboard or another channel does not prove it.')
+    else out.push('Public: unknown. A source version, a receipt, a dashboard or another channel does not prove it.')
     if (board.state === 'in review') out.push('', 'In review: submit nothing, and change nothing of the item.')
     if (board.rollout < 100) out.push('', `Rollout at ${board.rollout}%: people can have another version than the page names.`)
     out.push('', line('What', 'Value', 'Read at', 'Read on'), '|---|---|---|---|')
