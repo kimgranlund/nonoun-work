@@ -1,0 +1,3 @@
+{
+  "tests": [{"name": "brand-stack-example", "run": ["python3", "-B", "test_stack.py"]}]
+}
