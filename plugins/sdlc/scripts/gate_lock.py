@@ -1693,7 +1693,7 @@ M_BYPASS = "if is_short(e, pol) and in_reserve + n <= reserve and fits(usage, e[
 M_RUNITS = "return step if c and step and c - step >= step else 0" + '  # RESERVE-UNITS'
 M_LOAD = "if max_load and load is not None and load > max_load and (ledger['grants'] or legacy_n): break" + '  # LOAD-CAP'
 # the reap fakes: a python that records its pid and sleeps, its last argument the name that makes it match;
-# the orphaner double forks it so its parent is pid 1 and its own command line carries no matching name
+# the orphaner double forks it so it gets adopted and its own command line carries no matching name
 REAP_FAKE = "import os,time; open(os.environ['GL_PIDFILE'],'w').write(str(os.getpid())); time.sleep(300)"
 REAP_ORPHANER = ("import os,sys\n"
                  "if os.fork() == 0:\n"
@@ -2881,7 +2881,7 @@ def clean_env(tmp, **extra):
 
 
 def reap_case(py, tmp, label, tok, stop):
-    """A fake orphan (double fork, so its parent is pid 1) and a fake with a live parent, both named to match
+    """A fake orphan (double fork) and a fake with a live parent, both named to match
     and both found only through --match <their unique name>: the orphan is listed and alive by default, not
     listed under the default age, and (when stop) stopped by --kill; the live-parent fake is never listed
     and (when stop) never stopped. Returns the misses."""
@@ -2911,11 +2911,35 @@ def reap_case(py, tmp, label, tok, stop):
             return ['the fake processes did not start']
         o, l = pids['orphan'], pids['live'] = pid_of('o.pid'), pid_of('l.pid')
 
-        def parentless():
-            row = next((r for r in ps_rows() if r[0] == o), None)
-            return row is not None and (row[1] == 1 or proc_start(row[1]) is None)
-        if not waitfor(parentless):
-            return ['the fake orphan was not reparented to pid 1']
+        # setsid before the second fork makes the original parent the fake's process group leader.
+        original = os.getpgid(o)
+
+        def adopted():
+            return next((ppid for pid, ppid, _, cmd in ps_rows()
+                         if pid == o and name in cmd and ppid != original), None)
+        if not waitfor(adopted):
+            return ['the fake orphan was not reparented']
+        parent = adopted()
+        if parent is None:
+            return ['the fake orphan disappeared']
+        if parent != 1:
+            r = gl(py, env, 'reap', '--older-than', '0', *args)
+            if (r.returncode or '2 matching process(es) with a live parent skipped' not in r.stdout
+                    or listed(r.stdout, o) or listed(r.stdout, l) or not alive(o) or not alive(l)):
+                bad.append(f'adopter: expected both fakes skipped under the adopter, got {r.stdout!r} {r.stderr!r}')
+            # A live subreaper (e.g. check_pool) protects its children from reap. Give just this
+            # adopted fake a pid 1 parent in the test's ps output, including the pre-signal recheck.
+            runner = d / 'reap.py'
+            runner.write_text(f"""import importlib.util, sys
+spec = importlib.util.spec_from_file_location('subject', {str(py)!r})
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+real_rows = gate.ps_rows
+gate.ps_rows = lambda: [(pid, 1 if (pid, ppid) == ({o}, {parent}) else ppid, age, cmd)
+                        for pid, ppid, age, cmd in real_rows()]
+sys.exit(gate.main(sys.argv[1:]))
+""")
+            py = runner
         r = gl(py, env, 'reap', '--older-than', '0', *args)
         if not (r.returncode == 0 and listed(r.stdout, o) and 'nothing stopped' in r.stdout and alive(o)):
             bad.append(f'orphan: not listed by default or not left alone, rc={r.returncode} {r.stdout!r} {r.stderr!r}')
