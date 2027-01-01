@@ -25,14 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1650 | [1650-messages-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1296) | sdlc: the tests of messages.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
-| T-1651 | [1651-fleet-status-shows-waiting-questions](https://github.com/kimgranlund/nonoun-work/issues/1297) | sdlc: fleet-status shows the questions that wait in every project | feature | L2 | P2 | none | 🔵 ready |
 | T-1653 | [1653-no-python-parts-about-to-go](https://github.com/kimgranlund/nonoun-work/issues/1299) | repository: no script uses a part of Python that is about to go | chore | L2 | P2 | none | 🔵 ready |
-| T-1663 | [1663-corpus-kit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1321) | context: corpus-kit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1664 | [1664-generative-systems-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1322) | context: generative-systems is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1665 | [1665-design-crit-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1323) | design: design-crit is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1666 | [1666-make-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1324) | brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1667 | [1667-make-council-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1325) | brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1668 | [1668-check-brand-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1326) | brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
@@ -50,9 +43,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1682 | [1682-evaluation-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1357) | context: evaluation-system and decision-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1683 | [1683-classify-and-resolve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1358) | context: classify-and-resolve is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1684 | [1684-ui-style-frames-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1359) | design: ui-style-frames is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1685 | [1685-make-brand-stack-tried-from-start-to-end](1685-make-brand-stack-tried-from-start-to-end/handoff.md) | brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1685 | [1685-make-brand-stack-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1360) | brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1603 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -73,18 +66,11 @@ Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 29
+- ready: 22
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1650 sdlc: the tests of messages.py stand in their own folder (1650-messages-tests-in-their-own-folder)
-  - T-1651 sdlc: fleet-status shows the questions that wait in every project (1651-fleet-status-shows-waiting-questions)
   - T-1653 repository: no script uses a part of Python that is about to go (1653-no-python-parts-about-to-go)
-  - T-1663 context: corpus-kit is tried from start to end on a small sample (1663-corpus-kit-tried-from-start-to-end)
-  - T-1664 context: generative-systems is tried from start to end on a small sample (1664-generative-systems-tried-from-start-to-end)
-  - T-1665 design: design-crit is tried from start to end on a small sample (1665-design-crit-tried-from-start-to-end)
-  - T-1666 brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample (1666-make-brand-tried-from-start-to-end)
-  - T-1667 brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample (1667-make-council-tried-from-start-to-end)
   - T-1668 brand-design: check-brand-rubric and brand-rubrics are tried from start to end on a small sample (1668-check-brand-rubric-tried-from-start-to-end)
   - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
   - T-1670 rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample (1670-council-solve-tried-from-start-to-end)
@@ -107,7 +93,7 @@ Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1596
+- done: 1603
 - dropped: 35
 
 ## Open follow-ups

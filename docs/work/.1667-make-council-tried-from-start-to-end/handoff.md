@@ -3,7 +3,7 @@ id: T-1667
 issue: 1325
 title: "brand-design: make-council, make-critic and check-brand-council are tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ No test starts from the text of `make-council`. What the first two write is what
 ## Constraints
 - Files: `plugins/brand-design/skills/make-council/**`, `plugins/brand-design/skills/make-critic/**`, `plugins/brand-design/skills/check-brand-council/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1667: The council guides were read; the reply example is counted by the real checker and is green on the Mac. Commit 0652bba244b914c5367d6a753a5b45cf5b5e2a7b is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

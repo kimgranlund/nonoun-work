@@ -3,7 +3,7 @@ id: T-1651
 issue: 1297
 title: "sdlc: fleet-status shows the questions that wait in every project"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ This is the last point of #1238. The report on the place for an answer is done (
 ## Constraints
 - Files: `plugins/sdlc/scripts/fleet_status.py`, `plugins/sdlc/skills/fleet-status/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1651: Waiting questions of all projects appear in one list, oldest first, and projects that could not be read are named; the jobs are green on the Mac. Commit 4b7c4698ee3d78973ea7eae0b6bb366a49a2a887 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

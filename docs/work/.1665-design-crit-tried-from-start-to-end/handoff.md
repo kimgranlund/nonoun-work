@@ -3,7 +3,7 @@ id: T-1665
 issue: 1323
 title: "design: design-crit is tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ No test starts from the text of `design-crit`. No report in this repository show
 ## Constraints
 - Files: `plugins/design/skills/design-crit/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1665: The critique guide was read. Its hand-over test now runs in the design gate, and a planted broken link turned it red. Commit 86ed8485c5962530d1a904ed98738882d9925027 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

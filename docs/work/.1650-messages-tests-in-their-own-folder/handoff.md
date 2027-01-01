@@ -3,7 +3,7 @@ id: T-1650
 issue: 1296
 title: "sdlc: the tests of messages.py stand in their own folder"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ An agent that changes `messages.py` reads the program without its tests.
 ## Constraints
 - Files: `plugins/sdlc/scripts/messages.py`, `plugins/sdlc/scripts/messages_tests/**`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/scripts/check.sh`, `plugins/sdlc/scripts/check_select.py`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1650: The message tests moved to their own folder; the test selection keeps the importers of messages.py, and the jobs are green on the Mac. Commit 824c8aede87ed4268dae011e39d04b889ec64e1d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

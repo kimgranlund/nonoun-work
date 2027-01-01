@@ -3,7 +3,7 @@ id: T-1664
 issue: 1322
 title: "context: generative-systems is tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ No test starts from the text of `generative-systems`. It promises that the resul
 ## Constraints
 - Files: `plugins/context/skills/generative-systems/**`
 - Shared: `plugins/context/changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1664: The generation guide was read and its checks are green in the joined batch. Commit 97c1c812df678c44c83c3633029f6311e1cde773 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

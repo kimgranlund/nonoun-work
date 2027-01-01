@@ -3,7 +3,7 @@ id: T-1666
 issue: 1324
 title: "brand-design: make-brand, brand-corpus and file-brand-corpus are tried from start to end on a small sample"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ No test starts from the text of `make-brand`. The three are used one after the o
 ## Constraints
 - Files: `plugins/brand-design/skills/make-brand/**`, `plugins/brand-design/skills/brand-corpus/**`, `plugins/brand-design/skills/file-brand-corpus/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-01 · lane: full L2 · verdict: closed by reason (T-1666: The brand filing guides were read; the export example runs from an outside project and is green on the Mac. Commit fab25cf8ceb2d841a39f3efa2496d802c7c538df is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
