@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {root,createIndex,tokenCheck} from './token-index.mjs';
 const file=process.argv[2];if(!file)throw Error('Usage: check-token-refs.mjs MANIFEST');
 const index=JSON.parse(fs.readFileSync(path.join(root,'references/style/token-index.json')));assert.deepEqual(index,createIndex(),'Stale token index; run generate-token-index.mjs');

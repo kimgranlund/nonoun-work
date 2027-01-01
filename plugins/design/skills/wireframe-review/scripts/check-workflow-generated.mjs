@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import{createRequire}from'node:module';import{pathToFileURL}from'node:url';import{sha}from'./token-index.mjs';
 const[dir,pw,report]=process.argv.slice(2);if(!report||fs.existsSync(report))throw Error('Usage: check-workflow-generated.mjs GENERATED_DIR PLAYWRIGHT NEW_REPORT');const browser=await createRequire(import.meta.url)(pw).chromium.launch(),records=[];
 try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(pathToFileURL(path.join(dir,'artifact.html')).href);await page.locator('#page').selectOption('home');await page.locator('#view').selectOption('inspect');await page.locator('#preview').selectOption('A');await page.waitForFunction(()=>document.querySelector('iframe')?.dataset.ready==='true');let frame=page.frames()[1];

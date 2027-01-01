@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
 const [pw,out]=process.argv.slice(2),api=createRequire(import.meta.url)(pw),root=path.resolve(import.meta.dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),idx=JSON.parse(read('references/style/token-index.json')),css=[...new Set(Object.values(idx.groups).map(g=>g.source))].map(read).join('\n'),results=[];
 const names=['navigation-recipe','swatch','card','nav','page-flow','options'];

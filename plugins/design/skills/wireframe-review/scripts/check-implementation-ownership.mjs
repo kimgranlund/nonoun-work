@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 const root=path.resolve(import.meta.dirname,'..'),read=p=>JSON.parse(fs.readFileSync(p));
 const familiesFile=path.join(root,'references/style/components/contract.json'),families=read(familiesFile);

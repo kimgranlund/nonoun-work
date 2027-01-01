@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';

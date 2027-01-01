@@ -144,8 +144,12 @@ for (const plugin of names(root)) {
         if (name.endsWith('.md') && !name.startsWith('reports/')) docs.push(read(join(refs, name)))
       }
     }
-    const calls = docs.join('\n').matchAll(/\bnode\s+(?:[^\s`]*\/)?([\w-]+)\.mjs\b/g)
+    const text = docs.join('\n')
+    const calls = text.matchAll(/\bnode\s+(?:[^\s`]*\/)?([\w-]+)\.mjs\b/g)
     const documented = new Set(Array.from(calls, m => m[1]))
+    // References also show bare commands such as `check-acceptance.mjs PLAYWRIGHT NEW_OUTPUT`.
+    // A bare filename alone can name a library, so check whether it has a command line below.
+    const mentioned = new Set(Array.from(text.matchAll(/[\w-]+\.mjs\b/g), m => m[0]))
     for (const name of scripts) {
       const file = join(dir, name)
       const source = read(file)
@@ -156,12 +160,15 @@ for (const plugin of names(root)) {
       if (api) fail(file, api + ' is unavailable in Node.js ' + minimum + '.0')
       const stem = name.slice(0, -4)
       if (name.endsWith('.test.mjs') || (name.includes('/') && !name.startsWith('adapters/'))) continue
-      // Some commands advertise their usage only in the executable. Exclude
-      // repository maintenance, test probes and internal evaluation scripts.
-      const cli = source.includes('process.argv') && !/^(?:check-|copy-|peer-|eval-|init-eval-)|-probe$/.test(stem) &&
-        source.split('\n').some(line => /usage:|^\/\/\s+node /i.test(line) && line.includes(name))
-      if (!cli && !documented.has(stem.split('/').at(-1)) && !(guide.includes(name) && source.includes('process.argv')) &&
-          !['component-variants/geometry', 'wireframe-review/check-review-patterns'].includes(skill + '/' + stem)) continue
+      const fileName = name.split('/').at(-1)
+      const takesArgs = source.includes('process.argv')
+      const referenced = mentioned.has(fileName) && (takesArgs || stem === 'selftest')
+      // Check programs run directly, including checks without any arguments.
+      // Repository maintenance and internal evaluation tools aren't skill commands.
+      const check = stem.startsWith('check-')
+      const cli = takesArgs && !/^(?:copy-|peer-|eval-|init-eval-)/.test(stem) &&
+        source.split('\n').some(line => /usage:|^\/\/\s+node /i.test(line) && line.includes(fileName))
+      if (!check && !cli && !referenced && !documented.has(fileName.slice(0, -4))) continue
       commands++
       // The peer copier owns generated files and checks their exact bytes.
       if (/^(?:#!.*\n)?\/\/ Generated copy of /.test(source)) {

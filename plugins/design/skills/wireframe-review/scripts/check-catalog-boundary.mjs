@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 const [before,after,standalone]=process.argv.slice(2);if(!before||!after||!standalone)throw Error('Usage: check-catalog-boundary.mjs BEFORE_SHEETS AFTER_SHEETS STANDALONE_JSON');
 const json=p=>JSON.parse(fs.readFileSync(p)),hash=b=>createHash('sha256').update(b).digest('hex');

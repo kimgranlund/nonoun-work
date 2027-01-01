@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Proves the parts record: the format, the comparison of two records and the arguments of both commands need no browser;
 // with a project that has Playwright it also proves the comparison with a page, the first record from a page, and that
 // each record in examples/ passes on its page and fails with one part missing or moved.

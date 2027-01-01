@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Runs drift.mjs in a real browser on the offline fixture assets/drift, then on copies with one thing changed.
 //   node scripts/drift-probe.mjs <project-with-playwright> [chromium|webkit|firefox]
 // Each case names every line it must give, so a copy that is red for another reason fails here.

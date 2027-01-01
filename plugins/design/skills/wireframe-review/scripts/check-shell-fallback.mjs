@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 const [runtime,out]=process.argv.slice(2);if(!runtime||!out)throw Error('Usage: check-shell-fallback.mjs PLAYWRIGHT OUTPUT');
 const root=path.resolve(import.meta.dirname,'..'),pw=createRequire(import.meta.url)(runtime);fs.mkdirSync(out,{recursive:true});

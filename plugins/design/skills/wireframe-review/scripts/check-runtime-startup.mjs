@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Executed initial controller mounts only; later behavior requires affected task checks.
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import {createRequire} from 'node:module';import {sha} from './token-index.mjs';
 const [manifestPath,htmlPath,pw,reportPath]=process.argv.slice(2);if(!reportPath)throw Error('Usage: check-runtime-startup.mjs MANIFEST HTML PLAYWRIGHT NEW_REPORT');if(fs.existsSync(reportPath))throw Error('Preserve previous reports');

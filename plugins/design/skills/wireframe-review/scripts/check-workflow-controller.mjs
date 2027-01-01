@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import{createRequire}from'node:module';import{root}from'./token-index.mjs';
 const[pw,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error('Fresh output directory required');fs.mkdirSync(out,{recursive:true});const read=f=>fs.readFileSync(path.join(root,f),'utf8');const b=await createRequire(import.meta.url)(pw).chromium.launch();
 try{const page=await b.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const all=read('assets/recipes/components.html');

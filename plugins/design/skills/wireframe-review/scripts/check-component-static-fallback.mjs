@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import os from 'node:os';import {createHash} from 'node:crypto';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 const [output,runtime,reportFile]=process.argv.slice(2);if(!reportFile)throw Error('Usage: check-component-static-fallback.mjs SHEETS PLAYWRIGHT NEW_EXTERNAL_REPORT');
 const root=fs.realpathSync(output),target=path.join(fs.realpathSync(path.dirname(path.resolve(reportFile))),path.basename(reportFile));if(target===root||target.startsWith(root+path.sep)||fs.existsSync(target))throw Error('Fallback checker needs a new report outside inspected output');
