@@ -263,6 +263,10 @@ class Selector:
         for rel in script_files(plugin):
             owner = TEST_PROGRAMS.get(posixpath.dirname(rel), rel)
             for mod in imported_names(os.path.join(plugin, rel)):
+                # A test importing its own program adds no dependency. Counting it
+                # also selects that program for unrelated scripts with the same name.
+                if owner != rel and owner == f'scripts/{mod}.py':
+                    continue
                 self.importers.setdefault(mod, []).append(owner)
         self.shell_jobs = {}
         for name in sorted(os.listdir(os.path.join(plugin, 'scripts'))):
@@ -1232,6 +1236,10 @@ def selftest():
     onboard = s.select([PREFIX + 'scripts/onboard.py'])
     check('onboard.py: imported by fanout tests',
           {'fanout-1', 'fanout-2', 'fanout-3', 'fanout-4'} <= set(onboard) and len(onboard) < n_all, onboard)
+
+    trace = s.select([PREFIX + 'scripts/traces/sources/fanout.py'])
+    check('the trace source is independent of fanout tests',
+          not set(s.owners('scripts/fanout.py')).intersection(trace), trace)
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
