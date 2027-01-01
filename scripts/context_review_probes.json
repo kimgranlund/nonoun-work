@@ -2147,6 +2147,33 @@
    "request": "Resolve this merge conflict on main."
   },
   {
+   "id": "dev-tools.outside-activity.p1",
+   "set": "positive",
+   "skill": "dev-tools:outside-activity",
+   "expected": [
+    "dev-tools:outside-activity"
+   ],
+   "request": "What did contributors post across my GitHub projects this week that I have yet to answer?"
+  },
+  {
+   "id": "dev-tools.outside-activity.p2",
+   "set": "positive",
+   "skill": "dev-tools:outside-activity",
+   "expected": [
+    "dev-tools:outside-activity"
+   ],
+   "request": "Show me new reviews, discussions and forks from other people in my GitHub repositories since Monday."
+  },
+  {
+   "id": "dev-tools.outside-activity.n1",
+   "set": "near-miss",
+   "skill": "dev-tools:outside-activity",
+   "expected": [
+    "none"
+   ],
+   "request": "Post a thank-you reply to the contributor on GitHub issue 12."
+  },
+  {
    "id": "dev-tools.port-zombie-sweep.p1",
    "set": "positive",
    "skill": "dev-tools:port-zombie-sweep",

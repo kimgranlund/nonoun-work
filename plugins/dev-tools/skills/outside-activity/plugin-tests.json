@@ -1,0 +1,5 @@
+{
+ "tests": [
+  {"name": "dev-tools-outside-activity", "run": ["python3", "-B", "scripts/test_activity.py"]}
+ ]
+}
