@@ -40,9 +40,16 @@ python3 ../../scripts/conductor.py resume --run <run-dir>
 ```
 
 Report `terminal` and stop. For `compose_team` run only `stances` below. For `advance`
-start at `next_round`. For `await_returns` finish only `missing` at `round` using the
-saved packets. For `relay`, `verdict`, `route` or `closing` continue at that step.
+start at `next_round`. For `relay`, `verdict`, `route` or `closing` continue at that step.
 Stop on a Framing action or mismatched run.
+
+For `await_returns`, check `<run-dir>/phase2/rounds/<r>/` for the reported round.
+If `verdict.json` exists, resume can mistake the new adversary for a missing return.
+Rerun `route` for that round and start the pending perturbation at `next_round`
+without adding another adversary. Otherwise complete only `missing`. Reuse each
+`packets/<pid>.json` if present and build absent packets as below. In a perturbation
+keep the original `--steelman-claim` for all, from a saved packet's `steelman_assignment`
+or the preceding round's `route`.
 
 ## External Brief without a run
 
@@ -107,8 +114,9 @@ python3 ../../scripts/conductor.py stances --run <run-dir> --phase solving --ext
 
 ## Closing
 
-For each roster id without a `phase2/closing/returns/<pid>.json`, use the same spawn rules. Request one
-Position Change Ledger per `../../scripts/schema/ledger.json` instead of a Position.
+For each roster id without a `phase2/closing/returns/<pid>.json`, use the same spawn rules.
+At Closing the packet overrides the researcher and protocol Position-only instructions.
+Require exactly one Position Change Ledger per `../../scripts/schema/ledger.json`.
 
 ```
 python3 ../../scripts/conductor.py packet --run <run-dir> --phase solving --round closing --recipient <pid>

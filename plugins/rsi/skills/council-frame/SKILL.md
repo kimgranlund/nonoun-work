@@ -36,10 +36,17 @@ Report `terminal` and stop. For Solving, report the frozen Brief path and stop.
 For Framing follow `action`:
 
 - `compose_team`: run `stances` below. `advance`: use `next_round`.
-- `await_returns`: complete only `missing` for `round`, reusing saved packets.
 - `relay`, `verdict`, `route`: continue at that step with the reported round.
 - `brief_review` or `await_principal_brief_decision`: resume review using the latest
   `brief/v<N>.json` if already generated. Never infer approval from a file.
+
+For `await_returns`, check `<run-dir>/phase1/rounds/<r>/` for the reported round.
+If `verdict.json` exists, resume can mistake the new adversary for a missing return.
+Rerun `route` for that round and start the pending perturbation at `next_round`
+without adding another adversary. Otherwise complete only `missing`. Reuse each
+`packets/<pid>.json` if present and build absent packets as below. In a perturbation
+keep the original `--steelman-claim` for all, from a saved packet's `steelman_assignment`
+or the preceding round's `route`.
 
 ## Step 0: new Problem
 
