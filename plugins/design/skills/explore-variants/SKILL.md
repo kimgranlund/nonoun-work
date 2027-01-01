@@ -40,7 +40,7 @@ If the answer opens more choices or the user needs to operate one, say so and ma
 | The page chosen | The recipe for its subject (next table), then the procedure from step 1 |
 | A letter as the answer to the short way | `references/short.md`, The record |
 | A page and pasted feedback JSON | The recipe for its subject, then [Reading the feedback](#reading-the-feedback) and the next round |
-| The answer `build`, or a finished build of the choice | `references/handover.md` |
+| A confirmed `build` after reading the feedback, or a finished build | `references/handover.md` |
 | A request for a different number of variants, or a named axis | The recipe, then step 3 with that number or axis fixed |
 
 | The question is about | Read first |
@@ -54,12 +54,10 @@ If the answer opens more choices or the user needs to operate one, say so and ma
 If both fit, choose architecture for the structure itself and strategy for how to reach it.
 Read the recipe before each round. If none fits, identify the specimen, fixture and stress.
 
-Use Node.js 22 or newer for the bundled scripts.
-
-Files, relative to this folder: `assets/template.html` (page skeleton), `assets/feedback.css` and
-`assets/feedback.js` (the feedback module), `scripts/inline.mjs` (puts the module into a page),
-`scripts/check.mjs` (the skill's own check: `node scripts/check.mjs <project-with-playwright>`; run it before and
-after any change to the module).
+Use Node.js 22 or newer. `<skill>` is this folder. `<project-with-playwright>` has Playwright and browsers
+with local file access (Chromium for the page check, Chromium and WebKit for the module check).
+Before and after changing `assets/feedback.css` or `assets/feedback.js`, run
+`node <skill>/scripts/check.mjs <project-with-playwright>`.
 
 ## Procedure
 
@@ -86,8 +84,7 @@ after any change to the module).
    what was on screen. Every variant reads every shared control, a variant added in a later round included (its own
    builder reads the control's state, never a fixed value). A variant that cannot use a control says so on the page,
    with the reason, and names the control in `data-fb-ignores="<name>"` on itself or a wrapper.
-   `node <skill>/scripts/check.mjs <project-with-playwright> --page <page.html>` steps every control through its
-   values and lists each variant of the current round that looks the same throughout and does not say so.
+   Check this on the finished page before sharing (Feedback capture).
 6. **Show the thing, not a description of it.** Each variant is the answer itself at small scale, made from the
    fixture. A description of an answer hides its cost.
 7. **Four facts per variant:** Keeps, Gives up, Breaks when, Needs. One sentence each. The cost is stated as plainly
@@ -99,9 +96,8 @@ after any change to the module).
    sentence: which you would pick, and when. Keep it closed in the template's `<details>` until the reader, who marks
    first, opens it; nothing else on the page gives it away. A ladder (this one at this size, that one at that) is a
    valid answer. Mark every figure that is an estimate, not a measurement.
-10. **Add feedback capture** (next section), publish as an Artifact, and say in the reply: what each variant is in
-   one line, that your recommendation is on the page, closed (not what it is), the choices you made that the user may
-   want different, and what you could not verify (for example that you could not render-check the page).
+10. **Add feedback capture** below. Share the finished page as an Artifact or hand over the HTML file. Give one
+   line per variant, mention the closed recommendation without naming it, and list your choices and any checks missed.
 
 Build on the Artifact tool's page contract (theme tokens in both schemes, side gutters, a named title). Write every
 visible word of the page (question, headings, facts, comparison, recommendation, aspect labels) in plain language a
@@ -112,14 +108,13 @@ no hero, no decoration; the variants are the content.
 
 ## Feedback capture
 
-Start from `assets/template.html`. Each variant is a `section[data-variant="<slug>"]` inside one
+Copy `assets/template.html` to `<page.html>`. Each variant is a `section[data-variant="<slug>"]` inside one
 `[data-explore]` container that carries `data-question`, `data-round` and `data-aspects` (the things a reader can
 say work or do not; make them specific to the problem, such as "Shows duration", "Readable at a glance").
 A page with several moments gives each its own aspects: `data-aspects` on a wrapper around that moment's variants,
 or on a variant. The nearest one wins, then the container's.
 From round 2 the page opens on the current round; "All rounds" shows the earlier ones. Mark an earlier round's own
 table or reading with its `data-round`, so it hides with its variants.
-Then run `node <skill>/scripts/inline.mjs <page.html>` and publish.
 
 Put on the page: `data-exploration="<slug>"` on the container, unique to the exploration and kept across rounds and
 republishes, because the reader's draft is kept under it; and `data-moment="<slug>"` on each variant, the one decision
@@ -127,6 +122,10 @@ it answers, kept across rounds. A variant kept from an earlier round also carrie
 **Compare** shows every variant of one moment side by side: it moves each live `.stage` into a dialog and back. So a
 control's handler that redraws later (in a frame or a timeout) finds its stage by id, and a layer inside a variant that
 takes Escape first cancels the keydown.
+
+Run `node <skill>/scripts/inline.mjs <page.html>` on your copy, then
+`node <skill>/scripts/check.mjs <project-with-playwright> --page <page.html>`. Fix any variant unchanged
+under a shared control (step 5). Test skipped controls by hand.
 
 Read `references/form.md` when the page inlines a design system (its colours can reach the form), a stage holds an
 `iframe` or is drawn differently on every load, or a variant changes after someone may have answered.
@@ -159,19 +158,19 @@ For ordered combinations across surfaces, opt into `data-destinations="Brand,Des
 
 ## Reading the feedback
 
-The JSON is the user's answer; treat its notes as their words. A JSON whose `skill` is `ui-explore-variants` comes
-from a page built before the rename; read it the same way. Save it beside the page as
-`feedback.round-<n>.json` before acting on it, so what was decided can be checked later. Then:
+Save the paste unchanged in this page's own folder as `feedback.round-<n>.json` using the round number.
+Keep later copies separate, e.g. `feedback.round-1-copy-2.json`. Read legacy `ui-explore-variants` the same way.
 
-1. Restate it in two lines: what is pursued, kept in part and dropped, and the next step they chose.
+1. Restate verdicts and next step in two lines. Match the variants to the page, including earlier rounds.
+   Missing or duplicate ids need a fresh copy. For any unjudged current variant, unclear choice or missing next
+   step, stop and ask. No new round or handover. One Pursue and two blanks with `build` is still partial.
 2. A `null` verdict is "not judged", not "dropped". A note outranks a choice when they disagree; quote it.
    An aspect in `offered` and in neither list was not ticked; one absent from `offered` was never asked.
    Apply a verdict only to the page it came from: `explorationId` and `round` name it. A variant whose `revision`
    differs from the offered page may have changed or migrated. Check before carrying an answer
    across that change.
-   When every verdict is `null` and there is no note, run no round: `overall.next` is then only the form's remembered
-   value. Say back any ticked aspects, never as a verdict, then ask for the missing pick. Your recommendation
-   stays closed on the page: say it is there, not what it is.
+   With no verdicts or notes, ignore even a remembered `overall.next`. Say back any ticked aspects without
+   inferring a verdict. Keep your recommendation closed.
    - `"verdict": null, "works": ["Layout"], "doesnt": ["Color"], "note": ""` is partial feedback, and so is either list
      alone: "Layout works, Color does not; not judged yet. Pursue, keep parts or drop?"
    - `"verdict": null, "works": [], "doesnt": [], "note": ""` on every variant is an untouched form, no answer, even
@@ -189,7 +188,7 @@ from a page built before the rename; read it the same way. Save it beside the pa
      action) once, and compare only what is still open; the worked example for a combine request is
      `references/combine.md` (five complementary studies, two navigation options, a conflicting pair).
    - Every variant the round adds reads every shared control, the earlier ones' and any new one, or the page says
-     which control it ignores and why (step 5). Run the step 5 check before publishing.
+     which control it ignores and why (step 5). Run the page check before publishing.
    - A standing rule the user states in a note ("disabled never uses the primary colour") applies to every variant
      in every later round, and is listed on the page as a rule heard.
    - `more`: new variants on the axes the notes point at; retire the dropped ones to a short list.

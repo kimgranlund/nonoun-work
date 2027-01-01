@@ -1,6 +1,6 @@
 # Handing over the choice
 
-Read when `overall.next` is `build`, and again when the build is finished. The hand-over has three parts: a short
+Read after confirming a complete choice for `build`, and again when the build is finished. The hand-over has three parts: a short
 spec, a record of the decision and a list of cases. The list is used twice: the builder builds against it, and
 afterwards the finished work is compared with it.
 
@@ -34,7 +34,7 @@ as unconfirmed, any accepted risk with its fallback, and what was not chosen. Th
   nothing, and one that is not in `offered` was never asked. A choice they did not object to is still "Decided alone".
 - On a page with `data-pick="one"`, the last verdict on a variant with no note and no aspects may come from the
   page's own rule, because choosing one moves the others. Write "not chosen, moved by the page" and not "rejected".
-- Read every saved `feedback.round-<n>.json`, not only the last: words and rules from an earlier round still count.
+- Read every saved paste, including copies from the same round. Keep earlier rules and check any conflict with the reader.
 
 ## The cases
 
@@ -96,7 +96,8 @@ The live preview of the first variant went from the last tip back to the first. 
   "capturedAt": "2026-12-01T10:20:00.000Z" }
 ```
 
-The hand-over, `handover.round-1.md`:
+Stop here. Ask, "You left the tips beside buttons unjudged. What should happen with that option?"
+The reader replies, "Leave it open. Build one at a time with Next." Only now write `handover.round-1.md`:
 
 > **Spec.** Setup tips, one at a time, in a small panel. States: a first tip, a middle tip, the last tip, closed.
 > Rule: every tip can be left. Starting value, unconfirmed: the panel is 320 px wide. Accepted risk: none stated.
@@ -106,6 +107,7 @@ The hand-over, `handover.round-1.md`:
 >
 > - Question: "How should the setup tips be shown?"
 > - Their words: on "One at a time, with Next": "This one. Calm." Overall: "People must be able to leave at any point."
+>   Follow-up on tips beside buttons: "Leave it open. Build one at a time with Next."
 > - Chosen: One at a time, with Next. "Easy to leave" works.
 > - Rejected: All of them in one list. "Easy to leave" does not. No note, so no reason is known beyond that.
 > - Not judged: Each tip beside its button.

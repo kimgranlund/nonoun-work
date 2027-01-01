@@ -16,32 +16,32 @@ something an agent assumed. The unit is a field, not a variant.
 | Values to collect and no spec yet | [The spec](#the-spec), then [Build and publish](#build-and-publish) |
 | A spec | [Build and publish](#build-and-publish) |
 | Choices agents made that nobody confirmed | [Assumptions](references/assumptions.md): how to collect them, which come first |
-| Up to about 15 values | [In the chat](references/in-chat.md), without a page |
+| Up to about 15 values | [In the chat](references/in-chat.md) unless requested as a page or shown in place |
 | A project that builds pages without this plugin | [The builder as one file](references/one-file.md): a fixed version, its sum checked before it runs |
 | Pasted JSON whose `skill` is `fill-worksheet` | [Reading the feedback](#reading-the-feedback), then [Rounds](#rounds) |
 
-Choose this skill or `explore-variants` by the shape of the question. `explore-variants` judges a few whole answers to
-one open question, each shown as the thing itself, and returns a verdict per answer. This skill asks many closed
-questions at once (a date range, a client, a one-line descriptor for each of twenty projects) and returns a value per
-field. A page that needs both asks the open question first, with `explore-variants`, and fills the values after.
+For one open question use `explore-variants` first. Then collect individual values here.
 
-Files, relative to this folder: `scripts/build.mjs` (spec in, page out), `schemas/worksheet.schema.json` (the spec),
-`schemas/feedback.schema.json` (the JSON the page copies), `scripts/schema.mjs` (the validator both use),
-`assets/template.html`, `assets/worksheet.css` and `assets/worksheet.js` (the page), `assets/feedback.css` and
-`assets/feedback.js` (the feedback module), `assets/places.js` (values in their places),
-`assets/demo.worksheet.json` (a made-up example),
-`scripts/reconcile.mjs` (a paste compared with the current spec, before any write; `--table` for the reader),
-`scripts/marks.mjs` (the revision and fingerprint, shared by the page and that script), and `scripts/check.mjs` with
-`scripts/reconcile.test.mjs`, which imports `scripts/places-cases.mjs` and `scripts/assumption-cases.mjs` (the
-skill's own checks; run them before and after any
-change to the scripts or assets).
+`<skill>` is this folder. See `assets/demo.worksheet.json` and the contracts in `schemas/worksheet.schema.json`
+and `schemas/feedback.schema.json`. The page and reconciler share `scripts/marks.mjs` for revisions and fingerprints.
+From this folder, before and after changing scripts or assets run `node --test scripts/reconcile.test.mjs`
+and `node scripts/check.mjs <project-with-playwright>` (Playwright with Chromium and WebKit, both with local file access).
+The test imports `scripts/places-cases.mjs` and `scripts/assumption-cases.mjs`. `scripts/schema.mjs` checks both formats.
+The page uses `assets/template.html`, `assets/worksheet.css`, `assets/worksheet.js`, `assets/places.js`
+and the feedback module below.
 
 ## The spec
 
-The project exports it; anything project-specific (which records, which rules, which dictionaries, how answers are
-written back) comes in through the spec or stays in the project. The schema is the full contract; in short:
+Use the project's export or write a spec from its sources. Keep project rules and dictionaries in the spec and
+write-back in the project. Start with one fact:
 
-- `worksheet` (a stable id), `title`, `intro`, `round` (1, then one more per round), `records`.
+```
+{"schema":1,"worksheet":"bakery","title":"Check prices","round":1,"records":[
+  {"id":"bread","label":"Bread","fields":[{"id":"rye","label":"Rye price","kind":"fact",
+    "candidates":[{"id":"menu","value":"$4","source":"Printed menu"}]}]}]}
+```
+
+- Keep `worksheet` stable. Start `round` at 1. Add an optional `intro`.
 - Each record has an `id`, a `label`, an optional `about` line and its `fields`. `flags: false` takes away the choice
   to merge or drop the whole record and its note (default true), for a record that can only be answered field by field.
 - `view: "by-item"` at the root shows one record at a time beside an index of buttons, for an interview or many fields
@@ -66,10 +66,10 @@ written back) comes in through the spec or stays in the project. The schema is t
   as "≤ 80". A longer answer is still taken and shows what it breaks. The kind (Fact or Copy) is the builder's term
   and stays hidden unless the spec sets `showKind: true` at its root (default false).
 - **`fact` fields** (a date range, a title, a status) offer only `candidates` and allowed values. Candidates are
-  values found in the sources, each with its `source` and `state` (`found` or `approved`). The page adds "Write my own" and "Don't know yet". A fact field
-  never has seeds: the agent never drafts a fact. When the sources hold nothing, the list is empty and the page says so.
+  values from sources, each with `id`, `value`, `source` and optional `state` (`found` or `approved`). Readers can write their own or defer.
+  Never seed a fact. When the sources hold nothing, the list is empty and the page says so.
 - **`copy` fields** (a line, a descriptor, a heading) get up to three `seeds` that differ in kind, each with its
-  `angle` (what it is, who it is for, what it changed) and its `basis`, the facts it was built from. The page marks
+  `id`, `value`, `angle` (what it is, who it is for, what it changed) and `basis` (a list of facts). The page marks
   each as a draft. A field with too little source material gets no seeds and says why in `noSeeds`.
 - **`assumption` fields** hold one plain sentence about the product as it is (`says`), how `sure` the agent is, the
   `source` that shows it and likely `alternatives`. Keep is one click, Change opens the alternatives and a free text,
@@ -140,8 +140,8 @@ generated copy, from the design plugin's `shared/page-kit/`: fix it there. The r
 
 The JSON is the user's answer; treat its notes as their words. Three things happen before any write:
 
-1. **Save the paste unchanged** as `feedback.round-<n>.json` beside the page: the pasted text itself, never retyped,
-   shortened or tidied. The `fingerprint` shows when it is not what the page copied.
+1. **Save the paste unchanged** as `feedback.round-<n>.json` in this page's own folder. Use the round number for `<n>`.
+   Keep later pastes separate, e.g. `feedback.round-1-copy-2.json`. Use the saved filename below.
 2. **Show the table.** Run the command and put its output in the chat as it is, all of it:
 
    ```
@@ -154,11 +154,10 @@ The JSON is the user's answer; treat its notes as their words. Three things happ
    `changed since you looked` or `needs a look first` with the reason. It reads only those two files. Where the project
    has its own list or check of these values, run that too and show what it says beside the table; name what neither
    looked at.
-3. **Write after a yes.** Ask whether the rows that say `will change` or `will be recorded` may be written, and write
-   only those. "Apply" on
-   the page is a wish, not this yes: the reader had not seen the table then. Settle the other rows one by one. A changed or
-   shortened paste gets no yes, and the table's next step says so: ask for a fresh copy from the page,
-   which still holds the answers.
+3. **Check before writing.** Stop on a changed or shortened paste. Ask for a fresh copy. A matching `fingerprint` checks
+   the copy, not completeness. Treat a partial sheet as a draft. With six of twelve answered, ask for the rest.
+   Even with `apply`, write nothing unless the reader says yes after seeing the table. Confirm exactly which
+   `will change` or `will be recorded` rows to write. Leave every other field alone.
 
 For project tooling that reads the result without `--table`, see [Reconciliation JSON](references/reconcile-json.md).
 
@@ -183,10 +182,10 @@ that asks something new under the same ids and texts passes: when the spec chang
 
 ## Rounds
 
-1. Save each paste unchanged as `feedback.round-<n>.json` beside the page, and keep it: it is the record of what was decided.
+1. Keep each paste unchanged as above, including partial answers.
 2. Reconcile it with the current spec and show the table ([Reading the feedback](#reading-the-feedback)), before
    `round` goes up; a disputed answer stays open until the reader answers.
-3. After the yes, apply it through the project's own tooling, which updates the project's data and so the spec it exports: decided
+3. After the yes, apply only the agreed rows through the project's tooling. In its next export, decided
    fields get `status: "decided"` and their `value` (dropped ones `status: "dropped"`), approved candidates
    `state: "approved"`, and `round` goes up by one.
 4. Rebuild the page with the same command. The open fields show; decided and dropped fields stay on the page, hidden

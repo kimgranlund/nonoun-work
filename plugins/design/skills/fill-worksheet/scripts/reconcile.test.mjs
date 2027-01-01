@@ -341,3 +341,25 @@ test('the command prints the table, and names a paste that breaks off or lost a 
   const old = go(JSON.stringify({ ...paste([YEARS]), round: 0 })); assert.doesNotMatch(old.stderr, /This paste/)
   writeFileSync(f, '{'); const spec = spawnSync('node', [cli, f, f], { encoding: 'utf8' }); assert.equal(spec.status, 1); assert.doesNotMatch(spec.stderr, /This paste/)
 })
+
+test('the starter spec builds and a whole copy can still leave half the fields open', () => {
+  const guide = readFileSync(path.join(here, '..', 'SKILL.md'), 'utf8')
+  const example = guide.split('## The spec')[1].split('## Build and publish')[0].match(/```(?:json)?\n([\s\S]*?)```/)
+  assert.ok(example, 'missing starter spec')
+  const spec = JSON.parse(example[1])
+  assert.deepEqual(problems(spec), [])
+  const record = spec.records[0], first = record.fields[0]
+  record.fields = Array.from({ length: 12 }, (_, i) => ({ ...first, id: first.id + i }))
+  assert.deepEqual(problems(spec), [])
+  for (const n of [6, 12]) {
+    const entries = record.fields.slice(0, n).map(f => entry(record.id, f.id, 'approve', {
+      revision: revisionOf(f), from: f.candidates[0].id, value: f.candidates[0].value
+    }))
+    const feedback = { ...paste(entries), worksheet: spec.worksheet }
+    feedback.fingerprint = fingerprintOf(feedback)
+    const result = reconcile(spec, feedback)
+    assert.equal(result.paste.state, 'whole')
+    assert.deepEqual(result.apply, entries)
+    assert.equal(table(spec, feedback).includes('Open fields with no answer: 6.'), n === 6)
+  }
+})
