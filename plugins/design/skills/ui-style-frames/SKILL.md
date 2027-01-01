@@ -17,7 +17,7 @@ Honor the requested formats and count. For a portfolio series with open formats,
 
 ## Work from evidence
 
-- Read the project's design guidance and inspect the actual marks, tokens, type, artwork masters and UI states available. Map each planned claim to a source. Preserve asset IDs and plate numbers independently of sequence order.
+- Check project guidance, marks, tokens, type, artwork and UI states. Tie each claim to a source and keep asset IDs and plate numbers separate from sequence order. With notes alone, cite each note and label original sketches as studies. Ask for missing masters if fidelity matters.
 - Determine delivery surface, ratio, count and intended reading size from the request. If unspecified, choose and state practical defaults. Keep exploration, production and publication distinct. Deliver locally unless asked to publish.
 - A UI frame needs a real state or a clearly identified simulation. Use public sample data. Respect platform themes, geometry and shipped behavior. Never manufacture a feature for a better composition.
 
@@ -31,7 +31,7 @@ If a worked example helps, choose the closest reference. Start with its contact 
 
 Write a compact shot list. For each frame record the subject, source, job in the sequence, dominant silhouette, crop, shared anchor and intended transition. Pick one throughline, such as a selection moving from artwork to real UI, and vary scale, density or point of view. Avoid a run of interchangeable centered screens.
 
-Choose a lead and its most different neighbor. Proof those two at thumbnail size before propagating a grid. Fix any rule that makes either one weak. A series may share a palette, edge rhythm or a repeated point of attention without repeating the layout.
+Proof the lead and its most different neighbor at thumbnail size before repeating a grid. For one frame, proof it alone. Fix weak silhouettes. Share color, edge rhythm or a focal point without repeating the layout.
 
 - An artwork plate can bleed to the edge. Extend its pattern or recompose the source primitives to change ratios. Preserve circles, stroke weights and protected logo shapes.
 - A product plate should show the decisive action and its consequence. Crop to keep the relevant control legible. Use a separate detail view when shrinking the whole screen would lose it.
@@ -40,8 +40,8 @@ Choose a lead and its most different neighbor. Proof those two at thumbnail size
 
 ## Make and inspect
 
-Use the highest-fidelity local source available. Preserve named vector groups or layered source where practical. Keep type editable when possible and document font dependencies. Reuse source controls and icons. Capture after fonts, images and intentional app states have settled.
+Use the best local source. Preserve named layers and editable type. List fonts. Reuse controls and icons. Capture after fonts, images and app states settle. Without a browser, use a drawing or animation tool. If you cannot render, hand off the shot list and available source, naming missing exports and checks.
 
-Review the contact sheet in sequence and each export alone at its intended size. Check silhouettes, legibility, accidental tangencies, edge crops, contrast, geometry, hidden controls and inconsistent data. Compare adjacent frames in grayscale. Confirm that one meaningful change distinguishes each pair. Recompose failures in the source, render again and decode the actual exported files.
+Arrange numbered stills in order on a contact sheet. Review it and each export at reading size. Check silhouettes, legibility, tangencies, crops, contrast, geometry, hidden controls and data. Compare neighbors in grayscale for one meaningful change. Fix failures at source, render again and decode the exports.
 
 Deliver individual numbered files at the requested aspect ratio, an overview and the requested source formats. Include short alt text for public-facing frames. Report dimensions, assumptions, any simulated content and anything you could not verify. Preserve the user's existing masters.
