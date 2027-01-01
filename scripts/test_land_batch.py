@@ -1,6 +1,7 @@
 """Offline land-batch integration cases, including a bare file-only origin."""
 import json
 import os
+import py_compile
 from pathlib import Path
 import shlex
 import shutil
@@ -61,7 +62,9 @@ class Landing(unittest.TestCase):
             shutil.copyfile(HERE / file, dest)
         for file in (JUDGE, SDLC + "docs_check.py", "scripts/check_spelling.py", SDLC + "changelog.py"):
             (self.root / file).write_text(CHECK)
-        (self.root / ".gitignore").write_text(".worktrees/\n")
+        (self.root / (SDLC + "sign_rule.py")).write_text("import os\nif os.environ.get('SIGN'): raise SystemExit('committed rule')\n")
+        (self.root / JUDGE).write_text("import sign_rule\n" + CHECK)
+        (self.root / ".gitignore").write_text(".worktrees/\n__pycache__/\n")
         self.base = self.commit(self.root, "source", "original")
         self.git("push", "-q", "origin", "main", "main:refs/heads/wip/main", "main:refs/heads/other")
         self.git("worktree", "add", "-qb", "trial", str(self.tree))
@@ -131,6 +134,49 @@ class Landing(unittest.TestCase):
 
     def test_judge(self):
         self.land(error="red loosened.py", FAIL="loosened.py")
+        self.unlanded()
+
+    def test_hidden_judge_then_retry(self):
+        judge = self.root / JUDGE
+        original = judge.read_bytes()
+        self.git("update-index", "--assume-unchanged", JUDGE)
+        judge.write_text("print('stale pass')\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.land(error="hidden index flags", FAIL="loosened.py")
+        self.unlanded()
+        judge.write_bytes(original)
+        self.git("update-index", "--no-assume-unchanged", JUDGE)
+        self.land(error="red loosened.py", FAIL="loosened.py")
+        self.unlanded()
+
+    def test_hidden_trial_check(self):
+        check = "scripts/check_spelling.py"
+        self.git("update-index", "--skip-worktree", check, tree=self.tree)
+        (self.tree / check).write_text("print('stale pass')\n")
+        self.land(error="hidden index flags", FAIL="check_spelling.py")
+        self.unlanded()
+
+    def test_committed_judge_import_symlink(self):
+        for tree in (self.root, self.tree):
+            rule = tree / SDLC / "sign_rule.py"
+            rule.unlink()
+            rule.symlink_to("iso_dates.py")
+            self.git("add", "-A", tree=tree)
+            self.git("commit", "-qm", "linked rule", tree=tree)
+        self.main = self.git("rev-parse", "main")
+        self.git("push", "-q", "origin", "main")
+        self.log.write_text(self.log.read_text().replace(self.checked, self.git("rev-parse", "trial")))
+        self.land(error="not a regular judge module")
+        self.unlanded()
+
+    def test_cached_judge_import(self):
+        # -B alone still reads stale bytecode from the checkout.
+        rule = self.root / SDLC / "sign_rule.py"
+        original = rule.read_bytes()
+        rule.write_text("print('stale pass')\n")
+        py_compile.compile(str(rule), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+        rule.write_bytes(original)
+        self.land(error="committed rule", SIGN="1")
         self.unlanded()
 
     def test_main_moved(self):

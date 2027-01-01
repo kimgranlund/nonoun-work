@@ -19,6 +19,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -48,6 +49,9 @@ def clean(tree, branch):
     require(git(tree, "symbolic-ref", "HEAD") == "refs/heads/" + branch, f"expected branch {branch}")
     require(not git(tree, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"),
             f"dirty checkout: {branch}")
+    # Status alone can hide edits under assume-unchanged or skip-worktree.
+    entries = git(tree, "ls-files", "-v", "-z").split("\0")
+    require(all(not row or row.startswith("H ") for row in entries), f"hidden index flags: {branch}")
     folder = join["state_file"](tree).parent
     require(not any((folder / name).exists() for name in
                     ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")),
@@ -91,6 +95,22 @@ def dashes(base, tip):
     for line in patch.split(b"\n"):
         if line.startswith(b">") and any(c.encode() in line for c in "\u2013\u2014"):
             raise ValueError("long dash in added line: " + line[1:].decode(errors="replace"))
+
+
+def judge(tree, base, tip):
+    # Use raw committed blobs, bypassing checkout filters, symlinks and cached
+    # bytecode. Include sibling modules for the judge's transitive imports.
+    with tempfile.TemporaryDirectory() as folder:
+        entries = git(ROOT, "ls-tree", "-z", base + ":" + SDLC.rstrip("/"))
+        for row in filter(None, entries.split("\0")):
+            meta, name = row.split("\t", 1)
+            if not name.endswith(".py"):
+                continue
+            mode, kind, oid = meta.split()
+            require(kind == "blob" and mode in ("100644", "100755"), f"not a regular judge module: {name}")
+            (Path(folder) / name).write_bytes(subprocess.check_output(["git", "cat-file", "blob", oid]))
+        subprocess.run([sys.executable, "-E", "-S", "-B", str(Path(folder) / "loosened.py"),
+                        "signs", base, tip], check=True, cwd=tree)
 
 
 class Batch:
@@ -143,7 +163,7 @@ class Batch:
         self.tip = tip
         self.checks = {
             "compare with checked commit": lambda: compare(self.checked, self.tip),
-            "loosened.py signs from main": lambda: self.run(ROOT / SDLC / "loosened.py", "signs", self.base, self.tip),
+            "loosened.py signs from main blobs": lambda: judge(self.tree, self.base, self.tip),
             "docs_check.py": lambda: self.run(SDLC + "docs_check.py", "--root", ".", "--base", self.base),
             "check_spelling.py": lambda: self.run("scripts/check_spelling.py"),
             "changelog.py check": lambda: self.run(SDLC + "changelog.py", "check"),
