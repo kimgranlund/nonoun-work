@@ -20,7 +20,12 @@ class Example(unittest.TestCase):
     def test_example(self):
         with tempfile.TemporaryDirectory(prefix="plugin trial ") as tmp:
             guide = Path(tmp) / "guide"
-            shutil.copytree(Path(__file__).resolve().parents[1], guide)
+            source = Path(__file__).resolve().parents[1]
+            # TMPDIR can itself be inside the skill.
+            for name in ("SKILL.md", "references/architecture.md", "scripts/validate_cross_harness.py"):
+                target = guide / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source / name, target)
             build = bash_block(guide / "references/architecture.md")
             validate = bash_block(guide / "SKILL.md")
             output = subprocess.check_output(
