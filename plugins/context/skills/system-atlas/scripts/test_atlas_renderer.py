@@ -22,14 +22,14 @@ def run_script(name, *args):
                           capture_output=True, text=True)
 
 
-def md_section(heading):
-    """The body of one heading of capability-maturity.md, up to the next heading."""
-    return re.split(r'^#{2,3} ', MATURITY.read_text().split(heading + '\n', 1)[1], flags=re.M)[0]
+def md_section(heading, source=MATURITY):
+    """The body of one heading of a reference, up to the next heading."""
+    return re.split(r'^#{2,3} ', source.read_text().split(heading + '\n', 1)[1], flags=re.M)[0]
 
 
-def md_rows(heading):
+def md_rows(heading, source=MATURITY):
     """The first Markdown table under a heading, header row first, code ticks dropped."""
-    lines = [l for l in md_section(heading).splitlines() if l.startswith('|')]
+    lines = [l for l in md_section(heading, source).splitlines() if l.startswith('|')]
     rows = [[c.strip().replace('`', '') for c in l.strip('|').split('|')] for l in lines]
     return [rows[0]] + rows[2:]
 
@@ -63,6 +63,21 @@ class Tables(HTMLParser):
 
 
 class RendererTests(unittest.TestCase):
+    def test_ladder_rows_build_as_documented(self):
+        head, *rows = md_rows('## The enforcement matrix', ROOT / 'references/enforcement-ladder.md')
+        atlas = json.loads(SAMPLE.read_text())
+        atlas['matrix'] = rows
+        tables = dict(Tables(build(atlas)).tables)
+        self.assertEqual(tables['matrix'], [head] + rows)
+        self.assertEqual({row[2] for row in rows}, {'2', '4a', '4b'})
+
+    def test_example_separates_enforced_and_loose_rules(self):
+        tables = dict(Tables(build(json.loads(SAMPLE.read_text()))).tables)
+        matrix = {row[0]: row[2:4] for row in tables['matrix'][1:]}
+        self.assertEqual(matrix['CI green before merge'], ['4a', 'required status check'])
+        self.assertEqual(matrix['Write a test with every fix'], ['2', 'none'])
+        self.assertEqual([row[1] for row in tables['findings'][1:]], ['Write a test with every fix'])
+
     def test_requires_pinned_renderer_and_initialization(self):
         page = build(json.loads((ROOT / 'assets/atlas.example.json').read_text()))
         cases = [
@@ -81,7 +96,7 @@ class RendererTests(unittest.TestCase):
 
 
 class CapabilityTests(unittest.TestCase):
-    """The worked example of capability-maturity.md, carried through the assembler."""
+    """The worked example of a reference, carried through the assembler."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

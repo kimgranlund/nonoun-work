@@ -47,5 +47,5 @@ each one, write the file it came from. Then:
 ## Citing a commit
 
 The footer names the commit the atlas was drawn from, and the staleness rule reads off it: the
-atlas is stale once any cited path changes past that sha. Use a real sha, never a branch name
+atlas is stale once any cited path changes past that sha. For a loose sample, commit a disposable copy in a temporary Git repo first. Use a real sha, never a branch name
 alone. `atlas_check.py` fails a footer with no sha in it.

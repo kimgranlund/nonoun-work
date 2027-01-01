@@ -59,11 +59,10 @@ Reader sets how much vocabulary is explained: me (terse, no glossing), a new con
 term expanded on first use, the five-terms diagram earns its place), a reviewer or stakeholder
 (terms glossed once, findings and the enforcement matrix up front).
 
-Size is 5, 9 or 12 diagrams. Under a smaller size, cut whole concepts from the bottom of the
-playbook's list; never shrink a concept below the perspective it was chosen for.
+Offer 5, 9 or 12 diagrams as targets. Cut lower-priority concepts first. If only one flow
+is supported, show both perspectives on it as in the two-section example. Report actual size.
 
 ## Scope line
 
 The page opens with one: subject, playbook, reader, size, what was skipped. Title is
-`<Repo name> Atlas`, the footer names the sha, and a rerun on the same repo updates the same
-artifact by its URL.
+`<Repo name> Atlas`, the footer names the sha, and reruns update the same local page or published URL.

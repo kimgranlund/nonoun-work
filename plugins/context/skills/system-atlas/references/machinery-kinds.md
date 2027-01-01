@@ -9,8 +9,8 @@ state and accent.
 | Skills | `**/skills/*/SKILL.md`, `.claude/skills/*/SKILL.md` | trigger, steps, reference files, who invokes it | rounded node `( )` | `skill:` |
 | Agents | `agents/*.md`, `.claude/agents/*.md`, agent blocks in settings | model, effort, tools, NOT-clauses, who dispatches whom | box `[ ]` inside an ownership subgraph | `agent:` |
 | Commands | `commands/`, CLI verbs in scripts, Makefile targets, `package.json` scripts | the verb, who may run it, side effects | hexagon `{{ }}` | `cmd:` |
-| Rules | CLAUDE.md, AGENTS.md, `*-rules` skills, permission entries | the must or never sentence, its owner, its rung | note attached to what it constrains | `rule:` |
-| Hooks | `hooks.json`, hooks in settings, `githooks/`, `.husky/` | event, matcher, whether it blocks or warns | gate diamond `{ }` on the edge it guards | `hook:` |
+| Rules | README, CLAUDE.md, AGENTS.md, all skill files, permission entries | the requirement or prohibition, its owner, its rung | note attached to what it constrains | `rule:` |
+| Hooks | `hooks.json`, `hooks/`, plugin manifests, settings, `githooks/`, `.husky/` | event, matcher, whether it blocks or warns | gate diamond `{ }` on the edge it guards | `hook:` |
 | Linters and checkers | check scripts, CI workflows, selftests, pre-commit config | what fails, when it runs | gate diamond, labeled at commit or at CI | `check:` |
 | Evaluators | eval suites, rubrics, scored judges, benchmarks, baselines | what is scored, the rubric or dataset, the threshold, the baseline compared against, when it runs | gate diamond, labeled scored, threshold on the edge | `eval:` |
 | Verifiers | verifier agents, acceptance criteria, verdict records, pre-land and release gates | what it grades, its own evidence, its negative control, its independence from the maker (context, model family, seat) | gate diamond labeled verdict, thick result edge | `verify:` |

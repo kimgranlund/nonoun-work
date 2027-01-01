@@ -20,7 +20,7 @@
       "lede": "What a contributor touches between a local edit and a merge. Watch the review gate: it is the only step another person has to act on.",
       "rules": [
         "A branch reaches main only through a pull request (<code>.github/workflows/ci.yml</code>).",
-        "CI must be green before merge. Enforcer: required status check, rung 4.",
+        "CI must be green before merge. Enforcer: required status check, rung 4a.",
         "🟡 \"Write a test with every fix\" is stated in the README and enforced by nobody, rung 2."
       ],
       "mermaid": "flowchart LR\n  A([\"Contributor: an edit\"]) --> B[\"cmd: git push branch\"]\n  B --> C{\"check: CI green?\"}\n  C -- \"no\" --> A\n  C -- \"yes\" --> D{\"Reviewer: approve?\"}\n  D -- \"changes\" --> A\n  D == \"approve\" ==> E([\"🟢 merged to main\"])"
@@ -43,9 +43,10 @@
     ["Commands", "2", "make test, make build", "<code>Makefile:4-11</code>"]
   ],
   "matrix": [
-    ["CI green before merge", "ci.yml:3", "4 mechanical", "required status check", "🟢"]
+    ["CI green before merge", "ci.yml:3", "4a", "required status check", "🟢 failed build blocked merge in run 12"],
+    ["Write a test with every fix", "README.md:8", "2", "none", "🟡 prose only"]
   ],
   "findings": [
-    ["🟡", "A stated rule nothing enforces", "\"Write a test with every fix\" (README) has no checker behind it."]
+    ["🟡", "Write a test with every fix", "README.md:8 requires it. Searching CI for tests and src/ found only the existing suite in ci.yml:12-48. No step requires a new test. Add a check for missing regression tests."]
   ]
 }
