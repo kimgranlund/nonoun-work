@@ -1406,7 +1406,8 @@ def gate_work_home(runner):
         _clean(tmp)
         _write(tmp, 'docs/work/0001-a/handoff.md', '# H\n')
         _write(tmp, 'docs/work/.0002-b/builder-L1-2.md', '# B\n')
-        _write(tmp, 'docs/work/plan-example/plan-doc.md', '---\nid: PD-plan-example\nstatus: approved\n---\n')
+        plan = '---\nid: PD-plan-example\nstatus: approved\n---\n'
+        _write(tmp, 'docs/work/plan-example/plan-doc.md', plan)
         _write(tmp, 'docs/work/DECISIONS.md', '# Decisions\n')
         _write(tmp, 'docs/work/ROADMAP.md', '# R\n')
         _write(tmp, 'docs/work/NOTES.md', '# N\n')
@@ -1414,8 +1415,8 @@ def gate_work_home(runner):
         if bad:
             raise GateFailure('work records were flagged: %r' % bad)
         _write(tmp, 'docs/work/stray.md', '# S\n')
-        _write(tmp, 'docs/work/plan-example/stray.md', '# S\n')
-        _write(tmp, 'docs/work/plan-other/plan-doc.md', '---\nid: PD-plan-example\n---\n')
+        _write(tmp, 'docs/work/plan-example/stray.md', plan)
+        _write(tmp, 'docs/work/plan-other/plan-doc.md', plan)
         got = {f.path for f in runner(tmp) if f.rule == 'B-2a'}
         if got != {'docs/work/stray.md', 'docs/work/plan-example/', 'docs/work/plan-other/'}:
             raise GateFailure('expected a stray file, a stray beside a plan and a mismatched plan id, got %r' % got)
