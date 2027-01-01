@@ -19,7 +19,7 @@ A reference contains a unique sibling JSON filename, lowercase SHA-256 digest of
 
 ## Compile and consume
 
-From a trusted working copy of this skill with dependencies installed as in [the walkthrough](example.md), point `catalog` at the producer's JSON projection. Set `bundle` to a new directory outside the producer’s release.
+From a trusted working copy of this skill with dependencies installed as in [the walkthrough](example.md), point `catalog` at the producer's JSON projection. Set `bundle` to a new directory outside the release and `term` to a label from its lexicon.
 
 ```sh
 node scripts/cli.mjs build "$catalog" "$bundle"

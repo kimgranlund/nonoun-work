@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "revision": "shop.1",
+  "categories": [
+    {
+      "id": "shop",
+      "label": "Shop"
+    }
+  ],
+  "relations": [
+    {
+      "id": "writes",
+      "from": "action",
+      "to": "resource",
+      "meaning": "Changes an external resource. The host must check authority at dispatch."
+    }
+  ]
+}

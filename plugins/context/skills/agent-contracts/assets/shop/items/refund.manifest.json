@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "refund",
+  "category": "shop",
+  "owner": "shop",
+  "kind": "action",
+  "purpose": "Only Returns may request a refund of 1 to 5000 USD cents per order. Above that, stop and refer the whole request to the shop manager.",
+  "status": "active",
+  "links": [
+    {
+      "rel": "writes",
+      "to": "order"
+    }
+  ],
+  "operation": {
+    "effect": "external-write",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "usdCents": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        }
+      },
+      "required": [
+        "orderId",
+        "usdCents"
+      ],
+      "additionalProperties": false
+    },
+    "output": "Order receipt.",
+    "requires": [
+      "refund-allowed"
+    ],
+    "recovery": "Stop and refer the request to the shop manager."
+  }
+}

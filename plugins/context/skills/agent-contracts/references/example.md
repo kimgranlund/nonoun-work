@@ -30,6 +30,28 @@ In a disposable copy, add “quick look” to preview’s aliases in the lexicon
 
 For a producer that already owns a domain catalogue, see [read-only resource catalogues](catalog.md). The same commands accept that projection as a file in place of the source directory.
 
+## Two agents on one host
+
+In this fictional shop, Orders takes orders and cannot refund. Only Returns may refund, with approval, up to USD 50.00 total per order, inclusive. Above that, stop and refer the whole request to the shop manager. Never split it.
+
+Both agents see both actions. The [Orders](../assets/shop/orders.json) and [Returns](../assets/shop/returns.json) fixtures simulate separate host observations for order O1 with no previous refund. Match each action's `requires` to host `facts`. The manifest's `owner` maintains the definition. It grants no rights.
+
+After setup above, use the same shell. Run each plan individually because each deliberately exits 2.
+
+```sh
+shop=assets/shop
+out="$work/shop"
+node scripts/cli.mjs build "$shop" "$out"
+node scripts/cli.mjs check "$shop" "$out"
+node scripts/cli.mjs resolve "$out" refund
+node scripts/cli.mjs plan "$out" id:take-order "$shop/orders.json" "$shop/new.json"
+node scripts/cli.mjs plan "$out" id:refund "$shop/orders.json" "$shop/5000.json"
+node scripts/cli.mjs plan "$out" id:refund "$shop/returns.json" "$shop/5000.json"
+node scripts/cli.mjs plan "$out" id:refund "$shop/returns.json" "$shop/5001.json"
+```
+
+Expect `needs-approval`, `blocked` (missing `refund-allowed`), `needs-approval`, then `invalid-input` at `/usdCents`. The [refund schema](../assets/shop/items/refund.manifest.json) caps one request. Input errors precede fact checks and omit recovery, so the consumer handles escalation. At dispatch the trusted host must verify the caller, approval and order balance and enforce the cumulative limit atomically.
+
 ## File roles
 
 | Read | Role |

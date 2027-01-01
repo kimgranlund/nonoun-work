@@ -180,3 +180,26 @@ test('extend a lexicon without silently serving the previous release', (t) => {
   const r = run(['plan', next, 'quick look', host, join(source, 'preview-args.json')]);
   assert.deepEqual([r.id, r.state, r.revision], ['preview', 'ready-for-host-check', revision]);
 });
+
+test('shop walkthrough separates agent facts from the inclusive refund limit', (t) => {
+  const shop = fileURLToPath(new URL('../assets/shop', import.meta.url));
+  const { out } = setup(t);
+  run(['build', shop, out]);
+  assert.equal(run(['check', shop, out]).state, 'current');
+  assert.equal(run(['resolve', out, 'refund']).record.id, 'refund');
+  // Read the documented cases as data. Never execute Markdown as shell code.
+  const guide = readFileSync(new URL('../references/example.md', import.meta.url), 'utf8');
+  const plans = /^node scripts\/cli\.mjs plan "\$out" (id:[\w-]+) "\$shop\/([\w-]+\.json)" "\$shop\/([\w-]+\.json)"$/gm;
+  const results = Array.from(guide.matchAll(plans), ([, id, host, args]) =>
+    run(['plan', out, id, join(shop, host), join(shop, args)]),
+  );
+  assert.deepEqual(results.map((r) => [r.id, r.state]), [
+    ['take-order', 'needs-approval'],
+    ['refund', 'blocked'],
+    ['refund', 'needs-approval'],
+    ['refund', 'invalid-input'],
+  ]);
+  assert.deepEqual(results[1].missing, ['refund-allowed']);
+  assert.equal(results[3].errors[0].instancePath, '/usdCents');
+  assert.equal(run(['plan', out, 'id:take-order', join(shop, 'returns.json'), join(shop, 'new.json')]).state, 'blocked');
+});

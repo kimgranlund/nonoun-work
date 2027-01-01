@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "take-order",
+  "category": "shop",
+  "owner": "shop",
+  "kind": "action",
+  "purpose": "Only Orders may record a new order.",
+  "status": "active",
+  "links": [
+    {
+      "rel": "writes",
+      "to": "order"
+    }
+  ],
+  "operation": {
+    "effect": "external-write",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "orderId"
+      ],
+      "additionalProperties": false
+    },
+    "output": "Order receipt.",
+    "requires": [
+      "take-order-allowed"
+    ],
+    "recovery": "Ask shop manager."
+  }
+}
