@@ -60,7 +60,7 @@ class Look(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0, text)
         self.fail(f'unexpected or writing call: {args}')
 
-    def run_look(self, code, side='codex', *flags):
+    def run_look(self, code, side='codex', *flags, free=(0, 0)):
         out, err = io.StringIO(), io.StringIO()
         with patch.object(app, 'ROOT', self.root), patch.object(app, 'datetime', wraps=datetime) as clock, \
                 patch.object(sys, 'argv', ['look', '--as', side, *flags]), \
@@ -68,7 +68,17 @@ class Look(unittest.TestCase):
             clock.now.return_value = app.timestamp(NOW)
             clock.min = datetime.min
             self.assertEqual(app.main(), code, err.getvalue())
-        return out.getvalue()
+        self.error = err.getvalue()
+        text = out.getvalue()
+        if code == 2:
+            return text
+        codex, claude = free
+        footer = 'Fewer than three free tickets for codex.\n' if codex < 3 else ''
+        footer += f'Free tickets: codex {codex}, claude {claude}.\n'
+        self.assertTrue(text.endswith(footer), text)
+        body = text[:-len(footer)]
+        self.assertNotIn('Fewer than three', body)
+        return body
 
     def test_quiet_reads_only(self):
         self.assertEqual(self.run_look(0), 'No news. Open for codex: 0.\n')
@@ -78,7 +88,9 @@ class Look(unittest.TestCase):
         self.issues.append(issue(1, 'next:codex'))
         self.run_look(10)
         quiet = self.run_look(0).splitlines()
-        self.assertEqual(quiet, ['No news. Open for codex: 1.', 'next:codex #1 "work 1"'])
+        self.assertEqual(quiet, ['No news. Open for codex: 1.', 'Unchanged queue entries: 1.'])
+        self.assertEqual(self.run_look(0, 'codex', '--all').splitlines(),
+                         ['No news. Open for codex: 1.', 'next:codex #1 "work 1"'])
         self.issues.clear()
         self.run_look(0)
         self.issues.append(issue(1, 'next:codex'))
@@ -96,19 +108,63 @@ class Look(unittest.TestCase):
         self.run_look(10)
         self.issues.append(issue(2, 'next:codex'))
         self.assertEqual(self.run_look(10).splitlines(),
-                         ['next:codex #1 "work 1"', 'NEW next:codex #2 "work 2"'])
+                         ['NEW next:codex #2 "work 2"', 'Unchanged queue entries: 1.'])
+        self.issues.append(issue(3, 'next:codex'))
+        self.assertEqual(self.run_look(10, 'codex', '--all').splitlines(),
+                         ['next:codex #1 "work 1"', 'next:codex #2 "work 2"', 'NEW next:codex #3 "work 3"'])
         self.issues.reverse()
         self.run_look(0)
+
+    def test_free_tickets(self):
+        self.issues.extend(issue(n, 'ticket', 'status:ready', 'agent:codex', 'next:codex') for n in range(1, 4))
+        self.issues.extend([
+            issue(4, 'ticket', 'status:ready', 'agent:claude', 'next:claude'),
+            issue(5, 'ticket', 'status:ready', 'agent:claude', 'next:codex'),
+            issue(6, 'ticket', 'status:ready', 'agent:codex', 'next:codex', 'next:kim'),
+            issue(7, 'ticket', 'status:ready', 'agent:codex', 'agent:claude', 'next:codex'),
+            issue(8, 'ticket', 'status:claimed', 'agent:codex', 'next:codex'),
+            issue(9, 'status:ready', 'agent:codex', 'next:codex'),
+            dict(issue(10, 'ticket', 'status:ready', 'agent:codex', 'next:codex'), pull_request={})])
+        self.run_look(10, free=(3, 1))
+        self.board.extend([comment(1, 'codex: taking T-0001 (#1)'),
+                           comment(2, 'nonoun-author: taking T-0004 (#4)')])
+        self.run_look(10, free=(2, 0))
+        self.run_look(0, free=(2, 0))
+        self.run_look(10, 'claude', '--since', NOW, free=(2, 0))
+        self.board.append(comment(3, 'codex: T-0001 (#1) released, branch work'))
+        self.run_look(0, free=(3, 0))
+
+    def test_bad_state(self):
+        state = self.root / '.sdlc/coordination-look-codex.json'
+        state.parent.mkdir()
+        for data in (b'\xff', b'{', b'{}', json.dumps(dict(time=NOW, seen=[], queue=[42])).encode()):
+            state.write_bytes(data)
+            self.assertEqual(self.run_look(2), '')
+            self.assertIn(state.name, self.error)
+            self.assertIn('--since', self.error)
+            self.run_look(0, 'codex', '--since', NOW)
+            self.assertEqual(state.read_bytes(), data)
 
     def test_new_review_head(self):
         self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
         self.data['issues/1/comments'] = [form(1, 'codex')]
         self.run_look(10)
+        self.assertEqual(self.run_look(0).splitlines(),
+                         ['No news. Open for codex: 1.', 'Unchanged queue entries: 1.'])
+        self.assertIn(f'review PR #1 {HEAD}', self.run_look(0, 'codex', '--all'))
         new = 'b' * 40
         self.pulls[0]['head']['sha'] = new
         self.data['issues/1/comments'].append(form(2, 'codex', new))
         self.assertIn(f'NEW review PR #1 {new}', self.run_look(10))
         self.assertIn('Open for codex: 1.', self.run_look(0))
+
+    def test_reissued_review(self):
+        self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
+        rows = self.data['issues/1/comments'] = [form(1, 'codex')]
+        self.run_look(10)
+        rows.append(form(2, 'codex'))
+        self.assertIn('NEW review PR #1', self.run_look(10))
+        self.assertIn('Unchanged queue entries: 1.', self.run_look(0))
 
     def test_new_fault(self):
         self.issues.append(issue(1, 'next:kim'))
@@ -169,10 +225,10 @@ class Look(unittest.TestCase):
             self.pulls.append(dict(number=n, head=dict(sha=HEAD)))
             self.data[f'issues/{n}/comments'] = rows
         self.assertEqual(self.run_look(10, 'claude').splitlines(),
-                         [f'NEW review PR #{n} {HEAD} requested by "shared"' for n in (1, 4, 5)])
+                         [f'NEW review PR #{n} {HEAD} requested by "shared" (comment 1)' for n in (1, 4, 5)])
         self.data['issues/4/comments'].append(form(3, 'nobody', HEAD, 1))
-        self.assertNotIn('review PR #4 ', self.run_look(0, 'claude'))
-        self.assertEqual(self.run_look(10), f'NEW review PR #3 {HEAD} requested by "shared"\n')
+        self.assertNotIn('review PR #4 ', self.run_look(0, 'claude', '--all'))
+        self.assertEqual(self.run_look(10), f'NEW review PR #3 {HEAD} requested by "shared" (comment 1)\n')
 
     def test_data(self):
         self.board.append(comment(1, 'nonoun-author to codex: "\n\x1b[31m\r\u202e\u2028' + 'å' * 650 + 'tail'))
