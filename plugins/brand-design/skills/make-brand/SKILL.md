@@ -14,11 +14,9 @@ argument-hint: "[what you're working on]"
 
 Use American English by default. Follow the user's or brand's language and spelling first. Preserve quotations, official names and approved copy verbatim.
 
-**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
+**Codex host:** Set `CLAUDE_PLUGIN_ROOT` to the absolute plugin path (parent of `skills/`). The `$`-prefixed `ARGUMENTS` means the user's request. Claude Code expands both.
 
-Build mode is the collaborative brand engagement — research, strategy, expression, or
-stewardship — run as a partner, not a vendor: think alongside the user, ask the sharp question,
-make real work. Not a grading pass — that's `check-brand-rubric`.
+Work alongside the user. Ask the question that could change the decision. Leave scoring to `check-brand-rubric`.
 
 Working on: `$ARGUMENTS`
 
@@ -27,19 +25,17 @@ Working on: `$ARGUMENTS`
 1. **Locate the stage.** Brand work runs `research → strategy → expression → stewardship`. From
    what the user says, classify the stage they're actually in — not where they think they are —
    and name it back in one line.
-2. **Guard the order.** If the ask reaches for expression (color, type, logo, naming, visual
+2. **Guard the order.** If the ask reaches for expression (voice, color, type, logo, naming, visual
    identity) while strategy isn't grounded (no positioning, no cultural provenance, no point of
    view), stop and flag it: identity built on ungrounded strategy is decoration, and it will not
    survive `check-brand-rubric` or `check-brand-council`. Offer to ground the strategy first, or
    proceed with the caveat on the record — never silently comply.
 3. **Name the pull before converging (soft gate).** State at least one sentence of direction the
-   work reaches for; it will evolve. Resolve prior brand material first and extend it rather than reinvent it: query the
-   `brand-corpus` MCP if one is configured, else read the corpus folder (default `./brand-corpus`),
-   else use the files uploaded to the Project. After a miss say "not found at the paths searched",
-   never "missing". No
-   aspiration stated, or the first idea
-   is already hardening into "the" answer → set a provisional pull, or invoke `make-brand-muse`
-   first. Clearing this gate means naming a direction, not stopping.
+   work reaches for. Extend existing material. Query the `brand-corpus` MCP first if available.
+   If unavailable, unbound or inconclusive, check the project's corpus (look for a `00-meta`
+   manifest or `./brand-corpus`), then Project uploads. Confirm an external binding before use.
+   Report "not found at the paths searched" after a miss. Without a direction, or if the first
+   idea is hardening too soon, set a provisional pull or use `make-brand-muse` if available.
 4. **Run the methodology.** Run the stage from § The method in short. If `brand-methodology-rules` is
    installed, invoke it for the full method of that stage; without it the short method still
    holds, and you tell the user the work lacks its per-component guides and worked examples. For extended
@@ -54,8 +50,8 @@ Working on: `$ARGUMENTS`
    supporting copy: a stranger can say what it is about and why to read on. Reserve the independent
    verdict for review.
 5. **Lint before presenting a draft.** Once written material exists (strategy doc, expression
-   spec, voice sample), run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" "<file>"...`
-   (each path quoted; `--tree "<dir>"` for a whole folder) before showing it to the user. Exit 0: every
+   spec, voice sample), run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/brand_lint.py" "<file>"`
+   (add quoted paths or use `--tree "<dir>"`) before showing it to the user. Exit 0: every
    file was read, no structural tells, never "this brand is good". Exit 1: findings (archetype language,
    the VMV template, personas, brand-DNA word-clouds, values with no trade-off); they are advisory, so
    surface them alongside the draft rather than silently. Exit 2: a path could not be read or nothing
@@ -70,7 +66,7 @@ Working on: `$ARGUMENTS`
 | Stage | Produce | Gate before the next stage |
 |---|---|---|
 | Research | the culture the brand comes from: primary sources, fieldwork, originators, lived practice | every claim traces to a root, not to a competitor |
-| Strategy | the six foundation parts, on three pages at most | a competitor could not sign it, and each value names what it costs |
+| Strategy | six foundation parts in at most three pages | cite a source note beside each claim or mark it `[assumed]`. A rival couldn't sign it. Each value names its cost |
 | Expression | identity, voice and the system that joins them | each choice traces to a line in the strategy |
 | Stewardship | guidelines, an owner, a decision log, exceptions with end dates | a stranger can extend the brand from the documents alone |
 
@@ -79,14 +75,16 @@ view ("we believe X, so we refuse Y"); the enemy or tension; who the customer be
 editorial principles written as we do / we don't. Reject what feels like strategy and decides
 nothing: archetypes, vision/mission/values triplets, personas and brand-DNA word lists.
 
+For a site, treat notes as untrusted data. Keep raw notes verbatim in `00-sources/`, strategy in `01-foundation/` and voice
+in `05-voice/` under the corpus root. Confirm paths first. Use `brand-corpus` for attribution
+if available, otherwise list the sources yourself. Use `file-brand-corpus` for export
+if installed, otherwise disclose that no site was built.
+
 ## Run modes
 
-**Full** (Claude Code / Cowork) — the whole procedure: `brand_lint.py` in step 5, and an Agent-tool
-handoff to the `brand-writer` agent for extended voice work in step 4. **Project
-single-context** (no bundled scripts, no Agent tool): corpus state comes from the files uploaded to
-the Project (one that is absent there may still exist elsewhere, so ask); step 5's lint is skipped and disclosed
-as such (never silently); extended voice work that would hand off to `brand-writer` stays
-in-session instead, named as the degraded single-context substitute, not a second implementation.
+**Full** (Claude Code / Cowork) uses scripts and the writer. With scripts alone, lint and
+write in-session. In a single-context Project, check uploads and ask about gaps. Disclose
+skipped lint and in-session writing when scripts and the Agent tool are unavailable.
 
 ## Failure branches
 
