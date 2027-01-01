@@ -6,7 +6,7 @@ import unittest
 
 class Stack(unittest.TestCase):
     def setUp(self):
-        here = Path(__file__).resolve().parent
+        here = Path(__file__).resolve().parents[1]
         guide = (here / "SKILL.md").read_text()
         self.example, = re.findall(r"^```\n(.*?)^```$", guide, re.M | re.S)
         self.template = (here / "references/brand-stack-one-pager.md").read_text()
