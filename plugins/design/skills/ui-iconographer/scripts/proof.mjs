@@ -1,6 +1,7 @@
 import './node-version.mjs';
 // Offline drawing proof. Input is geometry data only, never arbitrary SVG markup.
-import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { readFileSync, realpathSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { escape, positive, requireValue } from './input.mjs'
@@ -29,7 +30,7 @@ const limits = ({name, sizes, from, below}) => name + ' (' + (sizes ? 'exactly '
 const spans = ({sizes, from, below}) => sizes ? sizes.map(size => ({low:size, high:size, exact:true}))
   : from || below ? [{low:from ?? 0, high:below ?? Infinity}] : []
 
-function checkDrawings({ id, drawings, fallback, ...entry }) {
+export function checkDrawings({ id, drawings, fallback, ...entry }) {
   requireValue(Array.isArray(drawings) && drawings.length, id + ': expected a list of drawings')
   const loose = ['box', 'step', 'paths', 'dots', 'guides'].filter(key => key in entry)
   requireValue(!loose.length, `${id}: move ${loose.join(', ')} into one of the drawings`)
@@ -57,7 +58,7 @@ function checkDrawings({ id, drawings, fallback, ...entry }) {
   })
 }
 
-function pick({ id, group, note, size:target, drawings, fallback }, size) {
+export function pick({ id, group, note, size:target, drawings, fallback }, size) {
   const fits = drawings.find(d => spans(d).some(({low, high, exact}) => exact ? size === low : size >= low && size < high))
   const taken = fits ?? drawings.find(d => d.name === fallback)
   requireValue(taken, `${id}: no drawing for ${size} px, only ${drawings.map(limits).join(', ')}`)
@@ -143,6 +144,10 @@ function compare([a, b], ids) {
     ${a.ink === b.ink ? 'Identical drawing data.' : 'Compare the outlines here, then check the actual pixels in context.'}</article>`
 }
 
+// Import the size selector without running the proof command.
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+
+function main() {
 const { positionals: [input, ...ids], values } = parseArgs({
   allowPositionals:true, options:{ overlay:{type:'boolean'}, size:{type:'string'}, grid:{type:'string'} }
 })
@@ -196,3 +201,4 @@ ${type.css}</style><h1>${escape(title)}</h1>
 <p>Inspect at 100% · light and dark at the labelled sizes. Enlargements preserve the first row’s weight.<br>
 Blue marks anchors and radii. Orange marks Bézier handles. Dashed lines show supplied keylines.</p>
 ${type.html}<main>${rows.join('\n')}</main>${credit ? `<footer><p>${escape(credit)}</p></footer>` : ''}</html>`)
+}

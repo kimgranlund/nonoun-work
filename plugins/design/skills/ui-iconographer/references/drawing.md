@@ -16,6 +16,12 @@ Compare the white before, within and after each shape. The gap beside a pointed 
 - Keep intentional corners explicit. At a tangent between a straight and an arc, the radius is perpendicular to the straight. Trim hatching by intersection. For a vertical at x through a circle centred at (a,b), its endpoints lie at y = b ± √(r² − (x − a)²). Account for caps and the painted rim.
 - Mirror endpoints, controls and dots together. For a pair on axis a, x′ = 2a − x. A reflected SVG arc needs its sweep reversed. Inspect both ends of a reversed path, especially where markers or compound fills depend on direction.
 
+**Insert an editable crown.** On a 32-unit board, `M4 24 C4 8 20 8 28 24` has y′ = 96t − 48. Its sign changes from negative to positive at t = 0.5, the top in SVG. The parameter t measures progress through the formula, which can differ from the fraction of arc length travelled. Take midpoints of adjacent points, repeat on the resulting row and repeat once more. Reading down the left and up the right gives `M4 24 C4 16 8 12 13 12 C18 12 24 16 28 24`. Verify the [unchanged outline](icon-curves.md#insert-a-crown) before making any optical edit.
+
+**Isolate a bump.** At a smooth join keep the untouched handle fixed and move the other along the opposite ray. At a line keep the line fixed and slide the control along its extension. Leave a corner’s handles independent. In `M4 24 C4 16 10 12 16 12 C19 12 26 16 28 24` both sides travel right at (16,12). Try `C22 12 26 16 28 24` for the second segment. The [join study](icon-curves.md#check-a-connected-join) shows how this changes the turn and what to judge at 16 and 32 px.
+
+On request or for a particular uneven shoulder across sizes, [compare the two handles of one cubic](icon-curves.md#compare-a-shoulder-across-sizes). Unequal proportions alone call for no change.
+
 ## Letters inside an icon
 
 A letter in an icon has to work as a letter and has to sit well in the space that holds it, such as a page or a key. Judge the two apart.

@@ -2,6 +2,8 @@
 
 Use a family record to carry design decisions between authors. Start with the project's own contract. When it lacks one, copy [the empty record](family.template.json) to the project's design source or a review folder. Keep one record per independently governed family. A small extension to a mature family can use a short equivalent note. Separate observations, proposals and approvals throughout.
 
+To turn decisions into testable values, [resolve drawing rules](icon-rules.md). To try one change across two sizes, [replay the pickup study](pickup.md).
+
 ## 1 · Define what the reader needs
 
 Inventory the actual surfaces, their owners and their renderers. For each job record a verb or noun, the likely confusion, visible text and accessible name, required states, direction in RTL, smallest and common size, background and pixel density. Trace the path from source to painted pixels. A 16-unit stroke in a 256-unit square at 11 px paints 0.6875 px. A filled wedge has no comparable stroke. Record role and silhouette before drawing conclusions from either number.

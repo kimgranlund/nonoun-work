@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "family": "Transit study",
+  "revision": "r1",
+  "status": "draft",
+  "defaults": {
+    "box": [32, 32],
+    "origin": [0, 0],
+    "step": 0.5,
+    "stroke": "2 source units",
+    "terminals": "round",
+    "joins": "round",
+    "counters": "Keep the wheel openings distinct at small sizes."
+  },
+  "referenceRow": {"dense": "pickup", "round": "wheel"},
+  "decisions": [],
+  "iconography": {
+    "version": 1,
+    "source": "transport.json",
+    "author": "study designer",
+    "categories": {"pickup": "road"},
+    "tokens": {
+      "native": {"unit": "source", "value": [32, 32]},
+      "zero": {"unit": "source", "value": [0, 0]},
+      "step": {"unit": "source", "value": 0.5},
+      "round": {"unit": "keyword", "value": "round"},
+      "aperture": {"unit": "source", "value": 1},
+      "optical": {"unit": "source", "value": 1.5},
+      "stem": {"unit": "source", "value": 2},
+      "wheel": {"unit": "source", "value": 3},
+      "opening": {"unit": "source", "value": 1},
+      "wide": {"unit": "source", "value": 2},
+      "trial": {"unit": "source", "value": 1.5}
+    },
+    "rules": {
+      "box": {
+        "field": "box", "ref": "native", "scope": {}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Keep the native drawing dimensions."
+      },
+      "origin": {
+        "field": "origin", "ref": "zero", "scope": {}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Align the top left corners."
+      },
+      "grid": {
+        "field": "grid", "ref": "step", "scope": {}, "status": "approved", "enforcement": "advisory",
+        "evidence": "study brief", "reason": "Use half units for construction where practical."
+      },
+      "cap": {
+        "field": "cap", "ref": "round", "scope": {}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Round open ends."
+      },
+      "join": {
+        "field": "join", "ref": "round", "scope": {}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Round the cab corners."
+      },
+      "wheelOpening": {
+        "field": "minAperture", "ref": "aperture", "scope": {"category": "road"}, "status": "approved", "enforcement": "review",
+        "evidence": "study baseline", "reason": "Leave a visible opening in each wheel."
+      },
+      "smallWheelOpening": {
+        "field": "minAperture", "ref": "optical", "scope": {"icon": "pickup", "size": 16}, "status": "approved", "enforcement": "review",
+        "evidence": "simulated sizing", "reason": "Raise the minimum wheel opening at small size.",
+        "exception": {"parent": "wheelOpening", "owner": "study designer", "review": "wheel changes", "proof": "1.5 x 16 / 32 = 0.75 px"}
+      },
+      "outline": {
+        "field": "stroke", "ref": "stem", "scope": {}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Match the family stem."
+      },
+      "tyre": {
+        "field": "wheelRadius", "ref": "wheel", "scope": {"category": "road"}, "status": "approved", "enforcement": "required",
+        "evidence": "study brief", "reason": "Share the wheel across road vehicles."
+      },
+      "clearance": {
+        "field": "minGap", "ref": "opening", "scope": {"category": "road"}, "status": "approved", "enforcement": "required",
+        "evidence": "study baseline", "reason": "Leave space between the bolt and cab."
+      },
+      "small": {
+        "field": "minGap", "ref": "wide", "scope": {"icon": "pickup", "size": 16}, "status": "approved", "enforcement": "required",
+        "evidence": "simulated 16 px comparison", "reason": "Reserve one CSS pixel between bolt and cab.",
+        "exception": {"parent": "clearance", "owner": "study designer", "review": "bolt or cab changes", "proof": "2 x 16 / 32 = 1 px"}
+      },
+      "fractional": {
+        "field": "minGap", "ref": "trial", "scope": {"icon": "pickup", "size": 16}, "status": "proposed", "enforcement": "review",
+        "evidence": "simulated 16 px comparison", "reason": "Test a narrower opening.",
+        "exception": {"parent": "clearance", "owner": "study designer", "review": "next small size review", "proof": "1.5 x 16 / 32 = 0.75 px"}
+      },
+      "sample": {
+        "field": "minGap", "ref": "trial", "scope": {"icon": "pickup"}, "status": "observation", "enforcement": "review",
+        "evidence": "synthetic measurement", "reason": "Record a sample without adopting it."
+      }
+    }
+  }
+}
