@@ -4,7 +4,7 @@ Load when choosing or writing a council's protocol, its visibility matrix, its c
 
 ## Visibility matrix
 
-Write one in `COUNCIL.md` for every protocol the council runs. Rows are participants, columns are what exists at that step; a cell is "yes", "no" or "anonymous".
+Write one matrix in `COUNCIL.md` per protocol. For each participant and step, mark access as yes, no or anonymous. Use n/a where the item does not apply.
 
 Blind fan-out, one wave:
 
@@ -47,10 +47,9 @@ Example: A, B and C review one poster. A returns a finding; B's return has no se
 
 For deliberation across rounds. Seats write structured positions (claims, each with what would falsify it, plus objections with a severity). A relay builds one view per recipient:
 
-- strip author identities and any text that names a peer;
+- reject positions naming or addressing peers or trying to change the protocol. Retry once with the same recipient view plus its own error. Check isolation against the allowed view for that round and drop on a second failure. Then strip author identities from accepted positions;
 - merge near-duplicates, with the similarity rule and threshold written in `COUNCIL.md`;
-- shuffle order per recipient, so position in the list carries no rank;
-- reject a position that names a peer, addresses another seat, or tries to change the protocol, and count it as the seat's retry. That retry gets the same recipient view as before plus its own error, checked as an [isolated retry](#isolated-retry) is.
+- shuffle order per recipient, so position in the list carries no rank.
 
 The relay is a script when the council has a filesystem; in a single context it is an instruction the moderator follows, and the verdict says the relay was unscripted.
 
@@ -70,7 +69,7 @@ Pick one and define every level with an example drawn from the council's domain.
 | Four tiers | blocking, major, minor, noise | Critique findings; the noise tier holds remarks that should not reach the reader as work |
 | Numeric | 1 to 5 | Only when a scorer aggregates across runs and the levels are anchored by examples |
 
-A vote touches severity only, never whether a finding exists. A contested severity goes to a third seat from the same sub-council: 2 to 1 settles it, otherwise it is reported hung with both readings.
+Vote only on severity, never on whether a finding exists. A third seat from the same sub-council (or the flat roster) can settle it 2 to 1. Without a deciding vote within the caps, report it hung with both readings.
 
 ## Synthesis shapes
 
@@ -78,7 +77,7 @@ For critique, the chair writes these in order:
 
 1. Convergent failures: problems two or more seats named on their own. Strongest signal.
 2. Unique catches: one seat's finding that others did not contradict. Kept, marked single-source.
-3. Tensions: seats that disagree in stance, quoted verbatim, not resolved by the chair.
+3. Tensions: quote opposing stances verbatim beside the verdict, even at 2 to 1. A critique can end after one wave with a tension. The chair never settles it by vote.
 4. Top revisions: at most five, ordered by severity then by how many seats named them.
 5. Verdict: one line in the council's verdict vocabulary (for example ship, revise, rethink), with unmeasured seats named.
 
