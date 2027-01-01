@@ -21,8 +21,17 @@ class VacantLead(unittest.TestCase):
         self.assertEqual(len(reports), 2)
         seats = {}
         for (handle, panel, role, _), report, tier in zip(members, reports, ("Critical", "Major")):
-            self.assertIn(f'| "Nut free" and "walnuts" | {tier} |', report)
+            lines = report.splitlines()
+            self.assertEqual(lines[:3], [f"Critic: {handle} · Artifact: Loaf",
+                                         "| # | Finding | Evidence | Severity |", "|---|---|---|---|"])
+            self.assertEqual(len(lines), 5)
+            self.assertRegex(lines[4], r"^Verdict: \S")
+            self.assertIn(f'| "Nut free" and "walnuts" | {tier} |', lines[3])
             seats[handle] = dict(panel=panel, role=role, report=report)
+        self.assertIn("severity **hung**", case)
+        # The paper exercise works alone. In a plugin also require the actual vote check.
+        if skill.parent.name != "skills":
+            return
         checker = skill.parents[1] / "scripts/council_check.py"
         packet = dict(label="Loaf", participants=seats, contested=list(seats))
         result = subprocess.run([sys.executable, "-I", str(checker), "outcomes"],
