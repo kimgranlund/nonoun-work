@@ -4,6 +4,10 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-31
+
+Released in marketplace 1.0.102.
+
 ## [0.33.1] - 2026-12-31
 
 Released in marketplace 1.0.101.
