@@ -172,6 +172,9 @@ def test(root, command, deadline):
                 os.killpg(child.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass  # the command was the last member
+            except PermissionError:
+                if child.poll() is None:
+                    raise
 
 
 def removal_limit(baseline_seconds):

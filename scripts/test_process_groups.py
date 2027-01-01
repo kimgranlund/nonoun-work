@@ -28,6 +28,9 @@ def load(path):
 with patch.object(sys, 'path', [str(SDLC)] + sys.path):
     import codex_exec
     import run_lifecycle
+    import gate_lock
+    import rule_proofs
+    from lanes_tests import landing
     import steps
     import wtroot
     with patch.dict(os.environ):
@@ -71,6 +74,57 @@ class StopTests(unittest.TestCase):
             yield child
         self.assertEqual(sent, list(signals))
         self.assertEqual(child.returncode, None if live else 17)
+
+    def test_rule_proofs(self):
+        with self.race(KILL) as child:
+            child.wait.side_effect = None
+            child.wait.return_value = 17
+            self.assertIs(rule_proofs.test(self.folder, ['fixture'], 0), False)
+        with self.race(KILL, live=True) as child, self.assertRaises(PermissionError):
+            child.wait.side_effect = self.timeout
+            rule_proofs.test(self.folder, ['fixture'], 0)
+
+    def test_landing(self):
+        for live in (False, True):
+            with self.subTest(live=live), self.race(KILL, live=live) as child, patch('os.kill') as kill:
+                hold = MagicMock()
+                hold.read_text.side_effect = ['ready', '']
+                if live:
+                    with self.assertRaises(PermissionError):
+                        landing.killed_finish(MagicMock(), 'fixture', hold)
+                else:
+                    landing.killed_finish(MagicMock(), 'fixture', hold)
+                    child.wait.assert_called_once_with()
+                    hold.unlink.assert_called_once_with()
+                kill.assert_not_called()
+
+    def test_gate_fixtures(self):
+        for case in (gate_lock.case_reclaim, gate_lock.case_livegroup):
+            for live in (False, True):
+                label = case.__name__ + str(live)
+                with self.subTest(case=label), self.race(KILL, live=live) as child, \
+                        patch.object(gate_lock, 'holder') as holder, patch.object(gate_lock, 'gl') as gl, \
+                        patch.object(gate_lock, 'group_alive', return_value=False), \
+                        patch.object(gate_lock, 'pid_start', side_effect=lambda _: '' if child.poll() is None else None):
+                    def start(py, env, folder, name, *args):
+                        (folder / 'pid-X').write_text(str(child.pid))
+                        (folder / 'started-X').touch()
+                        return MagicMock()
+
+                    def run(py, env, *args):
+                        if args[-2] == 'touch':
+                            Path(args[-1]).touch()
+                        if args[4] == '2':
+                            return subprocess.CompletedProcess(args, 3, stderr='gate_lock: timeout')
+                        return subprocess.CompletedProcess(args, 0)
+
+                    holder.side_effect = start
+                    gl.side_effect = run
+                    if live:
+                        with self.assertRaises(PermissionError):
+                            case('fixture', self.folder, label)
+                    else:
+                        self.assertEqual(case('fixture', self.folder, label), [])
 
     def test_guard(self):
         with self.race(KILL):

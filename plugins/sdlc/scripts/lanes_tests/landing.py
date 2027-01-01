@@ -913,7 +913,13 @@ def killed_finish(t, leaf, hold):
     end = time.time() + 60
     while time.time() < end and p.poll() is None and not hold.read_text().strip():
         time.sleep(0.05)
-    os.killpg(p.pid, signal.SIGKILL)
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        if p.poll() is None:
+            raise
     p.wait()
     if hold.read_text().strip():
         os.kill(int(hold.read_text()), signal.SIGKILL)  # the gate has a session of its own
