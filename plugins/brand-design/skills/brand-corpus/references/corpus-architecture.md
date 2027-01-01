@@ -6,7 +6,7 @@ The full reference for the canonical brand corpus: the eight layers and their co
 
 ## The layers, in full
 
-The numbering is **load order** — each layer is valid only if the layers above it exist and it descends from them. A `00-sources` layer sits *above* the foundation: the raw material the brand is built from (retained, not scored). The eight numbered layers 01–08 are the brand itself; 00 is its evidence.
+The numbering is load order. A complete kit needs the preceding layers. Keep partial work in its own layer and mark it provisional until its prerequisites are decided. Retain raw evidence in `00-sources` above 01.
 
 ### 00 — Sources _(retained inputs)_
 
@@ -114,7 +114,7 @@ A corpus is **wholly flat or wholly nested**. Mixing breaks retrieval (the MCP a
 | **5 — Operational** | 01–07 complete and in use | Audits/reviews begin feeding back into 01 |
 | **6 — Stewarded** | 08 closes the loop into 01 | (steady state — maintained, not "finished") |
 
-**The cardinal anti-pattern:** producing a late-stage artifact on an early-stage foundation — e.g. stage-5 guidelines governing a stage-1 (undecided) position, or a stage-4 expression system with no stage-3 visual idea. The polish hides the missing decision. Always build down the stack, not ahead of it.
+A sample is not a complete system. For example, after deciding 01 you can file a provisional pickup message in 05. Cite its strategy line, keep the corpus at Seed until territories are chosen, and leave absent layers out of the export.
 
 ---
 
@@ -155,7 +155,7 @@ sources: [00-sources--founder-interview.md, 00-sources--2019-legacy-brandbook.md
 ```
 
 - **`contributors`** — the roles that added or shaped the document, in order, each with `who` (a person or an agent seat — `Muse`, `brand-writer`, `brand-council`, `brand-methodology-rules`), a `role` (`author` · `aspiration` · `voice` · `review` · `source-owner` · `editor`), and a `date`. Append as the document evolves; do not rewrite history (the editorial supersede rule applies to attribution too).
-- **`sources`** — the `00-sources` documents this artifact was synthesized from. Empty/absent is legitimate (some foundations are authored fresh), but a 01–02 artifact with named sources should link real `00-sources` files — the trace is what makes retention useful.
+- **`sources`** lists the raw notes behind this document. In folders use paths from the corpus root, e.g. `sources: [00-sources/oven.md]`. Use `sources: []` for an original input or fresh work without sources. In the strategy itself, tie each statement to a note (e.g. `The first rye bake followed the shift bell [oven.md].`) or mark it `[assumed]`. A valid file list alone cannot establish this.
 
 **Why frontmatter, not git, and not a side manifest.** Git is the wrong instrument for *this* attribution: a corpus is frequently emitted to a Claude Project (no git at all), and even under git the committer is one identity ("Claude" / one human), never the **seat** that did the work — the Muse set the aspiration, the client supplied the legacy book, the copywriter shaped the voice. Frontmatter captures role-provenance git structurally cannot, travels *with* the document so it can't drift from it, and is already folded into the exported corpus-reader's search. A side manifest would be a second source of truth that diverges within a week — the anti-pattern the corpus forbids everywhere else.
 
@@ -232,6 +232,6 @@ The completeness audit that feeds `08-evaluation` — score each item, and the f
 7. **Sources retained + traced** — `00-sources` holds the raw inputs the brand was built from (none deleted after processing), and the 01–02 artifacts `sources:`-link the real files they synthesized from.
 8. **Provenance present** — each document's frontmatter names its `contributors` (who shaped it, by role/seat), so attribution survives even where the corpus has no git.
 
-> Items 7–8 are mechanized by **`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/corpus_provenance.py" <corpus>`** (selftested): it **fails** on a broken `sources:` trace (a ref that resolves to no file in the corpus) and **warns** on a 01–02 artifact missing `contributors`, or a `sources:` ref that resolves outside `00-sources`. The trace is a *check*, not just a discipline.
+> `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/corpus_provenance.py" "<corpus>"` checks part of items 7 and 8. A broken file reference fails. A reference outside `00-sources` or missing contributors in 01 or 02 raises a warning. Check attribution and claim coverage by hand.
 
 Score each layer against its matching `brand-rubrics` rubric; the weakest layer plus any load-order violation is the corpus's next work.
