@@ -2,48 +2,50 @@
 
 ## Author the component; build the shell
 
-The maintained `assets/review.html`, `assets/shell.css` and `assets/review-support.mjs` own the review interface. Create a source directory with `review.mjs` and local preview documents/assets. Build to a fresh directory:
+The maintained `assets/review.html`, `assets/shell.css` and `assets/review-support.mjs` own the review interface. Create a source directory with `review.mjs` and local preview documents/assets. From the skill folder build to a fresh sibling of the source:
 
 ```sh
-node /path/to/component-variants/scripts/build.mjs SOURCE_DIRECTORY NEW_OUTPUT_DIRECTORY
+node scripts/build.mjs SOURCE_DIRECTORY NEW_OUTPUT_DIRECTORY
 ```
 
 Serve output over local HTTP. The builder copies source files without changing them, supplies `index.html` and the byte-for-byte helper, and supplies `preview.css`. Those three names are reserved at source-root level. Do not copy unrelated project files into the source directory. Keep source/output separate; earlier artifacts are never overwritten.
 
-`review.mjs` exports a default configuration:
+Save this as `review.mjs`. Keep `context` callable even without shared facts (`context: () => ({})`), or the export reports an unsupported context.
 
 ```js
 export default {
-  id: 'typeface-picker', revision: 3, title: 'Choose a typeface',
-  brief: 'Compare ways to find one choice.',
-  baseline: 'Describe the exact implementation, fixtures and token source.',
+  id: 'order', revision: 1, title: 'Order button',
+  brief: 'How much should the button say?',
+  baseline: 'Local demo, one rye loaf at $4, native controls.',
   context: () => ({stateModel: 'independent'}),
-  variants: [{
-    id: 'A', name: 'Compact popover',
-    rationale: 'Keeps the form compact.', tradeoff: 'Results cover nearby content.',
-    src: './popover.html', previewHeight: 420
-  }]
+  variants: [
+    {id: 'A', name: 'Order', rationale: 'Short action.', tradeoff: 'Relies on context.', src: './A.html'},
+    {id: 'B', name: 'Order rye', rationale: 'Names the loaf.', tradeoff: 'Price separate.', src: './B.html'},
+    {id: 'C', name: 'Order rye for $4', rationale: 'Confirms cost.', tradeoff: 'Needs space.', src: './C.html'}
+  ]
 };
 ```
 
-Each preview is a complete local HTML document with its own tokens, assets and behavior. Link the builder-supplied `./preview.css` for box sizing, hidden-element behavior and hidden scrollbar chrome. Keep overflow scrolling functional. Place preview documents at source root for the paths below; nested documents adjust paths to the output root.
-
-Use this small entry pattern (the builder provides both shared files; do not copy or rewrite them):
+Save this preview as `A.html`, `B.html` and `C.html` beside `review.mjs`, replacing the button text with the matching `name`. The builder supplies both imports. Nested previews need paths back to the output root.
 
 ```html
-<link rel="stylesheet" href="./tokens.css">
+<!doctype html>
+<meta charset="utf-8">
+<title>Demo bakery</title>
 <link rel="stylesheet" href="./preview.css">
+<style>:root { color-scheme: light dark }</style>
+<p>Rye loaf, $4</p>
+<button>Order</button> <output>Simulation only</output>
 <script type="module">
-import {registerPreview, phosphorIcon} from './review-support.mjs';
-// Construct your component and load its fixtures here, then register it.
-// Awaited fixture loading is supported: registerPreview signals readiness explicitly.
-registerPreview({
-  get element() { return dialog.open ? dialog : triggerSurface; },
-  readState: () => ({selected, query: input.value, open: dialog.open, requestedWidth}),
-  setTheme(scheme) { document.documentElement.dataset.theme = scheme; }
-});
+import {registerPreview} from './review-support.mjs';
+const element = document.querySelector('button');
+let orders = 0;
+element.onclick = () => document.querySelector('output').textContent = 'Demo orders: ' + (++orders);
+registerPreview({element, readState: () => ({orders})});
 </script>
 ```
+
+Use the component's own tokens and assets. Keep `preview.css` for box sizing, hidden elements and hidden scrollbar chrome while preserving scrolling. For overlays use `get element() { return dialog.open ? dialog : triggerSurface; }` and include open state and requested width in `readState()`.
 
 The shell accepts an API already exposed at frame load, or waits up to 10 seconds for `registerPreview`. A timeout reports failed startup; it never invents state. The whole saved draft is on the page before the first preview loads. A variant's notes stay read-only until that preview registers, and the shared direction until all have. After a failure the other variants still work, the draft is kept, and a reload retries. `element` must already exist and `readState` must be synchronous. Static local imports and HTML asset paths are checked at build time; computed URLs still require a browser check.
 
@@ -82,7 +84,7 @@ registerPreview({element, readState: () => ({sends: [...sends]})}); // "state":{
 
 The shell's kit ships inside this skill. `scripts/kit.mjs` embeds `assets/kit/` (colour and type tokens, one hash-checked IBM Plex Mono face) and compiles `review.html` (class normalization and the native select wrapper). `scripts/geometry.mjs` generates the shell's geometry custom properties at build time from `scripts/derive.mjs --json` (a generated copy of ui-geometry's calculator) with pinned dials; run it alone to print them. Lengths are never hand-typed. `build.mjs` rejects any `var(--name)` in `shell.css` that the kit does not declare. Review feedback semantics and shell-specific styling remain owned here.
 
-Run `node scripts/check-build.mjs` for build/dependency/preservation guards; it also fails the build with `scripts/derive.mjs` or the vendored kit removed. With a local Playwright project that has Chromium, `node scripts/check-build.mjs <project> [419|420|421|437]...` also runs the helper's browser cases offline (all of them by default): draft restoration, open export freshness, popup visibility and portable facts, each with a negative control. They test the helper, not your review; its rendered checks remain separate. Generation never installs packages or copies compatibility files.
+Run `node scripts/check-build.mjs` for build/dependency/preservation guards; it also fails the build with `scripts/derive.mjs` or the vendored kit removed. With a local Playwright project that has Chromium, `node scripts/check-build.mjs <project> [419|420|421|437|1406]...` also runs the helper's browser cases offline (all of them by default): draft restoration, open export freshness, popup visibility, portable facts and the button example’s copied feedback, each with a negative control. They test the helper, not your review; its rendered checks remain separate. Generation never installs packages or copies compatibility files.
 
 ## Integration proof
 
