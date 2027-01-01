@@ -8058,6 +8058,13 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(encoding='utf-8', errors='surrogateescape')
+    if args.cmd == 'check':
+        from lane_shared import check_git_version, LaneError
+        try:
+            check_git_version()
+        except LaneError as e:
+            print(f'onboard.py check: {e}', file=sys.stderr)
+            return 1
     root = repo_root()
     if root is None and args.cmd == 'ask' and args.git_init:
         with contextlib.suppress(OSError):  # no git: the line below says it

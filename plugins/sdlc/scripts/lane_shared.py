@@ -75,6 +75,27 @@ class LaneError(Exception):
 
 # ---- git and small helpers --------------------------------------------------------------------------------
 
+MIN_GIT = (2, 32)
+MERGE_TREE_GIT = (2, 38)
+
+
+def check_git_version():
+    """One query at CLI entry. Keep vendor suffixes in the diagnostic, compare only major and minor."""
+    needed = '.'.join(map(str, MIN_GIT))
+    r = run(['git', '--version'], '.')
+    found = r.stdout.strip().removeprefix('git version ') if r and not r.returncode else ''
+    match = re.match(r'(\d+)\.(\d+)\b', found)
+    if not match:
+        raise LaneError(f'cannot determine Git version with git --version; SDLC needs Git {needed} or later')
+    version = tuple(map(int, match.groups()))
+    if version < MIN_GIT:
+        raise LaneError(f'found Git {found}; SDLC needs Git {needed} or later')
+    if version < MERGE_TREE_GIT:
+        full = '.'.join(map(str, MERGE_TREE_GIT))
+        print(f'Git {found}: lanes status shows ? for merges. Checking a manual merge in finish with write_areas on '
+              f'needs Git {full} or later.', file=sys.stderr)
+
+
 def git(cwd, *args, inp=None):
     return subprocess.run(['git', *args], cwd=str(cwd), capture_output=True, text=True, input=inp)
 
