@@ -13,35 +13,29 @@ argument-hint: "[domain — mark|voice|color|type|expression|governance; default
 
 **Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root (two folders above this file) and the `$`-prefixed `ARGUMENTS` placeholder is the user's request text. Claude Code expands both itself.
 
-Guided-choice mode: builds a brand-guidelines section by presenting a 2x2 of concrete options per
-domain and letting the designer pick + comment. Posture is maker — options are proposed, the
-designer supplies the taste, this never grades its own output (that's `check-brand-rubric`).
-
-Domain to work, or resume the frontier if blank: `$ARGUMENTS` (one of `mark | voice | color | type
-| expression | governance`).
+Propose four options per domain. The designer chooses. Leave grading to `check-brand-rubric`.
+`$ARGUMENTS` names a domain or is blank to resume.
 
 ## Procedure
 
-1. **Resolve the domain.** Blank `$ARGUMENTS` → resume at the frontier (domains not yet specified)
-   and its open decisions from `guidelines_ledger.py coverage`; a named domain → work that one,
-   starting from its open decisions. Where coverage prints a `proof:` line, name that exact proof
-   id and open its kept artifact before framing the next round.
-2. **Ground in the corpus first.** Before generating any option, read `01-foundation` and the
-   existing choice-ledger, `00-sources/guidelines-elicitation.json`, under the corpus root (default
-   `./brand-corpus`). Every option must trace to the brand idea there.
-3. **Run one round** from [the guided round](references/guided-round.md): pick the domain's two axes,
-   write four cards, ask for one pick and a comment, confirm any amendment, append the choice,
-   validate. For more depth (cited exemplars per domain, mark variants and the transparency check,
+1. **Ground each card** in the decided idea in `01-foundation` under the corpus root
+   (default `./brand-corpus`). In chat, ask for that text if missing. Read the ledger per Run modes.
+2. **Resolve the domain.** Use the requested domain or the first still unspecified in
+   [the guided round](references/guided-round.md). Start with its open decisions. In Full mode
+   run coverage first on an existing ledger. Name each relevant `proof:` id and open its kept artifact.
+3. **Run one round** following that guide. Check prior commitments, cross two axes, show four cards,
+   ask for one pick and comment. Confirm amendments before recording. With no pick leave the
+   question open. For more depth (cited exemplars per domain, mark variants and the transparency check,
    palette proofing), the user can load `brand-guidelines` if it is installed (it is user-only, so the
-   Skill tool cannot). Without it the round is complete, but its exemplars come from your own
+   Skill tool cannot). Without it, draw exemplars from your own
    knowledge: mark each one unverified unless you checked it, and say so.
-4. **Report the round.** Relay the domain worked, the pick captured (with its proof id and
-   revision in rendered mode), and the coverage state (the domain's state and its open decisions; a
-   domain with one choice is at direction chosen, not done); don't re-explain the mechanism.
+4. **Report** each confirmed move with round, domain, pick and any proof id and revision.
+   Give domain state and open decisions. One direction alone leaves all its decisions open.
+   List unanswered rounds separately, including the round, domain and what remains open.
 
 ## Run modes
 
-**Rendered comparison** (mark, color, type, expression; offer it when the host can render images
+**Rendered comparison** (mark, color, type, expression; offer in Full mode when the host can render images
 and write files): each A to D card is paired with an inspectable proof and a stable proof id
 (`<entry id>-<quadrant>-v<revision>`, kept under `00-sources/proofs/`). The four proofs hold
 everything constant except the move: a mark at the same sizes, scale and backgrounds, type on
@@ -53,18 +47,16 @@ record's fields: [the guided round](references/guided-round.md#rendered-proofs).
 keeping files is unavailable, say so before the round and run the text cards with no `proof`; a
 rendering that was not kept is disclosed as unsaved, never recorded as a proof.
 
-**Full** (Claude Code / Cowork) — the mechanized loop: `guidelines_ledger.py` persists the ledger
-to disk, validated by construction, with `coherence`/`coverage`/`assemble` all filesystem-backed.
-**Project single-context** (no bundled `guidelines_ledger.py` reachable — an actual environment
-class, never inferred from a transient script error in Full mode, which is a failure branch, not
-a mode switch) — this skill **degrades to an in-chat ledger**: render the accumulated choices as a
-Markdown table (columns: `domain, axes, quadrant-pick, comment, exemplar-cited, contributors, proof`,
-the last naming the proof id shown, or `none (not kept)`, since nothing persists here)
-in the response each round, disclosed as a degraded substitute for the mechanized ledger (not
-equivalent — no `coherence`/`assemble` gating). The user re-uploads or re-pastes that table at the
-start of a later session to resume the frontier; no table pasted → treat as an empty ledger and
-start at domain 1, never assume prior coverage. Nothing is silently lost, but nothing is silently
-persisted either.
+**Full** (bundled `guidelines_ledger.py` available): use the guide's commands and
+`00-sources/guidelines-elicitation.json` under the corpus root. Stop on errors. Never switch modes.
+
+**Project** (no script available): disclose that nothing persists and there is no automated
+coherence, coverage or assembly. Use text cards. Check commitments and progress manually
+against the guide. Return the full in-chat ledger each round as a Markdown table:
+`round, domain, axes, quadrant-pick, move, comment, exemplar-cited, contributors, proof`.
+Use `none (not kept)` for proof. Include any resolutions or superseded round with the move.
+Resume from the pasted table and open notes. Without a table assume no choices and start
+at mark unless another domain was requested.
 
 ## Failure branches
 
@@ -76,9 +68,6 @@ persisted either.
 
 ## Done / NOT done
 
-**Full mode:** done when a choice is appended and validated, with its `proof` when the round was
-rendered, and the coverage state is relayed. **Project mode:** done when the
-round's pick is captured in the in-chat ledger table (disclosed as degraded, per Run modes) and
-the updated table is relayed in full. Either mode, NOT done if a design-move card was generated
-without tracing it to `01-foundation`, an amended or blended pick was appended before the designer
-confirmed it, or the ledger was edited in place instead of superseded.
+A confirmed choice requires an append and validation in Full mode or the updated table
+in Project mode, plus the report. Keep any rendered proof. Supersede earlier choices,
+never edit them. An unanswered round stays open even after reporting.
