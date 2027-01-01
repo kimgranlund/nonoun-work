@@ -11,7 +11,7 @@ How to write the specimen fragments and their stylesheet so a sheet passes the c
   3. The specimen classes.
 
   `--style` inlines the whole file.
-- **A local source for the sheet itself.** The canvas size and title go in a small source next to the work, for example `{ "id": "local", "canvas": { "height": 1600 } }`, listed last. Any later source may set the canvas, whoever owns lengths. Pass the areas with `--areas` and the measured sizes with `--mins`, because the areas come from the content source.
+- **Local overrides.** List a source such as `{ "id": "local", "canvas": { "height": 1600 } }` last to resize the sheet. Pass the same sources and any `--areas` and `--mins` files to pack and scaffold. The scaffold packs again.
 
 ## Paint
 
@@ -36,7 +36,7 @@ How a part is painted belongs to ui-materials: its token contract, the light mod
 - **Measure, don't guess.**
   1. Pack with no minimums.
   2. Render, then run `uiBentoCheck()` after `await document.fonts.ready`. Text measured before the web font loads is the wrong width.
-  3. Save `needs` and repack with `--mins`.
+  3. Save `JSON.stringify(uiBentoCheck().needs)` as `needs.json`. Keep the larger width and height per group across passes. Repack and rebuild with `--mins needs.json`.
   4. Repeat until nothing overflows.
 
   A specimen tile is as wide as its widest line of specimens, plus 2 × pad.
@@ -50,9 +50,9 @@ How a part is painted belongs to ui-materials: its token contract, the light mod
 ## Checking
 
 - **Clipping is judged against the tile's content box.** Content that runs into a tile's padding is an error, even though `overflow: hidden` keeps it from scrolling. The checker measures every descendant. `scrollHeight` alone misses this.
-- **A negative control proves it bites.** Squeeze one row in place (`canvas.style.gridTemplateRows = …`) and the check must fail. Then restore it.
-- **Switch axes through the page's selects.** Set the select's value and dispatch `change`, so the root attribute, the select and the remembered state agree. Screenshot at least two modes and three materials, including Outline (mono) in dark, where the grid is strongest, and Glass or Frosted.
-- **Expect one warning.** Boxes off whole pixels follow text widths (a button sized to its label). They are reported, not errors.
+- **Test a failure.** In the browser console run `document.querySelector('[data-bento]').style.gridTemplateRows = '1px'`, then `uiBentoCheck({ final: true })`. Expect an overflow on a populated first row. Reload and recheck.
+- **Switch axes through the page's selects.** Set the value and dispatch `change` to keep the root and remembered state in sync. Follow the screenshot counts in the procedure. Include Outline in dark and Glass or Frosted when offered.
+- **Read warnings.** Text widths can put painted boxes off whole pixels. Inspect the result at actual size.
 - **By eye, after the check passes:**
   - legibility of text over glass and over the grid;
   - triggers and frames in Outline, where faces are transparent and the grid shows through;
@@ -61,6 +61,6 @@ How a part is painted belongs to ui-materials: its token contract, the light mod
 
 ## Viewing and publishing
 
-- The browser pane can't open `file://`. Serve the work folder with a temporary `python3 -m http.server` entry in `.claude/launch.json`, then restore the file.
+- For a local preview, run `python3 -m http.server 8000 --bind 127.0.0.1` in the work folder and open `http://127.0.0.1:8000/showcase.html`. Stop the server afterwards.
 - Build with `--standalone` to view locally. Rebuild without it for the Artifact, which wraps the page itself.
 - The Artifact tool publishes only from the working directory or this session's scratchpad. Copy the page there first if it was built elsewhere.

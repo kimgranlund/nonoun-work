@@ -34,18 +34,18 @@ Sources layer in the order given. Merge rules: `references/contract.md` › Merg
 
 ## Procedure
 
-Use Node.js 22 or newer for the bundled scripts.
+Use Node.js 22+ from this folder. Keep generated tokens and the page in a separate work folder (`--work <dir>`).
 
-Run scripts by full path from `scripts/`. `--work <dir>` is where generated tokens and the page live.
+Pass source names or JSON paths in order. See [a small brand](references/sources.md#a-brand).
 
-1. **Choose sources.** A named skill → `sources/<id>.json`; a framework or brand → copy a template and fill it in (`references/sources.md`). Read each source's `brief`: it holds the required depictions and wins over anything here. Add a layout source when one exists for the content source: `geometry-28-1280` for the `ui-geometry` content at full size, `aria-24-1280` for a source that shows ARIA 24 alone. Add a local source last for the title or canvas.
+1. **Choose sources.** Read each source’s `brief` for required depictions. It takes precedence. Use `sources/<id>.json` for a named skill or adapt a framework or brand template. Add the matching layout (`geometry-28-1280` for full ui-geometry, `aria-24-1280` for ARIA 24 alone), then local title or canvas overrides.
 2. **Produce the tokens.** Run each source's `tokens.commands`. With ui-materials among the sources, run its request command first: it writes the colours request, with the paint roles lit materials need, that ui-colors' generator then reads. The scaffold refuses a missing stylesheet and names the command.
-3. **Pack.** `node scripts/pack.mjs <sources…>` prints areas, tracks and tile sizes; `NOFIT` (exit 1) names the shortfall in px and means no arrangement of these tracks fits. Then rearrange the areas, shorten labels or change a parameter. Never scale.
-4. **Draw the specimens** with a generator script that writes `<work>/specimens/<specimen-id>.html` and one stylesheet (`references/authoring.md`). Mark deliberate exceptions with `data-inset` and empty states with `data-empty`. Nothing operable.
-5. **Scaffold.** `node scripts/scaffold.mjs <sources…> --work <dir> --specimens <dir>/specimens --style <dir>/specimens.css --out <dir>/showcase.html`, with `--standalone` to view the file locally over http. Re-running it loses nothing, because specimens live in their own files.
+3. **Pack.** `node scripts/pack.mjs <sources…>` prints areas, tracks and tile sizes. For a full board avoid `.` cells. On `does not fit` (exit 1), use the px shortfall to rearrange areas, shorten labels or change a parameter. Never scale.
+4. **Draw** with a generator that writes each slot’s contents to `<dir>/specimens/<specimen-id>.html` and styles to `<dir>/specimens.css`. Mark parts with `data-part`, deliberate insets with `data-inset`, empty states with `data-empty`. Nothing operable.
+5. **Scaffold.** `node scripts/scaffold.mjs <sources…> --work <dir> --specimens <dir>/specimens --style <dir>/specimens.css --out <dir>/showcase.html`. Add `--standalone` for local HTTP.
 6. **Check in a browser** at the canvas size: `await document.fonts.ready`, then `uiBentoCheck({ final: true })`. It checks every axis combination up to 256 (`references/contract.md` › Checks).
-7. **Close the loop.** On overflow, save `needs` as JSON and repack with `--mins`. Before growing the canvas, put a too-tall tile's specimens on one line. Squeeze one row in place once: the check must fail.
-8. **Look, then report.** Screenshot at least two modes and three materials, Outline in dark among them. Report the sources and what each owned, the tracks and canvas (and whether it was raised), the check's summary and warnings, and each acceptance item the check cannot prove, marked checked by eye or not checked.
+7. **Refit.** Try one line for tall groups. On overflow save `needs` as JSON. Pass `--mins needs.json` to both pack and scaffold, then recheck. [Squeeze a row](references/authoring.md#checking) to verify failure.
+8. **Report.** Capture two modes and three materials (include dark Outline) or all available if fewer. Report absent axes, source ownership, tracks, canvas increases, summary, warnings and each remaining acceptance item as checked by eye or unchecked.
 
 ## Rules
 

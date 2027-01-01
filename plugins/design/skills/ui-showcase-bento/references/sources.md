@@ -58,7 +58,27 @@ Start from `sources/templates/framework.json`.
 
 ## A brand
 
-Start from `sources/templates/brand.json`.
+Start from `sources/templates/brand.json`. For a small brief, replace its groups with only the requested specimens. A self-contained source can take the brand tokens from the specimen stylesheet. For example, save this as `brand.json` in the work folder and pass its path to both commands. The default mode and grid switches apply. Each area names a group, each fragment file a specimen.
+
+```json
+{
+  "id": "bakery", "title": "Batch Bakery",
+  "canvas": {"width": 640, "height": 160},
+  "areas": ["menu order palette"],
+  "groups": [
+    {"id":"menu", "label":"Menu", "specimens":[
+      {"id":"loaf", "label":"Loaf", "depiction":"16 px loaf"},
+      {"id":"cup", "label":"Cup", "depiction":"16 px cup"},
+      {"id":"bag", "label":"Bag", "depiction":"16 px bag"}]},
+    {"id":"order", "label":"Order", "specimens":[
+      {"id":"reserve", "label":"Button", "depiction":"Reserve loaf"}]},
+    {"id":"palette", "label":"Palette", "specimens":[
+      {"id":"swatches", "label":"Colours", "depiction":"Brand colours in a row"}]}
+  ]
+}
+```
+
+For example, `reserve.html` holds `<span data-part class="reserve">Reserve loaf</span>`. Style it in `specimens.css`. For each icon, use the same inline SVG as in the proof at its actual size with `data-part` on the SVG. The scaffold supplies the slot and caption.
 
 - **Content.** Group what the brand is made of: identity (logo, palette, type), voice (headline, microcopy, a before and after rewrite), and, where the brand has them, imagery, iconography and layout. Use real copy from the brand's site or guidelines, or copy written in its documented voice. Never invent metrics or testimonials.
 - **Tokens.** The brand's own colours, faces and radii as CSS variables in `brand.css`. Load fonts from Google Fonts or inline them. Never imitate a typeface the brand doesn't own.
