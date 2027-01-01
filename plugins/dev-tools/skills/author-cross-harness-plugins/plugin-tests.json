@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "dev-tools-cross-harness-example", "run": ["python3", "-B", "scripts/test_example.py"]}
+  ]
+}

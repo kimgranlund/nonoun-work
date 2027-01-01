@@ -35,6 +35,51 @@ plugin-name/
 
 Do not create adapter directories for surfaces the plugin does not ship.
 
+## First plugin, offline
+
+From this authoring skill's directory in Bash, build a disposable example.
+Both manifests select the same default skills. Neither names a hook file:
+both hosts discover `hooks/hooks.json` by convention (see [Codex](codex.md)
+for version and trust limits). No skill UI or policy override needs YAML.
+
+```bash
+scratch=$(mktemp -d) || exit 1
+plugin="$scratch/local-demo"
+mkdir -p "$plugin"/{.claude-plugin,.codex-plugin,skills/local-ping/scripts,hooks}
+cat > "$plugin/.claude-plugin/plugin.json" <<'JSON'
+{"name":"local-demo","version":"1.0.0","description":"Local ping demo","skills":"./skills/"}
+JSON
+cp "$plugin/.claude-plugin/plugin.json" "$plugin/.codex-plugin/plugin.json"
+cat > "$plugin/skills/local-ping/SKILL.md" <<'MD'
+---
+name: local-ping
+description: Run a local demo ping on request, excluding network tests.
+---
+
+For a local demo only, run [ping](scripts/ping.sh) with sh using its
+absolute path resolved from this skill directory. Report stdout.
+MD
+echo 'echo pong' > "$plugin/skills/local-ping/scripts/ping.sh"
+cat > "$plugin/hooks/hooks.json" <<'JSON'
+{"hooks":{"SessionStart":[{"hooks":[{
+  "type":"command",
+  "command":"sh \"${CLAUDE_PLUGIN_ROOT}/skills/local-ping/scripts/ping.sh\""
+}]}]}}
+JSON
+sh "$plugin/skills/local-ping/scripts/ping.sh"
+printf '%s\n' "$plugin"
+```
+
+Expect `pong` and the plugin path. Run [Verification](../SKILL.md#verification)
+in the same shell. A clean result does not check the command path. From the
+authoring skill directory, `python3 -B scripts/test_example.py` builds a fresh
+copy and runs the configured command with a simulated plugin root.
+
+The optional hook requests the same greeting at session start without a
+tool-specific matcher. If disabled, request a local demo ping through the skill.
+In each live host verify discovery, trust, event delivery and output separately.
+Remove only the scratch directory you created after inspecting its contents.
+
 ## External toolchains must agree with the adapter tree
 
 A generated-overlay pipeline (an emitter that writes `.codex-plugin/`, per-skill `openai.yaml`,

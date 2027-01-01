@@ -160,8 +160,8 @@ run against an untrusted-git-repo working directory hits a trust check before ro
 ## Agent/hook parity statement (ticket adiahealth/adia-harness#109)
 
 A plugin's README Codex section states agent/hook parity explicitly — never leaves a Codex
-reader to discover by omission that an agent or hook silently isn't there. When Codex drops
-agents and/or hooks (no `agents`/`hooks` key in `.codex-plugin/plugin.json`), the Codex section
+reader to discover by omission that an agent or hook silently isn't there. Check discovery and execution
+separately. Missing manifest keys do not establish absence. The Codex section
 names, for EACH dropped agent and EACH dropped hook, the manual equivalent: what a human (or a
 second Codex session, for a fresh-context reviewer agent) does by hand instead. "Codex ships
 fewer agents/hooks than Claude" alone is not a parity statement — a reader needs the substitute,
