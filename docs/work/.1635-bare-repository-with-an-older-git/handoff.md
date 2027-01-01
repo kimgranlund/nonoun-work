@@ -3,7 +3,7 @@ id: T-1635
 issue: 1273
 title: "sdlc: a bare repository is recognized with an older Git"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Found by the Linux run for release 1.0.102 on `6d6e3f1265debf5db13813e56ffc82d65
 ## Constraints
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/scripts/lane_shared.py`, `plugins/sdlc/scripts/lane_claims.py`, `plugins/sdlc/scripts/lane_landing.py`, `plugins/sdlc/scripts/lanes_tests/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2026-12-31 · lane: full L2 · verdict: closed by reason (T-1635: Read in full and checked on the Mac with every selected job, all lanes jobs included. Two repairs while joining: the list of worktrees is read without -z, which needs Git 2.36, and onboard finds a main checkout that is reached through a link. Commit adb180422875f96753712c06b69f9086179b56eb is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
