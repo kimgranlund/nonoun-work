@@ -17,6 +17,7 @@ import re
 import runpy
 import shlex
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -45,13 +46,20 @@ def checked_commit(log, base):
     return match[1]
 
 
+def git_records(tree, command, *args):
+    # Text mode turns CR and CRLF into LF even with Git's NUL delimiters.
+    data = subprocess.check_output(["git", command, "-z", *args], cwd=tree)
+    require(not data or data.endswith(b"\0"), f"incomplete git {command} output")
+    return (os.fsdecode(row) for row in data.split(b"\0") if row)
+
+
 def clean(tree, branch):
     require(git(tree, "symbolic-ref", "HEAD") == "refs/heads/" + branch, f"expected branch {branch}")
     require(not git(tree, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"),
             f"dirty checkout: {branch}")
     # Status alone can hide edits under assume-unchanged or skip-worktree.
-    entries = git(tree, "ls-files", "-v", "-z").split("\0")
-    require(all(not row or row.startswith("H ") for row in entries), f"hidden index flags: {branch}")
+    entries = git_records(tree, "ls-files", "-v")
+    require(all(row.startswith("H ") for row in entries), f"hidden index flags: {branch}")
     folder = join["state_file"](tree).parent
     require(not any((folder / name).exists() for name in
                     ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")),
@@ -68,22 +76,24 @@ def remote():
 def check_destinations(tree, before, after):
     # Both merge and read-tree can overwrite ignored files. Check every added
     # path, including rename targets and file/directory replacements.
-    added = git(tree, "diff", "--no-renames", "--ignore-submodules=none", "--name-only",
-                "--diff-filter=A", "-z", before, after, "--")
-    for name in filter(None, added.split("\0")):
+    added = git_records(tree, "diff", "--no-renames", "--ignore-submodules=none", "--name-only",
+                        "--no-ext-diff", "--no-textconv", "--diff-filter=A", before, after, "--")
+    for name in added:
         path = tree
         for part in Path(name).parts:
             path /= part
-            if not os.path.lexists(path):
+            try:
+                mode = path.lstat().st_mode
+            except FileNotFoundError:
                 break
-            require(path != tree / name and not path.is_symlink() and path.is_dir(),
+            require(path != tree / name and stat.S_ISDIR(mode),
                     f"occupied destination: {name!r}")
 
 
 def compare(checked, tip):
-    paths = git(ROOT, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z",
-                checked, tip, "--").split("\0")
-    for path in filter(None, paths):
+    paths = git_records(ROOT, "diff", "--no-renames", "--ignore-submodules=none", "--name-only",
+                        "--no-ext-diff", "--no-textconv", checked, tip, "--")
+    for path in paths:
         print("since long check:", repr(path))
         require(path.startswith(("docs/work/", "docs/reports/")), "outside allowed folders: " + repr(path))
 
@@ -101,8 +111,7 @@ def judge(tree, base, tip):
     # Use raw committed blobs, bypassing checkout filters, symlinks and cached
     # bytecode. Include sibling modules for the judge's transitive imports.
     with tempfile.TemporaryDirectory() as folder:
-        entries = git(ROOT, "ls-tree", "-z", base + ":" + SDLC.rstrip("/"))
-        for row in filter(None, entries.split("\0")):
+        for row in git_records(ROOT, "ls-tree", base + ":" + SDLC.rstrip("/")):
             meta, name = row.split("\t", 1)
             if not name.endswith(".py"):
                 continue

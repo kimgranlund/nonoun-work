@@ -300,6 +300,33 @@ exec {real} "$@"
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.unlanded()
 
+    def test_carriage_return_collision(self):
+        name = "docs/reports/note\r.md"
+        self.commit(self.tree, name, "incoming")
+        (self.root / ".git/info/exclude").write_text("docs/reports/*\n")
+        path = self.root / name
+        path.parent.mkdir(parents=True)
+        path.write_text("private")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        output = self.land(error="occupied destination")
+        self.assertIn(repr(name), output)
+        self.assertEqual(path.read_text(), "private")
+        self.unlanded()
+
+    def test_crlf_trial_collision(self):
+        name = "docs/work/item\r\n.md"
+        self.main = self.commit(self.root, name, "incoming")
+        self.git("push", "-q", "origin", "main")
+        (self.root / ".git/info/exclude").write_text("docs/work/*\n")
+        path = self.tree / name
+        path.parent.mkdir(parents=True)
+        path.write_text("private")
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+        self.land(error="occupied destination")
+        self.assertEqual(path.read_text(), "private")
+        self.assertEqual(self.git("rev-parse", "trial"), self.checked)
+        self.unlanded()
+
     def test_abort_after_checkout(self):
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"
