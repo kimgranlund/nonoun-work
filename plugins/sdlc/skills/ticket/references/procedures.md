@@ -1,11 +1,11 @@
 # Create, claim, open a lane, close
 
-The steps for a ticket, from first to last (T-1338). Run every command from the repository root. `<folder>` is the ticket's folder name, `<work>` the folder that holds the tickets: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints it as `tickets`. Every option is in the table of the ticket skill. Without the plugin, follow `by-hand.md` in `<work>`; `tickets.py roadmap` writes it.
+Run from the project root. Use the path printed by `new`: its parent directory is the ticket dir, its name is `<folder>`, and its parent is `<work>` (the `tickets` row of `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` **after** creation). Without the plugin see `by-hand.md` beside the default roadmap in `.sdlc/` or in the configured work root.
 
 ## Create a ticket
 
 1. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <feature|bug|chore|spike|idea> <slug> "<title>"`. Never pick an id by hand: `new` takes the next id above every worktree's.
-2. Fill in the sections of the new `handoff.md`.
+2. Read `id:` from that file. Keep the front matter, set `size:`, replace the prompts and set the ticket budget as in the skill. After front matter edits run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap` then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc check`.
 3. Only with `ticket_store: github` in the project settings: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` puts the filled handoff into its GitHub issue.
 
 ## Claim a ticket
@@ -17,17 +17,21 @@ The steps for a ticket, from first to last (T-1338). Run every command from the 
 
 ## Open a lane
 
-1. Claim the ticket first, or add `--claim`: `lanes.py open` refuses an unclaimed ticket.
+1. Git worktree only. Claim first or add `--claim`. Commit the filled ticket before opening so the new worktree has it.
 2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py open <name> --kind solo --ticket <id>` makes the worktree and the branch and writes both into the ticket. For a worktree made by hand: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc branch <id> <branch> --worktree <path>`.
-3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py close <lane>` takes both lines out again, with the lane.
+3. After landing and closing the ticket, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py close <lane>` with the lane name printed by open. This removes the lane and clears both lines.
 
 ## Close a ticket
 
-1. One independent verifier per ticket: `/sdlc:verify`. Then land the branch: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a fanout lane, else merge it.
-2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists each follow-up as `<i>. <tag>: <title>` and ends with `expect <digest>`.
+For work already delivered elsewhere, skip the verifier route below. Preview with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "delivered in <sha>" --dry-run`. Check the evidence and follow-ups, then repeat without `--dry-run`. Confirm `status: done` and `## Outcome` in the handoff (numbered folders gain a leading dot).
+
+For new work in an SDLC host with verifier access:
+
+1. Run one independent verifier per ticket (`/sdlc:verify`). After a pass, land the branch (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a Git fanout lane, otherwise merge it).
+2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists follow-ups and ends with `expect <digest>`.
 3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
-4. Work done elsewhere, with no verdict: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "<why>"`.
-5. Several at once: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close --batch <file>` reads one ticket ID or folder and its reason per line, `-` reads stdin. Each line is a close with `--reason`. Only `--dry-run` goes with it. A ticket that is refused is named, the others close and the exit is not 0. After an interrupt run the same command again: finished tickets are skipped.
+
+Several delivered elsewhere at once: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close --batch <file>` reads one ticket ID or folder and its reason per line, `-` reads stdin. Each line is a close with `--reason`. Only `--dry-run` goes with it. A ticket that is refused is named, the others close and the exit is not 0. After an interrupt run the same command again: finished tickets are skipped.
 
 ## Delivered work
 

@@ -2,7 +2,7 @@
 name: decompose
 description: "Break a scoped problem into structure and behavior parts and prove they cover each other (coverage_check.py). NOT for unmade decisions (/grill) or one screen layout."
 argument-hint: "<handoff.md|topic> [--plan] [--strict]"
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py:*)
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py:*)
 ---
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
@@ -13,11 +13,11 @@ Arguments: `$ARGUMENTS`
 
 | Argument | Meaning | Default | Example |
 |---|---|---|---|
-| `<handoff.md\|topic>` | The task handoff, or what to decompose | - | `.sdlc/add-retry/handoff.md` |
+| `<handoff.md\|topic>` | The task handoff, or what to decompose | - | `.sdlc/tickets/add-retry/handoff.md` |
 | `--plan` | Plan mode: the manifest feeds /plan, so every leaf needs an `accept` predicate | off | `--plan` |
 | `--strict` | Strict mode: advisories block too | off | `--strict` |
 
-A one-direction breakdown hides the other direction's failure. Run both planes independently and let the script find the gap. Depth: `references/method.md`, `references/foundations.md`, `references/best-practices.md`; grade with `references/rubric.md`.
+Derive both planes independently. See `references/method.md`, `references/foundations.md`, `references/best-practices.md` and `references/rubric.md`.
 
 ## The crossing
 
@@ -28,20 +28,20 @@ A one-direction breakdown hides the other direction's failure. Run both planes i
 
 ## Modes
 - default: both planes, manifest, gate.
-- `--plan`: the manifest feeds /plan, so every leaf needs an `accept` predicate (gate code NO-ACCEPT). Use this inside /chain.
+- `--plan`: set `"plan": true` in JSON for /plan or /chain. Otherwise omit it.
 - `--strict`: advisories (UNJUSTIFIED-LEAF, EDGE-UNJUSTIFIED) block too.
 
 ## Steps
-1. Read the task handoff and any `design.md`. Pick the domain reference for each plane's vocabulary and stop rule: `references/{layout,components,technical-architecture,ux-architecture,goals}.md`; none fits → copy `references/_template.md`.
+1. Read the topic or handoff and any `design.md`. Use `references/goals.md` for tickets, otherwise `references/{layout,components,technical-architecture,ux-architecture}.md` or `references/_template.md`.
 2. Outside-in: a node tree. Mark leaves. Give every pure-structure node a `justify` (`affordance`, `grouping`).
 3. Inside-out, without looking at the tree: the action set (verbs, needs, capabilities). Reading one plane off the other passes the gate trivially and finds nothing.
-4. Map each action to the node(s) hosting it. Add `edges` only for a real build-order dependency; the default is parallel.
-5. Write `<records dir>/decompose/manifest-v1.json` (the records dir `order.py records-dir <task dir>` prints) (schema below) and run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py <manifest>` (add `--strict` in strict mode). Never eyeball coverage.
-6. Fix every UNHOSTED, DANGLING, EDGE-DANGLING, EDGE-CYCLE, and (plan mode) NO-ACCEPT; resolve each advisory by hosting an action, adding a `justify`, or deleting. Rerun until exit 0.
-7. Every ratified decision in `design.md` must map to an action. The script cannot see a decision nobody wrote as an action; this is a judgment step.
-8. A manifest handed to /plan is versioned: a replan writes `manifest-v<n+1>.json` with the diff and reason, never an in-place edit.
+4. Map actions to hosts. For each dependency use node IDs in `edges`: `from` precedes `to`. Explain `why`.
+5. From the project root run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py records-dir <task dir>` on the handoff folder (topic alone: fresh `.sdlc/<topic-slug>`). Create `decompose/` under the printed path. Write `manifest-v1.json` there and run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py <manifest>` (append `--strict` if requested).
+6. Fix all gates and advisories, including duplicate IDs and missing plan leaf accepts. Rerun until clean.
+7. Check each ratified design decision has an action. The script cannot detect omissions.
+8. After handoff to /plan, replan in `manifest-v<n+1>.json` with diff and reason. Never edit the original.
 
-If the work will fan out to parallel builders: one writer per file, shared or barrel edits in one serial integration slice, a serial prep slice before a wide fan-out (`references/best-practices.md`).
+For parallel builders: one writer per file, serial prep before wide fan-out, shared edits in serial integration.
 
 ## Manifest schema
 
@@ -50,22 +50,21 @@ If the work will fan out to parallel builders: one writer per file, shared or ba
   "domain": "technical-architecture",
   "plan": true,
   "nodes":   [{ "id": "n1", "label": "submit bar", "leaf": true, "justify": null,
-                "accept": "`pnpm test submit-bar` exits 0" }],
+                "accept": "When submitted, the form MUST show a receipt" }],
   "actions": [{ "id": "a1", "label": "submit the form" }],
   "hosts":   [{ "action": "a1", "node": "n1" }],
-  "edges":   [{ "from": "n2", "to": "n1", "why": "n1 renders the schema n2 pins" }]
+  "edges":   []
 }
 ```
 
-## Report
-Write `<records dir>/decompose/report.md`, add `Decomposition: decompose/report.md` under the handoff's Context, and reply with the first two lines:
+## Filing and report
+If asked to file tickets, first follow the ticket skill’s Create procedure for each checked leaf task in dependency order. Put hosted criteria in Done when and predecessor ticket IDs in `depends: [T-NNNN]`. Refresh the roadmap and run the ticket skill’s `check`.
+Write `report.md` beside the manifest, listing assigned IDs if filed. For a source handoff, add `Decomposition: decompose/report.md` under Context. Reply with the first two lines:
 
 ```
 Manifest: <path> (<domain> · <mode>) · coverage_check: <clean | codes>
 Quadrant: <load-bearing | unhosted actions | unjustified structure | both broken>
 Outside-in: <findings: MECE gaps, granularity, unjustified structure>
 Inside-out: <findings: unhosted needs, actions that name solutions, missing accepts>
-Hand-off: /plan
+Hand-off: </plan or ticket IDs>
 ```
-
-Done when: the checker exits 0 in the chosen mode, the planes were derived independently, and the report names the quadrant. Not done: coverage eyeballed, one plane read off the other, or a handed-off manifest edited in place.

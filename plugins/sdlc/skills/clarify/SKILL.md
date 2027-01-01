@@ -53,7 +53,7 @@ A changed ask means a re-run of clarify on the new ask, not a patch of the old b
 ## 2. Size and lane
 Estimate the level, L1 to L4, from the one level scale in `${CLAUDE_PLUGIN_ROOT}/skills/level-rubric/SKILL.md`: the lowest row that fits every signal. L1 and L2 take the solo lane, L3 and L4 the full chain. Cost is that row's ticket budget ($5, $30, $60, or "ask the user" at L4). Reversible is yes unless the work deletes data, rewrites history, publishes, or changes a shared contract that others already read.
 
-Once the ticket handoff exists, its front matter `size:` holds the same level. Confirm the lane with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <task dir>`, which reads that `size:`. When it prints another lane (`lean`, or `full` for a sticky skip), write the lane it printed.
+After section 5, confirm the lane with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <task dir>` on the folder containing the filled handoff. Use its first line for the lane in Level.
 
 ## 3. Resolve the Ask items
 A person is present: ask in one AskUserQuestion round, 1 to 4 questions. The outcome is `asked`, and each answer becomes an `-> answered:` delta.
@@ -67,13 +67,13 @@ Unattended (headless, /chain in a script): ask nothing. Record each Ask item in 
 
 ## 4. Tracker
 Before any lane, branch, or worktree, the work has a ticket: no ticket, no lane; no merge, no close.
-- Use the tracker the repo already has: local `.sdlc` tickets, GitHub Issues (a GitHub remote), or Linear (a Linear config). Keep to that one tracker. With none, use local `.sdlc` tickets.
-- Claim the existing ticket for this ask, or create one when none exists. A local claim runs `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <who>` (create with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <type> <slug> "<title>"`). With `ticket_store: github` in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`) the GitHub tracker is `tickets.py` itself: `new`, fill the handoff, `push <id>`, then `claim`; never run a gh command by hand. On other GitHub Issues or Linear trackers the claim is the assignee, set through the repo's own CLI or tool; when none is present, say `ticket not updated: <why>`.
-- One lane per ticket. A new idea found here becomes a new ticket, not a larger one.
+- Use the existing tracker. A GitHub remote alone does not select Issues. Default to local files.
+- Reuse the matching ticket. Otherwise run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <type> <slug> "<title>"` from the project root (type: feature, bug, chore, spike or idea). With `ticket_store: github` in project settings, fill the handoff then `push <id>` via tickets.py before claiming. On external Issues or Linear trackers use the tracker’s assignee tool or say `ticket not updated: <why>`.
+- Before starting work, claim an unclaimed file ticket or SDLC issue with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <who>` using its `id:`. Respect existing claims and host preflight. One lane per ticket. File new ideas separately.
 - A ticket closes only after its work is merged, with a one-line result and a link to the commit or PR.
 
 ## 5. Write it down
-Write this block into the task handoff (create `<work root>/<slug>/handoff.md`, the work root being `.sdlc` by default and `docs/work` with `work_root: docs/work`, per `${CLAUDE_PLUGIN_ROOT}/skills/handoff-format/SKILL.md` if none exists):
+Use the supplied handoff or the path printed by `new`. Keep front matter and ticket-specific sections. Set `size:` to the level. For new L1 to L3 tickets set the budget per the ticket skill with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/budget.py set <task dir> --tier <level>`. Replace matching sections and prompts, using only applicable forms:
 
 ```
 ## Goal
@@ -126,7 +126,7 @@ Done when is the definition of done. Move an item to `[owner: maintainer]` when 
 
 Multi-step work (more than one ticket, or a plan doc) also gets a `## Outcome` section after `## Intent`, with the four parts `Outcome:`, `Measured by:`, `Rubric:`, and `Negative control:` as defined in `${CLAUDE_PLUGIN_ROOT}/skills/plan-verification/references/outcome-block.md`. For a plan doc, the front block follows `${CLAUDE_PLUGIN_ROOT}/skills/plan/references/doc.md`.
 
-Then lint the block with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py clarify --file <handoff>`, fix each FAIL, and run it again until it exits 0.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py clarify --file <handoff>` until clean, fixing each FAIL. For file tickets refresh with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap` and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc check`.
 
 Reply with the handoff path and the Level, Do, and Done when lines.
 
@@ -140,7 +140,7 @@ For a low-effort model (Sonnet low, Haiku), follow these three steps in order an
    - two readings: `ambiguity: <statement> -> defaulted: the smaller change [U] (source: <what settles it>)`, with the other reading in Non-goals;
    - anything else unsettled: `<type>: <statement> -> gap (gap: <what>; default: <the smallest safe choice>)`.
    Ask a question only when no default is safe for an irreversible action.
-3. Write. Fill the section 5 template, run the `plan_check.py clarify` lint, and fix each FAIL.
+3. Write. Follow sections 4 and 5, including the lane check and lint.
 
 ## Eval cases
 `evals/README.md` lists ten asks with the output each should produce, and how to replay them.
