@@ -195,6 +195,15 @@ job fast cache_probe python3 "$root/skills/checks-that-bite/scripts/cache_probe.
 job fast resource_budget_example python3 "$root/skills/architect/references/resource_budget_example.py" --self-test
 job fast grill-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' grill-example "$root/skills/grill"
 job fast onboard-example bash -c 'cd "$1" && python3 -B -m doctest tests/onboard.md' onboard-example "$root/skills/onboard"
+job fast checking-rules-example bash -c 'cd "$1" && python3 -B -m doctest tests/proof.md' checking-rules-example "$root/skills/checking-rules"
+job fast checks-that-bite-example bash -c 'cd "$1" && python3 -B -m doctest tests/control.md' checks-that-bite-example "$root/skills/checks-that-bite"
+job fast plan-verification-example bash -c 'cd "$1" && python3 -B -m doctest tests/measure.md' plan-verification-example "$root/skills/plan-verification"
+job fast fleet-doctor-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' fleet-doctor-example "$root/skills/fleet-doctor"
+job fast fleet-retro-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' fleet-retro-example "$root/skills/fleet-retro"
+job fast review-traces-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' review-traces-example "$root/skills/review-traces"
+job fast clarify-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' clarify-example "$root/skills/clarify"
+job fast decompose-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' decompose-example "$root/skills/decompose"
+job fast ticket-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' ticket-example "$root/skills/ticket"
 # The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
 # The guard is the sibling's manifest, not the proof files (T-1146): a deleted proof keeps its job, which then fails
 # naming the missing path, instead of silently dropping out of the list.

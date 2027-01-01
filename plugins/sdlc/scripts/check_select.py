@@ -1378,7 +1378,9 @@ PYTHON
           and len(agent) < n_all, agent)
     skill = s.select([PREFIX + 'skills/chain/SKILL.md'])
     check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
-    for name, files in (('grill', ('SKILL.md', 'tests/records.md')), ('onboard', ('SKILL.md', 'references/remove.md', 'tests/onboard.md'))):
+    for name, files in (('grill', ('SKILL.md', 'tests/records.md')), ('onboard', ('SKILL.md', 'references/remove.md', 'tests/onboard.md')),
+                        *((k, ('SKILL.md',)) for k in ('checking-rules', 'plan-verification', 'fleet-doctor', 'fleet-retro',
+                                                       'review-traces', 'clarify', 'decompose', 'ticket'))):
         for f in files:
             got = s.select([PREFIX + 'skills/%s/%s' % (name, f)])
             check('%s/%s: the example of its guide too' % (name, f), got == sel('check.py', 'prompt_lint', 'packaging', name + '-example'), got)
