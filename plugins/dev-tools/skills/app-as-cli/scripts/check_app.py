@@ -268,7 +268,13 @@ def check_help(app, command):
                     status = proc.wait(timeout=seconds)
                 except subprocess.TimeoutExpired:
                     if os.name == 'posix':
-                        os.killpg(proc.pid, signal.SIGKILL)
+                        try:
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        except PermissionError:
+                            if proc.poll() is None:
+                                raise
                     else:
                         proc.kill()
                     findings.append(f'--help took more than {seconds} seconds')

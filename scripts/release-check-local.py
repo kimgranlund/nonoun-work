@@ -171,6 +171,9 @@ def process(cmd, env, release_part):
                 os.killpg(child.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+            except PermissionError:
+                if child.poll() is None:
+                    raise
             child.wait()
             raise
         finally:

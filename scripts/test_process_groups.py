@@ -1,0 +1,236 @@
+"""Exercise stop races without a Mac, host tools, models or external processes."""
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
+import errno
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SDLC = ROOT / 'plugins/sdlc/scripts'
+TERM, KILL = signal.SIGTERM, signal.SIGKILL
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+with patch.object(sys, 'path', [str(SDLC)] + sys.path):
+    import codex_exec
+    import run_lifecycle
+    import steps
+    import wtroot
+    with patch.dict(os.environ):
+        lifecycle_test = load(SDLC / 'lifecycle-selftest.py')
+
+handover = load(ROOT / 'scripts/check-handover.py')
+release = load(ROOT / 'scripts/release-check-local.py')
+independence = load(ROOT / 'scripts/check_skill_independence.py')
+app = load(ROOT / 'plugins/dev-tools/skills/app-as-cli/scripts/check_app.py')
+servers = load(ROOT / 'plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py')
+attempt = load(ROOT / 'plugins/design/skills/wireframe-review/scripts/run-eval-attempt.py')
+
+
+class StopTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.timeout = subprocess.TimeoutExpired('fixture', 3)
+
+    @contextmanager
+    def race(self, *signals, live=False):
+        """Exit between the last live poll and the selected signal. Fail on any extra signal."""
+        child = MagicMock(pid=451, returncode=None)
+        child.__enter__.return_value = child
+        child.poll.side_effect = lambda: child.returncode
+        child.wait.side_effect = lambda timeout=None: child.returncode
+        child.communicate.side_effect = [self.timeout, (b'output', None)]
+        sent = []
+
+        def deny(pid, sig):
+            self.assertEqual(pid, child.pid)
+            sent.append(sig)
+            self.assertEqual(sent, list(signals[:len(sent)]))
+            if len(sent) == len(signals):
+                if not live:
+                    child.returncode = 17
+                raise PermissionError(errno.EPERM, 'denied')
+
+        with patch('subprocess.Popen', return_value=child), patch('os.killpg', deny):
+            yield child
+        self.assertEqual(sent, list(signals))
+        self.assertEqual(child.returncode, None if live else 17)
+
+    def test_guard(self):
+        with self.race(KILL):
+            self.assertEqual(steps.run_guard('true', self.folder, 1), (None, ['output']))
+        with self.race(KILL, live=True), self.assertRaises(PermissionError):
+            steps.run_guard('true', self.folder, 1)
+
+    def test_skill_check(self):
+        with self.race(KILL):
+            self.assertEqual(independence.execute(['test'], self.folder, {}, 1), (None, ''))
+        with self.race(KILL, live=True), self.assertRaises(PermissionError):
+            independence.execute(['test'], self.folder, {}, 1)
+
+    def test_handover(self):
+        check = handover.Check('test', '')
+        with self.race(KILL):
+            self.assertEqual(handover.execute(self.folder, check, False, {}),
+                             (2, 'not checked (timed out at 60s, use --slow)'))
+        with self.race(KILL, live=True):
+            self.assertIn('denied', handover.execute(self.folder, check, False, {})[1])
+
+    def test_help(self):
+        for live in (False, True):
+            with self.subTest(live=live), self.race(KILL, live=live) as child:
+                child.wait.side_effect = self.timeout
+                findings, _ = app.check_help({'commands': []}, ['test'])
+                self.assertIn('denied' if live else 'took more than 3 seconds', findings[0])
+
+    def test_release_cancel(self):
+        for signals in [(TERM,), (TERM, KILL)]:
+            with self.subTest(signals=signals), self.race(*signals), self.assertRaisesRegex(SystemExit, '143'):
+                with release.process(['test'], {}, True):
+                    raise SystemExit(143)
+        with self.race(TERM, live=True), self.assertRaises(PermissionError):
+            with release.process(['test'], {}, True):
+                raise SystemExit(143)
+
+    def test_codex(self):
+        for case, signals, live in [('timer', (KILL,), False), ('stop', (TERM,), False),
+                                    ('grace', (TERM, KILL), False), ('stop', (TERM,), True)]:
+            with self.subTest(case=case, live=live), self.race(*signals, live=live) as child, \
+                    patch.dict(os.environ, SDLC_CODEX_TRANSPORT='exec'), patch('signal.signal'), \
+                    patch('threading.Timer') as timer, redirect_stdout(io.StringIO()) as out, \
+                    redirect_stderr(io.StringIO()):
+                if case == 'timer':
+                    timer.return_value.start.side_effect = lambda: timer.call_args.args[1]()
+                else:
+                    child.stdin.write.side_effect = ValueError('input failed')
+                    if case == 'grace':
+                        child.wait.side_effect = [self.timeout, 17]
+                if case == 'timer':
+                    self.assertEqual(codex_exec.run('scout', 'L1', 'fixture'), 1)
+                    self.assertTrue(json.loads(out.getvalue())['is_error'])
+                else:
+                    with self.assertRaisesRegex(PermissionError if live else ValueError,
+                                                'denied' if live else 'input failed'):
+                        codex_exec.run('scout', 'L1', 'fixture')
+
+    def test_lifecycle(self):
+        handoff = self.folder / 'handoff.md'
+        handoff.write_text('fixture')
+        for case, signals, live in [('interrupt', (TERM,), False), ('grace', (TERM, KILL), False),
+                                    ('cleanup', (KILL,), False), ('cleanup', (KILL,), True)]:
+            with self.subTest(case=case, live=live), self.race(*signals, live=live), \
+                    patch.object(run_lifecycle.readiness, 'inspect', return_value={'ready': True}), \
+                    patch.object(run_lifecycle.order, 'records_dir', return_value=self.folder), \
+                    patch('signal.signal') as install, patch('time.monotonic', side_effect=[1, 7]), \
+                    patch('time.sleep') as sleep:
+                def start():
+                    return run_lifecycle.run('scout', 'L1', handoff, 'claude', 'm', 'e')
+
+                if case == 'cleanup':
+                    sleep.side_effect = ValueError('fixture failure')
+                    with self.assertRaisesRegex(PermissionError if live else ValueError,
+                                                'denied' if live else 'fixture failure'):
+                        start()
+                else:
+                    sleep.side_effect = lambda _: install.call_args.args[1](TERM, None)
+                    self.assertEqual(start(), 143)
+
+    def test_attempt(self):
+        for case, signals, live in [('boundary', (TERM,), False), ('cap', (TERM,), False),
+                                    ('grace', (TERM, KILL), False), ('cap', (TERM,), True)]:
+            lane = self.folder / (case + str(live))
+            lane.mkdir()
+            (lane / 'prompt.txt').write_text('fixture')
+            args = ['fixture', str(lane), '1', 'fixture', 'fixture']
+            if case == 'boundary':
+                args.append('--source-only')
+                (lane / 'expected.json').write_text('{}')
+            source = MagicMock()
+            source.submission.side_effect = ValueError('invalid source')
+            with self.subTest(case=case, live=live), self.race(*signals, live=live) as child, \
+                    patch.object(sys, 'argv', args), patch.object(sys, 'path', sys.path.copy()), \
+                    patch.dict(sys.modules, source_submission=source), \
+                    patch('time.monotonic', side_effect=[1, 3, 4]):
+                if case == 'grace':
+                    child.wait.side_effect = [self.timeout, 17]
+                if live:
+                    with self.assertRaises(PermissionError):
+                        attempt.main()
+                else:
+                    attempt.main()
+                    result = json.loads((lane / 'runner-result.json').read_text())
+                    self.assertEqual(result['exit'], 17)
+                    self.assertEqual(result['stopReason'], 'boundary error' if case == 'boundary' else 'time cap')
+
+    def test_lifecycle_orphan(self):
+        # Stop the fixture after it reads the recorded PID. Its finally block owns cleanup.
+        case = lifecycle_test.LifecycleTests()
+        case.bin = self.folder
+        case.env = {}
+
+        def interrupt(started, *args, **kwargs):
+            self.assertTrue(started())
+            raise ValueError('fixture interrupted')
+
+        case.wait_for = interrupt
+        for live in (False, True):
+            with self.subTest(live=live), self.race(KILL, live=live) as child, \
+                    patch.object(lifecycle_test.order, 'records_dir', return_value=self.folder), \
+                    patch.object(wtroot, 'pid_alive', side_effect=lambda _: child.poll() is None):
+                case.repo = self.folder / str(live)
+                case.repo.mkdir()
+                (self.folder / 'scout-L1.attempt.json').write_text(json.dumps(dict(process_pid=child.pid)))
+                (self.folder / 'scout-L1.running').touch()
+                subprocess.Popen.return_value = MagicMock()
+                with self.assertRaisesRegex(PermissionError if live else ValueError,
+                                            'denied' if live else 'fixture interrupted'):
+                    case.test_sigkill_recovers_claude_but_codex_native_refuses()
+
+    def test_orphan(self):
+        for state, live in [('Z', False), ('', False), ('S', False), ('S', True), ('', True)]:
+            with self.subTest(state=state, live=live), self.race(TERM, live=live) as child, \
+                    patch.object(servers, 'results', []), patch.object(servers, 'gone'), \
+                    patch.object(servers, 'fetch', return_value='fixture'), \
+                    patch.object(servers, 'listening', side_effect=lambda _: child.poll() is None), \
+                    patch('subprocess.run') as ps, patch('os.kill') as probe, redirect_stdout(io.StringIO()):
+                def owner(command):
+                    Path(command[3]).write_text(json.dumps(dict(pid=child.pid, pgid=child.pid, run='test',
+                                                              marker='fixture', addr=['localhost', 4444])))
+                    return MagicMock()
+
+                subprocess.Popen.side_effect = owner
+                ps.return_value = subprocess.CompletedProcess([], 0 if state else 1, state)
+                if not live:
+                    probe.side_effect = ProcessLookupError
+                if live:
+                    with self.assertRaises(PermissionError):
+                        servers.supervise('test', None)
+                else:
+                    servers.supervise('test', None)
+                    self.assertEqual(servers.results, [True, True])
+                ps.assert_called_once_with(['ps', '-p', str(child.pid), '-o', 'stat='],
+                                           capture_output=True, text=True, timeout=servers.WAIT)
+                if state == 'Z':
+                    probe.assert_not_called()
+                else:
+                    probe.assert_called_once_with(child.pid, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

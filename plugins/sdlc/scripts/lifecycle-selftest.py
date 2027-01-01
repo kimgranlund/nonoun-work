@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import order
+import wtroot
 import readiness
 import run_lifecycle
 import codex_exchange
@@ -130,6 +131,9 @@ class LifecycleTests(fixture.CodexTests):
                     os.killpg(child_pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+                except PermissionError:
+                    if wtroot.pid_alive(child_pid):
+                        raise
             if owner.poll() is None:
                 owner.kill(); owner.wait(timeout=fixture.DEADLINE)
             owner.stdout.close(); owner.stderr.close()

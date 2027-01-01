@@ -379,7 +379,13 @@ def execute(argv, cwd, env, limit):
         text, _ = p.communicate(timeout=limit)
         return Run(p.returncode, text)
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)  # only the group this call started
+        try:
+            os.killpg(p.pid, signal.SIGKILL)  # only the group this call started
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            if p.poll() is None:
+                raise
         p.communicate()
         return Run(None, '')
 

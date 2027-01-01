@@ -372,7 +372,13 @@ def execute(root, check, slow, env):
                 output = child.communicate(json.dumps(check.sources) if check.sources else None,
                                            timeout=None if slow else 60)[0]
             except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGKILL)
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    if child.poll() is None:
+                        raise
                 child.communicate()
                 return 2, 'not checked (timed out at 60s, use --slow)'
     except OSError as error:

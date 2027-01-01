@@ -15,6 +15,17 @@ import codex_roles
 import roots
 
 
+def signal_group(process, sig):
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        # macOS can deny signals to a group containing only zombies.
+        if process.poll() is None:
+            raise
+
+
 def run(role, level, prompt, model=None, effort=None, request_file=None):
     root = codex_roles.ROOT
     definition = codex_roles.loads(root / 'adapters/codex/agents' / f'sdlc-{role}-{level.lower()}.toml')
@@ -55,13 +66,13 @@ def run(role, level, prompt, model=None, effort=None, request_file=None):
                                    stderr=None, text=True, env=env, start_new_session=True)
         def stop(*_):
             if process.poll() is None:
-                os.killpg(process.pid, signal.SIGTERM)
+                signal_group(process, signal.SIGTERM)
         old_handlers = {s: signal.signal(s, stop) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
         expired = threading.Event()
         def expire():
             expired.set()
             if process.poll() is None:
-                os.killpg(process.pid, signal.SIGKILL)
+                signal_group(process, signal.SIGKILL)
         timer = threading.Timer(timeout, expire)
         timer.start()
         usage = None
@@ -90,7 +101,7 @@ def run(role, level, prompt, model=None, effort=None, request_file=None):
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
+                    signal_group(process, signal.SIGKILL)
                     process.wait()
             for sig, handler in old_handlers.items():
                 signal.signal(sig, handler)
