@@ -1,6 +1,6 @@
 # Keys and tokens of a Worker that already runs
 
-Cloudflare's pages and Wrangler 4.176 were read on 2026-12-30. The user types every value. You see names only.
+Cloudflare's pages and Wrangler 4.176 were read on 2026-12-30. Use Python 3.9+ on macOS or Linux with Git for local files. Online commands need authenticated GitHub CLI or Node.js with npm and authenticated Wrangler, as shown. The user types every value. You see names only.
 
 ## Which projects share a token?
 
