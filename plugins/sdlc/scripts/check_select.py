@@ -45,7 +45,8 @@ Paths are relative to the repository top. The job map comes from check.sh itself
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
   - scripts/<name>.py: also the jobs of shell scripts in scripts/ that import it directly in embedded
     Python (here documents and quoted -c programs). run-selftest.sh tests run.sh (T-1559).
-  - a .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
+  - scripts/steps_tests/: as scripts/steps.py, including its importers (T-1648)
+  - any other .py file in scripts/<name>_tests/: check.py and the jobs of the scripts that import that folder (T-1304)
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
   - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
@@ -344,6 +345,8 @@ class Selector:
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
+            if not landing and p.removeprefix('./').startswith(PREFIX + 'scripts/steps_tests/'):
+                p = PREFIX + 'scripts/steps.py'
             if p.removeprefix('./') in REMOVAL_INPUTS:
                 want.add('removal-sites')
             got = self.one(p, landing)
@@ -1219,6 +1222,10 @@ def selftest():
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
+    for f in ('__init__', 'fixtures', 'guards'):
+        got = s.select([PREFIX + 'scripts/steps_tests/%s.py' % f])
+        check('steps_tests/%s.py: the jobs of steps.py and its importers' % f,
+              got == s.select([PREFIX + 'scripts/steps.py']) and 'steps' in got and len(got) < n_all, got)
     lanes_jobs = ['lanes-%d' % i for i in range(1, 11)]  # T-1631
     for f in ('__init__', 'claims', 'closing', 'fixtures', 'landing', 'opening', 'ready', 'view'):  # T-1304
         got = s.select([PREFIX + 'scripts/lanes_tests/%s.py' % f])
