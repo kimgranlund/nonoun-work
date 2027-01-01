@@ -150,6 +150,8 @@ Run [the checker](references/checker.md) on the app first. Score each part with 
 
 Run the [hardening checklist](references/hardening.md), one test per item. Then answer its [ten questions](references/hardening.md#the-ten-questions): each "no" marks a place where one interface knows something the others don't.
 
+Answer the [four cloud audit questions](references/the-doors.md#two-trials-and-four-audit-questions) (5, 9, 11, 14) from the app's files. Cite evidence for each answer. If a feature is absent, say so instead of counting a pass.
+
 ## Rules of thumb
 
 - When a door needs a special case, move the rule into the kernel or the policy table.

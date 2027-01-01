@@ -71,7 +71,7 @@ Stop at the first step that does the job. The examples are invented.
 3. **An open connector.** Stop if the agent needs a remote tool that anyone can call without signing in and that stores nothing from the call. Tide Table looks up the next high tide from a live public feed.
 4. **A connector to a person's data.** Choose this only if the job needs the person's own records and they already live on a server. Shift Book lets a baker propose a swap on their hosted rota.
 
-**For step 2**, start in an empty workspace. The skill must show how to install from a public package or repository. The CLI must print complete `--help` and exit 0, create its first file on request, and check it without changing anything. Compare the workspace before and after the check. Keep the [agent's caller](policy-gate.md#never-give-a-door-a-run-a-command-line-tool) even at the shell.
+**For step 2**, start in an empty workspace. The CLI must print complete `--help` and exit 0, create its first file on request, and check it without changing anything. Compare the workspace before and after the check. Keep the [agent's caller](policy-gate.md#never-give-a-door-a-run-a-command-line-tool) even at the shell.
 
 **For both connectors**, select a short list of generated tools for the jobs the connector serves. Leave the rest of the registry out. Separate reads from writes and give each tool a title and an explicit indication of whether it only reads (see [MCP annotations](protocols.md#mcp)). Keep decisions in the [policy gate](policy-gate.md#decide-by-effect-not-by-name-b3).
 
@@ -79,7 +79,36 @@ Stop at the first step that does the job. The examples are invented.
 
 For Claude, see Anthropic's [hosting guidance](https://claude.com/docs/connectors/building) and [sign-in guidance](https://claude.com/docs/connectors/building/authentication) (both read 31 December 2026).
 
-**One trial only.** In [one Claude Duet trial on 30 December 2026](https://github.com/kimgranlund/nonoun-work/issues/1138), the agent loaded this skill, ran CLIs from a public npm package and a cloned public repository, and corrected a mistake from the CLI's error text. An open connector with two read-only tools worked in a chat and a routine without an approval prompt. Check those behaviours on the target host.
+### Two trials and four audit questions
+
+In [two trials on 30 and 31 December 2026](https://github.com/kimgranlund/nonoun-work/issues/1237), one cloud agent used a skill and a CLI with two public apps, one or two runs each. It made ten valid screens with one app and checked three fonts with the other. Files went out and came back in chat. Points 7, 8 and 9 were each seen once. Check these lessons on your own host.
+
+**Ways in**
+
+1. Give the agent both a door that runs commands and a skill that explains how to use it.
+2. To share one project, try a file first, then a connector. Require an account only if needed. A typical user should need no repository, terminal or token.
+3. Try the download from the agent's workspace. A fetch from the app's own site was refused, but package sites and a public clone worked.
+4. Call a connector tool in the actual chat. Adding it to the account does not guarantee the chat can use it.
+
+**One front page**
+
+5. **Audit: Can an agent start at the app's `/llms.txt`?** Pass if the published file or its source describes the app, matches agents to doors, points to the skill, gives the rules and names gaps. It must point to the live registry (`help --json`, `man`) without copying the command list. Find a test that checks its links and commands.
+
+**The skill for outside agents**
+
+6. Show how to install from the exact public package or repository. Warn if someone else owns a package of the same name.
+7. Keep setup lines short or put setup in the CLI. The agent skipped a long line.
+8. Show how to find the ids for an edit, group steps in one proposal and return the project with the proposal open.
+9. **Audit: What can a clean check miss?** Compare the check's implementation with its success report. Pass if the report names what it leaves unchecked.
+10. Ask before changing anything unless the person supplied the exact words. Show what changed afterwards.
+
+**What the app must do**
+
+11. **Audit: Is generated output safe to use before a developer finishes it?** Inspect the untouched output and its tests. Pass if the defaults protect sensitive data without a later fix. A generated form could put a password in the web address.
+12. Name a proposal by its reason and target. A handle can change between runs.
+13. Show conflicts in status before acceptance. Refuse to accept if the same part has changed since the proposal. Keep unrelated changes.
+14. **Audit: Can a returned file silently replace newer work?** Read the import code and its test for a return after a local edit. Pass if the newer work stays intact unless the person confirms replacement.
+15. Idea: let the app draw each alternative from its own data so any agent can show a real choice. Only the choice card itself was tried, once.
 
 ## One case file through every door
 
