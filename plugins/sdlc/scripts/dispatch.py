@@ -2141,42 +2141,36 @@ PRUNE_LIMIT = 20
 PRUNE_HELP = (
     'Listing forgets entries recorded before their session ended (sessions.jsonl), or on a done or dropped ticket '
     'when the completed attempt matches the name and agent id and its Claude parent has exited. '
-    'It keeps current-session entries and those with a running attempt or live parent, owner or child process in any registered worktree. '
+    'It keeps current-session entries and those with a running attempt or live parent, owner or child process in any registered worktree, including legacy records under work_root. '
     'Above 20 entries it shows the newest 20 first. It never stops an agent.')
 
 
-def prune_attempts(root):
-    """The queue is shared, but each registered checkout holds its own attempt records."""
+def prune_attempts(folders):
+    """Scan the state folder (including nested and topics layouts) and any external work root."""
     def unreadable(error):
         raise error
 
-    trees = worktrees(root)
-    if not trees:
-        raise OSError('cannot list worktrees')
-    for tree, _ in trees:
-        state = Path(tree) / '.sdlc'
-        if not Path(tree).is_dir():
-            raise OSError('cannot inspect worktree')
+    for folder in folders:
         try:
-            state.lstat()
+            folder.lstat()
         except FileNotFoundError:
             continue
-        for here, dirs, files in os.walk(state, onerror=unreadable):
+        for here, dirs, files in os.walk(folder, onerror=unreadable):
             dirs[:] = [d for d in dirs if d not in SWEEP_SKIP]
+            if any((Path(here) / d).is_symlink() for d in dirs):
+                raise OSError('cannot exclude attempts behind a directory link')
             for filename in files:
                 if filename.endswith('.attempt.json'):
-                    path = Path(here) / filename
-                    data = read_attempt(path)
+                    data = read_attempt(Path(here) / filename)
                     if not data:
                         raise OSError('invalid attempt record')
                     yield here, data
 
 
-def prune_finished(root, entries, session):
-    """Use positive evidence of shutdown. A different session, old age or a closed ticket alone proves nothing."""
-    ended = {}
+def prune_sessions(runtime, ended):
+    """Collect the latest known end per session across checkouts."""
     try:
-        with (Path(root) / PRUNE_REL.parent / 'sessions.jsonl').open(encoding='utf-8') as rows:
+        with (runtime / 'sessions.jsonl').open(encoding='utf-8') as rows:
             for line in rows:
                 try:
                     row = json.loads(line)
@@ -2187,8 +2181,26 @@ def prune_finished(root, entries, session):
                     end = iso_epoch(row.get('ended_at'))
                     if sid and end and end <= time.time():
                         ended[sid] = max(ended.get(sid, 0), end)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         pass
+
+
+def prune_finished(root, entries, session):
+    """Use positive evidence of shutdown. A different session, old age or a closed ticket alone proves nothing."""
+    ended, folders = {}, []
+    try:
+        for tree, _ in worktrees(root):
+            if not Path(tree).is_dir():
+                return entries
+            layout = roots.resolve(Path(tree) / '.sdlc')
+            prune_sessions(layout.runtime, ended)
+            folders.append(layout.state)
+            if layout.work != layout.state and layout.state not in layout.work.parents:
+                folders.append(layout.work)
+    except (OSError, roots.Fail, ValueError):
+        return entries
+    if not folders:
+        return entries  # no reliable worktree list
 
     # Scan attempts once for the whole queue. A running attempt wins even on a closed ticket.
     by_name = {e['name']: e for e in entries}
@@ -2208,7 +2220,7 @@ def prune_finished(root, entries, session):
     if keep == by_name.keys():
         return entries
     try:
-        for directory, data in prune_attempts(root):
+        for directory, data in prune_attempts(folders):
             agent_id = data.get('agent_id')
             name = data.get('agent_name')
             matches = {n for n in (name, data.get('name'), agent_id) if isinstance(n, str) and n in by_name}
@@ -6625,6 +6637,34 @@ def selftest(spec=None, listing=False):
             put(queue, json.dumps([worker]))
             listing()
             case('T-1642 unreadable linked attempt keeps the shared entry', json.loads(queue.read_text()) == [worker])
+
+            attempt.unlink()
+            for checkout in (repo, lane):
+                put(checkout / '.sdlc/config', 'work_root: docs/work\n')
+                legacy = checkout / 'docs/work/0900-demo'
+                put(legacy / 'live.attempt.json', json.dumps(dict(agent_name='worker', status='running', parent_pid=live)))
+                put(queue, json.dumps([worker, old[0]]))
+                listing()
+                case('T-1642 a legacy attempt under work_root in %s keeps its agent' % checkout.name,
+                     order.records_dir(legacy) == legacy and json.loads(queue.read_text()) == [worker])
+                (legacy / 'live.attempt.json').unlink()
+            put(lane / '.sdlc/runtime/sessions.jsonl', json.dumps(dict(session_id='lane-only', ended_at=after)))
+            put(queue, json.dumps([dict(worker, session='lane-only')]))
+            listing()
+            case('T-1642 an end recorded only in a linked checkout clears its entry', json.loads(queue.read_text()) == [])
+            for extra, folder in [('', 'tickets'), ('layout: topics\n', 'work')]:
+                put(lane / '.sdlc/config', 'ticket_root: tickets\n' + extra)
+                legacy = lane / '.sdlc' / folder / '0901-demo' / 'step-1'
+                put(legacy / 'live.attempt.json', json.dumps(dict(agent_name='worker', status='running', parent_pid=live)))
+                put(queue, json.dumps([worker, old[0]]))
+                listing()
+                case('T-1642 linked legacy step under %s protects the agent' % folder,
+                     json.loads(queue.read_text()) == [worker])
+                (legacy / 'live.attempt.json').unlink()
+            put(lane / '.sdlc/config', 'work_root: ../unknown\n')
+            put(queue, json.dumps([worker]))
+            listing()
+            case('T-1642 unresolved linked ticket root protects the queue', json.loads(queue.read_text()) == [worker])
 
     @cases(2)
     def case_team_solo():
