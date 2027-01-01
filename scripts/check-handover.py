@@ -364,23 +364,30 @@ def run(root, check, slow):
 
 def execute(root, check, slow, env):
     try:
-        with subprocess.Popen(shlex.split(check.command), cwd=root / check.folder, env=env,
-                              start_new_session=True, stdin=subprocess.PIPE if check.sources else None,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True, errors='replace') as child:
+        # Close the pipes without Popen.__exit__ waiting on a child we could not stop.
+        child = subprocess.Popen(shlex.split(check.command), cwd=root / check.folder, env=env,
+                                 start_new_session=True, stdin=subprocess.PIPE if check.sources else None,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors='replace')
+        try:
+            output = child.communicate(json.dumps(check.sources) if check.sources else None,
+                                       timeout=None if slow else 60)[0]
+        except subprocess.TimeoutExpired:
             try:
-                output = child.communicate(json.dumps(check.sources) if check.sources else None,
-                                           timeout=None if slow else 60)[0]
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(child.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                except PermissionError:
-                    if child.poll() is None:
-                        raise
-                child.communicate()
-                return 2, 'not checked (timed out at 60s, use --slow)'
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+                    raise
+            child.communicate()
+            return 2, 'not checked (timed out at 60s, use --slow)'
+        finally:
+            child.stdout.close()
+            if child.stdin is not None:
+                child.stdin.close()
     except OSError as error:
         return 2, f'not checked ({error})'
     skipped = re.search(r'^skip: .+', output, re.M)

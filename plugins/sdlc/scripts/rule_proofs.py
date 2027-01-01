@@ -160,21 +160,25 @@ def snapshot(root, base, files):
 def test(root, command, deadline):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(PWD=str(root), PYTHONDONTWRITEBYTECODE='1')
-    with subprocess.Popen(command, cwd=root, env=env, start_new_session=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT) as child:
+    # Reap explicitly. Popen.__exit__ would also wait after a denied child kill.
+    child = subprocess.Popen(command, cwd=root, env=env, start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    try:
+        return child.wait(timeout=max(0, deadline - time.monotonic())) == 0
+    except subprocess.TimeoutExpired:
+        return None
+    finally:
+        # A command can exit while its helpers still own locks or servers.
         try:
-            return child.wait(timeout=max(0, deadline - time.monotonic())) == 0
-        except subprocess.TimeoutExpired:
-            return None
-        finally:
-            # A command can exit while its helpers still own locks or servers.
-            try:
-                os.killpg(child.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass  # the command was the last member
-            except PermissionError:
-                if child.poll() is None:
-                    raise
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # the command was the last member
+        except PermissionError:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+                raise
+        child.wait()
 
 
 def removal_limit(baseline_seconds):

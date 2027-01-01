@@ -75,13 +75,52 @@ class StopTests(unittest.TestCase):
         self.assertEqual(sent, list(signals))
         self.assertEqual(child.returncode, None if live else 17)
 
+    def test_denied_stop_never_waits_on_a_live_leader(self):
+        for program in ('help', 'proofs', 'handover'):
+            for denied in (False, True):
+                with self.subTest(program=program, denied=denied), self.race(KILL, live=True) as child:
+                    stopped = False
+
+                    def stop():
+                        nonlocal stopped
+                        if denied:
+                            raise PermissionError('leader denied')
+                        stopped = True
+
+                    def wait(timeout=None):
+                        if timeout is not None:
+                            raise self.timeout
+                        self.assertTrue(stopped, 'unbounded wait on a live child')
+                        return -KILL
+
+                    # Real Popen.__exit__ calls wait even when the body raises.
+                    def exit_context(*_):
+                        wait()
+
+                    child.__exit__.side_effect = exit_context
+                    child.wait.side_effect = wait
+                    child.kill.side_effect = stop
+                    if program == 'help':
+                        findings, _ = app.check_help({'commands': []}, ['test'])
+                        self.assertIn('denied', findings[0])
+                    elif program == 'handover':
+                        result = handover.execute(self.folder, handover.Check('test', ''), False, {})
+                        self.assertIn('denied', result[1])
+                        child.stdout.close.assert_called()
+                    else:
+                        with self.assertRaises(PermissionError):
+                            rule_proofs.test(self.folder, ['test'], 0)
+                    child.kill.assert_called_once_with()
+                    if not denied:
+                        child.wait.assert_called_with()
+
     def test_rule_proofs(self):
         with self.race(KILL) as child:
             child.wait.side_effect = None
             child.wait.return_value = 17
             self.assertIs(rule_proofs.test(self.folder, ['fixture'], 0), False)
         with self.race(KILL, live=True) as child, self.assertRaises(PermissionError):
-            child.wait.side_effect = self.timeout
+            child.wait.side_effect = [self.timeout, -KILL]
             rule_proofs.test(self.folder, ['fixture'], 0)
 
     def test_landing(self):
@@ -149,7 +188,7 @@ class StopTests(unittest.TestCase):
     def test_help(self):
         for live in (False, True):
             with self.subTest(live=live), self.race(KILL, live=live) as child:
-                child.wait.side_effect = self.timeout
+                child.wait.side_effect = [self.timeout, -KILL]
                 findings, _ = app.check_help({'commands': []}, ['test'])
                 self.assertIn('denied' if live else 'took more than 3 seconds', findings[0])
 
