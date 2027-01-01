@@ -5,7 +5,7 @@ argument-hint: "[<repo-path>]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git log:*), Bash(python3:*), AskUserQuestion
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. AskUserQuestion becomes the host question mechanism. Claude Code follows the workflow below directly.
+**Codex host:** Read and apply `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` when available. Otherwise use host questions. Commands require the SDLC plugin root and Python 3.
 
 Arguments: `$ARGUMENTS` (the repository root; empty means the current one).
 
@@ -15,26 +15,26 @@ Arguments: `$ARGUMENTS` (the repository root; empty means the current one).
 |---|---|---|---|
 | `<repo-path>` | Root of the repository whose charter is drawn out | the current repository | `../ui-kit` |
 
-/grill settles the design forks of one system. /charter settles what the whole repository is steering toward and how anyone will know: the mission, the principles that rule options out, the goals, and one KPI per goal. Same closed-question discipline as /grill. The file formats are in [the templates](references/templates.md); `plan-verification` and `fleet-retro` read the files as they are, so keep their headings and keys.
+Use [the templates](references/templates.md). Keep the headings and keys for `plan-verification` and `fleet-retro`.
 
 ## Where each answer lands
 No new docs home. Mission and principles go in the goals home's entry file (`docs/goals/CONTEXT.md`, or the `README.md` or `AGENTS.md` the repository already uses there), as `## Mission` (one or two sentences) and `## Principles` (3 to 7 lines, each a rule that rules an option out), above any managed block. When the repository already states them (a purpose section in `AGENTS.md` or `README.md`, a principles spec), link that file from the entry file and propose any change there instead of copying it. Goals go in `docs/goals/NNN-<slug>.md`, KPIs in `docs/kpi/NNN-<slug>.md`.
 
 ## Method
-1. Read first: the repository's `AGENTS.md`, `README.md`, `docs/goals/`, `docs/kpi/` (with `archive/`), and the last few reports or retros under `docs/reports/` when they exist. Note every mission line, principle, goal and measure already written. An existing goal or KPI is the default answer: the round proposes an edit to it, never a duplicate.
-2. Round 1, mission and principles: one AskUserQuestion batch. The mission question offers 2 to 4 one-sentence candidates built from what you read, "(Recommended) X, tradeoff: Y" first. Principles: candidates drawn from the repository's own rules and past decisions, multi-select. Skip a question the files already answer and the person confirmed.
-3. Round 2, goals: 1 to 3 outcomes the mission implies for the next horizon (a quarter by default). Each option is an outcome state, not a task, with its why and scope. Ask which to keep, and the horizon.
-4. Round 3, KPIs: for each kept goal, the measure (a command a reader can run, read-only, plus the `read:` rule that turns its output into the number), unit, direction, target. Offer an existing KPI first, then a command the repository already has, then a count over files. A command that writes, spends or publishes is never offered.
-5. Before value: run each measure once and record `baseline: {value: <n>, date: <today>, source: <command>, verified: true}`. A measure that cannot run yet gets `baseline: unknown` and one line under `## Reading it` saying why.
-6. Stop at convergence: every goal has a KPI or a `none: <reason>`, every KPI names its goal, and nothing left would change a file. Rounds past that waste attention. Default what remains and say the default in `## History`.
+1. Read `AGENTS.md`, `README.md`, code, goals and KPIs (including archives), recent reports and retros where present. In every round skip answers in files or earlier replies. Edit existing goals and KPIs in place. Skip empty rounds.
+2. Round 1: one AskUserQuestion batch. Offer 2 to 4 candidate missions grounded in the project, "(Recommended) X, tradeoff: Y" first. Offer missing principles as a multi-select based on existing decisions.
+3. Round 2: offer 1 to 3 outcomes with why and scope. Ask which to keep and the horizon (default one quarter).
+4. Round 3: agree on measure, `read:` rule converting output to a number, unit, direction and target per goal. Prefer an existing KPI, then a repo command, then a file count. Only offer read-only commands without costs or publishing.
+5. Run each measure once from the repo root. Record the verified baseline per template. If unavailable, set `baseline: unknown` and explain under `## Reading it`.
+6. Stop when every goal has a KPI or reason for none, each KPI names its goal and no answer would change a file. Record defaults in `## History`.
 
 ## Write it down
-1. Numbers: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py next docs/goals --root <repo>` (and `docs/kpi`) prints the next free number and reserves it, so parallel lanes never share one. Never reuse a number, archived ones included.
+1. For each new file run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py next docs/goals --root <repo>` (replace `docs/goals` with `docs/kpi` for KPIs). Git reserves each number. Without the script return drafts in chat using provisional numbers above all current and archived ones. Skip writes and checks below.
 2. Write each goal and KPI from [the templates](references/templates.md). Link both ways: the goal's `kpis:` lists the KPI id and the KPI's `goals:` lists the goal id. A new goal starts `proposed`; `active` needs a KPI (or `kpis: none: <reason>`) and the person's yes.
 3. Edits to an existing file change it in place and add a dated `## History` line; a goal the person drops gets `status: dropped` and stays where it is.
-4. Write the mission and principles into the entry file as above. Each entry file (`docs/goals/` and `docs/kpi/`) lists its files: `git add` the new files first, since the onboard setup lists only tracked files, then refresh a managed Contents block with it, or add the link by hand under `## Contents` when there is none (`docs_check.py` D-13 warns otherwise).
-5. Check: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py --root <repo> --only goals` reports 0 errors, then the same without `--only` reports no new error. Fix and rerun until it does.
+4. Add mission and principles as above. Create missing entry files as `CONTEXT.md` with a title and `## Contents`. Link files by hand in unmanaged lists. For managed lists stage only approved new paths with `git add -- <paths>` before refreshing via onboard. The host may request staging permission. If unavailable, report a pending refresh.
+5. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/docs_check.py --root <repo> --only goals`, then repeat without `--only goals`. Fix and rerun until goals have zero errors and the full check has no new errors. Mark unavailable checks unverified.
 
 Unattended (`SDLC_HEADLESS=1`): never call AskUserQuestion; write nothing, and return the drafted files as text with each open question as a `warn` line.
 
-Done when: the entry file holds the mission and principles, each kept goal has a file with Outcome, Why, Scope and Done when, each goal has a KPI with a runnable `measure:` (or `none: <reason>`), and `docs_check.py` reports 0 errors.
+Done when mission and principles are linked or written, each goal has Outcome, Why, Scope and Done when, KPI links or a reason for none, and checks pass. Drafts stay provisional.

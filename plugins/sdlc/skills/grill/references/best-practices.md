@@ -11,8 +11,8 @@
 - **Derive from both planes every round.** Pull forks from Structural **and** Mechanism; a round drawn
   from one plane only inherits that plane's blindness (a scope with no idea what's hard to build, or
   clever primitives with no agreed shape).
-- **Rank by cascade reach, not by how unsure you feel.** Ask the fork whose answer most reshapes the
-  *rest* of the design. Round 1 = the 2 highest-leverage Structural + 2 Mechanism forks.
+- **Rank by cascade reach.** Start with choices that most affect the rest of the design.
+  Ask up to two open forks per axis first. Count file-backed decisions without asking again.
 - **Ground every option in the codebase first.** Inspect the catalog / tokens / constraints so each
   option is concrete ("align to the reserved `Row`/`Column`/`Card` names"), with a recommendation + its
   tradeoff. An abstract option gets rubber-stamped; a grounded one gets decided.
@@ -35,8 +35,8 @@
   absence of every small doubt.
 - **Stop short.** Leaving a load-bearing (cascading) fork to a silent default ships an unhosted decision
   to `decompose` — caught only downstream, expensively.
-- **Drip.** Multiple rounds are not dripping — each round is a full batch. Never trickle one question per
-  turn.
+- **Drip.** Batch related questions together. Ask one question when only one decision remains.
+  Skip the call if the files or previous answers settle everything.
 
 ## Techniques worth stealing
 

@@ -1,6 +1,6 @@
 # Rubric — ratified design (the skill's output)
 
-> Scores a "Ratified Design" (DECISION SPACE · AXES · DECISIONS · GROUNDING · OPEN · RATIFIED DESIGN) for
+> Scores a "Ratified Design" (DECISION SPACE · DECISIONS · GROUNDING · DEFERRED · RATIFIED DESIGN) for
 > whether grilling derived the load-bearing decisions from both axes and stopped at the right place.
 > Scale 1–5; `[gate]` = mechanically checkable, `[review]` = judgement with cited evidence. 2026-06-28.
 
