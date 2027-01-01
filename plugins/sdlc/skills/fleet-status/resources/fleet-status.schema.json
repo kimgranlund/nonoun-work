@@ -114,7 +114,9 @@
         "path": {"type": "string"},
         "factory": {"type": ["string", "null"]},
         "gh": {"type": ["string", "null"], "description": "owner/repo for gh -R, null to use the checkout's remote."},
-        "error": {"type": "string", "description": "Present only for a registry repo whose directory is missing; the repo is listed and not inspected."},
+        "comments_unread": {"type": "array", "items": {"type": "string"}, "description": "Issue numbers whose comment pages could not be read."},
+        "questions_unread": {"type": "boolean", "description": "The project question scan is incomplete."},
+        "error": {"type": "string", "description": "Present only for a registry repo whose directory is missing or unreadable; the repo is listed and not inspected."},
         "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}},
         "counts": {
           "type": "object",
@@ -198,8 +200,21 @@
       }
     },
     "needs_item": {
-      "description": "A blocked ticket or an open non-draft pull request that may need the user. `repo` is set on the top-level needs_you list only.",
-      "oneOf": [{"$ref": "#/$defs/needs_blocked"}, {"$ref": "#/$defs/needs_pr"}]
+      "description": "A waiting question, a blocked ticket or an open non-draft pull request that may need the user. `repo` is set on the top-level needs_you list only.",
+      "oneOf": [{"$ref": "#/$defs/needs_blocked"}, {"$ref": "#/$defs/needs_pr"}, {"$ref": "#/$defs/needs_question"}]
+    },
+    "needs_question": {
+      "type": "object",
+      "required": ["kind", "question", "source", "age_s", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "question"},
+        "question": {"type": "string"},
+        "source": {"type": "string"},
+        "age_s": {"type": "integer", "minimum": 0},
+        "basis": {"enum": ["source", "first seen"]},
+        "repo": {"type": "string"}
+      }
     },
     "needs_blocked": {
       "type": "object",
@@ -207,6 +222,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {"const": "blocked"},
+        "question": {"type": "string"},
         "id": {"type": "string"},
         "task": {"type": "string"},
         "title": {"type": "string"},
