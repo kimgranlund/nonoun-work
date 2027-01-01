@@ -435,6 +435,24 @@ def guide_blocks():
 class GrowthGuideTests(unittest.TestCase):
     """The promotion run the guide asks for must be one the evaluator can pass (T-1241)."""
 
+    def test_walkthrough_from_clean_skill_copy(self):
+        text = (ROOT / 'references' / 'growth.md').read_text().split('## Walkthrough:')[1]
+        commands = re.findall(r'^python3 (.+)$', text.replace('\\\n', ' '), re.M)
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ('templates', 'fixtures', 'scripts', 'adapters'):
+                shutil.copytree(ROOT / name, Path(tmp) / name)
+            for command in commands:
+                script, *args = shlex.split(command)
+                script = script.replace('$EVAL', str(RUN_SUITE.parents[1]))
+                result = run(script, *args, cwd=tmp)
+                self.assertEqual(result.returncode, 0, command + result.stdout + result.stderr)
+            self.assertEqual(rules(result.stderr), Counter({'unaddressed-confusion': 1}))
+            report = json.loads((Path(tmp) / 'eval-runs/v1/run.json').read_text())
+            metric = report['metrics']['team']
+            self.assertEqual((metric['passes'], metric['n']), (29, 33))
+            self.assertEqual({r['case_id'] for r in report['results'] if r['outcome'] == 'fail'},
+                             {'t13', 't13-perm1', 't13-perm2', 't02-perm1'})
+
     def example(self):
         blocks = guide_blocks()
         gate = next(b['gates'][0] for b in blocks if 'gates' in b)

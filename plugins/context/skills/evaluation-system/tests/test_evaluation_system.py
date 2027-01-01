@@ -129,6 +129,15 @@ class ValidateSuiteTests(unittest.TestCase):
 
 
 class RunSuiteTests(unittest.TestCase):
+    def test_walkthrough_seed_validates_without_warnings(self):
+        text = (ROOT / 'references' / 'growth.md').read_text()
+        example = text.split('+++ evals/support-reply/suite.yaml\n', 1)[1].split('```', 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            suite = Path(tmp) / 'suite.yaml'
+            suite.write_text('\n'.join(line[1:] for line in example.splitlines()))
+            result = run(VALIDATE, suite, '--strict')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_wilson_interval(self):
         self.assertEqual(wilson(8, 10), [0.4902, 0.9433])
         self.assertEqual(wilson(0, 3), [0.0, 0.5615])

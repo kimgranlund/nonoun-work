@@ -11,7 +11,7 @@ The validator prints the stage a suite's contents imply (`inferred stage N`): 1 
 - Entry: a target exists and at least one real failure or expected behavior is known.
 - Allowed artifacts: one suite copied from `templates/suite.yaml`; 10 to 20 hand-written cases, each with `added_because`; one `exact` or `programmatic` grader; a target adapter; manual runs.
 - Not allowed: gates, splits, model judges, cases with no evidence, a suite made only of `synthetic` cases.
-- Gate to leave: the validator exits 0 and the suite runs green against the fixed target.
+- Gate to leave: validation succeeds and every case passes. Read the report even on exit 0.
 
 ### Stage 1 (Regression)
 
@@ -37,7 +37,8 @@ The validator prints the stage a suite's contents imply (`inferred stage N`): 1 
 ## Case lifecycle
 
 - **Add** with evidence: a bug link, a log id, a spec clause, a review comment, in `added_because`. Set `source` honestly; a case written to probe a boundary is `adversarial`, one written from imagination is `synthetic`, one from a fixed failure is `regression`.
-- **Record who decided the gold** in `basis`. Report `owner` cases as their own slice (the runner's by-basis table does), because `agent`-approved gold inherits the agent's biases and `convention` gold rewards rule-following, not judgment.
+- **Check the key.** Review original inputs independently, including passes and abstentions. A disagreement is a lead. Check the spec and `added_because` with the owner before changing any label. Leave unresolved cases visible and withhold the claim.
+- For a confirmed key error, record the old and new answers, evidence and decider. Correct `expected` and `basis` at the source, update dependent variants (negations flip), bump the suite version and rerun the unchanged target on the same split. Keep both reports. Never copy a prediction into the key. Report `owner` separately from `agent` and `convention` gold.
 - **Add variants** for choice and proposition targets: an `invariance` case per option-order permutation (a changed answer is a failure; option-order bias is a documented failure mode) and a `negation` case that flips the proposition, each with `variant_of`. Keep true and false cases balanced so accuracy per direction means something.
 - **Version.** Bump the suite `version` whenever a case or grader is added, retired or changed. Gates pin a version, so a changed suite does not silently move a gate's bar.
 - **Split** at Stage 2. A holdout case that was looked at during tuning is spent: move it to `dev` and add a fresh holdout case.
@@ -92,7 +93,7 @@ The claim "the new prompt handles refunds" has no evidence. Stop and seed a suit
 
 ### Stage 0: seed one suite
 
-The entry criterion holds: the target exists and a real failure is known. Add three files:
+The target exists and a real failure is known. This example needs a project with the prompt, its adapter and grader below, and ten cases. Run from its root with the skill scripts in `scripts/`.
 
 ```text
 prompts/support-reply.md
@@ -119,12 +120,14 @@ evals/support-reply/policy_link.py    # programmatic grader
 +    input: {ticket: "I was charged twice for March. Can I get one back?"}
 +    expected: {must_link: refund-policy}
 +    source: production
++    basis: owner
 +    added_because: "ticket 48121: reply omitted the refund policy link"
 +    added_at: 2026-11-01
 +  - id: no-refund-001
 +    input: {ticket: "How do I export my invoices as CSV?"}
 +    expected: {must_link: none}
 +    source: production
++    basis: owner
 +    added_because: "ticket 48090: a non-refund ticket, so no policy link is expected"
 +    added_at: 2026-11-01
 +  # ... eight more cases from the support queue and the spec clause
@@ -139,15 +142,15 @@ python3 scripts/run_suite.py evals/support-reply/suite.yaml --target "python3 ev
 ```
 
 ```text
-| Slice | n | Passes | Value | 95% interval (Wilson) |
-| all   | 10 | 7     | 0.70  | 0.40 to 0.89          |
+| Slice | n | Passes | Value | 95% interval (Wilson) | Coverage |
+| all   | 10 | 7     | 0.70  | 0.40 to 0.89          | 1.00 |
 ```
 
-Three refund tickets fail. Fix the prompt, rerun with `--target-version prompt-v2`, and get 10 of 10 (0.72 to 1.00). Report "10 of 10 cases", not "100%". The suite is green, so the Stage 1 entry criterion holds.
+Check the three failures against the tickets. Here the key holds. Fix the prompt and rerun with `--target-version prompt-v2 --out eval-runs/v2`. All 10 pass (0.72 to 1.00), meeting the Stage 1 entry criterion.
 
 ### Stage 1: run it on every change, and turn each new failure into a case
 
-Add the run to whatever runs on a change to the prompt (CI, a pre-merge script, a release checklist):
+In a Git checkout with the fixed prompt, run on each change. Check the report for failures before proceeding, even on exit 0:
 
 ```diff
 +# runs on every change to prompts/support-reply.md
@@ -177,6 +180,7 @@ A week later ticket 48877 gets a reply that promises a refund "by Friday", a dat
 +    input: {ticket: "Please refund order 5521, it arrived broken."}
 +    expected: {must_link: refund-policy, promised_date: none}
 +    source: regression
++    basis: owner
 +    added_because: "ticket 48877: reply promised a refund date the ticket never gave"
 +    added_at: 2026-11-08
 ```
