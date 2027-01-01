@@ -72,7 +72,9 @@ LIMITS = {'split': (2, 'maxsplit'), 'sub': (3, 'count'), 'subn': (3, 'count')}
 def needs_walk(source):
     # A whole-tree walk is expensive. Skip only calls we can parse directly
     # and prove safe. Fall back to the whole file for any ambiguous match.
-    for match in re.finditer(rb'\bre[)\s\\]*\.[\s\\]*(split|subn?)\b', source):
+    # Parenthesized expressions allow comments on either side of the dot.
+    gap = rb'(?:[)\s\\]|#[^\n]*\n)*'
+    for match in re.finditer(rb'\bre' + gap + rb'\.' + gap + rb'(split|subn?)\b', source):
         limit, _ = LIMITS[match[1].decode()]
         start = match.start()
         for close in re.compile(rb'\)').finditer(source, start, start + 512):
@@ -104,6 +106,8 @@ def outdated_calls(path, source):
 def check_calls():
     for source, expected in (
         (b"re.split('a,b', text, 1)", True),
+        (b"result = (re  # use split\n          .split('x', 'xx', 1))", True),
+        (b"result = (re.  # use split\n          split('x', 'xx', 1))", True),
         (b"@decorate((re.split)('a,b', text, 1))\ndef sample(): pass", True),
         (b"re.sub('a', '', text, 2)", True),
         (b"re.subn('a', '', text, 2)", True),
