@@ -3,7 +3,7 @@ id: T-1627
 issue: 1259
 title: "repository: the checks on a Mac start Git without the starter of Apple"
 type: chore           # feature | bug | chore | spike | idea
-status: claimed     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -36,3 +36,21 @@ The full check on a Mac ends much sooner, with the same tests.
 ## Constraints
 - Files: `plugins/sdlc/scripts/check.sh`, `scripts/check-design.sh`, `scripts/test-check-design.sh`, `plugins/sdlc/scripts/check_select.py`, `scripts/test_check_handover.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/AGENTS.md`, `docs/references/sdlc-internals.md`
+
+## Outcome
+
+2027-01-01 · lane: solo L2 · verdict: closed by reason (delivered by the solo agent (level L2); one independent batched verifier passed before the merge; gate: full) · verifier: verifier-L2 (sonnet) · base: 3910634e126d
+- Changed: see commits
+- Commits: 7995210 T-1627: repository: the checks on a Mac start Git without the starter of Apple; b72a460 T-1627: name the Git after the job list, where the release check reads no output; 750120d T-1627: the checks on a Mac start Git without the starter of Apple
+- Check: 1 Every job of check.sh and every check of check-design.sh finds the Git of the program folder firs...: pass
+- Check: 2 A failing `--exec-path`, no folder, a folder without a git that runs, Linux and another git leave...: pass
+- Check: 3 Nothing is written: pass
+- Check: 4 `test_missing_node` passes with either Git first: pass
+- Check: 5 The run record or first output lines say which Git was used: pass
+- Check: 6 The report gives old and new times of the six lanes jobs on the same Mac at a comparable load: pass
+- Deviation: loosened check approved: kim: "Advisor decides"; advisor review: count drop is set-up only; in test_missing_node the git link moved out of a three-item loop into a wrapper script, because a linked real Git cannot find its own commands; invoke and both assertions unchanged; count is 38 again with a third loop item; verifier saw the test pass with either Git first: scripts/test_check_handover.py: fewer test cases (38, now 37)
+- Follow-up: note: plugins/sdlc/scripts/check.sh:242 the git: line is printed after... -> notes.md
+- Follow-up: decide: docs/work/1627-checks-use-the-real-git-on-macos/handoff.md... -> notes.md
+- Follow-up: decide: plugins/sdlc/scripts/gate_lock.py selftest failed once with git... -> notes.md
+- Follow-up: note: plugins/sdlc/scripts/check.sh full tier and --changed <base>... -> notes.md
+- Follow-up: note: packages.test.mjs of ui-design-system 3 pass and... -> notes.md

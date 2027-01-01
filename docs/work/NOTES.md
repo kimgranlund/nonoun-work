@@ -2722,3 +2722,11 @@ Standing maintainer rulings are in [DECISIONS.md](DECISIONS.md). Triaged against
 - note: scripts/check-design.sh still estimates 176 s for this check; it only decides start order.
 - note: scripts/test-design-browser.sh:541 sample of listed rule proofs, reproduced in the previous try on the same script: without the `wait` after the four summaries all four rejection cases are not ok; with the refused call removing `run.env` and the earlier summary reused, the stale-inputs case passes.
 - decide: scripts/test-design-browser.sh:662 the builder reports that "no stub left running after the host kill" searches a path most stubs do not carry, so the case may see little; pre-existing, not tested by me.
+
+## T-1627: repository: the checks on a Mac start Git without the starter of Apple (2027-01-01)
+
+- note: plugins/sdlc/scripts/check.sh:242 the `git:` line is printed after the job list, not before it | release-check-local selftest | red: with the line moved to the top, `FAIL: check.sh queues this selftest as a fast job`, rc=1 (rc=0, 0 failed on Tree)
+- decide: docs/work/1627-checks-use-the-real-git-on-macos/handoff.md criterion 6 was measured as sums of cases; say whether a run of the six whole jobs is still wanted.
+- decide: plugins/sdlc/scripts/gate_lock.py selftest failed once with `git commit` exit 128 with the program folder first (builder report); cause unknown, not rerun by me.
+- note: plugins/sdlc/scripts/check.sh full tier and `--changed <base>` without `--fast` were not run by me; the builder leaves the latter to the team lead before landing.
+- note: `packages.test.mjs` of ui-design-system (3 pass) and `release-check-local.py selftest` (0 failed) are green on Tree.
