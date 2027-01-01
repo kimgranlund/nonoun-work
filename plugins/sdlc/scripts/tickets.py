@@ -5801,6 +5801,23 @@ def migration_notes(old, new, label):
     return records
 
 
+def notes_aliases(old, records, env):
+    """Names plans can cite without a physical file. Include ignored state files
+    just as the citation scan does, then let that scan decide which paths move."""
+    if not records or old.notes in records:
+        return []
+    names = {old.notes.name}
+    pattern = old.notes.stem + r'-[0-9-]+\.md'
+    for extra in ([], ['--no-exclude-standard', '--', old.state.relative_to(old.top).as_posix()]):
+        result = subprocess.run(['git', '-C', str(old.top), 'grep', '--untracked', '-I', '-h', '-o', '-E',
+                                 '--no-color', '--no-line-number', '--no-column', '-e', pattern, *extra],
+                                env=env, capture_output=True, text=True)
+        if result.returncode not in (0, 1):
+            raise Fail(f'notes cite scan failed (git grep): {result.stderr.strip()}; nothing written')
+        names.update(n for n in result.stdout.splitlines() if roots.note_month(n, old.notes))
+    return sorted(names - {p.name for p in records})
+
+
 def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
     """Move a flat root to the topics layout: ticket folders directly under <root> (load's rule, or a .NNNN-<slug>
     name) to tickets/<name>, every other non-allowed dir to work/<name>, roadmap.md to tickets/roadmap.md and
@@ -5869,11 +5886,10 @@ def cmd_migrate_layout(root, dry_run=False, rewrite_refs=False):
     config = ensure_topics_config(root, write=False)
     if not moves and not config:
         return 'nothing to migrate\n' + cmd_check(root)
-    # Plans may still name the single file after a split. Rewrite that reference
-    # without scheduling a move for a file that no longer exists.
+    # A plan can name a month before the first write creates it.
     cites = moves.copy()
-    if records and old.notes not in records and old.notes.parent == root:
-        cites.append((old.notes.name, f'notes/{old.notes.name}'))
+    if old.notes.parent == root:
+        cites.extend((name, f'notes/{name}') for name in notes_aliases(old, records, env))
     tmoves = [((rel / s).as_posix(), (rel / d).as_posix()) for s, d in cites]
     old_roadmap = (rel / 'roadmap.md').as_posix()
     cands = set()
@@ -6050,8 +6066,9 @@ def cmd_migrate_work_root(root, to='docs/work', dry_run=False, rewrite_refs=Fals
                    f'nothing written')
     tmoves = [(s.relative_to(top).as_posix(), d.relative_to(top).as_posix()) for s, d in moves]
     cites = tmoves.copy()
-    if records and old.notes not in records:
-        cites.append((old.notes.relative_to(top).as_posix(), new.notes.relative_to(top).as_posix()))
+    for name in notes_aliases(old, records, env):
+        dst = new.notes.with_name(new.notes.stem + name[len(old.notes.stem):])
+        cites.append((old.notes.with_name(name).relative_to(top).as_posix(), dst.relative_to(top).as_posix()))
     skip = {old.roadmap.relative_to(top).as_posix()} | {s.relative_to(top).as_posix() for s in subs}
     runtime = old.runtime.relative_to(top).as_posix() + '/'
     cands = set()

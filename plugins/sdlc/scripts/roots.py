@@ -983,7 +983,7 @@ def notes_cases(need):
 
 def monthly_layouts(need):
     """A plan written before the split keeps its stop destination after either layout move."""
-    import plan_done, subprocess, tickets
+    import plan_check, plan_done, subprocess, tickets
 
     for migrate in (tickets.cmd_migrate_layout, tickets.cmd_migrate_work_root):
         for source, occupied in (('notes-2020-01.md', 'notes.md'), ('notes.md', 'notes-2020-01.md'),
@@ -1022,6 +1022,14 @@ def monthly_layouts(need):
             plan.write_text('## Budget and stop rules\n.sdlc/notes.md\n', encoding='utf-8')
             r.notes.write_text('## One (2020-01-01)\n- note: A\n## Two (2020-02-01)\n- note: B\n', encoding='utf-8')
             split_notes(r, True)
+            months = (note_files(r).target.stem[-7:], '2035-12', '2020-01')
+            for i, month in enumerate(months):
+                path = root / f'demo-{i}' / 'plan-doc.md'
+                path.parent.mkdir()
+                body = plan_check.GOOD_PLAN.replace('.sdlc/demo/', f'.sdlc/demo-{i}/').replace(
+                    '.sdlc/notes.md', f'.sdlc/notes-{month}.md')
+                path.write_text(body, encoding='utf-8')
+                need(not plan_check.check_plan(body, root=root, path=str(path))[0], f'invalid fixture: {month}')
             for cmd in (['init', '-q'], ['add', '.'], ['commit', '-qm', 'split']):
                 subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
                                 '-c', 'commit.gpgsign=false', *cmd], cwd=top, check=True)
@@ -1039,6 +1047,15 @@ def monthly_layouts(need):
             target = note_files(dest).target
             need(dest.notes.relative_to(top).as_posix() in plan.read_text(encoding='utf-8')
                  and plan_done.notes_path(plan, root) == target, f'{migrate.__name__}: stale plan path')
+            for i, month in enumerate(months):
+                path = dest.work / f'demo-{i}' / 'plan-doc.md'
+                body = path.read_text(encoding='utf-8')
+                expected = dest.notes.with_name(f'{dest.notes.stem}-{month}.md').relative_to(top).as_posix()
+                need(expected in body and not plan_check.check_plan(body, root=root, path=str(path))[0]
+                     and plan_done.notes_path(path, root) == target, f'{migrate.__name__}: stale month {month}')
+                plan_done.do_stop(path, root, f'limit-{i}')
+                need(target.is_file() and f'stopped: limit-{i}' in target.read_text(encoding='utf-8'),
+                     f'{migrate.__name__}: missing monthly stop {month}')
             plan_done.do_stop(plan, root, 'limit')
             need(target.is_file() and 'stopped: limit' in target.read_text(encoding='utf-8')
                  and not dest.notes.exists(), f'{migrate.__name__}: missing stop line')
