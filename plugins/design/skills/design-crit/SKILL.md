@@ -5,11 +5,11 @@ description: Critique interfaces, workflows and wireframes (UX review); NOT ordi
 
 # Design critique
 
-The core method is **bidirectional decomposition**: peel the design onion outside in to establish what each layer must accomplish, then work inside out to check whether the parts actually compose into that experience. Ask the right type of question at the right level and in dependency order. The outcome is a coherent design decision, not four competing aesthetic opinions.
+Use **bidirectional decomposition**. Work outside in to establish what each layer must accomplish, then inside out to check whether the parts deliver that experience. Aim for one coherent design decision.
 
 ## Outside in, then inside out
 
-These are complementary reasoning passes, not competing aesthetic viewpoints. “Outside” means user purpose and domain context, not the outer border of a screen. “Inside” means concrete operations and their effects, not merely implementation code.
+Start with user purpose and domain context. Trace concrete operations and their effects back to that purpose.
 
 | Layer | Outside-in question: purpose → constraints | Inside-out question: evidence → consequence |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Then trace representative operations back outward. Follow **control → state tr
 
 Use a lightweight layer map with stable IDs, parent purpose, local responsibility, constraints and evidence/unknowns. Record which layer owns each finding and which layers it affects. When a low-level symptom contradicts a higher-level premise, reopen the nearest responsible layer; do not patch the symptom with more copy or automatically restart the entire review.
 
-The method is complete when the outer intent has a traceable path to concrete behavior and the inner behavior has been traced back to the intended outcome—or the missing evidence is explicitly reported. Static artifacts support a represented walkthrough; they do not establish runtime correctness. For scoped work, include only the relevant layers and their immediate dependencies.
+Trace intent to behavior and back, or report missing evidence. A static artifact supports a represented walkthrough only. For scoped work, cover relevant layers and immediate dependencies.
 
 The reviewer names are hypothetical professional lenses, not company affiliations, endorsements, proprietary rubrics, or instructions to imitate a brand's visual style. Their responsibilities below are deliberately distinct.
 
@@ -45,7 +45,7 @@ Prepare a compact shared brief:
 
 ## Four specialists, in this order
 
-The specialists are lenses applied to the decomposition, not substitutes for its layers. For a full critique, the **outside-in pass** spawns the four sub-agents **sequentially**, not as a simultaneous opinion poll. Use available sub-agent tools, not new user-owned chats. Start each with fresh context when supported and pass the brief, layer map, artifact paths/links, its reference file, and the latest decision handoff. Give it read-only ownership; the parent owns synthesis and edits. Do not override model settings without another applicable instruction.
+For a full critique, run the four lenses **sequentially** outside in. They can cross layers. Use available sub-agent tools, never new user-owned chats. Start fresh contexts when supported. Without delegation, apply each lens yourself in order and disclose the single reviewer. The parent owns synthesis and edits. Do not override model settings without another applicable instruction.
 
 | Stage / task name | Specialist | Primary responsibility | Reference |
 | --- | --- | --- | --- |
@@ -54,17 +54,17 @@ The specialists are lenses applied to the decomposition, not substitutes for its
 | 3 / `crit_familiarity` | Apple Principal UX Designer lens | Familiar interaction patterns, containers, and action placement | [Familiarity review](references/03-familiarity.md) |
 | 4 / `crit_clarity` | Braun Principal Product Designer lens | Controlled language and honest, consistent control grammar | [Clarity review](references/04-clarity.md) |
 
-Read each reference before dispatching that stage. Each assignment must include:
+Read the stage reference first. Give each reviewer the brief, layer map, artifact paths or links, cumulative handoff (initially the decisions in the brief), stage reference and the full shared rubric linked below. Include this assignment:
 
-> Review this artifact using the attached stage rubric and the current decomposition layer. Inspect the actual artifact. State the question your layer must answer before descending. Treat the handoff as decisions to test, not unquestionable conclusions. Stay within your specialty; flag upstream contradictions instead of silently redesigning upstream work. Return the shared finding format, stage exit judgment, and what the inside-out pass must verify about your decisions. Do not edit artifacts, spawn additional agents, send external messages, or claim unobserved runtime verification.
+> Review the artifact read-only. State your layer’s question, inspect the artifact, test the handoff and flag upstream contradictions. Stay within your specialty. Return the stage reference’s outputs and use the attached [Common rubric and finding format](#common-rubric-and-finding-format) for ratings, findings and exit judgment. Say what to verify inside out. Do not edit, delegate, send external messages or claim unobserved runtime verification.
 
 After each result, the parent resolves necessary findings into the handoff before starting the next stage. Update the artifact only when revisions are authorized; otherwise pass explicit proposed changes keyed to artifact IDs so downstream reviewers know what is unresolved. Do not present a proposed repair as an already verified screen.
 
 Keep the handoff cumulative: artifact/version, accepted decisions with evidence, unresolved upstream issues and their dependent scope, assumptions, proposed-but-unapplied changes, and the next stage's permitted questions. Preserve earlier unresolved items until explicitly resolved or excluded with a reason; a new reviewer result must not silently erase them. Carry only relevant findings, not whole review transcripts.
 
-An upstream issue that invalidates later work stops dependent review. Resolve it from available evidence, or ask the user the specific domain/intent question needed. Independent observations may continue, but do not polish downstream details on an unresolved foundation. Routine local choices do not require approval.
+Distinguish an unclear goal from a design that fails a clear goal. When the brief settles the goal, record the mismatch as a finding, carry the requirement forward and review the artifact as shown. If an upstream decision is missing, pause dependent work until evidence or a specific user answer settles it. Continue independent observations.
 
-For a scoped follow-up, run only affected stages plus relevant downstream checks; state what is omitted and why. A copy-only review need not restart domain discovery if the task model is unchanged. Honor an explicitly requested reviewer subset/order, but report material prerequisites rather than inventing conclusions. If delegation is unavailable, disclose that the parent is applying the lenses sequentially; do not claim independent reviews occurred.
+For a scoped follow-up, run affected stages and downstream checks. State omissions and reasons. Honor an explicitly requested reviewer subset or order, flagging missing prerequisites.
 
 ## Reverse integration pass
 
@@ -96,7 +96,7 @@ Return at most five high-impact findings per stage; fewer or none is valid. Each
 5. Smallest concrete revision and its tradeoff: name the interface element, what moves, merges, disappears, or changes behavior, and how that serves the task. Distinguish interface changes from documentation-only clarifications.
 6. Verification question or acceptance scenario.
 
-Also return decisions worth preserving, unknowns that affect the conclusion, and a stage exit: **ready**, **ready with explicit assumptions**, or **upstream issue to resolve**. Necessary means required for the stated task, integrity, or demonstrated usability—not the reviewer's taste.
+Return decisions worth preserving, consequential unknowns and a stage exit. Choose **ready** when the next step has what it needs, **ready with explicit assumptions** for bounded gaps or **upstream issue to resolve** for blocked dependencies. Necessary means required for the task, integrity or demonstrated usability.
 
 ## Synthesize without voting
 
@@ -123,7 +123,7 @@ Meaningful does not mean large or novel. A small visible copy or state change ca
 
 ## Deliver or revise
 
-- Critique-only: report prioritized findings, conflict resolutions, preserved decisions and next actions. Do not edit the product.
+- Critique-only: report prioritized findings, conflict resolutions, preserved decisions and next actions. Include key decisions and traces back to the user outcome, marking broken dependencies and unknowns. Do not edit the product.
 - Revision requested: preserve prior artifacts, use a new version in the established project location, and implement the accepted decisions in the requested format. Do not replace an SVG request with an interactive application. Use applicable authoring skills only when their scope fits.
 - Keep alternate states visibly separate from the main screen. Distinguish designer annotations from product copy.
 - Reinspect the revised artifact. Check the changed flows/states and relevant visual boundaries. Report exactly what was verified and what remains proposed or untested.

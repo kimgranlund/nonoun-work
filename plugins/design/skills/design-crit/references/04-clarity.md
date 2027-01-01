@@ -32,7 +32,7 @@ available. They pass when all of these hold:
 - **Recovery.** It gives the problem, the state that remains and the next valid action, and promises undo only where undo works.
 
 For a scored rubric, use `ui-content` if it is installed. Cite the exact mismatch
-and a retest in the normal finding. Mark unobserved states pending. Keep existing review severity.
+and a retest in the normal finding. Rate unobserved states **unknown**. Keep existing review severity.
 
 ## Evaluate
 
