@@ -89,17 +89,17 @@ Do it once with the state from before the move too. A fault that was there befor
 
 ## Prove that it notices
 
-Before trusting the comparison, see it fail. In a fresh disposable copy remove a file of each kind. Here is one page. Start with no `damaged` or `fault` folder. Without a build, use the same procedure on source copies without output arguments.
+Before trusting the comparison, see it fail. In a fresh disposable copy remove a file of each kind. Leave at least one file in each named output or `store` rejects it as empty (exit 2). Here `dist/site` holds two pages. Use real directories, no symlinks and no existing `damaged` or `fault` folder. Without a build, use the same procedure on source copies without output arguments.
 
 ```sh
-cp -R ~/moves/clone-1 ~/moves/damaged
-rm ~/moves/damaged/dist/site/guide.html
+cp -R ~/moves/clone-1 ~/moves/damaged &&
+  rm ~/moves/damaged/dist/site/guide.html
 python3 scripts/compare_outputs.py store --to ~/moves/fault --as before --repo ~/moves/clone-1 site=dist/site app=dist/app
 python3 scripts/compare_outputs.py store --to ~/moves/fault --as after --repo ~/moves/damaged site=dist/site app=dist/app
 python3 scripts/compare_outputs.py compare ~/moves/fault
 ```
 
-`compare` has to name each file you took out as missing and end with exit code 1. It also says that both are the same state, which is right here.
+`compare` has to name each file you took out as missing and end with exit code 1. For build outputs the source state stays the same. Removing a tracked source file changes that state too.
 
 ## Read the result
 
