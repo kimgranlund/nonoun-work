@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 const root=path.resolve(import.meta.dirname,'..'),[out]=process.argv.slice(2);if(!out)throw Error('Usage: check-context-coverage.mjs SHEETS');
 const read=p=>JSON.parse(fs.readFileSync(p));const contract=read(path.join(root,'references/style/contract.json')),components=read(path.join(root,'references/style/components/contract.json')),inventory=read(path.join(out,'inventory.json'));

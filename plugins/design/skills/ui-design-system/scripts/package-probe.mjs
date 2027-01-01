@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Packs the bundled guide from a commit, checks it in a browser below its real path, then breaks copies of the package.
 //   node scripts/package-probe.mjs TRUSTED_PLAYWRIGHT_ENTRY [chromium|webkit|firefox]
 // Each broken copy must give exactly the named problems, and each valid neighbor none. Needs git.

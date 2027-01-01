@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Optional rendered acceptance test. Supply an installed Playwright package path.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';

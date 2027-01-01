@@ -75,7 +75,7 @@ Expect `repair-selection` under workflows → form, a proposed simulation, and t
 
 The [example manifest](../assets/example/system.json) is a fictional internal fixture. Its records combine registry, categories, terms and typed edges in one document. The [schema](../assets/system.schema.json) describes this compact profile. It illustrates a project contract, not a universal industry format. The token records point to base.tokens.json. The CSS is generated from this DTCG subset.
 
-Run these examples in a disposable copy of the skill root with Node 20 or newer and npm. The CSS command emits the compiled result to standard output for comparison.
+Run these examples in a disposable copy of the skill root with Node 22 or newer and npm. The CSS command emits the compiled result to standard output for comparison.
 
 ```sh
 npm ci --ignore-scripts

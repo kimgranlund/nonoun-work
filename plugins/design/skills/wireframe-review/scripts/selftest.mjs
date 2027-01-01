@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import assert from 'node:assert/strict';
 import {linkSync,readFileSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';

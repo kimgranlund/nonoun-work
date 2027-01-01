@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Proves check-page.mjs in a real browser: every rule on a page that must pass and a broken one that must fail
 // (fixtures/), two pages that use ElementInternals and element references, and small pages for each condition of a rule.
 //

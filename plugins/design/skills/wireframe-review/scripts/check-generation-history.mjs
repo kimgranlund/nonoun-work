@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';
 import {loadGenerationHistory} from './lib/generation-history.mjs';
 if(process.argv.includes('--help')){console.log('Usage: node scripts/check-generation-history.mjs SHEETS PLAYWRIGHT REPORT\nChecks copied history provenance, selected result bytes, task/model scope, current-applicability separation and no-JS rendering. Includes isolated rejection controls. Not an independent replication of study measurements.');process.exit(0);}

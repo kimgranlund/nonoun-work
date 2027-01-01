@@ -14,6 +14,8 @@ Start with one decision the running agent must make. Name the consumer, the poin
 
 ## Choose a route
 
+Use Node.js 22 or newer for the runnable examples and checks.
+
 | Decision | Read only what applies |
 |---|---|
 | Which artifacts belong in the system? Which existing files already own them? | [Document map](references/documents.md) |

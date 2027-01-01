@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The type specimen of the proof on a rendered page (T-1344):
 //
 //   node scripts/check-type-specimen.mjs <project-with-playwright> [chromium,firefox,webkit]

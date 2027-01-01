@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Checks a page of measured panel drawings (references/instrument-panels.md › Drawings) by its own numbers.
 //   node scripts/panel-layout.mjs [page.html]   prints one line per fault; exit 1 on a fault, 0 when there is none
 //                                               (default: references/examples/panel-layouts.html)

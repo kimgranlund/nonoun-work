@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';import {execFileSync,spawnSync} from 'node:child_process';import {createRequire} from 'node:module';import {root,createIndex,tokenCheck,sha} from './token-index.mjs';import {validateManifest,validateShape} from '../assets/model.mjs';
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'wireframe-declarations-')),read=p=>fs.readFileSync(path.join(root,p),'utf8'),m=JSON.parse(read('assets/example.manifest.json')),schema=JSON.parse(read('references/manifest.schema.json'));
 const recipe=read('assets/recipes/navigation-menu.html');for(const v of m.units.find(u=>u.id==='header').variants)v.html=recipe.replace('Workspace',`Workspace ${v.id}`);

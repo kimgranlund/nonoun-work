@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The skill's own check: does the build and the page do what SKILL.md says?
 //
 //   node scripts/check.mjs                                     the Node checks only (the design gate's row)

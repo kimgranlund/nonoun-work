@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Optional paired test. Pass an explicitly trusted agent-contracts skill root.
 // Never get an executable or module path from the inventory being tested.
 import { matrix } from './matrix.mjs';

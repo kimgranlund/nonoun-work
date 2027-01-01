@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';import {execFileSync,spawnSync} from 'node:child_process';import {createRequire} from 'node:module';import {root,sha} from './token-index.mjs';
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const parent=process.argv[3]||os.tmpdir();fs.mkdirSync(parent,{recursive:true});

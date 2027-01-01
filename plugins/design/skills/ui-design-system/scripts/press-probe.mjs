@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Runs press.mjs in a real browser on the offline fixture assets/press and on small pages, one for each rule.
 //   node scripts/press-probe.mjs <project-with-playwright> [chromium|webkit|firefox] [part of a case's name]
 // Each case names the result of every control on its page, by pointer and by keyboard. At the end, one rule after the

@@ -20,7 +20,7 @@ It can also guide a new property and a first dashboard: [setting up](references/
 
 ## What it needs
 
-Node 20 or newer (tried with 24). The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
+Node 22 or newer (tried with 24). The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
 
 ```
 curl -o <folder outside the project>/gtag.js "https://www.googletagmanager.com/gtag/js?id=G-0000000000"

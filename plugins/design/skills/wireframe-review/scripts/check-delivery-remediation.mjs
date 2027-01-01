@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';import {spawnSync} from 'node:child_process';import {root} from './token-index.mjs';import {qualifyScheme} from './lib/scheme.mjs';import {compileControls} from './compile-controls.mjs';
 const [pw,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error('Usage: check-delivery-remediation.mjs PLAYWRIGHT NEW_OUTPUT');fs.mkdirSync(out,{recursive:true});const results=[];const call=(script,args)=>spawnSync(process.execPath,[path.join(root,'scripts',script),...args],{encoding:'utf8'});const browser=await createRequire(import.meta.url)(pw).chromium.launch();
 try{

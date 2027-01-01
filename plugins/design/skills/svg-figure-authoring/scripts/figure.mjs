@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The one command of the skill: figures from a JSON spec or a small module, each one checked. Node 22 or later,
 // nothing to install, no network. It writes where it is told to, and never into the folder of the skill.
 import fs from "node:fs";

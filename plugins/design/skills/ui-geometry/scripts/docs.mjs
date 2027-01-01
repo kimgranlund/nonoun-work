@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Generated blocks in the references: node docs.mjs (rewrite) | node docs.mjs --check (exit 1 on drift).
 // Each block sits between <!-- generated:<name> --> and <!-- /generated:<name> -->; edit the source, never the block.
 //   roles   references/fit.md        from ROLES in fit.mjs

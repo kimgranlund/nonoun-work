@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';

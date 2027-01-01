@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Compare what each source says about a release, one table per channel.
 // usage: node reconcile.mjs <record.json>
 // It reads that one file, opens no address and writes nothing.

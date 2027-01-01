@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {createRequire}from'node:module';import {spawnSync}from'node:child_process';
 import {root,sha}from'./token-index.mjs';import {inspectArtifact}from'./lib/artifact-lint.mjs';
 const[input,pw,output,policyPath]=process.argv.slice(2);

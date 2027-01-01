@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // check.mjs — regression check for scripts/system.mjs (contract: ../references/system.md › Checks).
 // Runs system.mjs on {}, a light-dark/split/Figma request, two showcase requests and an APCA-override anchored request in a temporary directory, verifies the outputs, then runs
 // negative controls: each mutates a copy of the output (or the fixture) and must make its check fail.

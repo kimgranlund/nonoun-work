@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Holds the structure of the kit's components: the rules between a manifest and its parts record, the command that moves
 // an older kit, and with a browser each component on its page against its record, by the checker of ui-anatomy.
 //

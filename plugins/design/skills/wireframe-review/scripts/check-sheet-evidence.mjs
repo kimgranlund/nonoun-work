@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {resolveEvidence} from './lib/sheet-evidence.mjs';
 const [output,reportFile]=process.argv.slice(2);if(!reportFile)throw Error('Usage: check-sheet-evidence.mjs SHEETS REPORT');const inspected=fs.realpathSync(output),requested=path.resolve(reportFile),target=path.join(fs.realpathSync(path.dirname(requested)),path.basename(requested));if(target===inspected||target.startsWith(inspected+path.sep))throw Error('Checker results must stay outside the inspected output');if(fs.existsSync(target))throw Error('Checker result path already exists; preserve prior evidence');
 const inventory=JSON.parse(fs.readFileSync(path.join(output,'inventory.json')));const source=inventory.sources.find(x=>x.path==='assets/wireframe.css');

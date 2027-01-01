@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Packs a guide from a named revision, then serves only its listed files below its real path and checks them there.
 //   node scripts/package.mjs pack REPOSITORY REVISION PLAN_IN_REPOSITORY NEW_FOLDER
 //   node scripts/package.mjs check PACKED_FOLDER TRUSTED_PLAYWRIGHT_ENTRY [chromium|webkit|firefox] [DEPLOYED_URL]

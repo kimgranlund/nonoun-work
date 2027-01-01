@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Prints ui-materials' paint roles, by one of two routes. By default, the ui-colors request fragment
 // { "translucent": { "paint-<use>": { of, alpha, … } } }, from which ui-colors generates the colours. With --css, for a
 // palette ui-colors did not generate, a stylesheet of every role as --colors-paint-<use>: light-dark(<light>, <dark>), from

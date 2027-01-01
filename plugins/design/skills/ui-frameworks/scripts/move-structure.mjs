@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Moves the structure of each component out of its manifest into a parts record, <id>.parts.json, for a kit made before
 // the records existed. The table from field to field is in docs/specs/manifest.md.
 //

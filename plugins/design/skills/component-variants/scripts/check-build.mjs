@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Dependency and preservation checks, plus optional Chromium cases for the review helper.
 //   node scripts/check-build.mjs                                   build guards only (no browser)
 //   node scripts/check-build.mjs <project-with-playwright> [case]  build guards, then the named cases (default: all)

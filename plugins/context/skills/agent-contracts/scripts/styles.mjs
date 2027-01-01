@@ -1,10 +1,12 @@
+import './node-version.mjs';
 // Optional read-only projection of a trusted producer's CSS inventory and observations.
 import { existsSync, realpathSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import Ajv from 'ajv/dist/2020.js';
 import { read, readSnapshot } from './contracts.mjs';
 import { sha256, validDay } from './conformance.mjs';
+// Resolve npm packages only after the Node version check.
+const { default: Ajv } = await import('ajv/dist/2020.js');
 
 const { id, text, target, check } = read(new URL('../assets/conformance.schema.json', import.meta.url)).$defs;
 const list = (items, minItems = 1) => ({ type: 'array', items, uniqueItems: true, minItems });

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Consumes a trusted, freshly generated guide. The companion owns evidence semantics.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';

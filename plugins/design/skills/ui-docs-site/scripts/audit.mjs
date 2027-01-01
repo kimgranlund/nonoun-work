@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Reads docs pages the way an agent with no browser does, and says what it would and wouldn't find.
 //   node audit.mjs https://kit.example/docs/button.html [more addresses or local .html files] [--private "\\bADR-\\d+"]
 import { existsSync, readFileSync } from 'node:fs';

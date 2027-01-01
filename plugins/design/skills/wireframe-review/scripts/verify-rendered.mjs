@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Final artifact gate. Optional task module exports async verify({page,manifest}) -> [{id,status,detail}].
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {pathToFileURL} from 'node:url';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';import {root,sha} from './token-index.mjs';
 const [manifestPath,htmlPath,reportPath,pw,taskPath]=process.argv.slice(2);if(!pw)throw Error('Usage: verify-rendered.mjs MANIFEST HTML NEW_REPORT PLAYWRIGHT [TASK_CHECKS.mjs]');if(fs.existsSync(reportPath))throw Error('Preserve previous reports');

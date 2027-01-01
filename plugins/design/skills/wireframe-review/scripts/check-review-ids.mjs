@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {elementIds,validateManifest} from '../assets/model.mjs';

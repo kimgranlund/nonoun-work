@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Writes <id>.props.js beside each component manifest: the part of the contract a class needs at run time (D42),
 // from the manifest and its parts record.
 //

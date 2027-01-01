@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Tests this skill on its own neutral example.
 //   node test.mjs                 everything; without Playwright the browser part is NOT RUN and the exit code is 3
 //   node test.mjs --no-browser    only the part that needs no browser

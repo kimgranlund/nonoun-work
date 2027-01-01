@@ -2,8 +2,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, lstatSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import Ajv from 'ajv/dist/2020.js';
-import { parseTree } from 'jsonc-parser';
+// Resolve npm packages only after the Node version check.
+const { default: Ajv } = await import('ajv/dist/2020.js');
+const { parseTree } = await import('jsonc-parser');
 
 const schema = JSON.parse(readFileSync(new URL('../assets/contracts.schema.json', import.meta.url)));
 const ajv = new Ajv({ strictRequired: false, ownProperties: true });

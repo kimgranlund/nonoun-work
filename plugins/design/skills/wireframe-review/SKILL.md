@@ -8,6 +8,8 @@ This skill owns its UI kit: foundation CSS, bundled fonts and icons, runtime, co
 
 Deliver a reviewable design artifact. Default to three competing design hypotheses per decision unit, with short rationale and tradeoff. For multiple proposals, read the [variant contract](references/design/intent-contract.md#preserve-room-for-alternatives); keep design language consistent while varying how the task is understood or completed. A page, section, component or coherent task surface can be a unit. The bundled shell supports one, two or three proposals per unit, with ordered IDs A, A/B or A/B/C. Honor the requested count; different units may use different counts.
 
+Use Node.js 22 or newer for the bundled scripts.
+
 For every new build, read the [generation core](references/workflows/build-core.md) once before authoring. It owns the default build/context route. Generate with `scripts/generate.mjs MANIFEST NEW_OUTPUT_DIRECTORY PLAYWRIGHT` and inspect `generation.json`; draft compilation alone is not delivery. Use only applicable routes below, reusing unchanged reads. For a small correction read only the affected contract. Do not load the whole corpus.
 
 | Task | Read next |

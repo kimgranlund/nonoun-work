@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The interaction spec: references/spec.json is the source; references/spec.md is generated from it.
 //   node scripts/spec.mjs            rewrite references/spec.md
 //   node scripts/spec.mjs --check    exit 1 on any finding: an invalid rule, or spec.md out of step

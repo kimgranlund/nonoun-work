@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import {loadUI} from './ui-kit.mjs';const kit=await loadUI();
 import vm from 'node:vm';import fs from 'node:fs';import path from 'node:path';import {root,createIndex,tokenCheck,sha} from './token-index.mjs';import {validateManifest,validateShape} from '../assets/model.mjs';
 const [manifestPath,artifactPath,reportPath]=process.argv.slice(2);if(!reportPath)throw Error('Usage: verify-artifact.mjs MANIFEST HTML NEW_REPORT');if(fs.existsSync(reportPath))throw Error('Preserve previous report; choose a new path');

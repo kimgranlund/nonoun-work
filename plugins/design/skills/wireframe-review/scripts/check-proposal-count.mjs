@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {execFileSync,spawnSync} from 'node:child_process';import{createRequire}from'node:module';import{pathToFileURL}from'node:url';import{newReview,validateReview,selectVariant,resolveParts}from'../assets/model.mjs';
 const[runtime,out]=process.argv.slice(2);if(!runtime||!out)throw Error('Usage: check-proposal-count.mjs PLAYWRIGHT OUTPUT');const root=path.resolve(import.meta.dirname,'..');fs.mkdirSync(out,{recursive:true});const pw=createRequire(import.meta.url)(runtime),evidence=[];
 // A note may only name a proposal its own unit has (#422): the CLI, a saved review and an import all refuse it, naming the comment and the proposal.

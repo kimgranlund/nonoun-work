@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // The build command of assets/example/guide-package.json: writes the example and its guide into OUTPUT.
 //   node scripts/package-example.mjs OUTPUT REVISION
 import { execFileSync } from 'node:child_process';

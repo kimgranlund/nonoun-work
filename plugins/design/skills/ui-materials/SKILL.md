@@ -115,6 +115,8 @@ rewrites only the tokens it owns ([composition.md](references/composition.md); o
 
 ## The token contract
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Components paint with **material tokens** only, never raw colours or shadows. They are named by relief, face and layer:
 
 ```

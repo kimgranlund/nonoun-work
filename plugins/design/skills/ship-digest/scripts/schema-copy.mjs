@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The digest schema has one home, this skill's references/digest.schema.json (T-1172). sdlc's collector selftest is to
 // use (not wired yet: digest.py does not read it) a byte-for-byte copy at plugins/sdlc/scripts/fixtures/digest.schema.json, written by this script. Edit the home, never
 // the copy, then run this script.

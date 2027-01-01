@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Pack a bento: node pack.mjs <spec|source> [more…] [--content id] [--mins needs.json] [--json]
 // Prints the areas, track sizes and each group's rectangle, or exits 1 naming what does not fit.
 import { readFileSync, realpathSync } from 'node:fs'

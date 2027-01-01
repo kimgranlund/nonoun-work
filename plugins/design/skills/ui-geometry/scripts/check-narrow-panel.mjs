@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Checks the narrow-panel rules of references/equations.md section 14 in headless Chrome (T-1093, issue #245).
 // A 300px panel with 16px insets holds a 400-character unbroken identifier beside its dimensions, a details line with
 // the same identifier, a feedback line and an action row. The script reads, per variant, every box inside the panel

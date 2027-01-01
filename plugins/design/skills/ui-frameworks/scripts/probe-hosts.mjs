@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Optional browser check. Run with a scratch Playwright project or import probeHost in a fixture.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';

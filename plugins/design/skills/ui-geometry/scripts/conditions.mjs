@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Tries pages under difficult conditions and names the smallest case that fails. references/conditions.md explains it.
 //   node conditions.mjs <url or file.html>... [--project <file.json>] [--playwright <folder>] [--wait 500] [--json]
 // Without --project it reads ui-geometry.conditions.json in the folder the command runs in, when there is one.

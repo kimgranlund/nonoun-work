@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Writes kit/styles/tokens.css from the three sibling skills (docs/specs/css-contract.md, T1 to T6).
 //
 //   node scripts/tokens.mjs           write the file

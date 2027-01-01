@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Check a rendered token reference against the token source it documents and the components that use it, in Chromium.
 //
 //   node check-token-inventory.mjs <page.html or http URL>

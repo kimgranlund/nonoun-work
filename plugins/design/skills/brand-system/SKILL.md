@@ -61,7 +61,7 @@ For “find our logo and design a new guide”, resolve the asset first. Carry i
 
 ## Local entry point
 
-Run with Node 20+ from this skill's directory, or give its script an absolute path.
+Run with Node 22+ from this skill's directory, or give its script an absolute path.
 No install, network, or other plugin is required. The JSON query is data, not a
 permission grant. Commands do not write files or follow source locators.
 

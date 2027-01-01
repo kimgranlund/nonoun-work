@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // families.mjs — lay a color system out one family per file, light and dark resolved by color-scheme.
 // Reads a system.mjs output folder (its system.json) and writes, into a new folder:
 //   globals.css                        color-scheme only (:root follows the OS; .light / .dark and data-color-mode force one)

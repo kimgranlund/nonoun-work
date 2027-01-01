@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Presses every control of a page, by pointer and by keyboard, and reports those where nothing happens.
 //
 //   node press.mjs <address or list.json> [...] [options]

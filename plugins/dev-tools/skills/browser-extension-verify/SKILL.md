@@ -18,6 +18,8 @@ Keep the original request and its scope. Verify through the real entry point, co
 
 ## Run the bundled checks
 
+Use Node.js 22 or newer for the bundled scripts.
+
 From this folder, with `PW_PROJECT` a trusted project that has Playwright and its full Chromium ([setup](references/verification.md#setup)):
 
 ```sh

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Creates a kit in a project: copies the shared stylesheets and the chosen components of one target, with
 // every module they import, and writes the kit's index stylesheet, its registry and kit.json, which names the target. The copy keeps the layout of kit/, so
 // every relative import still resolves and nothing is rewritten except a recipe for a framework target (D62).

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Opens the generated guide and the bundled example in a real browser: search by visible words, and state links.
 // generate.mjs checks that files exist. This checks what a page does, so it stays a separate command.
 //   node scripts/guide-probe.mjs TRUSTED_PLAYWRIGHT_ENTRY [chromium|webkit|firefox]

@@ -73,6 +73,8 @@ says that the report lists none. The contract grows by addition only: never rena
 
 ## Build and publish
 
+Use Node.js 22 or newer for the bundled scripts.
+
 ```
 node <skill>/scripts/build.mjs <digest.json> <page.html>
 ```

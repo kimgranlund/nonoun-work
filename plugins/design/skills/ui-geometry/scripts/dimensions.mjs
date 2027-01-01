@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Position: where a measured page sits on the dimensions pages actually vary along (references/dimensions.json).
 //   node dimensions.mjs <observed.json>     the page's score on each dimension, beside the archetypes on either side of it
 // An archetype is the nearest named region; position is the fuller answer for a page or a kit that sits between names.

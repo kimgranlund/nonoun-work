@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Measures a page with scripts/observe.js and scores it against references/archetypes.json.
 //   node observe.mjs <url or file.html> [--out observed.json] [--json] [--wait 1500] [--single]
 // Three loads: 1440 × 900 preferring light (all DOM observables, plus pixels from a screenshot), the same preferring

@@ -37,7 +37,7 @@ Use the [HTML shell](../assets/templates/page.html) and [stylesheet](../assets/t
 
 ## Generate a local reference
 
-From the skill directory with Node 20+ and a shell, run the following. No install step is needed for generation.
+From the skill directory with Node 22+ and a shell, run the following. No install step is needed for generation.
 
 ```sh
 work=$(mktemp -d)

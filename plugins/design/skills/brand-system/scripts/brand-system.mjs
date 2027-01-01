@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Portable, read-only v1 reader. JSON Schema owns shape; here are graph and evidence invariants.
 import fs from 'node:fs';
 import path from 'node:path';

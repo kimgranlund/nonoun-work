@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Checks conditions.mjs and neighbours.mjs, and what conditions.js and neighbours.js read, on real pages in Chromium:
 // fixtures/conditions/, fixtures/neighbours/ and small pages.
 //   node check-conditions-browser.mjs [--playwright <project>]

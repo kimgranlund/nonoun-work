@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
 if(process.argv.includes('--help')){console.log('Usage: node scripts/check-sheet-link-switch.mjs SHEETS PLAYWRIGHT REPORT\nMeasures visible ordinary Index links during immediate and settled light/dark switches under normal/reduced motion, with old color-interpolation controls. Does not certify all interface motion or accessibility.');process.exit(0);}
 const [out,pw,file]=process.argv.slice(2);if(!file)throw Error('SHEETS PLAYWRIGHT REPORT required');const engines=createRequire(import.meta.url)(pw),records=[],faults=[];

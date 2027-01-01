@@ -117,6 +117,8 @@ The format is `jig.changeset/1`. Every field is required unless marked.
 | `note` | The human reason. It may be empty, and the panel always asks for it. |
 | `extensions` | Optional. Free space for one tool's own data. |
 
+Use Node.js 22 or newer for the bundled scripts.
+
 The full account is in [references/change-set.md](references/change-set.md), and the schema is [schema/changeset.schema.json](schema/changeset.schema.json). Validate a change set with:
 
 ```

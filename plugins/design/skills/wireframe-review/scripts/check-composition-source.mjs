@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from'node:fs';import path from'node:path';import assert from'node:assert/strict';import{createRequire}from'node:module';import{inspectCompositionSpecimen}from'./lib/specimen-extraction.mjs';
 const[out,pw,report]=process.argv.slice(2);const inventory=JSON.parse(fs.readFileSync(path.join(out,'inventory.json'))),contract=JSON.parse(fs.readFileSync(path.join(out,'sources/references/style/components/contract.json')));const{chromium}=createRequire(import.meta.url)(pw),b=await chromium.launch(),results=[],faults=[];
 try{const p=await b.newPage();const inspect=(id,c=contract)=>p.evaluate(({fn,id,c})=>(0,eval)('('+fn+')')(document,id,c),{fn:inspectCompositionSpecimen.toString(),id,c});

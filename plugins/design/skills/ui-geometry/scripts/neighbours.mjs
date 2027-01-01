@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Checks a length against its neighbour: named relations between two parts of a page. references/neighbours.md explains it.
 //   node neighbours.mjs <url or file.html>... [--pairs <file.json>] [--project <file.json>] [--playwright <folder>] [--wait 500] [--json]
 // Without --pairs it reads ui-geometry.neighbours.json in the folder the command runs in. Without that file too it proposes

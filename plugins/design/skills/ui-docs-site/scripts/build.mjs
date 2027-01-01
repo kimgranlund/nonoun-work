@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Builds one docs page from a page record: <id>.html and <id>.md, from the same facts.
 //   node build.mjs record.json [--skin skin.mjs] [--measured measured.json] [--out folder]
 import { resolve } from 'node:path';

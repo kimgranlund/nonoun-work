@@ -42,6 +42,8 @@ For a release or a whole flow, use the [full review](references/instructions.md#
 
 ## Checks
 
+Use Node.js 22 or newer for the bundled scripts.
+
 - `node scripts/words.mjs label|instruction "<text>"` checks one text for the faults a script can find. Exit 1 means a fault.
 - `node scripts/check.mjs` checks this skill, and needs nothing installed.
 - `node scripts/check-examples-browser.mjs [draft|dimensions] [<project>]` runs the examples in a real page. It is optional

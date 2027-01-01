@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Inline the feedback module into an exploration page.
 // Usage: node inline.mjs <page.html>
 // Replaces the markers /*@feedback.css*/ (inside a <style>) and /*@feedback.js*/ (inside a <script>) with the files

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Builds a site from a folder of page records: every page as HTML and Markdown, an index, llms.txt and components.json.
 //   node build-site.mjs records/ --out site/ [--skin skin.mjs] [--base https://kit.example/docs/] [--summary "One sentence about the kit."]
 // Navigation, the next link and both agent files come from the records, so a new record is the only step a new page needs.

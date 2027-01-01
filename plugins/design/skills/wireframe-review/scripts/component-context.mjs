@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Bounded component lookup over this skill's own contracts (review-component-context.mjs).
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';import path from 'node:path';

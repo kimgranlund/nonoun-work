@@ -46,7 +46,7 @@ For an audit, do steps 1 and 2, and report. For a design with no code, do steps 
 
 ## Commands
 
-Plain Node 20 or later, nothing to install. The browser commands use the project's own Playwright; without it they print `NOT RUN`, and you report them as not run. `<skill>` is this folder.
+Plain Node 22 or later, nothing to install. The browser commands use the project's own Playwright; without it they print `NOT RUN`, and you report them as not run. `<skill>` is this folder.
 
 ```sh
 node <skill>/scripts/audit.mjs https://kit.example/docs/button.html      # what an agent with no browser gets

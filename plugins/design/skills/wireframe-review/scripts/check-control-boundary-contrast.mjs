@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
 const [runtime,out]=process.argv.slice(2);if(!runtime||!out)throw Error('Usage: check-control-boundary-contrast.mjs PLAYWRIGHT OUTPUT');
 const root=path.resolve(import.meta.dirname,'..'),pw=createRequire(import.meta.url)(runtime),contract=JSON.parse(fs.readFileSync(path.join(root,'references/style/contract.json')));

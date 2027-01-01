@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 import {readFileSync,writeFileSync,mkdirSync,statSync} from 'node:fs';
 import vm from 'node:vm';
 import {staticReview} from './static-review.mjs';

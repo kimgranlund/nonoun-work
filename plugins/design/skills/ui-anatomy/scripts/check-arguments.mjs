@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // What check-page.mjs and check-rules.mjs do before a browser starts, and that each rule has its pages and its row in
 // the guide. Needs no Playwright and no browser: `node scripts/check-arguments.mjs`. The rules themselves are proved in a
 // real browser by check-rules.mjs.

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {createRequire} from 'node:module';import {root} from './token-index.mjs';
 const [pw,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error('Usage: check-transfer-drift.mjs PLAYWRIGHT NEW_OUTPUT');fs.mkdirSync(out,{recursive:true});const call=(name,args)=>spawnSync(process.execPath,[path.join(root,'scripts',name),...args],{encoding:'utf8'});const results=[];const browser=await createRequire(import.meta.url)(pw).chromium.launch();
 try{

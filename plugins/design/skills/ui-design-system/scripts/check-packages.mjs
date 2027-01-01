@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // The checks that need npm packages, in a disposable copy: nothing is installed in the skill folder.
 //   node scripts/check-packages.mjs fixture
 //       the token, CSS and action fixture: scripts/fixture-check.cjs, then scripts/inspect.cjs on the example

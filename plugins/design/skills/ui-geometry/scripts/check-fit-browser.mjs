@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Checks the fit against rendered controls in Chromium: collect.js, observe.js and fit.mjs on local pages.
 //   node check-fit-browser.mjs [edges] [radii] [hosts] [compact] [--playwright <project>]   (no name runs all four)
 // edges    the label inset from a text edge, plain, leading and trailing icons, LTR and RTL, both orders (I 6, S 20)

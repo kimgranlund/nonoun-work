@@ -1,10 +1,12 @@
+import './node-version.mjs';
 // Validate a trusted release envelope before interpreting its independent observations.
 import { createHash } from 'node:crypto';
 import { readdirSync, realpathSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import Ajv from 'ajv/dist/2020.js';
 import { read, readSnapshot } from './contracts.mjs';
+// Resolve npm packages only after the Node version check.
+const { default: Ajv } = await import('ajv/dist/2020.js');
 
 const schema = read(new URL('../assets/conformance.schema.json', import.meta.url));
 const ajv = new Ajv({ ownProperties: true }).addSchema(schema);

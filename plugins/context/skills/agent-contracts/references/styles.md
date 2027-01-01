@@ -24,7 +24,7 @@ Use [conformance](conformance.md) for release-level assessments, including failu
 
 ## Repeat the slider lookup
 
-Use Node 20+ and `npm ci --ignore-scripts` in a disposable skill copy. The fictional [private input](../assets/styles/source.json) joins producer records and scoped observations. The [generated registry](../assets/styles/registry.json) omits receipt locators. The [adapter](../scripts/styles.mjs) validates the input, checks the digest and compares a fresh projection. Each file it reads may be up to 1 MiB.
+Use Node 22+ and `npm ci --ignore-scripts` in a disposable skill copy. The fictional [private input](../assets/styles/source.json) joins producer records and scoped observations. The [generated registry](../assets/styles/registry.json) omits receipt locators. The [adapter](../scripts/styles.mjs) validates the input, checks the digest and compares a fresh projection. Each file it reads may be up to 1 MiB.
 
 ```sh
 s=assets/styles/source.json

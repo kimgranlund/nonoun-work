@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Archetypes: profiles over the dials and page ratios (references/archetypes.json).
 //   node derive.mjs --archetype fashion      the archetype's dials, then its bands beside the derived values
 // An archetype is not a preset. A preset or a page is scored by its distance outside the archetype's bands.

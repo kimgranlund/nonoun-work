@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Source authoring only; generation and evaluator acceptance remain separate gates.
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import {root} from './token-index.mjs';
 if(process.argv[2]==='--icons'){console.log(JSON.stringify(fs.readdirSync(path.join(root,'assets/icons')).filter(x=>x.endsWith('.svg')).map(x=>x.slice(0,-4)).sort()));process.exit(0);}

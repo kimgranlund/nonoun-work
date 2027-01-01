@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import { run } from './contracts.mjs';
 try {
   const result = run(process.argv.slice(2));

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Inspect a stable unpacked build, without executing extension code. Use the same directory for the browser run.
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs'

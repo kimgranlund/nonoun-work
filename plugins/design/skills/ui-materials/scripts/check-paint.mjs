@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Browser check for paint that vanishes or bleeds after compositing. It renders the worked examples of the references
 // (the css block itself, read from the file) in Chromium (edges in Firefox too) at device scale 1 and reads the screenshot's pixels.
 //

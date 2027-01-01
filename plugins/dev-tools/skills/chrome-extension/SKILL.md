@@ -31,6 +31,8 @@ Use only the relevant routes. An embedded app needs no extension installation or
 
 ## Run the bundled checks
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Resolve commands from this skill's directory. Use absolute paths for the unpacked build and a trusted project that supplies Playwright and its full Chromium. See [setup and adaptation](references/verification.md#run-the-example).
 
 ```sh

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Generated copy of plugins/dev-tools/skills/chrome-extension/scripts/verify.mjs. Do not edit: edit the source, then run node plugins/design/skills/ui-geometry/scripts/peer-copies.mjs.
+import './node-version.mjs';
 // Verify an installed MV3 extension in a real Chromium, from the toolbar action to exported bytes.
 //
 //   node scripts/verify.mjs <project-with-playwright> [--extension <build dir>] [--inject-failure]

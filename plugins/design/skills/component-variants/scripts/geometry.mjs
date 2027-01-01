@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Review-shell geometry custom properties, derived at build time by derive.mjs, this skill's generated copy of
 // ui-geometry's calculator.
 // Every value comes from `derive.mjs --json`; nothing here is a hand-typed length.

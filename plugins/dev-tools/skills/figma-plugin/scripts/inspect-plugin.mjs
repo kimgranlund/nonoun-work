@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Static inspection of a stable plugin folder. Never run build commands or plugin code.
 // https://developers.figma.com/docs/plugins/manifest/
 import { createHash } from 'node:crypto'

@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Checks every component manifest against references/manifest.schema.json, the parts record it names against the format
 // of ui-anatomy, and both against the rules of docs/specs/manifest.md, and writes kit/registry.json, the generated index of the components.
 //

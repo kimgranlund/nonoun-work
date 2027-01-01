@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Fit: find the nearest UI-geometry system behind a project's measured lengths, stratum by stratum.
 //   node fit.mjs lengths.json [--preset standard|file.json] [--json] [--md report.md]
 //   node fit.mjs lengths.json --lines [--json]   (lengths measured at two or more n: each one's line, and whether one unit holds them)

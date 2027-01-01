@@ -79,6 +79,8 @@ Use the project's specialist skills when available for deep work on colors, geom
 
 ## Compare the guide with the running product
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Use `scripts/drift.mjs` when a guide and a product both run, and somebody asks whether they still match: after a change to tokens, themes or a component, before a release, or when a control looks wrong although every name is right. It opens named controls on both sides, at rest, hovered, focused and pressed, in each theme and width, and prints each value that differs. It needs no preparation for up to five pairs. Run it in the project, which supplies Playwright; `<skill>` is this folder:
 
 ```sh
@@ -115,8 +117,8 @@ A product-specific rule stays with its product. Import the method, then derive v
 
 ## Generate and check
 
-Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalog, per-component JSON, reverse links and a coverage report. It runs with Node 20+ without installing packages. It emits a read-only resource catalog. Runtime compatibility needs the optional [paired check](references/contracts.md#check-a-release) with `context:agent-contracts`; without it, report runtime compatibility as not checked.
+Start with [the component generator](references/sheets.md#generate-a-local-reference) for an offline HTML catalog, per-component JSON, reverse links and a coverage report. It runs without installing packages. It emits a read-only resource catalog. Runtime compatibility needs the optional [paired check](references/contracts.md#check-a-release) with `context:agent-contracts`; without it, report runtime compatibility as not checked.
 
 ### Optional token and action fixture
 
-For a runnable example use a disposable copy of this folder with Node 20+ and npm. Run `npm ci --ignore-scripts`, `npm test` and `npm run check` there. Open [the example](assets/example/index.html) directly for a small selection workflow. The [agent contracts](references/contracts.md) explain lookup and CSS generation. Use the project's own tools in production.
+For a runnable example use a disposable copy of this folder with npm. Run `npm ci --ignore-scripts`, `npm test` and `npm run check` there. Open [the example](assets/example/index.html) directly for a small selection workflow. The [agent contracts](references/contracts.md) explain lookup and CSS generation. Use the project's own tools in production.

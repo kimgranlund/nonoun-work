@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Computes every size again from the project's written rule. references/rule.md explains it.
 //   node rule.mjs <lengths.json> [--rule <file.json>] [--json]
 // Without --rule it reads ui-geometry.rule.json in the folder the command runs in. Without that file too it proposes a rule

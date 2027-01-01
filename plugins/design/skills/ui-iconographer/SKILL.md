@@ -27,7 +27,7 @@ Choose the narrowest match. Follow another link only for a missing decision. Sto
 
 ## Retrieve a section or record
 
-Read directly by heading or run [the reader](scripts/read.mjs) from this folder with Node.js 20+. No arguments lists available references. A file alone lists headings or keys. Select a unique heading fragment, or walk JSON by key and array ID. Append `--list` to a JSON path to see only its child keys or IDs. Keep large catalogues and generated proofs out of the prompt.
+Read directly by heading or run [the reader](scripts/read.mjs) from this folder with Node.js 22+. No arguments lists available references. A file alone lists headings or keys. Select a unique heading fragment, or walk JSON by key and array ID. Append `--list` to a JSON path to see only its child keys or IDs. Keep large catalogues and generated proofs out of the prompt.
 
 ```sh
 node scripts/read.mjs drawing curves

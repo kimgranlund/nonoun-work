@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import {loadUI} from './ui-kit.mjs';
 const uiKit=await loadUI();
 import fs from 'node:fs';

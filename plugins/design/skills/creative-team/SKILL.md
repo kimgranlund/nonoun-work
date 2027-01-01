@@ -18,6 +18,8 @@ For a substantial job, give a one-sentence working brief in the user's language,
 
 ## Test the brief before investing in it
 
+Use Node.js 22 or newer for the batch reconciliation command.
+
 Would the reader recognize this problem in their own words? What do they do today, and what would change for them? If the story rests on a guess, try a line about something they can see or do. A small edit needs only that check. For headlines, demonstrations and contested claims, use [editorial and proof checks](references/proof.md). For many related entries, [calibrate one group](references/batches.md) before scaling.
 
 While the mechanism is open, ask an art director what more the medium could do. Name one limiting assumption and show a visible alternative. For example, a fixed poster isolates a button change. If the promise is a customer's identity across the product, change the title face, illustration and tickets together. Keep the isolated comparison for teaching the button. Choose by the claim each proves. Use `brand-expression` if available for a territory across media, or apply the rule to two real pieces and a difficult third.

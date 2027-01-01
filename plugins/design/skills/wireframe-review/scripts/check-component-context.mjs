@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';import {execFileSync,spawnSync} from 'node:child_process';import {createHash} from 'node:crypto';
 const out=process.argv[2];if(!out)throw Error('Usage: check-component-context.mjs NEW_OUTPUT');const root=path.resolve(import.meta.dirname,'..'),command=path.join(root,'scripts/component-context.mjs');fs.mkdirSync(out,{recursive:true});const common=JSON.parse(fs.readFileSync(path.join(root,'references/style/components/contract.json'))),{families,...shared}=common,sha=b=>createHash('sha256').update(b).digest('hex'),calls=[];
 const invoke=(id,...args)=>execFileSync(process.execPath,[command,id,...args],{encoding:'utf8'});const ids=JSON.parse(invoke('--list')).ids;assert.deepEqual(ids,[...families.map(f=>f.id),'native-select','navigation-menu']);

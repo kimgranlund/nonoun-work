@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Bounded reference lookup. Only read files that ship inside references/.
 import { checkDecisions } from './decisions.mjs'
 import { readdirSync, readFileSync } from 'node:fs'

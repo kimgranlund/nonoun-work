@@ -54,6 +54,8 @@ If the answer opens more choices or the user needs to operate one, say so and ma
 If both fit, choose architecture for the structure itself and strategy for how to reach it.
 Read the recipe before each round. If none fits, identify the specimen, fixture and stress.
 
+Use Node.js 22 or newer for the bundled scripts.
+
 Files, relative to this folder: `assets/template.html` (page skeleton), `assets/feedback.css` and
 `assets/feedback.js` (the feedback module), `scripts/inline.mjs` (puts the module into a page),
 `scripts/check.mjs` (the skill's own check: `node scripts/check.mjs <project-with-playwright>`; run it before and

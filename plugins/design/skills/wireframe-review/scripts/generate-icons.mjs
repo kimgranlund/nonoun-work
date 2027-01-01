@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Review-shell paint only; glyphs come from assets/icons through scripts/lib/icon-css.mjs.
 import fs from 'node:fs';import path from 'node:path';import {loadUI,reviewRoot} from './ui-kit.mjs';
 const args=process.argv.slice(2);if(args.length>1||args.length===1&&args[0]!=='--check')throw Error('Usage: generate-icons.mjs [--check]');

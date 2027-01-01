@@ -1,3 +1,4 @@
+import './node-version.mjs';
 // Repeat a journey on a running site: node scripts/run-journey.mjs <project with Playwright> <plan.json> [engine]
 // plan.json: { "url": "...", "widths": [390, 1280], "steps": [ ...journey steps, without check ] }
 // Exits 1 when a run fails and 2 on bad usage. Pages outside the origin of `url` are not opened.

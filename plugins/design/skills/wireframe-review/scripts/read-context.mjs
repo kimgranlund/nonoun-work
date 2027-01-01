@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';
 const args=process.argv.slice(2);const once=args.includes('--once');if(once)args.splice(args.indexOf('--once'),1);const usage='Usage: read-context.mjs CORPUS_ROOT RELATIVE_FILE APPEND_JSONL [START_LINE END_LINE MAX_BYTES | --section "Exact heading" [MAX_BYTES]] [--once]';
 if(args[0]==='--help'){console.log(usage);process.exit(0);}

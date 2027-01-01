@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './node-version.mjs';
 // Check an embedded app's reply receiver across real frame boundaries in Chromium, on synthetic fixtures.
 //
 //   node scripts/verify-frames.mjs <project-with-playwright>

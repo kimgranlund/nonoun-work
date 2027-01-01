@@ -1,3 +1,4 @@
+import './node-version.mjs';
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {root,sha} from './token-index.mjs';
 const [pw,out]=process.argv.slice(2);if(!out||fs.existsSync(out))throw Error('Usage: check-delivery-integration.mjs PLAYWRIGHT NEW_OUTPUT');fs.mkdirSync(out,{recursive:true});const step=(selector,action,value)=>({selector,action,value}),check=(selector,assert,value)=>({selector,assert,value});
 const setup=[step('#item','check'),step('#next','click')],valid=[...setup,step('#contact','fill','Reviewer'),step('#phone','fill','4155550100')];
