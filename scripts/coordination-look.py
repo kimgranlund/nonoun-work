@@ -96,13 +96,12 @@ def queues(side, claims, free):
         if not messages.COMMIT_RE.fullmatch(head):
             raise ValueError('invalid pull request head')
         asked, _, _, _ = messages.read_thread(comments(number), head)
-        for row in reversed(asked.values()):
+        for row in asked.values():
             form = row['form']
             if (form['kind'] == 'review-request' and not row['verdict']
                     and re.match(rf'^(?:{NAMES[side]})\b', form['wanted-from'], re.I)):
                 request = row['comment']
                 yield f'review PR #{number} {head} requested by {quote(request["login"])} (comment {request["id"]})'
-                break
 
 
 def last_look(state, since):

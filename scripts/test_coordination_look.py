@@ -155,16 +155,26 @@ class Look(unittest.TestCase):
         new = 'b' * 40
         self.pulls[0]['head']['sha'] = new
         self.data['issues/1/comments'].append(form(2, 'codex', new))
-        self.assertIn(f'NEW review PR #1 {new}', self.run_look(10))
+        self.assertEqual(self.run_look(10).splitlines(),
+                         [f'NEW review PR #1 {new} requested by "shared" (comment {n})' for n in (1, 2)])
+        self.assertIn('Open for codex: 2.', self.run_look(0))
+        self.data['issues/1/comments'].append(form(3, 'nobody', new, answer=1))
         self.assertIn('Open for codex: 1.', self.run_look(0))
 
     def test_reissued_review(self):
         self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
-        rows = self.data['issues/1/comments'] = [form(1, 'codex')]
-        self.run_look(10)
-        rows.append(form(2, 'codex'))
-        self.assertIn('NEW review PR #1', self.run_look(10))
-        self.assertIn('Unchanged queue entries: 1.', self.run_look(0))
+        rows = self.data['issues/1/comments'] = [form(11, 'codex')]
+        first = f'review PR #1 {HEAD} requested by "shared" (comment 11)'
+        second = f'review PR #1 {HEAD} requested by "shared" (comment 12)'
+        self.assertEqual(self.run_look(10).splitlines(), ['NEW ' + first])
+        rows.append(form(12, 'codex'))
+        self.assertEqual(self.run_look(10).splitlines(), ['NEW ' + second, 'Unchanged queue entries: 1.'])
+        self.assertEqual(self.run_look(0, 'codex', '--all').splitlines(),
+                         ['No news. Open for codex: 2.', first, second])
+        rows.append(form(13, 'nobody', answer=12))
+        self.assertEqual(self.run_look(0).splitlines(),
+                         ['No news. Open for codex: 1.', 'Unchanged queue entries: 1.'])
+        self.assertEqual(self.run_look(0, 'codex', '--all').splitlines(), ['No news. Open for codex: 1.', first])
 
     def test_new_fault(self):
         self.issues.append(issue(1, 'next:kim'))
