@@ -282,7 +282,75 @@ def geometry_page(where, target):
             "routes": {"kit/": str(where / "kit")}, "steps": [{"eval": measure}]}
 
 
+def linked_page(where, target):
+    """Use the installed markup of each target. Distances are measured between border boxes."""
+    def tag(name, content, attrs=""):
+        if target == "web-components":
+            return f'<ui-{name} {attrs}>{content}</ui-{name}>'
+        el = "button" if name == "button" else "span"
+        return f'<{el} data-ui="{name}" {attrs}>{content}</{el}>'
+
+    icon = tag("icon", "", 'aria-hidden="true" name="check"')
+    label = "<span>Save</span>"
+    buttons = tag("button", label) + tag("button", icon + label, 'style="--button-height:40px"')
+    controls = buttons + tag("text-field", '<input data-part="input" aria-label="Name">' + icon)
+    controls += tag("button", icon, 'aria-label="Confirm"')
+    rows = "".join(f'<section dir="{direction}" data-density="{density}">{tag("toolbar", controls)}</section>'
+                   for direction in ("ltr", "rtl") for density in DENSITIES)
+    html = f"""<!doctype html><html class="light"><link rel="stylesheet" href="kit/styles/kit.css">
+        <body>{tag("button", label, 'id="outside"')}<div data-spacing="linked">{rows}</div></body></html>"""
+    measure = """(() => {
+      const box = el => el.getBoundingClientRect();
+      const rows = [...document.querySelectorAll('section')].map(s => {
+        const [text, mixed, field, square] = s.firstElementChild.children;
+        const start = s.dir === 'rtl' ? 'right' : 'left', end = start === 'left' ? 'right' : 'left';
+        const gap = (a,b) => Math.abs(box(a)[end] - box(b)[start]);
+        const edge = (a, side) => Math.abs(box(a)[side] - box(side === start ? a.firstElementChild : a.lastElementChild)[side]);
+        return [box(text).height, edge(text,start), edge(text,end), box(mixed).height,
+          edge(mixed,start), gap(...mixed.children), edge(mixed,end), box(mixed.firstElementChild).width,
+          box(field).height, edge(field,start), gap(...field.children), edge(field,end),
+          box(square).height, box(square).width, gap(text,mixed), gap(mixed,field)];
+      });
+      const outside = document.querySelector('#outside'), region = document.querySelector('[data-spacing]');
+      const height = box(outside).height;
+      region.removeAttribute('data-spacing');
+      return [rows, height, box(outside).height, box(region.querySelector('[data-density=default]').firstElementChild.firstElementChild).height];
+    })()"""
+    return {"html": html, "routes": {"kit/": str(where / "kit")}, "steps": [{"eval": measure}]}
+
+
+def linked_geometry(tmp):
+    pages = []
+    for target in TARGETS:
+        where = project(tmp / ("linked-" + target), "button,text-field,icon,toolbar", target)
+        edit_config(where, lambda c: c.update(n=16, profile="linked", linkedRegion=True))
+        must(where, "scripts/tokens.mjs")
+        # The first build uses the shipped peers. An optional sibling tree must produce identical bytes.
+        if os.environ.get("SKILLS_DIR"):
+            compared = subprocess.run(["node", "scripts/tokens.mjs", "--check"], cwd=str(where), env=os.environ,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            report(compared.returncode == 0, target + ": sibling and standalone linked CSS match", compared.stdout[-400:])
+        pages.append(linked_page(where, target))
+    expected = [[32, 9, 9, 40, 11, 10, 11, 20, 32, 9, 8, 9, 32, 32, gap, gap] for gap in [6, 8, 10]] * 2
+
+    def matches(result):
+        return len(result) == len(expected) and all(len(a) == len(b) and all(abs(x-y) <= 0.02 for x, y in zip(a, b))
+                                                    for a, b in zip(result, expected))
+
+    for target, page in zip(TARGETS, browse(pages)):
+        if not page["results"] or not page["results"][0]:
+            stop(f"linked {target} has no measurements: {page['errors']}")
+        rows, before, after, restored = page["results"][0]
+        report(matches(rows) and not page["blocked"] and not page["errors"],
+               target + ": linked button, field, icon and toolbar in both directions at three densities", (rows, page["errors"]))
+        report(before == after == restored and before != 32, target + ": sibling and rollback", [before, after, restored])
+        rows[0][5] = 8
+        report(not matches(rows), target + ": frozen 8px gap at 40px fails")
+
+
+
 def geometry(tmp):
+    linked_geometry(tmp)
     pages, expect = [], []
 
     def measure(name, where, target, heights, types, extra=None):

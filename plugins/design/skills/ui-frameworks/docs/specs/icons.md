@@ -39,3 +39,9 @@ The cost is one ink per icon. A picture with several colours is not an icon in t
 
 - **The checkbox draws its own check and dash.** Its recipe was written before this contract and holds the two glyphs itself. It could read them from `icons.css`, so that a kit with another library also changes the checkbox's glyphs.
 - **A name that changes after connect** repaints through CSS at once. A label that is added after connect is not seen by the component (I8 is applied when it connects).
+
+## Linked controls
+
+In the [linked profile](css-contract.md#linked-control-profile), small, medium and large icon boxes inside buttons and text fields are four, five and six text steps. A 16px body gives 16, 20 and 24px. The original SVG drawing grid stays unchanged. Check the CSS box, then inspect the drawing at that size. The `ui-iconographer` proof guide can help when installed.
+
+For `<ui-button><ui-icon name="check" aria-hidden="true"></ui-icon><span>Save</span></ui-button>` measure the gap from the icon box to the span. The square icon-only action instead centers its box within the height. Give that action its own accessible name. No extra gap belongs inside it. Standalone icons outside linked controls retain their original scale.

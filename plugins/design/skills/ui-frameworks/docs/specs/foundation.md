@@ -369,3 +369,11 @@ The menu button is the kit's first overlay. This spec first listed its choices a
 - **Rows below the pointer floor.** Settled by D96: at compact density ui-geometry makes a menu row and a tab 22px tall, and the token generator holds both at the 24px pointer target until ui-geometry has a taller compact row.
 - **Events.** Which events each component dispatches belongs to its manifest. The working assumption is that a control that holds a value dispatches `input` and `change` under their native names.
 - **The size budgets** are a first estimate. The spike measures them.
+
+## A linked spacing example
+
+In a copied kit keep the existing colour and archetype settings and set `"profile":"linked", "n":16, "linked":{"heightSteps":10,"layoutFactor":1}`. Regenerate as described in the [CSS contract](css-contract.md#linked-control-profile). The archetype still supplies unrelated rows such as targets and tracks.
+
+This gives a 40px minimum, a 5px control unit, 10px text padding inside the ring and 10px between parts. `data-density` selects a layout factor for linked gaps (compact 0.75, default the configured factor, loose 1.25). At 16px type those three gaps between controls are 6, 8 and 10px. Each button remains 40px high. Give one control `--control-height-steps: 8` for 32px and 8px inside. The label gap remains 4px either way.
+
+The optional `linked` settings are the calculator's inputs except that `n` supplies body size. Heights accept 7, 8, 9, 10 or 12 steps and 6 for nesting. Set `partGapUnits` to change only the inside gap or `partGapBasis` to `step` to count text steps instead. `sidePaddingUnits` controls exposed text ends until `textPadding` selects `thirds`. `corner` can select `square` or `pill`. The toolkit keeps its existing keyboard behavior. Verify long translations, mixed directions, focus visibility and 24px pointer or 44px coarse targets separately.

@@ -97,8 +97,64 @@ function geometry() {
   return { css: blocks.join('\n'), names, all: Object.keys(byDensity.default) };
 }
 
+// A linked kit still uses its archetype for unrelated geometry (tracks, popups, targets, etc.).
+// Recompute the full graph on each control. Inheriting a resolved parent gap would freeze it.
+function linkedStyles(geometry) {
+  if (config.profile === undefined) {
+    if (config.linked !== undefined || config.linkedRegion !== undefined) throw new Error('linked options require profile "linked"');
+    return '';
+  }
+  if (config.profile !== 'linked') throw new Error('unknown geometry profile ' + config.profile);
+  if (config.linkedRegion !== undefined && typeof config.linkedRegion !== 'boolean') throw new Error('linkedRegion must be a boolean');
+  const inputs = config.linked === undefined ? {} : config.linked;
+  if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) throw new Error('linked must be a settings object');
+  if ('bodyPx' in inputs) throw new Error('kit.config.json uses n for the body size');
+  const rows = JSON.parse(run('ui-geometry/scripts/derive.mjs', [
+    '--preset', 'linked', '--n', String(config.n), '--linked', JSON.stringify(inputs), '--scope', 'unit-scale-f', '--emit', 'json',
+  ]));
+  for (const { name } of rows) {
+    geometry.names.push(name);
+    geometry.all.push(name);
+  }
+  const variables = rows.map(({ name, css }) => `  ${name}: ${css};`);
+  const layout = { compact: 0.75, default: inputs.layoutFactor ?? 1, loose: 1.25 };
+  const densities = config.densities.map((d) => `[data-density="${d}"] { --layout-factor: ${layout[d]}; }`);
+  const rootSelector = config.linkedRegion ? ':scope' : ':root';
+  // When a project chooses a different boundary, its inset material rings must use
+  // that same thickness. Keep the existing colours and any custom shadow recipe.
+  const rings = Object.entries(config.flatRings)
+    .filter(([key, value]) => ['--field-shadow', '--raised-shadow-1', '--recessed-shadow'].includes(key) && value.includes('var(--unit-border-b)'))
+    .map(([key, value]) => `  ${key}: ${value.replaceAll('var(--unit-border-b)', 'var(--control-border)')};`);
+  const boundary = inputs.borderPx === undefined ? '' : `
+:is(ui-button, ui-text-field, [data-ui="button"], [data-ui="text-field"]) {
+${rings.join('\n')}
+}`;
+  const tokens = `${densities.join('\n')}
+${rootSelector}, [data-scope], [data-density], ui-toolbar, ui-form-field, ui-button, ui-text-field,
+[data-ui="toolbar"], [data-ui="form-field"], [data-ui="button"], [data-ui="text-field"] {
+  --control-border: ${inputs.borderPx ?? 1}px;
+  --label-line: 1.25;
+  --body-line: 1.5;
+  --nested-height: calc(6 * var(--step));
+  --linked-height: ${rows.find((r) => r.symbol === 'controlHeight').css};
+${variables.join('\n')}
+}${boundary}`;
+  const recipes = fs.readFileSync(path.join(root, 'scripts/linked-recipes.css'), 'utf8').trimEnd();
+  const wrap = (body) => config.linkedRegion ? `@scope ([data-spacing="linked"]) {\n${indent(body)}\n}` : body;
+  return `
+/* Linked control spacing v1 */
+@layer tokens {
+${indent(wrap(tokens))}
+}
+@layer recipes {
+${indent(wrap(recipes))}
+}
+`;
+}
+
 export function build() {
   const g = geometry();
+  const linked = linkedStyles(g);
   const c = colour();
   const m = material(c);
   const text = `${LAYERS}
@@ -120,7 +176,9 @@ ${indent(g.css)}
   // "tokens": "used" in the config keeps only what the kit's stylesheets reach, and what "keep" names (D103).
   const used = config.tokens === 'used';
   const sheets = [...recipeFiles(), ...['reset.css', 'icons.css', 'native.css'].map((f) => path.join(root, 'kit/styles', f)).filter((f) => fs.existsSync(f))].map((f) => fs.readFileSync(f, 'utf8'));
-  const out = used ? trim(text, new Set([...reads(sheets), ...readByRecipes()]), config.keep ?? []).text : text;
+
+  const base = used ? trim(text, new Set([...reads([...sheets, linked]), ...readByRecipes()]), config.keep ?? []).text : text;
+  const out = base + linked;
   return { text: out, geometryNames: g.names, geometryAll: g.all, materialNames: materialNames(m) };
 }
 
