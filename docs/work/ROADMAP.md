@@ -37,6 +37,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1671 | [1671-instructions-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1329) | code-projects: instructions, memory and context are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1672 | [1672-landing-command-takes-an-approval](https://github.com/kimgranlund/nonoun-work/issues/1347) | repository: the landing command takes a written approval for a loosened check | feature | L2 | P2 | none | 🔵 ready |
+| T-1673 | [1673-moved-links-name-their-new-home](https://github.com/kimgranlund/nonoun-work/issues/1348) | repository: links that moved for good name their new home | chore | L1 | P2 | none | 🔵 ready |
+| T-1674 | [1674-dispatch-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1349) | sdlc: the tests of dispatch.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
+| T-1675 | [1675-tickets-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1350) | sdlc: the tests of tickets.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
+| T-1676 | [1676-cloudflare-worker-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1351) | dev-tools: cloudflare-worker is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1677 | [1677-skill-report-card-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1352) | dev-tools: skill-report-card is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1678 | [1678-testing-review-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1353) | dev-tools: testing-review is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1679 | [1679-port-zombie-sweep-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1354) | dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1680 | [1680-grill-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1355) | sdlc: charter, grill and open-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1681 | [1681-system-atlas-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1356) | context: system-atlas is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1682 | [1682-evaluation-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1357) | context: evaluation-system and decision-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1683 | [1683-classify-and-resolve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1358) | context: classify-and-resolve is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1684 | [1684-ui-style-frames-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1359) | design: ui-style-frames is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1685 | [1685-make-brand-stack-tried-from-start-to-end](1685-make-brand-stack-tried-from-start-to-end/handoff.md) | brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -59,7 +73,7 @@ Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 15
+- ready: 29
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -75,6 +89,20 @@ Closed: 1596 done, 35 dropped (git log or .NNNN-* folders)
   - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
   - T-1670 rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample (1670-council-solve-tried-from-start-to-end)
   - T-1671 code-projects: instructions, memory and context are tried from start to end on a small sample (1671-instructions-tried-from-start-to-end)
+  - T-1672 repository: the landing command takes a written approval for a loosened check (1672-landing-command-takes-an-approval)
+  - T-1673 repository: links that moved for good name their new home (1673-moved-links-name-their-new-home)
+  - T-1674 sdlc: the tests of dispatch.py stand in their own folder (1674-dispatch-tests-in-their-own-folder)
+  - T-1675 sdlc: the tests of tickets.py stand in their own folder (1675-tickets-tests-in-their-own-folder)
+  - T-1676 dev-tools: cloudflare-worker is tried from start to end on a small sample (1676-cloudflare-worker-tried-from-start-to-end)
+  - T-1677 dev-tools: skill-report-card is tried from start to end on a small sample (1677-skill-report-card-tried-from-start-to-end)
+  - T-1678 dev-tools: testing-review is tried from start to end on a small sample (1678-testing-review-tried-from-start-to-end)
+  - T-1679 dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample (1679-port-zombie-sweep-tried-from-start-to-end)
+  - T-1680 sdlc: charter, grill and open-questions are tried from start to end on a small sample (1680-grill-tried-from-start-to-end)
+  - T-1681 context: system-atlas is tried from start to end on a small sample (1681-system-atlas-tried-from-start-to-end)
+  - T-1682 context: evaluation-system and decision-questions are tried from start to end on a small sample (1682-evaluation-system-tried-from-start-to-end)
+  - T-1683 context: classify-and-resolve is tried from start to end on a small sample (1683-classify-and-resolve-tried-from-start-to-end)
+  - T-1684 design: ui-style-frames is tried from start to end on a small sample (1684-ui-style-frames-tried-from-start-to-end)
+  - T-1685 brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample (1685-make-brand-stack-tried-from-start-to-end)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
