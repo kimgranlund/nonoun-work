@@ -18,6 +18,25 @@ def documented(text):
 def snapshot(folder):
     return {str(p.relative_to(folder)):p.read_bytes() if p.is_file() else None for p in sorted(folder.rglob('*'))}
 
+class WeeklyExample(unittest.TestCase):
+    def test_four_weeks(self):
+        # The supplied sample has no June 8 row. Check the published answer independently.
+        sample = {1: (3, 4), 15: (5, 4), 22: (2, 4)}
+        rows = re.findall(r'^\| 2026-06-(\d+) \| ([^|]+?) \| ([^|]+?) \|$',
+                          (SKILL/'SKILL.md').read_text(), re.M)
+        self.assertEqual([int(day) for day, _, _ in rows], [1, 8, 15, 22])
+        for day, counts, result in rows:
+            if int(day) not in sample:
+                self.assertEqual((counts, result.lower()), ('missing', 'unknown'))
+                continue
+            passed, total = sample[int(day)]
+            self.assertEqual(counts, f'{passed}/{total}')
+            if passed > total:
+                self.assertIn(f'{passed} passes exceed {total} attempts', result)
+                self.assertNotIn('%', result)
+            else:
+                self.assertEqual(result, f'{passed/total:.0%}')
+
 class OutputExamples(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(prefix='output-examples-');self.addCleanup(t.cleanup)
