@@ -105,12 +105,16 @@ def case_claim_registration(script, base):
     """A registered lane can be the caller's own checkout of a bare repository
     or a legacy lane without a .lane.json file."""
     fails = []
-    for kind in ('bare', 'legacy', 'fallback'):
+    for kind in ('bare', 'worktree-config', 'legacy', 'fallback'):
         t = Fixture(base, script, 'claim-' + kind)
         old = t.dir / 'old'
-        if kind == 'bare':
+        if kind in ('bare', 'worktree-config'):
             bare, main = t.dir / 'kit.git', t.dir / 'main'
             t.g('clone', '-q', '--bare', str(t.top), str(bare))
+            if kind == 'worktree-config':
+                t.g('config', 'extensions.worktreeConfig', 'true', cwd=bare)
+                t.g('config', '--worktree', 'core.bare', 'true', cwd=bare)
+                t.g('config', '--local', '--unset', 'core.bare', cwd=bare)
             t.g('worktree', 'add', '-q', str(main), 'main', cwd=bare)
             t.top = main
         t.write({'.sdlc/config': f'worktree_root: {old}\n'})
@@ -129,6 +133,11 @@ def case_claim_registration(script, base):
             return [f'claim {kind}: setup failed']
         t.write({'.sdlc/config': f'worktree_root: {t.dir}/new\n'})
         b, _, _ = t.open('second', None, '--kind', 'live')
+        if kind == 'worktree-config':
+            rc, out = t.lanes('probe', 'third', '--agent', 'codex', '--json', cwd=tree)
+            probe = json.loads(out) if not rc else {}
+            if (probe.get('action'), probe.get('base'), probe.get('into')) != ('open', 'main', 'main'):
+                fails.append(f'probe from a linked checkout: {rc}: {out}')
         code, rows = t.lanes('owners', '--json', cwd=tree)
         rc, o = t.lanes('claim', b, 'same.py', cwd=tree)
         if code or [(h['lane'], h['glob']) for h in json.loads(rows)] != [(a, 'same.py')] or rc != 1 or f'claimed own by {a}' not in o:
