@@ -5,7 +5,7 @@ argument-hint: "[<repo>...]"
 allowed-tools: Read, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show:*), SendMessage, AskUserQuestion
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. AskUserQuestion becomes the host's question mechanism; with no way to message another session, print the throttle line for the user to send. Claude Code follows the workflow below directly.
+**Codex host:** Apply `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md`. Use the host question tool and print throttle requests if messaging is unavailable.
 
 Arguments: `$ARGUMENTS`
 
@@ -13,15 +13,15 @@ Arguments: `$ARGUMENTS`
 
 | Argument | Meaning | Default | Example |
 |---|---|---|---|
-| `<repo>` | One repo path per word, the first is this repo | the active entries of the fleet registry (`fleet.json` in `.sdlc/`, or under `work_root`), else this repo | `. ../api` |
+| `<repo>` | One path per word, starting with `.` | this repo and active fleet entries | `. ../api` |
 
 ## 1. Collect and detect
 
-From the project root run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py collect <repo>...` (no repos: none on the command line), then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py detect`. Both make no model call and change nothing outside `.sdlc/runtime/fleet-doctor/`; collect takes a few seconds. Exit 2: report stderr in one sentence and stop.
+From the main project root run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py collect <repo>...`, then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py detect`. With explicit paths put `.` first (collect writes there, detect reads here). With none, omit all paths. Exit 2: report stderr and stop.
 
 ## 2. Print it
 
-Print the detect output verbatim inside one fenced `text` block. Render, never compose: one numbered finding per rule hit, its evidence, and its fixed resolutions with cost and risk, the first marked `*`. `fleet doctor: no findings`: say so and stop.
+Print detect verbatim in one fenced `text` block. Outside it cite `.sdlc/runtime/fleet-doctor/findings.jsonl:<line>` per hit (1-based in printed order). `stdin-wait` points to an idle stdin reader. On `fleet doctor: no findings` stop. For past waits or repeated runs use `review-traces`.
 
 ## 3. Ask once
 
@@ -35,7 +35,7 @@ For each approved option, and nothing else:
 
 - `kill pid N`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py resolve --kill N`. It kills only a pid a finding names that is still the same process, by start time and whole command; a refusal is reported, never worked around.
 - `restart NAME`: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_doctor.py resolve --restart NAME`. It accepts only a daemon the OS respawns, from the script's `DAEMONS` list, with a `runaway-proc` finding.
-- A throttle line: find the repo's factory in `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show --active` (second column) and send it one line with SendMessage, for example `fleet-doctor: load 54 on 20 cores, hold browser and test lanes until it drops`. A repo with no named factory: print the line for the user.
+- A throttle line: find the repo's factory in `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fleet_config.py show --active` (status, name, factory, path) and send it one line with SendMessage, for example `fleet-doctor: load 54 on 20 cores, hold browser and test lanes until it drops`. No registry or named factory: print the line for the user.
 - A ticket: name `/sdlc:ticket` with the finding's evidence as the goal, or the existing ticket it matches; this skill files nothing itself.
 
 Then reply with one line per action and its result.
