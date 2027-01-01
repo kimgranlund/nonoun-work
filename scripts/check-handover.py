@@ -268,6 +268,8 @@ def request_keys():
 
 def mac_environment(folder, env):
     """Imitate two observed differences only, inside one disposable folder."""
+    if os.pathsep in str(folder):
+        raise OSError('Mac simulation needs a temporary folder without the PATH separator')
     home = folder / 'home'
     home.mkdir()
     env.update(HOME=str(home), GIT_ALLOW_PROTOCOL='file')
@@ -279,12 +281,19 @@ def mac_environment(folder, env):
     env.pop('PYTHONDONTWRITEBYTECODE', None)
     env.pop('PYTHONPYCACHEPREFIX', None)
     env['PYTHONPATH'] = os.pathsep.join(filter(None, (str(folder), env.get('PYTHONPATH'))))
-    (folder / 'sitecustomize.py').write_text(
-        'import os, sys\n'
-        'if not sys.dont_write_bytecode and "HOME" in os.environ:\n'
-        '    sys.pycache_prefix = os.path.join(os.environ["HOME"], "Library", "Caches", "Python")\n'
-        f'    if os.environ["HOME"] != {str(home)!r}:\n'
-        f'        open({str(folder / "cache-used")!r}, "a").close()\n')
+    (folder / 'sitecustomize.py').write_text("""import os, sys
+folder = os.path.dirname(__file__)
+home = os.path.realpath(os.environ.get('HOME', ''))
+if not sys.dont_write_bytecode:
+    if home.startswith(folder + os.sep):
+        sys.pycache_prefix = os.path.join(home, 'Library', 'Caches', 'Python')
+        if home != os.path.join(folder, 'home'):
+            open(os.path.join(folder, 'cache-used'), 'a').close()
+    else:
+        sys.dont_write_bytecode = True
+        open(os.path.join(folder, 'outside-home'), 'a').close()
+open(os.path.join(folder, 'startup'), 'a').close()
+""")
     # #1313: bare mktemp -d ignores TMPDIR. Keep its output in our own
     # scratch space even if the test fails before it can remove the result.
     real = shutil.which('mktemp')
@@ -300,6 +309,8 @@ def mac_environment(folder, env):
         f'exec {shlex.quote(real)} "$@"\n')
     wrapper.chmod(0o700)
     env['PATH'] = str(folder) + os.pathsep + env.get('PATH', os.defpath)
+    if shutil.which('mktemp', path=env['PATH']) != str(wrapper):
+        raise OSError('Mac simulation cannot execute mktemp in the temporary folder')
 
 
 def run(root, check, slow):
@@ -313,6 +324,10 @@ def run(root, check, slow):
                 folder = Path(tmp)
                 mac_environment(folder, env)
                 status, message = execute(root, check, slow, env)
+                if status != 2 and not (folder / 'startup').exists():
+                    return 2, 'not checked (Mac simulation needs Python sitecustomize)'
+                if (folder / 'outside-home').exists():
+                    return 2, 'not checked (Mac simulation needs HOME inside its temporary folder)'
                 if status == 1:
                     if (folder / 'cache-used').exists():
                         message += '. Check for Python bytecode under the new HOME/Library/Caches (#1311)'

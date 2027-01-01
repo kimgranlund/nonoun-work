@@ -232,6 +232,33 @@ with tempfile.TemporaryDirectory() as tmp:
         (self.root / 'scripts/test_deleted.py').unlink()
         self.assertFalse(any(c.mac for c in handover.select(self.root, {'scripts/test_deleted.py'})))
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_incomplete(self):
+        self.write('scripts/test_sample.py', 'raise AssertionError("test ran")')
+        scratch = self.root.parent / 'temp:folder'
+        scratch.mkdir()
+        out = self.invoke(status=2, TMPDIR=str(scratch))
+        self.assertIn('PATH separator', out)
+        self.assertNotIn('test ran', out)
+        self.assertEqual(list(scratch.iterdir()), [])
+
+        tools = self.root.parent / 'tools'
+        tools.mkdir()
+        python = tools / 'python3'
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" -S "$@"\n')
+        python.chmod(0o755)
+        self.write('scripts/test_sample.py', 'pass')
+        self.assertIn('needs Python sitecustomize', self.invoke(status=2, PATH=f'{tools}:{os.environ["PATH"]}'))
+
+        outside = self.root.parent / 'outside'
+        outside.mkdir()
+        self.write('scripts/test_sample.py', f"""
+import os, subprocess, sys
+subprocess.run([sys.executable, '-c', 'import fractions'], env=dict(os.environ, HOME={str(outside)!r}), check=True)
+""")
+        self.assertIn('needs HOME inside', self.invoke(status=2))
+        self.assertEqual(list(outside.iterdir()), [])
+
     def test_python_syntax(self):
         self.write('old.py', 'match old:\n    case _: pass\n')
         self.write('edited file.py', 'pass\n')
