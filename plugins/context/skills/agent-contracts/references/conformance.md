@@ -4,7 +4,7 @@ Use this optional profile across consumers including `design:ui-design-system`. 
 
 ## Run the reference
 
-In a disposable skill copy with Node 20+ run `npm ci --ignore-scripts`, then run the following commands. The [example](../assets/conformance/release.json) and [receipts](../assets/conformance/report.json) are fictional.
+In a disposable skill copy with Node 22+ run `npm ci --ignore-scripts`, then run the following commands. The [example](../assets/conformance/release.json) and [receipts](../assets/conformance/report.json) are fictional.
 
 ```sh
 node scripts/conformance.mjs assets/conformance/release.json

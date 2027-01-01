@@ -14,7 +14,7 @@ Before grading findings, [classify the guidance](principles.md#classify-the-guid
 
 ## Run a source inventory
 
-Use a disposable copy with Node 20+ and `npm ci --ignore-scripts`. Run from this skill. Inventory first, then introduce a reviewed project policy.
+Use a disposable copy with Node 22+ and `npm ci --ignore-scripts`. Run from this skill. Inventory first, then introduce a reviewed project policy.
 
 ```sh
 node scripts/style-audit.mjs assets/styles entry.css assets/styles/policy.json

@@ -1,6 +1,6 @@
 # Offline walkthrough
 
-The example is a simulated library. It has no integration with a real tool, host, identity provider or policy service. Its status output never authorizes a call. Work in a disposable copy of the skill with Node 20+, npm and a shell. Run the following from the copy's root. The installed local copy may already have dependencies.
+The example is a simulated library. It has no integration with a real tool, host, identity provider or policy service. Its status output never authorizes a call. Work in a disposable copy of the skill with Node 22+, npm and a shell. Run the following from the copy's root. The installed local copy may already have dependencies.
 
 ```sh
 npm ci --ignore-scripts

@@ -4,7 +4,7 @@ Start with one component, its composite parent and a second surface. Compare the
 
 ## Generate the matrix
 
-Use Node 20+. Judge each target (a subject on a surface, in a variant and environment) on seven separate questions:
+Use Node 22+. Judge each target (a subject on a surface, in a variant and environment) on seven separate questions:
 
 | Check | Evidence |
 |---|---|

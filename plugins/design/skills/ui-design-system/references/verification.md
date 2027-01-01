@@ -26,7 +26,7 @@ node scripts/guide-probe.mjs "$PLAYWRIGHT_ENTRY" chromium
 
 ## Check the packaged guide
 
-A guide that works in the checkout can still miss files, or break below the path it is served from. Pack it from a commit and check that package. This needs Node 20+, git and the same trusted Playwright installation. Nothing is installed or published.
+A guide that works in the checkout can still miss files, or break below the path it is served from. Pack it from a commit and check that package. This needs Node 22+, git and the same trusted Playwright installation. Nothing is installed or published.
 
 1. Commit a plan next to the guide. Use [the bundled plan](../assets/example/guide-package.json) as the pattern:
    - `build`: the command that writes the output. It runs in a clean copy of the commit and gets the output folder and the full revision as its last two arguments. A plan runs code, so pack only a trusted repository.

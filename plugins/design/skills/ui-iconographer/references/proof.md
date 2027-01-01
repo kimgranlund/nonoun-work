@@ -2,7 +2,7 @@
 
 ## Generate a proof
 
-Run from this skill's folder with Node.js 20 or later. Save the output outside the skill. No package install or server is needed.
+Run from this skill's folder with Node.js 22 or later. Save the output outside the skill. No package install or server is needed.
 
 ```sh
 node scripts/proof.mjs references/noise-icons/catalogue.json > /tmp/family.html
