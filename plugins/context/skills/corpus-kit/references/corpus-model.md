@@ -28,7 +28,7 @@ folder (repository or disk)          flat (chat project knowledge)
 03-findings/onboarding-friction.md   03-findings--onboarding-friction.md
 ```
 
-The double hyphen splits layer from name; the leading number keeps load order in any file list. A mixed corpus is a defect: the migrate script detects the shape, refuses a mixed corpus, renames every file in a dry run and applies only with a flag.
+The double hyphen separates layer and name. Reject mixed conventions. Preview each rename without writing. For example, from the kit root with your Python 3 migration script and a sample called `book`, compare `python3 scripts/migrate.py book` with `python3 scripts/migrate.py book --apply`. Only the latter writes. Preserve citations across renames or block the move and propose the needed edits.
 
 ## Maturity stages
 
@@ -56,12 +56,12 @@ sources: [00-sources/interview-2026-03.md]
 ```
 
 - `contributors`: append-only, each entry a person or a seat, a role from a fixed list the kit defines (author, editor, review, source-owner and so on) and a date.
-- `sources`: paths into the sources layer. Empty is legitimate for a document written fresh; a named source must resolve.
+- `sources`: paths from the corpus root, such as `00-sources--interview-2026-03.md` in flat form. Use an empty list for original work. Each named source must resolve.
 - Why front matter: it travels with the document to hosts with no git, it names the seat rather than the committer, and a side manifest would be a second source of truth.
 
 ## Ingestion
 
-1. Land the input verbatim in the sources layer with front matter naming who supplied it.
+1. Keep raw bytes unchanged. Name the supplier in the source document's front matter. For a raw file that cannot carry it unchanged, use a companion note naming the file and supplier. Cite the raw file.
 2. Synthesize into the numbered layers; each new document lists what it drew from in `sources`.
 3. Retain. A newer source supersedes an older one by a note; nothing is deleted.
 

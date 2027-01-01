@@ -17,7 +17,7 @@ Area 8 of the corpus-kit skill. Walk an existing corpus kit item by item. Mark e
 
 ## 3. The kit's jobs
 
-- K3.1 Every job has a part. Build, evaluate, export, access and checks each name the skill, agent or script that carries them. Flag a job carried by prose alone.
+- K3.1 Every job has a part. Name what builds, evaluates, exports, provides access and checks. Direct file reading by a consult skill counts as access. Flag a job carried by prose alone.
 - K3.2 Dependency closure. Every skill, agent, command or plugin a procedure step names is shipped by the kit, or the same step names a fallback that runs with the kit alone. Search every `SKILL.md`, agent and reference for `plugin:name` references and for agent names; for each hit outside the kit, read the step. Flag a step that stops, or silently skips, when the other plugin is absent. Maintenance notes that admit a step "needs" another plugin are a flag, not a pass. A fallback must keep the step's guarantee wherever the host can: a fresh-context general sub-agent in place of a named checker from another plugin, not a self-review (K3.5).
 - K3.3 Entry closure. Every trigger phrase and example request in a description, and every form in an argument hint, reaches a parse or procedure step that accepts it. List each trigger, find the step that accepts it, and run a route test for each (`context-system`). Flag a trigger the parse step would reject, such as a phrase that names one member when the parser accepts only group names.
 - K3.4 Checks bite. Every script has a selftest with a negative control, and something (CI, a gate, a documented step) runs it.
@@ -33,7 +33,7 @@ Area 8 of the corpus-kit skill. Walk an existing corpus kit item by item. Mark e
 ## 5. Stamping
 
 - K5.1 Form asked. The stamp skill asks for the form and never defaults; each form's output holds only that form's parts.
-- K5.2 Provenance record. Every form writes a record naming the kit, its version, the skill, form and flags, and a date. Stamp each form into a temporary folder and look for the record; then delete it and confirm verify fails. Flag a form with no record, or a verify that passes without one.
+- K5.2 Provenance record. Stamp each supported form into a temporary folder. Check the kit, version, skill, form, flags and date in the record. Delete it and confirm verify fails.
 - K5.3 Verify before ratify. The stamp procedure runs verify before handover, and verify's selftest mutates outputs and expects failures.
 - K5.4 Readiness named. The stamp names the corpus's maturity stage.
 - K5.5 Supersede, not edit. A shipped stamp changes only by re-stamp with a new version.
@@ -49,8 +49,8 @@ Area 8 of the corpus-kit skill. Walk an existing corpus kit item by item. Mark e
 ## 7. Upgrades
 
 - K7.1 Explicit command. A newer kit reaches an existing corpus only through an upgrade or migrate command, dry run by default.
-- K7.2 No content rewrite. The upgrade changes structure only; content changes are proposals. Run records and the decision log are untouched.
-- K7.3 Layout version. The corpus records its layout version or the kit version that last upgraded it, so an upgrade knows its starting point.
+- K7.2 No content rewrite. Compare a disposable tree before preview, after preview and after apply. Preview changes nothing. Apply changes only the proposed structure. Preserve run records and the decision log.
+- K7.3 Layout version. Check the corpus records both layout and last upgrading kit versions after apply.
 
 ## The record
 

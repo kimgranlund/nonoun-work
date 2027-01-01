@@ -4,7 +4,7 @@ Detail for areas 5 and 6 of the corpus-kit skill: the forms, bundled versus link
 
 ## Forms
 
-The stamp skill always asks which form; the forms target different hosts, so a guess wastes the stamp. Each form emits into its own folder and stays pure.
+Ask which supported form to stamp. Build only that form. A small kit can support just a bundled skill.
 
 | | plugin | skill | server | project |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ One file at the output root of every form, for example `PROVENANCE.json`:
 ```json
 {
   "authored_by": {"plugin": "KIT-NAME", "version": "1.4.0"},
-  "stamped_with": {"skill": "stamp", "form": "plugin", "flags": ["--linked"]},
+  "stamped_with": {"skill": "stamp", "form": "skill", "flags": []},
   "stamped_at": "2026-06-19",
   "corpus_stage": 3
 }
@@ -35,7 +35,7 @@ It is static data. The output never calls the kit, and a newer kit reaches it on
 
 ## Verify
 
-`stamp.py verify ROOT --form FORM` runs before any handover and fails on:
+Implement verify in the kit's stamp script. For example, after exporting a bundled skill named recipes, run `python3 scripts/stamp.py verify OUT/skill/recipes --form skill` from the kit root (requires Python 3 and your script). Check the folder holding the record. Resolve skill citations from `references/`. Before handover, fail on any of these:
 
 - a missing or malformed provenance record, or one whose version differs from the kit's manifest;
 - a missing manifest, server, consult skill or corpus for the form;
@@ -44,7 +44,7 @@ It is static data. The output never calls the kit, and a newer kit reaches it on
 - a registration file another host reads with a variable that host does not expand;
 - in a consumer face, private material anywhere in the consumer view, or a public citation that does not resolve there ([consumer visibility](#consumer-visibility)).
 
-The stamp script's selftest stamps every form into a temporary folder, runs verify, then mutates each output (removes the record, changes its version, adds a script to a skill form) and expects verify to fail each time.
+In a temporary folder, stamp each supported form and verify it. Remove the record, change its version and add a script to a pure skill in separate copies. Each must fail.
 
 ## Consumer visibility
 
@@ -64,7 +64,7 @@ Check the view the consumer gets, not the stamp's file list:
 - Linked: the same results from the server pointed at the directory the consumer's setting names. A link to the full maintainer corpus exposes all of it; point it at a consumer view.
 - After an updated stamp: rebuild the indexes, restart the server and check the actual results again. An earlier pass does not carry over; a cached search result can still hold what the files no longer do.
 
-Kit authors add a local visibility selftest to the stamp script's. Its fixture is fictional: `00-sources/FILE_X.md` with body `BODY_Y` and contributor `META_Z`, and a finding that cites the file and lists the contributor. Run each case on a bundled and a linked view, before and after a new stamp:
+Add a local visibility selftest. Use a fictional private `00-sources/FILE_X.md` with body `BODY_Y` and contributor `META_Z`, and a finding citing both file and contributor. Test each supported view (bundled or linked) before and after a new stamp:
 
 | Case | Expect |
 |---|---|
@@ -79,7 +79,7 @@ In every case the maintainer corpus is byte-identical afterwards and its private
 
 ## Versioning
 
-A bundled corpus is a snapshot; shipping it is a release. When the corpus changes, re-stamp from the source and bump the version. The editable corpus lives in its own version-controlled home, never inside an installed plugin, whose cache is read-only.
+Version the output separately from the authoring kit. For a skill, record the release in a tag or output directory. Re-stamp a changed corpus from its editable home under a new release. Leave installed copies untouched.
 
 ## Retrieval by size
 
