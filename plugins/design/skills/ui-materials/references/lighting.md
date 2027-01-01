@@ -12,13 +12,13 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
 - **Paint roles** carry them. Every shade and lit colour a table uses is a paint role, `--colors-paint-<use>`: a literal
   colour made from [paint.json](paint.json) by one of two routes. No table derives a colour in the browser.
   - **A ui-colors system**: ui-colors generates the roles in every mode through its `translucent` request key
-    (`node scripts/request.mjs` prints the request, `node scripts/request.mjs --merge request.json` merges it in).
-  - **Any other palette** (family files, Radix, a system's own library): `node scripts/request.mjs --css --shade <c> --face <light> <dark> --ground <light> <dark> --signal <light> <dark>`
+    (`node scripts/request.mjs` prints the request, `node scripts/request.mjs --merge request.json` prints the merged request).
+  - **Any other palette** (family files, Radix, a system's own library): `node scripts/request.mjs --css --shade '#151515' --face '#ffffff' '#303030' --ground '#f8f8f8' '#101010' --signal '#663311' '#ffbb88'`
     prints a stylesheet of every role as `light-dark(<light>, <dark>)`, with the same alphas, dark rule and cast and
-    recess alphas. Each colour is an opaque `#hex` or `oklch(L C H)`: the shade is the near-black of the neutral, the face
+    recess alphas. Set CSS `color-scheme` on the component or an ancestor. Replace the examples with quoted, opaque `#hex` or `oklch(L C H)`: the shade is the near-black of the neutral, the face
     the raised neutral face, the ground the base ground's fill and the signal the emissive colour, in the light and the
-    dark scheme. Lit is white and the dark shade black unless `request.mjs --dark-shade <c>` says otherwise. A base not
-    given leaves its roles out, with a note on stderr; so does a missing ui-geometry for the cast and recess roles.
+    dark scheme. Lit is white and the dark shade black by default (see the dark shade option in `scripts/request.mjs`).
+    Missing bases omit roles with a warning. Cast and recess roles use the bundled calculator.
     `scripts/check.mjs` holds this route to the ui-colors one: given the bases a default system resolves, both give
     the same roles and values.
 - **Scheme multipliers** scale the alphas, because a dark scheme needs stronger shade and much weaker lit. They are applied
@@ -69,7 +69,8 @@ fill equals what it floats over (fills.md › Separating reliefs without edges).
    direction and colour: layer k takes `--colors-paint-cast-<k>`, the shade colour at ui-geometry's alpha for that layer and
    scheme. Levels are ui-geometry's: `raised` for controls (`--raised-shadow-1`), `popup` for resting cards,
    popovers and a device standing as a part (`--raised-shadow-2`, `--overlay-shadow`), `floating` for floating bars and
-   `modal` for dialogs.
+   `modal` for dialogs. Run `node scripts/derive.mjs --elevation popup` for the overlay or `node scripts/derive.mjs --elevation raised`
+   for its button. Use the y and blur columns in px, x = y/4 for the leaning light, and cast role 1 for row k = 0.
 5. **Texture**, optional: grain (SVG noise), brushing (a fine repeating gradient), a grip field of dimples, each at 7%
    opacity or less.
 6. **Context**: the ground answers a part: a cavity (an inset shadow) around a key sitting in a hole, or a seam (a dark

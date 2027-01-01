@@ -8,22 +8,24 @@ Transmission is what an overlay body, or a pane over a display, does with what's
 | `frosted` | translucent face over a light blur (8px): the backdrop keeps its colour and soft shapes | its lit lower inner edge, and reflections over the display |
 | `clear` | translucent face over a 3px blur: the backdrop keeps its shapes. The lens is added where it runs. | as frosted, with the clear rim below |
 
-It never touches ground parts, raised parts, solid faces or emissive faces. A button never turns translucent. A tooltip with
-a solid face stays solid. Transmission writes only the tokens in [terms.json](terms.json) › `transmissionReach`.
+A resting card stays opaque. Open it over content (overlay · ground · neutral) to see glass. Its button stays opaque
+(base · raised · solid for a primary action). Transmission writes only the tokens in [terms.json](terms.json) › `transmissionReach`.
 
 ## Glass bodies
 
 A glass face is the raised face's colour at an alpha, as paint roles that ui-colors generates ([paint.json](paint.json):
-62% over 46% frosted, 66% over 54% clear). Nothing mixes a colour in the browser. These are starting values: one consuming
-system needed 0.90 over 0.84 frosted and 0.92 over 0.86 clear in the light scheme, and 0.80 over 0.72 clear in the dark one.
+62% over 46% frosted, 66% over 54% clear). Nothing mixes a colour in the browser. Set `--glass-k` on the settings element before
+using the filter (1 for a white backdrop in the light scheme, 0.6 in the dark scheme). Add the lit rim and cast below.
 
 ```css
-/* frosted */
---overlay-face: linear-gradient(180deg, var(--colors-paint-glass-frosted-top), var(--colors-paint-glass-frosted-bottom));
---overlay-backdrop: blur(8px) saturate(1.2) brightness(var(--glass-k));
-/* clear */
---overlay-face: linear-gradient(180deg, var(--colors-paint-glass-clear-top), var(--colors-paint-glass-clear-bottom));
---overlay-backdrop: blur(3px) saturate(1.6) brightness(var(--glass-k));
+[data-transmission="frosted"] {
+  --overlay-face: linear-gradient(180deg, var(--colors-paint-glass-frosted-top), var(--colors-paint-glass-frosted-bottom));
+  --overlay-backdrop: blur(8px) saturate(1.2) brightness(var(--glass-k));
+}
+[data-transmission="clear"] {
+  --overlay-face: linear-gradient(180deg, var(--colors-paint-glass-clear-top), var(--colors-paint-glass-clear-bottom));
+  --overlay-backdrop: blur(3px) saturate(1.6) brightness(var(--glass-k));
+}
 
 .menu { background: var(--overlay-face); box-shadow: var(--overlay-shadow);
         backdrop-filter: var(--overlay-backdrop); -webkit-backdrop-filter: var(--overlay-backdrop); }
@@ -129,8 +131,15 @@ Without lighting there is no cover pane: a pane is seen only through its reflect
 - **Transmission needs a backdrop.** Over a plain ground, glass looks like a grey card. Showcases put scrolling, colourful,
   high-contrast content under every overlay, with large shapes (frost turns them into a glow) and fine lines (clear glass
   keeps them, and the lens bends them).
-- **Legibility.** Check text against the *worst* backdrop (black and white stripes, a saturated image) at the lowest face
-  opacity. If it fails, raise the tint or the blur. Don't thin the text. Over clear glass, also measure backdrop text
+- **Legibility.** Set the project's APCA Lc target for the text size and weight first (`apca.ui` is for non-text).
+  In each scheme capture the actual picture, a saturated image, black, white and stripes. Repeat with both stops at the thinnest alpha.
+  Hide just the glyphs to sample the painted background under each label, including highlights. Pair each sample with
+  the full ink there (composite translucent ink first). Use the lowest Lc per label. Measure button ink on its own face.
+  From the skill folder, substitute the ink and background sRGB bytes in this example (dark glass over a light picture):
+  `node -e 'import("./scripts/pixel.mjs").then(({lc}) => console.log(lc([204,204,204], [87,87,87]).toFixed(2)))'`
+  This prints Lc 58.65 and misses an example target of 60. A miss fails even on the default material. Raise the tint in a copy
+  of paint.json (both glass stops for the chosen transmission), regenerate with `node scripts/request.mjs --paint copy.json`
+  plus the original palette flags, and measure again. If needed use an opaque face. Over clear glass, also measure backdrop text
   through the body: it should fall under about an eighth of the body text's contrast (Lc 8 against Lc 58 in one consuming
   system).
 - **The containing block.** A backdrop filter also makes the body the containing block of its fixed and absolute

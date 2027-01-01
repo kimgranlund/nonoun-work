@@ -23,7 +23,7 @@ Read the row whose question is open. Paths are relative to this file.
 | How do frosted and clear glass, cover panes and the lens work? | [references/transmission.md](references/transmission.md) | `transmission` is not `opaque`, or a lens misbehaves |
 | How do line and mono rendering work? | [references/line-and-mono.md](references/line-and-mono.md) | `delineation: line` or `chroma: mono` |
 | How do the settings combine, and how are the CSS tables laid out? | [references/composition.md](references/composition.md) | Writing the token tables, or a combination looks wrong |
-| Which shade, lit and glass colours does lit paint use, and how are they generated? | [references/paint.json](references/paint.json); `node scripts/request.mjs` prints it as a ui-colors request, `request.mjs --css` as a stylesheet | Generating a colour system for Physical, Frosted or Glass |
+| Which shade, lit and glass colours does lit paint use, and how are they generated? | [references/paint.json](references/paint.json); [lighting.md](references/lighting.md) gives both commands | Generating a colour system for Physical, Frosted or Glass |
 | What must a material showcase show? | [references/showcase.md](references/showcase.md); the canvas itself is **ui-showcase-bento** | Planning a showcase or a specimen sheet |
 | What does a word mean here, and which skill owns it? | [references/terms.json](references/terms.json) | A term is disputed, or a word appears in two skills |
 
@@ -106,7 +106,7 @@ list stays the materials in use (a judgement: no check holds it).
 | Setting | Touches |
 |---|---|
 | lighting | every neutral and solid face (shading), every raised part (bevel + cast), every recessed part (inward shadow), emissive faces (glow) and holes |
-| transmission | **overlay** bodies with a neutral face (a glass body), and, when lit, **display** faces (a cover pane over a screen). Never ground, raised, solid or emissive faces, and never a neutral recess: a field, well, track or tray stays cut into its ground (a cover pane on it reads as a raised glass panel). |
+| transmission | **overlay · ground · neutral** bodies and, when lit, recessed **display** faces. A resting card, a button and a neutral recess stay opaque. |
 | delineation | every face (fill → the base ground's colour) and every shadow (→ an even line ring). A solid face becomes a heavier ring in its ink. |
 | chroma | the primary solid, solid and emissive colours, data marks, ordinary media. Neutral greys stay. |
 
@@ -149,9 +149,9 @@ In a system with one neutral `--element` and `--overlay` fall back, and in the d
 roles so a raised face stays lighter than its ground and a held key darker than the key at rest: [fills.md](references/fills.md).
 
 Lit and transmissive tables also read **paint roles** (`--colors-paint-<use>`), declared in [paint.json](references/paint.json)
-as literals by one of two routes ([lighting.md](references/lighting.md)): ui-colors generates them from the fragment
-`node scripts/request.mjs` prints, or `node scripts/request.mjs --css` prints them for any other palette. Flat and Outline
-use none; Physical, Frosted glass and Glass need one route.
+as literals. Feed the output of `node scripts/request.mjs` to ui-colors or supply base colours to
+`node scripts/request.mjs --css` ([lighting.md](references/lighting.md)). Flat and Outline use none.
+Physical, Frosted glass and Glass need one route.
 
 Each setting is a token table under its own attribute (`data-lighting`, `data-transmission`, `data-delineation`,
 `data-chroma`). The preset attribute expands to the four, by a line of script or by hand. `data-lens` (`on` · `off`) is
@@ -160,7 +160,7 @@ catalogue of every token and input, with its writers and defaults, is [terms.jso
 
 ## Procedure: building a component
 
-1. **Geometry.** Get stratum, height, insets, radius, nesting and elevation level from **ui-geometry**. Put no lengths in the paint: shadows take ui-geometry's elevation and inset series, and only the half-pixel and 1px rings and lips are fixed lines (lighting.md).
+1. **Geometry.** Use **ui-geometry** or `node scripts/derive.mjs` for stratum, height, insets, radius and nesting. See lighting.md for elevation. Put no lengths in the paint: shadows take ui-geometry's elevation and inset series, and only the half-pixel and 1px rings and lips are fixed lines (lighting.md).
 2. **Anatomy.** List the parts. Give each one a layer, relief and face, by job (rule 1). Anything that only informs is a mark.
 3. **Check the rules.** Grounds nest (2), relief alternates (3), pairs are compatible (4).
 4. **States** as attribute moves (rule 5), using the state table in [construction.md](references/construction.md).
@@ -180,7 +180,7 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 | Transmission writes only overlay tokens, the display shadow, the display cover and `--glass-k`. | `check.mjs`: `reach`, `reachRow` |
 | Every material preset uses only declared setting values, and every copy of the sets matches terms.json. | `check.mjs`: `presets`, `paintPasses`, `bento`, `bentoWords` |
 | Without lighting, adjacent reliefs separate by fill or line, operable boundaries meet ui-colors' APCA threshold for non-text (`apca.ui`), and lines are even rings on all sides, because an unlit material has no light direction. This skill states no contrast ratio of its own. | ui-colors' contrast report (`system.json` › `contrast`), render, judgement; `check.mjs`: `ratios` |
-| Text over a transmissive body meets its contrast target over the worst backdrop it can sit on. | Render, judgement |
+| Text over a transmissive body meets its contrast target over the worst backdrop it can sit on. | [Measure the rendered pairs](references/transmission.md#traps); `check.mjs`: `glass` checks the example |
 | `prefers-reduced-transparency` makes transmission `opaque`; `forced-colors` and `prefers-contrast: more` switch to `line` (ui-colors' contrast modes apply as well); forced colours drop shadows, so a needed edge is a border or pseudo-element. | `check-paint.mjs`: `edges`; render with the media emulated |
 | Marks are drawn identically in every material apart from chroma, and never take a shadow. | Render, judgement |
 | One word, one meaning: no avoided word or hedge in a rule doc, no alias that names another concept, a value or a sibling's word, and every word listed as a sibling's is in that sibling's vocabulary. | `check.mjs`: `words`, `hedges`, `aliases`, `foreign` |
@@ -192,10 +192,9 @@ Each names its check. "Render" means the verification matrix in [showcase.md](re
 Run from this skill's folder:
 
 ```sh
-node scripts/check.mjs     # every check above, then its negative controls; exits 1 on any failure
-node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # rendered layers, edges, artwork (Chromium; edges also Firefox)
-node scripts/request.mjs   # the ui-colors request fragment for the paint roles; its header lists the options
+node scripts/check.mjs     # static checks and controls only
+node scripts/check-paint.mjs <project-with-playwright> [layers|edges|mono]   # examples only (Chromium; edges also Firefox)
+node scripts/request.mjs   # ui-colors fragment; see scripts/request.mjs for options
 ```
 
-Run it after editing this file, a reference or terms.json. What the three siblings say comes from the generated
-`scripts/peers.json`, so no sibling needs to be installed.
+Run `node scripts/check.mjs` after edits. Generated `scripts/peers.json` supplies the sibling data.

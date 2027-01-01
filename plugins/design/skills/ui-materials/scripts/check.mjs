@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lc } from './pixel.mjs';
 import { fragment, castAlphas } from './request.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -182,10 +183,10 @@ const CHECKS = {
   },
 
   // Every custom property any doc names is a declared token or input, a layer slot, or a ui-colors role (--colors-*). A flag inside an
-  // inline `request.mjs …` command is a command-line flag, not a property.
+  // inline request or elevation command is a command-line flag, not a property.
   closure(c) {
     const f = [], known = new Set([...Object.keys(c.terms.tokens), ...Object.keys(c.terms.inputs), ...(c.terms.concepts.find((k) => k.id === 'layer-slot')?.names || [])]);
-    const roles = c.colors ? colorRoles(c.colors) : null, cmd = (t) => t.replace(/`[^`\n]*request\.mjs[^`\n]*`/g, (x) => ' '.repeat(x.length));
+    const roles = c.colors ? colorRoles(c.colors) : null, cmd = (t) => t.replace(/`node scripts\/derive\.mjs --elevation (?:popup|raised)`|`[^`\n]*request\.mjs[^`\n]*`/g, (x) => ' '.repeat(x.length));
     for (const [doc, text] of Object.entries(c.docs)) for (const m of cmd(text).matchAll(/--[a-z][a-z0-9-]*/g)) {
       const t = m[0]; if (t.endsWith('-')) continue;                       // a pattern such as --colors-<role>
       if (t.startsWith('--colors-paint-')) continue;                       // a paint role: the `paint` check holds these
@@ -392,6 +393,25 @@ const CHECKS = {
     return f;
   },
 
+  // Check the glass recipes a reader copies and the measured pair in the legibility example.
+  glass(c) {
+    const f = [], doc = c.docs['references/transmission.md'];
+    const definition = c.terms.concepts.find((k) => k.id === 'transmission')?.definition || '';
+    for (const [kind, blur] of [['frosted', 8], ['clear', 3]]) {
+      const css = doc.split(`[data-transmission="${kind}"] {`)[1]?.split('}')[0] || '';
+      if (!css.includes(`--overlay-face: linear-gradient(180deg, var(--colors-paint-glass-${kind}-top), var(--colors-paint-glass-${kind}-bottom))`) ||
+          !css.includes(`--overlay-backdrop: blur(${blur}px)`) || !definition.includes(`(${blur}px blur`))
+        f.push(`${kind}: check the face stops and ${blur}px blur in transmission.md and terms.json`);
+    }
+    const sample = doc.match(/lc\((\[\d+,\d+,\d+\]), (\[\d+,\d+,\d+\])\)/);
+    const expected = doc.match(/prints Lc ([\d.]+) /);
+    if (!sample || !expected || lc(JSON.parse(sample[1]), JSON.parse(sample[2])).toFixed(2) !== expected[1])
+      f.push('transmission.md: check the ink and backdrop against the printed Lc');
+    if (/worse than the default material/.test(c.docs['references/construction.md']))
+      f.push('construction.md: the default material can miss the text target too');
+    return f;
+  },
+
   // Contrast floors are ui-colors' APCA thresholds: no doc or term here states a contrast ratio or a WCAG criterion number.
   ratios(c) {
     const f = [], re = /(?<![\d.])\d+(?:\.\d+)?:1\b|\b1\.4\.11\b/g;
@@ -569,7 +589,10 @@ const addDoc = (c, s) => { c.docs['references/fills.md'] += '\n\n' + s + '\n'; r
 const CONTROLS = {
   terms: (c) => { c.terms.concepts.push(clone(c.terms.concepts[0])); return c; },
   contract: (c) => { delete c.terms.tokens['--hole-face']; return c; },
-  closure: (c) => addDoc(c, 'Paint it with `--undeclared-face`.'),
+  closure: [
+    (c) => addDoc(c, 'Paint it with `--undeclared-face`.'),
+    (c) => addDoc(c, 'Run `node scripts/derive.mjs --elevation popup`, then paint with `--elevation`.'),
+  ],
   inputs: [
     (c) => { c.terms.inputs['--bg'].uiColors = 'bg-nonexistent'; return c; },
     (c) => { delete c.terms.inputs['--element'].fallback; return c; },
@@ -614,6 +637,12 @@ const CONTROLS = {
   paintCss: [
     (c) => { if (c.cssArgs) { const p = clone(c.paint); p.roles['bevel-top'].alpha = 0.9; c.css = cssRun(c.cssArgs, p); } return c; },
     (c) => { if (c.cssArgs) { const p = clone(c.paint); p.roles['glass-clear-top'].alpha = 0.6; c.css = cssRun(c.cssArgs, p); } return c; },
+  ],
+  glass: [
+    (c) => { const t = c.terms.concepts.find((k) => k.id === 'transmission'); t.definition = t.definition.replace('8px blur', '16px blur'); return c; },
+    (c) => { c.docs['references/transmission.md'] = c.docs['references/transmission.md'].replace('glass-clear-top)', 'glass-frosted-top)'); return c; },
+    (c) => { c.docs['references/transmission.md'] = c.docs['references/transmission.md'].replace('[87,87,87]', '[48,48,48]'); return c; },
+    (c) => { c.docs['references/construction.md'] += 'Fail only if worse than the default material.'; return c; },
   ],
   ratios: [
     (c) => addDoc(c, 'Its boundary must reach 3:1.'),
