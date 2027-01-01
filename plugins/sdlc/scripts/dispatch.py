@@ -2141,8 +2141,35 @@ PRUNE_LIMIT = 20
 PRUNE_HELP = (
     'Listing forgets entries recorded before their session ended (sessions.jsonl), or on a done or dropped ticket '
     'when the completed attempt matches the name and agent id and its Claude parent has exited. '
-    'It keeps current-session entries and those with a running attempt or live parent, owner or child process. '
+    'It keeps current-session entries and those with a running attempt or live parent, owner or child process in any registered worktree. '
     'Above 20 entries it shows the newest 20 first. It never stops an agent.')
+
+
+def prune_attempts(root):
+    """The queue is shared, but each registered checkout holds its own attempt records."""
+    def unreadable(error):
+        raise error
+
+    trees = worktrees(root)
+    if not trees:
+        raise OSError('cannot list worktrees')
+    for tree, _ in trees:
+        state = Path(tree) / '.sdlc'
+        if not Path(tree).is_dir():
+            raise OSError('cannot inspect worktree')
+        try:
+            state.lstat()
+        except FileNotFoundError:
+            continue
+        for here, dirs, files in os.walk(state, onerror=unreadable):
+            dirs[:] = [d for d in dirs if d not in SWEEP_SKIP]
+            for filename in files:
+                if filename.endswith('.attempt.json'):
+                    path = Path(here) / filename
+                    data = read_attempt(path)
+                    if not data:
+                        raise OSError('invalid attempt record')
+                    yield here, data
 
 
 def prune_finished(root, entries, session):
@@ -2180,12 +2207,8 @@ def prune_finished(root, entries, session):
             gone.add(e['name'])
     if keep == by_name.keys():
         return entries
-    for directory in attempt_dirs(root):
-        for path in Path(directory).glob('*.attempt.json'):
-            try:
-                data = read_attempt(path)
-            except (OSError, Refuse):
-                return entries  # cannot rule out a running attempt
+    try:
+        for directory, data in prune_attempts(root):
             agent_id = data.get('agent_id')
             name = data.get('agent_name')
             matches = {n for n in (name, data.get('name'), agent_id) if isinstance(n, str) and n in by_name}
@@ -2203,6 +2226,8 @@ def prune_finished(root, entries, session):
                 task = order.task_dir(directory)
                 if task and ticket_closed(task):
                     gone.add(name)
+    except (OSError, Refuse, UnicodeError):
+        return entries  # cannot rule out a running attempt in another checkout
     return [e for e in entries if e['name'] in keep or e['name'] not in gone]
 
 
@@ -6584,6 +6609,22 @@ def selftest(spec=None, listing=False):
                      and '6 from other sessions' in visible[-1] and '1 more; show all:' in visible[-1])
             put(queue, json.dumps(pending[:20]))
             case('T-1642 exactly 20 needs no summary', len(listing()) == 20 and listing() == listing('--all'))
+
+            lane = tmp / 'live lane'
+            subprocess.run(['git', '-C', str(repo), 'worktree', 'add', '-q', '--detach', str(lane)], check=True)
+            attempt = lane / '.sdlc/runtime/tasks/t/worker.attempt.json'
+            put(attempt, json.dumps(dict(agent_name='worker', agent_id='id', status='running', parent_pid=live)))
+            worker = dict(name='worker', agent_id='id', session='ended', recorded_at=before)
+            for checkout in (lane, repo):
+                put(queue, json.dumps([worker, old[0]]))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = main(['prune', '--root', str(checkout)])
+                case('T-1642 prune from %s keeps a running linked agent and drops only its ended peer' % checkout.name,
+                     rc == 0 and json.loads(queue.read_text()) == [worker])
+            put(attempt, '{')
+            put(queue, json.dumps([worker]))
+            listing()
+            case('T-1642 unreadable linked attempt keeps the shared entry', json.loads(queue.read_text()) == [worker])
 
     @cases(2)
     def case_team_solo():
