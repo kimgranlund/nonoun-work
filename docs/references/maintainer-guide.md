@@ -156,6 +156,20 @@ python3 plugins/sdlc/scripts/gate_lock.py run --need compute_units=6 --nice -- b
 
 The batch runs all jobs selected since that commit, including ticket issue tests that the single-ticket fast gate skips. Even if a job fails, the design gate follows with browser checks for affected skills. A browser skip leaves the batch incomplete. Read the final report for the commit, base, counts, times and failures.
 
+### Preview and land a checked batch
+
+From clean `main`, run `python3 scripts/land-batch.py trial --local LOG --draft DRAFT` with the successful batch report and settlement draft.
+The preview checks the proposed merge with `loosened.py` from `main`. It prints each sign and stops if any lacks approval.
+
+Only with the person's written approval, append `--approved "WHO: WHY"` and one `--sign "LINE"` per approved line.
+Quote each line literally for your shell. Preserve the order, counts and spaces.
+A missing, extra or changed line stops the command. All other checks still apply.
+
+Only the maintainer session may append `--go` after separate authorization to land and push.
+That run prints the approval and saves it with the lines in `land-<checked-commit>.json` in the trial's Git directory.
+After an interruption, repeat the command with the same inputs. You can omit both approval options once saved.
+The command checks the lines again and refuses a different approval.
+
 ### Settle an accepted batch
 
 Only the maintainer session uses this after the reviewed commits reach `main`. Update the checkout first. Use a private JSON file outside the repository with one record per accepted pull request. Supply the complete head, the reviewer's decision and sentence, and optionally a reason to leave the ticket open.
