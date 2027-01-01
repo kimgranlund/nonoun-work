@@ -19,14 +19,14 @@ Arguments: `$ARGUMENTS` (a task dir such as `<work root>/<slug>/`, the work root
 
 Run from the repo root. Without the plugin script, read the supplied handoff and available results directly. Report incomplete coverage.
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists files as `<kind> TAB <path>` using project settings. Default to the current task dir. Omit `--scope <task dir>` only when no task is current to scan all open tasks. Read all `handoff` and `result` paths (newest results per role), ignore `notes`. Report lookup errors and stop.
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` uses project settings. Read the first two tab-separated fields (kind and path). Ignore trailing status fields. Default to the current task dir. Omit `--scope <task dir>` only when no task is current to scan all open tasks. Read all `handoff` and `result` paths (newest results per role), ignore `notes`. Report lookup errors and stop.
 
 Scan for items still open:
 
 - `(gap: ...; default: ...)` lines in the task handoff's `## Intent`, written by the /clarify flow.
 - `## Plan review` entries in the task handoff that are still unanswered.
 - Builder `## Notes`, verifier `## For the next attempt`, and, when /file ran, filer output in the listed results that ask for a user decision.
-- Group unasked `decide:` follow-ups into one choice of one ticket or none. Use the close preview for tickets (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py close <slug> --dry-run`, add `--filer` after /file). For drafts or unavailable previews read verifier Notes and any filer output directly.
+- Group unasked `decide:` follow-ups into one choice of one ticket or none. Use the close preview for tickets (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py close <slug> --dry-run`, add `--filer` after /file). The host may request permission for this preview. For drafts or unavailable previews read verifier Notes and any filer output directly.
 - Unanswered questions from this session and unresolved user choices in Intent or the linked design. Skip planning defaults needing no user decision.
 
 Ground every item in something actually raised, and note where. Do not invent items.
