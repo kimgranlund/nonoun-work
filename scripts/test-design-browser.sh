@@ -37,7 +37,8 @@ fs.appendFileSync(`${ctl}/exec.log`, `${id}\n`);
 fs.appendFileSync(`${ctl}/starts`, `${Date.now()} ${id}\n`);
 if (fs.existsSync(`${ctl}/children`)) {
   const { spawn } = await import('node:child_process');
-  const child = spawn('sleep', ['60']);
+  // macOS can hide /bin/sleep's environment. Use the same runtime as the stub.
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
   fs.appendFileSync(`${ctl}/children`, child.pid + '\n');
 }
 fs.appendFileSync(`${ctl}/events`, `begin ${id} ${process.pid}\n`);
@@ -88,9 +89,94 @@ echo 'import os, sys; os.execvp("node", ["node", "scripts/stub.mjs"] + sys.argv[
 for p in "$repo"/plugins/design/skills/wireframe-review/scripts/check-*.mjs; do cp "$T/stub.mjs" "$S/wireframe-review/scripts/$(basename "$p")"; done
 for f in inspector-panel/examples/demo.html minimal-system-jig/jig.html token-reference/index.html; do echo '<!doctype html><title>stub</title>' >"$S/ui-kit-inspector/examples/$f"; done
 export STUB_CTL="$T/ctl" DESIGN_WORKFLOW_CHECK="$T/stub.mjs"
+# The runner exports DESIGN_BROWSER_CHECK only to checks. Both it and
+# STUB_CTL survive in their children, even after reparenting or a relative
+# launch. A recycled process number alone never identifies a check.
+unset DESIGN_BROWSER_CHECK
+cat >"$T/workers.py" <<'PYTHON'
+import os, re, signal, subprocess, sys, time
+
+def rows(options):
+    # BSD ps flags on macOS and Linux. Never print a command or environment.
+    try:
+        output = subprocess.check_output(['ps', options, '-o', 'pid=,command='])
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit('cannot verify processes with ps')
+    for line in output.splitlines():
+        fields = line.split(None, 1)
+        if len(fields) == 2 and fields[0].isdigit():
+            yield int(fields[0]), fields[1]
+
+def stubs():
+    ctl = b' STUB_CTL=' + os.environb[b'STUB_CTL'] + b' '
+    found = {}
+    for pid, row in rows('axeww'):
+        row = b' ' + row + b' '
+        if ctl not in row:
+            continue
+        check = re.search(rb' DESIGN_BROWSER_CHECK=([a-zA-Z0-9_./:-]+) ', row)
+        if check:
+            found[pid] = check[1].decode()
+    return found
+
+def runners(script, scratch):
+    # macOS can hide the environment of /bin/bash. Match the actual script
+    # and this test's private scratch argument, shared by all parallel calls.
+    args = re.escape(os.fsencode(script + ' ' + scratch))
+    command = re.compile(rb'^(?:\S*/)?bash ' + args + rb'(?: |$)')
+    return [pid for pid, row in rows('axww') if command.match(row)]
+
+if len(sys.argv) == 1:
+    # Probe with the same runtime and markers as both the stub and its child.
+    with subprocess.Popen(['node', '-e', 'process.stdin.resume()'], stdin=subprocess.PIPE,
+                          env=dict(os.environ, DESIGN_BROWSER_CHECK='probe')) as probe:
+        live = stubs()
+        if live.pop(probe.pid, None) != 'probe':
+            sys.exit('cannot verify stub identity with ps')
+    for pid, name in live.items():
+        print(f'    | still running: {name} (pid {pid})')
+    sys.exit(bool(live))
+
+owner, script, scratch = sys.argv[1:]
+if owner == 'probe':
+    with subprocess.Popen(['bash', script, scratch], stdin=subprocess.PIPE) as probe:
+        if probe.pid not in runners(script, scratch):
+            sys.exit('cannot verify runner identity with ps')
+    sys.exit(0)
+
+# If the test shell alone dies, ask its runners to clean up their own
+# checks and inspector servers. This works even after an untrappable KILL.
+while os.getppid() == int(owner):
+    time.sleep(0.2)
+for pid in runners(script, scratch):
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+PYTHON
+no_stubs() { python3 "$T/workers.py"; }
+# Confirm both kinds of process are visible before starting any runners.
+# Both probes exit when Python closes their stdin.
+no_stubs || exit 1
+echo 'read -r _' >"$T/check-design-browser.sh"
+python3 "$T/workers.py" probe "$T/check-design-browser.sh" "$T/scratch" || exit 1
+# Keep the watcher out of the two bare waits below.
+python3 "$T/workers.py" "$$" "$gate" "$T/scratch" &
+disown "$!"
+
 reset_ctl() { rm -rf "$STUB_CTL"; mkdir -p "$STUB_CTL"; : >"$STUB_CTL/exec.log"; : >"$STUB_CTL/starts"; }
 reset_ctl
-gate() { bash "$gate" "$T/scratch" --skills "$S" "$@"; }
+# A shell waiting on a foreground command can defer INT until it finishes.
+# wait on a background job instead so a signal to the test alone ends it.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+gate() {
+  # A background group such as widths must not start another runner after
+  # the main test shell has died. Bash keeps $$ across these subshells.
+  kill -0 "$$" 2>/dev/null || exit 1
+  bash "$gate" "$T/scratch" --skills "$S" "$@" &
+  wait "$!"
+}
 # Exercise the actual landing command in a tiny repository. Keep the browser
 # stubs out of the tracked script audit. Headless checks have no real pages.
 landing="$T/landing"
@@ -257,7 +343,7 @@ for bad in '' 0 4 02 '1 2' auto; do
 done
 
 landing_width() {
-  local cores=$1 width=$2 why="$1 cores" rc pid live=0
+  local cores=$1 width=$2 why="$1 cores" rc
   reset_ctl
   printf 'creative-team/workflow:%s sleep 0.5\n' chromium firefox webkit >"$STUB_CTL/plan"
   if [ -n "${3:-}" ]; then
@@ -278,10 +364,7 @@ landing_width() {
     END { exit bad || n || peak!=want || NR!=10 }
   '\'' "$STUB_CTL/events"' "$T/land.out"
   if [ "$cores" = 12 ] && [ "$width" = 3 ]; then
-    while read -r _ _ pid; do
-      if kill -0 "$pid" 2>/dev/null; then live=1; fi
-    done <"$STUB_CTL/events"
-    check "parallel failure blocks landing by id and leaves no workers" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[creative-team/workflow:webkit\]" "$T/land.out" && [ "$live" = 0 ]' "$T/land.out"
+    check "parallel failure blocks landing by id and leaves no workers" '[ "$rc" = 1 ] && grep -q "^FAIL .*\[creative-team/workflow:webkit\]" "$T/land.out" && no_stubs' "$T/land.out"
   else
     check "landing passed ($width from $why)" '[ "$rc" = 0 ]' "$T/land.out"
   fi
@@ -462,7 +545,7 @@ livid=$(tail -n 1 "$STUB_CTL/exec.log"); live=$(printf '%s' "$livid" | tr '/:' '
 check "the 5 s window ends the call (124) after $ran of 6 starts" '[ $rc = 124 ] && [ "$ran" -ge 1 ] && [ "$ran" -lt 6 ]' "$T/w.out"
 check "the window ended it while a stub advanced" '[ "$HOST_END" = "stub mid-run" ] && [ "$(cat "$STUB_CTL/progress-$live")" -ge 2 ]' "$T/w.out"
 p1=$(cat "$STUB_CTL/progress-$live"); sleep 0.5
-check "the interrupted stub stopped with the call" '[ "$(cat "$STUB_CTL/progress-$live")" = "$p1" ]'
+check "the interrupted stub stopped with the call" '[ "$(cat "$STUB_CTL/progress-$live")" = "$p1" ] && no_stubs'
 check "no usage, launch or dependency error" '! grep -qiE "usage:|cannot find|not found|ERR_MODULE" "$T/w.out"' "$T/w.out"
 gate --results "$T/r1" --summary >"$T/s.out" 2>&1; rc=$?
 check "summary after the window: exit 1, the killed check interrupted, the rest missing" '[ $rc = 1 ] && grep -q "^interrupted .*ended with no record" "$T/s.out" && grep -q "^missing " "$T/s.out"' "$T/s.out"
@@ -511,7 +594,15 @@ grep '^ok ' "$T/s.out" | awk '{print $2}' >"$T/ids.parts"
 check "summary passes: $total of $total" '[ $rc = 0 ] && grep -q "^design browser summary: $total of $total checks passed" "$T/s.out"' "$T/s.out"
 check "partitioned ids equal the full run's ids" 'cmp -s "$T/ids.parts" "$T/ids.full"'
 check "each id ran once across the calls" '[ "$(sort "$STUB_CTL/exec.log")" = "$(sort "$T/ids")" ]'
-check "no server left after the inspector group" 'for u in $(cat "$STUB_CTL/urls"); do ! curl -fsS -o /dev/null "$u" 2>/dev/null || exit 1; done'
+no_server() {
+  local url
+  [ -s "$STUB_CTL/urls" ] || return 1
+  while read -r url; do
+    if curl -sS -o /dev/null "$url" 2>/dev/null; then echo "    | still answering: $url"; return 1; fi
+  done <"$STUB_CTL/urls"
+  return 0
+}
+check "no server left after the inspector group" 'no_server'
 check "the summary prints the left out lines" 'grep -q "^left out wireframe-review: " "$T/s.out"'
 
 # Cross-release reuse. The record must keep the commit that actually ran the
@@ -655,18 +746,18 @@ gate --results "$r3" --only pending --window 8 >"$T/o.out" 2>&1; rc=$?
 check "the retry of the interrupted call passes" '[ $rc = 0 ]' "$T/o.out"
 check "the retry did not run the check that had passed" '[ "$(count "$a")" = 1 ]'
 # The same split without --window: a host kill while one check runs first in its call reads as "may exceed alone".
+: >"$STUB_CTL/children"
 printf '%s sleep 20\n' "$c" >"$STUB_CTL/plan"
 HOST_BOUND=7 host 0 "$T/o.out" --results "$r3" --only "$c"; rc=$?
 gate --results "$r3" --summary >"$T/s.out" 2>&1
 check "a host kill while a check runs first reads as 'may exceed the host limit alone'" '[ $rc = 124 ] && grep -qF "interrupted $c" "$T/s.out" && grep -q "ran first in it: it may exceed" "$T/s.out"' "$T/s.out"
-check "no stub left running after the host kill" '! pgrep -f "$S/" >/dev/null'
+check "no stub left running after the host kill" 'no_stubs && [ -s "$STUB_CTL/children" ]'
 
 # 8. The inspector server: a host kill during an inspector check leaves no server behind.
 reset_ctl
 printf '%s sleep 20\n' ui-kit-inspector/inspector-panel >"$STUB_CTL/plan"
 HOST_BOUND=8 host 0 "$T/k.out" --results "$T/r4" --only ui-kit-inspector; rc=$?
-u=$(head -n 1 "$STUB_CTL/urls" 2>/dev/null)
-check "a host kill during an inspector check stops its server" '[ $rc = 124 ] && [ -n "$u" ] && ! curl -fsS -o /dev/null "$u" 2>/dev/null' "$T/k.out"
+check "a host kill during an inspector check stops its server" '[ $rc = 124 ] && no_server && no_stubs' "$T/k.out"
 
 # 9. host's own paths: a gate that ends while host waits for a stub after the window is a 124 that says so, and a stub
 # line from an earlier call (a fake one here, which looks mid-run) never counts as this call's.
@@ -693,13 +784,10 @@ for width in 2 3; do
   live=0
   while read -r event name pid; do
     if [ "$event" = begin ]; then
-      if kill -0 "$pid" 2>/dev/null || ! grep -qF "$name" "$T/kill.out"; then live=1; fi
+      if ! grep -qF "$name" "$T/kill.out"; then live=1; fi
     fi
   done <"$STUB_CTL/events"
-  while read -r pid; do
-    if kill -0 "$pid" 2>/dev/null; then live=1; fi
-  done <"$STUB_CTL/children"
-  check "stop $width live checks: every id named, every pid gone" '[ "$rc" = 143 ] && [ "$live" = 0 ] && [ "$(wc -l <"$STUB_CTL/events")" -eq "$width" ] && [ ! -e "$T/kill$width/lock" ]' "$T/kill.out"
+  check "stop $width live checks: every id named, every pid gone" '[ "$rc" = 143 ] && [ "$live" = 0 ] && [ "$(wc -l <"$STUB_CTL/events")" -eq "$width" ] && [ ! -e "$T/kill$width/lock" ] && no_stubs && [ "$(wc -l <"$STUB_CTL/children")" -eq "$width" ]' "$T/kill.out"
   gate --results "$T/kill$width" --summary >"$T/after.out" 2>&1
   check "summary names $width interrupted checks" '[ "$(grep -c "^interrupted " "$T/after.out")" = "$width" ]' "$T/after.out"
 done
