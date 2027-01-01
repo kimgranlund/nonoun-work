@@ -28,12 +28,11 @@
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 # On macOS /usr/bin/git only finds and starts the real Git, about 7 ms a call (T-1627). Put the program folder of that
-# Git first on PATH, as Git does itself for the programs it starts. scripts/check-design.sh and check.sh hold the same lines.
+# Git first on PATH, as Git does itself for the programs it starts. scripts/check-design.sh and check.sh hold the same rule.
 if [ "$(uname -s)" = Darwin ] && [ "$(command -v git)" = /usr/bin/git ] &&
    git_folder=$(git --exec-path) && "$git_folder/git" --version >/dev/null 2>&1; then
   PATH="$git_folder:$PATH"
 fi
-echo "git: $(command -v git)"
 tier=full
 fallback=${SDLC_CHECK_FALLBACK:-}
 unset SDLC_CHECK_FALLBACK
@@ -240,6 +239,7 @@ else
   echo "skip: shellcheck not installed"
 fi
 job fast plugin-validate claude plugin validate "$root"
+echo "git: $(command -v git)"
 # T-1455: observe skill jobs in this checkout only, never installed copies.
 audit="$root/../../scripts/check-skill-tests.py"
 if repo_script check-skill-tests "$audit"; then

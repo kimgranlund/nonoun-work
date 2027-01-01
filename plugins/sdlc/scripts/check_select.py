@@ -861,7 +861,7 @@ def proof_cases(env):
             tools = [shutil.which(x, path=path) for x in ('python3', 'bash', 'sh', 'node', 'cc', 'uname')]
             git_path = shutil.which('git', path=want_path)
             cases.append(('git: ' + name, r.returncode == 0 and len(found) == 1 and found[0][:2] == [want_path, git_path] and found[0][3] == tools
-                          and {'hooks', 'info'} <= set(found[0][2]) and r.stdout.startswith('git: %s\n' % git_path)
+                          and {'hooks', 'info'} <= set(found[0][2]) and [x for x in r.stdout.splitlines() if x.startswith('git')] == ['git: ' + git_path]
                           and r.stderr == '' and os.listdir(home) == [], (found, r.stdout, r.stderr)))
 
         path = starter + ':' + env.get('PATH', os.environ['PATH'])
