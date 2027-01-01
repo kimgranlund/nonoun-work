@@ -8,7 +8,7 @@ description: >-
 
 # Corpus kit
 
-A corpus kit is a plugin that builds, evaluates and exports a managed corpus. The kit is what ships and versions: skills, agents, checks, templates. Each corpus it creates is an instance in someone's project, and stamping turns a finished instance into a kit of its own. This skill plans and writes such a kit, or reviews one. It never writes a corpus and never runs the kit.
+A corpus kit ships skills, agents, checks and templates to build, evaluate and export a managed collection. Each collection is an instance in a project. Author or review the kit here. Write its scripts and test them on disposable fixtures. Leave real content and operation to the owner.
 
 Contents: [Route](#route) · [Principles](#principles) · [Files](#files) · [The eight areas](#the-eight-areas) · [With the person](#with-the-person) · [Boundaries](#boundaries)
 
@@ -55,7 +55,7 @@ KIT/
   MCP files                    one registration file per host (area 6)
 ```
 
-Each corpus the kit creates gets its layer folders, an entry file and a layout version record. Route readers through entry files the way `context-system` describes; do not restate those rules here.
+Give each instance layers, a layout version and an entry naming what to read first and where to find it. For more, see `context-system`.
 
 ## The eight areas
 
@@ -71,7 +71,7 @@ Decide what the corpus is about, who maintains it, who consumes it and what is p
 - Private material: client files, unpublished work, personal data. Name the layers or files that never leave the maintainer face; private material makes the agentic repo and explicit sharing the defaults (area 4).
 - Size: tens of documents or thousands. This sets retrieval: files read directly, a manifest, or an indexed server.
 
-Produces: the intake section of `KIT.md` and its provenance line: authored with `context:corpus-kit`, the `context` version and the date.
+In `KIT.md`, record intake, date and `context:corpus-kit` with the installed context version (mark unknown if unavailable).
 
 ### 2. The corpus model
 
@@ -96,12 +96,12 @@ Decide, job by job, which part carries it.
 | Evaluate | rubrics as skill data; a council | rubric scoring when one judge suffices; a council when several lenses judge (`council-system`); graders and gates as it grows (`evaluation-system`) |
 | Export | a stamp skill and a stamp script with verify | always, once a corpus leaves its home (area 5) |
 | Access | a read-only server over one corpus directory | when agents in other sessions read the corpus or it is too big to load; skip for a small corpus |
-| Checks | lint, provenance and migrate scripts, each with a selftest | always; a rule with no check is a wish |
+| Checks | lint, provenance and migrate scripts, each with a selftest | always |
 
 - Controlled statements (optional): when a layer holds governed statements (requirements, policies, decision questions), add a lint that refuses a sentence with more than one reading. `context-system` carries it: a `rules.json` and `vocabulary.json` per corpus, checked by `scripts/lint_cnl.py`. A corpus of narrative prose gets no such check. Fallback (dependency closure): vendor `lint_cnl.py`, the `datafile.py` it imports and its `tests/test_lint_cnl.py` into the kit, and run that selftest with the kit's other checks.
 - Dependency closure: a step names only skills, agents and scripts the kit ships. A first-choice part from another plugin needs a fallback, in the same step, that runs with the kit alone.
-- Entry closure: every trigger phrase, argument form and example request in a description reaches a parse or procedure step that accepts it. Prove it with one route test per trigger (`context-system`).
-- Makers never grade their own work; the evaluate job runs in a fresh context or another seat.
+- Entry closure: try every trigger, argument form and example request in isolation. Check it reaches the intended step and the step accepts it (route tests in `context-system`).
+- Makers never grade their own work. Use another judge or fresh context. Only on hosts without sub-agents may a disclosed self-review stand in when no judge is available.
 
 Produces: the jobs table in `KIT.md` and one skill, agent or script per row.
 
@@ -151,11 +151,11 @@ Produces: the host table in `KIT.md`, the per-host MCP files and the run modes s
 
 Decide how a newer kit reaches a corpus that already exists.
 
-- Only through an explicit command: an upgrade skill backed by a migrate script, dry run by default, applied with a flag, reporting each file it would touch.
+- The upgrade skill calls a migrate script only on request. Preview every affected path by default. Write only with an explicit flag.
 - Structure only: renames, new layer folders, missing front matter keys added empty. A content change is a proposal the owner accepts, never an automatic rewrite.
-- A layout version recorded in the corpus, so an upgrade knows its starting point, and the kit version that last upgraded it.
+- Record both layout and last upgrading kit versions in the corpus. Update only after a successful apply.
 - Run records and the decision log stay write-once; an upgrade leaves them alone.
-- Stamped outputs upgrade by re-stamp (area 5), not in place.
+- Re-stamp outputs (area 5). Never upgrade them in place.
 
 Produces: the upgrade skill, the migrate script with a selftest, and the layout version field in the templates.
 
@@ -186,4 +186,4 @@ Produces: a dated review record with one line per item. Every item and how to ch
 - `council-system` owns the evaluation council: seats, protocol, convergence and calibration.
 - `evaluation-system` owns case sets, graders, intervals and gates.
 - `dev-tools:author-cross-harness-plugins` owns packaging one source for Claude Code and Codex.
-- Out of scope: UI and component kits, running a kit, writing a corpus's content, and a single workspace with no kit to ship.
+- Out of scope: UI kits, operating a live corpus and a single workspace with no kit to ship.

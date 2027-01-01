@@ -1,0 +1,3 @@
+{
+  "tests": [{"name": "corpus-kit-example", "run": ["python3", "-B", "test_examples.py"]}]
+}
