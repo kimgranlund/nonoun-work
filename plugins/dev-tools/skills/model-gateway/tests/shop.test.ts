@@ -21,7 +21,7 @@ test('the guide shows the partial text once and marks it incomplete', () => {
       return send(url, options);
     };
   `;
-  const result = spawnSync(process.execPath, ['--input-type=module'], {
+  const result = spawnSync(process.execPath, ['--input-type=module-typescript'], {
     cwd, env: {}, encoding: 'utf8', timeout: 15000,
     input: guard + example[1] + "\nassert.deepEqual(paths, ['/v1/responses', '/v1/messages']);",
   });
