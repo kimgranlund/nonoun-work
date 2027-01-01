@@ -27,14 +27,17 @@ def api(path):
 def opened(kind):
     # Older gh versions concatenate pages and have no --slurp.
     text = api(kind + '?state=open&per_page=100').strip()
+    by_number = {}
     while True:
         page, end = json.JSONDecoder().raw_decode(text)
         if not isinstance(page, list):
             raise ValueError('expected a list from GitHub')
-        yield from page
+        # Inserts can shift a row onto the next page. Keep its latest labels or head.
+        for item in page:
+            by_number[item['number']] = item
         text = text[end:].lstrip()
         if not text:
-            break
+            return by_number.values()
 
 
 def comments(number):

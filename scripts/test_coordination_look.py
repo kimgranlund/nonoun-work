@@ -115,6 +115,19 @@ class Look(unittest.TestCase):
         self.issues.reverse()
         self.run_look(0)
 
+    def test_overlapping_pages(self):
+        # An insertion can push the last row of one page onto the next.
+        labels = ('ticket', 'status:ready', 'agent:codex', 'next:codex')
+        self.issues.extend([issue(3, *labels), issue(2, *labels), issue(2, *labels)])
+        self.pulls.extend([dict(number=1, head=dict(sha='b' * 40)), dict(number=1, head=dict(sha=HEAD))])
+        self.data['issues/1/comments'] = [form(11, 'codex')]
+        self.assertEqual(self.run_look(10, free=(2, 0)).splitlines(),
+                         ['NEW next:codex #3 "work 3"', 'NEW next:codex #2 "work 2"',
+                          f'NEW review PR #1 {HEAD} requested by "shared" (comment 11)'])
+        self.assertEqual(len(self.calls), 4)  # One thread read despite the overlapping pull pages.
+        self.assertEqual(self.run_look(0, free=(2, 0)).splitlines(),
+                         ['No news. Open for codex: 3.', 'Unchanged queue entries: 3.'])
+
     def test_free_tickets(self):
         self.issues.extend(issue(n, 'ticket', 'status:ready', 'agent:codex', 'next:codex') for n in range(1, 4))
         self.issues.extend([
