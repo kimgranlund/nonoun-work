@@ -3927,7 +3927,8 @@ def router_bodies(root, ts):
     name = contract_name(root)
     wd = work_dir(root)
     resolved = roots.resolve(root)
-    note_name = notes_pattern(resolved).name
+    pattern = notes_pattern(resolved)
+    note_name = pattern.name
     monthly = note_name != resolved.notes.name
     if roots.local_state(root):
         lp, cmd = layout_paths(root), tickets_cmd(root)
@@ -3995,8 +3996,12 @@ def router_bodies(root, ts):
     if topics:
         out[f'work/{name}'] = WORK_TEMPLATE
         out[f'notes/{name}'] = NOTES_TEMPLATE
-    if monthly and wd is None:
-        out = {label: text.replace('notes.md', note_name) for label, text in out.items()}
+    if monthly:
+        lesson = pattern.relative_to(resolved.top).as_posix()
+        for label, text in out.items():
+            if wd is None:
+                text = text.replace('notes.md', note_name)
+            out[label] = text.replace('skill or NOTES.md.', f'skill or `{lesson}`.')
     out[BY_HAND] = by_hand_body(root, ts)
     return out
 

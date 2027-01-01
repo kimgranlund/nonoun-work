@@ -838,6 +838,8 @@ def notes_cases(need):
             r = resolve(state)
             r.notes.parent.mkdir(parents=True, exist_ok=True)
             r.notes.write_bytes(body)
+            need('skill or NOTES.md.' in tickets.router_bodies(state, [])['AGENTS.md'],
+                 f'single file lesson wording changed: {config}')
             plan = top / 'plan.md'
             plan.write_text('## Budget and stop rules\n' + r.notes.relative_to(top).as_posix() + '\n', encoding='utf-8')
 
@@ -874,6 +876,18 @@ def notes_cases(need):
             need(all(s in text for s in ('Today', '- resumed', 'promoted verifier-L1.md'))
                  and not r.notes.exists() and snapshot == [p.read_bytes() for p in files],
                  f'writers missed the current month: {config}')
+
+            # Every generated close procedure must name the monthly lesson destination.
+            for typed in (False, True):
+                if typed:
+                    (top / 'docs').mkdir(exist_ok=True)
+                    (top / LAYOUT_PATH).write_text(tickets.onboard.LAYOUT_TEMPLATE, encoding='utf-8')
+                tickets.write_router(state, [])
+                generated = [p.read_text(encoding='utf-8') for _, p, _ in tickets.router_files(state)]
+                procedures = [text for text in generated if 'Close a ticket:' in text]
+                pattern = r.notes.with_name(r.notes.stem + '-YYYY-MM.md').relative_to(top).as_posix()
+                need(procedures and all(f'skill or `{pattern}`.' in text and 'skill or NOTES.md' not in text
+                                        for text in procedures), f'stale lesson destination: {config} typed={typed}')
 
     with tempfile.TemporaryDirectory() as tmp:
         state = pathlib.Path(tmp).resolve() / '.sdlc'
