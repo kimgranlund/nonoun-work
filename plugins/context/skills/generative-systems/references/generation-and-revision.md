@@ -18,6 +18,22 @@ Use the supplied API and mounted scope for interactive code. Startup success doe
 
 State, validation, rendering and bindings need declared owners. Retain an established error while its rule remains violated after an edit; do not infer resolution from the edited field/group alone. Clear resolved rules independently, preserving other active errors and the last receipt. Pristine validation timing remains a domain decision. Capture edits into state and render from that state. Bind through the supported mounted lifecycle, with cleanup for resources outside it. Preserve values across the remounts the contract supports; do not promise persistence across reload if it is only session-local.
 
+## Merge records into a template
+
+Map each field to its source and check required values before rendering each record. Treat an absent field or blank text as missing unless the contract says otherwise. A valid zero is a value. Report the source, record and missing field instead of guessing, copying a neighbor or leaving a placeholder.
+
+Template: `Dear {name}, your seat is {seat}.` Both fields are required. The first three columns come from `source.csv`. The last shows what to stage or report for each ID.
+
+| ID | name | seat | Letter or diagnostic |
+| --- | --- | --- | --- |
+| 1 | Ali | 1A | Dear Ali, your seat is 1A. |
+| 2 | Bo | 1B | Dear Bo, your seat is 1B. |
+| 3 | Cam | | Blocked: source.csv, ID 3, missing seat |
+| 4 | Dee | 1D | Dear Dee, your seat is 1D. |
+| 5 | Eli | 1E | Dear Eli, your seat is 1E. |
+
+Compare each staged letter with its source row and template. Account for every ID exactly once: four letters and one blocked record. Release a partial batch only if authorized. Ask the source owner for the missing seat, then regenerate from the corrected source in fresh staging and check all five again.
+
 ## Revise with provenance
 
 Preserve the original authoring inputs and delivered output before making a successor. Follow the project's existing revision scheme; numbered folders are one option, not a universal rule. Trace which source, controller and authoritative materials produced each result. Check original-source preservation independently of successor behavior: a functioning revision can still overwrite its baseline.

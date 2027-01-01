@@ -13,7 +13,7 @@ Choose the mode from the request: design or repair the system; apply it to gener
 
 ## Authority and delivery
 
-Distinguish authoritative values, semantic decisions, executable capabilities and observed evidence. Give each fact an owning source. Retrieve exact supported names and applicable prerequisites instead of inventing kit fidelity. Examples illustrate a supported adaptation; they do not expand a schema, API or execution permission. Flag material gaps and conflicts explicitly.
+Separate authoritative values, decisions, capabilities and evidence. Name each fact's source. Check exact names and prerequisites. Examples grant no new schema, API or execution rights. Report gaps and conflicts. For missing required values, name the source, record and field. Hold affected output. Never guess.
 
 Preserve trusted mechanics and make the editable join explicit. Required host slots, callback signatures, mounted scope, generated fields and artifact identity must come from the supplied system. Source parity is one check; it does not prove integration, activation or task success. A visual page and a schema's page composition may be different concepts.
 
@@ -25,7 +25,7 @@ Separate structural validity, runtime startup, user activation, task outcome and
 | --- | --- |
 | Entry points, retrieval, instruction scope or context overhead | [Context architecture](references/context-architecture.md) |
 | Kit authority, tokens, assets, schemas or capability contracts | [Materials and contracts](references/materials-and-contracts.md) |
-| Editable seams, assembly, runtime integration or revisions | [Generation and revision](references/generation-and-revision.md) |
+| Template merges, missing values, editable seams, assembly, runtime integration or revisions | [Generation and revision](references/generation-and-revision.md) |
 | Task grouping, spacing relationships or contrasting alternatives | [Composition and alternatives](references/composition-and-alternatives.md) |
 | Root cause, activation checks or readiness claims | [Verification and drift](references/verification-and-drift.md) |
 | An authorized baseline/candidate efficacy comparison | [Rapid experiments](references/rapid-experiments.md) |

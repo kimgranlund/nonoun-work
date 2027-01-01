@@ -1,0 +1,5 @@
+{
+  "tests": [
+    {"name": "generative-systems", "run": ["python3", "-B", "-m", "unittest", "discover", "-s", "tests"]}
+  ]
+}
