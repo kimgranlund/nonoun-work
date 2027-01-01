@@ -1374,7 +1374,7 @@ PYTHON
         got = s.select([gateway + f])
         check('a skill folder a job names: %s selects that job only' % f,
               got == sel('model_gateway', *peer, *([] if f == 'SKILL.md' else listed)), got)
-    got = s.select(['plugins/dev-tools/skills/model-gateway-2/core/retry.ts', 'plugins/dev-tools/skills/testing-review/SKILL.md',
+    got = s.select(['plugins/dev-tools/skills/model-gateway-2/core/retry.ts', 'plugins/dev-tools/skills/no-tests-here/SKILL.md',
                     'plugins/dev-tools/AGENTS.md', 'plugins/design/skills/model-gateway/core/retry.ts'])
     check('a skill folder a job names: files beside it do not select it', got == sel(*listed, *peer), got)
     if s.others:  # T-1350: the test commands of the other plugins
