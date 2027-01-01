@@ -544,7 +544,59 @@ PAGES.push(
 const sentence = (found) => `${found.part} (${found.owner}) ${found.field}: ${found.is} -> ${found.expected}`
 const url = (html) => `data:text/html,${encodeURIComponent(`<!doctype html><html lang="en"><meta charset="utf-8"><title>case</title>${html}`)}`
 
+// Where a part sits is independent of what it contains and who submits the value.
+const composites = [
+  ['icon', 'prefix', 'value', 'suffix', 'trailing-icon'],
+  ['prefix', 'value', 'trailing-icon'],
+  ['icon', 'value', 'suffix'],
+  ['icon', 'trigger', 'value', 'suffix'],
+]
+let tagMenu
+for (const names of composites) {
+  const parts = {}, menu = names.includes('trigger')
+  const html = names.map((name, i) => {
+    const region = i < names.indexOf('value') ? 'start' : name === 'value' ? 'main' : 'end'
+    const where = { region, in: 'root', ...(name === 'prefix' && i ? { at: 'after icon' } : {}) }
+    if (name === 'value') {
+      parts.value = part('input', { ...where, name: 'label' })
+      return '<input data-part="value" id="query" name="q" value="query">'
+    }
+    if (name === 'trigger') {
+      parts.trigger = part('button', { ...where, at: 'after icon', name: 'content', content: 'static', attrs: { type: { value: 'button' } } })
+      return '<button type="button" data-part="trigger" aria-haspopup="menu" aria-expanded="false">Tag</button>'
+    }
+    parts[name] = part('span', { ...where, content: 'text' })
+    return `<span data-part="${name}"${name.includes('icon') ? ' aria-hidden="true"' : ''}>${name}</span>`
+  }).join('')
+  const against = record(parts, { focus: menu ? 'trigger value' : 'value', form: 'value', label: 'value', tabStops: menu ? '2' : '1' })
+  const field = `<form><label for="query">Search</label>${root(html)}</form>`
+  expect(`regions: ${names.join('/')}`, problems(against), [])
+  PAGES.push([`regions: ${names.join('/')}`, against, field, []])
+  if (menu) tagMenu = field
+}
+const bands = record({ a: part('i', { region: 'main' }), b: part('b', { region: 'end' }) })
+PAGES.push(['an end before main', bands, root(b + i), ['a (page) region: after b -> in main before end']])
+expect('region does not name content', problems(record({ a: part('i', { region: 'icon' }) })).length, 1)
+expect('a changed band is a record difference', compareRecords(bands, record({ a: part('i', { region: 'start' }), b: bands.parts.b })).map((r) => r.field), ['region'])
+
+async function menuOrder(browser, engine) {
+  const page = await browser.newPage()
+  try {
+    for (const dir of ['ltr', 'rtl']) {
+      await page.goto(url(`<div dir="${dir}">${tagMenu}</div>`))
+      for (const name of ['trigger', 'value']) {
+        await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+        expect(`${engine} ${dir}: Tab to ${name}`, await page.evaluate(() => document.activeElement.dataset.part), name)
+      }
+      expect(`${engine} ${dir}: external label`, await page.getByRole('textbox', { name: 'Search' }).count(), 1)
+      expect(`${engine} ${dir}: only the input submits`, await page.evaluate(() => [...new FormData(document.forms[0])]), [['q', 'query']])
+    }
+  } finally { await page.close() }
+}
+
+
 async function withBrowser(browser, engine, project) {
+  await menuOrder(browser, engine)
   const look = (against, target, { map, states } = {}) => partsOn(browser, { url: target, states, timeout: 1500 }, () => selectorsFor(partsOnPage(against), map), against.states)
   for (const [what, against, html, found, more = {}] of PAGES) {
     const change = structuredClone(against)
