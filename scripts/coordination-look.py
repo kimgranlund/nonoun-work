@@ -104,7 +104,11 @@ def queues(side, claims, free):
             if (form['kind'] == 'review-request' and not row['verdict']
                     and re.match(rf'^(?:{NAMES[side]})\b', form['wanted-from'], re.I)):
                 request = row['comment']
-                yield f'review PR #{number} {head} requested by {quote(request["login"])} (comment {request["id"]})'
+                line = f'review PR #{number} {head} requested by {quote(request["login"])} (comment {request["id"]})'
+                taken = row['taken']
+                if taken:
+                    line += f' taken by {quote(taken["form"]["tool"])} (comment {taken["comment"]["id"]})'
+                yield line
 
 
 def last_look(state, since):

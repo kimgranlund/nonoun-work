@@ -174,6 +174,28 @@ class Look(unittest.TestCase):
         self.data['issues/1/comments'].append(form(3, 'nobody', new, answer=1))
         self.assertIn('Open for codex: 1.', self.run_look(0))
 
+    def test_review_taken(self):
+        self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
+        rows = self.data['issues/1/comments'] = [form(11, 'claude')]
+        request = f'review PR #1 {HEAD} requested by "shared" (comment 11)'
+        self.assertEqual(self.run_look(10, 'claude').splitlines(), ['NEW ' + request])
+        rows.append(comment(12, f"""```pr-message
+kind: taking
+project: nonoun-work
+tool: nonoun-author
+commit: {HEAD}
+answers: 11
+wanted: wait for verdict
+wanted-from: codex
+```"""))
+        taken = request + ' taken by "nonoun-author" (comment 12)'
+        self.assertEqual(self.run_look(10, 'claude').splitlines(), ['NEW ' + taken])
+        self.assertEqual(self.run_look(0, 'claude').splitlines(),
+                         ['No news. Open for claude: 1.', 'Unchanged queue entries: 1.'])
+        self.assertEqual(self.run_look(0, 'claude', '--all').splitlines(), ['No news. Open for claude: 1.', taken])
+        rows.append(form(13, 'codex', answer=11))
+        self.assertEqual(self.run_look(0, 'claude', '--all').splitlines(), ['No news. Open for claude: 0.'])
+
     def test_reissued_review(self):
         self.pulls.append(dict(number=1, head=dict(sha=HEAD)))
         rows = self.data['issues/1/comments'] = [form(11, 'codex')]
