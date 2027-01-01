@@ -17,6 +17,7 @@ export function formatSigned(value, locale = 'en-US', options = {}) {
 
 // A plain quantity: a volume, a count, a price. It never prints +, and a value that rounds to zero prints no minus.
 export function formatNumber(value, locale = 'en-US', options = {}) {
+  if (value == null || (typeof value === 'string' && !value.trim())) return 'Not set'
   return printNumber(value, locale, { signDisplay: 'negative', maximumFractionDigits: 1, ...options })
 }
 

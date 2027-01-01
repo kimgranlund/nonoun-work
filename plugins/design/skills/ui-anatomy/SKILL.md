@@ -5,13 +5,13 @@ description: Decide or review the structure of a UI component, in plain HTML, cu
 
 # UI anatomy
 
-The structure of a component: its elements, who owns each one, and where role, name, focus, value and state live. Use it before you build a component and when you review one. It is a guide to decisions, with a checker for rendered pages and a format to write a structure down.
+Choose and review a component's elements, owners, roles, names, focus, values and states.
 
 Contents: [Route](#route) · [Words](#words) · [Procedure](#procedure) · [Neighbors](#neighbors) · [Sources](#sources)
 
 ## Route
 
-Use Node.js 22 or newer for the bundled scripts.
+Run from this folder with Node.js 22 or newer. Page checks need Playwright and its browser.
 
 Read the row whose question is open.
 
@@ -32,7 +32,7 @@ Read the row whose question is open.
 | What does the mistake look like, and what is right? | [mistakes.md](references/mistakes.md) |
 | Which structural mistakes does this rendered page have? | [page-check.md](references/page-check.md), run `node scripts/check-page.mjs <project-with-playwright> <url>` |
 | How is the structure written down, so that a program can compare it with a page or another version? | [parts-record.md](references/parts-record.md), run `node scripts/compare-record.mjs <record.json> <project-with-playwright> <url>` |
-| How do I get a first record from a page that exists? | [parts-record.md](references/parts-record.md#a-first-record-from-a-page), run `node scripts/draft-record.mjs <project-with-playwright> <url>` |
+| Draft from `data-part="root"` and its marked parts, or supply `--map <map.json>` | [parts-record.md](references/parts-record.md#a-first-record-from-a-page), run `node scripts/draft-record.mjs <project-with-playwright> <url> > draft.json` |
 
 ## Words
 
@@ -58,12 +58,12 @@ Three words have several meanings across projects. Here each has one:
 ## Procedure
 
 1. List the elements. For each: native or not, owner, role, where its name comes from ([element.md](references/element.md), [ownership.md](references/ownership.md)).
-2. Name the one element that holds focus, the one a label points to and the one that submits the value. If two elements claim one of these, the structure is wrong.
+2. Per control, name one owner each for focus, label target and form value where applicable. A form can have several stops. Use Tab and Shift+Tab. Fill and submit by keyboard. Check that focus stays visible.
 3. For each attribute that both page and component may write, pick its row in [the attribute table](references/ownership.md#attributes).
 4. Name the one source of each state.
-5. Replace, wrap, move and nest the children once, and draw the list again with focus in it.
+5. For changing children, try replacement, wrapping, moves and nesting. Redraw lists with focus inside.
 6. Compare the result with the [seven mistakes](references/mistakes.md).
-7. In a review, report the element, the rule and the fix. Look at the rendered page with its popups open, not only at the source: [the checker](references/page-check.md) opens the states you name and reports what a program can see. Run axe-core too; the guide says what each covers.
+7. Report element, rule and fix. Open popups with [checker states](references/page-check.md#states). Rules with no target fail. Select applicable rules with `--rules` (e.g. `--rules label-target` for labels alone). Run axe-core too. Test keyboard use separately.
 8. If the component is used in several places, has several versions or changes often, write a [parts record](references/parts-record.md) and compare it after each change.
 
 ## Neighbors

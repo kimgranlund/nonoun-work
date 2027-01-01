@@ -5,8 +5,7 @@ description: Print values and labels in a UI so they read and line up (tabular f
 
 # UI content
 
-The words and characters a UI shows: how a value prints, what a control is called and how a step is written. Read only
-the guide for the job in hand.
+Choose a guide for the numbers, labels or steps a reader sees.
 
 | Job | Read |
 |---|---|
@@ -14,7 +13,7 @@ the guide for the job in hand.
 | Name a control, heading or state, or tell two actions apart | [Labels](references/labels.md) |
 | Write steps, help, an agent's reply or a recovery message, or run a full review | [Instructions](references/instructions.md) |
 
-A readout needs both its number and its name: read Values, then Labels.
+For a readout, read Values then Labels. For [missing prices](references/values.md#counts-and-missing-values), keep zero distinct.
 
 ## When rules conflict
 
@@ -42,12 +41,12 @@ For a release or a whole flow, use the [full review](references/instructions.md#
 
 ## Checks
 
-Use Node.js 22 or newer for the bundled scripts.
+Run from this skill's folder with Node.js 22 or newer.
 
-- `node scripts/words.mjs label|instruction "<text>"` checks one text for the faults a script can find. Exit 1 means a fault.
+- `node scripts/words.mjs label "Review order"` checks a label. For steps use `instruction` in place of `label`. Faults exit 1.
 - `node scripts/check.mjs` checks this skill, and needs nothing installed.
 - `node scripts/check-examples-browser.mjs [draft|dimensions] [<project>]` runs the examples in a real page. It is optional
-  and needs a project with Playwright and its Chromium: name it, run from inside it, or put its `node_modules` in
+  and needs Playwright and its Chromium. Pass the project folder or put its `node_modules` in
   `NODE_PATH`. Without Playwright it exits 2, never a pass.
 
 ## Boundaries
