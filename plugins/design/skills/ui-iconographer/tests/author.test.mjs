@@ -59,6 +59,12 @@ test('A different family can change a different part on two slots with its own p
   for (const r of rows) assert.equal(r.before.parts.post,r.after.parts.post)
 })
 
+test('Rectangular boxes would change scale between the proof and the square SVG',()=>{
+  const source=structuredClone(family)
+  source.iconography.tokens.box.value=[32,16]
+  assert.throws(()=>prepare(source,intent),/square box/)
+})
+
 test('Malformed operations, stale inputs and pasted artwork fail atomically',()=>{
   const brief=prepare(family,intent)
   for(const change of [{family:'other'},{icon:'other'},{sourceRevision:'old'},{familyRevision:'old'},

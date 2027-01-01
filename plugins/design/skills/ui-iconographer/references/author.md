@@ -24,7 +24,7 @@ Open the proof at actual size. Compare the entrance and poles with the original 
 
 Start with [drawing rules](icon-rules.md) and an `authoring` record at version 1. Supply one icon and intent, a clarification question, visible cues, a failure to watch for, and the style, role and state used for rule selection. Include recognition and consumer checks in `pending`.
 
-- Give each slot a distinct size and master name. Map each visible part to a path starting with M or m. Use an origin of [0, 0], a box and a shared stroke, cap and join per slot. A supplied grid must fit within 128 steps on the longest side.
+- Give each slot a distinct size and master name. Map each visible part to a path starting with M or m. Use an origin of [0, 0], a square box and a shared stroke, cap and join per slot. A supplied grid must fit within 128 steps on the longest side.
 - List parts to keep in `locked` across every slot. Each allowed `replace` edit maps a named value to replacement paths keyed by master. Omitted masters stay unchanged.
 - Choose comparison drawings for this intent. Give each reference an ID, revision, status, reason and list of paths.
 - Change the family revision when rules or references change. Change the authoring revision when the drawing or allowed choices change. Keep these sources local and trusted.

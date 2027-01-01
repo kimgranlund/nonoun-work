@@ -11,6 +11,7 @@ function render(size, parts, {box,origin,stroke,cap,join,grid}) {
   check(Array.isArray(box) && box.length===2 && box.every(positive) &&
     (grid===undefined || (positive(grid) && Math.max(...box)/grid<=128)) &&
     origin?.[0]===0 && origin[1]===0 && positive(stroke) && text(cap) && text(join), 'Unresolved path construction')
+  check(box[0]===box[1], 'Authoring requires a square box for matching SVG and proof sizes')
   const paths = Object.entries(parts).map(([id,d])=>({id,d,stroke,cap,join}))
   check(paths.length && paths.every(p=>name(p.id) && text(p.d) && /^[Mm]/.test(p.d)), 'Expected named paths')
   geometry({box,paths},0.001)
