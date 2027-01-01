@@ -69,13 +69,20 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1714 | [1714-release-reconciliation-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1418) | dev-tools: release-reconciliation, outside-activity and git-bare-repo-setup are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1715 | [1715-handoff-format-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1419) | sdlc: handoff-format, handoff and plan are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1716 | [1716-report-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1420) | sdlc: report, board and fleet-status are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1717 | [1717-fanout-tried-from-start-to-end](1717-fanout-tried-from-start-to-end/handoff.md) | sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1717 | [1717-fanout-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1421) | sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1718 | [1718-linked-control-geometry](https://github.com/kimgranlund/nonoun-work/issues/1441) | feat: ui-geometry: derive spacing from control height | feature | L3 | P1 | none | ⏳ proposed |
+| T-1719 | [1719-control-part-regions](https://github.com/kimgranlund/nonoun-work/issues/1442) | feat: ui-anatomy: separate part position from content | feature | L2 | P1 | none | ⏳ proposed |
+| T-1720 | [1720-linked-kit-parity](https://github.com/kimgranlund/nonoun-work/issues/1443) | chore: ui-geometry: check linked spacing against published kits | chore | L3 | P1 | T-1718 | ⏳ proposed |
+| T-1721 | [1721-linked-framework-controls](https://github.com/kimgranlund/nonoun-work/issues/1444) | feat: ui-frameworks: generate controls with linked spacing | feature | L3 | P1 | T-1718, T-1719 | ⏳ proposed |
+| T-1722 | [1722-inspect-linked-spacing](https://github.com/kimgranlund/nonoun-work/issues/1445) | feat: ui-kit-inspector: explain linked spacing and overrides | feature | L3 | P2 | T-1718 | ⏳ proposed |
+| T-1723 | [1723-linked-docs-examples](https://github.com/kimgranlund/nonoun-work/issues/1446) | chore: ui-docs-site: compare linked and current controls | chore | L2 | P2 | none | ⏳ proposed |
+| T-1724 | [1724-linked-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/1447) | chore: ui-design-system: detect broken spacing relationships | chore | L3 | P2 | T-1718, T-1719 | ⏳ proposed |
 
 Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 16
+- proposed: 23
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -92,6 +99,13 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
+  - T-1718 feat: ui-geometry: derive spacing from control height (1718-linked-control-geometry)
+  - T-1719 feat: ui-anatomy: separate part position from content (1719-control-part-regions)
+  - T-1720 chore: ui-geometry: check linked spacing against published kits (1720-linked-kit-parity)
+  - T-1721 feat: ui-frameworks: generate controls with linked spacing (1721-linked-framework-controls)
+  - T-1722 feat: ui-kit-inspector: explain linked spacing and overrides (1722-inspect-linked-spacing)
+  - T-1723 chore: ui-docs-site: compare linked and current controls (1723-linked-docs-examples)
+  - T-1724 chore: ui-design-system: detect broken spacing relationships (1724-linked-design-system-drift)
 - ready: 48
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
