@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Land a trusted join-prs trial from the maintainer's clean main checkout.
+
+Save the successful release-check-local.py --changed output outside the tree.
+Run python3 scripts/land-batch.py trial --local LOG --draft DRAFT to preview.
+Only after authorization append --go. Repeat with the same inputs to resume.
+Keep the trial, its private Git directory and the log through settlement.
+After a repair run the long check again and supply the new report.
+"""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shlex
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+join = runpy.run_path(str(HERE / "join-prs.py"))
+release = runpy.run_path(str(HERE / "finish-release.py"))
+git, ancestor = join["git"], join["ancestor"]
+require, refs = release["require"], release["refs"]
+MAIN, BACKUP = release["MAIN"], release["BACKUP"]
+SDLC = "plugins/sdlc/scripts/"
+SHA = r"[0-9a-f]{40}"
+
+
+def checked_commit(log, base):
+    rows = [line for line in log.decode(errors="replace").splitlines() if line.startswith("batch report: ")]
+    require(len(rows) == 3, "expected one complete batch report")
+    match = re.fullmatch(rf"batch report: commit ({SHA}), base .+ \(({SHA})\)", rows[0])
+    require(match and match[2] == base, "wrong long check base")
+    jobs = re.fullmatch(r"batch report: selected jobs ok(?: \((\d+) not run\))?, (\d+) jobs, \d+\.\d+s", rows[1])
+    require(jobs and int(jobs[2]) > int(jobs[1] or 0), "no successful selected jobs")
+    require(re.fullmatch(r"batch report: design gate (?:ok, [1-9]\d*|not run \(none selected\), 0) checks, \d+\.\d+s",
+                         rows[2]), "missing or failed design gate")
+    return match[1]
+
+
+def clean(tree, branch):
+    require(git(tree, "symbolic-ref", "HEAD") == "refs/heads/" + branch, f"expected branch {branch}")
+    require(not git(tree, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"),
+            f"dirty checkout: {branch}")
+    folder = join["state_file"](tree).parent
+    require(not any((folder / name).exists() for name in
+                    ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")),
+            f"unfinished operation: {branch}")
+    return git(tree, "rev-parse", "HEAD")
+
+
+def remote():
+    release["check_origin"]()
+    tips = refs("ls-remote", "--refs", "origin", MAIN, BACKUP)
+    return tips[MAIN], tips.get(BACKUP, "")
+
+
+def compare(checked, tip):
+    paths = git(ROOT, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z",
+                checked, tip, "--").split("\0")
+    for path in filter(None, paths):
+        print("since long check:", repr(path))
+        require(path.startswith(("docs/work/", "docs/reports/")), "outside allowed folders: " + repr(path))
+
+
+def dashes(base, tip):
+    patch = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv", "-U0",
+                                     "--output-indicator-new=>", base, tip, "--"])
+    for line in patch.split(b"\n"):
+        if line.startswith(b">") and any(c.encode() in line for c in "\u2013\u2014"):
+            raise ValueError("long dash in added line: " + line[1:].decode(errors="replace"))
+
+
+class Batch:
+    def __init__(self, args):
+        self.args = args
+        require(ROOT == Path.cwd() and not git(ROOT, "rev-parse", "--show-prefix"), "run from main checkout root")
+        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.name) and args.name != "main",
+                "expected a simple trial name")
+        self.tree = ROOT / ".worktrees" / args.name
+        require(self.tree.resolve() == self.tree and (self.tree / ".git").is_file(), "expected an existing trial")
+        path = join["state_file"](self.tree)
+        require(path.parent.parent == join["state_file"](ROOT).parent / "worktrees", "foreign trial")
+        if args.go:
+            self.lock = path.open()
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.inputs = {f: f.read_bytes() for f in (path, args.draft, args.local)}
+        state = json.loads(self.inputs[path])
+        require(state["path"] == str(self.tree) and state["remaining"] == [] and state["joined"],
+                "expected a finished join")
+        self.checked = checked_commit(self.inputs[args.local], state["base"])
+        rows = json.loads(self.inputs[args.draft])
+        require([[str(row["pr"]), row["head"]] for row in rows] == state["joined"], "draft differs from join")
+        for sha in [state["tip"], *(row["head"] for row in rows)]:
+            require(re.fullmatch(SHA, sha) and ancestor(ROOT, sha, self.checked), "long check missing joined head")
+        main, tip = self.local()
+        require(ancestor(ROOT, state["base"], main) and ancestor(ROOT, state["base"], self.checked)
+                and ancestor(ROOT, self.checked, tip),
+                "main or trial no longer contains its base")
+        self.start = state["base"]
+        self.path = path.with_name(f"land-{self.checked}.json")
+        if self.path.exists():
+            saved = json.loads(self.path.read_text())
+            self.base, self.before, self.backup = saved["main"], saved["trial"], saved["backup"]
+            self.passed = saved["passed"]
+            require(saved["joined"] == state["joined"] and saved["checked"] == self.checked
+                    and saved["start"] == self.start and re.fullmatch(SHA, self.base)
+                    and (self.backup == "" or re.fullmatch(SHA, self.backup)),
+                    "different batch in landing record")
+            if tip != saved["tip"]:
+                # The merge may have finished just before an interruption.
+                require(not self.passed and saved["tip"] == self.before and
+                        git(ROOT, "show", "-s", "--format=%P", tip) == self.before + " " + self.base,
+                        "trial moved since landing started")
+        else:
+            self.base, self.before = main, tip
+            self.backup = refs("show-ref").get("refs/remotes/origin/wip/main", "")
+            self.passed = []
+            require(not ancestor(ROOT, self.checked, main), "checked batch already in main without landing record")
+        self.joined = state["joined"]
+        self.tip = tip
+        self.checks = {
+            "compare with checked commit": lambda: compare(self.checked, self.tip),
+            "loosened.py signs from main": lambda: self.run(ROOT / SDLC / "loosened.py", "signs", self.base, self.tip),
+            "docs_check.py": lambda: self.run(SDLC + "docs_check.py", "--root", ".", "--base", self.base),
+            "check_spelling.py": lambda: self.run("scripts/check_spelling.py"),
+            "changelog.py check": lambda: self.run(SDLC + "changelog.py", "check"),
+            "long dashes": lambda: dashes(self.base, self.tip),
+        }
+        require(self.passed == list(self.checks)[:len(self.passed)], "invalid landing record")
+
+    def local(self):
+        return clean(ROOT, "main"), clean(self.tree, self.args.name)
+
+    def save(self):
+        join["save"](self.path, dict(start=self.start, main=self.base, trial=self.before, backup=self.backup, tip=self.tip,
+                                    passed=self.passed, checked=self.checked, joined=self.joined))
+
+    def run(self, *command):
+        subprocess.run([sys.executable, "-B", *command], check=True, cwd=self.tree)
+
+    def inspect(self):
+        merged = ancestor(ROOT, self.base, self.tip)
+        origin, backup = remote()
+        main, tip = self.local()
+        require(all(path.read_bytes() == data for path, data in self.inputs.items()), "landing inputs changed")
+        require(tip == self.tip and (merged or not self.passed), "trial changed")
+        ready = merged and len(self.passed) == len(self.checks)
+        require(main == self.base or (ready and main == tip), "local main moved")
+        require(origin == self.base or (main == tip and origin == tip), "origin/main moved")
+        require(backup == self.backup or (origin == tip and backup == tip), "origin/wip/main moved")
+        return {
+            "long check": True,
+            "merge main into trial": merged,
+            **{name: name in self.passed for name in self.checks},
+            "fast-forward main": main == tip,
+            "push main": origin == tip,
+            "push wip/main with lease": backup == tip,
+            "compare both remote branches": main == origin == backup == tip,
+        }
+
+    def land(self):
+        print("checked", self.checked, "trial", self.tip, "main", self.base)
+        done = self.inspect()
+        first = next((name for name in done if not done[name]), None)
+        for name in done:
+            print("done" if done[name] else "next" if name == first else "later", name)
+        if self.args.go and first:
+            self.save()
+            if not done["merge main into trial"]:
+                git(self.tree, "merge", "--no-ff", "--no-edit", "--no-autostash", "--no-overwrite-ignore", self.base)
+                self.tip = git(self.tree, "rev-parse", "HEAD")
+                require(self.inspect()["merge main into trial"], "merge did not bring in main")
+                self.save()
+            for name, check in self.checks.items():
+                if name not in self.passed:
+                    print("checking", name, flush=True)
+                    require(self.local() == (self.base, self.tip), "main or trial moved during checks")
+                    check()
+                    require(self.local() == (self.base, self.tip), "main or trial moved during checks")
+                    self.passed.append(name)
+                    self.save()
+            if not self.inspect()["fast-forward main"]:
+                git(ROOT, "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", self.tip)
+            done = self.inspect()
+            require(done["fast-forward main"], "local main did not advance")
+            if not done["push main"]:
+                git(ROOT, "push", "--no-follow-tags", "--recurse-submodules=no", "origin", self.tip + ":" + MAIN)
+            done = self.inspect()
+            require(done["push main"], "main push did not persist")
+            if not done["push wip/main with lease"]:
+                git(ROOT, "push", "--no-follow-tags", "--recurse-submodules=no",
+                    "--force-with-lease=" + BACKUP + ":" + self.backup, "origin", self.tip + ":" + BACKUP)
+            require(all(self.inspect().values()), "remote comparison failed")
+            print("main and wip/main verified at", self.tip)
+        print(shlex.join(["python3", "scripts/settle-prs.py", str(self.args.draft.resolve())]))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("name")
+    parser.add_argument("--local", type=Path, required=True, help="successful batch report")
+    parser.add_argument("--draft", type=Path, required=True, help="settlement draft from join-prs")
+    parser.add_argument("--go", action="store_true", help="maintainer only: land and push the checked batch")
+    os.environ.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
+    try:
+        Batch(parser.parse_args()).land()
+    except (ValueError, OSError, TypeError, KeyError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"land-batch: {exc}\n")

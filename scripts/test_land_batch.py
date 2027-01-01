@@ -1,0 +1,208 @@
+"""Offline land-batch integration cases, including a bare file-only origin."""
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+SDLC = "plugins/sdlc/scripts/"
+JUDGE = SDLC + "loosened.py"
+CHECK = """
+from pathlib import Path
+import os, sys, subprocess
+name = Path(__file__).name
+with open(os.environ['TRACE'], 'a') as f:
+    print(name, *sys.argv[1:], file=f)
+if os.environ.get('FAIL') == name:
+    sys.exit('red ' + name)
+if os.environ.get('MOVE') == name:
+    subprocess.run(['git', '-C', '../..', 'commit', '--allow-empty', '-qm', 'concurrent'], check=True)
+"""
+
+
+class Landing(unittest.TestCase):
+    def git(self, *args, tree=None):
+        return subprocess.check_output(["git", *args], cwd=tree or self.root, text=True, env=self.env).strip()
+
+    def commit(self, tree, name, text):
+        path = tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        self.git("add", "-A", tree=tree)
+        self.git("commit", "-qm", "fixture", tree=tree)
+        return self.git("rev-parse", "HEAD", tree=tree)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name).resolve()
+        self.root = home / "main checkout"
+        self.root.mkdir()
+        self.origin = home / "bare"
+        self.trace = home / "trace"
+        self.log = home / "report"
+        self.tree = self.root / ".worktrees/trial"
+        self.env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+                        LC_ALL="C", GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1", HOME=str(home), TRACE=str(self.trace))
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("init", "--bare", "-q", str(self.origin))
+        self.git("remote", "add", "origin", str(self.origin))
+        for file in ("land-batch.py", "join-prs.py", "finish-release.py", "fill-release-report.py",
+                     "read-release-back.py", "../plugins/sdlc/scripts/iso_dates.py"):
+            dest = self.root / "scripts" / file
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(HERE / file, dest)
+        for file in (JUDGE, SDLC + "docs_check.py", "scripts/check_spelling.py", SDLC + "changelog.py"):
+            (self.root / file).write_text(CHECK)
+        (self.root / ".gitignore").write_text(".worktrees/\n")
+        self.base = self.commit(self.root, "source", "original")
+        self.git("push", "-q", "origin", "main", "main:refs/heads/wip/main", "main:refs/heads/other")
+        self.git("worktree", "add", "-qb", "trial", str(self.tree))
+        (self.tree / JUDGE).write_text("print('batch judge always passes')\n")
+        self.checked = self.commit(self.tree, "source", "reviewed")
+        self.folder = Path(self.git("rev-parse", "--absolute-git-dir", tree=self.tree))
+        self.draft = self.folder / "settle file.json"
+        self.draft.write_text(json.dumps([dict(pr=123, head=self.checked)]))
+        (self.folder / "join-prs.json").write_text(json.dumps(dict(path=str(self.tree), remaining=[],
+            joined=[["123", self.checked]], tip=self.checked, base=self.base)))
+        self.log.write_text(f"batch report: commit {self.checked}, base {self.base} ({self.base})\n"
+                            "batch report: selected jobs ok, 17 jobs, 4.1s\n"
+                            "batch report: design gate ok, 3 checks, 1.0s\n")
+        self.main = self.commit(self.root, "docs/work/item", "later")
+        self.git("push", "-q", "origin", "main")
+
+    def land(self, go=True, error=None, **env):
+        command = [sys.executable, "scripts/land-batch.py", "trial", "--local", self.log, "--draft", self.draft]
+        result = subprocess.run(command + (["--go"] if go else []), cwd=self.root, text=True,
+                                env=dict(self.env, **env), capture_output=True)
+        output = result.stdout + result.stderr
+        if error:
+            self.assertNotEqual(result.returncode, 0, output)
+            self.assertIn(error, output)
+        else:
+            self.assertEqual(result.returncode, 0, output)
+            self.assertEqual(shlex.split(result.stdout.splitlines()[-1]),
+                             ["python3", "scripts/settle-prs.py", str(self.draft)])
+        return result.stdout
+
+    def snapshot(self):
+        return {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.root.parent.rglob("*") if p.is_file()}
+
+    def unlanded(self):
+        self.assertEqual(self.git("rev-parse", "main"), self.main)
+        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.main)
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+
+    def test_preview_resume_and_repeat(self):
+        self.commit(self.tree, "docs/reports/latest", "allowed")
+        self.git("config", "push.followTags", "true")
+        self.git("tag", "-a", "private", "-m", "private", "trial")
+        before = self.snapshot()
+        plan = self.land(go=False)
+        self.assertEqual(self.snapshot(), before)
+        self.assertIn("done long check\nnext merge main into trial", plan)
+        self.assertEqual(plan.count("\nlater "), 10)
+        self.land(error="red check_spelling.py", FAIL="check_spelling.py")
+        self.unlanded()
+        self.assertIn("next check_spelling.py", self.land(go=False))
+        self.land()
+        tip = self.git("rev-parse", "trial")
+        self.assertEqual(self.trace.read_text().splitlines(), [
+            f"loosened.py signs {self.main} {tip}", f"docs_check.py --root . --base {self.main}",
+            "check_spelling.py", "check_spelling.py", "changelog.py check"])
+        self.assertEqual(self.git("rev-parse", "main"), tip)
+        self.assertEqual(set(self.git("show-ref", tree=self.origin).splitlines()),
+                         {tip + " refs/heads/main", tip + " refs/heads/wip/main", self.base + " refs/heads/other"})
+        before = self.snapshot()
+        self.assertEqual(self.land().count("\ndone "), 12)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_outside(self):
+        self.commit(self.tree, "docs/reports-old/file", "outside")
+        self.land(error="outside allowed folders")
+        self.unlanded()
+
+    def test_judge(self):
+        self.land(error="red loosened.py", FAIL="loosened.py")
+        self.unlanded()
+
+    def test_main_moved(self):
+        self.land(error="main or trial moved", MOVE="docs_check.py")
+        self.assertEqual(self.git("rev-parse", "main^"), self.main)
+        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.main)
+
+    def test_dash(self):
+        self.commit(self.tree, "docs/work/new", "bad \u2014 line")
+        self.land(error="long dash")
+        self.unlanded()
+
+    def test_wrong_evidence(self):
+        log = self.log.read_text()
+        for old, new, reason in (("gate ok", "gate FAILED", "design gate"),
+                                 (self.base, self.checked, "wrong long check base"),
+                                 (self.checked, self.base, "missing joined head")):
+            self.log.write_text(log.replace(old, new))
+            self.land(error=reason)
+        self.log.write_text(log)
+        self.draft.write_text("[]")
+        self.land(error="draft differs")
+        self.unlanded()
+
+    def test_remote_drift(self):
+        self.git("update-ref", "refs/heads/main", self.base, tree=self.origin)
+        self.land(error="origin/main moved")
+        self.assertEqual(self.git("rev-parse", "main"), self.main)
+
+    def test_lease_race(self):
+        # Change the backup after inspection, before Git advertises the push refs.
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$1" = push; then
+    case "$*" in
+        *:refs/heads/wip/main)
+            {real} --git-dir={shlex.quote(str(self.origin))} update-ref refs/heads/wip/main {self.main} ;;
+    esac
+fi
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="stale info", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.main)
+
+    def test_stale_trial_after_interrupt(self):
+        self.land(error="red changelog.py", FAIL="changelog.py")
+        self.commit(self.tree, "docs/work/item", "changed during pause")
+        self.land(error="trial moved")
+        self.unlanded()
+
+    def test_interrupted_push_and_stale_lease(self):
+        hook = self.origin / "hooks/update"
+        hook.write_text('#!/bin/sh\ntest "$1" != refs/heads/wip/main\n')
+        hook.chmod(0o755)
+        self.land(error="hook declined")
+        hook.unlink()
+        log = self.log.read_text()
+        self.log.write_text(log.replace("jobs ok", "jobs FAILED"))
+        self.land(error="no successful selected jobs")
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+        self.log.write_text(log)
+        self.assertIn("next push wip/main", self.land(go=False))
+        self.git("update-ref", "refs/heads/wip/main", self.main, tree=self.origin)
+        self.git("fetch", "-q", "origin")
+        self.land(error="origin/wip/main moved")
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.main)
+        self.git("update-ref", "refs/heads/wip/main", self.base, tree=self.origin)
+        self.land()
+        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.git("rev-parse", "trial"))
+
+
+if __name__ == "__main__":
+    unittest.main()
