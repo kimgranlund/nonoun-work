@@ -3,7 +3,7 @@ id: T-1638
 issue: 1281
 title: "sdlc: the notes of finished tickets stand in files by month"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ Found in #1279: `docs/work/NOTES.md` here has 2,724 lines and 438 entries, and 2
 ## Constraints
 - Files: `plugins/sdlc/scripts/roots.py`, `plugins/sdlc/scripts/tickets.py`, `plugins/sdlc/scripts/task_paths.py`, `plugins/sdlc/scripts/fleet_status.py`, `plugins/sdlc/scripts/digest.py`, `plugins/sdlc/scripts/proposals.py`, `plugins/sdlc/scripts/plan_done.py`, `plugins/sdlc/scripts/promote.py`, `plugins/sdlc/scripts/plan_check.py`, `plugins/sdlc/scripts/docs_check.py`
 - Shared: `changelog.d/**`, `plugins/sdlc/references/**`
+
+## Outcome
+
+2027-01-01 · lane: full L3 · verdict: closed by reason (T-1638: The long check is green, and a trial on this project's own notes moved 438 entries into three monthly files without losing a line. Commit 323d872b7b9e75fac71491f78cd16cb692eb8fe7 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -25,10 +25,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1430 | [1430-cloudflare-domain](https://github.com/kimgranlund/nonoun-work/issues/821) | dev-tools: Connect and migrate a custom domain managed in Cloudflare | feature | L2 | P2 | none | 🔵 ready |
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
-| T-1638 | [1638-notes-by-month](https://github.com/kimgranlund/nonoun-work/issues/1281) | sdlc: the notes of finished tickets stand in files by month | feature | L3 | P2 | none | 🔵 ready |
-| T-1641 | [1641-queue-orphan-test-any-parent](https://github.com/kimgranlund/nonoun-work/issues/1287) | sdlc: the queue test for orphans passes wherever the system hands them over | bug | L1 | P2 | none | 🔵 ready |
 | T-1643 | [1643-time-budget-says-what-was-waiting](https://github.com/kimgranlund/nonoun-work/issues/1289) | sdlc: the time budget says how much of the time was waiting | feature | L2 | P2 | none | 🔵 ready |
-| T-1648 | [1648-steps-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1294) | sdlc: the tests of steps.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
 | T-1649 | [1649-fanout-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1295) | sdlc: the tests of fanout.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
 | T-1650 | [1650-messages-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1296) | sdlc: the tests of messages.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
 | T-1651 | [1651-fleet-status-shows-waiting-questions](https://github.com/kimgranlund/nonoun-work/issues/1297) | sdlc: fleet-status shows the questions that wait in every project | feature | L2 | P2 | none | 🔵 ready |
@@ -47,7 +44,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1670 | [1670-council-solve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1328) | rsi: council-convene, council-frame, council-solve and council-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1671 | [1671-instructions-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1329) | code-projects: instructions, memory and context are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 
-Closed: 1587 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1590 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -68,14 +65,11 @@ Closed: 1587 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-- ready: 24
+- ready: 21
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
-  - T-1638 sdlc: the notes of finished tickets stand in files by month (1638-notes-by-month)
-  - T-1641 sdlc: the queue test for orphans passes wherever the system hands them over (1641-queue-orphan-test-any-parent)
   - T-1643 sdlc: the time budget says how much of the time was waiting (1643-time-budget-says-what-was-waiting)
-  - T-1648 sdlc: the tests of steps.py stand in their own folder (1648-steps-tests-in-their-own-folder)
   - T-1649 sdlc: the tests of fanout.py stand in their own folder (1649-fanout-tests-in-their-own-folder)
   - T-1650 sdlc: the tests of messages.py stand in their own folder (1650-messages-tests-in-their-own-folder)
   - T-1651 sdlc: fleet-status shows the questions that wait in every project (1651-fleet-status-shows-waiting-questions)
@@ -97,7 +91,7 @@ Closed: 1587 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1587
+- done: 1590
 - dropped: 35
 
 ## Open follow-ups
