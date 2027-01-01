@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 test('the guide shows the partial text once and marks it incomplete', () => {
   const cwd = new URL('../', import.meta.url);
-  const guide = readFileSync(new URL('SKILL.md', cwd), 'utf8');
+  const guide = readFileSync(new URL('SKILL.md', cwd), 'utf8').replaceAll('\r\n', '\n');
   const example = guide.match(/```ts\n([\s\S]*?)\n```/);
   assert.ok(example);
   const guard = `
