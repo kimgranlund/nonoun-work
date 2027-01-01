@@ -15,12 +15,15 @@ from unittest.mock import Mock
 HERE = Path(__file__).resolve().parent
 SDLC = "plugins/sdlc/scripts/"
 JUDGE = SDLC + "loosened.py"
+TEXT = "Fixture reviewer: covers Linux only"
+SIGNS = ["a test_old.py: fewer test cases (2, now 1)", "b test_old.py: more skipped test cases (0, now 1)"]
 CHECK = """
 from pathlib import Path
 import os, sys, subprocess
 name = Path(__file__).name
-with open(os.environ['TRACE'], 'a') as f:
-    print(name, *sys.argv[1:], file=f)
+if 'GIT_OBJECT_DIRECTORY' not in os.environ:
+    with open(os.environ['TRACE'], 'a') as f:
+        print(name, *sys.argv[1:], file=f)
 if os.environ.get('FAIL') == name:
     sys.exit('red ' + name)
 if os.environ.get('MOVE') == name:
@@ -75,7 +78,18 @@ class Landing(unittest.TestCase):
         for file in (JUDGE, SDLC + "docs_check.py", "scripts/check_spelling.py", SDLC + "changelog.py"):
             (self.root / file).write_text(CHECK)
         (self.root / (SDLC + "sign_rule.py")).write_text("import os\nif os.environ.get('SIGN'): raise SystemExit('committed rule')\n")
-        (self.root / JUDGE).write_text("import sign_rule\n" + CHECK)
+        shutil.copyfile(HERE.parent / SDLC / "roots.py", self.root / SDLC / "roots.py")
+        shutil.copyfile(HERE.parent / JUDGE, self.root / SDLC / "real_judge.py")
+        (self.root / "test_old.py").write_text("def test_one(): pass\ndef test_two(): pass\n")
+        (self.root / JUDGE).write_text("import sign_rule\n" + CHECK + """
+if os.environ.get('REAL_JUDGE'):
+    import real_judge
+    sys.exit(real_judge.main(sys.argv[1:]))
+if 'SIGNS' in os.environ:
+    print(os.environ['SIGNS'] if 'GIT_OBJECT_DIRECTORY' in os.environ else os.environ.get('ACTUAL', os.environ['SIGNS']))
+    sys.exit(int(os.environ.get('STATUS', 1)))
+print('no sign')
+""")
         (self.root / ".gitignore").write_text(".worktrees/\n__pycache__/\n")
         self.base = self.commit(self.root, "source", "original")
         self.git("push", "-q", "origin", "main", "main:refs/heads/wip/main", "main:refs/heads/other")
@@ -112,8 +126,12 @@ class Landing(unittest.TestCase):
                             "batch report: selected jobs ok, 17 jobs, 4.1s\n"
                             "batch report: design gate ok, 3 checks, 1.0s\n")
 
-    def land(self, go=True, error=None, **env):
+    def land(self, go=True, error=None, approved=None, signs=(), **env):
         command = [sys.executable, "scripts/land-batch.py", "trial", "--local", self.log, "--draft", self.draft]
+        if approved is not None:
+            command.extend(["--approved", approved])
+        for line in signs:
+            command.extend(["--sign", line])
         result = subprocess.run(command + (["--go"] if go else []), cwd=self.root, text=True,
                                 env=dict(self.env, **env), capture_output=True)
         output = result.stdout + result.stderr
@@ -161,6 +179,71 @@ class Landing(unittest.TestCase):
     def test_outside(self):
         self.commit(self.tree, "docs/reports-old/file", "outside")
         self.land(error="outside allowed folders")
+        self.unlanded()
+
+    def test_preview_real_signs(self):
+        # Keep an extra test on main. Comparing directly with the unmerged trial
+        # would falsely report its deletion too.
+        self.env["REAL_JUDGE"] = "1"
+        self.commit(self.tree, "test_old.py", "@skip\ndef test_one(): pass\n")
+        self.main = self.commit(self.root, "docs/work/test_main.py", "def test_main(): pass\n")
+        self.git("push", "-q", "origin", "main")
+        self.log.write_text(self.log.read_text().replace(self.checked, self.git("rev-parse", "trial")))
+        before = self.snapshot()
+        for go in (False, True):
+            output = self.land(go=go, error="require --approved")
+            self.assertIn("\n".join(SIGNS), output)
+            self.assertNotIn("test_main.py", output)
+            self.assertEqual(self.snapshot(), before)
+        self.land(approved=TEXT, signs=SIGNS)
+
+    def test_exact_signs(self):
+        for lines in (SIGNS[:1], SIGNS + SIGNS[:1], SIGNS[::-1], [SIGNS[0], SIGNS[1] + " "],
+                      [SIGNS[0].replace("now 1", "now 0"), SIGNS[1]]):
+            self.land(approved=TEXT, signs=lines, SIGNS="\n".join(SIGNS), error="does not match")
+        self.land(approved=TEXT, signs=SIGNS, error="does not match")
+        self.unlanded()
+
+    def test_signs_change_after_preview(self):
+        self.land(approved=TEXT, signs=SIGNS, SIGNS="\n".join(SIGNS), ACTUAL=SIGNS[0], error="does not match")
+        self.unlanded()
+
+    def test_approval_text(self):
+        for text in (None, "", " : why", "?: why", "reader:  ", "reader::", "missing colon", "one\ntwo: reason"):
+            self.land(approved=text, signs=SIGNS, SIGNS="\n".join(SIGNS), error="WHO: WHY")
+        self.land(approved=TEXT, SIGNS="\n".join(SIGNS), error="--sign")
+        self.unlanded()
+
+    def test_approval_resume(self):
+        report = "\n".join(SIGNS)
+        output = self.land(approved=TEXT, signs=SIGNS, SIGNS=report, FAIL="docs_check.py", error="red docs_check.py")
+        self.assertIn(TEXT, output)
+        self.assertIn(report, output)
+        path = self.folder / f"land-{self.checked}.json"
+        saved = json.loads(path.read_text())
+        self.assertEqual(saved["approval"], dict(text=TEXT, signs=SIGNS))
+        self.land(approved="Other: changed", signs=SIGNS, SIGNS=report, error="differs from landing record")
+        self.land(SIGNS=SIGNS[0], error="does not match")
+        self.land(error="does not match")
+        saved["approval"]["text"] = ": missing"
+        path.write_text(json.dumps(saved))
+        self.land(SIGNS=report, error="WHO: WHY")
+        self.unlanded()
+        saved["approval"]["text"] = TEXT
+        path.write_text(json.dumps(saved))
+        output = self.land(SIGNS=report)
+        self.assertIn(TEXT, output)
+        self.assertIn(report, output)
+        self.assertEqual(self.git("rev-parse", "trial"), self.git("rev-parse", "main", tree=self.origin))
+
+    def test_approval_cannot_cover_dash(self):
+        self.commit(self.tree, "docs/work/new", "bad \u2014 line")
+        self.land(approved=TEXT, signs=SIGNS, SIGNS="\n".join(SIGNS), error="long dash in added line")
+        self.unlanded()
+
+    def test_judge_error_with_approval(self):
+        for status, line in (("2", SIGNS[0]), ("1", "bad report"), ("0", SIGNS[0])):
+            self.land(approved=TEXT, signs=[line], SIGNS=line, STATUS=status, error="loosened.py failed")
         self.unlanded()
 
     def test_judge(self):

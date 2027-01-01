@@ -107,7 +107,7 @@ def dashes(base, tip):
             raise ValueError("long dash in added line: " + line[1:].decode(errors="replace"))
 
 
-def judge(tree, base, tip):
+def judge(tree, base, tip, env=None):
     # Use raw committed blobs, bypassing checkout filters, symlinks and cached
     # bytecode. Include sibling modules for the judge's transitive imports.
     with tempfile.TemporaryDirectory() as folder:
@@ -118,8 +118,29 @@ def judge(tree, base, tip):
             mode, kind, oid = meta.split()
             require(kind == "blob" and mode in ("100644", "100755"), f"not a regular judge module: {name}")
             (Path(folder) / name).write_bytes(subprocess.check_output(["git", "cat-file", "blob", oid]))
-        subprocess.run([sys.executable, "-E", "-S", "-B", str(Path(folder) / "loosened.py"),
-                        "signs", base, tip], check=True, cwd=tree)
+        result = subprocess.run([sys.executable, "-E", "-S", "-B", str(Path(folder) / "loosened.py"),
+                                 "signs", base, tip], cwd=tree, capture_output=True, env=env)
+    if result.stderr:
+        sys.stderr.buffer.write(result.stderr)
+    if result.returncode == 0 and result.stdout == b"no sign\n":
+        return []
+    # Exit 1 alone could also be a Python exception. Accept only a full sign report.
+    lines = result.stdout.decode("utf-8").removesuffix("\n").split("\n")
+    require(result.returncode == 1 and not result.stderr and result.stdout.endswith(b"\n")
+            and all(re.fullmatch(r"[a-e] .+", line) and line.isprintable() for line in lines),
+            "loosened.py failed or returned unexpected output")
+    return lines
+
+
+def validate_approval(approval):
+    require(isinstance(approval, dict) and set(approval) == {"text", "signs"}, "invalid approval")
+    text, signs = approval["text"], approval["signs"]
+    message = '--approved needs "WHO: WHY"'
+    require(isinstance(text, str) and text.isprintable(), message)
+    who, _, why = text.partition(":")
+    require(any(c.isalnum() for c in who) and any(c.isalnum() for c in why), message)
+    require(isinstance(signs, list) and signs and all(isinstance(line, str) for line in signs),
+            "name each approved line with --sign")
 
 
 class Batch:
@@ -150,10 +171,14 @@ class Batch:
                 "main or trial no longer contains its base")
         self.start = state["base"]
         self.path = path.with_name(f"land-{self.checked}.json")
+        self.approval = None
         if self.path.exists():
             saved = json.loads(self.path.read_text())
             self.base, self.before, self.backup = saved["main"], saved["trial"], saved["backup"]
             self.passed = saved["passed"]
+            self.approval = saved.get("approval")
+            if self.approval is not None:
+                validate_approval(self.approval)
             require(saved["joined"] == state["joined"] and saved["checked"] == self.checked
                     and saved["start"] == self.start and re.fullmatch(SHA, self.base)
                     and (self.backup == "" or re.fullmatch(SHA, self.backup)),
@@ -168,11 +193,17 @@ class Batch:
             self.backup = refs("show-ref").get("refs/remotes/origin/wip/main", "")
             self.passed = []
             require(not ancestor(ROOT, self.checked, main), "checked batch already in main without landing record")
+        if args.approved is not None or args.sign:
+            require(args.approved is None or len(args.approved) == 1, "supply --approved only once")
+            approval = dict(text=args.approved[0] if args.approved else None, signs=args.sign)
+            validate_approval(approval)
+            require(self.approval is None or approval == self.approval, "approval differs from landing record")
+            self.approval = approval
         self.joined = state["joined"]
         self.tip = tip
         self.checks = {
             "compare with checked commit": lambda: compare(self.checked, self.tip),
-            "loosened.py signs from main blobs": lambda: judge(self.tree, self.base, self.tip),
+            "loosened.py signs from main blobs": self.check_signs,
             "docs_check.py": lambda: self.run(SDLC + "docs_check.py", "--root", ".", "--base", self.base),
             "check_spelling.py": lambda: self.run("scripts/check_spelling.py"),
             "changelog.py check": lambda: self.run(SDLC + "changelog.py", "check"),
@@ -180,12 +211,37 @@ class Batch:
         }
         require(self.passed == list(self.checks)[:len(self.passed)], "invalid landing record")
 
+    def check_signs(self, tip=None, env=None):
+        lines = judge(self.tree, self.base, tip or self.tip, env)
+        for line in lines:
+            print(line)
+        if self.approval is None:
+            require(not lines, 'loosened checks require --approved "WHO: WHY" and one --sign per line')
+        else:
+            require(lines == self.approval["signs"], "approval does not match current signs")
+            print("loosened checks approved:", self.approval["text"])
+
+    def preview_signs(self, merged):
+        # merge-tree writes objects. Keep them private even when the merge fails.
+        with tempfile.TemporaryDirectory() as folder:
+            objects = git(ROOT, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+            # Git accepts a quoted alternate path even when it contains a colon.
+            env = dict(os.environ, GIT_OBJECT_DIRECTORY=folder,
+                       GIT_ALTERNATE_OBJECT_DIRECTORIES=json.dumps(objects, ensure_ascii=False))
+            target = self.tip
+            if not merged:
+                target = subprocess.check_output(["git", "merge-tree", "--write-tree", self.tip, self.base],
+                                                 cwd=self.tree, text=True, env=env).rstrip("\n")
+                require(re.fullmatch(SHA, target), "unexpected merge tree")
+            self.check_signs(target, env)
+
     def local(self):
         return clean(ROOT, "main"), clean(self.tree, self.args.name)
 
     def save(self):
         join["save"](self.path, dict(start=self.start, main=self.base, trial=self.before, backup=self.backup, tip=self.tip,
-                                    passed=self.passed, checked=self.checked, joined=self.joined))
+                                    passed=self.passed, checked=self.checked, joined=self.joined,
+                                    approval=self.approval))
 
     def run(self, *command):
         subprocess.run([sys.executable, "-B", *command], check=True, cwd=self.tree)
@@ -272,6 +328,8 @@ class Batch:
         first = next((name for name in done if not done[name]), None)
         for name in done:
             print("done" if done[name] else "next" if name == first else "later", name)
+        # Check before the first write and again on resume, even after a recorded pass.
+        self.preview_signs(done["merge main into trial"])
         if self.args.go and first:
             self.save()
             if not done["merge main into trial"]:
@@ -318,6 +376,8 @@ if __name__ == "__main__":
     parser.add_argument("name")
     parser.add_argument("--local", type=Path, required=True, help="successful batch report")
     parser.add_argument("--draft", type=Path, required=True, help="settlement draft from join-prs")
+    parser.add_argument("--approved", action="append", metavar="WHO: WHY", help="written approval of the named signs")
+    parser.add_argument("--sign", action="append", help="exact approved line from the preview, once per line in order")
     parser.add_argument("--go", action="store_true", help="maintainer only: land and push the checked batch")
     os.environ.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
     try:
