@@ -37,8 +37,9 @@
 }
 @scope (:is(ui-button, ui-text-field, [data-ui="button"], [data-ui="text-field"]):not([variant="ghost"], [data-variant="ghost"])) {
   :scope { --_icon-edge: calc(var(--control-border) + var(--control-icon-padding)); }
-  :scope:has(> :is(ui-icon, [data-ui="icon"]):nth-child(1 of :not([hidden])):not(:only-child)) { padding-inline-start: var(--_icon-edge); }
-  :scope:has(> :is(ui-icon, [data-ui="icon"]):nth-last-child(1 of :not([hidden])):not(:only-child)) { padding-inline-end: var(--_icon-edge); }
+  /* Match visibility on the icon itself too, so toggling hidden invalidates the parent rule. */
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-child(1 of :not([hidden])):not(:only-child)) { padding-inline-start: var(--_icon-edge); }
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-last-child(1 of :not([hidden])):not(:only-child)) { padding-inline-end: var(--_icon-edge); }
   :scope > :is(ui-icon, [data-ui="icon"]) {
     --_height: var(--icon-height, var(--icon-medium));
     margin-inline: 0;
@@ -50,7 +51,7 @@
     --_height: var(--icon-height, var(--icon-large));
   }
   /* CSS ignores bare text when counting children. A name alone cannot imply a square. */
-  :scope:is(ui-button, [data-ui="button"])[data-icon-only]:is([aria-label], [aria-labelledby]):has(> :is(ui-icon, [data-ui="icon"]):nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))) {
+  :scope:is(ui-button, [data-ui="button"])[data-icon-only]:is([aria-label], [aria-labelledby]):has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))) {
     inline-size: var(--control-height);
     padding-inline: 0;
   }
