@@ -1,7 +1,7 @@
 """Run the subjects of steps.py selftest in their original order."""
 import sys
 
-from . import guides, split, guards, routes, next_action, amend_swap, widen, review, lane, verifier, citations, held
+from . import guides, split, lint, guards, routes, next_action, amend_swap, widen, review, lane, verifier, citations, held
 
 
 def selftest():
@@ -15,13 +15,7 @@ def selftest():
 
     guides.check_lane_guides(check)
     split.selftest(check)
-    guards.selftest(check)
-    routes.selftest(check)
-    next_action.selftest(check)
-    amend_swap.selftest(check)
-    widen.selftest(check)
-    review.selftest(check)
-    lane.selftest(check)
+    lane.selftest(check, (lint, guards, routes, next_action, amend_swap, widen, review))
     verifier.selftest(check)
     citations.selftest(check)
     held.selftest(check)

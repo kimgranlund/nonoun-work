@@ -5,11 +5,53 @@ import re
 import steps
 import subprocess
 import sys
-from .fixtures import fixtures, hdr, run_main, snapshot
+from .fixtures import HANDOFF, fixtures, hdr, run_main, snapshot
 from steps import LANE_NO_SIZE, LANE_STICKY, review_required
 
 
-def selftest(check):
+def selftest(check, between):
+    # Lean warnings and lane decisions share a scope: loosened.py counts both tables named
+    # res together. Run the intervening subjects here to preserve the order of the output.
+    with fixtures(check) as f:
+        task = f.task
+
+        # (lean) coarse-step warnings after a clean lint
+        def lean_plan(levels, n_crit=2, title='Thing', assume=''):
+            blocks = [f'## Step {i}: {title} {i}\nlevel: L{lv}\n### Do\nd\n### Acceptance criteria\n'
+                      + '\n'.join(f'- c{j}' for j in range(n_crit)) for i, lv in enumerate(levels, 1)]
+            return f'# Plan\n{assume}' + '\n\n'.join(blocks) + '\n'
+
+        d = task(plan=lean_plan([1, 2, 3]))
+        rc, out, err = run_main(['lint', str(d)])
+        check('(lean) lint warns on a lean-eligible plan with 3 steps',
+              rc == 0 and out == 'steps lint: ok\n' and 'steps lint: warning:' in err and '3 steps' in err)
+        d = task()
+        rc, out, err = run_main(['lint', str(d)])
+        check('(lean) lint warns on a one-criterion step',
+              rc == 0 and out == 'steps lint: ok\n' and ' step 1: one acceptance criterion' in err
+              and ' step 2: one acceptance criterion' in err)
+        three = lean_plan([1, 2, 3], n_crit=1)
+        quiet = [task(plan=three, plan_name='planner-L3.md'),
+                 task(plan=lean_plan([1, 4, 2], n_crit=1)),
+                 task(plan=lean_plan([1, 2], n_crit=1) + '\n## Step 3: Merge lane\nlevel: L2\n'
+                      '### Acceptance criteria\n- m\n'),
+                 task(plan=three, plan_name='planner-L1.md'),
+                 task(plan=three, handoff=HANDOFF + '\n## Plan review\nrequired\n'),
+                 task(plan=lean_plan([1, 2, 3], n_crit=1,
+                                     assume='## Assumptions\n- unresolved: which db\n\n'))]
+        (quiet[3] / 'planner-L2.md').write_text(three, encoding='utf-8')
+        res = [run_main(['lint', str(q)]) for q in quiet]
+        check('(lean) no warning for a planner L3 plan, a step at L4, a merge step, a replan, '
+              'a ## Plan review line, or an unresolved: assumption',
+              all(r[0] == 0 and r[2] == '' for r in res))
+        d = task(plan=lean_plan([2, 3]))
+        rc, out, err = run_main(['lint', str(d)])
+        check('(lean) no warning for a two-step plan with two criteria per step',
+              rc == 0 and out == 'steps lint: ok\n' and err == '')
+
+    for subject in between:
+        subject.selftest(check)
+
     with fixtures(check) as f:
         tmp, count = f.tmp, f.count
 
