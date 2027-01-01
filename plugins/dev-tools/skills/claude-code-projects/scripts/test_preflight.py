@@ -19,6 +19,7 @@ class Preflight(unittest.TestCase):
             (root / 'README.md').write_text('echo ../other/node_modules\n')
             (root / 'local.sh').write_text('echo node_modules\n')
             subprocess.run(['git', 'add', '-f', '.'], cwd=root, check=True)
+            command[1:1] = ['-c', 'grep.column=false', '-c', 'color.grep=false']
             matches = subprocess.check_output(command, cwd=root, text=True)
             self.assertEqual(matches.splitlines(), ['build.sh:1:echo ../other/node_modules',
                                                     'build.sh:2:echo /opt/homebrew/bin'])
