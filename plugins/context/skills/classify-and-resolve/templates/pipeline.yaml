@@ -1,8 +1,8 @@
 # Stage 0 pipeline: three classes plus the unclassified route, one human cascade step, every
 # resolver manual, every decision logged in templates/log.schema.json. Replace every "replace-with"
 # id. Field semantics: references/model.md; resolver contracts: references/resolvers.md. Check:
-#   python3 scripts/validate_pipeline.py templates/pipeline.yaml --vocabulary templates/scheme.yaml --gates gates.yaml
-# (add --question-set FILE for each decision-questions question set a model step names)
+#   python3 scripts/validate_pipeline.py templates/pipeline.yaml --vocabulary templates/scheme.yaml
+# Add --gates FILE for a gate registry and --question-set FILE per model question set.
 #
 # Full shape (optional fields are added only when a stage allows them):
 #

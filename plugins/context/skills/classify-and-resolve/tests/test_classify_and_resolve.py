@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,38 @@ def with_rb(rb, gates=None):
 
 
 class ValidatePipelineTests(unittest.TestCase):
+    def test_documented_starter_command(self):
+        template = (ROOT / 'templates/pipeline.yaml').read_text(encoding='utf-8')
+        command = re.search(r'^# +python3 scripts/validate_pipeline.py .+', template, re.M)
+        self.assertIsNotNone(command)
+        result = run(VALIDATE, *shlex.split(command[0][1:])[2:])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('0 error(s), 0 warning(s), inferred stage 0', result.stdout)
+
+    def test_walkthrough_abstention_reaches_a_person(self):
+        guide = (ROOT / 'references/growth.md').read_text(encoding='utf-8')
+        example = re.search(r'```jsonl?\n(.*?)\n```', guide, re.S)
+        self.assertIsNotNone(example)
+        with tempfile.TemporaryDirectory() as folder:
+            log = write(folder, 'log.jsonl', example[1])
+            records, problems = vp.read_log([log])
+            self.assertFalse(problems)
+            self.assertEqual(len(records), 2)
+            classification, resolution = records
+            pipeline = yaml.safe_load((ROOT / SAMPLE[2]).read_text(encoding='utf-8'))
+            self.assertEqual(classification['pipeline_id'], pipeline['id'])
+            self.assertEqual(classification['label'], 'unclassified')
+            self.assertEqual(resolution['item_id'], classification['item_id'])
+            self.assertEqual(resolution['pipeline_id'], pipeline['id'])
+            self.assertEqual(resolution['resolver_id'], pipeline['unclassified_route'])
+            self.assertEqual(resolution['decided_by'], 'human')
+            self.assertEqual(resolution['status'], 'deferred')
+            self.assertNotIn('corrected_label', resolution)
+            report = run(REPORT, log, *SAMPLE[1:])
+            self.assertIn(classification['item_id'], report.stdout.split('## Ungrouped')[-1])
+            cases = run(TO_CASES, log, *SAMPLE[1:])
+            self.assertIn('0 case(s), 0 in holdout; left out: 1 unclassified', cases.stderr)
+
     def test_template_passes_with_starter_scheme_and_empty_gates(self):
         result = run(VALIDATE, 'templates/pipeline.yaml', '--vocabulary', 'templates/scheme.yaml',
                      '--gates', str(PEERS / 'evaluation-system' / 'templates' / 'gates.yaml'))

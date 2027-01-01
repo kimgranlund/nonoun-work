@@ -74,42 +74,28 @@ Items of more than one kind arrive and are handled inconsistently: the Stage 0 e
 
 ### Stage 0: seed a scheme, a manual pipeline and a log
 
-```text
-triage/vocabulary.yaml      # from templates/scheme.yaml; 3 classes, validated by context-system's vocabulary layer
-triage/pipeline.yaml        # from templates/pipeline.yaml
-triage/gates.yaml           # evaluation-system's empty registry
-triage/logs/2026-10.jsonl   # one Classification and one Resolution per ticket
+For your own inbox, save the adapted templates as `triage/vocabulary.yaml` and `triage/pipeline.yaml`. Start an empty JSONL log under `triage/logs` and substitute its name and window end date below. To replay the example instead, run these commands in a disposable skill copy with no existing `triage` folder (POSIX shell):
+
+```bash
+mkdir -p triage/logs triage/evals
+cp fixtures/sample-vocabulary.yaml triage/vocabulary.yaml
+cp fixtures/sample-pipeline.yaml triage/pipeline.yaml
+cp fixtures/sample-log.jsonl triage/logs/2026-10.jsonl
 ```
 
-```diff
---- /dev/null
-+++ triage/pipeline.yaml
-+id: support-triage
-+version: 1
-+scheme: support
-+cascade:
-+  - classifier_id: triage-lead
-+    kind: human
-+routes:
-+  billing: billing-desk
-+  outage: on-call
-+  account-access: access-desk
-+unclassified_route: triage-backlog
-+resolvers:
-+  - {id: billing-desk, accepts: [billing], output_type: a reply and, when owed, a refund request, side_effects: none, autonomy: manual}
-+  # on-call, access-desk and triage-backlog alike: side_effects none, autonomy manual
-```
+For each message, log the item and the human choice at step 0. Hand it to the resolver in `routes`, then log the outcome with the same `item_id` and a fresh `log_id`. If nothing fits, tag the reason in `rationale` and give the message to the person working `unclassified_route`. Log a deferral without `corrected_label` until a person identifies a class. Here is one such pair already in the sample:
 
-The triage lead logs every ticket. A ticket that fits no class is logged `unclassified` with a rationale tag:
-
-```json
+```jsonl
 {"log_id": "l-019", "at": "2026-10-10T09:00:00Z", "pipeline_id": "support-triage", "pipeline_version": 1, "record": "classification", "item_id": "i-010", "item": {"id": "i-010", "source": "support-inbox", "payload": {"subject": "How do I export all invoices as CSV?", "body": "Our accountant needs a year of invoices."}, "received_at": "2026-10-10T08:55:00Z"}, "label": "unclassified", "level": "exact", "confidence": null, "rationale": "#data-export no class fits a data export request", "evidence": [], "classifier_id": "triage-lead", "cascade_step": 0}
+{"log_id": "l-020", "at": "2026-10-10T15:00:00Z", "pipeline_id": "support-triage", "pipeline_version": 1, "record": "resolution", "item_id": "i-010", "resolver_id": "triage-backlog", "status": "deferred", "output": null, "decided_by": "human"}
 ```
+
+Compare each Resolution's `resolver_id` to the route for its Classification. Validation alone cannot confirm delivery. A single unmatched item appears under **Ungrouped** in the report even when the share is too low for a warning. It stays out of cases until corrected.
 
 After two weeks the log holds 30 records. The validator, given the log, flags the share:
 
 ```bash
-python3 scripts/validate_pipeline.py triage/pipeline.yaml --vocabulary triage/vocabulary.yaml --gates triage/gates.yaml --log triage/logs/2026-10.jsonl --today 2026-10-31
+python3 scripts/validate_pipeline.py triage/pipeline.yaml --vocabulary triage/vocabulary.yaml --log triage/logs/2026-10.jsonl --today 2026-10-31
 # WARNING unclassified-share support-triage unclassified_route: 6 of 15 items (0.40) ended unclassified, above 0.2. Fix: run unclassified_report.py and propose the missing classes to context-system's vocabulary layer.
 # triage/pipeline.yaml: 0 error(s), 1 warning(s), inferred stage 0
 ```
@@ -168,18 +154,18 @@ The route, a new manual resolver and the version bump ship in the same change:
 @@ resolvers:
 +  - id: export-desk
 +    accepts: [data-export]
-+    output_type: an export file sent to the customer
++    output_type: an export file for human review
 +    side_effects: none
 +    autonomy: manual
 ```
 
-The triage lead works the four deferred items and logs each one's class:
+Append this correction to the log, then repeat for `i-011` through `i-013` with log ids `l-032` through `l-034`:
 
 ```json
 {"log_id": "l-031", "at": "2026-10-20T10:00:00Z", "pipeline_id": "support-triage", "pipeline_version": 2, "record": "resolution", "item_id": "i-010", "resolver_id": "triage-backlog", "status": "escalated", "output": {"rerouted_to": "export-desk"}, "decided_by": "human", "corrected_label": "data-export"}
 ```
 
-`validate_kos.py triage/vocabulary.yaml` and `validate_pipeline.py` both report 0 errors.
+Repeat the pipeline check above. Its warning still counts the six original abstentions. The report excludes corrected items. For the optional vocabulary check, run `python3 "$CONTEXT_SYSTEM/scripts/validate_kos.py" triage/vocabulary.yaml` with `CONTEXT_SYSTEM` set to the installed context-system folder.
 
 ### Stage 1: a rule step and a suite from the logs
 
@@ -188,11 +174,14 @@ Billing tickets carry an unambiguous signal in their subjects: the Stage 1 entry
 ```bash
 python3 scripts/logs_to_cases.py triage/logs/2026-10.jsonl --pipeline triage/pipeline.yaml --out triage/evals/classification.suite.yaml
 # 14 case(s), 2 in holdout; left out: 1 unclassified
-python3 <evaluation-system>/scripts/validate_suite.py triage/evals/classification.suite.yaml --vocabulary triage/vocabulary.yaml
-# triage/evals/classification.suite.yaml: 0 error(s), 0 warning(s), inferred stage 2
+# Optional: set EVALUATION_SYSTEM to the installed evaluation-system folder.
+python3 "$EVALUATION_SYSTEM/scripts/validate_suite.py" triage/evals/classification.suite.yaml --vocabulary triage/vocabulary.yaml
+# triage/evals/classification.suite.yaml: 0 error(s), 1 warning(s), inferred stage 2
 ```
 
-The four backlog items are now cases expecting `data-export`, each with `added_because` naming its correction (`l-031` to `l-034`); `case-i-004` and `case-i-013` are in holdout by hash. Draft the rule, run it on `dev` through a small adapter (`triage/evals/billing_rule.py` reads `{subject, body}` and prints `{"label": "billing"}` or `{"label": "unclassified"}`), and read the failing rows. Rows that say `got "unclassified"` are the abstentions the human step handles; a row that says `got "billing"` is the rule firing on another class:
+The `missing-basis` warning means that log ids alone cannot establish who set the expected answers. Review their provenance before using cases for a gate. Keep synthetic trials separate from production evidence, because the converter marks all cases `production`.
+
+The four backlog items are now cases expecting `data-export`, each with `added_because` naming its correction (`l-031` to `l-034`); `case-i-004` and `case-i-013` are in holdout by hash. To test a rule you need the evaluation-system runner and your own adapter. Draft the rule and run it on `dev` through that adapter (`triage/evals/billing_rule.py` reads `{subject, body}` and prints `{"label": "billing"}` or `{"label": "unclassified"}`), and read the failing rows. Rows that say `got "unclassified"` are the abstentions the human step handles; a row that says `got "billing"` is the rule firing on another class:
 
 ```text
 | case-i-010 | label-match | expected "data-export", got "billing" |

@@ -108,12 +108,12 @@ JSONL, one record per line, shaped by `templates/log.schema.json`. Every record 
 
 ## Validator
 
-`python3 scripts/validate_pipeline.py PIPELINE [PIPELINE ...] [--vocabulary FILE] [--gates FILE] [--question-set FILE ...] [--log FILE ...] [--window-days N] [--max-unclassified-share X] [--today YYYY-MM-DD] [--strict]`
+`python3 scripts/validate_pipeline.py PIPELINE [PIPELINE ...] [--vocabulary FILE] [--gates FILE] [--question-set FILE] [--log FILE] [--window-days N] [--max-unclassified-share X] [--today YYYY-MM-DD] [--strict]`
 
 - `--vocabulary`: the `context-system` vocabulary. The classes are the active concepts whose `scheme` is the pipeline's `scheme`.
 - `--gates`: the `evaluation-system` gate registry. A gate's `status` and `slice` there are read as recorded; this skill never computes a metric.
 - `--question-set`: a `decision-questions` question set, once per set a `model` step names. Each is checked by that skill's `validate_questions.py`, run as a subprocess by path (with `--gates` passed on), and its `role` and bands are read from the file.
-- `--log`: JSONL logs, which enable the three volume warnings over the last `--window-days` (default 30) ending `--today`. `--max-unclassified-share` defaults to 0.2.
+- `--log`: one JSONL file per flag. Logs enable the three volume warnings over the last `--window-days` (default 30) ending `--today`. `--max-unclassified-share` defaults to 0.2.
 
 Each finding is one line, `SEVERITY RULE SUBJECT FIELD: problem. Fix: fix.`, sorted errors first, then by rule and subject. The subject is `<pipeline id>` or `<pipeline id>:<class, resolver or step>`. The last line counts errors and warnings and prints the inferred stage: 3 when a resolver sits above the matrix's free cells, 2 with a `model` step or a `suggest` resolver, 1 with a `rule` or `observed` step, else 0. Exit 0 with no errors, 1 with errors (or warnings under `--strict`), 2 when an input file cannot be read.
 
