@@ -2146,10 +2146,18 @@ def case_owner(py, base, label):
                 GIT_COMMITTER_NAME='gl', GIT_COMMITTER_EMAIL='gl@example.invalid')
 
     def git(*args, cwd=repo):
-        return subprocess.run(['git', '-c', 'commit.gpgsign=false', *args], cwd=cwd, env=genv, capture_output=True, text=True,
-                              timeout=30, check=True).stdout.strip()
+        cmd = ['git', '-c', 'commit.gpgsign=false', *args]
+        try:
+            return subprocess.run(cmd, cwd=cwd, env=genv, capture_output=True, text=True, errors='replace',
+                                  timeout=30, check=True).stdout.strip()
+        except subprocess.CalledProcessError as e:
+            raise RuntimeError(f'{shlex.join(cmd)} in {cwd} exited {e.returncode}:\n{e.stderr}') from None
+
     repo.mkdir()
     git('init', '-q', '-b', 'main')
+    # Keep automatic maintenance out of this short-lived repo, including auto-gc on older Git.
+    git('config', 'maintenance.auto', 'false')
+    git('config', 'gc.auto', '0')
     for i in range(22):
         git('commit', '-q', '--allow-empty', '-m', f'c{i}')
     git('checkout', '-q', '-b', 'job', 'main~21')
