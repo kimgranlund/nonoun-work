@@ -41,7 +41,8 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
-  - scripts/dispatch_tests/: as scripts/dispatch.py, including its importers (T-1674)
+  - scripts/dispatch_tests/: as scripts/dispatch.py, including its importers. Imports in its tests also count
+    as imports by dispatch.py (T-1674)
   - scripts/fanout_tests/: as scripts/fanout.py, including its importers (T-1649)
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
@@ -164,7 +165,8 @@ def parse_jobs(check_sh):
 
 def script_files(plugin):
     out = []
-    for d in ['scripts'] + ['skills/%s/scripts' % s for s in sorted(os.listdir(os.path.join(plugin, 'skills')))]:
+    skills = sorted(os.listdir(os.path.join(plugin, 'skills')))
+    for d in ['scripts', 'scripts/dispatch_tests'] + ['skills/%s/scripts' % s for s in skills]:
         full = os.path.join(plugin, d)
         if os.path.isdir(full):
             out += ['%s/%s' % (d, f) for f in sorted(os.listdir(full)) if f.endswith('.py')]
@@ -254,8 +256,9 @@ class Selector:
         self.tiers = parse_tiers(os.path.join(plugin, 'scripts', 'check.sh'))
         self.importers = {}  # module name -> [relative script path that imports it]
         for rel in script_files(plugin):
+            owner = 'scripts/dispatch.py' if rel.startswith('scripts/dispatch_tests/') else rel
             for mod in imported_names(os.path.join(plugin, rel)):
-                self.importers.setdefault(mod, []).append(rel)
+                self.importers.setdefault(mod, []).append(owner)
         self.shell_jobs = {}
         for name in sorted(os.listdir(os.path.join(plugin, 'scripts'))):
             if name.endswith('.sh'):
@@ -1236,6 +1239,10 @@ def selftest():
         got = s.select([PREFIX + 'scripts/dispatch_tests/%s.py' % f])
         check('dispatch_tests/%s.py: the jobs of dispatch.py and its importers' % f,
               got == dispatch and {'dispatch-1', 'dispatch-2', 'dispatch-3'} <= set(got), got)
+    for helper in ('messages', 'specgate', 'board'):
+        got = s.select([PREFIX + 'scripts/%s.py' % helper])
+        check('%s.py: imported by dispatch tests' % helper,
+              {'dispatch-1', 'dispatch-2', 'dispatch-3'} <= set(got) and len(got) < n_all, got)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
     check('leaf script: its job, check.py and the settings search', leaf == sel('check.py', 'cite_check', 'settings_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])
