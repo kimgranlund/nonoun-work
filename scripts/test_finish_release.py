@@ -64,7 +64,9 @@ if path.startswith("actions/workflows/release-check.yml/runs?"):
                head_sha=head, status="completed", conclusion="success",
                run_started_at="2026-12-31T00:00:00Z", updated_at="2026-12-31T00:02:00Z")
     run.update(json.loads((root/"ci").read_text()))
-    data = dict(workflow_runs=[run])
+    data = dict(workflow_runs=[] if run.pop("missing", False) else [run])
+    if "then" in run:
+        (root/"ci").write_text(json.dumps(run["then"]))
 elif path == "commits/refs%2Ftags%2F"+tag:
     data = dict(sha=head)
 elif path.startswith("git/matching-refs/"):
@@ -152,18 +154,64 @@ class Finish(unittest.TestCase):
         return (self.git("show-ref"), self.git("ls-remote", "origin"), self.git("status", "--porcelain"),
                 self.report.read_bytes(), {p.name: p.read_bytes() for p in (self.root / TAG).glob("*")})
 
-    def call(self, step=None, error=None):
+    def call(self, step=None, error=None, wait=False):
         before = self.snapshot()
         cmd = [sys.executable, "-B", "scripts/finish-release.py", REPORT, "--local", "../local", "--run", "42"]
         if step:
             cmd += ["--go", step]
-        result = subprocess.run(cmd, cwd=self.repo, env=self.env, text=True, capture_output=True)
+        if wait:
+            cmd.append("--wait")
+        result = subprocess.run(cmd, cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=60)
         self.assertEqual(result.returncode, int(bool(error)), result.stderr + result.stdout)
         if error:
             self.assertIn(error, result.stderr)
         if not step:
             self.assertEqual(before, self.snapshot())
-        return result.stdout
+        return result.stderr if error else result.stdout
+
+    def published(self, parent):
+        tip = self.git("rev-parse", "origin/main")
+        self.assertEqual(self.git("rev-parse", "origin/wip/main"), tip)
+        for branch in ("main", "wip/main"):
+            self.assertEqual(self.git("ls-remote", "origin", "refs/heads/" + branch).split()[0], tip)
+        self.assertEqual(self.git("show", "-s", "--format=%P", tip), parent)
+        self.assertEqual(self.git("diff", "--name-only", parent, tip), REPORT)
+        self.assertEqual(self.git("show", tip + ":" + REPORT) + "\n", self.report.read_text())
+        self.assertNotIn("PENDING", self.report.read_text())
+
+    def test_wait(self):
+        self.ci(missing=True)
+        error = self.call(WORDS, "no release-check run")
+        self.assertIn(f"Resume: python3 scripts/finish-release.py {REPORT} --local ../local --run 42 "
+                      f"--go '{WORDS}' --wait", error)
+        # Skip real sleeps in this disposable checkout.
+        (self.root / "sitecustomize.py").write_text("import time\ntime.sleep = lambda seconds: None\n")
+        self.env["PYTHONPATH"] = str(self.root)
+        self.ci(missing=True, then=dict(status="queued", then=dict(status="in_progress", then={})))
+        output = self.call(WORDS, wait=True)
+        for message in ("no release-check run", "still queued", "still in_progress", "tag CI success"):
+            self.assertIn(message, output)
+        self.published(self.git("rev-parse", TAG + "^{commit}"))
+        before = self.snapshot()
+        self.call(WORDS, wait=True)
+        self.assertEqual(before, self.snapshot())
+
+    def test_red_wait(self):
+        self.ci(conclusion="failure")
+        error = self.call(WORDS, "tag CI failure", wait=True)
+        self.assertIn("https://github.com/kimgranlund/nonoun-work/actions/runs/43", error)
+        self.assertNotIn("Resume:", error)
+        self.assertFalse((self.root / TAG).exists())
+        self.assertFalse(self.git("ls-remote", "origin", "refs/heads/stable"))
+
+    def test_report_conflict(self):
+        for step in ("fill", "commit", "tag", "main", "push", "backup", "attach", "stable"):
+            self.call(step)
+        self.land(REPORT, "another writer")
+        self.call("backup")
+        before = self.snapshot()
+        self.call("read-back", "report changed on origin/main")
+        self.assertEqual(self.snapshot(), before)
 
     def test_stop_after_each_step(self):
         steps = "fill commit tag main push backup ci attach stable read-back".split()
@@ -178,8 +226,8 @@ class Finish(unittest.TestCase):
             self.assertEqual(self.snapshot(), after)
         self.assertEqual(self.call().count("done "), len(steps))
         tag = self.git("rev-parse", TAG + "^{commit}")
-        for branch in ("main", "stable", "wip/main"):
-            self.assertEqual(self.git("rev-parse", "origin/" + branch), tag)
+        self.published(tag)
+        self.assertEqual(self.git("rev-parse", "origin/stable"), tag)
         self.assertNotIn("PENDING", self.report.read_text())
         self.assertEqual(self.git("show", TAG + ":" + REPORT).count("PENDING"), 2)
 
@@ -306,7 +354,8 @@ class Finish(unittest.TestCase):
         self.ci()
         self.call(words)
         self.call(words)
-        self.assertEqual(self.git("rev-parse", "origin/wip/main"), landed)
+        self.published(landed)
+        self.assertEqual(self.git("show", "origin/main:scripts/change.py"), "pass")
         self.assertEqual(self.git("rev-parse", "origin/stable"), tag)
         self.assertEqual(self.report.read_text().count(words), 1)
 

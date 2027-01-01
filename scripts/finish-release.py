@@ -6,9 +6,11 @@ import os
 from pathlib import Path
 import re
 import runpy
+import shlex
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -25,7 +27,7 @@ STEPS = {
     "ci": "check the tag push run",
     "attach": "attach and compare the worksheet and checksum",
     "stable": "fast-forward stable to the peeled tag commit",
-    "read-back": "read the release back and fill the last two rows",
+    "read-back": "verify and publish the last two rows to main and wip/main",
 }
 MAIN, BACKUP, STABLE = ("refs/heads/" + name for name in ("main", "wip/main", "stable"))
 
@@ -87,6 +89,7 @@ class Release:
         require(original.count("\n## Verification\n") == 1 and original.endswith(self.pending),
                 "expected the prepared Verification table")
         self.before = original[:-len(self.pending)]
+        self.wait = args.wait
         self.go = args.go
         if self.go is not None and self.go not in STEPS:
             require(self.go in approvals(self.version), f"expected a step or approval for {self.version}")
@@ -136,6 +139,7 @@ class Release:
     def check_main(self, pushed):
         """Inspect a newly advertised tip without changing local refs, objects or FETCH_HEAD."""
         self.merge = False
+        self.published = False
         if self.committed and self.tip == self.head:
             return True
         parent = git("rev-parse", self.base + "^")
@@ -150,12 +154,45 @@ class Release:
             if self.committed:
                 ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", self.head, self.tip], cwd=scratch)
                 if ancestor.returncode == 0:
+                    if self.finished:
+                        entry = git("-C", scratch, "ls-tree", self.tip, "--", str(self.report))
+                        self.published = entry == self.report_entry(self.current)
                     return True
                 require(ancestor.returncode == 1, "cannot check origin/main history")
             require(not pushed, "origin/main lost the published release")
             runpy.run_path(str(HERE / "prepare-release.py"))["same_as"](Path(scratch), parent)
             self.merge = True
             return False
+
+    def report_entry(self, text, write=False):
+        blob = subprocess.check_output(["git", "hash-object", *(["-w"] if write else []), "--stdin"],
+                                       input=text, text=True).strip()
+        mode = git("ls-tree", self.head, "--", str(self.report)).split()[0]
+        return f"{mode} blob {blob}\t{self.report}"
+
+    def publish_report(self, text):
+        # Base the single-file commit on the inspected main, keeping HEAD and its index intact.
+        self.check_refs()
+        require(self.done["stable"] and self.done["push"], "release refs changed during read-back")
+        require(self.backup_tip == self.tracked_backup, "backup changed, inspect origin/wip/main")
+        git("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", self.tip)
+        entry = git("ls-tree", self.tip, "--", str(self.report))
+        final = self.report_entry(text, write=True)
+        source = self.tip
+        if entry != final:
+            require(entry == git("ls-tree", self.head, "--", str(self.report)), "report changed on origin/main")
+            with tempfile.TemporaryDirectory() as folder:
+                env = dict(os.environ, GIT_INDEX_FILE=str(Path(folder) / "index"))
+                subprocess.run(["git", "read-tree", self.tip], env=env, check=True)
+                subprocess.run(["git", "update-index", "--index-info"], input=final + "\n",
+                               text=True, env=env, check=True)
+                tree = subprocess.check_output(["git", "write-tree"], env=env, text=True).strip()
+            source = git("commit-tree", tree, "-p", self.tip, "-m", f"release {self.version}: read-back")
+        if source != self.tip or source != self.backup_tip:
+            check_origin()
+            git("push", "--atomic", "--no-follow-tags", "--force-with-lease=" + MAIN + ":" + self.tip,
+                "--force-with-lease=" + BACKUP + ":" + self.backup_tip, "origin",
+                source + ":" + MAIN, source + ":" + BACKUP)
 
     def publish_main(self, backup):
         # Import just the inspected tip, never a later value of main. No worktree merge.
@@ -206,7 +243,7 @@ class Release:
         require(not self.finished or stable, "final rows before stable")
         self.done = dict(fill=self.filled, commit=self.committed, tag=tagged, main=main, push=pushed,
                          backup=main and remote.get(BACKUP) == self.tip,
-                         ci=False, attach=False, stable=stable, **{"read-back": self.finished})
+                         ci=False, attach=False, stable=stable, **{"read-back": self.published})
 
     def check_assets(self):
         try:
@@ -235,7 +272,6 @@ class Release:
         self.check_refs()
         self.problem = None
         if self.done["push"] and (self.done["backup"] or self.finished):
-            self.done["attach"] = self.check_assets()
             try:
                 result, detail = back["ci"](self.tag, self.head)
                 require(result == "success", f"tag CI {result}: {detail}")
@@ -243,6 +279,8 @@ class Release:
                 print("tag CI success:", detail)
             except ValueError as exc:
                 self.problem = str(exc)
+            if self.done["ci"]:
+                self.done["attach"] = self.check_assets()
         if self.finished and not self.problem:
             require(self.done["attach"] and self.current == self.read_back(),
                     "final report differs from published release")
@@ -252,7 +290,16 @@ class Release:
                 action = f"merge {self.tag} into origin/main at {self.tip}"
             print(f"{state} {step}: {action}")
         if self.problem:
+            # read-release-back distinguishes absent and unfinished runs from terminal failures.
+            if self.problem.startswith("no release-check run for tag ") or (
+                    self.problem.startswith("[run ") and f" for {self.tag} still " in self.problem):
+                if self.wait:
+                    print(self.problem, "checking again in 15 seconds", flush=True)
+                    time.sleep(15)
+                    return False
+                self.problem += "\nResume: " + shlex.join(["python3", *sys.argv, "--wait"])
             raise ValueError(self.problem)
+        return True
 
     def next_step(self):
         return next((step for step in STEPS if not self.done[step]), None)
@@ -264,16 +311,23 @@ class Release:
         print(output, end="")
         return self.checked.replace(self.table(self.results + ["PENDING"] * 2), self.table(self.results + values))
 
+    def check_checkout(self):
+        require(git("rev-parse", "HEAD") == self.head and self.report.read_text() == self.current and
+                status() == self.status, "checkout changed during verification")
+
     def execute(self, step):
         text = None
         if step == "read-back":
             text = self.read_back()
         elif step == "fill":
             text = self.checked
-        require(git("rev-parse", "HEAD") == self.head and self.report.read_text() == self.current and
-                status() == self.status,
-                "checkout changed during verification")
+        self.check_checkout()
+        if step == "read-back":
+            self.publish_report(text)
+            self.check_checkout()
         if text:
+            if text == self.current:
+                return
             with tempfile.NamedTemporaryFile(mode="w", dir=self.report.parent, delete=False) as out:
                 out.write(text)
             os.chmod(out.name, self.report.stat().st_mode)
@@ -305,7 +359,8 @@ class Release:
         print(self.tag, self.base, self.summary)
         attempted = set()
         while True:
-            self.inspect()
+            if not self.inspect():
+                continue
             step = self.next_step()
             if self.go is None or not step or self.done.get(self.go):
                 return
@@ -323,6 +378,7 @@ if __name__ == "__main__":
     parser.add_argument("report", type=Path)
     parser.add_argument("--local", required=True, type=Path)
     parser.add_argument("--run", required=True, type=int, help="Linux dispatch number")
+    parser.add_argument("--wait", action="store_true", help="poll for the tag push run until it completes")
     parser.add_argument("--go", action="append", help=", ".join(STEPS) + " or 'release 1.0.N'")
     args = parser.parse_args()
     if args.go:
