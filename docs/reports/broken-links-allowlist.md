@@ -7,7 +7,6 @@ Links that stay unresolved on purpose. `scripts/check.py` item 32 fails when a t
 | `plugins/design/skills/wireframe-review/references/style/composition.md` | `../../../../../Projects/ui-kit/docs/system/geometry-contract.md` | Design skill (T-0791): a UI-KIT checkout on the author's machine, linked from the user-level skill folder; not shipped |
 | `plugins/design/skills/wireframe-review/references/style/product-foundation.md` | `../../../../../Projects/ui-kit/docs/system/geometry-contract.md#typography--adopted` | Design skill (T-0791): a UI-KIT checkout on the author's machine, linked from the user-level skill folder; not shipped |
 | `docs/reports/reorg-inventory-live-run.md` | `contract.json` | File of the throwaway maison project the run inspected |
-| `docs/reports/reorg-inventory-live-run/maison-plan.md` | `component.md` | File of the throwaway maison project the run inspected |
 | `docs/work/.0369-messenger-spawn-persistent/handoff.md` | `../../docs/reports/2026-10-08-mailbox-autonomy-bug.md` | Frozen closed-ticket record; the link was written relative to `.sdlc/` before the move to `docs/work/` (T-0636) |
 | `docs/work/.0370-mailbox-registry-handshake/handoff.md` | `../../docs/reports/2026-10-08-mailbox-autonomy-bug.md` | Frozen closed-ticket record; the link was written relative to `.sdlc/` before the move to `docs/work/` (T-0636) |
 | `docs/work/.0371-guards-single-session/handoff.md` | `../../docs/reports/2026-10-08-mailbox-autonomy-bug.md` | Frozen closed-ticket record; the link was written relative to `.sdlc/` before the move to `docs/work/` (T-0636) |
@@ -66,5 +65,4 @@ Links that stay unresolved on purpose. `scripts/check.py` item 32 fails when a t
 | `docs/reports/workflow-stage-pilot/handoff.md` | `../../../plugins/progressive-context/skills/progressive-context/references/examples/small-repository-change.md` | Dated report; the plugin moved to `plugins/context/` (T-0793) |
 | `docs/reports/workflow-stage-pilot/handoff.md` | `../../../plugins/progressive-context/skills/progressive-context/references/examples/small-repository-change.md#check-and-hand-off` | Dated report; the plugin moved to `plugins/context/` (T-0793) |
 | `docs/reports/workflow-stage-pilot/handoff.md` | `../../../plugins/progressive-context/skills/progressive-context/references/examples/small-repository-change.md#make-the-change` | Dated report; the plugin moved to `plugins/context/` (T-0793) |
-| `docs/reports/2026-10-10-plan-doc-live-run.md` | `../specs/sdlc-lite/plan-doc-executor.md` | Dated report; the plugin moved to `plugins/sdlc/` (T-0819) |
 | `docs/reports/solo-cost-live-run.md` | `../../plugins/sdlc-lite/scripts/solo_run.py` | Dated report; the plugin moved to `plugins/sdlc/` (T-0819) |

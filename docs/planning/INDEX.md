@@ -1,8 +1,9 @@
-<!-- sdlc:managed:start v7 sha256:7646a6e8851a -->
+<!-- sdlc:managed:start v7 sha256:5f07d87b7e8a -->
 ## Contents
 
 - [design/](design/INDEX.md)
 - [dev-tools/](dev-tools/INDEX.md)
+- [docs-schema/](docs-schema/INDEX.md)
 - [generative-constructs/](generative-constructs/INDEX.md)
 - [repo-onboarding/](repo-onboarding/INDEX.md)
 - [sdlc/](sdlc/INDEX.md)
@@ -13,6 +14,5 @@
 - [merge-ops-and-queue.md](merge-ops-and-queue.md)
 - [skill-improvements.md](skill-improvements.md)
 - [doc-standards/source-list.md](doc-standards/source-list.md)
-- [docs-schema/design.md](docs-schema/design.md)
 - [ticket-stages/watcher-design.md](ticket-stages/watcher-design.md)
 <!-- sdlc:managed:end -->
