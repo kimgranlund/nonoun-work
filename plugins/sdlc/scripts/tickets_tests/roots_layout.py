@@ -9,7 +9,7 @@ from tickets import (BY_HAND, ENUMS, GIT_ENV_DROP, config_numbered, folder_contr
                      load, parse, router_bodies, router_files, router_problems, ticket_dir)
 
 
-def cases(edit, expect, run, snap, tmp, tree):
+def selftest(edit, expect, run, snap, tmp, tree):
     # ---- ticket_root: tickets: ticket folders live in <root>/tickets; roadmap, config, notes, _templates stay ----
     def tr_root(name, extra=''):
         r = pathlib.Path(tmp) / name / '.sdlc'

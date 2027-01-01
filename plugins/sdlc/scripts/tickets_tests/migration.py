@@ -6,7 +6,7 @@ import subprocess
 from tickets import (GIT_ENV_DROP)
 
 
-def cases(edit, expect, run, tmp):
+def selftest(edit, expect, run, tmp):
     # ---- migrate-layout: flat to topics, with the cite rewrite ----
     if shutil.which('git') is None:
         print('tickets selftest: git not found; skipping the migrate-layout cases')

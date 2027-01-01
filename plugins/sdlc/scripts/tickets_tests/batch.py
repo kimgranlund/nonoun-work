@@ -9,7 +9,7 @@ import tickets
 from tickets import (close_batch, cmd_close, load, stamp, ticket_dir, write_roadmap)
 
 
-def batch_cases(expect):
+def batch_selftest(expect):
     """T-1498: compare complete trees, including interrupted and repeated runs."""
     import signal
     from unittest.mock import Mock, patch

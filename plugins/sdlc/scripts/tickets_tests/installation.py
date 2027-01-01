@@ -11,7 +11,7 @@ from tickets import (DRAFT_KEYS, Fail, ID_REFS, PLUGIN, TOP_ALLOWED, label_sourc
                      top_level_strays)
 
 
-def cases(cli_run, expect):
+def selftest(cli_run, expect):
     # ---- T-0814: a new repo's first new records ticket_root: tickets; an existing repo is never changed ----
     def cfg_text(root):
         return (root / 'config').read_text(encoding='utf-8') if (root / 'config').is_file() else None

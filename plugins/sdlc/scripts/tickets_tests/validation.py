@@ -10,7 +10,7 @@ from tickets import (ENUMS, GIT_ENV_DROP, PLACEHOLDER_KEEP, PLACEHOLDER_SHOWN, P
                      layout_paths, load, outside_refs, parse, prompt_text, template_types)
 
 
-def cases(edit, expect, run):
+def selftest(edit, expect, run):
     # placeholder lint: a closed ticket that still holds template prompt text is a warning, never a failure
     with tempfile.TemporaryDirectory() as tmp:
         pr = pathlib.Path(tmp) / 'pl' / '.sdlc'

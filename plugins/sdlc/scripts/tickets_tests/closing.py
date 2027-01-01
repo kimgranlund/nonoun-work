@@ -7,7 +7,7 @@ from tickets import (Fail, GIT_ENV_DROP, bullets, cmd_new, config_numbered, foll
                      parse_skip)
 
 
-def cases(both, case, config, edit, expect, run, snap, tree):
+def selftest(both, case, config, edit, expect, run, snap, tree):
     # ---- close: each case in its own copy of base; alpha (T-0001) is the ticket being closed ----
     def filer(name, warnings, follow, mtime=None, slug='alpha'):
         def put(root):

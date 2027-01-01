@@ -4,7 +4,7 @@ import tempfile
 import tickets
 
 
-def private_notes_cases(expect):
+def private_notes_selftest(expect):
     """T-1573: use both close paths and the actual background backup against a disposable bare origin."""
     from unittest.mock import patch
     from lanes_tests.fixtures import FIN_ENV, FIN_VERDICT, finish_fixture, finish_state

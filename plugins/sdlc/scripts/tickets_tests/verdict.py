@@ -8,7 +8,7 @@ import tempfile
 from tickets import (GIT_ENV_DROP, follow_digest, layout_paths, load, move_records, outside_refs, records_of)
 
 
-def cases(close_one, edit, expect, filer, fresh, notes, run, snap, status):
+def selftest(close_one, edit, expect, filer, fresh, notes, run, snap, status):
     # ---- T-0543: the default close gates on the verifier verdict and appends ## Outcome; T-0529 placeholder gate;
     # T-0535 citation_skip; runtime records are read and never cite ----
     with tempfile.TemporaryDirectory() as tmp:

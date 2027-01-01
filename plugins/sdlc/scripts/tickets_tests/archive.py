@@ -7,8 +7,8 @@ import tempfile
 from tickets import (GIT_ENV_DROP, config_numbered, follow_digest, load, outside_refs, rewrite_files, strip_prefix)
 
 
-def cases(both, case, close_one, config, edit, expect, filer, fill, fresh, notes, renamed_beta, run, snap, status,
-          three, tree, warned):
+def selftest(both, case, close_one, config, edit, expect, filer, fill, fresh, notes, renamed_beta, run, snap, status,
+             three, tree, warned):
     # (u) numbered close archives a NNNN-<slug> folder as .NNNN-<slug>; every command still sees it
     def numbered_x(root):
         rc, _, err = run(root, 'new', ('feature', 'x'), numbered=True)  # 0003-x, T-0003; persists config

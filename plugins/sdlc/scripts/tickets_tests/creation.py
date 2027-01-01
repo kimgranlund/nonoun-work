@@ -6,7 +6,7 @@ import tempfile
 from tickets import (CONFIG_RE, ENUMS, GIT_ENV_DROP, PREFIX_RE, config_numbered, load)
 
 
-def cases(edit, expect, fill, run, tmp):
+def selftest(edit, expect, fill, run, tmp):
     base = pathlib.Path(tmp) / 'base' / '.sdlc'
     rc_a, out_a, err_a = run(base, 'new', ('feature', 'alpha', 'Alpha | one'))
     rc_b, out_b, err_b = run(base, 'new', ('bug', 'beta', 'Fix #12'))
