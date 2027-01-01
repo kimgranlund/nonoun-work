@@ -94,6 +94,30 @@ class Check:
         return ('Mac simulation: ' if self.mac else '') + command
 
 
+def needs_unittest(path):
+    """A comment or fixture mentioning __main__ does not start the tests."""
+    try:
+        body = ast.parse(path.read_bytes(), filename=str(path)).body
+    except SyntaxError:
+        return False  # The syntax check and direct execution report the error.
+    imported = False
+    for node in body:
+        if isinstance(node, ast.Import):
+            imported |= any(alias.name == 'unittest' for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported |= node.module == 'unittest'
+        if isinstance(node, ast.If) and ast.unparse(node.test) in (
+                "__name__ == '__main__'", "'__main__' == __name__"):
+            statements = node.body
+        else:
+            statements = [node]
+        for statement in statements:
+            if (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call)
+                    and ast.unparse(statement.value.func) == 'unittest.main'):
+                return False
+    return imported
+
+
 def mac_tests(root, sources):
     for name in sources:
         path = Path(name)
@@ -104,8 +128,7 @@ def mac_tests(root, sources):
             continue
         # Some unittest files have no main block. Run just that module, without
         # discovering its neighbours. Other tests are executable examples.
-        source = (root / path).read_bytes()
-        if b'unittest' in source and b'__main__' not in source:
+        if needs_unittest(root / path):
             command = 'python3 -m unittest ' + shlex.quote(path.name)
             folder = str(path.parent)
         else:

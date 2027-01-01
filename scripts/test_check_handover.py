@@ -198,6 +198,30 @@ class Cache(unittest.TestCase):
         self.assertIn('no proof for a Mac', self.invoke())
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
+    def test_mac_unittest_runner(self):
+        name = 'plugins/context/skills/context-system/tests/test_temp.py'
+        source = """
+import os, subprocess, tempfile, unittest
+from pathlib import Path
+
+class Temp(unittest.TestCase):
+    def test_directory(self):
+        # Fixture for the __main__ entry point
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.check_output(['mktemp', '-d'], text=True, env=dict(os.environ, TMPDIR=tmp))
+            self.assertEqual(Path(result.strip()).parent, Path(tmp))
+"""
+        self.write(name, source)
+        out = self.invoke('--slow', status=1)
+        self.assertIn('python3 -m unittest test_temp.py', out)
+        self.assertIn('test_directory', out)
+        self.assertIn('ignores TMPDIR', out)
+        self.write(name, source + "\nif __name__ == '__main__': unittest.main()\n")
+        out = self.invoke(status=1)
+        self.assertIn('python3 ' + name, out)
+        self.assertIn('test_directory', out)
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Mac simulation runs on Linux')
     def test_mac_mktemp(self):
         name = 'plugins/example/skills/sample/scripts/test_example.py'
         source = """
