@@ -126,6 +126,7 @@ Other probes: only `ps`, `git` plumbing and `gh api -X GET` REST calls run on a 
 pulls, pulls/<n> and pulls/<n>/reviews for each open non-draft PR, and pulls/<n> for each PR missing since the last
 snapshot; never `gh pr` or GraphQL, which a Claude Code cloud thread's proxy refuses, T-0998), each bounded by a timeout and killed with its process group on expiry. Exit codes: 0 ok, 2 usage or a missing explicit repo.
 """
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import datetime, hashlib, json, os, pathlib, re, sys, tempfile, time, unicodedata
 
@@ -769,12 +770,35 @@ def question_dates(repo, path):
     return dates
 
 
+def handoff_dates(repo, paths):
+    """Estimate single-question handoff ages in two reads per project, not one process per file.
+    Ignore uncommitted changes and files outside the recent history here; use their mtime below.
+    """
+    if not paths:
+        return {}
+    names = {os.path.relpath(path, repo): path for path in paths}
+    dirty = git_out(repo, '--literal-pathspecs', 'diff', '--no-ext-diff', '--name-only', '-z', 'HEAD', '--', *names)
+    if dirty is None:
+        return {}
+    changed = set(dirty.split('\0'))
+    log = git_out(repo, '--literal-pathspecs', 'log', '-128', '--format=%x00%ct', '--name-only', '-z', '--no-renames', '--', *names)
+    dates = {}
+    for commit in (log or '').split('\0\0'):
+        stamp, _, files = commit.lstrip('\0').partition('\0')
+        if stamp.isdigit():
+            for name in files.removeprefix('\n').split('\0'):
+                if name in names and name not in changed:
+                    dates.setdefault(names[name], int(stamp))
+    return dates
+
+
 def waiting_questions(out, root, now, gh, blocked):
     """Read waits in process. Keep its list elements intact: embedded text cannot introduce another row."""
     lines, unread = task_paths.waits(root, None, [], now.date(), gh)
     if unread:
         out['questions_unread'] = True
-    dates = {}
+    repo = root.parent.resolve()
+    pending = []
     for i, line in enumerate(lines):
         if line.startswith('## Waits for others:'):
             break
@@ -784,6 +808,12 @@ def waiting_questions(out, root, now, gh, blocked):
         question = match[1]
         source = lines[i + 1].removeprefix('   - from: ')
         path = re.sub(r':\d+$', '', source)
+        pending.append((question, source, path))
+    counts = Counter(path for _, _, path in pending if path.endswith('/handoff.md'))
+    handoffs = {path for path, count in counts.items() if count == 1 and not path.startswith(('https://', 'http://'))}
+    stamps = handoff_dates(repo, handoffs)
+    dates = {}
+    for question, source, path in pending:
         existing = blocked.get(path)
         # Factory work stays under Stale or stuck. Its question still belongs under Needs you.
         if existing and existing['owner'] == 'factory':
@@ -793,19 +823,18 @@ def waiting_questions(out, root, now, gh, blocked):
             continue
         age = None
         if not source.startswith(('https://', 'http://')):
-            if source != path:
+            stamp = stamps.get(path)
+            if source != path and path not in handoffs:
                 if path not in dates:
-                    dates[path] = question_dates(root.parent, path)
+                    dates[path] = question_dates(repo, path)
                 stamp = dates[path].get(int(source[len(path) + 1:]))
-                if stamp is None:
-                    stamp = os.stat(path).st_mtime
-                age = max(0, int(now.timestamp() - stamp))
-            else:
-                age = file_age_s(root.parent, path, now.timestamp())
+            if stamp is None:
+                stamp = os.stat(path).st_mtime
+            age = max(0, int(now.timestamp() - stamp))
             if existing and question == existing['title']:
                 existing.update(question=question, age_s=age)
                 continue
-            source = os.path.relpath(path, root.parent) + source[len(path):]
+            source = os.path.relpath(path, repo) + source[len(path):]
         out['needs_you'].append({'kind': 'question', 'question': question, 'source': source,
                                  'age_s': age, 'basis': 'source' if age is not None else 'first seen'})
 
@@ -1993,6 +2022,29 @@ def selftest_collect():
            text.count('When to ship?') == 1 and text.count('Where to ship?') == 1 and 'T-0019 When to ship?' in text)
         ok('questions: shell syntax is data, fences and controls cannot escape the display',
            '$(touch ' in text and not os.path.exists(marker) and not any(x in text for x in ('```', '\x1b', '\u202e')))
+
+        many = pathlib.Path(tmp, 'many questions')
+        many.mkdir()
+        git(many, 'init', '-q', '-b', 'main')
+        for i in range(8):
+            folder = ticket(many, f'{i:04d}-ask', f'T-{i:04d}', 'ready', False, f'- waits for you: Ask {i}?')
+        git(many, 'add', '.sdlc')
+        with patch.dict(os.environ, GIT_COMMITTER_DATE=iso(now_utc() - datetime.timedelta(days=5))):
+            git(many, 'commit', '-qm', 'questions')
+        edited = pathlib.Path(folder, 'handoff.md')
+        edited.write_text(edited.read_text().replace('Ask 7?', 'Edited?'))
+        alias = many.with_name('alias')
+        alias.symlink_to(many, target_is_directory=True)
+        write(os.path.join(many, 'TODO.md'), '- waits for you: List item?\n')
+        with patch(__name__ + '.question_dates', wraps=question_dates) as blame:
+            batch = collect([{'name': 'alias', 'path': str(alias)}], gh=False, write=False, procs=[])
+        found = {n['question']: n for n in batch['needs_you']}
+        ok('questions: a symlinked project shows project-relative sources',
+           found.get('List item?', {}).get('source') == 'TODO.md:1'
+           and found.get('Ask 0?', {}).get('source', '').startswith('.sdlc/0000-ask/handoff.md:'))
+        ok('questions: single-question handoffs share a history read, edited questions use file time',
+           blame.call_count == 1 and len(found) == 9 and found['Edited?']['age_s'] < 3600
+           and all(found[f'Ask {i}?']['age_s'] >= 5 * 86400 for i in range(7)))
 
         # A serial scan would time out at the barrier. Neither probe can reach a live account.
         import threading
