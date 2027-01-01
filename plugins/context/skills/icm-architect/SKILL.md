@@ -74,7 +74,7 @@ Real workspaces mix forms (a record library whose records are mini knowledge bun
 **2. Find the hidden form.** Choose from [references/forms.md](references/forms.md). Confirm with the owner what repeats, where work enters and leaves, and where a person checks it.
 
 **3. Classify every file** into one of five roles:
-- **Catalog** — identity/routing (becomes or feeds `CLAUDE.md` / index files)
+- **Catalog** supplies identity and routes for root `AGENTS.md` or indexes.
 - **Contract** — describes how a step works (becomes a `CONTEXT.md`)
 - **Factory** — stable reference (→ `_shared/`, `_system/`, or `references/`)
 - **Product** — run-specific artifacts (→ stage `output/` or record folders)
