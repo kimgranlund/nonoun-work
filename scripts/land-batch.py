@@ -181,31 +181,44 @@ class Batch:
             "compare both remote branches": main == origin == backup == tip,
         }
 
-    def fast_forward(self):
-        require(ancestor(ROOT, self.base, self.tip), "main would not fast-forward")
+    def fast_forward(self, tree, target):
+        trial = "refs/heads/" + self.args.name
+        if tree == ROOT:
+            branch, before, other, expected = MAIN, self.base, trial, self.tip
+        else:
+            branch, before, other, expected = trial, self.tip, MAIN, self.base
+        require(ancestor(tree, before, target), f"{branch} would not fast-forward")
+        # Git children inherit the mask too. Honor a stop after checkout
+        # and ref commit (or rollback) agree, before the next step.
+        previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+        try:
+            self.checkout(tree, branch, before, target, other, expected)
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+    def checkout(self, tree, branch, before, target, other, expected):
         # Preparing an update through HEAD locks both HEAD and its referent.
         # Check the branch name under those locks, even if the SHA still matches.
         # EOF before commit aborts the explicit transaction.
         with subprocess.Popen(["git", "update-ref", "--stdin", "-m", "land checked batch"],
-                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as tx:
+                              cwd=tree, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as tx:
             def send(command, expected):
                 print(command, file=tx.stdin, flush=True)
                 require(tx.stdout.readline().strip() == expected, "failed ref transaction: " + expected)
 
             send("start", "start: ok")
-            send(f"update HEAD {self.tip} {self.base}\nverify refs/heads/{self.args.name} {self.tip}\nprepare",
-                 "prepare: ok")
+            send(f"update HEAD {target} {before}\nverify {other} {expected}\nprepare", "prepare: ok")
             require(self.local() == (self.base, self.tip), "main or trial moved before fast-forward")
-            check_destinations(ROOT, self.base, self.tip)
-            git(ROOT, "read-tree", "-u", "-m", self.base, self.tip)
+            check_destinations(tree, before, target)
+            git(tree, "read-tree", "-u", "-m", before, target)
             try:
                 send("commit", "commit: ok")
             except (OSError, ValueError, KeyboardInterrupt):
                 # Wait for the actual ref outcome before reversing our two-tree checkout.
                 tx.stdin.close()
                 tx.wait()
-                if git(ROOT, "symbolic-ref", "HEAD") == MAIN and git(ROOT, "rev-parse", "HEAD") == self.base:
-                    git(ROOT, "read-tree", "-u", "-m", self.tip, self.base)
+                if git(tree, "symbolic-ref", "HEAD") == branch and git(tree, "rev-parse", "HEAD") == before:
+                    git(tree, "read-tree", "-u", "-m", target, before)
                 raise
 
     def land(self):
@@ -221,10 +234,11 @@ class Batch:
                 # without first writing files or conflict markers into the trial.
                 merged = git(self.tree, "merge-tree", "--write-tree", self.tip, self.base)
                 require(re.fullmatch(SHA, merged), "unexpected merge tree")
-                check_destinations(self.tree, self.tip, merged)
-                git(self.tree, "merge", "--strategy=ort", "--no-ff", "--no-edit", "--no-autostash",
-                    "--no-overwrite-ignore", self.base)
-                self.tip = git(self.tree, "rev-parse", "HEAD")
+                target = git(self.tree, "commit-tree", merged, "-p", self.tip, "-p", self.base,
+                             "-m", f"Merge main at {self.base} into {self.args.name}")
+                require(re.fullmatch(SHA, target), "unexpected merge commit")
+                self.fast_forward(self.tree, target)
+                self.tip = target
                 require(self.inspect()["merge main into trial"], "merge did not bring in main")
                 self.save()
             for name, check in self.checks.items():
@@ -236,13 +250,7 @@ class Batch:
                     self.passed.append(name)
                     self.save()
             if not self.inspect()["fast-forward main"]:
-                # Git children inherit the mask too. Honor a stop after checkout
-                # and ref commit (or rollback) agree, before either remote push.
-                previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
-                try:
-                    self.fast_forward()
-                finally:
-                    signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+                self.fast_forward(ROOT, self.tip)
             done = self.inspect()
             require(done["fast-forward main"], "local main did not advance")
             if not done["push main"]:

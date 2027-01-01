@@ -172,15 +172,38 @@ class Landing(unittest.TestCase):
         self.land(error="origin/main moved")
         self.assertEqual(self.git("rev-parse", "main"), self.main)
 
+    def test_trial_branch_switch_before_merge(self):
+        self.git("branch", "unrelated", self.checked)
+        refs = self.git("show-ref"), self.git("show-ref", tree=self.origin)
+        real = shlex.quote(shutil.which("git"))
+        wrapper = self.root.parent / "git"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$PWD" = {shlex.quote(str(self.tree))}; then
+    case "$1" in
+        merge|update-ref) {real} switch -q unrelated || exit 1 ;;
+    esac
+fi
+exec {real} "$@"
+""")
+        wrapper.chmod(0o755)
+        self.land(error="expected branch trial", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
+        self.assertEqual(self.git("symbolic-ref", "HEAD", tree=self.tree), "refs/heads/unrelated")
+        self.assertEqual((self.git("show-ref"), self.git("show-ref", tree=self.origin)), refs)
+        self.assertEqual(self.git("status", "--porcelain", tree=self.tree), "")
+        self.assertFalse((self.tree / "docs/work/item").exists())
+        self.unlanded()
+
     def test_branch_switch_before_fast_forward(self):
         # Same commit on the wrong branch defeats a check of the old SHA alone.
         self.git("branch", "unrelated", self.main)
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"
         wrapper.write_text(f"""#!/bin/sh
+if test "$PWD" = {shlex.quote(str(self.root))}; then
 case "$*" in
     "merge --ff-only"*|"update-ref --stdin"*) {real} switch -q unrelated || exit 1 ;;
 esac
+fi
 exec {real} "$@"
 """)
         wrapper.chmod(0o755)
@@ -235,7 +258,7 @@ exec {real} "$@"
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"
         wrapper.write_text(f"""#!/bin/sh
-if test "$1" = update-ref; then
+if test "$1" = update-ref && test "$PWD" = {shlex.quote(str(self.root))}; then
     while read -r line; do
         if test "$line" = commit; then echo abort; break; fi
         echo "$line"
@@ -250,11 +273,12 @@ exec {real} "$@"
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.land()
 
-    def interrupt_checkout(self, sig):
+    def interrupt_checkout(self, sig, trial=False):
+        tree = self.tree if trial else self.root
         real = shlex.quote(shutil.which("git"))
         wrapper = self.root.parent / "git"
         wrapper.write_text(f"""#!/bin/sh
-if test "$1" = read-tree; then
+if test "$1" = read-tree && test "$PWD" = {shlex.quote(str(tree))}; then
     {real} "$@" || exit 1
     echo "sending {sig} after checkout" >&2
     kill -{sig} "$PPID"
@@ -264,15 +288,23 @@ exec {real} "$@"
 """)
         wrapper.chmod(0o755)
         self.land(error=f"sending {sig} after checkout", PATH=str(wrapper.parent) + os.pathsep + self.env["PATH"])
-        self.assertEqual(self.git("status", "--porcelain"), "")
-        self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "trial"))
-        self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.main)
-        self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
-        self.assertIn("next push main", self.land(go=False))
+        self.assertEqual(self.git("status", "--porcelain", tree=tree), "")
+        if trial:
+            self.unlanded()
+            self.assertEqual(self.git("show", "-s", "--format=%P", "trial"), self.checked + " " + self.main)
+            self.assertIn("next compare with checked commit", self.land(go=False))
+        else:
+            self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "trial"))
+            self.assertEqual(self.git("rev-parse", "main", tree=self.origin), self.main)
+            self.assertEqual(self.git("rev-parse", "wip/main", tree=self.origin), self.base)
+            self.assertIn("next push main", self.land(go=False))
         self.land()
         before = self.snapshot()
         self.land()
         self.assertEqual(self.snapshot(), before)
+
+    def test_sigint_after_trial_checkout(self):
+        self.interrupt_checkout("INT", trial=True)
 
     def test_sigint_after_checkout(self):
         self.interrupt_checkout("INT")
