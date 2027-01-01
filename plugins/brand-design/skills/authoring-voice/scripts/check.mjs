@@ -164,6 +164,18 @@ const CHECKS = {
     for (const [change, field] of [[(a) => { delete a.headline }, 'headline'], [(a) => { delete a.surfaces.bio.tone }, 'surfaces.bio.tone'], [(a) => { delete a.rules[0].source }, 'rules[0].source'], [(a) => { a.heard.push('casing.bio') }, 'heard[11]']]) if (run(change).bad.map((x) => x.field).join() !== field) f.push(`${field} is not asked for: ${q(run(change).bad)}`)
     return f
   },
+  interview(c) {
+    const sample = /```json\n([\s\S]*?)\n```/.exec(c.docs['references/propose.md'])
+    if (!sample) return ['missing interview example']
+    const { manifest: m, bad } = c.propose(JSON.parse(sample[1]))
+    if (bad.length) return [q(bad)]
+    const f = []
+    if (m.inferred.map((x) => x.field).join() !== 'surfaces.article') f.push('only the tone should be inferred')
+    if (c.checkText(m, 'article', 'Rye comes out at noon.').length) f.push('plain rye flagged')
+    const hits = c.checkText(m, 'article', 'Premium rye comes out at noon.')
+    if (hits.length !== 1 || hits[0].found !== 'Premium rye' || hits[0].inferred) f.push('missed stated ban')
+    return f
+  },
   headline: (c) => HEADLINES.flatMap(([want, record]) => { const got = c.headline(record); return got.verdict === want ? [] : [`${record.readings.map((r) => `${r.reader} ${r.subject && r.point}`).join(', ') || 'no reader'}: ${got.verdict}, not ${want}`] }),
   // The commands, by exit code and what they say.
   commands(c) {
@@ -218,6 +230,8 @@ const CONTROLS = {
   reading: [[using({ checkText: (m, s, t) => voice.checkText(m, s, t).filter((x) => x.write !== 'click') }), /^"Now choose it"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.map((x) => ({ ...x, not: x.not.filter((n) => n.toLowerCase() !== x.write.toLowerCase()) })) }, s, t) }), /Tideline settings, TIDELINE/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: m.terms.filter((x) => /\p{Lu}/u.test(x.write)) }, s, t) }), /^"tideline settings"/], [using({ checkText: (m, s, t) => voice.checkText({ ...m, terms: [] }, s, t) }), /spare plan/], [using({ checkText: (m, s, t) => voice.checkText(m, s, t.replace(/\n/g, '\n\n')) }), /word word word\\nword/]],
   propose: [[using({ propose: (a) => author.propose({ ...a, heard: voice.choices(PELLWICK) }) }), /marks , not/], [using({ propose: (a) => { const r = author.propose(a); return { ...r, manifest: { ...r.manifest, casing: { title: 'sentence' } } } } }), /from two titles/]],
   headline: [[using({ headline: (r) => author.headline({ ...r, readings: r.readings.map((x) => ({ ...x, kind: 'person' })) }) }), /m1 true/], [using({ headline: (r) => { const x = author.headline(r); return { verdict: x.verdict === 'pending' && x.right >= 2 ? 'pass' : x.verdict } } }), /pass, not pending/]],
+  interview: [[using({ propose: (a) => author.propose({ ...a, heard: [...a.heard, 'surfaces.article'], inferred: [] }) }), /only the tone/],
+    [using({ checkText: () => [] }), /missed stated ban/]],
   commands: [[using({ cli: (...a) => cli(...a.filter((x) => x !== '--check')) }), /^guide --check: exit 0/]],
   pages: [[page('SKILL.md', '](references/headline.md)', '](references/check.md)'), /does not route/], [page('references/manifest.md', '`whyNot`', 'the reason'), /explain `whyNot`/], [page('references/check.md', '](manifest.md', '](manifests.md'), /does not resolve/]],
 }

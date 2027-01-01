@@ -5,7 +5,8 @@ Check one text against the rules of one surface. The same steps serve a writer b
 1. **Name the surface.** Pick it from the manifest's `surfaces`. If the text belongs to none of them, say so and stop:
    another surface's rules do not fit it.
 2. **Read that surface's rules only.** Its tone, casing, contractions, terms, banned phrases, and the cards that name it.
-3. **Run the script.**
+   Look up `inferred` first. The script flags unconfirmed faults but leaves reader questions unmarked.
+3. **Run the script.** Replace the sample surfaces and supply your own draft file or inline text.
 
    ```sh
    node scripts/author.mjs check article draft.md
