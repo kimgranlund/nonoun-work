@@ -205,21 +205,21 @@ def run_selftest(script, src, base, cases):
     # an area without rows for one of the three has no such table
     MUTANTS, MUTANTS_2, MUTANTS_3 = ([row for area in AREAS for row in getattr(area, name, ())] for name in ('MUTANTS', 'MUTANTS_2', 'MUTANTS_3'))
 
-    @cases(1)
+    @cases(2)
     def modules():
         need('modules', case_modules(src), 'the lane_*.py modules import one way; lanes.py loads each, passes on the names other scripts take and shows every '
              'part of the usage text (T-1305)')
         need('reach', case_reach(script, src), 'a case_* function that no registered case calls stops the selftest (T-1315)')
 
-    @cases(402)
+    @cases(166)
     def mutants_1():
         each_mutant(MUTANTS)
 
-    @cases(400)
+    @cases(163)
     def mutants_2():
         each_mutant(MUTANTS_2)
 
-    @cases(384)
+    @cases(157)
     def mutants_3():
         each_mutant(MUTANTS_3)
 
