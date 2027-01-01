@@ -217,3 +217,18 @@ test('commands through a linked skill match direct runs and imports are silent',
     assert.deepEqual(run([importer,'validate',base]),[0,'','']);
   }
 });
+
+test('guide lookups show the toolbar and handle expected ambiguity under set -e',()=>{
+  const guide=fs.readFileSync(new URL('../SKILL.md',import.meta.url),'utf8');
+  const lines=guide.split('\n').filter(line=>line.startsWith('node scripts/brand-system.mjs lookup '));
+  assert.equal(lines.length,2);
+  for(const [i,line] of lines.entries()) {
+    const match=line.match(/^node scripts\/brand-system\.mjs lookup examples\/fixture '([^']+)'(.*)$/);
+    assert.ok(match,line);
+    const {code,body}=invoke('lookup',base,JSON.parse(match[1]));
+    assert.equal(code,i===0?0:4);
+    assert.equal(body.status,i===0?'found':'ambiguous');
+    if(i===0) assert.equal(body.record.id,'identity.toolbar.export');
+    assert.equal(match[2],code===0?'':' || test "$?" -eq '+code);
+  }
+});
