@@ -6,7 +6,7 @@ Recompose from source. A landscape split might become a stack, a tight detail or
 
 Let the still be the strongest moment of the loop. Let the motion reveal something about the subject. A quiet loop can carry more information than a fast one. See [Thinking in motion](motion.md#thinking-in-motion). Check the sequence as a grid so neighboring tiles can breathe.
 
-Compare the [Element Capture square pairs](element-capture/index.md#square-tiles) with their wide counterparts. Watch how Reflow keeps one piece selected as the grid changes shape.
+Optional studies: compare the [Element Capture square pairs](element-capture/index.md#square-tiles) with their wide counterparts. Watch how Reflow keeps one piece selected as the grid changes shape.
 
 Compare [Element Capture portfolio 10](element-capture/index.md#portfolio-sequence) across ratios. The square turns the reading direction down so the same four rows remain visible. See [Maison 04](maison/index.md) for a wide sequence that turns into a series of cuts in a square. Compare [NOISE 09](noise/index.md) for a dense interface where a moving cable guides the eye.
 
@@ -18,12 +18,29 @@ In a web overview, use the PNG as the poster, let the viewer start and pause pla
 
 ## Optional canvas exporter
 
-Use the project's renderer when available. For original canvas artwork, [export-tile.mjs](../scripts/export-tile.mjs) renders a pair from a trusted local HTML file. It needs Node, Playwright with Chromium in the working project, and FFmpeg with libx264 on PATH or named by the FFMPEG environment variable. The helper also accepts @playwright/test. Run from the project containing those dependencies.
+Use the project's renderer if available. For stills alone, export the chosen pose as a PNG. For a pair, [export-tile.mjs](../scripts/export-tile.mjs) needs Node.js, Playwright or @playwright/test in the working project, Chromium able to open local files, and FFmpeg with libx264 on PATH or set via FFMPEG.
 
-Create a self-contained page with a square canvas identified by id="tile". Set its intrinsic width and height to the output dimensions. Paint an opaque background. Define window.drawTile(phase) to draw a complete frame deterministically, awaiting images and fonts as needed. Phase runs from zero up to but excluding one. Use a cycle that returns to the opening pose without duplicating the endpoint. Choose a resolved first frame or pass a poster frame index.
+Save a trusted, self-contained scene as `scene.html` in that project. This small test draws a rising block. Replace it with your artwork. Set equal, positive, even canvas dimensions in pixels.
 
-```sh
-node /path/to/ui-style-frames/scripts/export-tile.mjs scene.html output/01-focus 3 30 0
+```html
+<canvas id="tile" width="360" height="360"></canvas>
+<script>
+const ctx = document.querySelector('#tile').getContext('2d')
+window.drawTile = phase => {
+  ctx.fillStyle = '#fff0ce'
+  ctx.fillRect(0, 0, 360, 360)
+  ctx.fillStyle = '#7d2025'
+  ctx.fillRect(80, 160 - 60 * Math.cos(2 * Math.PI * phase), 200, 120)
+}
+</script>
 ```
 
-The arguments after the output stem are seconds, fps and a zero-based poster frame. Use a fresh stem. Each run keeps the source untouched. Use a dedicated still renderer for still-only requests.
+Redraw the whole opaque frame for each phase from 0 up to but excluding 1. Await fonts and images. Return smoothly to the start without duplicating it. At least two sampled frames must differ.
+
+Run from that project. Replace `./ui-style-frames` with the path to the skill folder. Choose a fresh stem for each pair. Existing PNG or MP4 files block the export.
+
+```sh
+node "./ui-style-frames/scripts/export-tile.mjs" scene.html output/01-focus 3 30 0
+```
+
+This writes `output/01-focus.png` and `output/01-focus.mp4`. The last arguments are seconds, whole fps and poster index. Round seconds times fps to the nearest frame (at least two frames). Here the poster can be frame 0 through 89.
