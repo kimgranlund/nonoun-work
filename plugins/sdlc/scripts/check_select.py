@@ -51,7 +51,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - agents/, adapters/: the generated-definition jobs, prompt_lint and check.py
   - hooks/: the hook jobs, shellcheck for a .sh, check.py and packaging (it checks the hook commands)
   - skills/ (not a skill script), the plugin's own *.md: check.py, prompt_lint, packaging (SKILL.md size and
-    description limits) and any job naming the file
+    description limits) and any job naming the file or the skill folder (T-1680, T-1689)
   - a Markdown page directly under references/: the jobs that read or list that folder (REFERENCE_JOBS)
   - any other plugins/sdlc/ path: every job
 
@@ -345,7 +345,8 @@ class Selector:
         if rel.startswith('hooks/'):
             return {'hook-selftest', 'hook-live-probe', 'check.py', 'packaging'} | set(self.globbed(rel))
         if rel.startswith('skills/') or ('/' not in rel and ext == '.md'):
-            return {'check.py', 'prompt_lint', 'packaging'} | set(own)
+            folder = self.owners('/'.join(rel.split('/')[:2]))  # a guide whose job names skills/<skill>
+            return {'check.py', 'prompt_lint', 'packaging'} | set(own) | set(folder)
         return ALL
 
     def new_known(self, path):
@@ -1377,6 +1378,10 @@ PYTHON
           and len(agent) < n_all, agent)
     skill = s.select([PREFIX + 'skills/chain/SKILL.md'])
     check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
+    for name, files in (('grill', ('SKILL.md', 'tests/records.md')), ('onboard', ('SKILL.md', 'references/remove.md', 'tests/onboard.md'))):
+        for f in files:
+            got = s.select([PREFIX + 'skills/%s/%s' % (name, f)])
+            check('%s/%s: the example of its guide too' % (name, f), got == sel('check.py', 'prompt_lint', 'packaging', name + '-example'), got)
     check('hook: packaging too', 'packaging' in hook, hook)
     packaging = s.select(['scripts/check-packaging.py'])
     check('the repository packaging script: its two jobs only', packaging == sel('packaging', 'packaging-selftest'), packaging)
