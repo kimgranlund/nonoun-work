@@ -28,3 +28,7 @@ Inventory the mark, wordmark, horizontal and stacked lockups, color and inverse 
 For equal columns use (available width − both margins − total gutters) / column count. Check minimum usable width before adding a column. For controls, (face height − type size) / 2 is a possible inline inset to test, distinct from line-box centring. Adapt for icons and stroke thickness. An inner concentric circular corner usually starts at outer radius minus inset, clamped to zero. Test the rendered curvature. None of these relationships dictates one product’s pixel sizes.
 
 Build a specimen using the same content, subject and scale in every alternative. Name the variable and the decision criterion. Keep the identity artwork and the live UI palette separately addressable even where they share colors.
+
+## Linked sizes
+
+Record the active profile. In a linked theme, trace body size to text step, height and control unit. Trace layout density separately to layout unit. Use the project's published rows or the ui-geometry linked profile for the lengths. Test a second height because text and control units can coincide at the standard size.

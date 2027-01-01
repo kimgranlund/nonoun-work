@@ -167,3 +167,12 @@ Each line names the first place on both sides. For each one, ask whether the gui
 - A mistake that the guide and the product share, except two states that look the same.
 
 A green result is a matched comparison of the listed states. [Say what was measured](conformance.md#say-what-was-measured) covers how to report it.
+
+## Check a spacing relationship
+
+Run `node scripts/drift.mjs assets/drift/spacing.json --playwright <project>` from the skill folder. Independent expected values come from the linked profile. Compare a 32px and a 40px button and the same toolbar at standard and roomy spacing. Change the product's large button to a fixed 8px column gap to see the fault.
+
+- Give each part a distinct control name such as “Add / icon to label”. Set `traceGap: true` on that control to compare the computed column gap. Measure the row separately. Use the anatomy check for actual icon edges when a cell includes whitespace.
+- In a side's theme, `rendered` accepts the same list of selector, computed property and value as a journey. Pick an independent sign of the finished theme, such as the toolbar gap while checking the icon gap. The browser waits for two matching frames. A timeout means the state did not open.
+- The product report includes the winning declaration when readable. The optional trace temporarily changes one declaration at a time in an isolated browser context and restores it immediately. Inaccessible sheets or transitions can leave the source unavailable.
+- An intentional text-step gap belongs in `accepted` with the exact part, state, theme, viewport, property, guide and product values and a reason. A corrected control makes the exception stale.

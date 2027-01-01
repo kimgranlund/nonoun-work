@@ -40,3 +40,7 @@ In the worked example, author literal leaves under ref, alias semantic leaves to
 Record defaults and valid combinations for brand, host, theme, contrast, density, reduced motion and direction. Put overrides on the smallest relevant layer. Define which axis wins per property and test clashes, e.g. host selection versus increased contrast. Respect accessibility preferences throughout. Resolve each supported context from clean inputs. The [DTCG Resolver](https://www.designtokens.org/tr/2025.10/resolver/) defines sets, modifiers and resolution order. Use it for interchange with supporting tools or publish a documented equivalent. The example command compiles **one already selected context**.
 
 Ship both aliases for intent and resolved values for diagnostics. An agent should be able to ask what changes when a palette step is edited, find every affected consumer and see test evidence. The example resolves a forward token chain and direct registry consumers. At scale, generate a reverse adjacency index and traverse it transitively.
+
+## Trace a spacing choice
+
+Keep the editable input, its derived role and the consuming part together in the inventory. Trace the height choice through the control unit to the icon-to-label gap. Record which scope supplied an override. A literal count and an inherited role can have equal values today and different values at the next size.
