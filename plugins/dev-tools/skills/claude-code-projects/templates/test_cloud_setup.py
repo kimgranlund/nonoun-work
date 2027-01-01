@@ -1,6 +1,6 @@
 """Contracts for the Claude Code cloud session setup.
 
-Adapt SKILLS_DIR and the entry assertion to the repository. Negative controls:
+Save as tests/test_cloud_setup.py. Adapt SKILLS_DIR, LINK_DIRS and entry. Negative controls:
 remove one .claude/skills symlink, then point one at another skill, and confirm
 test_every_skill_is_exposed fails each time.
 """
@@ -68,7 +68,7 @@ class CloudSetupTests(unittest.TestCase):
         self.assertIn('CLAUDE_CODE_REMOTE', setup[0])
         script = ROOT / 'scripts' / 'cloud-setup.sh'
         self.assertTrue(script.is_file())
-        self.assertTrue(os.access(script, os.X_OK), 'commit scripts/cloud-setup.sh executable (git update-index --chmod=+x)')
+        self.assertTrue(os.access(script, os.X_OK), 'chmod +x scripts/cloud-setup.sh and stage it executable')
 
 
 if __name__ == '__main__':

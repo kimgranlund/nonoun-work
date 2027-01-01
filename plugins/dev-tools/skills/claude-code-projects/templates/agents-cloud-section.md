@@ -3,12 +3,12 @@
 
 ## Claude Code cloud sessions
 
-The user works on this project in Claude Code cloud sessions (decision of [YYYY-MM-DD][; this includes [companion repo/private data]]). A `SessionStart` hook runs `scripts/cloud-setup.sh` in remote sessions; it installs tools and dependencies[ and clones [OWNER/REPO] into `[dir]/`].
+Cloud use [decision and date, or UNDECIDED]. Private data [scope and date, or UNDECIDED]. Until approved, keep private inputs local.
 
-- At session start, confirm [`[dir]/.git`, `.venv/bin/python`, `[tool]`] exist. If any is missing, run `bash scripts/cloud-setup.sh` and report what still fails. Repository hooks do not run in multi-repository sessions or project threads, and other harnesses (Codex, Pi) never run Claude Code hooks, so check every time. If the companion repository could not be cloned, tell the user to add it to the cloud environment; do not continue work that needs it.
-- Local-only inputs, absent in the cloud: [list]. Ask for them rather than guessing.
-- Commit [companion] work with `git -C [dir] …` and push it to its own remote before ending; the VM is discarded. The user has authorized these pushes for cloud work ([YYYY-MM-DD]). <!-- UNDECIDED: "Pushing is not yet authorized: commit, then ask the user before pushing." -->
-- For this repository, push a `claude/...` branch [and open a PR when asked]. Never push to the default branch, never merge, never use `--no-verify`. This is the user's standing permission, given [YYYY-MM-DD]. <!-- UNDECIDED: same wording as above. -->
+- At start run [dependency probe, e.g. `node -e 'require("unit")'` for a CommonJS package named unit]. If it fails, run `bash scripts/cloud-setup.sh` and repeat the probe. Stop dependent work on either failure. Check even if SessionStart ran. Project threads, multi-repository sessions and other harnesses skip this hook.
+- Local-only inputs [names and affected tasks]. Leave those tasks local. Report NOT RUN and ask for an approved substitute. Network secret [host and dependent task only]. Confirm with [approved harmless check] or report NOT RUN.
+- Companion [repo and only working directory]. Stop if missing. Commit there separately. Push permission [UNDECIDED, ask first, or approved branch and date].
+- This repository: push permission [UNDECIDED, ask first, or approved task branch and date]. Never push to the default branch, merge or use `--no-verify`.
 - Run [generators and checks] before committing. A check whose tool is missing reports NOT RUN, never pass.
 - Use [`.venv/bin/python`] for scripts and tests.
-- In a local session, run `git pull`[ and `git -C [dir] pull --ff-only`] before editing, so cloud work is not overwritten or forked.
+- Before local edits, confirm each checkout is clean and on the intended branch with its matching upstream, then run `git pull --ff-only` there. Stop on divergence.
