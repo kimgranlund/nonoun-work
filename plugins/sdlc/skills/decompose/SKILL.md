@@ -35,7 +35,7 @@ Derive both planes independently. See `references/method.md`, `references/founda
 1. Read the topic or handoff and any `design.md`. Use `references/goals.md` for tickets, otherwise `references/{layout,components,technical-architecture,ux-architecture}.md` or `references/_template.md`.
 2. Outside-in: a node tree. Mark leaves. Give every pure-structure node a `justify` (`affordance`, `grouping`).
 3. Inside-out, without looking at the tree: the action set (verbs, needs, capabilities). Reading one plane off the other passes the gate trivially and finds nothing.
-4. Map actions to hosts. Add edges only for dependencies (`from` precedes `to`, explain `why`).
+4. Map actions to hosts. For each dependency use node IDs in `edges`: `from` precedes `to`. Explain `why`.
 5. From the project root run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py records-dir <task dir>` on the handoff folder (topic alone: fresh `.sdlc/<topic-slug>`). Create `decompose/` under the printed path. Write `manifest-v1.json` there and run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/decompose/scripts/coverage_check.py <manifest>` (append `--strict` if requested).
 6. Fix all gates and advisories, including duplicate IDs and missing plan leaf accepts. Rerun until clean.
 7. Check each ratified design decision has an action. The script cannot detect omissions.
@@ -57,8 +57,9 @@ For parallel builders: one writer per file, serial prep before wide fan-out, sha
 }
 ```
 
-## Report
-Write `report.md` beside the manifest. If a handoff exists, add `Decomposition: decompose/report.md` under Context. Reply with the first two lines:
+## Filing and report
+If asked to file tickets, first follow the ticket skill’s Create procedure for each checked leaf task in dependency order. Put hosted criteria in Done when and predecessor ticket IDs in `depends: [T-NNNN]`. Refresh the roadmap and run the ticket skill’s `check`.
+Write `report.md` beside the manifest, listing assigned IDs if filed. For a source handoff, add `Decomposition: decompose/report.md` under Context. Reply with the first two lines:
 
 ```
 Manifest: <path> (<domain> · <mode>) · coverage_check: <clean | codes>
@@ -67,5 +68,3 @@ Outside-in: <findings: MECE gaps, granularity, unjustified structure>
 Inside-out: <findings: unhosted needs, actions that name solutions, missing accepts>
 Hand-off: </plan or ticket IDs>
 ```
-
-When asked to file tickets, follow the ticket skill’s Create procedure once per checked leaf task in dependency order. Put hosted criteria in Done when and predecessor IDs in `depends: [T-NNNN]`. Refresh the roadmap and run the ticket skill’s `check`. Otherwise stop at the clean report.

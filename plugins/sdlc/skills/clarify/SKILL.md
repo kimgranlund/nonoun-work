@@ -73,7 +73,7 @@ Before any lane, branch, or worktree, the work has a ticket: no ticket, no lane;
 - A ticket closes only after its work is merged, with a one-line result and a link to the commit or PR.
 
 ## 5. Write it down
-Use the supplied handoff or the path printed by `new`. Keep front matter and ticket-specific sections. Set `size:` to the level. Replace matching sections and template prompts with this block, choosing only applicable delta and check forms:
+Use the supplied handoff or the path printed by `new`. Keep front matter and ticket-specific sections. Set `size:` to the level. For new L1 to L3 tickets set the budget per the ticket skill with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/budget.py set <task dir> --tier <level>`. Replace matching sections and prompts, using only applicable forms:
 
 ```
 ## Goal
