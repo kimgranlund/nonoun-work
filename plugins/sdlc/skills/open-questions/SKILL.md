@@ -5,7 +5,7 @@ argument-hint: "[<task-dir>]"
 allowed-tools: Read, Grep, Glob, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*), AskUserQuestion
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
+**Codex host:** Read and apply `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` if available, else host questions.
 
 Arguments: `$ARGUMENTS` (a task dir such as `<work root>/<slug>/`, the work root being `.sdlc` by default and `docs/work` with `work_root: docs/work`; empty means the current task).
 
@@ -17,25 +17,25 @@ Arguments: `$ARGUMENTS` (a task dir such as `<work root>/<slug>/`, the work root
 
 ## 1. Collect
 
-Run this from the repository root, never from the task dir: root and result paths come from the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`), and the task dir only narrows what is listed.
+Run from the repo root. Without the plugin script, read the supplied handoff and available results directly. Report incomplete coverage.
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists every file to read, one `<kind> TAB <path>` line each, in whatever layout the repo uses; with no argument, pass the current task's dir. Without `--scope` the sweep lists every open task, so drop it only when no task is current. Builder, verifier and filer results sit in the records dir, not beside the handoff, and the sweep lists only the newest of each. Read every `handoff` and `result` line it prints (ignore `notes`). Exit 1 with a `task_paths.py:` line on stderr is a lookup error: report it, never `Nothing open.`.
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py --root .sdlc sweep --scope <task dir>` lists files as `<kind> TAB <path>` using project settings. Default to the current task dir. Omit `--scope <task dir>` only when no task is current to scan all open tasks. Read all `handoff` and `result` paths (newest results per role), ignore `notes`. Report lookup errors and stop.
 
 Scan for items still open:
 
 - `(gap: ...; default: ...)` lines in the task handoff's `## Intent`, written by the /clarify flow.
 - `## Plan review` entries in the task handoff that are still unanswered.
 - Builder `## Notes`, verifier `## For the next attempt`, and, when /file ran, filer output in the listed results that ask for a user decision.
-- The `decide:` follow-ups that the close dry run (`tickets.py close <task> --dry-run`) lists from the verifier `## Notes`, and from the filer output only when /file ran, when they were not asked about yet: one question, which one becomes the one ticket, or none.
-- Questions raised earlier in this session that got no answer.
+- Group unasked `decide:` follow-ups into one choice of one ticket or none. Use the close preview for tickets (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py close <slug> --dry-run`, add `--filer` after /file). For drafts or unavailable previews read verifier Notes and any filer output directly.
+- Unanswered questions from this session and unresolved user choices in Intent or the linked design. Skip planning defaults needing no user decision.
 
 Ground every item in something actually raised, and note where. Do not invent items.
 
-Drop stale items: anything already asked in /file's own publishing round, or settled since it was raised.
+Check against project files, code and replies. Drop settled items and anything already asked in /file's publishing round.
 
 ## 2. Nothing open
 
-If no item qualifies, report one line, `Nothing open.`, and stop.
+If no item qualifies, say `Nothing open.` only after a complete scan. Otherwise report the missing sources. Stop.
 
 ## 3. Ask once
 
@@ -48,11 +48,11 @@ Make exactly ONE AskUserQuestion call: 1 to 4 questions, each with 2 to 4 option
 
 ## 4. Resolve
 
-After the answers, resolve each item by name: one line per item saying what was decided and where it lands (the handoff line, the ticket, the step). A declined or skipped question is recorded as declined and is not re-asked in this session.
+Report one line per item with decision and destination (handoff, ticket or step). Leave files untouched. Mark declines and skips and do not repeat them this session.
 
 ## Unattended
 
-Headless (`SDLC_HEADLESS=1`, `SDLC_ROLE` set) or no person present: never call AskUserQuestion. List the open items as plain lines in the final report, each with its source and any stated default, or say `Nothing open.`
+Headless (`SDLC_HEADLESS=1`, `SDLC_ROLE` set) or no person: never ask. List open items with sources and stated defaults, or apply section 2.
 
 ## Example
 

@@ -2,10 +2,10 @@
 name: grill
 description: "Derive a greenfield design's load-bearing decisions in AskUserQuestion rounds, then write it to the task. NOT for one ask (/clarify) or settled work (/decompose). Use for \"grill me on the design\"."
 argument-hint: "<topic|handoff.md>"
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git log:*), Bash(git show:*), AskUserQuestion
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash(git log:*), Bash(git show:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py:*), Bash(git check-ignore:*), AskUserQuestion
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
+**Codex host:** Read and apply `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` if available, else host questions.
 
 Arguments: `$ARGUMENTS`
 
@@ -15,22 +15,22 @@ Arguments: `$ARGUMENTS`
 |---|---|---|---|
 | `<topic\|handoff.md>` | What is being designed, or the task handoff that names it | - | `a plugin settings page` |
 
-/clarify minimizes questions for one ask. /grill derives the questions a mostly-unmade design implies. Same closed-question discipline, opposite posture. Depth: `references/foundations.md`, `references/best-practices.md`; score the result with `references/rubric.md`.
+See `references/foundations.md` and `references/best-practices.md`. Score with `references/rubric.md`.
 
 ## The two axes
-Derive forks from both, every round. One axis alone is self-confirming.
+Consider both every round. Record settled choices with their sources.
 - Structural [S] (whole to part): scope and breadth, the consumer, the element set, composition and nesting, placement and phasing.
 - Mechanism [M] (part to whole): load-bearing technical mechanisms, capabilities, semantics, platform primitives, fidelity and density.
 
 ## Method
-1. Frame: name what is being designed and why it is open. Sketch a few open forks per axis. No questions yet.
-2. Rank the forks by leverage (the answer cascades into other decisions) and damage (a wrong default hurts). Round 1 = the top 2 [S] + top 2 [M].
-3. Ground every option before asking: read the codebase, catalogs, tokens, and constraints so each option is concrete, with a recommendation and its tradeoff. A user-named exemplar is a hypothesis: read it and classify it as an instance of the pattern or an instance of the gap before building a fork on it.
-4. Ask one full AskUserQuestion batch per round: recommendation first, written "(Recommended) X, tradeoff: Y". Then re-derive: each answer closes some forks and opens others. Re-rank and ask the next round. Never drip single questions.
-5. Stop at convergence: every remaining fork is defaultable without cascading, or will be settled by /decompose or /plan anyway. Default those (stated) and synthesize. Rounds past convergence waste the user's attention.
+1. Read the handoff, project rules and code. Frame the design and why it is open. Sketch forks on both axes.
+2. Skip what files or prior answers settle. Rank by cascade and cost of error. Start with up to two open forks per axis.
+3. Ground each option in code, catalogs, tokens or constraints. Check whether a named exemplar shows the pattern or the gap.
+4. Batch all selected forks in one AskUserQuestion call, even one question. Offer 2 to 4 options each, "(Recommended) X, tradeoff: Y" first. Reassess both axes after each batch.
+5. Stop before asking if only safe defaults or planning details remain. State defaults and synthesize.
 
 ## Write it down
-Create the task handoff `<work root>/<slug>/handoff.md` (the work root: `.sdlc` by default, `docs/work` with `work_root: docs/work`) first if none exists. Write `design.md` in the task's records dir (the path `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py records-dir <work root>/<slug>` prints; git ignores it) and add `Design: <records dir>/design.md` under the handoff's Context, so the handoff stays the one committed record:
+From the repo root use the supplied handoff or find it under the configured work root (default `.sdlc`). For a new topic create `<work root>/<slug>/handoff.md` with `## Intent` and `## Context` as a design draft, not a ticket. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/order.py records-dir <task-dir>` with the handoff's parent directory. Write `design.md` in the printed directory only if `git check-ignore -- <design-path>` confirms it is ignored. Link it under Context as `Design: <repo-relative path>`. Without the script or ignore rule return the design in chat as unsaved and record unresolved user choices in Intent.
 
 ```
 ## Decision space
@@ -50,8 +50,8 @@ Structure: <scope, element set, composition, phasing>
 Mechanisms: <primitives, semantics, fidelity>
 ```
 
-A ratified design is write-once. When a constraint or the scope shifts, re-grill the affected forks into a new design file; never patch the old one.
+Never edit a ratified design. For changed constraints or scope revisit affected forks in a fresh file and update the pointer.
 
-A design worth keeping is copied from the records dir to `docs/designs/<slug>.md`, the write-once designs home. A re-grill writes a new `docs/designs/<new-slug>.md` with `supersedes: <old file>` in its front matter instead of editing the old one; `docs_check.py` warns (D-15) when that file does not exist.
+Keep durable copies in `docs/designs/<slug>.md`. A replacement gets a new slug and `supersedes: <old file>` in front matter (D-15 checks the path).
 
-Done when: decisions exist on both axes, every option was grounded, every deferred fork carries a default, and /decompose could run from design.md without another round.
+Done when both axes have grounded decisions, deferred forks have defaults and /decompose needs no further round.
