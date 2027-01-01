@@ -5,9 +5,9 @@ description: "Package a Claude Code project to move it to another place: a claud
 
 # Transfer a project
 
-A project lives in more places than its repository. The code travels with `git clone`; the project instructions, project memory, project files, threads, artifacts, connectors, environment settings and scheduled tasks stay with the host and the account. A transfer moves what can travel, writes down what cannot, and proves the receiving session can work without asking the person anything it was already told.
+A clone carries code. Instructions, memory, files, threads, connectors and schedules may stay with the account. Move what can travel, list what cannot, and prove the target can work from the handoff.
 
-The one rule: **the repository is the bundle.** Durable material approved for the repository’s audience goes there, once, in its home (`code-projects:memory`, The homes table), so that any harness that can clone the repository can pick the project up. Only the moment-in-time state (what is in flight, what is waiting, what the person must redo) goes into a pickup prompt, and that prompt is not committed.
+**The repository is the bundle.** Put approved durable material in its home once (`code-projects:memory`, The homes table). Current work, waits and remaining setup go in an uncommitted pickup prompt.
 
 ## When to use
 
@@ -44,28 +44,28 @@ Start read-only. A request to transfer a project grants no blanket permission to
 ### 2. Inventory
 List, for this project, every item in the Host and Session rows above, with where it is now. Read, don't guess:
 - Project instructions: the session context or the project settings.
-- Memory: on or off. Review only project facts within the authorized scope.
+- Memory: check both ends. Read only authorized project facts.
 - Project files: list the shared folder (on claude.ai, `/mnt/project-files/`).
-- Threads: open threads, what each waits on, and every open PR with its owner thread (`gh api --paginate 'repos/<owner>/<repo>/pulls?state=open'`).
+- Threads: goal, branch, latest state and wait per thread. Match open PRs to owners (GitHub with authenticated gh: `gh api --paginate 'repos/<owner>/<repo>/pulls?state=open'`).
 - Artifacts and docs the project links to, by title and link.
 - Connectors and plugins the workflow calls; scheduled tasks and their schedules.
 - Environment: setup script, network policy, the names (never values) of secrets.
-- Repository: `git status`, unpushed branches (`git log --branches --not --remotes --oneline`), stashes, worktrees.
+- Repository: `git worktree list`, `git status` in each, `git stash list`, branch tips (`git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/remotes`), local commits absent from tracking refs (`git log --branches --not --remotes --oneline`). Cached refs do not prove access.
 
 Keep the inventory private and uncommitted. Mark inaccessible sources unknown. Before staging or sharing anything, compare the source and destination audiences, including repository readers and the recipients of the prompt. Share only approved material. For restricted inputs, give a safe description of the access needed and leave the contents at the source.
 
 ### 3. Freeze the session layer
 - Preserve dirty worktrees, stashes and other sessions’ branches. Commit and push only authorized changes on an owned branch after reviewing the staged diff for private content. Record unshared work as source-only.
 - Record the owner and next step of each relevant PR. Merge only a specifically authorized PR that passes project review. The target must renew any needed PR subscription.
-- Use each thread’s latest status. Flag missing information for follow-up.
+- For unfinished threads prepare a private brief per goal (last commit, attempts, failures, next step; see `code-projects:memory`, Start fresh). Flag gaps.
 
 ### 4. Mirror the host layer into the repository
 Prepare one scoped change under the repository’s lane rules. Open a PR only if authorized. Put each item in its home; create no home the repository's profile does not ask for (`code-projects:context`, Profiles and local conventions).
 
 | host item | repository home |
 |---|---|
-| Project instructions | a mirror file routed from the root entry file (NOISE: `INSTRUCTIONS.md`), with a header line naming the source and date, and saying which side changes first. A fork names its owner side here |
-| Project memory (when on) | route approved facts through `code-projects:memory` using the target’s memory setting and designated Facts home |
+| Project instructions | route the approved standing rules from the root entry. Name source, date and who edits first in the mirror header. For revisions use `code-projects:instructions` and get approval; mirroring alone starts no new workflow |
+| Approved operating facts | follow `code-projects:memory` for the target: project memory if on, otherwise its routed Facts list. If unclear, ask before creating a home |
 | A decision made in chat or on a card | a decision record, if it is not one already |
 | Project files that are inputs to the code (fixtures, patches, plans) | the folder that uses them, or a plan under the repository's docs; large binaries and screenshots stay out and are listed in the pickup prompt |
 | Artifacts and docs | links from the doc that owns the topic; a link stays valid only while the account can open it, so note the owner |
@@ -86,9 +86,9 @@ Each harness reads different files and has different limits. Follow the target's
 
 ### 6. Write the pickup prompt
 Fill [the pickup prompt](references/pickup-prompt.md). It is the only part of the transfer that holds moment-in-time state, so it carries:
-- what to read first (the root entry file, the instructions mirror, the Facts list), by path;
-- for each unmerged branch, even without a PR: credential-free remote, branch, commit SHA and how to retrieve it. Flag missing access and source-only edits;
-- where the work stands: merged since the last known point, open PRs with their next step, open threads by goal;
+- what to read first: root entry, mirror and actual Facts home or target memory;
+- for each available unmerged branch: credential-free remote, branch, full SHA and retrieval steps. List inaccessible work separately;
+- merges, PR owners and next steps, and each thread’s brief (link if accessible, otherwise include the approved summary);
 - open decisions and what each waits on, by link to where they are asked;
 - what the person must do on the target side, with exact names (install the GitHub App, add a connector, re-enter a secret by name, enable a plugin);
 - the first task, with its acceptance check, or two or three next options for the person to pick;
@@ -121,7 +121,7 @@ Run it as the context route test does (`code-projects:context`, route test): a f
 
 ## Worked example: NOISE, claude.ai project to local Claude Code (2026-12-18)
 
-Done by hand before this skill existed. Step 4 was one Quick PR (noise #148) adding `INSTRUCTIONS.md`, the project instructions verbatim under a header naming the claude.ai settings as the source, routed from `AGENTS.md` and `INDEX.md` so `check:index` saw it. Principles, decisions and operating facts were already in `docs/INTENT.md`, `docs/decisions/` and the Facts list in the root `CONTEXT.md`, so nothing else needed mirroring. The pickup prompt pointed at the entry files, the open PRs and the open decisions, listed two or three next options, and gave the clone and `npm ci` steps. What the manual pass missed and this skill adds: the inventory of project files and scheduled tasks, the owner line for a fork, and the five-question proof.
+The manual move (noise #148) routed `INSTRUCTIONS.md` from `AGENTS.md` and `INDEX.md`. Principles, decisions and facts already lived in `docs/INTENT.md`, `docs/decisions/` and root `CONTEXT.md`. The prompt listed entry files, open PRs, decisions, next options and setup. It missed project files, schedules, fork ownership and the five-question proof.
 
 ## Checklist
 - The move is named as move, fork or visit, with the owner of `main` and the mirror.

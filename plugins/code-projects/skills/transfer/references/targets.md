@@ -17,7 +17,7 @@ The local session gets the repository and nothing from the claude.ai project.
 | Environment setup script and network policy | the person's machine: give the setup steps from the repository's setup script |
 | Auto mode and project permission rules | the person's local permission mode and `.claude/settings.json` |
 
-Steps for the person, in the pickup prompt: clone (`git clone https://github.com/<owner>/<repo>.git`), run the setup script, run the tests, start `claude` in the folder, paste the prompt. To continue one cloud session's branch rather than start fresh, `claude --teleport <session-id>` pulls it into the checkout.
+Steps for the person, in the pickup prompt: clone (`git clone https://github.com/<owner>/<repo>.git`), start `claude` in the folder, paste the prompt and verify the required commits before setup and tests. To continue one cloud session's branch rather than start fresh, `claude --teleport <session-id>` pulls it into the checkout.
 
 Check: the local session reads the instructions mirror on its own when asked "how do PRs merge here?". If it does not, the route from the entry file is missing.
 
