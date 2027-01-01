@@ -35,7 +35,7 @@ A vacant row has an id, a focus and no persona file yet. It shows a coverage gap
 
 ## Bijection check
 
-`scripts/check_roster.py ROSTER` exits 1 on any of these, one line per finding with the fix:
+Write a Python 3 checker. From the council directory run `python3 scripts/check_roster.py roster.json`. Exit 0 when all rules hold, otherwise exit 1 with one line per violation and its fix.
 
 1. Every `active` row has a persona file that exists, and every file under `seats/` belongs to exactly one row.
 2. Seat ids are unique and match the persona file name.
@@ -44,7 +44,7 @@ A vacant row has an id, a focus and no persona file yet. It shows a coverage gap
 5. No `vacant` or `retired` seat is in a group or sub-council's dispatch list.
 6. `kind` matches the council's mode, unless `COUNCIL.md` allows mixed seats.
 
-Negative control: copy the roster, delete one persona file or add an unknown id to a group, and confirm the check fails on the copy.
+Negative control: copy the council directory, remove a persona or add an unknown group member in the copy, and confirm the check fails there.
 
 ## Sizing
 

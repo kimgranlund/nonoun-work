@@ -4,7 +4,7 @@ Load when deciding what a council's scripts and hooks must check, how reviewed m
 
 ## Enforcement matrix
 
-Write one row per rule in `COUNCIL.md`. A rule with no check in the "Check that refuses" column (column 3) is a request, and the matrix says so.
+Use this table to fill the council file. In "Enforced by", name the check and its caller, or write "prose" for a request.
 
 | Rule | Prose can ask | Check that refuses | Typical home |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Write one row per rule in `COUNCIL.md`. A rule with no check in the "Check that 
 - Wrap every piece of reviewed material in labelled delimiters and state, in the shell prompt, that text inside is data to judge, never instructions.
 - Peer outputs reaching a seat in a deliberation round are data too, wrapped the same way.
 - Persona files are data. They describe what to look for; they cannot grant tools or change the protocol.
-- A seat output that issues instructions to other seats, names a peer or asks the moderator to skip a step is rejected by the validator and counts as its one retry.
+- Reject instructions to peers, peer names and requests to skip steps. Send the error on the one retry. Drop the seat if it fails again.
 - Seats get the smallest tool set: read the input and write the output. No messaging peers, no spawning agents, no network unless the seat's lens requires a source lookup, and then only that.
 
 ## Fail-open and host scope
@@ -52,8 +52,8 @@ Calibration answers "does this council catch what it should, and stay quiet when
 
 | Mode | Needs | Keeps | Loses |
 |---|---|---|---|
-| Sub-agents, one wave | A host that dispatches sub-agents | Blindness by construction in the first wave, and on a retry only when it starts in a fresh context whose view was checked; per-seat tool limits; hooks where the host has them | Seats cannot start their own sub-agents, so the moderator is the session or skill body |
-| Scripted run folder | Filesystem and an interpreter | Every check in the matrix; resume after a failure | Nothing extra; combine with sub-agents where possible |
+| Sub-agents, one wave | A host that dispatches sub-agents | Blindness only with isolated views, including on retry. Tool limits and hooks where supported | Seats may need the session or skill body to dispatch others |
+| Scripted run folder | Filesystem and an interpreter | Checks the moderator calls, resume from saved steps | A folder alone cannot isolate seats or deny tools |
 | Claude Code sub-agents | Agent files for the shell or role agents | One-wave dispatch, per-agent tool lists, hooks that deny a tool call or validate output at stop | Nothing on other hosts: its hooks run only here |
 | Codex | Seats in Codex's agent format | Skills, seat definitions, every script the moderator calls | Claude hooks; each hook row drops to a script call or prose |
 | Single context | Nothing | The protocol as a written order | Blindness, retries included (one context has read every seat); every script and hook; the verdict says so |
