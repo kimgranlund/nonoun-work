@@ -8,7 +8,9 @@ repeats the actions and can lose the selection when the reader switches views.
 
 A reviewer pursues five studies of one export flow and asks to combine them: one previews the result, one shows its
 structure, one lists warnings, one selects a subset and one finishes quickly. Two other variants were not judged
-(`null`): they stay on the page, hidden until asked for, and are not treated as dropped.
+(`null`). Stop and ask, "What should happen with the other two?" The reviewer replies, "Leave those two open.
+Combine just the five I marked." Record that answer before starting round two. Keep the two on the page,
+hidden until asked for.
 
 ## Map each pursued study to a task
 
@@ -52,7 +54,7 @@ with `data-pick="one"` on their moment, and the reader chooses. Never blur a con
 
 ## Stop on build
 
-When a later feedback's `overall.next` is `build`, stop exploring: no new navigation variants. Hand over
+When the reader confirms the navigation choice and asks to build, stop exploring. Hand over
 as [handover.md](handover.md) says: the spec holds the chosen navigation, the shared state and the conflicting pair's
 outcome, and the fixture steps above become cases, with what is there after the export as the ending. The two variants
 that were not judged in round one are listed as not judged, never as rejected.
