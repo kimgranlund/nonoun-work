@@ -2593,7 +2593,8 @@ def _require_main(root, *args):
         # For a submodule, Git lists its metadata directory. Resolve core.worktree as for the lane root.
         import wtroot
         main = wtroot.main_top(root)
-        if not main or os.path.realpath(main) == os.path.realpath(root) or repo_root(main) != main:
+        main = main and os.path.realpath(main)  # core.worktree may name it through a link, Git answers without one
+        if not main or main == os.path.realpath(root) or repo_root(main) != main:
             raise SetupError('cannot locate the main checkout. Run there:\n%s' % command)
     raise SetupError('a switch here would affect only this worktree. Run in the main checkout:\ncd %s && %s'
                      % (shlex.quote(main), command))
