@@ -28,15 +28,15 @@ Replace the example with observed paths and symbols or lines. Trace both directi
 
 ### List the mentions of what will move
 
-**A small repository** needs no script. When one screen shows every hit and nobody else works there, run `git grep -n -F <name>`, read the ignore files and the settings of the agent tool for patterns that match without the name, and go on.
+**A small repository** needs no script. If every hit fits on one screen and you work alone, run `git grep -n -F -e "guide.md" --` at the root for each basename. Check untracked files, ignore rules and agent settings too. Before moving, repeat these checks and confirm ownership.
 
-**Otherwise** start with what the project has: a move map, a file index, a link check. Read its result and note what it covers. Then run the script from this skill's folder. It needs Git and Python 3.9, only reads, and takes about half a minute for 6,000 files, or up to two for a very large folder.
+**Otherwise** read existing move maps, indexes and link checks and note their coverage. From the skill folder with Git and Python 3.9+, substitute your checkout and paths. Use a fresh private folder outside the repository for all examples (here `~/moves`).
 
 ```sh
-python3 scripts/path_mentions.py --repo <repository> src/legacy > <folder outside the repository>/first.txt
+python3 scripts/path_mentions.py --repo ~/moves/repo --limit 0 src/legacy > ~/moves/first.txt
 ```
 
-It finds each line it read that holds the path from the top as plain text, whatever stands around it. It adds the imports, relative or shortened paths and patterns it can resolve, so a pattern counts when it matches a moved file, even without its name. Places where files of one moved folder name each other without the path from the top are only counted. A row is one file, with its first line numbers and a count of the rest. What it cannot see stands under `NOT READ`. The list has eight kinds, each with what would notice a break. Name the project's folders of old records with `--records 'docs/work/**'`, and files outside Git that may use the path with `--also <file or folder>`. A kind shows 40 rows, `--limit 0` shows all.
+It finds literal repository paths plus imports, relative paths, shorthand and matching patterns it can resolve. References within a moved folder without a full path are counted only. Each row gives one file, first line numbers and a count of remaining hits. Each kind names what detects a break. Name the project's folders of old records with `--records 'docs/work/**'`, and files outside Git that may use the path with `--also <file or folder>`. A kind shows 40 rows, `--limit 0` shows all.
 
 | Kind | What to do with it |
 | --- | --- |
@@ -54,7 +54,7 @@ By hand, because the script cannot do it:
 2. Go through `NOT READ` at the end of the output: binary files, paths that code puts together, relative paths that lead out of the moved files. Name what stays unknown in your answer.
 3. Read `WHO ELSE IS THERE` and ask the owners. A folder that nobody has changed can still be in use, so never report it as unused.
 
-Before each phase that moves files, run the same command with `--since <the first file>`. It marks each branch and worktree that moved on. For one that did, repeat this part and ask its owner before you go on.
+Before each approved phase that moves files, preserve the first scan. Run `python3 scripts/path_mentions.py --repo ~/moves/repo --limit 0 --since ~/moves/first.txt src/legacy` with the same paths and options, without redirection. Retrace changes and ask each affected owner before proceeding.
 
 ### Judge what you found
 
@@ -78,6 +78,6 @@ Rank alternatives by impact, effort and risk. Order phases after 1 by dependency
 
 ## Carry out approved moves
 
-Change one boundary and its consumers together. Repeat the checks from phase 1, step 3. Store a fresh build if the project produces one. Otherwise store the files, document links and collected tests. Compare the result with the original baseline and any explicitly accepted differences. Name the uses that were not tried in your report. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
+Change one boundary and its consumers together. Repeat all applicable phase 1 checks. Resolve links both to and from moved files relative to their new locations. Store a fresh build if the project produces one. Otherwise store the files, document links and collected tests. Compare the result with the original baseline and any explicitly accepted differences. Name the uses that were not tried in your report. Stop on unexplained drift, lost coverage or ownership changes. Keep the failing evidence. Never refresh a baseline to hide a failure. Roll back only your own scoped changes when authorized.
 
 After each phase report the revision, paths changed, baseline location, accepted differences, checks and results, remaining risks and next authorized step. On resume repeat only checks whose evidence is missing or invalidated by changed inputs. Finish with the resulting tree and any outstanding decisions.
