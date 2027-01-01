@@ -41,6 +41,7 @@ Paths are relative to the repository top. The job map comes from check.sh itself
   - a file a job command names (scripts/<name>.py, skills/<s>/scripts/<name>.py, a .sh): that job, check.py,
     the jobs of the scripts that import it (any `import <name>` line, direct importers only), and shellcheck
     for a .sh; a scripts/ file no job names and no job-bearing script imports: every job
+  - scripts/fanout_tests/: as scripts/fanout.py, including its importers (T-1649)
   - scripts/lane_<area>.py: as scripts/lanes.py, which passes its names on to the scripts that import it; as an importer too, so a
     script that a lane_<area>.py imports selects the jobs of lanes.py (T-1305)
   - scripts/<name>.py: also the jobs of shell scripts in scripts/ that import it directly in embedded
@@ -341,6 +342,9 @@ class Selector:
 
     def select(self, paths, landing=False, added=()):
         """Selected job names in check.sh order. added: the paths that the base does not have."""
+        if not landing:
+            paths = [PREFIX + 'scripts/fanout.py' if p.removeprefix('./').startswith(PREFIX + 'scripts/fanout_tests/')
+                     else p for p in paths]
         want = self.others.pick(self.top, paths) if self.others else set()
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
@@ -1212,6 +1216,11 @@ def selftest():
                  PREFIX + 'skills/chain/SKILL.md', PREFIX + 'scripts/lanes_tests/view.py'):
         got = s.select([path])
         check(path + ': outside the settings search', 'settings_check' not in got, got)
+
+    for f in ('__init__.py', 'fixtures.py', 'land.py', 'extra.txt'):
+        got = s.select([PREFIX + 'scripts/fanout_tests/' + f])
+        check(f'fanout_tests/{f}: the jobs of fanout.py and its importers',
+              got == s.select([PREFIX + 'scripts/fanout.py']) and 'fanout-1' in got and len(got) < n_all, got)
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
     check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
