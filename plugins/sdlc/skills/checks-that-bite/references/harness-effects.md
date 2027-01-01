@@ -102,6 +102,11 @@ A2 (A again after B) and the control (routing off, export forced to the network 
 
 ### Which interpreter runs the browser legs
 
+The commands need a POSIX shell, Python 3 and an installed SDLC plugin at `CLAUDE_PLUGIN_ROOT`.
+Set `PROBE` to the absolute path of the linked script, `PW_PY` to Python with Playwright and
+Chromium, and `EMPTY_PY` to Python without Playwright. The install below needs network access,
+venv, pip, browser dependencies and a fresh writable `TMPDIR`.
+
 `gate` runs the chromium probe under `$CACHE_PROBE_PYTHON` when it is set and under the interpreter
 that started `gate` (`sys.executable`) when it is not. The variable is an override, not a switch: it
 is not required. `check.sh` starts `gate` with `python3`, so the browser legs run whenever that
