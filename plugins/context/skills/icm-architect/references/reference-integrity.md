@@ -5,7 +5,7 @@ Restructure's walk test proves the *result* is navigable. It does not prove the 
 ## What to search
 
 1. **In-vault** — other files in this workspace that name the path.
-2. **Sibling-path** — relative `../` references. These break when you regroup folders even if nothing "outside" is involved.
+2. **Relative paths** can break when either endpoint moves. Record both endpoints, including outgoing links to files that stay put.
 3. **Symlink** — a moved target orphans the link; a moved link disappears.
 4. **External** — other repos, deploy scripts, cron, issue trackers, agent configs that hardcode a path in. Nothing in the tree names these, so the walk test cannot see them. Ask the owner. Record what they name on the migration map.
 
@@ -13,14 +13,15 @@ A file with a live referrer is **held**, or moved only if every referrer is upda
 
 ## Destination collision
 
-Before any copy or rename, check whether the destination already exists **case-folded**. On Windows and macOS the filesystem is case-insensitive, so the rename the method itself uses — `CLAUDE.md` → `CONTEXT.md` — silently overwrites an existing `context.md`. A migration map built from a file inventory lists the two files separately. A parity check run *after* the copy cannot catch it: by then the destination is the source.
+Compare each planned destination, including new entries and contracts, with existing and planned paths ignoring case. On a case-insensitive volume, writing `CONTEXT.md` can overwrite `context.md`. Agree on a distinct name or an explicit merge before approval. If anything changes after approval, stop and resubmit the affected rows.
 
 ## Copy, verify, then remove
 
-1. Copy to the new home.
-2. Verify parity — file count and content hash (byte-for-byte for text). Zip-based office formats embed metadata; compare unzipped content, not the archive's outer hash.
-3. Remove the original only after parity passes. Leave a pointer if anything referenced it.
+1. Copy the entire approved batch to free destinations. Keep the originals intact.
+2. Compare file count and each content hash with the source before editing any copy. A copy must match byte for byte, including archives. Stop on any difference.
+3. Apply the approved edits. Resolve relative links from their new locations and check every referrer against the intended target, discounting paths due for removal. If a check fails, keep the originals and repair or roll back the edits.
+4. Remove the originals only after all checks pass. Leave approved pointers where needed and repeat the walk after removal.
 
 ## Durability
 
-Confirm the workspace root is tracked or backed up before reorganizing inside it. Reorganizing files that live only in a temp dir or a gitignored path is rearranging deck chairs.
+Before approval, confirm a recoverable copy of all affected files, including untracked and ignored files.
