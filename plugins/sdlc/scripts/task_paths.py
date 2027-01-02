@@ -1195,7 +1195,7 @@ def selftest_ask():
     c.expect('skill ask sweeps before it may say Nothing open.', 0 < text.find(cmd) < text.find('say `Nothing open.`'))
     # /open-questions read role results "in the task dir" and missed the records dir (#569)
     oq = c.skill('open-questions', ('Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/task_paths.py:*)', cmd, '--scope <task dir>'))
-    c.expect('skill open-questions sweeps before it may say Nothing open.', 0 < oq.find(cmd) < oq.find('report one line, `Nothing open.`'))
+    c.expect('skill open-questions sweeps before it may say Nothing open.', 0 < oq.find(cmd) < oq.find('say `Nothing open.` only after a complete scan'))
     c.expect('skill open-questions no longer scans results in the task dir', 'in the task dir' not in oq.replace('the task dir to scan', ''), oq.count('in the task dir'))
     return c.done('ask')
 
