@@ -5,14 +5,16 @@ Run from the project root. Use the path printed by `new`: its parent directory i
 ## Create a ticket
 
 1. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc new <feature|bug|chore|spike|idea> <slug> "<title>"`. Never pick an id by hand: `new` takes the next id above every worktree's.
-2. Read `id:` from that file. Keep the front matter, set `size:`, replace the prompts and set the ticket budget as in the skill. After front matter edits run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap` then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc check`.
+2. Read `id:` from that file. Keep the front matter, set `size:`, replace the prompts and set the ticket budget as in the skill. For a single build without a plan, put the agreed checks under `## Acceptance criteria` there, numbered for the verifier. For a bug, use the repro and expected result. After front matter edits run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap` then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc check`.
 3. Only with `ticket_store: github` in the project settings: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc push <id>` puts the filled handoff into its GitHub issue.
 
 ## Claim a ticket
 
+After `git init`, the role runner needs an initial commit. If `git rev-parse --verify HEAD` fails, stop for the repository owner to review and commit the starting files unless already authorized to do so.
+
 1. Open its `handoff.md`. A `claimed_by:` line means that somebody works on it: pick another ticket or ask the user.
 2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc claim <id> --by <agent>`. It reserves `refs/sdlc/claims/<id>` first, so a second claim from any worktree is refused and names the holder. To take over a stale claim, add `--handover --reason "<why>"`.
-3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints `solo`, `lean`, or `full`. Run `/sdlc:fix` only when the user asks. Progress shows on `/sdlc:board`.
+3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py lane <work>/<folder>` prints `solo`, `lean`, or `full`. Run `/sdlc:fix` only when the user asks. On `solo` use the solo agent. A separate builder on that lane stops with exit 5 unless the caller supplies `SDLC_LANE_OVERRIDE` with a stated reason for the chain. For a requested one-step build without a planner, give `/sdlc:build` and `/sdlc:verify` that same `handoff.md`. Progress shows on `/sdlc:board`.
 4. To give it back: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc release <id>`. To pause it: set `status: paused`, add a one-line `paused_reason:`, and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc roadmap`.
 
 ## Open a lane
@@ -27,7 +29,7 @@ For work already delivered elsewhere, skip the verifier route below. Preview wit
 
 For new work in an SDLC host with verifier access:
 
-1. Run one independent verifier per ticket (`/sdlc:verify`). After a pass, land the branch (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a Git fanout lane, otherwise merge it).
+1. Run one independent verifier per ticket (`/sdlc:verify`). After a pass, land the branch (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a Git fanout lane, otherwise merge it). If a draft was requested, give `/sdlc:file` the folder containing the ticket handoff. It handles closure in place of steps 2 and 3.
 2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists follow-ups and ends with `expect <digest>`.
 3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
 

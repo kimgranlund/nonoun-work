@@ -19,6 +19,8 @@
 | `lanes` | one row per lane worktree or branch from `lanes.py list --all`: lane, ticket, stage, driver alive, commits ahead of main, landed, dir | work |
 | `waves` | one block per integration branch (`fanout/waveNN`): tickets with stage and percent, wave percent, commits ahead of main, merged into main | work |
 
+After filing, `tasks --since 4h --evidence` includes recent results even if an earlier report advanced the window. With plain ticket folders, look for the id on the build and verification lines. Only archived numbered folders with recent run records get a `closed` line. Check `status` and `## Outcome` in the ticket handoff for closure.
+
 ## Lanes and waves
 
 `lanes` and `waves` read `lanes.py list --all --json`, `git rev-list`, `ps` and each lanes dir's `logs/land.jsonl` (else the `merged` lines of `logs/fanout.log`); `full` and `summary` do not print them, and `--format json` adds `lanes` and `waves` only when a view asks. A field that cannot be read prints `unknown`; both views write nothing.
