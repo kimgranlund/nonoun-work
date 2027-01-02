@@ -66,10 +66,10 @@ Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`,
 - [ ] Every check reports a missing tool as a failure or "NOT RUN", never a pass.
 - [ ] Each companion repo has exactly one working copy (added to the project, or cloned by setup, not both), named in the entry; GitHub App installed on it.
 - [ ] Network domains, secrets and plugins needed are listed for the user.
-- [ ] Record push refusals and permitted repos in the entry, branch-only for the outer repo, never merge, never `--no-verify`.
+- [ ] Record push refusals and permissions per repo. Outer repo: branch only, never merge, never `--no-verify`.
 - [ ] Local-only inputs named in the entry. Stop work that needs them.
 - [ ] Before the first cloud session, the full check has run on Linux with 4 cores, for example in Docker with `--cpus=4` ([why](references/gotchas.md#running-work)).
-- [ ] Before the first cloud session, the `deny` rules leave the session's own `claude/...` branch free to push ([why](references/gotchas.md#landing-work)).
+- [ ] If pushes are authorized, check before the first session that `deny` rules allow the approved `claude/...` branch ([why](references/gotchas.md#landing-work)).
 
 ## Boundaries
 
