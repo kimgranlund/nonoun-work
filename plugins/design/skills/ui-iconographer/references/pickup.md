@@ -44,7 +44,11 @@ The [component library](../scripts/icon-parts.mjs) keys a part by ID and revisio
 
 Flatten only for proof or delivery. Retain the original instances. For a detached local copy store the returned ink in a top-level detached instance in destination coordinates. It has no dependency edge. To preview revision 2, change only the selected pins on a copy and compare the affected masters and states. A radius override stays explicit. See the [wheel and arrowhead tests](../tests/icon-parts.test.mjs) for a nested assembly and transformed controls.
 
-The [modifier policy](../scripts/icon-modifiers.mjs) reserves one slot. A disabled slash keeps a 45 degree direction. Other badges follow reading direction. A higher priority wins unless a pair is prohibited. Ties need a decision. The base stays fixed. A mask removes ink under the modifier and leaves a one-unit isolation gap outside its nominal radius. The badge shrinks from 10 to 8 units at 16 px. Check the warning dot and open counters. If a protected area or edge conflicts, request a separate drawing. Use standalone SVGs or give each embedded mask a unique ID.
+## Place a modifier
+
+Pass the master returned by `draw({size})` to [compose](../scripts/icon-modifiers.mjs) with the requested IDs and `{size, rtl, rules}`. An empty list returns the original SVG byte for byte. Otherwise a mark replaces the bolt. The highest priority gets the single slot. A prohibited pair or a tie for first stops placement.
+
+The vehicle stays fixed. The disabled slash runs from (2, 2) to (18, 18) in both directions. Badges use (27.5, 4.5) for left to right and (4.5, 4.5) for right to left. This clears the full windshield stroke and both wheels. A badge has diameter 9 at 32 px and 8 at 16 px. Its nominal circle must fit the box. The transparent cut extends one unit beyond it, including past the box where there is no ink. Check the warning dot and open counters at actual size. A collision returns a request for another drawing. Use standalone SVGs or give each embedded mask a unique ID.
 
 ## Sources
 
