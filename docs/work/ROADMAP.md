@@ -93,6 +93,22 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1738 | [1738-build-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1480) | sdlc: build, verify, fix and file are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1739 | [1739-chain-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1481) | sdlc: chain, agent and ask are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1740 | [1740-level-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1482) | sdlc: level-rubric, anchors and bench are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1741 | [1741-icon-gap-rule-stays-pending](https://github.com/kimgranlund/nonoun-work/issues/1494) | ui-iconographer: the smallest gap between two parts is measured in an authored icon | bug | L2 | P2 | none | 🔵 ready |
+| T-1742 | [1742-icon-modifier-rules-are-kept](https://github.com/kimgranlund/nonoun-work/issues/1495) | ui-iconographer: a badge follows the placement rules that its text names | bug | L3 | P2 | none | 🔵 ready |
+| T-1743 | [1743-icon-part-users-are-found](https://github.com/kimgranlund/nonoun-work/issues/1496) | ui-iconographer: every icon that uses a shared part is found, not listed by hand | bug | L2 | P2 | none | 🔵 ready |
+| T-1744 | [1744-icon-variants-from-any-drawing](https://github.com/kimgranlund/nonoun-work/issues/1497) | ui-iconographer: a blend between two drawings works for more than the built-in square | bug | L3 | P2 | none | 🔵 ready |
+| T-1745 | [1745-icon-curve-and-drift-limits-tested](https://github.com/kimgranlund/nonoun-work/issues/1498) | ui-iconographer: curves and the limit for drift are tested with more than one shape | chore | L2 | P2 | none | 🔵 ready |
+| T-1746 | [1746-icon-records-have-one-map](https://github.com/kimgranlund/nonoun-work/issues/1499) | ui-iconographer: one map leads from a sketch to a released family | chore | L2 | P2 | none | 🔵 ready |
+| T-1747 | [1747-open-port-check-does-not-wait-for-a-drive](https://github.com/kimgranlund/nonoun-work/issues/1500) | sdlc and dev-tools: looking for a program on a port does not wait for a sleeping network drive | bug | L2 | P2 | none | 🔵 ready |
+| T-1748 | [1748-review-of-the-repaired-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1501) | review: the repaired guides of sdlc agree with each other and with the programs | chore | L2 | P2 | none | 🔵 ready |
+| T-1749 | [1749-review-of-the-repaired-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1502) | review: the repaired guides of design and brand-design agree with each other | chore | L2 | P2 | none | 🔵 ready |
+| T-1750 | [1750-review-the-next-release-on-linux](https://github.com/kimgranlund/nonoun-work/issues/1503) | review: the whole release check runs on Linux before the next release | chore | L2 | P2 | none | 🔵 ready |
+| T-1751 | [1751-plugins-installed-in-a-real-codex](https://github.com/kimgranlund/nonoun-work/issues/1504) | review: all seven plugins are installed and opened in a real Codex | chore | L2 | P2 | none | 🔵 ready |
+| T-1752 | [1752-app-as-cli-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1505) | dev-tools: app-as-cli is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
+| T-1753 | [1753-from-one-sentence-to-a-branded-page](https://github.com/kimgranlund/nonoun-work/issues/1506) | journey: one sentence becomes a brand, a design system and a page | chore | L3 | P2 | none | 🔵 ready |
+| T-1754 | [1754-from-an-empty-project-to-a-closed-ticket](https://github.com/kimgranlund/nonoun-work/issues/1507) | journey: an empty project gets sdlc, a ticket, a change and a report | chore | L3 | P2 | none | 🔵 ready |
+| T-1755 | [1755-from-a-messy-repository-to-a-clear-one](https://github.com/kimgranlund/nonoun-work/issues/1508) | journey: a messy repository gets an order that a new agent can follow | chore | L3 | P2 | none | 🔵 ready |
+| T-1756 | [1756-session-agents-tried](1756-session-agents-tried/handoff.md) | sdlc: the three session agents are tried from start to end | chore | L2 | P2 | none | 🔵 ready |
 
 Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -125,7 +141,7 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1725 chore: ui-geometry: refresh the reconciled kit measurements (1725-refresh-linked-builds)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
   - T-1727 chore: ui-docs-site: update the interactive Sizing in steps guide (1727-publish-sizing-guide)
-- ready: 61
+- ready: 77
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -187,6 +203,22 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1738 sdlc: build, verify, fix and file are tried from start to end on a small sample (1738-build-tried-from-start-to-end)
   - T-1739 sdlc: chain, agent and ask are tried from start to end on a small sample (1739-chain-tried-from-start-to-end)
   - T-1740 sdlc: level-rubric, anchors and bench are tried from start to end on a small sample (1740-level-rubric-tried-from-start-to-end)
+  - T-1741 ui-iconographer: the smallest gap between two parts is measured in an authored icon (1741-icon-gap-rule-stays-pending)
+  - T-1742 ui-iconographer: a badge follows the placement rules that its text names (1742-icon-modifier-rules-are-kept)
+  - T-1743 ui-iconographer: every icon that uses a shared part is found, not listed by hand (1743-icon-part-users-are-found)
+  - T-1744 ui-iconographer: a blend between two drawings works for more than the built-in square (1744-icon-variants-from-any-drawing)
+  - T-1745 ui-iconographer: curves and the limit for drift are tested with more than one shape (1745-icon-curve-and-drift-limits-tested)
+  - T-1746 ui-iconographer: one map leads from a sketch to a released family (1746-icon-records-have-one-map)
+  - T-1747 sdlc and dev-tools: looking for a program on a port does not wait for a sleeping network drive (1747-open-port-check-does-not-wait-for-a-drive)
+  - T-1748 review: the repaired guides of sdlc agree with each other and with the programs (1748-review-of-the-repaired-sdlc-guides)
+  - T-1749 review: the repaired guides of design and brand-design agree with each other (1749-review-of-the-repaired-design-guides)
+  - T-1750 review: the whole release check runs on Linux before the next release (1750-review-the-next-release-on-linux)
+  - T-1751 review: all seven plugins are installed and opened in a real Codex (1751-plugins-installed-in-a-real-codex)
+  - T-1752 dev-tools: app-as-cli is tried from start to end on a small sample (1752-app-as-cli-tried-from-start-to-end)
+  - T-1753 journey: one sentence becomes a brand, a design system and a page (1753-from-one-sentence-to-a-branded-page)
+  - T-1754 journey: an empty project gets sdlc, a ticket, a change and a report (1754-from-an-empty-project-to-a-closed-ticket)
+  - T-1755 journey: a messy repository gets an order that a new agent can follow (1755-from-a-messy-repository-to-a-clear-one)
+  - T-1756 sdlc: the three session agents are tried from start to end (1756-session-agents-tried)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
