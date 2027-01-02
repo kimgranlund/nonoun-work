@@ -21,7 +21,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apcaLc } from './contrast.mjs';
+import { lc, same } from './pixel.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NAMES = ['layers', 'edges', 'mono'], [pwPath, only, ...rest] = process.argv.slice(2);
@@ -63,14 +63,8 @@ async function shoot(page, clip, file) {
   return { w, h, data, at: (x, y) => { const i = ((y - y0) * w + (x - x0)) * 4; return data.slice(i, i + 3); } };
 }
 const box = (page, sel) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
-const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const rgb = (c) => `rgb(${c.join(' ')})`;
-/** Lc between two painted colours: apcaLc takes L* tones, so each pixel is converted first. */
-function lc(a, b) {
-  const tone = (c) => { const [r, g, bl] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)), y = 0.2126 * r + 0.7152 * g + 0.0722 * bl; return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : y * 24389 / 27; };
-  return same(a, b) ? 0 : apcaLc(tone(a), tone(b));
-}
 const layersOf = (v) => (v === 'none' ? [] : v.split(/,(?![^(]*\))/).map((s) => s.trim()));
 
 let failures = 0;

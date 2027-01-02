@@ -29,7 +29,7 @@ popovers `popup`, floating bars `floating`, dialogs `modal`.
 | Text field | field: recessed · neutral (operable: `--field-shadow`) while it is editable; etched · neutral in review or when read-only by permission (with a lock mark); label, help: — at the text edge |
 | Select / combobox | trigger: raised when it is pressed to open, recessed (a field) when it is typed into, etched in review; list: overlay · ground · neutral; rows: —; active row: a tint; selected row: `--selected-face`, no relief, when chosen alone; `--tint-face` and a checked box when chosen among several (the active row's tint differs from it: ui-interaction-dev `focus.cursor`) |
 | Segmented control / tabs | tray: recessed · neutral, the same paint as a switch's off track (below its ground, never a panel on it); items: —; selected item: raised · neutral on the brightest face (white in both schemes) with dark text, never recessed and never the primary solid |
-| Card | resting: raised · neutral at the popup level, the ground for its contents; dragged or opened over content: overlay |
+| Card | resting: base · raised · neutral at the popup level, the ground for its contents; dragged or opened over content: overlay · ground · neutral |
 | Panel / toolbar | body: ground (or raised at the popup level when it stands as a device); controls: raised / recessed. A bar of keys that must read as one tool takes the display fill (dark in every scheme), not the neutral solid, which inverts to a light bar in the dark scheme |
 | Menu, popover | body: overlay · ground · neutral; items: — |
 | Tooltip | ink tooltip: overlay · ground · **solid** (never transmissive); light tooltip: overlay · ground · neutral |
@@ -162,7 +162,7 @@ Render each component in every material preset × scheme, and at least one off-p
 - [ ] in the computed shadows, no selected, latched or current part has an inset blurred layer; when lit, every part that holds starts with an inset layer falling from the top and has no outer blurred layer
 - [ ] unlit: reliefs distinguishable, operable boundaries at ui-colors' `apca.ui` threshold or marked by an even ring
 - [ ] lit: one light direction everywhere, no shading on marks, no grey lit smears in the dark scheme
-- [ ] transmission: only overlay bodies and cover panes changed; text legible over the worst backdrop (read at the face's thinnest stop, composited over black and over white; include layers under the text that are not its ancestors, such as a sliding thumb or a highlight; fail a material only where it is worse than the default material); no nested glass; lens on/off shown
+- [ ] transmission: only overlay bodies and cover panes changed; every label meets its target on the worst backdrop, including a sliding thumb or highlight ([transmission.md](transmission.md#traps)); no nested glass; lens on/off shown
 - [ ] line: fields meet ui-colors' `apca.ui` threshold; no part has a fill, a cast or a one-sided line; states are told apart by ring and text weight. Mono: no information carried by colour alone.
 - [ ] etched, disabled and editable parts side by side are three different faces in Flat and three different rings under line
 - [ ] disabled parts carry no primary, tinted or status colour
