@@ -75,3 +75,19 @@ Only `approved` rules compete. The trace retains `proposed`, `observation`, `kee
 At 16 px, `smallWheelOpening` raises the road minimum from 1 to 1.5 source units. Its parent `wheelOpening` loses by precedence. The comparison reports only the 32 px drawing when the parent changes to 1.25. Pass every relevant drawing, state and size to `compare`. It reports changes to effective constraints and flags requests it cannot compare. Evidence edits alone do not change a value.
 
 Give each exception an approved parent for the same field, owner, review trigger and proof. A missing parent yields `parent`. An incompatible scope, field or approval yields `stale`. Revisit changed evidence and review triggers manually. `recurring(family)` proposes review when multiple icons have approved exceptions to one parent. It never changes policy.
+
+## Set pickup placement rules
+
+For the [pickup study](pickup.md#place-a-modifier), copy the exported `policy` in [icon-modifiers.mjs](../scripts/icon-modifiers.mjs). The fixture supports one slot (`limit: 1`), a fixed base (`displacement: 0`), a 45 degree slash (`slashAngle: 45`) and `paint: ['base', 'modifier']`. A different setting fails with the rule name.
+
+To add a family badge, supply both a numeric priority and a drawing under the same ID. Use a letter first, then letters, digits, underscores or hyphens. Draw the centreline within four units of (0, 0) to allow for the two-unit round stroke. Use path data in the [vector reader's vocabulary](icon-geometry.md). For example, a family can define a minus sign in memory.
+
+```js
+const rules = {
+  ...policy,
+  priority: {...policy.priority, minus: 2},
+  marks: {...policy.marks, minus: 'M-3 0H3'}
+}
+```
+
+Use `anchors.start` and `anchors.end` for the two centres and `protected` for disks given as [x, y, outer radius]. Keep the wheel disks. The windshield check uses the cab of the selected master. Set `diameter` in native units for the larger badge. The smaller one loses one unit. The mask adds `gap` outside the nominal badge or slash stroke. Put forbidden pairs in `prohibited`.
