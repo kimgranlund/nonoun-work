@@ -9,7 +9,7 @@
       "kind": "entry",
       "summary": "Route table, layers, invariants, procedure and tools",
       "revision": "1",
-      "sha256": "eee8837cbe776c8f961d0ebc27980da5811b1f3c09f42bd80ca50b4cdd6696e0"
+      "sha256": "7d072ded4d2615deccc593b18b976f3f615878d24d02b17e520901777802bc54"
     },
     {
       "id": "vocabulary-guide",
@@ -17,7 +17,7 @@
       "kind": "guide",
       "summary": "When and how to name, define and retire terms",
       "revision": "1",
-      "sha256": "9aa07426e250f4018246f5bea5d52720155b1c6993ab7d4162690cb4a1450ad4"
+      "sha256": "1b6a637d8bc522abe3c81ba835168014e45477312367827fafd759a99fd647d0"
     },
     {
       "id": "vocabulary-model",

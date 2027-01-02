@@ -9,23 +9,23 @@ description: >-
 
 # Cross-repo review
 
-Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. The result is advice, and a prepared text for each repository that should do something. It changes no tracked file, branch or commit in any of them.
+Ask every repository the same questions, prove each answer, and judge the differences only after you know which were chosen on purpose. Prepare advice and a draft for each repository that needs action. Leave each repository untouched.
 
 ## Start small
 
-Two or three repositories and at most 15 questions. More only when the first round shows that the questions work. One reader can do a small review alone. With more, use one reader for each repository if your host can start them.
+Start with two or three repositories and up to 15 questions. Expand only after these work. One reader suffices for a small review. For larger reviews use one per repository if available.
 
 ## Steps
 
-`review.py` stands for `python3 scripts/review.py` in this skill's folder.
+`review.py` stands for `python3 scripts/review.py` in this skill's folder. From there, give the paths to the review folder (`REVIEW`) and public text (`DRAFT`).
 
-1. **Frame.** Write down the one decision this review should make easier, the repositories, and which of them are private. Ask the person only for what you can't find out. Make a review folder from `templates/review.json`, outside all of the repositories, or in a folder inside one that Git ignores. Nothing is written anywhere else. Run `review.py pin`.
-2. **Choose the questions.** Copy a pack from `packs/` to `questions.json` in the review folder and delete what the decision doesn't need. For a new topic write your own in the same form. Ask how something is done, never whether it is good.
-3. **Read decisions and plans first.** In each repository look through decision records, open and closed issues, and the history for this topic. Without this step you will advise something that the owner has already refused or already planned.
-4. **Capture.** Answer every question for every repository in the form of [references/format.md](references/format.md). For other readers use [references/reader-brief.md](references/reader-brief.md).
-5. **Check.** Run `review.py check`. It opens every quote at the pinned commit, runs every search again, and refuses a search whose control finds nothing. Then run `review.py table`.
-6. **Judge.** Read the table row by row and write `findings.json` by the rules in [references/judging.md](references/judging.md). A second reader opens the evidence of every harmful or contradictory finding and of every change you advise. Run `review.py check` again.
-7. **Hand over.** Show the person the answer first, then the findings, then the decisions they have to make. Prepare one text for each repository that should do something. Before a text goes to a public place, run `review.py names` on it and read it once more, also for plurals and nicknames of a private project and for details that point to a private project. If the text describes a security fault, find out first whether it is still open. An open one goes to the owner in private, never into a public issue. File or send nothing without the person's yes.
+1. **Frame.** Create a private review folder outside the repositories or ignored by Git inside one. Write only there. Copy `templates/review.json` there as `review.json`. Fill in the decision, paths and visibility per [format](references/format.md). Remove `ref` for local HEAD. Ask only for missing facts. Run `review.py pin REVIEW`.
+2. **Choose the questions.** Copy a pack from `packs/` to `questions.json` in the review folder and adapt it to the decision. Ask how things work. For new topics use the same format. For names and changed rules, ask what each term means and what the rule requires now.
+3. **Read decisions and plans first.** In each repository look through decision records, open and closed issues, and the history for this topic. Note unavailable sources.
+4. **Capture.** Use the [reader brief](references/reader-brief.md) even alone. Answer each question for each repository per [format](references/format.md). For naming, quote each definition. Record conflicting rules and decisions separately. Cite file and line for each.
+5. **Check.** Run `review.py check REVIEW`. It checks local quotes and searches at the pins and rejects a search with no control hit. Verify web quotes yourself. Then run `review.py table REVIEW`.
+6. **Judge.** Read the table row by row and write `findings.json` by the rules in [references/judging.md](references/judging.md). Have a second reader verify harm, contradictions and proposed changes (alone, follow the guide's reread rule). Run `review.py check REVIEW` again.
+7. **Hand over.** Use the report below. Before sharing a public draft, run `review.py names REVIEW DRAFT` and reread for plurals and nicknames of private projects and other identifying details. Check whether security faults are still open. Send open ones only to the owner in private. File or send nothing without the person's yes.
 
 ## Rules
 

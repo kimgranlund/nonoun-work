@@ -15,11 +15,11 @@ Contents: [Route](#route) · [Layers](#layers) · [Invariants](#invariants) · [
 
 ## Route
 
-Read the row whose question is open, do the work, then stop. A link inside a guide is not a required next read. If no row applies (casual prose, ordinary code, a one-off answer), this skill has nothing to add: answer directly without loading references.
+Take one row per open question. For two names and a changed rule, check vocabulary, then old sentences. Follow further links only as needed. If no row fits, answer directly.
 
 | Unresolved question | Read | Load when |
 |---|---|---|
-| What do we call this, which of two names, how do we tag or categorize? | [Vocabulary guide](references/vocabulary/guide.md), then [model](references/vocabulary/model.md) or [growth](references/vocabulary/growth.md) | A term was disputed or used under two names |
+| What do we call this, which of two names, how do we tag or categorize? | [Vocabulary guide](references/vocabulary/guide.md), plus [model](references/vocabulary/model.md) for fields or [growth](references/vocabulary/growth.md) for stages | A term was disputed or used under two names |
 | Are these the same thing, what may this relation imply, how do sources correspond? | [Modeling guide](references/modeling/guide.md), then one module | Meaning, identity or mapping decides the outcome |
 | What should a manifest hold; is the registry sound? | [Manifests](references/manifests.md#manifests) and [registries](references/manifests.md#registries); audit with its [checklist](references/manifests.md#review-checklist) | Items are described per file and indexed upstream |
 | Should manifests be JSON or TypeScript? Should user docs and maintainer docs split? | [JSON or TypeScript](references/manifests.md#json-or-typescript), [authoring and consuming](references/manifests.md#authoring-and-consuming) | Choosing a manifest format, or one audience keeps reading the other's docs |
@@ -79,7 +79,7 @@ With nobody to ask (a scheduled or unattended run), state the reading taken and 
 
 ## Tools
 
-Python 3.9+; run by path from the skill root. Standard library only. Vocabulary and rules files are JSON, read by `scripts/datafile.py`; a `.yaml` file from before the switch is still read on a machine that has PyYAML. None executes corpus code or uses the network, except that `old_sentences.py --run` runs the commands you name for counting. Each prints one finding per line with a fix and exits 1 on errors (warnings fail only with `--strict`).
+Python 3.9+; run by path from the skill root. Standard library only. Vocabulary and rules files are JSON, read by `scripts/datafile.py`; a `.yaml` file from before the switch is still read on a machine that has PyYAML. None executes corpus code or uses the network, except that `old_sentences.py --run` runs the commands you name for counting. Read each tool’s exit rules below or in its guide.
 
 | Command | Checks |
 |---|---|
@@ -93,7 +93,7 @@ Python 3.9+; run by path from the skill root. Standard library only. Vocabulary 
 | `python3 scripts/replay.py --root CORPUS --profile P --suite S --out NEW.json` | Authored route replay; `replay.py compare` diffs two runs ([evaluation](references/routing/evaluation.md)) |
 | `python3 scripts/trials.py check\|start\|score\|compare\|changed` | Real tasks repeated with fresh agents: refuses a task that gives its answer away, names runs and cost and waits for a yes, scores found, right and evidence apart, compares kept results, and says when entry files changed since the last one; it starts no agent ([steps](references/review/repeat-trials.md)) |
 | `python3 scripts/lost_rules.py OLD NEW` or `python3 scripts/lost_rules.py FILE --base COMMIT` | After shortening a guide, read each hint against the original. Repeat `--also FILE` for other destinations. Check both groups. English duties, bans and numbers come first, then other unmatched sentences. Similar wording can hide a changed meaning. Exit 1 for hints, 2 for bad input. |
-| `python3 scripts/old_sentences.py DECISION --root REPO [--run]` | Hints after a changed decision: sentences that may still say the old thing with file, line and why, numbers and lists compared with a folder or a command, texts to look at by hand, and known old sentences it missed ([steps](references/review/after-a-decision.md)) |
+| `python3 scripts/old_sentences.py DECISION --root REPO [--run]` | After a decision changes, review hints with file, line and reason, counts and lists against a folder or command, texts to read by hand and known misses. Exit 1 for hints, 2 for bad input ([steps](references/review/after-a-decision.md)) |
 | `python3 scripts/refresh_profile.py --root CORPUS --profile P [--check]` | Records each source's present hash in the profile after a deliberate edit |
 | `python3 scripts/refresh_inventory.py INDEX [--check]` | Rewrites only the generated block of a declared generated index from its source glob, leaving authored text byte for byte; `--check` writes nothing and exits 1 on a stale block, naming the repair command; an authored, undeclared or malformed index is refused ([index roles](references/routing/entry-files.md#index-roles)) |
 

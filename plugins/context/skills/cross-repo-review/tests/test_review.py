@@ -3,6 +3,7 @@ import contextlib
 import copy
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -77,6 +78,23 @@ class ReviewTest(unittest.TestCase):
         code, out = self.run_tool('check')
         self.assertEqual(code, 0, out)
         self.assertEqual(out, 'PASS: 2 captures, 4 records, 0 problems, 0 notes\n')
+
+    def test_commands_in_steps(self):
+        self.finding = None
+        self.assertEqual(self.run_tool('check')[0], 0)
+        draft = self.dir / 'draft.md'
+        draft.write_text('Use one word for rules.')
+        paths = {'REVIEW': str(self.dir), 'DRAFT': str(draft)}
+        steps = (HERE.parent / 'SKILL.md').read_text().split('## Steps')[1].split('## Rules')[0]
+        commands = re.findall(r'`review\.py ([^`]+)`', steps)
+        self.assertEqual([c.split()[0] for c in commands], ['pin', 'check', 'table', 'check', 'names'])
+        for command in commands:
+            with self.subTest(command=command):
+                args = [paths.get(word, word) for word in command.split()]
+                result = subprocess.run([sys.executable, '-B', 'scripts/review.py', *args],
+                                        cwd=HERE.parent, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.dir / 'table.md').is_file())
 
     def test_quotes(self):
         cases = [({'quote': 'this stands nowhere'}, 'is not in docs/api.md'), ({'ref': 'docs/api.md:40'}, 'is at line 3 of docs/api.md, not 40'),
