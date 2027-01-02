@@ -8,6 +8,12 @@ Imported in T-0897 from `kimgranlund/claude-plugins` at `5f9819b86b4dc77934fd362
 
 Differs from source:
 
+- T-1734 (#1476) shows the first ledger write in `brand-guidelines` and directs four page faults to distinct critic tests.
+
+- T-1728 (#1465) teaches `make-brand` to draft the six foundation decisions from a brief and to test one idea on a lesson and a safety warning.
+
+- T-1729 (#1466) adds project evidence and a read-only survey with a repair tool example to `check-brand-orientation`.
+
 - T-1700 (#1388) shows how to record stated and inferred choices in authoring-voice and tests both drafts against the guide example.
 
 - T-1710 (#1414) traces guideline choices into brand expression and keeps declined rounds open in the handoff.

@@ -15,7 +15,7 @@ class Retry(unittest.TestCase):
     def test_total(self):
         doc = (SKILL / "SKILL.md").read_text()
         with tempfile.TemporaryDirectory() as tmp:
-            shop = Path(tmp) / "shop"
+            shop = Path(tmp).resolve() / "shop"
             task = shop / ".sdlc" / "total"
             task.mkdir(parents=True)
             env = dict(PATH=os.environ["PATH"], HOME=tmp, TMPDIR=tmp, SDLC_HEADLESS="1",
