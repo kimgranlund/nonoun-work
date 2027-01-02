@@ -170,7 +170,7 @@ Illustration accents keep the signature; controls take the action color.
 
 ## Capture → the choice-ledger
 
-For a new ledger only, create `brand-corpus/00-sources/` and save this object as `guidelines-elicitation.json` there with your brand and creation date. Resume an existing ledger in place.
+For a new ledger only, create `brand-corpus/00-sources/` and save this object as `guidelines-elicitation.json` there with your brand and creation date. Resume an existing ledger in place. The example confidence is illustrative. Record your own estimate from 0 to 1.
 
 ```json
 {"brand":"Fernwork","created":"2026-06-20","entries":[]}
@@ -237,7 +237,9 @@ Before framing each grid run `guidelines_ledger.py coherence --domain color` (su
 ## Assembly + scoring (the loop closes)
 
 Use `guidelines_ledger.py coverage` to check what remains open. `guidelines_ledger.py assemble [--out <corpus>] [--apply]` (defaults to `./brand-corpus`) compiles the **live** ledger (supersessions applied) → corpus docs deterministically (no inference in the compile): each domain's choices → its mapped layer doc (`mark`→`03-identity`, `color`/`type`/`expression`→`04-expression`, `voice`→`05-voice`, `governance`→`07-guidelines`), every choice rendered as a typed rule (`must/should/may`, set `move.severity`, default `should`) with its rationale · effect · exemplar · ledger-trace, each doc carrying `sources:` + `contributors:` frontmatter.
-The assembler matches a flat or folder corpus and refuses a mixed one. Preview first. Only `--apply` writes. It updates generated files in place and uses a `<name>.elicited.md` sibling for a hand-authored document. If both are hand-authored, preview and apply exit 1 without writing. Reconcile by hand. Adding `--force` to apply replaces the original. Run `corpus_provenance.py ./brand-corpus` after applying to check source links. Ask `brand-rubrics` for scoring separately.
+The assembler matches a flat or folder corpus and refuses a mixed one. Preview first. Only `--apply` writes. It updates generated files in place and uses a `<name>.elicited.md` sibling for a hand-authored document. If both are hand-authored, preview and apply exit 1 without writing. Reconcile by hand. Adding `--force` to apply replaces the original. Check source links after applying with `corpus_provenance.py ./brand-corpus` for the default output. Ask `brand-rubrics` for scoring separately.
+
+For a custom output, keep its ledger inside that corpus. For example, preview with `guidelines_ledger.py assemble alt/00-sources/guidelines-elicitation.json --out alt`, then repeat with `--apply` and check `corpus_provenance.py ./alt`. A flat corpus uses `alt/00-sources--guidelines-elicitation.json`. Checking the default folder would miss broken links in `alt`.
 
 **Optional projection.** `guidelines_ledger.py card --idea "Bread ready at shift change" -o card.brand.json` embeds your supplied idea and maps each live choice to a proposed rule with a ledger id. Replace the example idea with the one in `01-foundation`. The card leaves surfaces empty. Use `brand-spec-check.py lint card.brand.json` only with `design-skills:brand-decomposer` installed.
 

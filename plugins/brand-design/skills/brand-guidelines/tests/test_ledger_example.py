@@ -37,6 +37,15 @@ class FirstRound(unittest.TestCase):
             self.assertEqual(len(docs), 1)
             self.assertIn(choice["move"]["move"], docs[0].read_text(encoding="utf-8"))
 
+            alt = Path(root) / "alt/00-sources/guidelines-elicitation.json"
+            alt.parent.mkdir(parents=True)
+            alt.write_bytes(path.read_bytes())
+            self.assertIn("`guidelines_ledger.py assemble alt/00-sources/guidelines-elicitation.json --out alt`", guide)
+            self.assertIn("`corpus_provenance.py ./alt`", guide)
+            run("assemble", "alt/00-sources/guidelines-elicitation.json", "--out", "alt", "--apply")
+            subprocess.run([sys.executable, "-I", skill.parents[1] / "scripts/corpus_provenance.py", "./alt"],
+                           cwd=root, check=True)
+
 
 if __name__ == "__main__":
     unittest.main()
