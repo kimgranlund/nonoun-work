@@ -126,7 +126,7 @@
   "authoring": {
     "version": 1,
     "icon": "camp",
-    "revision": "camp-1",
+    "revision": "camp-2",
     "intent": "overnight camping",
     "question": "Is the sign for a general campsite or an overnight stay?",
     "cues": [
@@ -142,8 +142,7 @@
     ],
     "pending": [
       "recognition",
-      "consumer",
-      "clearance"
+      "consumer"
     ],
     "style": "outline",
     "role": "wayfinding",
@@ -188,6 +187,10 @@
       {
         "size": 18,
         "master": "small",
+        "probes": [
+          {"id": "pole-tip", "parts": ["poles", "crescent"], "from": [12, 4.8], "to": [15, 4.8]},
+          {"id": "roof", "parts": ["fly", "crescent"], "from": [16, 11], "to": [16, 6.8]}
+        ],
         "parts": {
           "poles": "M12 5L2 20L18 20L8 5",
           "entrance": "M6.5 19.5L10 13.5L13.5 19.5",
@@ -198,6 +201,10 @@
       {
         "size": 24,
         "master": "regular",
+        "probes": [
+          {"id": "pole-tip", "parts": ["poles", "crescent"], "from": [12, 4.8], "to": [16, 4.8]},
+          {"id": "roof", "parts": ["fly", "crescent"], "from": [16, 10], "to": [16, 6]}
+        ],
         "parts": {
           "poles": "M12 5L2 20L18 20L8 5",
           "entrance": "M7 19.5L10 14L13 19.5",
@@ -212,7 +219,7 @@
         "part": "crescent",
         "value": "wider",
         "paths": {
-          "small": "M18 2C11 2 16 12.5 22 5.5C19 6 17 4.5 18 2Z"
+          "small": "M18 2C12 2 16 12.5 22 5.5C19 6 17 4.5 18 2Z"
         }
       }
     ]

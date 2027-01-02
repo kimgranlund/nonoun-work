@@ -2,7 +2,7 @@
   "family": "Field signs",
   "icon": "camp",
   "familyRevision": "field-1",
-  "sourceRevision": "camp-1",
+  "sourceRevision": "camp-2",
   "operation": "replace",
   "part": "crescent",
   "value": "wider",
@@ -18,7 +18,6 @@
   "reason": "Make the night cue clearer in the small master while retaining the tent.",
   "pending": [
     "recognition",
-    "consumer",
-    "clearance"
+    "consumer"
   ]
 }
