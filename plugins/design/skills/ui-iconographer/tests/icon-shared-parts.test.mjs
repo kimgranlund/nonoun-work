@@ -23,6 +23,8 @@ test('A new catalogue drawing enters the study and leaves when its pin changes',
   assert.deepEqual(users(),[{id:'coach',master:'coach-32',state:'rest',direct:true}])
   record.parts[0].revision = 2
   assert.deepEqual(users(),[])
+  delete record.parts[0].revision
+  assert.throws(users,/Missing component revision.*wheel/)
 })
 
 test('Adding a record finds its live masters and states through all paths', () => {

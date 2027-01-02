@@ -69,6 +69,8 @@ Proof the family at a common size and in native slots, then enlarge with keyline
 
 Pass the complete set of editable drawings to [`affected(library(parts), drawings, change)`](../scripts/icon-parts.mjs). Give `change` the ID and revision being replaced. Each drawing records `id`, `master`, `state` and ordered `instances`. Review each matching combination once. A direct pin takes precedence over a nested one. A missing revision or a cycle stops the preview and names the part.
 
+Explicit `instances` take precedence over catalogue `parts`. When expanding a wheel from `parts`, the catalogue must supply its revision. The bicycle template supplies wheel placements and radii only.
+
 Try `wheelTrial()` in the [pickup study](pickup.md). The pickup and bicycle use two wheels each. The bus uses an axle. The van is a detached comparison in this trial, even though its original shares the construction. Add a drawing to the returned `drawings` and call `wheelTrial(drawings, extraParts)` with any additional component definitions. Check `affected` before accepting new pins. The preview leaves stored revisions and explicit radii alone.
 
 ## Review by size

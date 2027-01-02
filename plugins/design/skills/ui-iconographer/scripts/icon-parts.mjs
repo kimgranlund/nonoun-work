@@ -95,7 +95,7 @@ function studyDrawings(index) {
       if (part.id!==wheel.id || part.at || part.detached) return part
       if (id==='bus' && part.revision===wheel.revision)
         return {id:'axle',revision:1,anchor:'origin',at:[0,0]}
-      const pins = (id==='bicycle'?bicycle.wheels:wheels).map(item=>({...item,...part}))
+      const pins = (id==='bicycle'?bicycle.wheels:wheels).map(item=>({...item,...part,revision:part.revision}))
       if (id==='van') return {detached:flatten(index,pins).ink}
       return pins
     })
