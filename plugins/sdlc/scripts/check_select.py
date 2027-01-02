@@ -26,6 +26,7 @@ Usage:
 
 Paths are relative to the repository top. The job map comes from check.sh itself (each `job <tier> <name>
 <command...>` line), so a new job needs no second edit here. Rules, first match per path:
+  - Python files in plugins/ and scripts/: python-warnings (both modes)
   - docs/: check.py and docs-repo
   - a CHANGELOG.md or a changelog.d/ file outside plugins/sdlc/ and docs/: changelog-repo
   - any path of this repository: check.py and packaging, which read every tracked text file (product name, broken link,
@@ -343,10 +344,14 @@ class Selector:
 
     def select(self, paths, landing=False, added=()):
         """Selected job names in check.sh order. added: the paths that the base does not have."""
+        python_input = any(p.startswith(('plugins/', 'scripts/')) and p.endswith('.py')
+                           for p in (path.removeprefix('./') for path in paths))
         if not landing:
             paths = [PREFIX + 'scripts/fanout.py' if p.removeprefix('./').startswith(PREFIX + 'scripts/fanout_tests/')
                      else p for p in paths]
         want = self.others.pick(self.top, paths) if self.others else set()
+        if self.here and python_input:
+            want.add('python-warnings')
         want |= EVERY if self.here and paths else set()
         self.wide = '' if paths or not landing else 'no changed path'
         for p in paths:
@@ -1202,6 +1207,14 @@ def selftest():
     def sel(*names):  # these jobs, and in this repository the two that every path starts (T-1351)
         return [n for n in s.names if n in names or (s.here and n in ('check.py', 'packaging'))]
 
+    if s.here:
+        for path in ('./plugins/context/skills/context-fog-of-war/scripts/discover.py',
+                     'scripts/check-packaging.py', PREFIX + 'scripts/cite_check.py'):
+            for landing in (False, True):
+                got = s.select(['README.md', path], landing)
+                check(f'{path} selects python-warnings (landing={landing})', 'python-warnings' in got, got)
+        check('python-warnings is fast', s.tiers.get('python-warnings') == 'fast')
+
     if 'removal-sites' in s.names:
         import removal_sites
         for (owner, table), rows in removal_sites.tables(removal_sites.HERE):
@@ -1222,15 +1235,18 @@ def selftest():
 
     for f in ('__init__.py', 'fixtures.py', 'land.py', 'extra.txt'):
         got = s.select([PREFIX + 'scripts/fanout_tests/' + f])
+        expected = s.select([PREFIX + 'scripts/fanout.py'])
+        if s.here and f == 'extra.txt':
+            expected.remove('python-warnings')
         check(f'fanout_tests/{f}: the jobs of fanout.py and its importers',
-              got == s.select([PREFIX + 'scripts/fanout.py']) and 'fanout-1' in got and len(got) < n_all, got)
+              got == expected and 'fanout-1' in got and len(got) < n_all, got)
 
     proofs = s.select([PREFIX + 'scripts/rule_proofs.py'])
-    check('rule proofs: selftest and settings search', proofs == sel('rule_proofs', 'settings_check'), proofs)
+    check('rule proofs: selftest and settings search', proofs == sel('python-warnings', 'rule_proofs', 'settings_check'), proofs)
     dispatch = s.select([PREFIX + 'scripts/dispatch.py'])
     check('dispatch.py alone exercises the hook', 'hook-selftest' in dispatch and len(dispatch) < n_all, dispatch)
     leaf = s.select([PREFIX + 'scripts/cite_check.py'])
-    check('leaf script: its job, check.py and the settings search', leaf == sel('check.py', 'cite_check', 'settings_check'), leaf)
+    check('leaf script: its job, check.py and the settings search', leaf == sel('python-warnings', 'check.py', 'cite_check', 'settings_check'), leaf)
     shared = s.select([PREFIX + 'scripts/roots.py'])
     check('shared module: its importers\' jobs', {'roots', 'check.py', 'tickets', 'steps'} <= set(shared)
           and len(shared) < n_all, shared)
@@ -1242,7 +1258,7 @@ def selftest():
     for f in ('__init__', 'claims', 'closing', 'fixtures', 'landing', 'opening', 'ready', 'view'):  # T-1304
         got = s.select([PREFIX + 'scripts/lanes_tests/%s.py' % f])
         check('lanes_tests/%s.py: the lanes jobs and check.py' % f,
-              got == sel(*lanes_jobs, 'check.py'), got)
+              got == sel(*lanes_jobs, 'python-warnings', 'check.py'), got)
     for f in ('claims', 'closing', 'landing', 'opening', 'ready', 'shared', 'view'):  # T-1305
         got = s.select([PREFIX + 'scripts/lane_%s.py' % f])
         check('lane_%s.py: the jobs of lanes.py, its importers\' too' % f, got == s.select([PREFIX + 'scripts/lanes.py'])
@@ -1291,7 +1307,7 @@ PYTHON
         check('%s.py, which the lane_*.py modules import: the lanes jobs too' % f, set(lanes_jobs) <= set(got) and len(got) < n_all, got)
     check('a package that is no <name>_tests folder: all', s.select([PREFIX + 'scripts/traces/cli.py']) == s.names)
     skill_script = s.select([PREFIX + 'skills/decompose/scripts/coverage_check.py'])
-    check('skill script: its job before the skills/ rule', skill_script == sel('check.py', 'coverage_check', 'settings_check'), skill_script)
+    check('skill script: its job before the skills/ rule', skill_script == sel('python-warnings', 'check.py', 'coverage_check', 'settings_check'), skill_script)
     docs = s.select(['docs/references/sdlc-internals.md'])
     check('docs-only path: check.py and docs-repo', docs == sel('check.py', 'docs-repo'), docs)
     got = s.select(['README.md', 'plugins/design/x.md'])
@@ -1355,19 +1371,19 @@ PYTHON
     check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
     check('hook: packaging too', 'packaging' in hook, hook)
     packaging = s.select(['scripts/check-packaging.py'])
-    check('the repository packaging script: its two jobs only', packaging == sel('packaging', 'packaging-selftest'), packaging)
+    check('the repository packaging script: both jobs and the warning check', packaging == sel('python-warnings', 'packaging', 'packaging-selftest'), packaging)
     check('the packaging selftest is a fast job', s.tiers.get('packaging-selftest') == 'fast', s.tiers.get('packaging-selftest'))
     check('fixture and doctor scripts: their own jobs',
           'release-fixture' in s.select([PREFIX + 'scripts/release-fixture-selftest.py'])
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
           and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == sel('check.py', 'prompt_lint', 'resource_budget_example', 'packaging', 'settings_check'),
+    check('skill reference a job names: that job too', proof == sel('python-warnings', 'check.py', 'prompt_lint', 'resource_budget_example', 'packaging', 'settings_check'),
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
     peer = ['context_review', 'node-limits']  # T-1351: a file of another plugin
-    check('outside path a job names: that job only', devtools == sel('recording_proof', *listed, *peer), devtools)
+    check('outside Python path: named job and repository checks', devtools == sel('python-warnings', 'recording_proof', *listed, *peer), devtools)
     check('outside path no job names: no job of its own', s.select(['plugins/dev-tools/skills/app-as-cli/SKILL.md']) == sel(*peer))
     gateway = 'plugins/dev-tools/skills/model-gateway/'  # T-1347: the job names the folder, so a file added later counts too
     for f in ('core/retry.ts', 'tests/retry.test.ts', 'core/added_later.ts', 'tests/added/later.test.ts', 'SKILL.md'):
@@ -1378,10 +1394,10 @@ PYTHON
                     'plugins/dev-tools/AGENTS.md', 'plugins/design/skills/model-gateway/core/retry.ts'])
     check('a skill folder a job names: files beside it do not select it', got == sel(*listed, *peer), got)
     if s.others:  # T-1350: the test commands of the other plugins
-        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['plugin-tests', 'rsi-spawn_log', 'context_review', 'node-limits']),
-                           ('plugins/brand-design/scripts/_council/test_check.py', ['plugin-tests', 'brand-council_codex', 'brand-council_check', 'context_review', 'node-limits']),
+        for path, want in (('plugins/rsi/hooks/spawn_log.py', ['python-warnings', 'plugin-tests', 'rsi-spawn_log', 'context_review', 'node-limits']),
+                           ('plugins/brand-design/scripts/_council/test_check.py', ['python-warnings', 'plugin-tests', 'brand-council_codex', 'brand-council_check', 'context_review', 'node-limits']),
                            ('plugins/dev-tools/skills/figma-plugin/scripts/label.test.mjs', ['plugin-tests', 'dev-tools-figma-plugin', 'context_review', 'node-limits']),
-                           ('plugins/context/skills/context-system/tests/test_trials.py', ['plugin-tests', 'context-context-system', 'context_review', 'node-limits']),
+                           ('plugins/context/skills/context-system/tests/test_trials.py', ['python-warnings', 'plugin-tests', 'context-context-system', 'context_review', 'node-limits']),
                            ('plugins/rsi/README.md', ['context_review', 'node-limits']), ('README.md', []), ('plugins/design/scripts/x.mjs', ['context_review', 'node-limits'])):
             got = s.select([path])
             check('plugin tests: %s selects %s' % (path, want), got == sel(*want), got)
