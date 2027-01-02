@@ -70,13 +70,13 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1715 | [1715-handoff-format-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1419) | sdlc: handoff-format, handoff and plan are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1716 | [1716-report-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1420) | sdlc: report, board and fleet-status are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1717 | [1717-fanout-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1421) | sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1718 | [1718-linked-control-geometry](https://github.com/kimgranlund/nonoun-work/issues/1441) | feat: ui-geometry: derive spacing from control height | feature | L3 | P1 | none | ⏳ proposed |
-| T-1719 | [1719-control-part-regions](https://github.com/kimgranlund/nonoun-work/issues/1442) | feat: ui-anatomy: separate part position from content | feature | L2 | P1 | none | ⏳ proposed |
-| T-1720 | [1720-linked-kit-parity](https://github.com/kimgranlund/nonoun-work/issues/1443) | chore: ui-geometry: check linked spacing against published kits | chore | L3 | P1 | T-1718 | ⏳ proposed |
-| T-1721 | [1721-linked-framework-controls](https://github.com/kimgranlund/nonoun-work/issues/1444) | feat: ui-frameworks: generate controls with linked spacing | feature | L3 | P1 | T-1718, T-1719 | ⏳ proposed |
-| T-1722 | [1722-inspect-linked-spacing](https://github.com/kimgranlund/nonoun-work/issues/1445) | feat: ui-kit-inspector: explain linked spacing and overrides | feature | L3 | P2 | T-1718 | ⏳ proposed |
-| T-1723 | [1723-linked-docs-examples](https://github.com/kimgranlund/nonoun-work/issues/1446) | chore: ui-docs-site: compare linked and current controls | chore | L2 | P2 | none | ⏳ proposed |
-| T-1724 | [1724-linked-design-system-drift](https://github.com/kimgranlund/nonoun-work/issues/1447) | chore: ui-design-system: detect broken spacing relationships | chore | L3 | P2 | T-1718, T-1719 | ⏳ proposed |
+| T-1718 | [1718-linked-control-geometry](1718-linked-control-geometry/handoff.md) | feat: ui-geometry: derive spacing from control height | feature | L3 | P1 | none | ⏳ proposed |
+| T-1719 | [1719-control-part-regions](1719-control-part-regions/handoff.md) | feat: ui-anatomy: separate part position from content | feature | L2 | P1 | none | ⏳ proposed |
+| T-1720 | [1720-linked-kit-parity](1720-linked-kit-parity/handoff.md) | chore: ui-geometry: check linked spacing against published kits | chore | L3 | P1 | T-1718 | ⏳ proposed |
+| T-1721 | [1721-linked-framework-controls](1721-linked-framework-controls/handoff.md) | feat: ui-frameworks: generate controls with linked spacing | feature | L3 | P1 | T-1718, T-1719 | ⏳ proposed |
+| T-1722 | [1722-inspect-linked-spacing](1722-inspect-linked-spacing/handoff.md) | feat: ui-kit-inspector: explain linked spacing and overrides | feature | L3 | P2 | T-1718 | ⏳ proposed |
+| T-1723 | [1723-linked-docs-examples](1723-linked-docs-examples/handoff.md) | chore: ui-docs-site: compare linked and current controls | chore | L2 | P2 | none | ⏳ proposed |
+| T-1724 | [1724-linked-design-system-drift](1724-linked-design-system-drift/handoff.md) | chore: ui-design-system: detect broken spacing relationships | chore | L3 | P2 | T-1718, T-1719 | ⏳ proposed |
 | T-1725 | [1725-refresh-linked-builds](https://github.com/kimgranlund/nonoun-work/issues/1452) | chore: ui-geometry: refresh the reconciled kit measurements | chore | L3 | P1 | none | ⏳ proposed |
 | T-1726 | [1726-verify-shipped-spacing](https://github.com/kimgranlund/nonoun-work/issues/1453) | chore: design: verify linked spacing after deployment | chore | L3 | P1 | T-1725 | ⏳ proposed |
 | T-1727 | [1727-publish-sizing-guide](https://github.com/kimgranlund/nonoun-work/issues/1454) | chore: ui-docs-site: update the interactive Sizing in steps guide | chore | L3 | P2 | T-1726 | ⏳ proposed |
@@ -114,7 +114,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1759 | [1759-batch-check-goes-on-after-a-repair](https://github.com/kimgranlund/nonoun-work/issues/1525) | The long check of a joined batch goes on after a repair, without repeating what is green | feature | L3 | P2 | none | 🔵 ready |
 | T-1760 | [1760-test-repositories-do-not-tidy-in-the-background](https://github.com/kimgranlund/nonoun-work/issues/1526) | Test repositories do not tidy themselves in the background while a test writes to them | bug | L2 | P2 | none | 🔵 ready |
 | T-1761 | [1761-sdlc-says-wsl-2-on-windows](https://github.com/kimgranlund/nonoun-work/issues/1529) | sdlc: on plain Windows every command stops with one clear line that names WSL 2 | feature | L2 | P2 | none | 🔵 ready |
-| T-1762 | [1762-filer-close-checks-the-verdict](1762-filer-close-checks-the-verdict/handoff.md) | sdlc: a ticket whose check failed cannot be closed through the filer either | bug | L2 | P2 | none | 🔵 ready |
+| T-1762 | [1762-filer-close-checks-the-verdict](https://github.com/kimgranlund/nonoun-work/issues/1531) | sdlc: a ticket whose check failed cannot be closed through the filer either | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
