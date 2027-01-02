@@ -71,7 +71,7 @@ if a.recheck:
 identify = bool(a.snapshot or a.recheck)
 
 ports, pid = defaultdict(set), None
-for line in run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"]).splitlines():
+for line in run(["lsof", "-b", "-w", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"]).splitlines():
     if line[0] == "p": pid = line[1:]
     elif line[0] == "n":
         p = int(line.rsplit(":", 1)[1])
@@ -88,7 +88,7 @@ if ports:
         if len(f) != width: continue
         info[f[0]] = (f[1], f[2], f[-1])
         if identify: ident[f[0]] = {"uid": f[3], "start": " ".join(f[4:9])}
-    for line in run(["lsof", "-a", "-d", "cwd", "-Fn", "-p", ",".join(ports)]).splitlines():
+    for line in run(["lsof", "-b", "-w", "-a", "-d", "cwd", "-Fn", "-p", ",".join(ports)]).splitlines():
         if line[0] == "p": pid = line[1:]
         elif line[0] == "n": cwd[pid] = line[1:]
 

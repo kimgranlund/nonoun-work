@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,9 @@ def load(path):
 
 with patch.object(sys, 'path', [str(SDLC)] + sys.path):
     import codex_exec
+    import fleet_doctor
+    import lane_closing
+    import lane_landing
     import run_lifecycle
     import gate_lock
     import rule_proofs
@@ -40,7 +44,8 @@ handover = load(ROOT / 'scripts/check-handover.py')
 release = load(ROOT / 'scripts/release-check-local.py')
 independence = load(ROOT / 'scripts/check_skill_independence.py')
 app = load(ROOT / 'plugins/dev-tools/skills/app-as-cli/scripts/check_app.py')
-servers = load(ROOT / 'plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py')
+SWEEP = ROOT / 'plugins/dev-tools/skills/port-zombie-sweep/scripts'
+servers = load(SWEEP / 'owned_servers.py')
 attempt = load(ROOT / 'plugins/design/skills/wireframe-review/scripts/run-eval-attempt.py')
 
 
@@ -323,6 +328,103 @@ class StopTests(unittest.TestCase):
                     probe.assert_not_called()
                 else:
                     probe.assert_called_once_with(child.pid, 0)
+
+
+class Drive(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix='busy checkout ')
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        env = patch.dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}", TREE=str(self.root))
+        env.start()
+        self.addCleanup(env.stop)
+        # Record waits instead of timing a busy machine. Still answer so sweep runs both probes.
+        self.stub('lsof', r'''
+if [ "$BACKUP_HOST" = Linux ]; then
+    [ "$*" = "-nP -a -d cwd -Fpc ." ] || exit 1
+    echo p42; echo cnode; exit 0
+fi
+case " $* " in
+    *" -b "*) ;;
+    *) sleep 0.1; echo "$*" >> "$TREE/waits" ;;
+esac
+case " $* " in *" -w "*) ;; *) echo "missing -w: $*" >> "$TREE/waits" ;; esac
+case " $* " in
+    *" -Fpcn "*) printf 'p41\ncother\nn%s/sub\np42\ncnode\nn%s\n' "$DISPLAY_TREE" "$DISPLAY_TREE" ;;
+    *" cwd "*) printf 'p42\nn%s\n' "$TREE" ;;
+    *" -t "*) echo 42 ;;
+    *) printf 'p42\nn127.0.0.1:4321\n' ;;
+esac
+''')
+
+    def stub(self, name, body):
+        file = self.root / name
+        file.write_text('#!/bin/sh\n' + body + '\n')
+        file.chmod(0o755)
+
+    def tearDown(self):
+        waits = self.root / 'waits'
+        if waits.exists():
+            self.fail(f'unsafe lsof arguments: {waits.read_text()}')
+
+    def test_folder(self):
+        with patch('os.path.isdir', return_value=False):
+            self.assertEqual(lane_closing.cwd_user(self.root), 42)
+
+    def test_port(self):
+        with patch.object(lane_closing, 'port_free', return_value=False):
+            self.assertEqual(lane_closing.port_line(4321), 'port 4321 still listening (pid 42)')
+
+    def test_fleet(self):
+        self.assertEqual(fleet_doctor.cwds([42]), {42: str(self.root)})
+
+    def test_owned(self):
+        self.assertTrue(servers.listening(4321))
+
+    def test_sweep(self):
+        self.stub('ps', 'echo "42 1 00:20 node server"')
+        out = subprocess.check_output([sys.executable, SWEEP / 'sweep.py', '--each'], text=True, timeout=5)
+        self.assertIn('ports 4321', out)
+        self.assertIn(str(self.root), out)
+
+    def backup(self, host, suffix=''):
+        checkout = self.root / suffix
+        checkout.mkdir(exist_ok=True)
+        display = str(checkout).replace('\\', '\\\\')
+        self.stub('uname', f'echo {host}')
+        self.stub('git', 'exit 1')
+        out = subprocess.check_output(['sh', '-c', lane_landing.BACKUP_PUSH, 'backup', 'dummy',
+                                       'tip', 'target', '.', 'log'], cwd=checkout, text=True,
+                                      env=dict(os.environ, BACKUP_HOST=host, DISPLAY_TREE=display), timeout=5)
+        self.assertIn('p42\ncnode\n', out)
+        self.assertNotIn('cother', out)
+        self.assertNotIn(str(self.root), out)
+        self.assertIn('retrying commit tip once', out)
+
+    def test_mac_backup(self):
+        self.backup('Darwin')
+
+    def test_mac_escaped_folder(self):
+        self.backup('Darwin', r'back\slash')
+
+    def test_linux_backup(self):
+        self.backup('Linux')
+
+
+class WorkingDirectory(unittest.TestCase):
+    def test_child_in_folder(self):
+        if not Path('/proc/self').is_dir() and not shutil.which('lsof'):
+            self.skipTest('requires /proc or lsof')
+        with tempfile.TemporaryDirectory(prefix='busy checkout ') as folder:
+            with subprocess.Popen([sys.executable, '-c', 'import sys, select; select.select([sys.stdin], [], [], 45)'],
+                                  cwd=folder, stdin=subprocess.PIPE) as child:
+                try:
+                    self.assertEqual(lane_closing.cwd_user(folder), child.pid)
+                    if Path('/proc/self').is_dir() and shutil.which('lsof'):
+                        with patch('os.path.isdir', return_value=False):
+                            self.assertEqual(lane_closing.cwd_user(folder), child.pid)
+                finally:
+                    child.stdin.close()
 
 
 if __name__ == '__main__':

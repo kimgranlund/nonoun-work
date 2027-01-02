@@ -306,7 +306,7 @@ def cwd_user(path):
                     if plain_under(os.readlink(p / 'cwd'), real):
                         return int(p.name)
         return None
-    r = run(['lsof', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
+    r = run(['lsof', '-b', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
     if r is None or not r.stdout.strip():
         return '?'
     pid = None
@@ -828,7 +828,7 @@ def port_line(port):
         return None
     pid = '?'
     if shutil.which('lsof'):
-        r = run(['lsof', '-nP', f'-iTCP:{port}', '-sTCP:LISTEN', '-t'], '/', timeout=10)
+        r = run(['lsof', '-b', '-w', '-nP', f'-iTCP:{port}', '-sTCP:LISTEN', '-t'], '/', timeout=10)
         if r is not None and r.stdout.strip():
             pid = r.stdout.split()[0]
     return f'port {port} still listening (pid {pid})'

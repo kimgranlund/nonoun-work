@@ -33,7 +33,11 @@ esac`,
   mkcert: ':',
   git: ':',
   sleep: ':',
-  lsof: '[ "${SERVER_UP:-1}" = 1 ]',
+  lsof: `if [ "$SLEEPING_DRIVE" = 1 ]; then
+  case " $* " in *" -b "*) ;; *) /bin/sleep 0.1; exit 1 ;; esac
+  case " $* " in *" -w "*) ;; *) exit 1 ;; esac
+fi
+[ "\${SERVER_UP:-1}" = 1 ]`,
   // detach() runs a command through perl: record the launch, and answer as the server would.
   perl: `while [ "$1" != "--" ]; do shift; done; shift
 echo "$*" >>"$T/launches"
@@ -80,6 +84,13 @@ function run({ env = {}, tunnels = [[PREFERRED]], certs = true, deps = true, wit
 
 const DOMAIN = { FIGMA_BRIDGE_TUNNEL_DOMAIN: 'preferred.invalid' };
 const urlOf = (r) => /MCP server URL:\s+(\S+)/.exec(r.out)?.[1];
+
+test('reuse a listener with a sleeping drive and no npm', () => {
+  const r = run({ env: { SLEEPING_DRIVE: '1' }, without: ['npm'] });
+  assert.equal(r.code, 0, r.all);
+  assert.match(r.out, /bridge already listening/);
+  assert.deepEqual(r.launches, []);
+});
 
 // ---- #442 tunnel selection
 

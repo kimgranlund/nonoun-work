@@ -129,7 +129,7 @@ def cwds(pids):
     """{pid: cwd} from one lsof call; empty when lsof is missing or fails."""
     if not pids:
         return {}
-    r = fleet_collect.run_bounded([LSOF_CMD, '-a', '-d', 'cwd', '-Fpn', '-p', ','.join(str(p) for p in pids)],
+    r = fleet_collect.run_bounded([LSOF_CMD, '-b', '-w', '-a', '-d', 'cwd', '-Fpn', '-p', ','.join(str(p) for p in pids)],
                                   PROBE_TIMEOUT)
     out, cur = {}, None
     for line in (r.out or '').splitlines():
