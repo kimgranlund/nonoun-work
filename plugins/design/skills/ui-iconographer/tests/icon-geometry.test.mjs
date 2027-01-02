@@ -130,8 +130,83 @@ test('Effective native weight, inset, fractional pixel registration and empty pa
 
 test('Unsupported features and malformed inputs fail explicitly', () => {
   for (const path of [{d:'M4 0T6 7'}, {d:'M4 4A2 3 0 0 1 3 2'}, {d:'M0 4L3'},
-    {d:'M0 0L2 2',stroke:2,cap:'butt'}, {d:'M0 0L2 2',transform:'scale(2)'}])
+    {d:'M0 0L2 2',stroke:2,join:'miter'}, {d:'M0 0L2 2',stroke:2,cap:'butt'},
+    {d:'M0 0L2 2',stroke:2,join:'square'}, {d:'M0 0L2 2',stroke:2,cap:'bevel'}, {d:'M0 0L2 2',transform:'scale(2)'}])
     assert.throws(() => measureIcon({...base,paths:[path]},{cssSize:16}),/Unsupported|circular|coordinate/)
   assert.throws(() => measureIcon({...ring(3),mask:'clip'},{cssSize:16}),/Unsupported/)
   assert.throws(() => measureIcon(ring(3),{cssSize:16,probes:[diameter,diameter]}),/unique/)
+})
+
+const strokeReport = (d,paint={},options={}) => measureIcon(
+  {...base,paths:[{d,stroke:4,...paint}]},{cssSize:32,...options})
+
+test('Square ends extend each open subpath along its own tangent', () => {
+  const d='M4 8H12 M20 8H28'
+  const probes=[{id:'edge',from:[11,9.75],to:[21,9.75]}]
+  const square=strokeReport(d,{cap:'square'},{probes})
+  assert.equal(square.vector.contourCount,2)
+  assert.equal(square.vector.minGap,4)
+  assert.equal(square.raster.minGap,4)
+  assert.equal(square.raster.inkRatio*1024,96)
+  const round=strokeReport(d,{}, {probes})
+  near(round.vector.minGap,8-2*Math.sqrt(4-1.75**2))
+  assert.equal(round.raster.minGap,6)
+  assert.notEqual(square.target.geometry,round.target.geometry)
+  assert.deepEqual(round,strokeReport(d,{cap:'round',join:'round'},{probes}))
+
+  const line=strokeReport('M8 8L24 24',{cap:'square'})
+  const extent=2*Math.SQRT2
+  assert.deepEqual(line.vector.bounds,[8-extent,8-extent,24+extent,24+extent])
+  near(line.raster.inkRatio*1024,64*Math.SQRT2+16,0.02)
+})
+
+test('Bevel and round joins combine independently with both caps', () => {
+  const d='M8 8H24V24'
+  for (const cap of ['round','square']) for (const join of ['round','bevel']) {
+    const {raster}=strokeReport(d,{cap,join},{samples:64})
+    const ends=cap==='round' ? 4*Math.PI : 16
+    const corner=join==='round' ? Math.PI : 2
+    near(raster.inkRatio*1024,128-4+ends+corner,0.002)
+  }
+  const peak='M8 16L16 8L24 16 M8 3H24'
+  const probes=[{id:'opening',from:[16,3],to:[16,8]}]
+  const bevel=strokeReport(peak,{join:'bevel'},{probes})
+  near(strokeReport('M8 16L16 8L24 16',{join:'bevel'}).vector.bounds[1],8-Math.SQRT2)
+  near(bevel.vector.minGap,3-Math.SQRT2)
+  assert.equal(bevel.raster.minGap,2)
+  const rounded=strokeReport(peak,{},{probes})
+  assert.equal(rounded.vector.minGap,1)
+  assert.notEqual(rounded.target.geometry,bevel.target.geometry)
+})
+
+test('Closing a contour bevels the seam, even when the endpoint repeats', () => {
+  const paint={cap:'square',join:'bevel'}
+  for (const d of ['M8 8H24V24H8Z','M8 8V24H24V8H8Z']) {
+    const {raster}=strokeReport(d,paint)
+    assert.equal(raster.inkRatio*1024,248)
+    assert.equal(raster.counterCount,1)
+    assert.equal(raster.alpha[6*32+6],0)
+  }
+  assert.equal(strokeReport('M8 8H24V24H8V8',paint).raster.inkRatio*1024,250)
+})
+
+test('Curves use endpoint tangents and join only at authored nodes', () => {
+  const paint={cap:'square',join:'bevel'}
+  const arch=strokeReport('M8 16C8 8 24 8 24 16',paint)
+  assert.deepEqual(arch.vector.bounds,[6,8,26,18])
+  assert.equal(arch.raster.alpha[17*32+6],1)
+  const arc=strokeReport('M8 16A8 8 0 0 1 24 16',paint,{samples:64})
+  assert.deepEqual(arc.vector.bounds,[6,6,26,18])
+  near(arc.raster.inkRatio*1024,32*Math.PI+16,0.02)
+  const closed='M8 16C8 8 24 8 24 16Z'
+  const bevel=strokeReport(closed,paint)
+  assert.deepEqual(bevel.raster,strokeReport(closed,{join:'bevel'}).raster)
+  assert.equal(bevel.raster.alpha[17*32+6],0)
+  assert.ok(strokeReport(closed,{cap:'square'}).raster.alpha[17*32+6]>0)
+})
+
+test('A bevel and its stroke share an edge without a spurious probe gap', () => {
+  const probes=[{id:'seam',from:[10,8],to:[13,8]}]
+  const {vector}=strokeReport('M4 12L12 8.2L16 21',{stroke:3,cap:'square',join:'bevel'},{probes})
+  assert.equal(vector.minGap,0)
 })

@@ -1,0 +1,24 @@
+{
+  "family": "Field signs",
+  "icon": "camp",
+  "familyRevision": "field-1",
+  "sourceRevision": "camp-1",
+  "operation": "replace",
+  "part": "crescent",
+  "value": "wider",
+  "rules": [
+    "box",
+    "origin",
+    "grid",
+    "stroke",
+    "cap",
+    "join",
+    "minGap"
+  ],
+  "reason": "Make the night cue clearer in the small master while retaining the tent.",
+  "pending": [
+    "recognition",
+    "consumer",
+    "clearance"
+  ]
+}

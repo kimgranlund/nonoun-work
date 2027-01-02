@@ -2,7 +2,7 @@
 
 Use a family record to carry design decisions between authors. Start with the project's own contract. When it lacks one, copy [the empty record](family.template.json) to the project's design source or a review folder. Keep one record per independently governed family. A small extension to a mature family can use a short equivalent note. Separate observations, proposals and approvals throughout.
 
-To turn decisions into testable values, [resolve drawing rules](icon-rules.md). To try one change across two sizes, [replay the pickup study](pickup.md).
+To turn decisions into testable values, [resolve drawing rules](icon-rules.md). To try one change across two sizes, [replay the pickup study](pickup.md). To work from your own named paths, [prepare a family edit](author.md).
 
 ## 1 · Define what the reader needs
 
