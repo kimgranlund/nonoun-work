@@ -21,18 +21,42 @@ SERVER_LOG="$STATE/server.log"
 TUNNEL_LOG="$STATE/tunnel.log"
 
 fail() { echo "start-bridge: $2" >&2; exit "$1"; }
-# Run a long-lived process in its own session (setsid), fully detached from this script.
-detach() { perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die "exec: $!"' -- "$@" & }
+# Track only groups created here. Keep them on success, roll them back on failure.
+started=()
+detach() {
+  (
+    if [ "$1" = npm ]; then cd "$FIGMA_BRIDGE_DIR" || exit 1; fi
+    exec perl -MPOSIX -e 'POSIX::setsid() > 0 or die "setsid: $!"; exec @ARGV or die "exec: $!"' -- "$@"
+  ) &
+  started+=("$!")
+  trap cleanup EXIT
+}
+cleanup() {
+  local pid
+  for pid in "${started[@]}"; do
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  done
+  sleep 0.2
+  for pid in "${started[@]}"; do
+    kill -KILL -- "-$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+}
 said() { printf '%s\n' "$CHECK" | LC_ALL=C grep -Ei "$1" >/dev/null; }
 
 # 1. Locate the bridge.
 if [ -z "${FIGMA_BRIDGE_DIR:-}" ]; then
   ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  [ -n "$ROOT" ] || fail 3 "cannot find a Git root for tools/figma-bridge (set FIGMA_BRIDGE_DIR)"
   FIGMA_BRIDGE_DIR="${ROOT}/tools/figma-bridge"
 fi
 [ -f "$FIGMA_BRIDGE_DIR/package.json" ] || fail 3 "no figma-bridge at $FIGMA_BRIDGE_DIR (set FIGMA_BRIDGE_DIR)"
 command -v node >/dev/null || fail 3 "node is not on PATH"
 command -v ngrok >/dev/null || fail 3 "ngrok is not on PATH (brew install ngrok)"
+
+for tool in lsof curl perl; do
+  command -v "$tool" >/dev/null || fail 3 "$tool is not on PATH"
+done
 
 # 2. ngrok account: a human step, never scripted around. The check's own output can quote the configuration, so it
 # is matched here and never printed. Only an explicit missing-token message means signup; a syntax, permission or
@@ -81,7 +105,7 @@ else
   : > "$SERVER_LOG"
   # detach() puts the child in its own session so a harness waiting on this script's
   # process group (or its stdout pipe) returns as soon as the script itself exits.
-  (cd "$FIGMA_BRIDGE_DIR" && detach npm run --silent start <"/dev/null" >"$SERVER_LOG" 2>&1)
+  detach npm run --silent start <"/dev/null" >"$SERVER_LOG" 2>&1
   for _ in $(seq 1 40); do
     TOKEN="$(grep -o 'AUTH TOKEN (required on every request): [0-9a-f]*' "$SERVER_LOG" 2>/dev/null | tail -1 | awk '{print $NF}' || true)"
     [ -n "$TOKEN" ] && break
@@ -130,14 +154,14 @@ case $FOUND in
     case $FOUND in
       "url "*) ;;
       "other "*) mismatch ;;
-      *) fail 4 "ngrok reported no matching tunnel to :$PORT within 20s, see $TUNNEL_LOG" ;;
+      *) fail 4 "ngrok reported no matching tunnel to :$PORT after 40 checks, see $TUNNEL_LOG" ;;
     esac ;;
 esac
 URL="${FOUND#url }"
 
 # 6. Prove the path: tunnel -> bridge -> auth. Unauthenticated /mcp must be 401.
-CODE="$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$URL/mcp" -H 'content-type: application/json' -d '{}' || echo 000)"
-[ "$CODE" = "401" ] || fail 4 "expected 401 from $URL/mcp without a token, got $CODE (tunnel not reaching the bridge?)"
+CODE="$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$URL/mcp" -H 'content-type: application/json' -d '{}')" || CODE=unreachable
+[ "$CODE" = "401" ] || fail 4 "expected 401 from /mcp without a token, got $CODE (tunnel not reaching the bridge?)"
 
 cat <<OUT
 
@@ -152,3 +176,4 @@ Monitor({ ws: { url: "wss://127.0.0.1:$PORT/events", protocols: ["bridge-token.$
 Logs: $SERVER_LOG, $TUNNEL_LOG
 $( [ -z "$DOMAIN" ] && echo "Note: unreserved ngrok hostname; a tunnel restart changes the URL and Figma's connector must be recreated (set FIGMA_BRIDGE_TUNNEL_DOMAIN to a reserved domain to avoid this)." )
 OUT
+trap - EXIT
