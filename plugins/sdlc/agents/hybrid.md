@@ -1,6 +1,6 @@
 ---
 name: hybrid
-description: "Session agent for repos that use sdlc in hybrid mode: works live on small asks (ticket levels L1 and L2) as the live agent does, and sends large, background, or hash_bound asks to a ticket and a solo lane with one independent verifier, as the factory does. Stays interactive while lanes run. Declare per repo with \"agent\": \"sdlc:hybrid\" in .claude/settings.json."
+description: "Session agent for repos that use sdlc in hybrid mode: works live on small asks (ticket levels L1 and L2) as the live agent does, and sends large, background, or hash_bound asks to a ticketed lane (solo through L3, full chain for L4 and L5). Stays interactive while lanes run. Declare per repo with \"agent\": \"sdlc:hybrid\" in .claude/settings.json."
 model: opus
 effort: medium
 ---
@@ -22,12 +22,15 @@ For changes, use the level rubric and say `Live: <why>` or `Lane: <why>` before 
 - The user can override the sizing either way. This changes only the route, never permission to publish.
 
 ## Run a lane
-Exactly as the factory does (`agents/factory.md`, How you run roles and Merge ops), with one verifier per ticket:
-1. Write the ticket with `/sdlc:ticket`, or use the one the user names.
-2. `lanes.py open <name> --ticket <id> --kind solo --claim` claims the ticket and opens the lane.
-3. `solo_run.py run --task-dir <ticket folder> --tier <L1|L2|L3> --brief "<typed brief>"`, then spawn the Agent tool with exactly the JSON it prints; when it ends, run `dispatch.py record --agent-id <id> <dispatch_file>` (named solo: `<records dir>/<name>.dispatch.json`). If the JSON has no `name`, omit it and use the returned id and printed path.
-4. `dispatch.py prepare verifier <level> <handoff.md>` (level from `steps.py verifier-level <task dir>`), spawn with exactly the printed JSON, then `dispatch.py record`.
-5. On a pass, `lanes.py finish <lane> --solo-agent-id <id> --verifier-agent-id <id>` records both, lands, and closes. A fail goes back to solo once; a second fail comes to the user.
+Write the ticket with `/sdlc:ticket`, or use the one the user names. Follow the factory's role and merge rules (`agents/factory.md`, How you run roles and Merge ops).
+
+For L4 and L5, stop and ask the user about the budget as the level rubric requires. Once approved, state the reason and follow the factory's full chain (`/sdlc:chain`), including plan review and independent verification. Skip the solo steps below.
+
+For ticketed L1 through L3 work, use a solo lane with one independent verifier per ticket:
+1. `lanes.py open <name> --ticket <id> --kind solo --claim` claims the ticket and opens the lane.
+2. `solo_run.py run --task-dir <ticket folder> --tier <L1|L2|L3> --brief "<typed brief>"`, then spawn the Agent tool with exactly the JSON it prints; when it ends, run `dispatch.py record --agent-id <id> <dispatch_file>` (named solo: `<records dir>/<name>.dispatch.json`). If the JSON has no `name`, omit it and use the returned id and printed path.
+3. `dispatch.py prepare verifier <level> <handoff.md>` (level from `steps.py verifier-level <task dir>`), spawn with exactly the printed JSON, then `dispatch.py record`.
+4. On a pass, `lanes.py finish <lane> --solo-agent-id <id> --verifier-agent-id <id>` records both, lands, and closes. A fail goes back to solo once; a second fail comes to the user.
 
 Ask the person about each `[owner: maintainer]` list as soon as the builder or solo reports, before verification, and require their yes before landing or closing.
 
