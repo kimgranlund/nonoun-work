@@ -114,7 +114,7 @@ The letter trials are published under the MIT licence, which the proof prints. T
 
 ## Catalogue format and construction guides
 
-Adapt a copy of your drawings to this JSON shape. Keep production data in the project's registry. This starter uses the default 32-unit square, 32 cells per side and 32 px comparison. The real slot is 16 px.
+For a first proof, save this JSON as `icons.json` in your work folder. Add one object per glyph to `icons`. From the skill folder run `node scripts/proof.mjs --size 16 icons.json > proof.html`, replacing both filenames with paths into your work folder. Open the HTML at 100%. Keep production data in the project’s registry.
 
 ```json
 {
@@ -135,7 +135,7 @@ Adapt a copy of your drawings to this JSON shape. Keep production data in the pr
 ```
 
 - Required fields are title, icons and, per drawing, a unique id, size in CSS pixels of height and a nonempty paths array, or [several drawings](#give-one-icon-several-drawings). The default `box` is [32, 32] starting at (0, 0). For a square the default `step` is width / 32. Provide an explicit step in drawing units for rectangles or to preserve an existing grid. Use at most 128 grid intervals per side.
-- Supply path data in d. Set stroke to the positive width for a line. Optional cap and join default to round. Omit stroke for a solid. Optional rule accepts nonzero or evenodd. Filled dots use [cx,cy,r]. For an outlined circle, use two semicircular arc segments in a stroked path. Resolve transforms and styles in the source before export.
+- Supply path data in `d`. A positive `stroke` is a width in drawing units. The starter’s 2 units on a 32-unit square give 1 CSS px at 16 px. For an inline specimen use the same viewBox and paths, `width="16" height="16"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="2"` and round caps and joins (the defaults in the proof). For solids omit `stroke` in JSON. Optional `rule` accepts nonzero or evenodd. Filled dots use [cx,cy,r]. For an outlined circle, use two semicircular arc segments in a stroked path. Resolve transforms and styles before export.
 - For a centred dashed keyline, set `guides.keyline` to an object such as `{"shape":"rect","width":20,"height":16}` in drawing units. Use `ellipse` with equal dimensions for a circle. Guides appear only on the construction plate.
 - Optional guides contain points [x,y], handles [anchorX,anchorY,controlX,controlY] and radii [cx,cy,edgeX,edgeY]. Derive them from the same source as the path. The proof does not infer handles or check path topology. Omit missing data. The centre axes are layout references.
 - Optional group and note give a role, decision or comparison question. Use plain text. The tool emits static HTML, with one small script only for a type specimen. Verify fonts, clipping, actual pixel origin, accessible names and interaction in the consuming application.

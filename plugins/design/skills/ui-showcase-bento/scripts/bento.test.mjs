@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadSpec, merge, pack, parseAreas, expand } from './lib.mjs'
@@ -454,4 +454,26 @@ test('the geometry source command reproduces the chrome dimensions', (t) => {
   assert.equal(px(card, 'group caption'), chrome.captionGap)
   assert.equal(px(card, 'title row'), chrome.grid * chrome.gridMajor)
   assert.match(report, /^n = 14px  q = 4px  density default /)
+})
+
+test('the small brand example fills its grid and fits measured widths in both commands', (t) => {
+  const example = read('references/sources.md').match(/```json\n([^]*?)\n```/)
+  assert.ok(example, 'show a small source with inline groups')
+  const spec = merge([loadSpec(JSON.parse(example[1]))])
+  const layout = pack(spec)
+  close(spec, layout)
+  assert.equal(layout.areas.join(' ').includes('.'), false)
+  assert.equal(spec.groups.flatMap(g => g.specimens).length, 5)
+  const dir = mkdtempSync(join(tmpdir(), 'bakery-'))
+  t.after(() => rmSync(dir, {recursive: true}))
+  writeFileSync(join(dir, 'brand.json'), example[1])
+  writeFileSync(join(dir, 'needs.json'), JSON.stringify({ menu: [220, 100] }))
+  const run = script => execFileSync(process.execPath,
+    [join(SKILL, 'scripts', script), 'brand.json', '--mins', 'needs.json',
+      ...(script === 'pack.mjs' ? ['--json'] : ['--out', 'board.html'])], {cwd: dir, encoding: 'utf8'})
+  assert.ok(layout.rects.menu.w < 220)
+  const measured = JSON.parse(run('pack.mjs'))
+  assert.equal(measured.rects.menu.w, 220)
+  run('scaffold.mjs')
+  assert.ok(readFileSync(join(dir, 'board.html'), 'utf8').includes(measured.columns.map(n => n + 'px').join(' ')))
 })
