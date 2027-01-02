@@ -1940,6 +1940,17 @@ def kill_wrapper(p):
     p.wait()
 
 
+def kill_holder_group(cpid):
+    # The wrapper has exited, so only the recorded command PID can tell us it is gone.
+    try:
+        os.killpg(cpid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        if pid_start(cpid) is not None:
+            raise
+
+
 def case_reclaim(py, base, label):
     """A holder whose wrapper and command are both gone is reclaimed: the next run is admitted."""
     m, procs = base / f'm-{label}', []
@@ -1951,7 +1962,7 @@ def case_reclaim(py, base, label):
             return ['the holder did not start']
         cpid = int((m / 'pid-X').read_text())
         kill_wrapper(procs[0])
-        os.killpg(cpid, signal.SIGKILL)
+        kill_holder_group(cpid)
         waitfor(lambda: not group_alive(cpid), 10)
         t0 = time.time()
         r = gl(py, env, 'run', '--need', 'compute_units=6', '--timeout', '6', '--', 'touch', str(m / 'ran'))
@@ -1981,7 +1992,7 @@ def case_livegroup(py, base, label):
             st = gl(py, env, 'status')
             if 'orphaned group' not in st.stdout:
                 bad.append(f'status does not show the orphaned group, got {st.stdout!r}')
-        os.killpg(cpid, signal.SIGKILL)
+        kill_holder_group(cpid)
         waitfor(lambda: not group_alive(cpid), 10)
         r = gl(py, env, 'run', '--need', 'compute_units=6', '--timeout', '6', '--', 'true')
         if r.returncode != 0:

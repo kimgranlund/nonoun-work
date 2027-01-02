@@ -228,7 +228,8 @@ def supervise(run_id, control):
             owner.wait(WAIT)
         if not os.path.exists(path):
             return check("abrupt-exit", False, "owner wrote no record in time; nothing to reap")
-        rec = json.load(open(path))
+        with open(path) as record:
+            rec = json.load(record)
         survived = listening(rec["addr"][1])
 
         # Unclear ownership, checked while the orphan is live: a record whose marker does not
@@ -242,7 +243,22 @@ def supervise(run_id, control):
               f"live endpoint {rec['addr'][1]}, mismatched record: reported, still answering")
 
         if rec["run"] == run_id and proven(rec):
-            os.killpg(rec["pgid"], signal.SIGTERM)  # the record and the marker both say it is ours
+            try:
+                os.killpg(rec["pgid"], signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                # This orphan is not our child. Verify a zombie or a vanished PID.
+                leader = rec["pgid"]  # owner_main starts the server in its own session
+                state = subprocess.run(["ps", "-p", str(leader), "-o", "stat="],
+                                       capture_output=True, text=True, timeout=WAIT)
+                if state.returncode or not state.stdout.strip().startswith("Z"):
+                    try:
+                        os.kill(leader, 0)
+                    except ProcessLookupError:
+                        pass
+                    else:
+                        raise
             deadline = time.monotonic() + WAIT
             while listening(rec["addr"][1]) and time.monotonic() < deadline:
                 time.sleep(0.05)

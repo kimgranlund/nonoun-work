@@ -63,6 +63,17 @@ def recover(directory):
         return recover_unlocked(directory)
 
 
+def signal_group(process, sig):
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        # macOS can deny signals to a group containing only zombies.
+        if process.poll() is None:
+            raise
+
+
 def run(role, level, handoff, backend, model, effort):
     directory = order.records_dir(handoff.resolve().parent, create=True)
     transport = os.environ.get('SDLC_CODEX_TRANSPORT', 'exec') if backend == 'codex' else 'exec'
@@ -124,7 +135,7 @@ def run(role, level, handoff, backend, model, effort):
                 return
             interrupted.append(sig)
             if process is not None and process.poll() is None:
-                os.killpg(process.pid, signal.SIGTERM)
+                signal_group(process, signal.SIGTERM)
         previous = {s: signal.signal(s, stop) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         rc = 1
         try:
@@ -137,7 +148,7 @@ def run(role, level, handoff, backend, model, effort):
                 if interrupted:
                     deadline = deadline or time.monotonic() + 5
                     if time.monotonic() >= deadline:
-                        os.killpg(process.pid, signal.SIGKILL)
+                        signal_group(process, signal.SIGKILL)
                 time.sleep(.1)
             rc = 128 + interrupted[0] if interrupted else process.returncode
             result = directory / (name + '.md')
@@ -149,7 +160,7 @@ def run(role, level, handoff, backend, model, effort):
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
             if process is not None and process.poll() is None:
-                os.killpg(process.pid, signal.SIGKILL)
+                signal_group(process, signal.SIGKILL)
                 process.wait()
             data.update(status='interrupted' if interrupted else ('completed' if rc == 0 else 'failed'), exit_code=rc, finished_at=now())
             write(path, data)

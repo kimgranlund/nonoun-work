@@ -1245,8 +1245,13 @@ def run_guard(text, cwd, timeout, base=None, tmp=None, seen=None, merged=False, 
         out, err = proc.communicate(timeout=timeout)
         rc = proc.returncode
     except subprocess.TimeoutExpired:
-        with contextlib.suppress(ProcessLookupError, PermissionError):
+        try:
             os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            if proc.poll() is None:
+                raise
         out, err = proc.communicate()
         rc = None
     tail = [line for line in ((err or b'') + out).decode('utf-8', errors='replace').splitlines() if line.strip()]

@@ -2,6 +2,18 @@
 import json,os,signal,subprocess,sys,time
 from pathlib import Path
 
+
+def signal_group(p, sig):
+    try:
+        os.killpg(p.pid, sig)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        # The leader can exit between poll and the signal on macOS.
+        if p.poll() is None:
+            raise
+
+
 def main():
     args=sys.argv[1:];isolation_path=None
     if '--isolation' in args:
@@ -39,17 +51,16 @@ def main():
                 else: submitted=receipt.exists() and json.loads(receipt.read_text()).get('status')=='complete'
             except (ValueError,OSError) as error:
                 if source_only:
-                    boundary_error=str(error);reason='boundary error';os.killpg(p.pid,signal.SIGTERM);break
+                    boundary_error=str(error);reason='boundary error';signal_group(p,signal.SIGTERM);break
                 submitted=False
             if submitted or time.monotonic()-start>=cap:
                 reason='first submission complete' if submitted else 'time cap'
                 if p.poll() is None:
-                    try: os.killpg(p.pid,signal.SIGTERM)
-                    except ProcessLookupError: pass
+                    signal_group(p,signal.SIGTERM)
                 break
             time.sleep(.05)
         try: p.wait(timeout=3)
-        except subprocess.TimeoutExpired: os.killpg(p.pid,signal.SIGKILL);p.wait()
+        except subprocess.TimeoutExpired: signal_group(p,signal.SIGKILL);p.wait()
     if source_only and snapshot is None and boundary_error is None and p.returncode==0 and (lane/'final.txt').exists():
         try:
             packet=submission(lane,expected,(lane/'final.txt').read_text())

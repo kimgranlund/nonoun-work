@@ -262,19 +262,29 @@ def check_help(app, command):
     # cannot keep us waiting after its parent exits.
     with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         try:
-            with subprocess.Popen([*command, '--help'], cwd=folder, stdin=subprocess.DEVNULL,
-                                  stdout=out, stderr=err, start_new_session=os.name == 'posix') as proc:
-                try:
-                    status = proc.wait(timeout=seconds)
-                except subprocess.TimeoutExpired:
-                    if os.name == 'posix':
+            # Popen.__exit__ waits forever if both the group and the child deny the stop.
+            proc = subprocess.Popen([*command, '--help'], cwd=folder, stdin=subprocess.DEVNULL,
+                                    stdout=out, stderr=err, start_new_session=os.name == 'posix')
+            try:
+                status = proc.wait(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                if os.name == 'posix':
+                    try:
                         os.killpg(proc.pid, signal.SIGKILL)
-                    else:
-                        proc.kill()
-                    findings.append(f'--help took more than {seconds} seconds')
+                    except ProcessLookupError:
+                        pass
+                    except PermissionError:
+                        if proc.poll() is None:
+                            proc.kill()
+                            proc.wait()
+                            raise
                 else:
-                    if status:
-                        findings.append(f'--help exited with status {status}')
+                    proc.kill()
+                proc.wait()
+                findings.append(f'--help took more than {seconds} seconds')
+            else:
+                if status:
+                    findings.append(f'--help exited with status {status}')
         except OSError as error:
             return [f'--help could not run: {error}'], 'command failed'
         if os.listdir(folder):
