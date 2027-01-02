@@ -38,7 +38,7 @@ Without `--cli`, the command line reports `help: not run`. The Python functions 
 
 ## The input
 
-Paths start at the folder of `app.json`. Fields that are not named below, such as `inverse` or `aliases`, are ignored, so a [generated registry file](registry.md#a-generated-registry-file-a2) can be the source of `commands`.
+This sketch assumes a Node.js project with its own runner and sources. It omits the declaration of `item.add` used in setup. For a complete input see [the working example](../examples/sound/app.json). Paths start at the folder of `app.json`. Fields that are not named below, such as `inverse` or `aliases`, are ignored, so a [generated registry file](registry.md#a-generated-registry-file-a2) can be the source of `commands`.
 
 ```json
 {
@@ -79,7 +79,7 @@ Paths start at the folder of `app.json`. Fields that are not named below, such a
 | `commands[].undo` | `true` when undo covers the command |
 | `commands[].protection` | For a command that undo does not cover and that is no `read` or `view`: `ask` (a person confirms), `refuse` (it refuses to replace or remove) or `copy` (it keeps a copy) |
 | `commands[].input` | The JSON Schema of the arguments. Each property needs a `type`; its `description` is the stated meaning |
-| `commands[].setup` | Optional: the lines that the example needs before it |
+| `commands[].setup` | Lines needed before the example. Omit this field for no setup (`[]` is refused) |
 | `surfaces[].commands` | The commands that the surface has, by their names in `commands`. Let the surface print this list; a copy of `commands` always passes |
 | `surfaces[].left_out` | Optional: a reason for each command that is missing |
 | `runner.command` | The program and its arguments, started in the folder of `app.json` |
@@ -100,7 +100,7 @@ The checker starts the runner once per command that it runs. Each start is a fre
 
 - The digest is a hash of the document. Leave out what undo should not restore, such as the selection, and nothing else.
 - Print nothing else to standard output. Exit 0 when every line ran.
-- The checker runs the examples and setup lines of commands with `undo: true` and of reads. It never runs a command that undo does not cover, so an export or a paid request is not made.
+- Use a trusted runner with side effects stubbed, even for `--prove`. The checker selects examples with `undo: true` or effect `read` or `view`. It sends setup, example and undo lines as written, without checking what they do.
 
 ## The examples
 
