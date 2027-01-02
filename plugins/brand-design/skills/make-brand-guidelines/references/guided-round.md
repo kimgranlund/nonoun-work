@@ -1,6 +1,6 @@
 # The guided round
 
-One domain, one 2x2, one recorded choice. The model proposes, the designer chooses, and the ledger holds the state.
+One domain, one 2x2, at most one recorded choice. The model proposes, the designer chooses, and the ledger holds the state.
 
 ## Contents
 
@@ -8,6 +8,7 @@ One domain, one 2x2, one recorded choice. The model proposes, the designer choos
 - [Cards](#cards)
 - [The pick](#the-pick)
 - [Record the choice](#record-the-choice)
+- [Bakery handoff](#bakery-handoff)
 - [Rendered proofs](#rendered-proofs)
 - [Drill down and track progress](#drill-down-and-track-progress)
 - [Coherence](#coherence)
@@ -33,7 +34,10 @@ These are all seven axes.
 
 ## Cards
 
-One card per quadrant, A to D. Each names a mechanism, never "modern", "bold", "clean" or "on-brand":
+Number rounds from 1 across domains, continuing past known rounds and kept proofs.
+Use the first axis for columns and the second for rows, A/B above C/D. For expression,
+vary headline size across columns and repetition down rows on the same application.
+Give one card per quadrant. Each names a mechanism, never "modern", "bold", "clean" or "on-brand":
 
 ```text
 [B] expressive + restrained
@@ -52,11 +56,23 @@ warmer") or blend two ("B's base with C's energy"). Write the amended card and g
 Record the amended move word for word. A blend is one amended choice, not two picks. In a rendered round the amended
 card is a new proof.
 
+If the designer picks none, append neither a choice nor a deferral. Keep prior decisions
+and coverage unchanged. Report the question as open outside the ledger and ask what
+to change before another grid. Carry that note forward with the report when resuming.
+A deferral requires an explicit decision and reason.
+
 ## Record the choice
 
-Append one entry to `00-sources/guidelines-elicitation.json` under the corpus root, then run
+In Project mode use the chat table below instead of files and commands. In Full mode
+prefix ledger commands with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py"`.
+Replace angle brackets and their contents with actual values, quoting paths.
+On first use skip coverage and coherence until a ledger exists. At the first confirmed
+pick, create the sources folder if needed, set brand and date in `template` output and
+empty its sample `entries` and `graph` lists. Use a unique id such as `color-r1`.
+
+Append one entry to the ledger's `entries` in `00-sources/guidelines-elicitation.json` under the corpus root, then run
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" validate <ledger>`. Validate after every write.
-`template` prints a starter ledger whose one entry and one `graph` edge are samples to replace, and `schema` prints the allowed values.
+`schema` prints allowed values.
 
 ```json
 { "id": "color-r1", "domain": "color", "round": 1,
@@ -73,6 +89,21 @@ Append one entry to `00-sources/guidelines-elicitation.json` under the corpus ro
 `move` may carry `severity`: `must`, `should` (the default) or `may`.
 
 Append only. A change of mind is a new entry whose `supersedes` names the old one.
+
+## Bakery handoff
+
+Fictional Project example. The foundation links an oven bell to the next bake time.
+These directions leave every listed decision open. Exemplars are fictional and unverified.
+
+| round | domain | axes | quadrant-pick | move | comment | exemplar-cited | contributors | proof |
+|---|---|---|---|---|---|---|---|---|
+| 1 | mark | literal-metaphorical × systematic-organic | A | bell on loaf | read it fast | Oven Clock glyph | baker + maker | none (not kept) |
+| 2 | voice | institutional-conversational × functional-expressive | B | Come at 9 | short | Window Loaf invitation | baker + maker | none (not kept) |
+| 3 | color | functional-expressive × restraint-loudness | A | black ink only | one ink | Batch Board ink | baker + maker | none (not kept) |
+
+Round 4: expression open. No shelf sign selected. Try a bag next?
+On the bag, propose the bell on loaf (round 1) above “Come at 9” (round 2) in
+black ink only (round 3). The layout remains open (round 4).
 
 ## Rendered proofs
 

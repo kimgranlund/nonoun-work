@@ -25,7 +25,7 @@ Apply one rule to two media and a hard case. Include a tempting misuse and expla
 
 ## Decide and hand over
 
-Recommend the direction that works in the hardest relevant application. State what it costs, what would disprove it and which decisions remain open. Preserve selected parts and their order by destination. A draft remains a proposal until the owner adopts it.
+Recommend a direction for the hardest use. Give costs and what would disprove it. List selections in order by destination, citing each source round if known. Mark open decisions with their source round. Only the owner can adopt a proposal.
 
 Use these optional routes only for the requested work. Without peers, apply the fallback in the last column.
 
