@@ -4,6 +4,30 @@ The context plugin (formerly Progressive Context), newest first. Releases before
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-02
+
+Released in marketplace 1.0.103.
+
+### Changed
+
+- Agent contract commands now explain how to upgrade when Node.js is too old. (T-1652)
+
+### Fixed
+
+- Cross-repo review now reports missing files and trees without downloading them, even with Git 2.34. (T-1640)
+- Session discovery reads timestamps consistently across Python versions. Separate the date and time with T or a space. (T-1653)
+- icm-architect checks for naming conflicts before approval and verifies links before removing originals. (T-1657)
+- Council authors can start with a flat roster and see what a seat may read on its first pass and retry. (T-1658)
+- Corpus-kit explains how to verify a first export and preview an upgrade without changing files. (T-1663)
+- Generative systems now shows how to report a missing source value and hold the affected letter. (T-1664)
+- The public front door guide links directly to the npm documentation for package pages and publishing. (T-1673)
+- System Atlas shows which rules a hook blocks and which remain unenforced, with a matrix that builds as documented. (T-1681)
+- The offline classifier walkthrough shows how to check disputed answers before changing a target and count variants separately. (T-1682)
+- The classify-and-resolve walkthrough shows how to leave an unmatched message with a person and out of evaluation cases. (T-1683)
+- The agent-contracts walkthrough shows which shop agent may refund, the inclusive limit and when to stop for a manager. (T-1687)
+- Context Fog-of-War shows how to identify a missing rule file and check conflicting guidance without assuming why the omission happened. (T-1688)
+- Follow both names and outdated rules to their sources with working review commands and the right vocabulary file. (T-1733)
+
 ## [0.19.1] - 2026-12-31
 
 Released in marketplace 1.0.101.
