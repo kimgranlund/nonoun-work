@@ -35,7 +35,7 @@ brand instance's `strategy` / `design` / `voice` groupings). Sub-councils exist 
 2. **The blind-spot handle.** A sub-council's own synthesis can name what it structurally cannot
    see (`synthesis-shapes.md`'s blind-spot prompt) and hand off to the sub-council that can.
 
-**`full`** is the reserved name for the union of every sub-council — every persona in the roster,
+**`full`** is the reserved name for the union of active handles across all sub-councils,
 fanned out together. An instance's default sub-council (when none is named) is its own
 configuration choice, stated explicitly rather than left for a dispatcher to guess.
 

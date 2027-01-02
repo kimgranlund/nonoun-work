@@ -62,6 +62,47 @@ disagreement between critics — that disagreement is still reported, verbatim, 
 tension; 2-of-3 voting and productive tension are answering two different questions (how severe
 vs. what does the disagreement itself reveal) and neither substitutes for the other.
 
+### Vacant lead
+
+Try this fictional case on paper. The bakery promises accurate allergy information.
+The Loaf label says "Nut free" and lists walnuts. The roster has two active members:
+
+```
+| handle | sub-councils | role | status | seated | fixture |
+|---|---|---|---|---|---|
+| crumb-c | label | member | active | rehearsal | unpromoted, inline |
+| crust-k | label | member | active | rehearsal | unpromoted, inline |
+
+## Groups
+
+- leads: label=VACANT
+```
+
+The vacancy gets no row, persona, call or vote. Count these two simulated reports for
+`label` or `full`. Keep both verbatim.
+
+```text
+Critic: crumb-c · Artifact: Loaf
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+| 1 | The allergy claim contradicts the ingredients. | "Nut free" and "walnuts" | Critical |
+Verdict: Withdraw the claim.
+```
+
+```text
+Critic: crust-k · Artifact: Loaf
+| # | Finding | Evidence | Severity |
+|---|---|---|---|
+| 1 | Front and back contradict each other about nuts. | "Nut free" and "walnuts" | Major |
+Verdict: Correct the front panel.
+```
+
+[Five synthesis prompts](synthesis-shapes.md) in order: both flag the contradiction
+(overlap only in simulation). It is the main defect, severity **hung** (Critical from
+`crumb-c`, Major from `crust-k`, no third). No stance conflict. Type size is unmeasured,
+so request a legibility review. The label fails the promise. Remove the false claim
+as both critics require. The hung severity does not block this verdict.
+
 ### Worked cases
 
 From the brand instance's roster: a poster's cited claim is rated Major by `george-l` and Minor by

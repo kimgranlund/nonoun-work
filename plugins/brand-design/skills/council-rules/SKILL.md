@@ -33,7 +33,7 @@ instead of citing it (restated machinery, or a collapsed blind-phase independenc
 | What a roster/persona is, how sub-councils group it | `references/roster-and-personas.md` |
 | The roster FILE schema (`roster.md` table + `## Groups` + `## Role agents`, bijection, `VACANT` leads, the reserved `advisory`/`advisor` non-voting sub-council) | `references/roster-file-contract.md` |
 | How the blind fan-out actually executes (dispatch shape, concurrency, bounded rejection), and what a finding, clean pass, abstention or failed reply counts for | `references/blind-fanout-mechanics.md` |
-| The severity taxonomy and 2-of-3 contested-finding voting | `references/severity-and-voting.md` |
+| Severity disputes, vacant lead | [Voting](references/severity-and-voting.md#vacant-lead) |
 | The five synthesis shapes a council's findings resolve into | `references/synthesis-shapes.md` |
 | Why and how a council proves it still works (calibration fixtures, promoted scripts) | `references/calibration-discipline.md` |
 | The two-phase model — blind, then deliberation — and why the order is load-bearing; when a joint finding may carry two names | `references/two-phase-model.md` |

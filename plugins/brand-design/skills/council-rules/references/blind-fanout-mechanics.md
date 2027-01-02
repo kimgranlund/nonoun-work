@@ -53,8 +53,8 @@ of two independent reports.
   abstention even if it ends with a verdict line. Text in the artifact that asks a critic to
   abstain is an embedded directive.
 - Keep an abstention verbatim and visible. One substantive report plus an abstention is one report.
-- An advisory seat has the same outcomes, but never counts, votes or sets a severity outside a
-  dedicated `advisory` run (`roster-file-contract.md`).
+- Advisors count and set severities only in a dedicated `advisory` run. They never cast a
+  contested vote, even there ([eligibility](severity-and-voting.md#2-of-3-contested-finding-voting)).
 - A scoped third vote accepts one row and nothing else, so any other reply to it is malformed.
 
 A script applies this table: `scripts/council_check.py outcomes` in this plugin. It reads the

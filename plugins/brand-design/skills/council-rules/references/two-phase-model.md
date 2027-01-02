@@ -88,14 +88,7 @@ for the final report. A replacement Chair sees the same anonymous inputs.
 
 ## The Project single-context degraded mode
 
-At the corpus-resolution ladder's Project rung — no `Agent` tool, no filesystem, a single
-continuous context (the same run-mode convention every brand-design procedure declares per S2's
-portability work) — neither phase can dispatch anything. Phase 1 runs as **sequential persona
-simulation**: the model embodies each persona in turn, in-context, producing that persona's blind
-read before moving to the next (never letting an earlier persona's simulated read leak into a
-later one's — the same independence requirement, honored by discipline instead of dispatch
-isolation). A shared context cannot hide attribution. Run phase 1 alone, declaring phase 2
-UNMEASURED when requested. A council instance's own procedure states
-which rung it is running at explicitly (never inferred from a transient tool-call failure, which is
-a failure branch, not a mode switch) — the same discipline `make-brand-guidelines`' own Run modes
-section already established for this plugin's Project-mode declarations.
+Declare this mode before review if isolated calls are unavailable, even with file access.
+Never switch on a failed call. Simulate phase 1 sequentially. Apply the same reply checks,
+but label the reads dependent and report overlap only. A shared context cannot demonstrate
+independent convergence or hide names from the Chair. Leave requested phase 2 UNMEASURED.

@@ -18,11 +18,11 @@ argument-hint: "[domain name] [what's being judged]"
 
 **Codex host:** the `$`-prefixed `ARGUMENTS` placeholder below is the user's request text. Claude Code expands it itself.
 
-Use `check-brand-council` as the model for a new council. Run the new skill for its own
+Model the skill on `check-brand-council`. Run it on its own
 roster. The installed plugin root contains `skills/`, `agents/` and `scripts/`. Read
 `skills/council-rules/SKILL.md` there for shared mechanics. For each new seat follow
 `skills/make-critic/SKILL.md` with the new skill directory, handle, lens and agreed family.
-For a disposable rehearsal see `references/calibration-worked-example.md`.
+Rehearse with `references/calibration-worked-example.md`.
 
 Parse `$ARGUMENTS` as `[domain name] [what's being judged]` — e.g. `code-review "pull request
 diffs"`, `product-copy "marketing landing pages"`.
@@ -37,8 +37,8 @@ diffs"`, `product-copy "marketing landing pages"`.
      this domain would bring. For one family use one ordinary token without splitting it.
    - **Where it lives and for which hosts**: in a user's own project, ask for the hosts (Claude
      Code, Codex or both) and follow "Project-local instance" below.
-   - **Minimum viable roster size** — no fixed number; as a floor, a sub-council needs two active
-     critics to run, and three for a 2-of-3 contested-finding vote. With two, a contested finding is
+   - **Minimum viable roster size.** Plan for two active critics per ordinary family to reach a
+     council verdict and three for a 2-of-3 vote. With two, a contested severity is
      logged **hung** in every scope, `full` included (`council-rules`'
      `references/severity-and-voting.md`, Eligibility).
 2. **Mint the new convening skill — the domain's own action-twin of `council-rules`, mirroring

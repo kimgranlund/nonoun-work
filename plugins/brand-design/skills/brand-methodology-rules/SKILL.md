@@ -75,6 +75,6 @@ Three distinct seats: the **Muse** supplies the _pull_ (an ideal, provocation, o
 
 ## When to reach for adjacent skills
 
-- Scoring or auditing brand work, or running the critic council → **`brand-rubrics`**.
+- If installed, `brand-rubrics` scores work and `check-brand-council` convenes critics.
 - Organizing brand documents into the canonical corpus, or wiring the `brand-corpus` MCP → **`brand-corpus`**.
 - Marketing tactics, performance media, conversion, PR → out of scope; adjacent disciplines.

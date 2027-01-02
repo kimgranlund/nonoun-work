@@ -1,5 +1,7 @@
 # Calibration worked example for step 7
 
+Without the plugin, try the [paper case](../../council-rules/references/severity-and-voting.md#vacant-lead) for voting and synthesis only.
+
 Rehearse in an empty temporary Git project with the installed plugin. Use Project
 single-context for setup and review. The checks are self-reviews and the two readings
 are simulations. No model dispatches, private map or permanent installation.

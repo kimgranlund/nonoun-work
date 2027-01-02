@@ -10,7 +10,7 @@ The split is how creative quality is actually produced. The maker+reviewer separ
 | --- | --- | --- | --- | --- |
 | **The Muse** | the pull — an aspiration to move toward | set early, persists | aspirational, directional | the `muse-agent` · `make-brand-muse` |
 | **The Team** | the making — convergence | the middle | decisive, accountable | the methodology's role seats · `make-brand` |
-| **The Council** | the review — judgment | after | adversarial, isolated, exacting | the `critic-*` agents + orchestrator · `check-brand-council` · `brand-rubrics` |
+| **The Council** | judgment | after | adversarial, isolated, exacting | `check-brand-council` with critic personas in the `brand-judge` shell |
 
 The Muse and the Council both stand outside the making and are easily confused — but they are opposites. **The Muse pulls the work _toward_ an aspiration** (the direction it should reach for); **the Council judges the work _against_ that aspiration** (where it falls short). The Muse sets the standard; the Council enforces it. Neither makes.
 
@@ -71,7 +71,7 @@ Three ways the invariant breaks, all common:
 - **The maker on the council** — the author sits in the review and "explains" the work. The explanation is the tell: if the artifact needed the author present, it failed the cold-read test.
 - **The Muse that won't let go** — the seat holding the aspiration falls in love with it and tries to make and defend the work itself. Holding the pull is a different job from converging the work; the moment the Muse makes, it owes the council a cold read like everyone else.
 
-In this plugin the invariant is **structural, not merely advised**: the Muse and every Council critic run as separate, read-only agents in isolated contexts. They cannot make the work, and the makers cannot impersonate them.
+These three roles are not three votes. Neither Muse nor Team can fill a vacant critic seat. Isolated review keeps each critic separate from the makers. A single-context rehearsal cannot show independent agreement.
 
 **Why the Muse is its own agent, not a skill.** The Council earns its isolation through _diversity_ — fourteen critics must not anchor on each other. The Muse earns it differently: holding an aspiration is a standing orientation, and a separate context lets it run **hot** — especially when the pull is a provocation, a direction _away_ from the mainstream the convergent team would never reach on its own — without polluting the team's convergent thread, while a read-only scope makes it a safe place to draw an aspiration _from_ an untrusted brief without acting on it. And the Muse is, by design, the **one seat with no mechanical output contract**: a critic's finding cites evidence a reader can verify, but an aspiration's only check is that it traces to a real cultural root and genuinely pulls — judgment, not a test. That is the thesis — _structure is mechanized; taste is not_ — and the aspiration is the purest taste act in the pipeline.
 

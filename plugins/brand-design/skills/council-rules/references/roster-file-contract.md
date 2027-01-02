@@ -59,9 +59,7 @@ lead is a mismatch. `full` and `advisory` have no lead and are never `leads:` ke
 
 ## Reserved: `advisory` and the `advisor` role
 
-`advisory` is a second reserved sub-council name, alongside `full`, but with the opposite default:
-where `full` is always non-empty (the union of everything else), `advisory` is legitimately —
-and, until a user mints its first member, expectedly — **empty**. It exists for personas a USER
+`advisory` is reserved and normally **empty**. It exists for personas a USER
 mints via `make-critic` rather than ones the plugin ships seated: a lens that doesn't fit an
 existing sub-council's own family lands here by default (`make-critic`'s own procedure), never
 forced into an ill-fitting `strategy`/`design`/`voice` row and never left unminted for want of a
