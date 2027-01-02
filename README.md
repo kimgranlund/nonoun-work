@@ -4,21 +4,21 @@ Seven independently installable plugins, with Codex and Claude Code manifests an
 
 | Plugin | Purpose | Codex invocation |
 |---|---|---|
-| Context (formerly Progressive Context) | Durable capability contracts, selective context loading, evidence and reuse qualification, context-routing diagnosis, system atlases and ICM workspaces | `$context-system` and the other skills in [its guidance](plugins/context/AGENTS.md) |
-| SDLC | Tickets, plans, execution, verification and work closure | `$sdlc` |
-| Design | Adaptive creative teams (`$creative-team`), UI design systems, UI construction, UI geometry, UI iconography, UI colors, UI materials, content, interactions, UI kits, UI kit documentation sites (`$ui-docs-site`), variant exploration, fill-in worksheets, ship digests, bento showcases, portfolio style frames, SVG figures, inspector jigs, wireframes, design critique, twelve designer agents and five data-visualization director agents (Claude Code only) | `$ui-geometry`, `$ui-iconographer`, `$ui-style-frames`, `$wireframe-review`, and the other skills and agents in [its guidance](plugins/design/AGENTS.md) |
-| Dev Tools | Machine, repo and harness care: verification loops, flaky gates, testing reviews, port zombies, bare repos, cross-harness plugins, skill report cards, cloud-session setup, app-as-CLI command kernels, a model gateway core, Google Analytics audits, release reconciliation, product metadata audits, picture exports and channel comparisons | `$closed-loop-run` and the other skill names |
-| Brand Design | Brand expression (`$brand-expression`), Brand strategy, identity and voice: a Muse, a maker and a named-critic council, brand guidelines, corpus tools, eight Claude Code agents and the `brand-corpus` MCP (Claude Code and Codex; Codex needs `BRAND_CORPUS_DIR` set, project discovery there is unverified) | `$make-brand`, `$check-brand-council`, and the other skills in [its guidance](plugins/brand-design/AGENTS.md) |
-| RSI | Council: verified multi-agent deliberation for problems with no cheap verifier, with blind relay among stance-diverse agents, convergence computed by script and dissent kept as a Minority Report; four framer and researcher agents and its hooks (Claude Code only) | `$council-convene`, `$council-solve`, and the other skills in [its guidance](plugins/rsi/AGENTS.md) |
-| Code Projects | Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code | `$instructions`, `$memory` and `$context`, in [its guidance](plugins/code-projects/AGENTS.md) |
+| Context (formerly Progressive Context) | Durable capability contracts, selective context loading, evidence and reuse qualification, context-routing diagnosis, system atlases and ICM workspaces | `$context:context-system` and the other skills in [its guidance](plugins/context/AGENTS.md) |
+| SDLC | Tickets, plans, execution, verification and work closure | `$sdlc:sdlc` |
+| Design | Adaptive creative teams (`$design:creative-team`), UI design systems, UI construction, UI geometry, UI iconography, UI colors, UI materials, content, interactions, UI kits, UI kit documentation sites (`$design:ui-docs-site`), variant exploration, fill-in worksheets, ship digests, bento showcases, portfolio style frames, SVG figures, inspector jigs, wireframes, design critique, twelve designer agents and five data-visualization director agents (Claude Code only) | `$design:ui-geometry`, `$design:ui-iconographer`, `$design:ui-style-frames`, `$design:wireframe-review`, and the other skills in [its guidance](plugins/design/AGENTS.md) |
+| Dev Tools | Machine, repo and harness care: verification loops, flaky gates, testing reviews, port zombies, bare repos, cross-harness plugins, skill report cards, cloud-session setup, app-as-CLI command kernels, a model gateway core, Google Analytics audits, release reconciliation, product metadata audits, picture exports and channel comparisons | `$dev-tools:closed-loop-run` and the other skill names |
+| Brand Design | Brand expression (`$brand-design:brand-expression`), Brand strategy, identity and voice: a Muse, a maker and a named-critic council, brand guidelines, corpus tools, eight Claude Code agents and the `brand-corpus` MCP (Claude Code and Codex; Codex needs `BRAND_CORPUS_DIR` set, project discovery there is unverified) | `$brand-design:make-brand`, `$brand-design:check-brand-council`, and the other skills in [its guidance](plugins/brand-design/AGENTS.md) |
+| RSI | Council: verified multi-agent deliberation for problems with no cheap verifier, with blind relay among stance-diverse agents, convergence computed by script and dissent kept as a Minority Report; four framer and researcher agents and its hooks (Claude Code only) | `$rsi:council-convene`, `$rsi:council-solve`, and the other skills in [its guidance](plugins/rsi/AGENTS.md) |
+| Code Projects | Set up and run a Claude Code project: standing instructions, what to remember between sessions, and the in-repo context agents read before changing code | `$code-projects:instructions`, `$code-projects:memory`, `$code-projects:context` and `$code-projects:transfer`, in [its guidance](plugins/code-projects/AGENTS.md) |
 
-Context works directly in either host. SDLC supports native Codex execution and Claude execution, selected with `SDLC_BACKEND=codex|claude`. Its project setup installs predefined Codex subagents. See [compatibility and validation](docs/references/plugin-compatibility.md).
+Context works directly in either host. SDLC supports native Codex execution and Claude execution, selected with `SDLC_BACKEND=codex|claude`. [Register predefined Codex subagents](docs/references/codex-role-execution.md#use) separately for each project. See [compatibility and validation](docs/references/plugin-compatibility.md).
 
 ## Install
 
 Use `stable` for released plugins. It advances after a release passes its checks. The default branch stays on `main` for development and cloud sessions.
 
-Choose your host and run its commands in a terminal. Replace `design` with any plugin name from the table above. Repeat the second command for each plugin you want.
+Choose your host and run its commands in a terminal. Replace `design` with the plugin name before the colon in the table above, omitting `$`. Repeat the second command for each plugin you want.
 
 **Codex**
 
@@ -48,19 +48,23 @@ Refresh later with `claude plugin marketplace update nonoun-work`, then run `cla
 
 Claude Code cloud session or Claude Project thread: the local `/plugin` install above does not reach either one. A plugin enabled only in your user settings is absent from the cloud VM, and so are `~/.claude` skills, memory and user `CLAUDE.md`. To load a plugin there, turn it on for your account at claude.ai (customize, plugins, Add); cloud sessions automatically load the skills you enable there, and cloud threads take MCP tools from your claude.ai connectors. Repo `CLAUDE.md` and `.claude/` travel with the clone, but a Project thread skips repo hooks and `.mcp.json` and can skip repo skills and agents. Not supported by the sources, so [U]: that this marketplace's plugin agents, hooks and the `brand-corpus` MCP load once a plugin is enabled at claude.ai, and that a repo's `extraKnownMarketplaces` and `enabledPlugins` install in the cloud; probe at session start. Sources: [official-docs.md](plugins/dev-tools/skills/claude-code-projects/references/official-docs.md) (what carries over) and [gotchas.md](plugins/dev-tools/skills/claude-code-projects/references/gotchas.md) (what the VM has).
 
-Start a fresh chat after installation. No plugin installs itself or modifies your user configuration.
+Start a fresh chat after installation. In Codex, type the full `$plugin:skill` name from the table followed by your request. The install commands register the marketplace and enable the plugins in your user configuration.
 
 ## Choose how you work with SDLC
 
-Run `/sdlc:onboard` in your repository. It asks one question, shows a short preview, and sets everything up after one yes:
+**Codex**. Run `$sdlc:onboard` in your repository without a mode. Review the preview before approving setup. Codex has no saved session agent. Setup names the live, hybrid and factory files. Ask Codex to read and follow your chosen file at the start of each session.
+
+**Claude Code**. Run `/sdlc:onboard` in your repository. It asks one question, shows a short preview, and sets everything up after one yes:
 
 - **Live**: you and the session do the work together, one thing after the other.
 - **Hybrid**: small things you do together at once; big ones run in the background.
 - **Factory**: every change gets a ticket; other agents build it and check it for you.
 
-It suggests one of them and says why. Live starts with three files, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`; your first ticket, or a switch to another mode, adds the rest.
+It suggests one of them and says why. In Claude Code, Live starts with three files, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`; your first ticket, or a switch to another mode, adds the rest.
 
-Switch later with `/sdlc:onboard mode live` (or `hybrid`, `factory`), then start a new session. In a terminal without an agent, run `sh <path>/onboard.sh` inside your repository. With the plugin installed in Claude Code, `<path>` is `~/.claude/plugins/cache/nonoun-work/sdlc/<newest version>/scripts`. For Codex, find the installed script with `find "${CODEX_HOME:-$HOME/.codex}/plugins/cache/nonoun-work/sdlc" -name onboard.sh` and use the folder containing it for your installed version. In a clone it is `plugins/sdlc/scripts`.
+In Claude Code, switch later with `/sdlc:onboard mode live` (or `hybrid`, `factory`), then start a new session.
+
+**Terminal**. Inside your repository, run `SDLC_BACKEND=codex sh <path>/onboard.sh` for Codex or `sh <path>/onboard.sh` for Claude Code. With the plugin installed in Claude Code, `<path>` is `~/.claude/plugins/cache/nonoun-work/sdlc/<newest version>/scripts`. For Codex, find the installed script with `find "${CODEX_HOME:-$HOME/.codex}/plugins/cache/nonoun-work/sdlc" -name onboard.sh` and use the folder containing it for your installed version. In a clone it is `plugins/sdlc/scripts`.
 
 ## Issues and pull requests
 
