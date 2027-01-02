@@ -210,6 +210,7 @@ job fast board-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.m
 job fast fleet-status-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' fleet-status-example "$root/skills/fleet-status"
 job fast fanout-example bash -c 'cd "$1" && python3 -B -m doctest tests/lanes.md' fanout-example "$root/skills/fanout"
 job fast run-plan-example bash -c 'cd "$1" && python3 -B -m doctest tests/resume.md' run-plan-example "$root/skills/run-plan"
+job fast scout-launchers bash -c 'python3 -B "$1/tests/test_launchers.py"' scout-launchers "$root/skills/scout" "$root/skills/dig" "$root/skills/research" "$root/skills/architect"
 # The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
 # The guard is the sibling's manifest, not the proof files (T-1146): a deleted proof keeps its job, which then fails
 # naming the missing path, instead of silently dropping out of the list.

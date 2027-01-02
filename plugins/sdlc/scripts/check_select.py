@@ -1414,7 +1414,7 @@ PYTHON
           and 'release-fixture' in s.select([PREFIX + 'skills/handoff-format/references/release-fixture.py'])
           and 'fleet_doctor' in s.select([PREFIX + 'scripts/fleet_doctor.py']), None)
     proof = s.select([PREFIX + 'skills/architect/references/resource_budget_example.py'])
-    check('skill reference a job names: that job too', proof == sel('python-warnings', 'check.py', 'prompt_lint', 'resource_budget_example', 'packaging', 'settings_check'),
+    check('skill reference a job names: that job too', proof == sel('python-warnings', 'check.py', 'prompt_lint', 'resource_budget_example', 'scout-launchers', 'packaging', 'settings_check'),
           proof)
     devtools = s.select(['plugins/dev-tools/skills/app-as-cli/scripts/recording_proof.py'])
     listed = ['plugin-tests'] if s.others else []  # T-1350: any script of these plugins also starts the check of the list
