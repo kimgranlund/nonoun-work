@@ -1,6 +1,6 @@
 ---
 name: ui-design-system
-description: Create, document, extend or audit a whole UI design system (brand, tokens, components, content, interaction, motion); NOT component code (ui-frameworks). Use for coverage, component sheets, UI component manifests for agents, or reconciling a guide with a product. NOT for palettes (ui-colors), lengths (ui-geometry), documentation sites (ui-docs-site), general manifests (context:agent-contracts) or one-off screens.
+description: Create a combined brand and UI guide, or create, document, extend or audit a whole UI design system (brand, tokens, components, content, interaction, motion); NOT component code (ui-frameworks). Use for coverage, component sheets, UI component manifests for agents, or reconciling a guide with a product. NOT for palettes (ui-colors), lengths (ui-geometry), documentation sites (ui-docs-site), general manifests (context:agent-contracts) or one-off screens.
 ---
 
 # UI design system
@@ -37,6 +37,8 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 12. Verify real behavior, record exceptions and distinguish measured results from release claims.
 
 ## Choose the job
+
+For a combined brand and UI system, follow [the brand foundation](references/foundations.md#combined-brand-and-ui-guide) before styling. Link the decisions from the first guide view and test them in the workflow below. For a narrow request like “document the pressed state of this button,” stay with that state. Trace the existing role, show the change from rest and check pointer and keyboard behavior. Skip strategy and territory work.
 
 - **Create** from representative tasks, audiences, hosts and one brand application. Start with a small coherent example. Ask only about consequential decisions. Mark unresolved directions as proposals.
 - **Extend** the closest family. Try a variant, composition or naming fix first. Show the difference in a real task. Update owning code, examples, contracts and consumers in scope.
@@ -111,7 +113,8 @@ For a live specimen, changing customer identity, export or multi-page guide, fol
 2. For each applicable area, identify what's reused, missing, in conflict or explicitly unnecessary. Give missing pieces a priority based on user impact, recurrence and dependency. Never invent brand decisions, capabilities or passing checks to fill a template.
 3. When auditing sources, trace each shared role through aliases to every use in the same host, theme and state. For example, adapt `grep -nE -- '--action|#[[:xdigit:]]' tokens.css parts.css` to find token references and possible hex literals. Inspect other color forms by hand. Cite both values at file:line and the rule that decides. If project policy requires both buttons to use `--action`, `tokens.css:2` (`#163480`) governs. Propose replacing Reset’s copy at `parts.css:2` (`#183480`) with `var(--action)` like Save and rechecking both. Without clear authority leave the decision open. For source-only audits, report runtime checks as unverified and stop.
 4. Prove one workflow end to end with the installed implementation when possible. Check persistence, recovery, narrow layouts, keyboard and reduced motion. Label simulations visibly.
-5. Link examples, tests and outputs to each decision’s owner. Start with one manifest and a few records. Split for retrieval or ownership. Keep internal provenance private. Verify against the product. Provide guide deep links, agent entry point, lookup example and repeatable checks. Report proposed, approved, built, verified and released work by surface, gaps and next decision.
+5. For a combined guide, start at the delivered entry point. Can a reader find the idea, explain the primary action and recover from the hard case using the linked decisions? Follow each link and check the source revision. A gallery or empty outline fails. Try the [repair example](references/repair-guide.md).
+6. Link examples, tests and outputs to each decision’s owner. Start with one manifest and a few records. Split for retrieval or ownership. Keep internal provenance private. Verify against the product. Provide guide deep links, agent entry point, lookup example and repeatable checks. Report proposed, approved, built, verified and released work by surface, gaps and next decision.
 
 A product-specific rule stays with its product. Import the method, then derive values from context. When designing the guide, lead with a working example and the decision it illustrates. Put experiments, editors and long comparisons on separately linked pages.
 
