@@ -69,6 +69,7 @@ On 2027-01-02:
 
 - "Yes, cut 1.0.103 (Recommended)": once the first joined batch is in main and the Linux check is green. It covers the tag, one paid Linux check, the release and moving `stable`. It does not cover 1.0.104, or going on while a check stays red.
 - "Only WSL 2 (Recommended)": on Windows, SDLC supports only WSL 2 and says so. Plain Windows stops with a clear message (T-1654).
+- "Fix tiny things at once (Recommended)": a Factory session corrects a typo, a rename in one file, a config value or an obvious one-line fix itself. Every other change gets a ticket. The texts that promise a ticket for every change are repaired (T-1756).
 - "No, keep asking me (Recommended)": agents go on writing with the owner's GitHub account, so an answer counts only in the session where the owner gives it (T-1634).
 
 ## Live caveats and open decisions
