@@ -4,6 +4,93 @@ SDLC releases (named SDLC Lite before 1.0.0), newest first, in [Keep a Changelog
 
 ## [Unreleased]
 
+## [1.0.103] - 2027-01-02
+
+Report: [docs/reports/2027-01-02-release-1-0-103.md](docs/reports/2027-01-02-release-1-0-103.md)
+
+Marketplace release: `sdlc` 1.33.0, `design` 0.34.0, `context` 0.20.0, `dev-tools` 0.18.0, `brand-design` 0.27.0, `rsi` 0.4.0 and `code-projects` 0.6.0. Nearly every guide was tried from start to end and repaired, and SDLC gives clear answers on a Mac with network drives.
+
+### Added
+
+- Dev Tools lists GitHub activity by others across your repositories, with unanswered items first and gaps in coverage named. (T-1633)
+- Projects can split ticket notes by month and still find older questions and follow-ups. (T-1638)
+- Time budget refusals and dispatch status show recorded minutes waiting for checks, counting simultaneous waits once. (T-1643)
+- Maintainers can preview and land a checked batch of pull requests with `scripts/land-batch.py` and resume after an interruption. (T-1644)
+- The coordination look counts unchanged requests and free tickets for each side, and warns when codex has fewer than three. Use --all to list every open request. (T-1645)
+- `finish-release.py --wait` can wait for tag checks, and the final step publishes the completed report to main and its backup. (T-1646)
+- Run `python3 scripts/outside-links.py` to find broken public references in plugin Markdown and see which sites refused the check. (T-1647)
+- Fleet status lists waiting questions across active projects, oldest first, and names projects it could not read. (T-1651)
+- Run `python3 scripts/check-python-warnings.py` to catch deprecated Python features in the repository's tests, including isolated Python jobs. (T-1653)
+- On Linux, the handover check runs changed Python tests with two Mac filesystem differences. (T-1660)
+- The batch landing preview lists loosened checks. Maintainers can supply written approval for the exact lines and resume with that approval. (T-1672)
+- The text header and each `--json` row from `derive.mjs` now name the active profile. Design skills can derive and inspect linked control spacing, describe mixed parts in reading order, generate framework examples, and compare rendered controls in Affine and Nowind. The documentation shows released defaults alongside the candidate measurements. Drift checks identify a gap that stops scaling and report the CSS declaration that wins. (T-1718 through T-1724)
+- From a short brief, `make-brand` drafts a provisional brand foundation and tests creative directions on a difficult customer moment. (T-1728)
+- Brand orientation now traces decisions through project history and tests, then drafts missing pieces when asked. (T-1729)
+
+### Changed
+
+- On a Mac, `check.sh` and `check-design.sh` start the real Git directly instead of through `/usr/bin/git`, so the checks end sooner. A line at the start of the output names the Git used. (T-1627)
+- The full check spreads lane tests over ten shorter jobs without increasing the worker limit. (T-1631)
+- The app-as-cli audit asks how cloud agents find the app, what checks miss, whether generated output is safe and how returned files protect newer work. (T-1632)
+- The voice and developer tools now tell you when a command needs a newer Node.js. (T-1652)
+- The landing test copies its Git repositories and runs up to four cases at once. Set LAND_BATCH_JOBS=1 for a serial run. (T-1661)
+- The selftest of `dispatch.py` stands in `dispatch_tests/`, one file per subject, with the same cases. A change to a program that only those tests import still selects them. (T-1674)
+- The ticket command keeps its selftest in separate files by subject, so readers can follow the command on its own.
+- The Sizing in steps guide compares Affine and Nowind defaults with linked candidates. Adjust spacing, copy the settings for either kit or print the reference. (T-1727)
+
+### Fixed
+
+- Stopping a role twice now lets the runner remove clean temporary checkouts and keep any unfinished work. (T-1628)
+- SDLC no longer reports lost test cases when a Python test prepares fewer files in a loop. (T-1629)
+- The browser runner test reports checks and their children left running after a stop and shuts down inspector servers when its shell dies. (T-1630)
+- `onboard.py check` and `lanes.py open` now report the installed and required Git versions before an outdated Git can interrupt a lane (T-1636).
+- The document check recognizes standing decisions and leaves stray work files visible. (T-1637)
+- The queue selftest now checks orphan cleanup even when a Linux test runner adopts the orphan. (T-1641)
+- The list of agents to stop clears confirmed old entries and shows the newest 20 with a command to see the rest. (T-1642)
+- The Python warning check works in linked temporary folders. Inventory and reorganization avoid deprecated Python calls. Use T or a space between date and time for timestamps and quiet bookings. (T-1653)
+- git-bare-repo-setup shows how to create sibling checkouts, copy local branches and pending edits, and return to the original clone. (T-1655)
+- The cross-harness authoring guide shows how to build and test a shared skill, script and hook offline. (T-1656)
+- Closed-loop runs count diagnostic probes against the attempt limit and report where to resume when a limit stops work. (T-1662)
+- The brand site export guide now explains how to check source references and share strategy and voice without exposing raw notes. (T-1666)
+- Brand council setup now prepares the role files before seating critics and shows a reply the checker can count. (T-1667)
+- Brand reviews score even a one-paragraph positioning as strategy and distinguish missing evidence from a failed test. (T-1668)
+- The file-brand guide helps you choose the stage and verify the actual package folder for multiword brands. (T-1669)
+- Council now explains how to resume a frozen Brief, report the final Verdict and audit the project copy. (T-1670)
+- The cross-harness, protocol and analytics guides link directly to the current public documentation. (T-1673)
+- Try a Cloudflare Worker offline with two bakery visits before setting up an account. The chat deploy commands now use the copied workflow filename. (T-1676)
+- Skill report cards show missing weeks as unknown and flag impossible pass counts in supplied weekly totals. (T-1677)
+- Testing review now distinguishes slow tests from tests that miss wrong results and checks what a replacement would lose. (T-1678)
+- The port sweep recognizes workerd and treats lsof readlink errors as unknown paths. The flaky gate guide now runs from its own folder and compares load at fixed concurrency. (T-1679)
+- Charter, grill and open-questions skip decisions already settled in project files. (T-1680)
+- Brand orientation and the one-page stack flag conflicting claims and missing layers. The Muse explains how to find a grounded direction without a registered agent. (T-1685)
+- SDLC onboarding now shows requested hand-edit replacements in the preview and explains repeat setup under Codex. (T-1689)
+- Follow the printed ticket path, split a request into checked tasks and preview closing work delivered elsewhere. (T-1690)
+- SDLC shows which test misses a fault and how to judge a finished step with missing proof. (T-1691)
+- Fleet and trace reviews point to the records behind idle waits and repeated work, even when no cluster appears. (T-1692)
+- Repo organization preserves the first dependency scan and walks through checking links after a move without a build. (T-1693)
+- The input request guides show how to find requests and review conflicting answers from saved issues offline. (T-1694)
+- The Claude Code cloud setup guide now catches failed setup, checks the package and keeps local inputs and unapproved pushes out of the handoff. (T-1695)
+- The model-gateway guide shows a shop how to flag a partial answer from a second local provider. (T-1696)
+- The authoring-voice interview shows how to trace choices to answers and flag guesses before checking a draft. (T-1700)
+- On a Mac, a role or check that exits just as it is stopped keeps its original result. (T-1701)
+- On a Mac, closing a work folder and stopping a role no longer wait for a network drive whose computer sleeps. (T-1701)
+- Brand guidelines now trace each choice to its round and keep unanswered questions open through the expression handoff. (T-1710)
+- A council with a vacant lead keeps both members' readings when they disagree on severity. (T-1711)
+- Build a Word Count popup from the Chrome starter and check its permissions and results offline. (T-1712)
+- Try a Figma layer rename on mock rectangles and check three planned shop events from a local copy without a live visit. (T-1713)
+- Release checks mark unread listings unknown, activity examples use an existing repository list and worktree removal stops for ignored files. (T-1714)
+- Task handoffs now pair agreed changes with checks and spell out which limits to repeat in each step. (T-1715)
+- The status guides explain how to distinguish a running role from a stopped ticket and show its recorded reason. (T-1716)
+- The fanout and plan guides show how to serialize edits to one file and resume after a stop. (T-1717)
+- Brand guidelines show how to start a choice ledger and which critic checks each part of a page. (T-1734)
+- Council explains how to check each round and preserve dissent in the final report. (T-1736)
+- Scout, dig, research and architect now show how to launch each role on your host and report unanswered questions. (T-1737)
+- The /fix guide follows the latest check through one retry, and /file skips a second close. (T-1738)
+- Chain and named agents now check for open decisions before starting work that depends on them. (T-1739)
+- Clarify builder levels, the missing anchor table fallback and how bench selects saved tasks. (T-1740)
+- The README gives the full Codex command for each plugin and explains how to start SDLC without a saved session mode. (T-1751)
+- app-as-cli shows how to compare button clicks and CLI commands, including a refusal, and runs the stale target example from the installed skill folder (T-1752)
+
 ## [1.0.102] - 2026-12-31
 
 Report: [docs/reports/2026-12-31-release-1-0-102.md](docs/reports/2026-12-31-release-1-0-102.md)

@@ -4,6 +4,16 @@ The code-projects plugin, newest first.
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+Released in marketplace 1.0.103.
+
+### Fixed
+
+- Project transfers pair each open thread with its branch and give each checkout a separate directory. (T-1659)
+- A new project routes readers to the approved instructions, operating facts, owners and status. GitHub label commands include the label name. (T-1671)
+- The transfer guide links directly to the current Codex instructions for AGENTS.md. (T-1673)
+
 ## [0.5.2] - 2026-12-31
 
 Released in marketplace 1.0.101.

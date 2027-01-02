@@ -4,6 +4,38 @@ The design plugin, newest first. Releases before this file are recorded in the r
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-02
+
+Released in marketplace 1.0.103.
+
+### Added
+
+- Icon authors can try a named change at selected sizes and measure drawings with square caps and bevel joins.
+- Icon authors can replay an electric pickup edit, trace family constraints and compare editable drawings at two sizes.
+
+### Changed
+
+- Design commands now explain how to upgrade when Node.js is too old. (T-1652)
+- Creating or extending a brand system now starts with a working foundation, even with Design alone. Asset lookups remain read-only. (T-1730)
+
+### Fixed
+
+- Design Crit gives each reviewer the shared rubric and shows how a failed task affects later checks. (T-1665)
+- Interaction, browser support, inspector and wireframe references link directly to the updated source pages. (T-1673)
+- ui-style-frames explains how to work from notes and export a square still and loop from a sample canvas. (T-1684)
+- Explore Variants and Fill Worksheet show when a partial answer needs follow-up before a handover or a write. (T-1697)
+- Price tables keep missing amounts distinct from zero. The form guide explains how to check each control by keyboard. (T-1698)
+- Get button, card and table sizes from one font size and read their measured contrast from one primary color. (T-1699)
+- Wireframe review keeps the exit result when a run ends just as it is stopped on a Mac. (T-1701)
+- Build three working button alternatives or two screen layouts, copy all notes and ask about conflicting choices. (T-1702)
+- ui-materials shows which cards take glass and how to measure label contrast over a picture. (T-1703)
+- Build and check a flowchart without a style file, and try a two-release digest with a missing cost. (T-1704)
+- UI docs now name missing manifest descriptions. The inspector guide shows how to report undocumented states. (T-1705)
+- Proof a new icon family at 16 px and fit a small brand board using the same measurements in both commands. (T-1706)
+- Creative teams ask one question about conflicting instructions and name who decided each result. Brand lookups explain expected ambiguity. (T-1707)
+- The design system audit shows how to cite conflicting colors and identify which source governs. (T-1709)
+- The Figma connector explains which steps need an account and stops the processes it started if setup fails. (T-1735)
+
 ## [0.33.2] - 2026-12-31
 
 Released in marketplace 1.0.102.
