@@ -29,7 +29,7 @@ Read the scoped guidance (`plugins/<name>/AGENTS.md`) before editing that plugin
 
 - `docs/`: [CONTEXT.md](docs/CONTEXT.md) first; [INDEX.md](docs/INDEX.md) to find a file; [CONTRIBUTING.md](docs/CONTRIBUTING.md) before adding or changing a file there
 <!-- sdlc:routes:end -->
-<!-- sdlc:managed:start v7 sha256:18dcfe5b86ad -->
+<!-- sdlc:managed:start v7 sha256:7ab956beb1a5 -->
 ## Documents
 
 Read [the docs contract](docs/CONTEXT.md) before adding or moving a document.
@@ -43,7 +43,7 @@ Where this block and the repository's own guidance differ, the repository's guid
 `docs/work/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`). A closed ticket keeps only its `handoff.md` with its `## Outcome`; run records stay on the machine, outside git.
 
 - Tickets are created, claimed, closed, and archived through the `sdlc:ticket` skill. Handoff files follow the `sdlc:handoff-format` skill.
-- Pick the lane first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. L1 and L2 default to `solo`. Run `/sdlc:fix` only when the user asks. The full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
+- Pick the lane first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. L1 and L2 default to `solo`. Only when the user asks, run `/sdlc:fix` in Claude Code or `$sdlc:fix` in Codex. The full chain (`/sdlc:chain` in Claude Code or `$sdlc:chain` in Codex) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
 - Worktrees: lanes live in `.worktrees/`. Before making a branch or worktree run `lanes.py probe <name>`: stay in a checkout the host made, reuse only a lane of the same task and owner, and report a blocker instead of choosing another folder. Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done.
 - `docs/work/ROADMAP.md` is generated. Do not edit it by hand.

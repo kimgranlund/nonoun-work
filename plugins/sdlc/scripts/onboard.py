@@ -804,7 +804,7 @@ WORK_RECORDS = """\
 `.sdlc/` holds SDLC tickets and their task plans (plan docs under review go to `docs/planning/`). A closed ticket keeps only its `handoff.md` with its `## Outcome`; run records stay on the machine, outside git.
 
 - Tickets are created, claimed, closed, and archived through the `sdlc:ticket` skill. Handoff files follow the `sdlc:handoff-format` skill.
-- Pick the lane first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. L1 and L2 default to `solo`. Run `/sdlc:fix` only when the user asks. The full chain (`/sdlc:chain`) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
+- Pick the lane first with `steps.py lane <task dir>`. It prints `solo`, `lean`, or `full`. L1 and L2 default to `solo`. Only when the user asks, run `/sdlc:fix` in Claude Code or `$sdlc:fix` in Codex. The full chain (`/sdlc:chain` in Claude Code or `$sdlc:chain` in Codex) needs a stated reason (an L4 or L5 step, a merge step, or cross-cutting scope). Roles launch with `run.sh`. Do not spawn another plugin's builder, planner, or reviewer agent in their place.
 - Worktrees: lanes live in `../<repo>.wt/`. """ + PROBE_RULE + """Lane open, the solo and verifier runs in a lane, land and close write `.git` or the lane tree outside the checkout, so under Codex run them with full access, not the `workspace-write` sandbox.
 - Several hosts in one repo (Claude Code, Codex, Pi): one factory writes main; a worker writes only its locked lane, commits nothing, and runs `lanes.py ready` when done.
 - `.sdlc/roadmap.md` is generated. Do not edit it by hand.
@@ -837,7 +837,9 @@ ROOT_HYBRID_TEMPLATE = ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', HYBR
 ROOT_LIGHT_TEMPLATE = (ROOT_TYPED_TEMPLATE[:ROOT_TYPED_TEMPLATE.index('## Documents\n')] + 'Managed by SDLC onboard, template <N>.\n\n'
                        + PRECEDENCE_SENTENCE + '\n\n## Work records\n\n' + LIVE_NOTE + '\n' + roots.LIGHT
                        + '\nThe first ticket makes them, and so does a switch to hybrid or factory.\n' + ROOT_TYPED_TEMPLATE[_WORK_TO:])
-UNSET_NOTE = 'No session mode has been chosen. Run `/sdlc:onboard` to choose one.\n'
+UNSET_PREFIX = 'No session mode has been chosen.'
+UNSET_NOTE = (UNSET_PREFIX + ' Run `/sdlc:onboard` in Claude Code or `$sdlc:onboard` in Codex. '
+              'Only Claude Code saves a session mode.\n')
 ROOT_MODE_TEMPLATES = {'unset': ROOT_TYPED_TEMPLATE.replace('- Pick the lane first', UNSET_NOTE + '- Pick the lane first', 1),
                        'factory': ROOT_TYPED_TEMPLATE, 'hybrid': ROOT_HYBRID_TEMPLATE, 'live': ROOT_LIVE_TEMPLATE, 'light': ROOT_LIGHT_TEMPLATE}
 BLOCK_MODE_RE = re.compile(r'^(?:- )?This repository runs in (live|hybrid) mode \(`sdlc:(?:live|hybrid)`\)', re.M)
@@ -1426,7 +1428,8 @@ def block_mode(text, find=None):
     found = (find or find_block)(text) if text is not None else None
     if found is None or found.status != 'block':
         return None
-    if UNSET_NOTE in found.block.text:
+    # The commands after the first sentence changed. Older blocks still have no mode.
+    if UNSET_PREFIX in found.block.text:
         return None
     m = BLOCK_MODE_RE.search(found.block.text)
     return m.group(1) if m else 'factory'
@@ -5486,6 +5489,17 @@ def gate_session_mode(impl):
         expect(rc == 1 and _files(root) == [SETTINGS_PATH] and 'Codex has no setting' in err, 'codex --mode live: exit %d %r' % (rc, err))
         rc, out, err = _call(run_setup, root, impl, init=True)
         expect(UNSET_NOTE in _mode_block(root, 'codex'), 'codex: a mode was chosen')
+        current = _text(root, 'AGENTS.md')
+        for skill in ('onboard', 'fix', 'chain'):
+            commands = '`/sdlc:%s` in Claude Code or `$sdlc:%s` in Codex' % (skill, skill)
+            expect(commands in current, 'codex: missing host commands for ' + skill)
+        expect('Only Claude Code saves a session mode.' in current, 'codex: missing limit on saved modes')
+        before, block, after = _parts(current, 'codex')
+        old = block.text.replace(UNSET_NOTE, 'No session mode has been chosen. Run `/sdlc:onboard` to choose one.\n')
+        _put(root, 'AGENTS.md', '# Mine\n' + before + _region(block.version, old) + after + 'Tail.\n')
+        rc, out, err = _call(run_setup, root, impl)
+        expect(rc == 0 and _text(root, 'AGENTS.md') == '# Mine\n' + current + 'Tail.\n',
+               'codex: refresh lost the unset mode or owner text')
     with _fixture(dict(V1_LAYOUT, **{SETTINGS_PATH: '{"agent": "%s"}\n' % MODES['live']})) as root:
         rc, out, err = _call(run_setup, root, impl, init=True)
         rc, out, err = _call(run_check, root, impl)
