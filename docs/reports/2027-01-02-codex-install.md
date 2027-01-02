@@ -35,7 +35,7 @@ doc-type: report
 
 ## Where the hosts differ
 
-[V] The README labels Design's directors, Brand Design's agents and RSI's agents and hooks as Claude Code features. The brand guide gives a fallback without its writer agent. The checkout's RSI guide gives an alternative to Claude's question tool. Code Projects names Claude Code as its subject. Its memory guide mentions Claude rules alongside folder context. No Claude-only step surfaced in the sampled Context, Design or Dev Tools guides.
+[V] The README labels Design's directors, Brand Design's agents and RSI's agents and hooks as Claude Code features. The brand guide gives a fallback without its writer agent. On stable, RSI's `council-convene` and `council-frame` require `AskUserQuestion` without labeling it as a Claude Code tool or giving a Codex fallback. In the checkout both guides say to ask directly and wait for an answer when the tool is unavailable. Explicit approval is still required. Code Projects names Claude Code as its subject. Its memory guide mentions Claude rules alongside folder context. No Claude-only step surfaced in the sampled Context, Design or Dev Tools guides.
 
 [V] The SDLC adapter identifies Claude-only slash commands, dispatch, output styles, status line and hook enforcement. Codex `hooks/list` returned no hooks in either project. The old README did not distinguish saved Claude Code modes. I used its find command to locate the installed onboarding script. In empty Git projects with `SDLC_BACKEND=codex`, these were the results on both installations.
 
