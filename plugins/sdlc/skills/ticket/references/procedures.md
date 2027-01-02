@@ -19,19 +19,29 @@ After `git init`, the role runner needs an initial commit. If `git rev-parse --v
 
 ## Open a lane
 
-1. Git worktree only. Claim first or add `--claim`. Commit the filled ticket before opening so the new worktree has it.
-2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py open <name> --kind solo --ticket <id>` makes the worktree and the branch and writes both into the ticket. For a worktree made by hand: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc branch <id> <branch> --worktree <path>`.
-3. After landing and closing the ticket, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py close <lane>` with the lane name printed by open. This removes the lane and clears both lines.
+1. Git worktree only. Claim first or add `--claim` to `lanes.py open`. With `write_areas: on`, list the paths under `- Files:` and append-only paths under `- Shared:` in the handoff. Commit the filled ticket before opening so the new worktree has it.
+2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py probe <name> --kind solo --ticket <id>`. Follow its instructions. If blocked, report why. To open, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py open <name> --kind solo --ticket <id>`. Use the lane name it prints (for example `T-0042-parser`) as `<lane>`. For a worktree made by hand: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc branch <id> <branch> --worktree <path>`.
+3. Build in the lane. With `write_areas: on`, claim any further path before editing it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py claim <lane> <path>`. If refused, stop and report the path and holder.
 
 ## Close a ticket
 
 For work already delivered elsewhere, skip the verifier route below. Preview with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --reason "delivered in <sha>" --dry-run`. Check the evidence and follow-ups, then repeat without `--dry-run`. Confirm `status: done` and `## Outcome` in the handoff (numbered folders gain a leading dot).
 
-For new work in an SDLC host with verifier access:
+For new work in an SDLC host with verifier access, have one independent verifier check the work with `/sdlc:verify` in the checkout where it was built. After a pass, keep writers out. The factory lands from the main checkout with the required approvals. Choose one route:
 
-1. Run one independent verifier per ticket (`/sdlc:verify`). After a pass, land the branch (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch>` for a Git fanout lane, otherwise merge it). If a draft was requested, give `/sdlc:file` the folder containing the ticket handoff. It handles closure in place of steps 2 and 3.
-2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists follow-ups and ends with `expect <digest>`.
-3. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
+- **Solo or other non-fanout lane** (one local ticket targeting the main checkout): `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py finish <lane>`. It checks the verdict, lands the work, closes the ticket and retires the lane. With `write_areas: on` it checks claims, the reviewed commit and the configured land gate on the merge. At `not claimed:`, main has not moved. For an in-scope file run the claim command it prints. Otherwise take the change out of the lane. Verify again if the work changed. Retry the same `finish` after correcting a stop, even if some steps succeeded.
+- **Fanout lane**: use the exact `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/fanout.py land <branch> --ticket <id> ...` command from `prep`, including its gates. It closes the ticket on the integration branch. Follow the fanout guide to settle that branch.
+- **Branch without a lane only**: before a plain merge, compare the changed paths with the ticket and active claims (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py owners`). Check that the clean branch tip is the commit that passed review. Run the project's landing checks on the proposed merge with the current target. Land only that tested result. If the inputs change, repeat the affected checks and verify changed work again. Then close the ticket below.
+- **Work on the target itself**: after the project checks pass, close the ticket below.
+
+Never switch to a plain merge after a lane stops. After either lane succeeds, skip the separate close. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lanes.py close <lane>` retires an already landed lane and clears its branch and worktree lines. It does not close the ticket.
+
+If a draft was requested, give `/sdlc:file` the folder containing the ticket handoff after landing. It skips closure for a closed ticket and replaces the two steps below for an open one.
+
+### Close separately
+
+1. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --dry-run` checks the verdict, lists follow-ups and ends with `expect <digest>`.
+2. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close <folder> --changed "<one line>"` adds `## Outcome` to the handoff. Finish a `fix-now:` item before; one `decide:` item can become a ticket with `--ticket <i> --expect <digest>`; the others go to the notes file.
 
 Several delivered elsewhere at once: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc close --batch <file>` reads one ticket ID or folder and its reason per line, `-` reads stdin. Each line is a close with `--reason`. Only `--dry-run` goes with it. A ticket that is refused is named, the others close and the exit is not 0. After an interrupt run the same command again: finished tickets are skipped.
 

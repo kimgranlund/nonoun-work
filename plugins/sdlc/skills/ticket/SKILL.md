@@ -7,7 +7,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py:*), Bash(py
 
 Read `docs/specs/doc-standards/work-items.md` first if present.
 
-From the project root follow [procedures](references/procedures.md). Replace angle brackets with values. `CLAUDE_PLUGIN_ROOT` names the installed SDLC folder.
+From the project root follow [procedures](references/procedures.md). Replace angle brackets with values. `CLAUDE_PLUGIN_ROOT` names the installed SDLC folder. Use `lanes.py finish` for a solo lane and `fanout.py land` for a fanout lane. Both close the ticket.
 
 **Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. Claude Code follows the workflow below directly.
 
