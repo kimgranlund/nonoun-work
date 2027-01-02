@@ -229,6 +229,17 @@ const CHECKS = {
     const got = c.values.parseDraft(draft, options), is = got.ok ? got.value : got.reason
     return Object.is(is, want) ? [] : [`${JSON.stringify(options)}: draft ${JSON.stringify(draft)} gives ${is}, not ${want}`]
   }),
+  prices: (c) => {
+    const example = c.docs[VALUES].match(/`formatNumber\(price, "en-US", (\{.*\})\)`/)
+    if (!example) return ['no price example in the guide']
+    let options
+    try { options = JSON.parse(example[1]) } catch { return ['invalid price options in the guide'] }
+    return [[2.75, '2.75'], [2.756, '2.76'], [0, '0.00'], [null, 'Not set'], [undefined, 'Not set'], ['', 'Not set'], [' ', 'Not set']]
+      .flatMap(([price, want]) => {
+        const got = c.values.formatNumber(price, 'en-US', options)
+        return got === want ? [] : [`price ${JSON.stringify(price)} prints ${got}, expected ${want}`]
+      })
+  },
   // A quantity never prints +, in any locale, and a value that rounds to zero has no sign.
   quantity: (c) => [...printed(c, '| Number | As a quantity | As a change |', c.values.formatNumber, (v) => c.values.formatSigned(v)),
     ...LOCALES.flatMap((l) => (c.values.formatNumber(50, l).includes('+') ? [`${l}: a plain 50 prints a plus sign`] : [])),
@@ -427,6 +438,11 @@ const CONTROLS = {
   command: [
     bites((c) => { c.cli = () => ({ status: 0, out: '' }); return c }, /exits 0, not [12]$/),
     bites((c) => { c.cli = (...a) => cli(...a.filter((x) => x !== '--term')); return c }, /--term/),
+  ],
+  prices: [
+    bites(using({ formatNumber: (v, l, o) => values.formatNumber(v, l, { ...o, minimumFractionDigits: 1 }) }), /^price 0 /),
+    bites(using({ formatNumber: (v, ...args) => values.formatNumber(v ?? 0, ...args) }), /^price null /, /^price undefined /),
+    bites(using({ formatNumber: (v, ...args) => values.formatNumber(v || null, ...args) }), /^price 0 /),
   ],
   quantity: [
     bites(using({ formatNumber: values.formatSigned }), /^50 prints "\+50"/, /a plain 50 prints a plus/),

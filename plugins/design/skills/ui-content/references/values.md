@@ -87,7 +87,7 @@ Align the value inside that width: to its end where values are compared, centred
 range, step, unit or locale changes, never when the value does. Test it: set the value to each end and the floor and
 read the box width; the widths are equal. A readout that switches unit (CSS px to image px) reserves the widest text of
 every mode. This rule names the texts to measure, not the box around them. A label with no bound (an identifier, a path) cannot
-hold one width: let its track shrink (`min-inline-size: 0`), then wrap it, or truncate it and keep the whole text in
+hold one width: let its track shrink (`min-inline-size: 0`), then wrap it (`overflow-wrap: anywhere` for long names without spaces), or truncate it and keep the whole text in
 reach. For the lengths of a narrow panel, use `ui-geometry` if it is installed.
 
 ## Time
@@ -130,5 +130,10 @@ locale choose the letters: `formatCompact` in [scripts/values.mjs](../scripts/va
 | 1234 | 1.2K |
 | 999950 | 1M |
 
-**No value.** Nothing measured is not zero. Print one mark or word for it (—, "Not set") across the product, give it a
-name that can be read aloud, and count it in the width the readout holds.
+**No value.** Use one readable label across the product and reserve its width. Check before converting to a number:
+`Number(null)` and `Number("")` both give zero. `formatNumber` prints "Not set" for null, undefined or blank text.
+Translate that label for other languages. Keep a real zero.
+
+For a Price (USD) column, set both fraction limits. The default rounds to one decimal place.
+`formatNumber(price, "en-US", {"minimumFractionDigits": 2, "maximumFractionDigits": 2})` prints
+"2.75" for 2.75, "0.00" for zero and "Not set" for a missing price.

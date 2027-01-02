@@ -77,6 +77,11 @@ try {
     expect(`${name} has a row in the guide`, guide.includes(`\n| \`${name}\` |`), 'no row')
   }
   for (const file of readdirSync(join(HERE, 'fixtures'))) expect(`${file} is used`, proof.includes(`['${file}', '`), 'not in check-rules.mjs')
+  // The form example must select the label rule alone and reach browser launch.
+  const skill = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8')
+  const labels = skill.match(/`--rules ([^\s`]+)`/)?.[1]
+  expect('label rule in the skill', labels === 'label-target', labels)
+  refuses('select the label rule', [stub, PAGE, '--rules', labels ?? ''], 'no chromium to run')
   // The states in the guide are read as they stand.
   const example = guide.match(/```json\n([\s\S]*?)```/)?.[1] ?? ''
   states('the example in the guide', example, 'no chromium to run')
