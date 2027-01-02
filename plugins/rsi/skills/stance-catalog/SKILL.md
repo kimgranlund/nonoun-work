@@ -15,7 +15,7 @@ user-invocable: true
 # stance-catalog
 
 Use as conductor only. Never give a participant this catalog or the team list.
-Use Python 3 from this installed skill's folder with the plugin's scripts present.
+Run Python 3 from this skill's folder in the full plugin. Keep its scripts, schemas and hooks together.
 
 ## Stance record
 
@@ -52,8 +52,8 @@ use a disposable project. Use `python3 ../../scripts/conductor.py` with these ar
    `problem_statement` separately. Use `init --problem <text-file> --n 3 --seed 7 --config <file>`
    with JSON file `{"r_max":{"solving":1}}`. Append `--run <returned-run>` from now on.
    Run `brief-freeze --approved <brief-file>`, then `stances --phase solving`. This
-   persists its own draw in `stances/solving` under the run. Use its roster.
-2. For each roster id log phase, round and id in the run’s `spawns.log`. Run `packet` then `ingest --return <json-file>`, both with
+   persists its own draw in `stances/solving`. Use keys from `phase2/participants.json` under the run (e.g. `P1`), never stance ids like `S1`.
+2. For each simulated spawn, including Closing, append one JSON line to the run’s `spawns.log`, e.g. `{"phase":"solving","round":0,"agent":"P1"}`. Run `packet` then `ingest --return <json-file>`, both with
    `--recipient <id>`. After all pass (`ok: true`) run `relay` (require empty `failures`),
    `verdict`, then `route`. Add `--phase solving --round <r>` to every command here.
    Start at 0. On `advance` repeat at `next_round`. Stop on unexpected results.
