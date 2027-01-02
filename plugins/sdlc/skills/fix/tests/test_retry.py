@@ -65,7 +65,11 @@ Correct total.py.
             script("steps", "lint", handoff)
             lane, skip = [next(part for part in doc.split("`") if part.startswith(prefix))
                           for prefix in ("- lane: fix", "- skip: planner")]
-            (task / "skips.md").write_text(f"## Lane\n{lane}\n## Skipped\n{skip}\n")
+            self.assertIn("reuse existing headings", doc)
+            script("steps", "lane", task)
+            skips = task / "skips.md"
+            records = skips.read_text().replace("## Skipped", f"{lane}\n\n## Skipped")
+            skips.write_text(records.rstrip() + f"\n{skip}\n")
 
             def dispatch(role, report, change=None):
                 launch = json.loads(script("dispatch", "prepare", role, "L1", handoff))
@@ -95,6 +99,7 @@ Correct total.py.
             script("tickets", "--root", ".sdlc", "close", "total", "--changed", "Charge for both items")
             self.assertIn("status: done", ticket.read_text())
             self.assertIn("## Outcome", ticket.read_text())
+            self.assertIn("lane: fix L1", ticket.read_text())
             self.assertNotIn("read the result from `<role>-<level>.md`", doc,
                              f"That reads {checks[0].name}, but the pass is in {report.name}")
             for token in ("result path", "rebuild", "verify L1", "`done`", "## Previous attempt"):
