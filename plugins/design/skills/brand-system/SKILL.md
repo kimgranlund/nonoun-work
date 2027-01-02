@@ -1,39 +1,80 @@
 ---
 name: brand-system
 description: >-
-  Find or trace an already approved brand mark, wordmark, icon, optical master,
-  or scoped asset for a real touchpoint, logical size, density and source revision.
-  Inventory brand authorities, rights, adoption and evidence; reconcile actual
-  applications without authoring a new identity. NOT new positioning or identity
-  (brand-design:make-brand), rubric scoring (brand-design:check-brand-rubric),
-  drawing or optically adjusting UI icons (ui-iconographer), or product component
-  and semantic token design (ui-design-system).
+  Create or extend a brand system for a project or companion app, including
+  mixed requests to find existing assets and draft a system or UI guide.
+  Start with the working foundation. For lookup, inventory, audit or verification
+  alone, trace approved marks, wordmarks, icons, optical masters, rights, adoption
+  and evidence by touchpoint, logical size, density and source revision. Read only.
+  For standalone positioning or identity use brand-design:make-brand, for scoring
+  brand-design:check-brand-rubric, for UI icon drawing and optical adjustments
+  ui-iconographer, and for components and semantic tokens ui-design-system.
 ---
 
 # Brand system
 
 Write new authority summaries in American English. Keep approved brand copy, source quotations, official names and field names intact. Follow the user’s requested language or locale.
 
-A brand system is a read-only map of what is authoritative, how it may be expressed,
-where it is used, and what evidence supports its use. A shared method does not impose
-a shared aesthetic. Start from the brand and the actual consumer, not a template.
-
 ## Route by the requested outcome
 
-Ask what the audience needs to do with the result only when it changes the work. Keep lookup read-only. Track ownership, permission, adoption, verification, approval and publication separately. Presence in a header proves usage alone.
+Respect explicit limits. Ask what the audience needs to do only when it changes
+the work. For lookup, inventory, audit or verification alone, use the read-only
+jobs below and end with findings. For a settled craft brief, apply the supplied
+decisions without reopening strategy.
+
+Track ownership, permission, adoption, verification, approval and publication
+separately. Presence in a header proves usage alone.
 
 | Request | Route if available | Without that peer |
 | --- | --- | --- |
 | Which approved logo goes on the ticket? | Stay here | Resolve the source, size and usage scope below. |
-| Develop a position or a mixed brief | `make-brand` for strategy or `creative-team` for mixed work | State the reader, promise, open decisions and evidence. |
+| Make or extend a brand system, alone or with other work | Follow the foundation steps below. Use `creative-team` for mixed work. | Draft here and show how the decisions shape the requested work. |
+| Develop just the position | `make-brand` | State the audience, alternative, promise, evidence and open decisions. |
 | Show the brand in print and on screen | `brand-expression` | Draft a rule, two applications and a counterexample. |
 | Make a guide for brand owners | `make-brand-guidelines` | Separate adopted rules, proposals, examples and owners. |
 | Document a themed button for builders | `ui-design-system` | Trace inputs, states and a rendered change. |
 | Draw an icon to a settled spec | `ui-iconographer` | Follow the supplied grid and check the target size. |
 
-For “find our logo and design a new guide”, resolve the asset first. Carry its restrictions into the draft. If rights are missing, use a labeled placeholder. Creative work never writes back to the authority map by implication.
+For a mixed request like “find our logo and draft a system”, resolve the asset
+first. Report the result and carry restrictions into a separate draft. Missing
+or conflicting authority blocks reuse. Use a labeled placeholder and continue
+with the independent decisions.
 
-## Choose a job
+## Create or extend a brand system
+
+1. **Recover decisions first.** Keep the survey read-only. Use
+   `brand-design:check-brand-orientation` if available. Otherwise follow
+   the [authority map](references/authority-map.md)
+   from the brief and project entry through one relevant decision, its application
+   and any recorded result. Cite owner, source, revision and scope where known.
+   Separate decisions from observed use. For a companion, distinguish requested
+   family cues from what the new product can claim. Never inherit audience,
+   history or rights by association. Name conflicts and gaps in what you could
+   inspect. If both audience and purpose are unknown, ask who needs to do what.
+2. **Return the working foundation before choosing a mark or styling a guide.**
+   Use the draft method in `brand-design:make-brand` when available. Cite
+   applicable decisions and draft only the gaps in the same response. With either
+   peer missing, use the steps here and say which deeper survey or strategy work
+   you skipped. A brief alone can support a provisional draft. No manifest or
+   corpus is required. Label each proposal and assumption. Where evidence runs
+   out or conflicts, name the question that would settle the choice.
+   - Who needs what, and what would they do instead? State the position, promise,
+     evidence and its limits. Separate an ambition from what works today.
+   - Name one concise brand idea. Give it at least two pillars, each with a
+     decision it changes, a tempting option it rules out and the cost.
+   - Compare two creative territories for that idea on the same application and
+     hard case. Show how each looks and reads, what it costs and why one holds
+     up better. If the direction is settled, test that one in both situations.
+   - Show the voice in an ordinary moment and in bad news. Pair words to use
+     with words to avoid. Explain what stays constant as the tone changes.
+3. **Apply it.** Deliver the requested work and show which foundation decision
+   drives each proposed rule or example. Use `brand-expression` if available
+   for deeper development.
+   While the strategy is open, use samples to test it and flag what still needs
+   confirmation before finishing the identity. Keep proposals out of the asset
+   index. Drafting grants no approval, write-back or publication rights.
+
+## Read-only asset jobs
 
 - **Discover or extract:** inventory corpus, voice, identity, UI and application
   sources. Follow owners and evidence; stop when authority is absent or conflicting.
@@ -42,7 +83,7 @@ For “find our logo and design a new guide”, resolve the asset first. Carry i
 - **Reconcile:** compare the intended identity with its current consumer and proof.
   Distinguish decision, adoption, verification and publication.
 
-## Work one traceable slice
+### Work one traceable slice
 
 1. See [authority boundaries](references/authority-map.md). Find the
    existing project-owned record before making a manifest. Do not reauthor strategy,
@@ -77,11 +118,8 @@ The second lookup is ambiguous (exit 4). For a 32 px listing use
 surface listing, logicalPx 32 and density 1. See the contract for discovery,
 queries, return values, visibility and versions.
 
-Optional peers include brand-design for strategy, orientation, corpus or
-rubric work, ui-design-system for component semantics, specialist design skills for
-implementation, and context:agent-contracts for general runtime contracts. Their
-absence leaves results unchanged. This reader creates no
-brand corpus, Brand Atlas, delivery pipeline, or integration with those plugins.
+The reader works without peers. It creates no brand corpus, Brand Atlas,
+delivery pipeline or plugin integration.
 
 ## Handoff
 
