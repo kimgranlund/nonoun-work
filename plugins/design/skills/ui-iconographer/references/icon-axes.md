@@ -1,6 +1,6 @@
 # Which variants can the family supply?
 
-Start with resolved family rules for the intended use. Keep the existing static paths for a family without axes. A request for a new variant needs explicit support. The [capability record and worked resolver](../scripts/icon-axes.mjs) cover a rectangular frame and a separate pickup study. The cut in this study sets no policy for other pickups.
+Start with resolved family rules for the intended use. Keep the existing static paths for a family without axes. A request for a new variant needs explicit support. The [capability record and worked resolver](../scripts/icon-axes.mjs) include a rectangular frame and a separate pickup study. The table gives the settings for these two examples. The cut in this study sets no policy for other pickups.
 
 ## Resolve the request
 
@@ -20,6 +20,32 @@ The [existing selector](proof.md#give-one-icon-several-drawings) takes the compa
 
 Check contour count and order, winding, start landmark, command types, unique point roles and sequence. Matching point counts can conceal a shifted start. Even an [exact split](icon-curves.md#insert-a-crown) in one master breaks correspondence. Stop on missing landmarks or discrete alternatives. Never insert points or drop a window to force a match.
 
-This example supports only closed straight-sided contours for interpolation. It checks each frame endpoint against the specified rectangle before moving corresponding corners linearly. At weight 2 and grade 0.5 the opening runs from 6.5 to 25.5 in both directions. The outer edges stay at 4 and 28. Across both weights the counter stays at least 16 units wide. The centre anchor stays at (16,16) and advance stays 32 units. A new shape needs its own counter and alignment checks.
+## Supply your own masters
 
-Run `node --test tests/icon-axes.test.mjs` from the skill directory. The tests exercise the corners, quartiles, middle and both sides of the optical changes. `axisTrial()` returns each sampled decision and paired 1× and 2× SVG exports. Check those rasters at the same CSS size in the product before adopting a drawing. The vector checks alone cannot establish recognition or pixel fit.
+For a continuous weight, put the two endpoint drawings in the icon's `masters` array, lighter first. Give the weight axis a finite increasing range and use grade 0. This example requests the midpoint.
+
+```js
+import {capabilities, resolveVariant} from './scripts/icon-axes.mjs'
+
+function petal(x) {
+  return [{id:'edge', nodes:[
+    {role:'base', op:'M', xy:[4,24]},
+    {role:'tip', op:'C', xy:[4,x,x,4,27,5]},
+    {role:'heel', op:'Q', xy:[26,24,16,25]}
+  ]}]
+}
+const family = {
+  axes:{...capabilities.axes, weight:{kind:'continuous', range:[100,500], default:100}},
+  icons:{leaf:{advance:30, anchor:[15,16], masters:[petal(12),petal(8)]}}
+}
+const decision = resolveVariant(family,'leaf',{weight:300})
+// decision.paths[0].d is M4 24C4 10 10 4 27 5Q26 24 16 25Z
+```
+
+For discrete weights and continuous grade, use `masters:{2:[light,heavy]}` for weight 2, with the pair at grades 0 and 1. Keep the advance and anchor fixed on the icon record. The resolver checks both drawings even at an endpoint. It moves every coordinate linearly, including Bézier controls. Each contour starts with one absolute move (`M`). Use absolute lines (`L`), quadratic curves (`Q`) or cubic curves (`C`) with controls before the endpoint in SVG order. Closure is implicit. Name each landmark by its meaning, independent of position. The resolver trusts those names.
+
+Use one simple outer contour followed by any openings, wound the other way. The [vector check](icon-geometry.md) flattens curves for measurement at 0.001 source unit tolerance. The resolver checks crossings, containment and winding at both ends and the requested position. It refuses more than 4096 flattened points. `opening` is the smallest width or height of the openings' bounding boxes. Set a positive `minOpening` to require that span. A narrow throat can be smaller. Inspect fine gaps at the intended size and sample other weights separately.
+
+The sample's `square-frame` profile also fixes the endpoint rectangles and alignment. At weight 2 and grade 0.5 the opening runs from 6.5 to 25.5 in both directions. The outer edges stay at 4 and 28. Across both weights the counter stays at least 16 units wide. The centre anchor stays at (16,16) and advance stays 32 units. A new shape needs its own counter and alignment checks.
+
+Run `node --test tests/icon-axes.test.mjs tests/icon-family-blend.test.mjs` from the skill directory. The tests exercise the corners, quartiles, middle and both sides of the optical changes. `axisTrial()` returns each sampled decision and paired 1× and 2× SVG exports. Check those rasters at the same CSS size in the product before adopting a drawing. The vector checks alone cannot establish recognition or pixel fit.

@@ -1,8 +1,9 @@
 import './node-version.mjs'
 import {checkDrawings, pick} from './proof.mjs'
-import {escape, positive} from './input.mjs'
+import {geometry, slice} from './icon-geometry-vector.mjs'
+import {escape, positive, requireValue as check} from './input.mjs'
 
-// This study admits only line contours with explicit landmark names.
+// The frame study keeps its own stricter endpoint contract.
 const corners = ['topLeft','topRight','bottomRight','bottomLeft']
 function rectangle(id, inset, reverse = false) {
   const end = 32 - inset
@@ -42,61 +43,155 @@ export const capabilities = {
   },
   icons: {
     frame: {
-      advance:32, anchor:[16,16], minOpening:16,
+      profile:'square-frame', advance:32, anchor:[16,16], minOpening:16,
       masters: {2:[frame(6),frame(7)], 3:[frame(7),frame(8)]},
       solid:frame(6).slice(0,1)
     },
     pickup: {
       id:'pickup', weight:2, grade:0, fill:'outline', fallback:'compact',
       drawings:[
-        vehicle('compact',{from:16,below:24},[body]),
+        vehicle('compact',{from:16,below:24,reason:'The window would crowd the cab at this size.'},[body]),
         vehicle('window',{from:24},[body,windowPane])
       ]
     }
   }
 }
 
-function signature(contours) {
-  const seen = new Set()
-  return contours.map(({id,nodes}) => {
-    if (!id || seen.has(id) || nodes.length < 3) throw Error('Invalid contour')
-    seen.add(id)
+const arity = {M:2,L:2,Q:4,C:6}
+const named = value => typeof value === 'string' && value.trim()
+
+function correspondence(a,b) {
+  check(Array.isArray(a) && Array.isArray(b) && a.length && a.length === b.length,'Different or empty contour count')
+  const ids = new Set()
+  for (const [i,{id,nodes}] of a.entries()) {
+    check(named(id) && !ids.has(id),'Missing or duplicate contour id')
+    ids.add(id)
+    check(id === b[i].id,'Different contour order or id')
+    const other = b[i].nodes
+    check(Array.isArray(nodes) && Array.isArray(other) && nodes.length === other.length,'Different point count in '+id)
+    check(nodes.length >= 2,'Too few points in '+id)
+    if (nodes.length>2 && nodes[0].role===other[0].role &&
+        nodes.slice(1).every((node,j) => node.role===other.at(-1-j).role))
+      throw Error('Reversed point direction in '+id)
     const roles = new Set()
-    let area = 0
-    for (const [i,{op,role,xy}] of nodes.entries()) {
-      if (!role || roles.has(role) || op !== (i ? 'L' : 'M') ||
-          xy.length !== 2 || !xy.every(Number.isFinite)) throw Error('Missing or invalid landmark')
+    for (const [j,{role,op,xy}] of nodes.entries()) {
+      check(named(role) && !roles.has(role),'Missing or duplicate point role in '+id)
       roles.add(role)
-      const [x,y] = nodes[(i+1)%nodes.length].xy
-      area += xy[0]*y - xy[1]*x
+      check(role === other[j].role,(j ? 'Different point role or order in ' : 'Different start point in ')+id)
+      check(op === other[j].op && (j ? ['L','Q','C'].includes(op) : op === 'M'),'Different or invalid point kind at '+role)
+      for (const coords of [xy,other[j].xy])
+        check(Array.isArray(coords) && coords.length === arity[op] && [...coords].every(Number.isFinite),
+          'Invalid coordinates at '+role)
     }
-    if (!Number.isFinite(area) || !area) throw Error('Degenerate winding')
-    return [id, Math.sign(area), ...roles]
-  })
-}
-
-// Compare both masters to the declared landmark order, including the first node.
-export function compatible(a,b) {
-  return a.length > 0 && JSON.stringify(signature(a)) === JSON.stringify(signature(b))
-}
-
-function blend(record, weight, grade) {
-  const [a,b] = record.masters[weight]
-  if (!compatible(a,b) || !compatible(a,frame(6))) throw Error('Incompatible landmarks')
-  for (const [i,master] of [a,b].entries()) {
-    if (master.map(path).join('') !== frame(4+weight+i).map(path).join(''))
-      throw Error('Invalid endpoint geometry')
   }
-  // Both endpoints are symmetric frames. Interpolate one inset so opposite
-  // sides share the same rounding at fractional grades.
-  const opening = 4 + weight + grade
-  const contours = frame(opening)
-  if (record.advance !== 32 || record.anchor[0] !== 16 || record.anchor[1] !== 16 ||
-      32-2*opening < record.minOpening || opening <= 4)
-    throw Error('Lost counter, advance or alignment')
-  return {kind: grade === 0 || grade === 1 ? 'named' : 'interpolation',
-    name:'frame-'+weight+'-'+grade, paths:[{d:contours.map(path).join('')}],
-    opening:32-2*opening, advance:record.advance, anchor:record.anchor}
+}
+
+const cross = ([x,y],[u,v],[p,q]) => (u-x)*(q-y)-(v-y)*(p-x)
+const apart = (a,b,c,d) => Math.max(a,b)<Math.min(c,d) || Math.max(c,d)<Math.min(a,b)
+function intersects(a,b,c,d) {
+  return !apart(a[0],b[0],c[0],d[0]) && !apart(a[1],b[1],c[1],d[1]) &&
+    cross(a,b,c)*cross(a,b,d)<=0 && cross(c,d,a)*cross(c,d,b)<=0
+}
+
+function touches(a,b) {
+  for (let i=1; i<a.length; i++) {
+    for (let j=a===b ? i+2 : 1; j<b.length; j++) {
+      if (a===b && i===1 && j===b.length-1) continue
+      if (intersects(a[i-1],a[i],b[j-1],b[j])) return true
+    }
+  }
+  return false
+}
+
+function inside([x,y],polygon) {
+  return slice([{paths:[polygon]}],y).some(([left,right]) => left<x && x<right)
+}
+
+// Use the same flattened curves as the geometry check. Keep the original
+// commands for export. Every contour after the rim is a separate counter.
+function inspect(contours) {
+  const d = contours.map(path).join('')
+  const {shapes} = geometry({paths:[{d}]},.001)
+  const polygons = shapes[0].paths
+  // Bound pairwise segment checks for unusually complex drawings.
+  check(polygons.reduce((n,p) => n+p.length,0)<=4096,'Too many segments to verify openings')
+  const directions = []
+  let opening = Infinity
+  for (const [i,points] of polygons.entries()) {
+    const area = points.slice(1).reduce((sum,[x,y],j) => sum+points[j][0]*y-points[j][1]*x,0)
+    check(Number.isFinite(area) && area && !touches(points,points),
+      i ? 'Lost or crossed opening' : 'Degenerate or crossed outline')
+    directions.push(Math.sign(area))
+    if (!i) continue
+    check(directions[i] !== directions[0],'Opening direction must oppose rim')
+    check(inside(points[0],polygons[0]),'Lost opening inside rim')
+    for (let j=0; j<i; j++) {
+      const other = polygons[j]
+      check(!touches(points,other) && (!j || !inside(points[0],other) && !inside(other[0],points)),
+        'Opening touches rim or overlaps another opening')
+    }
+    for (const axis of [0,1]) {
+      const coords = points.map(p => p[axis])
+      opening = Math.min(opening,Math.max(...coords)-Math.min(...coords))
+    }
+  }
+  return {d,directions,opening:opening===Infinity ? undefined : opening}
+}
+
+function sameDirections(a,b) {
+  check(a.directions.every((sign,i) => sign === b.directions[i]),'Different contour direction')
+}
+
+function endpoints(a,b) {
+  correspondence(a,b)
+  const ends = [inspect(a),inspect(b)]
+  sameDirections(...ends)
+  return ends
+}
+
+export function compatible(a,b) {
+  try {
+    endpoints(a,b)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function blend(record, id, axis, weight, grade) {
+  const continuous = axis?.kind === 'continuous'
+  const pair = continuous ? record.masters : record.masters?.[weight]
+  check(Array.isArray(pair) && pair.length === 2,'Expected two masters for this weight')
+  let t = grade
+  if (continuous) {
+    check(grade === 0,'Weight masters require grade 0')
+    const [low,high] = axis.range
+    check(Number.isFinite(low) && Number.isFinite(high) && low<high,'Invalid weight range')
+    t = (weight-low)/(high-low)
+  }
+  check(t>=0 && t<=1,'Blend outside master range')
+  const [a,b] = pair
+  const ends = endpoints(a,b)
+  const {anchor,advance,minOpening} = record
+  check(positive(advance) && Array.isArray(anchor) && anchor.length===2 && [...anchor].every(Number.isFinite),
+    'Invalid advance or alignment')
+  if (record.profile === 'square-frame') {
+    check(advance===32 && anchor[0]===16 && anchor[1]===16,'Invalid frame alignment')
+    for (const [i,end] of ends.entries()) {
+      const expected = frame(4+weight+i)
+      correspondence(expected,pair[i])
+      check(end.d===expected.map(path).join(''),'Invalid frame endpoint geometry')
+    }
+  }
+  const namedEnd = t===0 || t===1
+  const sample = namedEnd ? ends[t] : inspect(a.map(({nodes},i) => ({
+    nodes:nodes.map(({op,xy},j) => ({op,xy:xy.map((v,k) => v+(b[i].nodes[j].xy[k]-v)*t)}))
+  })))
+  sameDirections(ends[0],sample)
+  if (minOpening !== undefined)
+    check(positive(minOpening) && [...ends,sample].every(s => s.opening>=minOpening),'Lost minimum opening')
+  return {kind:namedEnd ? 'named' : 'interpolation',
+    name:id+'-'+weight+'-'+grade, paths:[{d:sample.d}],opening:sample.opening,advance,anchor}
 }
 
 export function resolveVariant(family, id, request = {}) {
@@ -119,7 +214,7 @@ export function resolveVariant(family, id, request = {}) {
         axis.kind === 'unsupported' && value !== axis.default) return reject('Unsupported '+key)
     options[key] = value
   }
-  const {size,weight,grade,fill} = options
+  const {size,weight,grade=0,fill} = options
   try {
     if (record.drawings) {
       if (weight !== record.weight || grade !== record.grade || fill !== record.fill)
@@ -127,13 +222,13 @@ export function resolveVariant(family, id, request = {}) {
       checkDrawings(record)
       const {drawing,caption} = pick(record,size)
       return {kind:caption.includes('fallback outside') ? 'fallback' : 'named',
-        size,name:drawing.name,paths:drawing.paths,reason:caption}
+        size,name:drawing.name,paths:drawing.paths,reason:drawing.reason ? caption+'. '+drawing.reason : caption}
     }
     if (fill === 'solid') {
-      if (grade || weight !== 2) return reject('Solid has no weight or grade variants')
+      if (!record.solid || grade || weight !== 2) return reject('Solid has no weight or grade variants')
       return {kind:'named',size,name:'solid',paths:[{d:record.solid.map(path).join('')}]}
     }
-    return {size,...blend(record,weight,grade)}
+    return {size,...blend(record,id,axes.weight,weight,grade)}
   } catch (error) {
     return reject(error.message)
   }
