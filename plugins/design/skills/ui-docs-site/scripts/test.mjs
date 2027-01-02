@@ -34,6 +34,42 @@ writeFileSync(join(dir, 'cem.json'), JSON.stringify({ modules: [{ declarations: 
 const cem = node([join(here, 'adapters/custom-elements.mjs'), join(dir, 'cem.json'), 'x-chip', '--options', 'tone,disabled', '--content', 'New', '--kit', 'X', '--version', '1']), rec = cem.code ? {} : JSON.parse(cem.out.slice(cem.out.indexOf('{')));
 ok('a custom element becomes a valid record', cem.code === 0 && !problems(rec).length, cem.out); ok('its variants are right', rec.renderings?.['strong/on']?.preview === '<x-chip tone="strong" disabled>New</x-chip>' && rec.renderings?.['plain/off']?.preview === '<x-chip>New</x-chip>'); ok('its private member is left out', !cem.out.includes('secret')); ok('an unknown tag is refused', node([join(here, 'adapters/custom-elements.mjs'), join(dir, 'cem.json'), 'x-nope']).code === 1);
 
+// Follow the guide's actual manifest command. Use Node arguments, never a shell.
+if (!process.argv.includes('--child')) {
+  const commands = readFileSync(join(here, '../SKILL.md'), 'utf8').split('\n');
+  const argsFor = (script) => commands.find(line => line.startsWith(`node <skill>/scripts/${script}.mjs `)).split(' #')[0].trim().split(/\s+/).slice(2);
+  const [tagFile, ...args] = argsFor('adapters/custom-elements');
+  const [redirect, record] = args.splice(-2);
+  ok('guide creates the site input folder and writes its record', commands.includes('mkdir -p records') && redirect === '>' && record === 'records/my-button.json');
+  const demo = join(dir, 'demo');
+  mkdirSync(join(demo, 'records'), { recursive: true });
+  writeFileSync(join(demo, 'custom-elements.json'), JSON.stringify({ modules: [{ declarations: [{
+    tagName: 'my-button', summary: 'Save a draft.', attributes: [
+      { name: 'loading', type: { text: 'boolean' } },
+      { name: 'disabled', type: { text: 'boolean' }, description: 'Unavailable.' },
+    ],
+  }] }] }));
+  const skin = readFileSync(join(here, '../references/skin.md'), 'utf8').split('```js\n')[1].split('```')[0];
+  writeFileSync(join(demo, 'skin.mjs'), skin);
+  const got = node([join(here, 'adapters/custom-elements.mjs'), tagFile, ...args], { cwd: demo });
+  if (got.code !== 0) throw new Error(got.out);
+  if (!/^(records\/)?[a-z-]+\.json$/.test(record)) throw new Error('Expected a local record filename');
+  writeFileSync(join(demo, record), got.out);
+  const built = node([join(here, 'build.mjs'), ...argsFor('build')], { cwd: demo });
+  const [html, flag, source] = argsFor('check-page');
+  ok('guide builds with the skin example', built.code === 0, built.out);
+  ok('guide checks the page and record it built', html === 'my-button.html' && flag === '--record' && source === record, built.out);
+  if (built.code === 0) for (const file of ['my-button.html', 'my-button.md']) {
+    const page = readFileSync(join(demo, file), 'utf8');
+    ok(`${file} names the missing description and keeps the documented one`, /loading.{0,200}No description in the manifest\./s.test(page) && page.includes('Unavailable.') && !page.includes('TODO:'));
+  }
+  const sample = JSON.parse(got.out);
+  ok('guide includes the loading state', sample.renderings.on?.preview === '<my-button loading>Save</my-button>');
+  ok('adapter reports only missing descriptions', sample.sections.find(s => s.id === 'attributes').blocks[0].items.map(x => x.text).join(' ') === 'No description in the manifest. Unavailable.');
+  const siteBuild = node([join(here, 'build-site.mjs'), ...argsFor('build-site')], { cwd: demo });
+  ok('guide builds the site from the same record', siteBuild.code === 0, siteBuild.out);
+}
+
 // A child using the test folder as its working folder must still find the page with a relative TMPDIR.
 const audit = node([join(here, 'audit.mjs'), join(dir, 'button.html')], { cwd: dir }); ok('the audit finds the Markdown version', /ok +Markdown version: button\.md/.test(audit.out), audit.out); writeFileSync(join(dir, 'bare.html'), '<title>x</title><div id="app"></div><a href="#/a"></a><a href="#/b"></a><a href="#/c"></a><a href="#/d"></a>'); const poor = node([join(here, 'audit.mjs'), join(dir, 'bare.html')]); ok('the audit names the gaps of an empty shell', ['almost no text', '#/ addresses', 'no Markdown', 'h1: none'].every((x) => poor.out.includes(x)), poor.out);
 

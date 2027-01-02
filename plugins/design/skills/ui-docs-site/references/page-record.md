@@ -43,7 +43,7 @@ An adapter is a short script that reads the kit and prints a record. It is the o
 1. Read the version from the package, not from memory.
 2. Derive `options` from the kit's own list of values. Leave out options that change nothing a reader can see.
 3. Make each code form by the kit's own rules or its own renderer. Never write a form's markup by guessing.
-4. Fill each section from one source. Leave out a section with no facts.
+4. Fill each section from one source. Leave out a section with no facts. For a state found only in code, add a `rows` item such as `{"name":"loading","text":"Undocumented state."}` and cite the code in the section’s `source`.
 5. Take today's section ids from the live page into `page.previousIds`, and give each a home with `aliases`.
 
 What the kit has decides where to start:
@@ -51,7 +51,7 @@ What the kit has decides where to start:
 | The kit has | Do this |
 |---|---|
 | JSON or TypeScript contracts | Import them. Most sections come straight across |
-| A Custom Elements Manifest | Run `scripts/adapters/custom-elements.mjs`. It gives attributes, events, slots, parts and style properties. It can't give when to use it, the keyboard or lengths: the format has no place for them |
+| A Custom Elements Manifest | Run `scripts/adapters/custom-elements.mjs`. It gives attributes, events, slots, parts and style properties. Use `--options tone,loading` for the full picker list including flags. Omit it for up to three non-flag lists. Replace any `TODO` before shipping. It can't give when to use it, the keyboard or lengths: the format has no place for them |
 | React, Vue or Svelte props in types | Read them with the project's own type tooling (its docgen, or the TypeScript compiler). Import the component and render it on the server for the previews |
 | Storybook | Read each story's `args` and `argTypes` for options and defaults. Treat the stories' text as a draft: it is often thin |
 | Only CSS classes | Read the class names from the built stylesheet and write the record by hand. Get the lengths with `--measure` |

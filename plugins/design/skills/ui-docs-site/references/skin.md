@@ -1,13 +1,12 @@
 # Skin
 
-The page's structure is fixed and its look comes from the kit. A skin is one module with a default export; every field is optional. With no skin, the page uses system colors and native controls and is complete.
+The page's structure is fixed and its look comes from the kit. A skin is one module with a default export; every field is optional. Save this as `skin.mjs` beside your local `kit.css`. Adapt the tokens and load any component scripts in `head`. See [neutral](../examples/neutral/skin.mjs) for a complete button override. Omit `--skin skin.mjs` for native controls and system colors.
 
 ```js
 export default {
-  head: '<link rel="stylesheet" href="https://cdn.example/kit@1.0.0/kit.css">',
+  head: '<link rel="stylesheet" href="kit.css">',
   css: ':root { --docs-bg: var(--ground); --docs-fg: var(--ink); --docs-accent: var(--link); }',
   theme: { attr: 'data-theme', light: 'light', dark: 'dark' },
-  button: ({ label, attrs }) => `<kit-button ${attributes(attrs)}><span data-docs-label>${label}</span></kit-button>`,
 };
 ```
 

@@ -1,6 +1,6 @@
 # Examples
 
-Three Button pages from the same record shape and the same build. Open the `.html` in a browser and the `.md` beside it.
+Three Button pages from the same record shape and the same build. Start with neutral offline. Read the other two as source until you have checked their external requests.
 
 | | [neutral](neutral/) | [nowind](nowind/) | [affine](affine/) |
 |---|---|---|---|
@@ -39,11 +39,11 @@ The check needs Playwright and Chromium. Set `PLAYWRIGHT_FROM` to a project with
 ```sh
 # neutral
 node "$S/check-page.mjs" button.html --record record.json
-# NOWIND and Affine UI load assets from the CDN
+# NOWIND and Affine UI only after reviewing every external request
 node "$S/check-page.mjs" button.html --record record.json --open
 ```
 
-To check the local kit instead, add these `--serve` options to the command for your kit. Keep `--open` for Google Fonts and NOWIND’s Phosphor icons, or map those requests too.
+To check the local kit instead, add these `--serve` options to the command for your kit. Drop `--open` and map Google Fonts and NOWIND’s Phosphor icons too, or report the missing requests.
 
 - NOWIND uses `--serve "https://cdn.jsdelivr.net/npm/nowind-ui@1.11.0/=$KIT/packages/nowind-ui"`.
 - Affine UI uses `--serve "https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.55.0/=$KIT/dist/packages/kit"`. Repeat that option twice more, replacing `kit` on both sides with `tokens` and then `icons`.
