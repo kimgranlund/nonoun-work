@@ -221,7 +221,7 @@ export function render(d) {
 
   // 1. The newest release.
   const before = rels.slice(-3, -1).reverse()
-  const last = !newest ? `<section class="sd-section" id="sd-last" data-section="last"><h2>No release in this period</h2>${none(`The collector looked at ${esc(where)}.`)}</section>`
+  const last = !newest ? `<section class="sd-section" id="sd-last" data-section="last"><h2>No release in this period</h2>${none(`The collector checks ${esc(where)}.`)}</section>`
     : `<section class="sd-section" id="sd-last" data-section="last"><article class="sd-entry" id="${relId.get(newest)}" tabindex="-1"><h2>${esc(newest.version)}: ${esc(headline(newest))}</h2>` +
       `<p class="sd-sub">The newest release, ${facts(newest)}. A passed check says that its tests passed. It does not say that the release was tried in use.</p>${releaseBody(newest, 'h3')}</article>` +
       `<h3 class="sd-part">The two releases before</h3>${before.length ? `<ul class="sd-before">${before.map((r) => `<li><a href="#${relId.get(r)}">${esc(r.version)}</a>: ${esc(headline(r))}, ${facts(r)}</li>`).join('')}</ul>` : ''}${before.length < 2 ? none(before.length ? 'No other release before it on this page.' : 'No release before it on this page.') : ''}</section>`
@@ -246,7 +246,7 @@ export function render(d) {
   const learned = section('open', `Open learnings: ${open.length}`,
     (open.length ? `<p class="sd-sub">Newest first. Ages count to ${d.period.end}, the last day of this page. Answer in place; your answers stay in this browser.</p>${cards(open.slice(0, OPEN_SHOWN))}` +
       (open.length > OPEN_SHOWN ? more(plural(open.length - OPEN_SHOWN, 'older open learning'), cards(open.slice(OPEN_SHOWN))) : '')
-      : none(d.learnings.length ? 'Every learning in this digest is settled.' : `No learning in this digest. The collector looked at ${LEARNING_SOURCES}.`)) +
+      : none(d.learnings.length ? 'Every learning in this digest is settled.' : `No learning in this digest. The collector checks ${LEARNING_SOURCES}.`)) +
     // answers saved for a learning that is not open here; feedback.js fills it and shows it only when there is one
     `<details class="sd-more sd-aside" hidden><summary></summary><ul><li class="sd-held-row"><span></span><div><button type="button" class="sd-discard">Discard it</button></div></li></ul></details>` +
     (open.length ? `<section class="fb-overall" aria-labelledby="sd-fb-h"><h3 id="sd-fb-h">Send the answers</h3><p class="fb-sum" aria-live="polite"></p>` +
@@ -281,7 +281,7 @@ export function render(d) {
       chart('tickets', 'Tickets by plugin', shipped, (m) => plural(m, 'ticket'), () => (partial && !ticketIds.length ? '' : `${ticketCount(ticketIds.length, partial)} in all.`)) +
       (plugins.length ? `<ul class="sd-legend">${plugins.map((p) => `<li><i class="${colour.get(p)}"></i>${esc(p)}</li>`).join('')}</ul>` : '') +
       more('The numbers of every release', `<ul class="sd-numbers">${[...rels].reverse().map((r) => { const [c, i, t] = [costOf(r), ciOf(r), shipped(r)]
-        return `<li><a href="#${relId.get(r)}">${esc(r.version)}</a>: ${esc(c.gap || c.text)}; release CI ${esc(i.gap || i.text)}; ${esc(t.gap || t.text)}</li>` }).join('')}</ul>`))
+        return `<li><a href="#${relId.get(r)}">${esc(r.version)}</a>: ${esc(c.gap || c.text)}; release CI ${esc(r.ci ? i.gap || i.text : 'unknown')}; ${esc(t.gap || t.text)}</li>` }).join('')}</ul>`))
 
   // 4. The last releases on one time axis, a row each; a row opens its release.
   let recent = none('No release to list.')
@@ -341,7 +341,7 @@ export function render(d) {
       return `<li class="sd-entry" id="${at}" tabindex="-1">${md(l.observation)} <small>${C.day(ms(l.at))}, ${STATUSES[l.status]}${l.change === 'none' ? '' : ` by ${change(l)}`}. Cause: ${cause(l)} Evidence: ${evidence(l)} <a class="sd-at" href="#${at}">Address</a></small></li>` }).join('')}</ul>`).join('')) : '',
     flow && more('The flow from plugins to releases', flow, ' sd-flow'),
     links.length ? more(plural(links.length, 'other link'), `<ul class="sd-links">${links.map((l) => `<li>${isUrl(l.url) ? a(l.url, l.label) : esc(l.label)}</li>`).join('')}</ul>`) : '',
-    d.unknown.length ? more(`${plural(d.unknown.length, 'field')} the collector could not read`, `<ul class="sd-unknown">${d.unknown.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>`) : '',
+    d.unknown.length ? more(`${plural(d.unknown.length, 'unknown field')}`, `<ul class="sd-unknown">${d.unknown.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>`) : '',
   ].join('')
 
   const title = `What shipped: ${d.repo.name}, ${d.period.start === d.period.end ? d.period.start : `${d.period.start} to ${d.period.end}`}`

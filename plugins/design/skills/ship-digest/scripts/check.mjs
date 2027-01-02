@@ -111,6 +111,23 @@ const noScript = (html) => html.slice(html.indexOf('<body>'), html.indexOf('<scr
 const B = 'scripts/build.mjs', S = 'references/digest.schema.json'
 const cut = (from, to = '', file = B) => ({ [file]: (t) => edit(t, from, to) })
 const NODE = [
+  { name: 'the guide builds a week with two releases, one recorded price and three unknown fields',
+    controls: { command: cut('digest.json page.html', 'digest.json wrong.html', 'SKILL.md'),
+      cost: cut("NO_COST = 'cost not recorded'", "NO_COST = '$0.00'") },
+    fn: (dir) => {
+      const guide = readFileSync(path.join(dir, 'SKILL.md'), 'utf8')
+      const command = /^node "\$skill\/scripts\/build.mjs" (.+)$/m.exec(guide)
+      if (!command || !guide.includes('assets/week.digest.json')) return false
+      const cwd = mkdtempSync(path.join(tmp, 'week-'))
+      cpSync(path.join(dir, 'assets/week.digest.json'), path.join(cwd, 'digest.json'))
+      const result = spawnSync(process.execPath, [path.join(dir, B), ...command[1].split(' ')], { cwd })
+      const file = path.join(cwd, 'page.html')
+      if (result.status !== 0 || !existsSync(file)) return false
+      const html = readFileSync(file, 'utf8'), trend = partOf(html, 'trend'), more = partOf(html, 'more')
+      return partOf(html, 'head').includes('2 releases, 2 tickets') && trend.includes('On average $2.00 over 1 ticket') &&
+        trend.includes('1.0.2 : cost not recorded; release CI unknown;') && !trend.includes('$0.00') &&
+        more.includes('3 unknown fields') && more.includes('tickets[T-0002].cost.usd')
+    } },
   { name: 'unknown collector fields give one update instruction and no page',
     controls: { hint: cut('Update the design plugin', 'Check the file'), age: cut('may be older than this file'),
       method: cut('through your plugin manager'), minimum: cut('version printed by digest.py collect') },
@@ -225,7 +242,7 @@ const NODE = [
       return texts.length === 4 && /^after the end Cause .* Age new, since 2026-12-21/.test(texts[0]) && /^The design-browser job .* Cause The browser suite runs three engines one after another\. Next step Run the engines side by side\. Age new, since 2026-12-19 Evidence https\S+ \(confirmed\) Address/.test(texts[1]) &&
         /^from yesterday .* Next step Not recorded\. Age 1 day, since 2026-12-18/.test(texts[2]) && /^an old one Cause Not diagnosed\. Next step T-1170 is named for it\. Age 9 days, since 2026-12-10/.test(texts[3]) && texts.every((t) => pills.test(t)) && /Ages count to 2026-12-19/.test(partOf(html, 'open')) &&
         cardsOf(big).length === 13 && cardsOf(closed).length === 3 && /<details class="sd-more"><summary>$/.test(big.slice(0, big.indexOf('3 older open learnings'))) && !cardsOf(html).join().includes('A verifier failed') &&
-        /Every learning in this digest is settled/.test(partOf(page(settled), 'open')) && /No learning in this digest\. The collector looked at verifier fails/.test(partOf(page(DATA['one-release']), 'open')) } },
+        /Every learning in this digest is settled/.test(partOf(page(settled), 'open')) && /No learning in this digest\. The collector checks verifier fails/.test(partOf(page(DATA['one-release']), 'open')) } },
   { name: 'the words are the list of SKILL.md: not confirmed, partly fixed, no action needed, cost not recorded, no independent check, not tested yet; the page never says unverified, and what no reader can open is marked not public',
     controls: { mark: cut("unverified: 'not confirmed'", "unverified: 'unverified'"), mitigated: cut("mitigated: 'partly fixed'", "mitigated: 'mitigated'"), accepted: cut("accepted: 'no action needed'", "accepted: 'accepted'"), cost: cut("NO_COST = 'cost not recorded'", "NO_COST = '$0.00'"), check: cut("NO_CHECK = 'no independent check'", "NO_CHECK = 'unverified'"),
       ticket: cut("t.cost.usd == null ? NO_COST : ", "t.cost.usd == null ? 'unknown' : "), public: cut('>not public</span>', '></span>'), 'the skill': { 'SKILL.md': (t) => edit(t, '| partly fixed |', '| mitigated |') } },
@@ -278,7 +295,7 @@ const NODE = [
       const rows = [...rec.matchAll(/<li class="sd-rec">(.*?)<span class="sd-time"[^>]*>(.*?)<\/span>/gs)], tags = rows.map((m) => Number(/sd-tag" style="left:([\d.]+)%/.exec(m[2])[1])), ticks = (h) => (h.match(/class="sd-tick"/g) || []).length
       const early = clone(DATA.sample); early.tickets[0].lane.opened_at = '2026-12-10T10:00:00-08:00'; const e = page(early), long = grown(3); long.releases[2].tagged_at = '2027-03-01T00:00:00Z'; const out = clone(DATA.sample); out.releases[0].tagged_at = '2026-12-17T10:00:00-08:00'; out.releases[1].tagged_at = '2026-12-18T10:00:00-08:00'; const o = page(out)
       return rows.length === 10 && same(rows.map((m) => />(2\.0\.\d+)</.exec(m[1])[1]), Array.from({ length: 10 }, (_, i) => `2.0.${12 - i}`)) && tags.every((t, i) => !i || t < tags[i - 1]) && Math.abs((tags[0] - tags[1]) - (tags[8] - tags[9])) < 0.05 && Math.abs(tags[9] - 5.15) < 0.05 && /The last 10 releases/.test(textOf(rec)) &&
-        same([...rest.matchAll(/<details class="sd-more[^"]*"><summary>([^<]*)/g)].map((m) => m[1]), ['3 older releases', '3 other learnings', 'The flow from plugins to releases', '3 other links', '15 fields the collector could not read']) && !/<details[^>]* open/.test(noScript(html)) && same([...rest.matchAll(/id="release-([\d-]+)"/g)].map((m) => m[1]), ['2-0-2', '2-0-1', '2-0-0']) &&
+        same([...rest.matchAll(/<details class="sd-more[^"]*"><summary>([^<]*)/g)].map((m) => m[1]), ['3 older releases', '3 other learnings', 'The flow from plugins to releases', '3 other links', '15 unknown fields']) && !/<details[^>]* open/.test(noScript(html)) && same([...rest.matchAll(/id="release-([\d-]+)"/g)].map((m) => m[1]), ['2-0-2', '2-0-1', '2-0-0']) &&
         /1\.0\.62 tagged 12:40, 2 tickets, release CI passed after 25 min, first ticket opened 2026-12-10 10:00, before this axis/.test(partOf(e, 'recent')) && /class="sd-build" style="left:0%/.test(e) && /first ticket opened 13:06/.test(partOf(e, 'recent')) && [d, early, long, DATA.sample, DATA['one-release']].every((x) => { const n = ticks(page(x)); return n >= 1 && n <= 4 }) &&
         !/sd-tag" style="left:0%.*sd-tag" style="left:0%/s.test(o) && /Partly fixed: 1 .*Fixed: 1 .*by T-1162.*No action needed: 1/.test(partOf(html, 'more')) } },
   { name: 'text from the JSON never becomes markup: tags, quotes and a closing script stay text in a title, a note, a learning, a link and the data',
@@ -303,7 +320,7 @@ const NODE = [
   { name: 'a digest without a release, a learning or a link says so part by part, names the days it looked at, and draws nothing',
     controls: { days: cut('d.period.start === d.period.end ? `on ', 'true ? `on '), draw: cut("!rels.length ? none('No release to draw.')", 'false ? 1') },
     fn: async (dir) => { const { page, problems } = await builder(dir), d = clone(DATA.sample); Object.assign(d, { releases: [], tickets: [], learnings: [], links: [], unknown: [] }); const day = page(d); d.period.end = '2026-12-20'; const two = page(d)
-      return problems(d).length === 0 && partOf(day, 'last') === 'No release in this period The collector looked at tags vX.Y.Z tagged on 2026-12-19.' && partOf(two, 'last') === 'No release in this period The collector looked at tags vX.Y.Z tagged from 2026-12-19 to 2026-12-20.' &&
+      return problems(d).length === 0 && partOf(day, 'last') === 'No release in this period The collector checks tags vX.Y.Z tagged on 2026-12-19.' && partOf(two, 'last') === 'No release in this period The collector checks tags vX.Y.Z tagged from 2026-12-19 to 2026-12-20.' &&
         /^What shipped: nonoun-work, 2026-12-19 0 releases, 0 tickets, 0 learnings\./.test(partOf(day, 'head')) && /^What shipped: nonoun-work, 2026-12-19 to 2026-12-20 /.test(partOf(two, 'head')) && partOf(day, 'trend') === 'The trend No release to draw.' && partOf(day, 'recent') === 'The releases No release to list.' && partOf(day, 'more') === 'More Nothing else in this digest.' && same(sectionsOf(day), ORDER) } },
   { name: 'no page holds "undefined", "NaN" or "null", whatever is missing: a job, a time, a title, a repository address, a plugin, a check',
     controls: { seconds: cut("s == null ? '' : `, ${dur(s)}`", '`, ${dur(s)}`'), plugin: cut("tk.get(id)?.plugin || 'unknown'", 'tk.get(id)?.plugin') },

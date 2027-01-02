@@ -520,3 +520,21 @@ test("the router goes around a box, shares no cells it can avoid, and gives up w
   for (const args of [[[100, 0, 40, 280]], [[100, 20, 40, 280]], [[10, 100, 270, 40], [100, 60], [100, 200], down], [[20, 100, 280, 40], [100, 60], [100, 200], down]]) assert.throws(() => around(...args), /no way/);
   assert.throws(() => makeRouter(300, 300, [[100, 0, 40, 300]])([60, 100], [200, 100], right, right), /^Error: no way for an arrow from \[60,100\] to \[200,100\]; fix: raise gap, or name other sides/);
 });
+
+test("the guide renders, builds and checks a five-step flow in a new project", (t) => {
+  const cwd = temp(t), steps = ["Order", "Pack", "Arrive", "Scan", "Leave"];
+  const desc = steps.join(", then ") + ".";
+  const nodes = steps.map((label) => ({ id: label.toLowerCase(), label }));
+  const edges = nodes.slice(1).map(({ id }, i) => ({ from: nodes[i].id, to: id }));
+  const dir = put(path.join(cwd, "figures"), { "loan.json": { ...FLOW, desc, nodes, edges } });
+  const guide = read(path.join(SKILL, "SKILL.md"));
+  const commands = [...guide.matchAll(/^ *node "\$skill\/scripts\/figure.mjs" (.+)$/gm)].map((m) => m[1].split(" "));
+  assert.deepEqual(commands.map(([verb]) => verb), ["render", "build", "check"]);
+  for (const args of commands) {
+    const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    const svg = read(path.join(dir, "loan.svg"));
+    assert.ok(svg.includes(`<desc>${desc}</desc>`));
+    for (const step of steps) assert.ok(svg.includes(`>${step}</text>`));
+  }
+});

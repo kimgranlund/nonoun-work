@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "period": {"kind": "week", "start": "2026-01-05", "end": "2026-01-11", "tz": "+00:00"},
+  "repo": {"name": "pickup", "url": "https://example.org"},
+  "releases": [
+    {"tag": "v1.0.1", "version": "1.0.1", "tagged_at": "2026-01-06T11:00:00Z", "commit": "1111111111111111111111111111111111111111", "report_url": "https://example.org/v1.0.1", "plugins": [{"name": "pickup", "version": "1.0.1", "changed": true}], "tickets": ["T-0001"], "local_checks": [], "ci": null},
+    {"tag": "v1.0.2", "version": "1.0.2", "tagged_at": "2026-01-07T11:00:00Z", "commit": "2222222222222222222222222222222222222222", "report_url": "https://example.org/v1.0.2", "plugins": [{"name": "pickup", "version": "1.0.2", "changed": true}], "tickets": ["T-0002"], "local_checks": [], "ci": null}
+  ],
+  "tickets": [
+    {"id": "T-0001", "title": "Order 1", "plugin": "pickup", "issues": [], "merge_sha": "1111111111111111111111111111111111111111", "lane": {"opened_at": "2026-01-06T11:00:00Z", "landed_at": "2026-01-06T11:00:00Z"}, "cost": {"usd": 2, "estimated": true, "runs": 1}},
+    {"id": "T-0002", "title": "Order 2", "plugin": "pickup", "issues": [], "merge_sha": "2222222222222222222222222222222222222222", "lane": {"opened_at": "2026-01-07T11:00:00Z", "landed_at": "2026-01-07T11:00:00Z"}, "cost": {"usd": null, "estimated": true, "runs": 1}}
+  ],
+  "links": [],
+  "learnings": [],
+  "unknown": ["releases[v1.0.1].ci", "releases[v1.0.2].ci", "tickets[T-0002].cost.usd"]
+}
