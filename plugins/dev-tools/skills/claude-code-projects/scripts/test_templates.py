@@ -233,6 +233,47 @@ class LinkTests(TemplateCase):
         self.project.rename(moved)
         self.assert_passes(moved)
 
+    def test_import_requires_the_shared_entry(self):
+        entry = self.project / 'AGENTS.md'
+        entry.unlink()
+        for state in ('missing', 'relative', 'empty'):
+            with self.subTest(state=state):
+                if state == 'relative':
+                    write(self.project / 'CLAUDE.md', '@./AGENTS.md\n')
+                if state == 'empty':
+                    write(self.project / 'CLAUDE.md', '@AGENTS.md\n')
+                    write(entry, '  \n')
+                code, out = self.guard(self.project)
+                self.assertNotEqual(0, code, out)
+                self.assertIn('FAIL: test_claude_md_imports_agents_md', out)
+                self.assertIn('AGENTS.md', out)
+
+    def test_standalone_claude_entry_needs_no_import(self):
+        (self.project / 'AGENTS.md').unlink()
+        write(self.project / 'CLAUDE.md', '# Project\nRun the checks.\n')
+        code, out = self.guard(self.project)
+        self.assertEqual(0, code, out)
+
+    def test_examples_do_not_import_the_shared_entry(self):
+        (self.project / 'AGENTS.md').unlink()
+        for example in ('```md\n@AGENTS.md\n```', '~~~~\n@./AGENTS.md\n~~~~',
+                        'Example: `use @AGENTS.md here`', 'Example: ``use ` @AGENTS.md ` here``'):
+            with self.subTest(example=example):
+                write(self.project / 'CLAUDE.md', '# Project\n' + example + '\n')
+                code, out = self.guard(self.project)
+                self.assertEqual(0, code, out)
+                write(self.project / 'CLAUDE.md', example + '\n@././AGENTS.md\n')
+                code, out = self.guard(self.project)
+                self.assertNotEqual(0, code, out)
+                self.assertIn('CLAUDE.md imports a missing AGENTS.md', out)
+
+    def test_repeated_relative_prefix_requires_the_shared_entry(self):
+        (self.project / 'AGENTS.md').unlink()
+        write(self.project / 'CLAUDE.md', '@././AGENTS.md\n')
+        code, out = self.guard(self.project)
+        self.assertNotEqual(0, code, out)
+        self.assertIn('CLAUDE.md imports a missing AGENTS.md', out)
+
     def test_links_bad_link_fails_in_each_harness(self):
         cases = {
             'swapped': '../../skills/beta',
