@@ -14,40 +14,53 @@ user-invocable: true
 ---
 # stance-catalog
 
-Reference for the conductor (`council-frame`/`council-solve`/`council-convene`, tickets #322/
-#323) when sampling or re-checking a Team's Stance set. Conductor-only: never handed to a
-participant, never user-invoked (`ratified-design-rsi` C10). The catalog itself is data the
-sampler reads, not a conclusion any participant is told to reach; see `../../docs/rsi-framework.md`
-for why stance diversity is Council's own compensating move (a small Cartographer over the
-position space) rather than restated here.
+Use as conductor only. Never give a participant this catalog or the team list.
+Run Python 3 from this skill's folder in the full plugin. Keep its scripts, schemas and hooks together.
 
 ## Stance record
 
-`../../scripts/schema/stance.json`: `id` (`S1..Sn`, conductor-only), `posture` (one of eight,
-below), `evidence_standard` (<=2 sentences), `priority_order` (a permutation of `correctness,
-safety, simplicity, cost, speed, reversibility`), `risk_appetite` (`low|medium|high`),
-`default_move` (<=1 sentence), `declared_blind_spot` (<=1 sentence), `model` (`deep|fast`). Every
-field but `id` and `model` is copied verbatim from the sampled posture's own catalog entry; no
-party authors per run stance text (FR-STG-1).
+`../../scripts/schema/stance.json`: `id` (`S1..Sn`), `posture`, `evidence_standard`
+(<=2 sentences), `priority_order` (a permutation of correctness, safety, simplicity, cost,
+speed, reversibility), `risk_appetite` (`low|medium|high`), `default_move` and
+`declared_blind_spot` (<=1 sentence each), `model` (`deep|fast`). Keep ids and tiers
+out of returns. A stance sets a standard of proof, never a conclusion.
 
-## The eight postures
-
-`../../scripts/data/postures.json` is the source of truth for each posture's description,
-default move, evidence standard, declared-blind-spot template(s), converges-when condition, and
-allowed risk appetite; `docs/source/council-requirements.md` section 3.2 is the normative table
-it realizes. Read the JSON for current text rather than trusting a copy here: skeptic, builder,
-empiricist, theorist, operator, adversary, steward, economist.
+The sampler shuffles priorities and draws risk and blind spot from the posture's options.
+`../../scripts/data/postures.json` supplies these and the exact evidence standard and
+default move for skeptic, builder, empiricist, theorist, operator, adversary, steward
+and economist. Never write per-run stance text.
 
 ## Sampling and re-checking
 
-`../../scripts/stances.py sample --n N --seed S [--model-split deep:K,fast:M] [--attempts K]
-[--phase framing|solving] [--diversity-min F] [--out DIR]` draws one Team's stance set,
-deterministic for a given `(n, seed, model_split, phase, diversity_min, attempts)`.
-`stances.py check <dir-or-file>` re-runs the identical schema-plus-diversity check against an
-already-persisted set (a directory of `S*.json` files, or a JSON file holding a list or
-`{"stances": [...]}`) -- the conductor's own re-check path before trusting a set it did not just
-sample itself. Persisting the sampled set before any spawn (FR-STG-4) is the conductor's own job:
-call `sample --out <run-dir>/stances`.
+For a standalone draw set `OUT` to a new empty directory outside the project.
+
+```sh
+python3 ../../scripts/stances.py sample --n 3 --seed 7:solving --out "$OUT"
+python3 ../../scripts/stances.py check "$OUT"
+```
+
+Require `valid: true` and the requested count. Check reads all `S*.json` files or a JSON
+list (also wrapped in `{"stances": [...]}`). Repeat any custom `--diversity-min` on check.
+
+## Two-round offline rehearsal
+
+For a real run use the phase skill's loop. For a rehearsal play seats serially with
+only their packets and `council-protocol`. Export `CLAUDE_PLUGIN_DATA` to a private temporary directory and
+use a disposable project. Use `python3 ../../scripts/conductor.py` with these arguments:
+
+1. Save a mock approved `../../scripts/schema/brief.json` object (omit the hash for freeze) and its exact
+   `problem_statement` separately. Use `init --problem <text-file> --n 3 --seed 7 --config <file>`
+   with JSON file `{"r_max":{"solving":1}}`. Append `--run <returned-run>` from now on.
+   Run `brief-freeze --approved <brief-file>`, then `stances --phase solving`. This
+   persists its own draw in `stances/solving`. Use keys from `phase2/participants.json` under the run (e.g. `P1`), never stance ids like `S1`.
+2. For each simulated spawn, including Closing, append one JSON line to the run’s `spawns.log`, e.g. `{"phase":"solving","round":0,"agent":"P1"}`. Run `packet` then `ingest --return <json-file>`, both with
+   `--recipient <id>`. After all pass (`ok: true`) run `relay` (require empty `failures`),
+   `verdict`, then `route`. Add `--phase solving --round <r>` to every command here.
+   Start at 0. On `advance` repeat at `next_round`. Stop on unexpected results.
+3. On route `closing`, repeat only packet and ingest with round `closing` for Ledgers.
+   Run `closing --repo-root <project>`. Read `report` and check each final thesis.
+   Only `budget_exhausted` with unresolved high-severity objections produces a
+   Minority Report. Check `findings.minority_report_present` and the objections there.
 
 ## Diversity constraint (FR-STG-2, stated once)
 
