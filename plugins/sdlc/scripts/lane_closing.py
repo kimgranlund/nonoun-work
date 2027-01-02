@@ -306,7 +306,8 @@ def cwd_user(path):
                     if plain_under(os.readlink(p / 'cwd'), real):
                         return int(p.name)
         return None
-    r = run(['lsof', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
+    # -b: never wait for a mounted drive whose computer sleeps. macOS names the folders without it.
+    r = run(['lsof', '-b', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
     if r is None or not r.stdout.strip():
         return '?'
     pid = None

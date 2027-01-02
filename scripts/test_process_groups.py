@@ -27,6 +27,7 @@ def load(path):
 
 with patch.object(sys, 'path', [str(SDLC)] + sys.path):
     import codex_exec
+    import lane_closing
     import run_lifecycle
     import gate_lock
     import rule_proofs
@@ -42,6 +43,18 @@ independence = load(ROOT / 'scripts/check_skill_independence.py')
 app = load(ROOT / 'plugins/dev-tools/skills/app-as-cli/scripts/check_app.py')
 servers = load(ROOT / 'plugins/dev-tools/skills/port-zombie-sweep/scripts/owned_servers.py')
 attempt = load(ROOT / 'plugins/design/skills/wireframe-review/scripts/run-eval-attempt.py')
+
+
+class FolderTests(unittest.TestCase):
+    def test_sleeping_drive(self):
+        """On a Mac the lookup of open folders does not wait for a drive that does not answer."""
+        def lsof(cmd, cwd, timeout):
+            if '-b' not in cmd:
+                return None  # the time limit, as with a sleeping network drive
+            return subprocess.CompletedProcess(cmd, 0, 'p451\nfcwd\nn/shop/cart\n', '')
+        with patch.object(lane_closing.os.path, 'isdir', return_value=False), patch.object(lane_closing, 'run', lsof):
+            self.assertEqual(lane_closing.cwd_user('/shop'), 451)
+            self.assertIsNone(lane_closing.cwd_user('/bakery'))
 
 
 class StopTests(unittest.TestCase):
