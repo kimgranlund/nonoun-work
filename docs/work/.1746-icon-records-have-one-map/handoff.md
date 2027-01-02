@@ -3,7 +3,7 @@ id: T-1746
 issue: 1499
 title: "ui-iconographer: one map leads from a sketch to a released family"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ A reader who starts at the sketch finds the record, the guide and the command of
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/SKILL.md`, `plugins/design/skills/ui-iconographer/references/**`, `plugins/design/skills/ui-iconographer/scripts/icon-exchange.mjs`, `plugins/design/skills/ui-iconographer/scripts/pickup-exchange.mjs`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1746: One record map leads from a sketch to the release preview, and replies name their format. Commit 56e55f7a50e1173a37cae62d0731ba3d55ed64b6 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

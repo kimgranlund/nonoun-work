@@ -3,7 +3,7 @@ id: T-1748
 issue: 1501
 title: "review: the repaired guides of sdlc agree with each other and with the programs"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ About twenty pull requests changed the guides of sdlc one by one, each with its 
 ## Constraints
 - Files: `docs/reports/**`
 - Shared: none
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1748: The review of 54 guides is recorded. Its findings became T-1763 (#1537) and T-1764 (#1538). Commit c585acb7a5f99b1bc37964fe2d319c8f4bdd215a is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

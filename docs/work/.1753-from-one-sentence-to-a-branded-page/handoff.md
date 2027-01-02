@@ -3,7 +3,7 @@ id: T-1753
 issue: 1506
 title: "journey: one sentence becomes a brand, a design system and a page"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The guides were tried one at a time. Here the question is whether the result of 
 ## Constraints
 - Files: `plugins/brand-design/skills/make-brand/**`, `plugins/brand-design/skills/brand-expression/**`, `plugins/design/skills/ui-design-system/**`, `plugins/design/skills/ui-colors/SKILL.md`, `plugins/design/skills/ui-geometry/SKILL.md`, `plugins/design/skills/ui-content/SKILL.md`
 - Shared: `changelog.d/**`, `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1753: The design system guide carries earlier answers and brand decisions through to the page. Commit 9108d36f520dd0d0e4374a614f08b59f06424132 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

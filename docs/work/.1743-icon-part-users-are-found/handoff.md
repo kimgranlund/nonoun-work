@@ -3,7 +3,7 @@ id: T-1743
 issue: 1496
 title: "ui-iconographer: every icon that uses a shared part is found, not listed by hand"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ Before a shared wheel changes, a designer sees every icon that it touches.
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/scripts/icon-parts.mjs`, `plugins/design/skills/ui-iconographer/references/family.md`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1743: The wheel preview finds every user of a shared part from the drawing records. Commit dc65ac0efdc620d6ebda17200cd581b45267ece1 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

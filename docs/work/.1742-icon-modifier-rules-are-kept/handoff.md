@@ -3,7 +3,7 @@ id: T-1742
 issue: 1495
 title: "ui-iconographer: a badge follows the placement rules that its text names"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -34,3 +34,9 @@ Four faults, found in the review of #1469 and #1470 against #1460. (1) At 32 px 
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/scripts/icon-modifiers.mjs`, `plugins/design/skills/ui-iconographer/references/pickup.md`, `plugins/design/skills/ui-iconographer/references/icon-rules.md`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1742: Pickup badges keep the windshield whole, and unsupported placement settings name the rule to change. Commit 8e8225876d04159b889747fe0b305a24ffc95cb0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

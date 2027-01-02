@@ -3,7 +3,7 @@ id: T-1754
 issue: 1507
 title: "journey: an empty project gets sdlc, a ticket, a change and a report"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The guides were tried one at a time. Here the question is whether the result of 
 ## Constraints
 - Files: `plugins/sdlc/skills/onboard/**`, `plugins/sdlc/skills/ticket/**`, `plugins/sdlc/skills/build/**`, `plugins/sdlc/skills/verify/**`, `plugins/sdlc/skills/file/**`, `plugins/sdlc/skills/report/**`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1754: The filing guide checks the verdict before closing and records changes before the first commit. Joined with the newer ticket guide on main. Commit e1de29cf077b21723dd1a5e30a97b3209de03c04 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

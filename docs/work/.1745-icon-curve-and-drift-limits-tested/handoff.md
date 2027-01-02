@@ -3,7 +3,7 @@ id: T-1745
 issue: 1498
 title: "ui-iconographer: curves and the limit for drift are tested with more than one shape"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The tests of arcs use half circles only. The limits `drift` and `near` in `scrip
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/scripts/icon-drift.mjs`, `plugins/design/skills/ui-iconographer/scripts/icon-curves.mjs`, `plugins/design/skills/ui-iconographer/scripts/icon-geometry-vector.mjs`, `plugins/design/skills/ui-iconographer/references/icon-drift.md`, `plugins/design/skills/ui-iconographer/references/icon-curves.md`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1745: Icon tests catch wrong arc directions and changed limits for drift and resemblance. Commit 4b0d6d29c9031f8fd46aa3d7eaa88a3c1ba47df9 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1750
 issue: 1503
 title: "review: the whole release check runs on Linux before the next release"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The next release holds more than fifty changes. Its long check ran on a Mac. Two
 ## Constraints
 - Files: `docs/reports/**`
 - Shared: none
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1750: The Linux results of both release snapshots are recorded. They covered 1.0.103 before its tag. Commit b1582d91862d5078ed6d79fc06d9e9048e118335 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

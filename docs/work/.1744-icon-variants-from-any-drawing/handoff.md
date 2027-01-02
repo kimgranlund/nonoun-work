@@ -3,7 +3,7 @@ id: T-1744
 issue: 1497
 title: "ui-iconographer: a blend between two drawings works for more than the built-in square"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A family can ask for a weight between two of its own drawings and gets a drawing
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/scripts/icon-axes.mjs`, `plugins/design/skills/ui-iconographer/references/icon-axes.md`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1744: Matching family drawings blend, curves included, and a refused blend says why. Commit 3c4378117f697c16cf4cfb1a6e4a0e9a8388ee41 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

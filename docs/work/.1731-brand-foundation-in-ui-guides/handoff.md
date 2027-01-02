@@ -4,7 +4,7 @@ issue: 1468
 slug: brand-foundation-in-ui-guides
 title: "feat: ui-design-system: show the brand behind product decisions"
 type: feature        # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: [T-1730]          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -43,3 +43,9 @@ A maintainer asked for one project folder with a brand system and UI system. The
 - Shared: `plugins/design/changelog.d/`
 - No required new website, generator, theme, approval workflow or project layout. Extend the existing guide path. Preserve existing UI checks and keep brand strategy with its owner.
 
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1731: The UI guides link product choices to the brand foundation and flag outdated guidance. Commit 1515ffc486fd87143b04e05b882b078a376311df is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

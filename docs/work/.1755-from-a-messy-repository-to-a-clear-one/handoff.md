@@ -3,7 +3,7 @@ id: T-1755
 issue: 1508
 title: "journey: a messy repository gets an order that a new agent can follow"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ The guides were tried one at a time. Here the question is whether the result of 
 ## Constraints
 - Files: `plugins/dev-tools/skills/repo-organization/**`, `plugins/dev-tools/skills/claude-code-projects/**`, `plugins/context/skills/context-system/**`
 - Shared: `changelog.d/**`, `plugins/context/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1755: Cloud setup keeps earlier decisions and detects a missing or empty shared entry. Commit 18a94fa837e700b5aa968aeefc098eaaf0c3c4e0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

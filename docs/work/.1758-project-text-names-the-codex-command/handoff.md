@@ -3,7 +3,7 @@ id: T-1758
 issue: 1524
 title: "sdlc: the text that onboarding writes names the command for Codex too"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The trial of T-1751 (#1504) found it: the instructions that `plugins/sdlc/script
 ## Constraints
 - Files: `plugins/sdlc/scripts/onboard.py`, `plugins/sdlc/skills/onboard/**`, `AGENTS.md`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1758: Project instructions name the commands for Claude Code and for Codex. I moved "only when the user asks" back behind the command, because a test in steps.py looks for these words. Commit 106df65bc834083cf23cc7861442e62685094593 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

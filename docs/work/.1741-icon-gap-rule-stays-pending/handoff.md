@@ -3,7 +3,7 @@ id: T-1741
 issue: 1494
 title: "ui-iconographer: the smallest gap between two parts is measured in an authored icon"
 type: bug             # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -33,3 +33,9 @@ A rule about the smallest gap is either kept or reported as broken, and never st
 ## Constraints
 - Files: `plugins/design/skills/ui-iconographer/scripts/author.mjs`, `plugins/design/skills/ui-iconographer/scripts/icon-exchange.mjs`, `plugins/design/skills/ui-iconographer/references/author.md`, `plugins/design/skills/ui-iconographer/references/examples/**`, `plugins/design/skills/ui-iconographer/evals/**`
 - Shared: `plugins/design/changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1741: Authoring measures the smallest declared gap at each size and flags a broken or unmeasurable limit. Commit b9c399cc73e8150c1bcd686dfd05f87e91b81e94 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
