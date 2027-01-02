@@ -138,6 +138,8 @@ for (const [kit, map] of Object.entries(LINKED)) {
       assert.equal(report[kit].packages.length, kit === 'affine' ? 2 : 1)
       for (const p of report[kit].packages) {
         assert.match(p.sha256, /^[0-9a-f]{64}$/)
+        if (report === candidate) assert.match(p.sourceCommit, /^[0-9a-f]{40}$/)
+        else assert.equal(p.sourceCommit, undefined)
         assert.ok(p.name && p.version)
         assert.equal(p.source, report === released ? 'npm ' + p.name + '@' + p.version : 'local candidate build')
       }

@@ -2,11 +2,11 @@
 
 Keep three sources separate. The Affine preset still targets the historical 0.45.0 fixture. [Published defaults](published-defaults.json) measure Affine 0.56.0 and Nowind 1.12.0 without opting in. [Candidate measurements](linked-candidates.json) exercise local builds from the linked spacing changes. Their package versions can still match npm. Only the source and digest distinguish those bytes. Refresh after release.
 
-Use trusted, unpacked packages. This explicit mode loads Affine's element modules in an isolated browser context with network requests intercepted. Give it a folder containing `tokens/` and `kit/` and the separate Nowind core root. For the defaults, unpack the versions above with `npm pack --ignore-scripts` into the corresponding folders. For the candidates, build the two repositories first.
+Use trusted, unpacked packages. This explicit mode loads Affine's element modules in an isolated browser context with network requests intercepted. Give it a folder containing `tokens/` and `kit/` and the separate Nowind core root. For the defaults, unpack the versions above with `npm pack --ignore-scripts` into the corresponding folders. For the candidates, build from clean checkouts first. Supply the full commit IDs for those builds when refreshing the record. Omit the commit flags for exploratory runs with uncommitted changes.
 
 ```sh
 node scripts/kit-fixture.mjs --linked --released --affine "$RELEASE" --nowind "$RELEASE/nowind" --playwright "$PW" --write references/published-defaults.json
-node scripts/kit-fixture.mjs --linked --affine "$AFFINE/dist/packages" --nowind "$NOWIND/packages/core" --playwright "$PW" --write references/linked-candidates.json
+node scripts/kit-fixture.mjs --linked --affine "$AFFINE/dist/packages" --nowind "$NOWIND/packages/core" --affine-commit "$(git -C "$AFFINE" rev-parse HEAD)" --nowind-commit "$(git -C "$NOWIND" rev-parse HEAD)" --playwright "$PW" --write references/linked-candidates.json
 node --test scripts/kit-parity.test.mjs
 ```
 

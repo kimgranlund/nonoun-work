@@ -68,7 +68,8 @@ try {
     assert.ok(await page.evaluate(() => window.printed))
     await page.keyboard.press('Tab')
     assert.ok(await page.evaluate(() => document.activeElement.name === 'size' && getComputedStyle(document.activeElement).outlineWidth === '3px'))
-    await page.keyboard.press('ArrowUp')
+    // Arrow keys can open the native menu on macOS. Type ahead to the next size starting with 1.
+    await page.keyboard.press('1')
     await measure(28, 7, 7, 7, 7, 17.5, 17.5)
     await choose('steps', 7)
     await choose('padding', 1)

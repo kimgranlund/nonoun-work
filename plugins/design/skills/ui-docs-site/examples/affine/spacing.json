@@ -18,13 +18,15 @@
       "name": "@affine-ui/kit",
       "version": "0.56.0",
       "source": "local candidate build",
-      "sha256": "7d1de99fb2fd0ea2bdb8447a7bf48eda0af0048407113a37c7106637b7bea107"
+      "sha256": "7d1de99fb2fd0ea2bdb8447a7bf48eda0af0048407113a37c7106637b7bea107",
+      "sourceCommit": "a0556f8791ef51ffb7d32a35797ea3badada2010"
     },
     {
       "name": "@affine-ui/tokens",
       "version": "0.56.0",
       "source": "local candidate build",
-      "sha256": "b6a88386f8df1b2df8c66c32517c13d178f963bc3ab4d420f33d8e5476adfb13"
+      "sha256": "b6a88386f8df1b2df8c66c32517c13d178f963bc3ab4d420f33d8e5476adfb13",
+      "sourceCommit": "a0556f8791ef51ffb7d32a35797ea3badada2010"
     }
   ],
   "defaults": [

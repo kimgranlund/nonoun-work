@@ -2,7 +2,7 @@
 
 [Interactive guide](index.html) · [Print or save a PDF](index.html#print)
 
-Affine 0.56.0 and Nowind 1.12.0 are published npm baselines. Linked measurements use local candidates (Affine 0.56.0, Nowind 1.12.0). Matching version numbers do not imply matching builds. Deployment verification is pending.
+Affine 0.56.0 and Nowind 1.12.0 are published npm baselines. Linked measurements use local candidates (Affine 0.56.0, Nowind 1.12.0). Nowind’s site has linked controls. The Affine site and npm packages still use earlier builds.
 
 At 16px text, one text step is 4px. Raise a linked control from 32px to 40px and its default padding and part gap grow from 8px to 10px. The gap between controls stays at 8px.
 
@@ -39,7 +39,7 @@ These opt-in candidates agree at the same type size and height. The last pair us
 
 ## Try one region
 
-Affine’s inline text action keeps flush ends. New Affine designs start linked, while older designs without a profile stay classic. Nowind’s explicit spacing utilities take precedence over linked defaults. In both kits, treat height as a minimum for wrapping text.
+Affine’s inline text action keeps flush ends. In the Affine candidate, new designs start linked. Older designs without a profile stay classic. Nowind’s explicit spacing utilities take precedence over linked defaults. In both kits, treat height as a minimum for wrapping text.
 
 Use `class="scope"` with `data-profile="linked"` in Affine or `data-spacing="linked"` in Nowind. Set `--control-height-steps: 10` at 16px for a 40px control. [Copy either example](index.html#code).
 

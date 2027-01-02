@@ -2,6 +2,7 @@
 import './node-version.mjs';
 // Fit: find the nearest UI-geometry system behind a project's measured lengths, stratum by stratum.
 //   node fit.mjs lengths.json [--preset standard|file.json] [--json] [--md report.md]
+//   node fit.mjs lengths.json --preset linked [--json] [--md report.md]
 //   node fit.mjs lengths.json --lines [--json]   (lengths measured at two or more n: each one's line, and whether one unit holds them)
 //                [--preset-out fitted.json] [--html compare.html] [--target fitted|preset]
 // lengths.json: { "source": "…", "n": 16, "lengths": [ { "id": "button.height", "role": "height", "px": 40, "stratum"?: "controls", "n"?: 16 } ] }
@@ -589,8 +590,13 @@ if (isMain()) {
   const old = (project.lengths ?? []).filter((l) => l && 'tier' in l)
   if (old.length) { console.error(`${file}: ${old.length} row${old.length > 1 ? 's name' : ' names'} tier (${old.slice(0, 3).map((l) => l.id ?? '?').join(', ')}${old.length > 3 ? ', …' : ''}); the field is now stratum (controls, collections, containers or layout)`); process.exit(2) }
   if (argv.includes('--lines')) { const F = fitLines(project.lengths); console.log(argv.includes('--json') ? JSON.stringify(F, null, 2) : linesReport(F)); process.exit(0) }
-  const pname = get('preset') ?? project.profile ?? (typeof project.preset === 'string' ? project.preset : 'standard')
+  const pname = get('preset') ?? (project.profile === 'linked' ? 'linked' : 'standard')
   if (pname === 'linked') {
+    const unsupported = argv.filter(arg => arg === '--html' || arg === '--preset-out')
+    if (unsupported.length) {
+      console.error(`Linked fits do not support ${unsupported.join(' or ')}. Use --json or --md report.md.`)
+      process.exit(2)
+    }
     const result = fitLinked(project)
     const out = ['linked (declared)', ...result.checks.map((r) => `${r.id}: ${r.px}px, expected ${r.expected}px, error ${r.error}px`)]
     if (!result.heightSweep || !result.layoutSweep) out.push('Incomplete evidence: vary height for partGap and layout for controlGap separately.')

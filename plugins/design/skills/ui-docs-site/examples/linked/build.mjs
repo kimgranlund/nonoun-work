@@ -38,10 +38,10 @@ const title = 'Sizing in steps'
 const intro = 'At 16px text, one text step is 4px. Raise a linked control from 32px to 40px and its default padding and part gap grow from 8px to 10px. The gap between controls stays at 8px.'
 const origin = 'Height includes both borders. Measure padding from the inside of the border to the first or last part. Measure the part gap from the SVG box to the label box, and the control gap between outside borders. Classic Affine centers the icon in a cell, so some of the measured space comes from that cell.'
 const thirds = 'Adaptive padding uses (height + radius) ÷ 3 only where text touches an end. Cap the radius at half the height. At 32px, square corners give 10.67px and a pill gives 16px. Icon ends and gaps keep their own settings.'
-const exceptions = 'Affine’s inline text action keeps flush ends. New Affine designs start linked, while older designs without a profile stay classic. Nowind’s explicit spacing utilities take precedence over linked defaults. In both kits, treat height as a minimum for wrapping text.'
+const exceptions = 'Affine’s inline text action keeps flush ends. In the Affine candidate, new designs start linked. Older designs without a profile stay classic. Nowind’s explicit spacing utilities take precedence over linked defaults. In both kits, treat height as a minimum for wrapping text.'
 const versions = (k, key) => names[k] + ' ' + [affine, nowind][k][key][0].version
 const sources = [0, 1].map(k => versions(k, 'published')).join(' and ') + ' are published npm baselines. Linked measurements use local candidates (' +
-  [0, 1].map(k => versions(k, 'candidate')).join(', ') + '). Matching version numbers do not imply matching builds. Deployment verification is pending.'
+  [0, 1].map(k => versions(k, 'candidate')).join(', ') + '). Nowind’s site has linked controls. The Affine site and npm packages still use earlier builds.'
 const groups = [
   ['defaults', 'Published defaults', 'Both kits choose their own height and spacing. Read each example as height · start padding / part gap / end padding.'],
   ['linked', 'Linked builds', 'These opt-in candidates agree at the same type size and height. The last pair uses a 2px border and adaptive padding at the text end.']

@@ -130,11 +130,16 @@ async function capture(browser, kit, folder, linked) {
 
 export async function run(args) {
   const { values: v } = parseArgs({ args, options: {
-    ...Object.fromEntries(['affine', 'nowind', 'playwright', 'engine', 'write'].map(name => [name, { type: 'string' }])),
+    ...Object.fromEntries(['affine', 'nowind', 'playwright', 'engine', 'write', 'affine-commit', 'nowind-commit'].map(name => [name, { type: 'string' }])),
     released: { type: 'boolean' }
   } })
   const engine = v.engine || 'chromium'
   if (!v.affine || !v.nowind || !['chromium', 'firefox', 'webkit'].includes(engine)) throw Error('Expected --affine <packages> --nowind <core> [--engine chromium|firefox|webkit]')
+  for (const flag of ['affine-commit', 'nowind-commit']) {
+    if (v[flag] !== undefined && (v.released || !/^[0-9a-f]{40}$/.test(v[flag]))) {
+      throw Error(`--${flag} requires a full commit ID for a local candidate build`)
+    }
+  }
   const require = createRequire(resolve(v.playwright || '.', 'package.json'))
   const skip = () => { console.log('SKIPPED browser coverage for ' + engine); process.exitCode = 3 }
   let driver
@@ -145,6 +150,8 @@ export async function run(args) {
     const report = { engine, version: browser.version() }
     for (const kit of ['affine', 'nowind']) {
       const data = report[kit] = await capture(browser, kit, v[kit], !v.released)
+      const commit = v[kit + '-commit']
+      if (commit) for (const pkg of data.packages) pkg.sourceCommit = commit
       const c = data.comparison
       console.log(kit, data.packages.map(p => p.name + '@' + p.version), Object.keys(data.rows).length, 'cases', c ?? 'published defaults')
       if (c && (c.missing.length || c.fixed.length || c.unexpected.length)) process.exitCode = 1
