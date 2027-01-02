@@ -1,3 +1,5 @@
+import {bicycle,transit} from './icon-lookup.mjs'
+
 // Uniform scale about the named anchor, then translate. Resolve in paint order.
 const pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
 const pin = ({id, revision}) => JSON.stringify([id, revision])
@@ -73,7 +75,9 @@ export function affected(index, drawings, change) {
   const results = new Map()
   for (const {id,master,state,instances} of drawings) {
     const depth = flatten(index,instances).uses.get(pin(change))
-    if (depth!==undefined) results.set(JSON.stringify([id,master,state]),{id,master,state,direct:depth===0})
+    const key = JSON.stringify([id,master,state])
+    if (depth!==undefined && !results.get(key)?.direct)
+      results.set(key,{id,master,state,direct:depth===0})
   }
   return [...results.values()]
 }
@@ -83,16 +87,31 @@ export const wheel = {id:'wheel',revision:1,box:[8,8],source:'Original transit s
   strokeMode:'fixed',layers:[{circle:[4,4],radius:'radius',stroke:2}]}
 export const wheels = [8,24].map(x=>({id:wheel.id,revision:wheel.revision,anchor:'centre',at:[x,23]}))
 
+// Expand the catalogue's construction pins into the 32-unit study placements.
+// Explicit instances already describe their own placements and detachments.
+function studyDrawings(index) {
+  return transit.drawings.map(({id,state,parts,instances})=>{
+    const placed = instances ?? parts.flatMap(part=>{
+      if (part.id!==wheel.id || part.at || part.detached) return part
+      if (id==='bus' && part.revision===wheel.revision)
+        return {id:'axle',revision:1,anchor:'origin',at:[0,0]}
+      const pins = (id==='bicycle'?bicycle.wheels:wheels).map(item=>({...item,...part}))
+      if (id==='van') return {detached:flatten(index,pins).ink}
+      return pins
+    })
+    return {id,master:id+'-32',state:id==='pickup'?'charging':state,instances:structuredClone(placed)}
+  })
+}
+
 // Propose a new default radius without touching stored instances.
-export function wheelTrial() {
+export function wheelTrial(drawings, parts=[]) {
   const next=structuredClone(wheel)
   next.revision=2
   next.parameters.radius.value=3.5
   const assembly={id:'axle',revision:1,anchors:{origin:[0,0]},box:[32,32],
     source:wheel.source,strokeMode:'fixed',layers:wheels}
-  const index=library([wheel,next,assembly])
-  const drawings=['pickup','bus','van'].map(id=>({id,master:id+'-32',state:id==='pickup'?'charging':'rest',
-    instances:id==='bus'?[{id:'axle',revision:1,anchor:'origin',at:[0,0]}]:wheels}))
+  const index=library([wheel,next,assembly,...parts])
+  drawings ??= studyDrawings(index)
   const before=flatten(index,wheels).ink
   const proposed=wheels.map(item=>({...item,revision:2}))
   const after=flatten(index,proposed).ink

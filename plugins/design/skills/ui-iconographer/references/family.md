@@ -65,6 +65,12 @@ See the [worked record](noise-icons/family.example.json) and [brief for a new ad
 
 Proof the family at a common size and in native slots, then enlarge with keylines, nodes and a registered difference. Test both themes, densities, real state changes and reduced motion. Verify names on owning controls. Choose keep, adopt or revise with evidence. A reviewer can approve a new drawing without changing a family rule. If the same exception recurs, propose a rule revision and reproof affected neighbours. Carry approved changes into the [registry](registry.md). Regenerate consumers from the approved source and compare IDs, geometry, accessible names and output. Keep pending trials out of releases.
 
+## Before changing a shared part
+
+Pass the complete set of editable drawings to [`affected(library(parts), drawings, change)`](../scripts/icon-parts.mjs). Give `change` the ID and revision being replaced. Each drawing records `id`, `master`, `state` and ordered `instances`. Review each matching combination once. A direct pin takes precedence over a nested one. A missing revision or a cycle stops the preview and names the part.
+
+Try `wheelTrial()` in the [pickup study](pickup.md). The pickup and bicycle use two wheels each. The bus uses an axle. The van is a detached comparison in this trial, even though its original shares the construction. Add a drawing to the returned `drawings` and call `wheelTrial(drawings, extraParts)` with any additional component definitions. Check `affected` before accepting new pins. The preview leaves stored revisions and explicit radii alone.
+
 ## Review by size
 
 After proofing, add an optional `decision` field to each row in `reviews`. Keep `change` for the proposed edit. Use one row per positive `sizePx` and state. The blank starter row can stay pending with no size. Older entries with no row decisions keep their drawing decision. When adding decisions, fill every row.
