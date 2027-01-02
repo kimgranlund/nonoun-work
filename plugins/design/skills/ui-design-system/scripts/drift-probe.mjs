@@ -492,7 +492,7 @@ try {
   }]]), spacing, [fault.replace('DIFFERS    ', 'accepted   ') + ' (two text steps on this toolbar)'], 0);
   // Use fewer browser processes on shared hosts without changing any timeouts.
   const jobs = Number(process.env.DRIFT_JOBS ?? 4);
-  assert(Number.isInteger(jobs) && jobs >= 1 && jobs <= 4, 'DRIFT_JOBS must be 1–4');
+  assert(Number.isInteger(jobs) && jobs >= 1 && jobs <= 4, 'DRIFT_JOBS must be 1 to 4');
   const waiting = [...cases];
   const worker = async () => {
     for (let next; (next = waiting.shift()); ) {
