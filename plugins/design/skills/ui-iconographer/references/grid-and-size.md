@@ -1,6 +1,6 @@
 # Grid and optical sizing
 
-Choose the detail tier from the job the drawing has to do. Choose the optical master from the space it actually occupies. A radio in a 16 px button can identify a source. A radio in an article can explain where a signal comes from. Both can use the same antenna, speaker and tuning mark.
+Choose detail by purpose and the [optical master](icon-axes.md) by available space. A radio in a 16 px button can identify a source. A radio in an article can explain where a signal comes from. Both can use the same antenna, speaker and tuning mark.
 
 ![Eight drawings of a portable radio in equal boxes, from a silhouette to an evening broadcast scene](radio.svg)
 

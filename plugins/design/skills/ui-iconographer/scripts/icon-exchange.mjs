@@ -4,14 +4,17 @@ import {pathBrief, pathProposal} from './icon-paths.mjs'
 
 export function prepare(family, intent, revision) {
   if (family.authoring !== undefined) return pathBrief(family, intent, revision)
-  if (family.family === 'Transit study') return pickupBrief(family, intent, revision)
-  throw Error('Supply an authoring record for this family')
+  if (family.exchange === 'pickup') return pickupBrief(family, intent, revision)
+  throw Error('Supply an authoring record or set "exchange": "pickup" for the pickup study')
 }
 
 // Only the reply crosses the trust boundary. Rebuild the brief from local sources.
 export function propose(brief, reply) {
   const fields = ['familyRevision','operation','part','pending','reason','rules','sourceRevision','value']
-  if (brief.format === 'paths') fields.push('family','icon')
+  if (!['pickup','paths'].includes(brief.format)) throw Error('Rebuild the brief from the local family')
+  if (reply?.format !== brief.format) throw Error(`Expected "format": "${brief.format}" in the reply`)
+  fields.push('format')
+  if (reply.format === 'paths') fields.push('family','icon')
   if (!Array.isArray(brief.slots) || !reply || !isDeepStrictEqual(Object.keys(reply).sort(),fields.sort()) ||
       typeof reply.reason !== 'string' || !reply.reason.trim() ||
       !isDeepStrictEqual(reply.pending,brief.pending))

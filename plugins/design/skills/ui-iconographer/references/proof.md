@@ -2,7 +2,7 @@
 
 ## Generate a proof
 
-Run from this skill's folder with Node.js 22 or later. Save the output outside the skill. No package install or server is needed.
+Run here with Node.js 22+ offline. Save outside the skill. Check [ink](icon-geometry.md) and [drift](icon-drift.md).
 
 ```sh
 node scripts/proof.mjs references/noise-icons/catalogue.json > /tmp/family.html

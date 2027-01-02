@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "exchange": "pickup",
   "family": "Transit study",
   "revision": "r1",
   "status": "draft",

@@ -1,6 +1,6 @@
 # Edit one part of a family drawing
 
-Run these commands from the skill directory with Node. The [field signs](examples/field-signs.json) example widens the crescent at 18 px and keeps the 24 px master intact.
+Run these commands from the skill directory with Node. The [field signs](examples/field-signs.json) reply uses `"format": "paths"` to widen only the 18 px crescent.
 
 ```sh
 output=$(mktemp -d)
