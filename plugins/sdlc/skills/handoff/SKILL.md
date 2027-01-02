@@ -15,4 +15,4 @@ Arguments: `$ARGUMENTS`
 |---|---|---|---|
 | `<goal>` | The goal of the task, which becomes the Goal of the handoff | - | `add retry to the fetch step` |
 
-Create the task handoff per `${CLAUDE_PLUGIN_ROOT}/skills/handoff-format/SKILL.md`. Goal comes from the arguments. Context and Constraints come from what this conversation has established; the agents see nothing else, so include decisions, paths, and rejections. Leave out anything not established. Show the path and ask the user to correct anything missing before a run.
+Use the task template and free-text naming rule in `${CLAUDE_PLUGIN_ROOT}/skills/handoff-format/SKILL.md`. Put the argument in Goal. Record agreed steps in order, paths, input assumptions, rejected changes and limits. Pair each outcome with its agreed check. Omit unused sections and flag gaps instead of guessing. Show the path and invite corrections before a run.

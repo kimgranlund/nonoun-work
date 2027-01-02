@@ -7,7 +7,7 @@ description: "Layout and templates for sdlc task folders and handoff.md files: r
 
 ## Layout
 
-Task folders, the roadmap, the notes, `evals/`, `proposals/`, and `fleet.json` live in the work root: `.sdlc/` by default, or the folder a `work_root: <path>` line in the settings names (`docs/work` recommended), where the roadmap and notes are `ROADMAP.md` and `NOTES.md`. `.sdlc/` keeps the templates, runtime and messages either way. A project whose settings are in `AGENTS.md`, with a `work_root:` and typed folder files, has no router, and nothing of `.sdlc/` is in git. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints every path.
+Task folders, the roadmap, the notes, `evals/`, `proposals/`, and `fleet.json` live in the work root: `.sdlc/` by default, or the folder a `work_root: <path>` line in the settings names (`docs/work` recommended), where the roadmap and notes are `ROADMAP.md` and `NOTES.md`. `.sdlc/` keeps the templates, runtime and messages either way. A project whose settings are in `AGENTS.md`, with a `work_root:` and typed folder files, has no router, and nothing of `.sdlc/` is in git. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/roots.py paths --root .sdlc` prints the paths. Use its `tasks` row for a non-ticket handoff (`.sdlc/work` with `layout: topics`).
 
 ```
 <work root>/<task-slug>/  the task folder, committed
@@ -69,7 +69,7 @@ When a handoff doubles as a ticket, use the [YAML front matter template](referen
 The rules for `depends` entries (`file:`, `cap:`), `successor:`, the `Files:` and `Shared:` lines, how scripts read front matter, `size`, and `status`: `references/ticket-fields.md`. `size` is the ticket level (L1 and L2 go to the `solo` lane by default); `status` is a person's decision, not build progress.
 
 ## Task handoff (`<work root>/<task>/handoff.md`)
-
+Replace prompts and omit unused sections. Give one check per agreed outcome, run from the project root.
 ```
 ## Goal
 One or two sentences: the outcome, not the method.
@@ -78,11 +78,12 @@ One or two sentences: the outcome, not the method.
 Written by /clarify: literal ask, level, verify, deltas, do, non-goals, done when. Optional.
 
 ## Context
-Decisions already made, relevant paths, links. Point to `design.md` and `decompose/report.md` when they exist. Everything a clean-context agent needs; it sees nothing else.
+List agreed changes in order, with paths, input assumptions and decisions. Cite design.md and decompose/report.md when present.
 
+## Acceptance criteria
+- [ ] `<command>` exits 0 after step <n>.
 ## Constraints
-What must not change, limits, deadlines. "None" if none. A ticket adds `- Files:` and `- Shared:`: what it writes.
-Paid calls: [limit](references/ticket-fields.md).
+State limits or "None". A ticket lists writes under `- Files:` and `- Shared:`. For paid calls see references/ticket-fields.md.
 
 ## Question
 Scout, archaeologist, or researcher runs: the question.
@@ -94,18 +95,17 @@ Optional. Written by /chain or the factory, never by a role: a plan defect found
 Written by `tickets.py close`, never by hand: one header line (`<date> · lane: <lane> <size> · verdict: <verdict> · verifier: <role-level> (<model>) · base: <sha12>`), then `- Changed:`, `- Commits:`, one `- Check:` line per verifier criterion, and any `- Deviation:` and `- Follow-up:` lines. It is the closed ticket's durable record.
 ```
 
-Generated files, several targets or separate installers: [example](references/multi-target-release.md).
-Moving work to another session or account? Use the [handoff example](references/session-move.md).
+Generated files or multiple installers: [example](references/multi-target-release.md). For a session move use the [handoff example](references/session-move.md).
 
 ## Step handoff (`<records dir>/step-<n>/handoff.md`)
 
-`scripts/steps.py split` writes these files from the newest planner file. /chain 5 writes the `Loose ends` step handoff (`step-<n+1>/`) by hand from the same template and lints it with `steps.py lint`, and so does `/fix` for its single `step-1/`. `steps.py swap` (a verifier `swap old:`/`swap new:` pair, /chain 4.8), `steps.py amend` (a blocked builder's `amend old:`/`amend new:` pair, /chain 4.10), and `steps.py widen` (factory-allowed paths under `## Scope widened`, /chain 4.9) rewrite one part of a step handoff, never by hand (`references/step-handoff-rules.md`).
+After review allows a split, `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/steps.py split <task dir>` writes one file per step from the newest planner result. Pass the task handoff’s folder from the project root. /chain 5 writes the `Loose ends` step handoff (`step-<n+1>/`) by hand from the same template and lints it with `steps.py lint`, and so does `/fix` for its single `step-1/`. `steps.py swap` (a verifier `swap old:`/`swap new:` pair, /chain 4.8), `steps.py amend` (a blocked builder's `amend old:`/`amend new:` pair, /chain 4.10), and `steps.py widen` (factory-allowed paths under `## Scope widened`, /chain 4.9) rewrite one part of a step handoff, never by hand (`references/step-handoff-rules.md`).
 
 The `base: <sha>` line, the `tests: <path>` line for a `(red)` criterion, `(parity)` styling criteria, where evidence goes, `### Read first` entries, and which cited `.sdlc/...` paths `steps.py lint` accepts: `references/step-handoff-rules.md`.
 
 A plan may hold a `guard timeout: <seconds>` line (in `## Goal` for the whole plan, or right after a step's `level:` line for that step); `steps.py split --only` uses it as the `--guard-timeout` default, an explicit `--guard-timeout` wins, and `specgate.py check` refuses a `(guard)` that runs `check.sh` without one.
 
-Copied from the plan's step block, plus the task goal for orientation:
+Repeat applicable constraints and dependencies in each step’s Do. The split copies the goal and step block, without task Context or Constraints.
 
 ```
 ## Task goal
@@ -117,10 +117,10 @@ level: L<n>
 - `<path>`
 
 ### Do
-...
+<change, paths and limits>
 
 ### Acceptance criteria
-- ...
+- `<command>` exits 0
 ```
 
 A criterion line may end with one bracket clause, outside any code span, that lets a verifier hold it (see Held criteria):
@@ -134,7 +134,7 @@ Keys: `stage` (the stage that normally checks it, informational), `owner` (a low
 
 Never write `grep -P` in a criterion or guard: BSD grep on macOS has no -P, so a negated pipeline passes vacuously and `steps.py lint` refuses it; use `python3 -c` or `grep -E` with a literal byte sequence.
 
-The step's `### Do` states its validation scope (see `agents/planner.md`): the affected behavior and named dependents, tests named by stable title and file rather than by source line, and the integration gate that owns broad coverage when the handoff assigns one. A criterion names the narrow check that covers the change (in the sdlc repository `check.sh --changed $SDLC_BASE_SHA`), not the full suite: the full `check.sh` belongs to the land gate and a release, and a role runs each check once, again only after a fix.
+The step's `### Do` states its validation scope (see `agents/planner.md`): the affected behavior and named dependents, tests named by stable title and file rather than by source line, and the integration gate that owns broad coverage when the handoff assigns one. A criterion names the narrow check that covers the change (in the sdlc repository `: "${SDLC_BASE_SHA:?}" && bash "${CLAUDE_PLUGIN_ROOT}/scripts/check.sh" --changed "$SDLC_BASE_SHA"`), not the full suite: the full `check.sh` belongs to the land gate and a release, and a role runs each check once, again only after a fix.
 
 `### Read first` is optional: each changed file's nearest non-root folder contract files and its routed skill (`references/step-handoff-rules.md`).
 
@@ -173,4 +173,4 @@ A plan step names the ADR number, picked from every worktree and the integration
 
 ## Free-text arguments
 
-When a launcher skill gets text instead of a handoff path, create `<work root>/<slug>/handoff.md` (slug: 2 to 5 lowercase words from the text, hyphenated; add `-2` etc. if taken) from the template, put the text in Goal (or Question for question roles), fill Context from what the current conversation established, and show the user the path.
+When a launcher skill gets text instead of a handoff path, create `<slug>/handoff.md` under the tasks path above (slug: 2 to 5 lowercase words from the text, hyphenated; add `-2` etc. if taken) from the template, put the text in Goal (or Question for question roles), fill Context from what the current conversation established, and show the user the path.

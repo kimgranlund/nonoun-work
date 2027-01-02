@@ -40,7 +40,7 @@ Reserved first word: a goal whose text starts with a kind name is written with t
 | fanout | one fanout command | `references/fanout.md` |
 | compaction | one prompt for a manual `/compact` | `references/compaction.md` |
 
-Read the handoff first. When the argument is a `<work root>/<slug>/handoff.md` (the work root: `.sdlc` by default, `docs/work` with `work_root: docs/work`) written by `/clarify`, fill the slots from it and do not ask for them again: `Level:` gives the lane, the level and the cap; `Do:` gives Scope or the steps; `Non-goals:` gives the scope-held rubric line; `Done when:` and `Verify:` give Done when and the fanout gate; `## Outcome` gives the outcome block; `## Constraints` gives the Authorization lines.
+Read the handoff first. Use an existing handoff at its given path. For `/clarify` handoffs, fill the slots from it and do not ask for them again: `Level:` gives the lane, the level and the cap; `Do:` gives Scope or the steps; `Non-goals:` gives the scope-held rubric line; `Done when:` and `Verify:` give Done when and the fanout gate; `## Outcome` gives the outcome block; `## Constraints` gives the Authorization lines.
 
 ## 1. Gather
 
@@ -58,11 +58,11 @@ Write per the kind reference and the plan rules. The `steps` kind writes no plan
 
 ## 4. Check
 
-Run the lint of the kind, fix every `FAIL` line and rerun; never return a result that fails.
+Fix lint failures in your own output and rerun. For planner failures follow `references/steps.md`. Never return a failing result.
 
 - goal, campaign, fanout: pipe to `plan_check.py goal`, `plan_check.py campaign` or `plan_check.py fanout`. Fanout and campaign then run the lanes as `fanout.py run --dry-run`.
 - doc: `plan_check.py plan --file <plan-doc.md>`, then `plan_done.py <plan-doc.md>`, which must exit 1 on the unstarted plan.
-- steps: `steps.py lint <result path>`, then `steps.py review <task dir>`; a `review L1` first line routes to the plan-reviewer.
+- steps: run `steps.py lint <result path>` once. Only on success run `steps.py review <task dir>`. A `review L1` first line routes to the plan-reviewer.
 
 ## 5. Return
 
@@ -78,6 +78,6 @@ control: plan_done.py exits 1, <n> steps open            # doc only
 
 Take `cost:` from `plan_check.py <kind> --summary`, which sums the `TIERS` row of each ticket the block names (`${CLAUDE_PLUGIN_ROOT}/scripts/budget.py`); the steps kind has no such lint, so give its `cost:` as `unknown`. Print the line verbatim; the plan rules say what `unknown` and `over` mean.
 
-Then return the block of the kind, five lines of `Why this plan`, the list `You must authorize`, and the line that a goal pasted as plain text is not registered until it is run as `/goal`. This skill runs nothing it plans.
+Return the block (for steps, the planner result path and summary instead), five lines of `Why this plan`, `You must authorize` and the reminder to run a goal as `/goal`. This skill runs nothing it plans.
 
 Unattended (`SDLC_HEADLESS=1`): never call AskUserQuestion; return the result with each missing input marked as a `warn` line.
