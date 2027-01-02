@@ -65,6 +65,12 @@ Also on 2026-12-30, for `product-metadata` (#786):
 - "Once, after part three (Recommended)": one round of paid fresh sessions in Claude and Codex for the whole skill, after T-1404. The number of sessions is told before the start. Until then the release report says that this is not tested.
   - Done on 2026-12-31 with 14 sessions, 7 in each host. The round is used up. The result is in #786.
 
+On 2027-01-02:
+
+- "Yes, cut 1.0.103 (Recommended)": once the first joined batch is in main and the Linux check is green. It covers the tag, one paid Linux check, the release and moving `stable`. It does not cover 1.0.104, or going on while a check stays red.
+- "Only WSL 2 (Recommended)": on Windows, SDLC supports only WSL 2 and says so. Plain Windows stops with a clear message (T-1654).
+- "No, keep asking me (Recommended)": agents go on writing with the owner's GitHub account, so an answer counts only in the session where the owner gives it (T-1634).
+
 ## Live caveats and open decisions
 
 - T-0519 note: the Pareto read behind the 2026-10-12 model decisions comes from third-party Artificial Analysis summaries, is unverified, and has no copy in `docs/reports/`; no replay ran.
