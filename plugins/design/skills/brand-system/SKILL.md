@@ -35,7 +35,7 @@ For “find our logo and design a new guide”, resolve the asset first. Carry i
 
 ## Choose a job
 
-- **Discover or extract:** inventory existing corpus, voice, identity, UI and application
+- **Discover or extract:** inventory corpus, voice, identity, UI and application
   sources. Follow owners and evidence; stop when authority is absent or conflicting.
 - **Resolve:** select the approved mark, optical master or variant for the actual surface,
   logical size and density. A bitmap size alone is not a logical size.
@@ -44,48 +44,48 @@ For “find our logo and design a new guide”, resolve the asset first. Carry i
 
 ## Work one traceable slice
 
-1. Read the route in [authority boundaries](references/authority-map.md). Find the
+1. See [authority boundaries](references/authority-map.md). Find the
    existing project-owned record before making a manifest. Do not reauthor strategy,
    duplicate token values, copy artwork or treat historical product behavior as approval.
 2. Record the source owner, locator, exact revision, rights, and decision scope.
    Record observed and inferred evidence as such. Keep restricted evidence in a
    project-owned location outside public deliverables.
-3. Give the authority and each variant, consumer, export and proof a stable ID.
+3. For an index, give each authority, variant, consumer, export and proof a stable ID.
    Link them using the [portable contract](references/contract.md) and its
    [JSON Schema](references/brand-system.schema.json). Do not invent values to fill gaps.
-4. Run the local commands below. If a lookup returns missing, ambiguous, unresolved
-   or invalid, report what is needed to settle it. Never infer approval from shipping,
-   an asset from its pixel count, or permission from any record.
+4. Without the CLI or index, report owner evidence and gaps. Leave lookup unverified.
+   With the folder and project index, run the CLI below. Report what
+   would settle any failure. Never infer approval from use, identity from pixels or permission from a listing.
 5. Show one exact-revision slice, scope, consumer and proof. Report unverified
    recognition, physical print, real devices and host behavior separately.
 
 ## Local entry point
 
-Run with Node 22+ from this skill's directory, or give its script an absolute path.
-No install, network, or other plugin is required. The JSON query is data, not a
-permission grant. Commands do not write files or follow source locators.
+Use Node 22+ and a POSIX shell in this skill folder. No install, network or peer needed.
+For real data, replace `examples/fixture` with the manifest path and adjust the query.
+The read-only CLI never follows locators or grants rights. Tests create and remove temporary files.
 
 ```sh
 node scripts/brand-system.mjs discover examples/fixture
 node scripts/brand-system.mjs validate examples/fixture
 node scripts/brand-system.mjs lookup examples/fixture '{"kind":"export","role":"identity.icon","scope":{"surface":"toolbar","logicalPx":16,"density":2,"bitmapPx":32}}'
-node scripts/brand-system.mjs lookup examples/fixture '{"kind":"export","role":"identity.icon","scope":{"bitmapPx":32}}'
+node scripts/brand-system.mjs lookup examples/fixture '{"kind":"export","role":"identity.icon","scope":{"bitmapPx":32}}' || test "$?" -eq 4
 node --test scripts/brand-system.test.mjs
 ```
 
-The second lookup must be ambiguous. For a 32 px listing at density 1, use the
-listing surface, logicalPx 32 and density 1. The optional manifest discovery paths,
-query form, return contract, visibility boundary and version policy are in the contract.
+The second lookup is ambiguous (exit 4). For a 32 px listing use
+surface listing, logicalPx 32 and density 1. See the contract for discovery,
+queries, return values, visibility and versions.
 
-When available, use brand-design for creative strategy, orientation, corpus or
+Optional peers include brand-design for strategy, orientation, corpus or
 rubric work, ui-design-system for component semantics, specialist design skills for
 implementation, and context:agent-contracts for general runtime contracts. Their
-absence does not change this reader's results. This slice does not create a new
+absence leaves results unchanged. This reader creates no
 brand corpus, Brand Atlas, delivery pipeline, or integration with those plugins.
 
 ## Handoff
 
-Name the authoritative revision, route, scoped identity, consumer and evidence.
+Name each decision owner, revision, route, scoped identity, consumer and evidence.
 Distinguish proposed and observed from approved; record missing permissions,
 unverified claims, and the next safe action. Do not modify the brand or its consumers
 during discovery.
