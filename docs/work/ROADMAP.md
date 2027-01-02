@@ -26,73 +26,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1431 | [1431-domain-discovery](https://github.com/kimgranlund/nonoun-work/issues/822) | dev-tools: Verify a domain migration and search discovery with a Nowind regression | feature | L2 | P2 | T-1430 | 🔵 ready |
 | T-1542 | [1542-builders-keep-cache-one-hour](https://github.com/kimgranlund/nonoun-work/issues/1086) | sdlc: a builder that waits for a long check does not pay for its conversation again | feature | L2 | P2 | none | 🔵 ready |
 | T-1653 | [1653-no-python-parts-about-to-go](https://github.com/kimgranlund/nonoun-work/issues/1299) | repository: no script uses a part of Python that is about to go | chore | L2 | P2 | none | 🔵 ready |
-| T-1669 | [1669-file-brand-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1327) | brand-design: file-brand is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1673 | [1673-moved-links-name-their-new-home](https://github.com/kimgranlund/nonoun-work/issues/1348) | repository: links that moved for good name their new home | chore | L1 | P2 | none | 🔵 ready |
-| T-1674 | [1674-dispatch-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1349) | sdlc: the tests of dispatch.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
-| T-1675 | [1675-tickets-tests-in-their-own-folder](https://github.com/kimgranlund/nonoun-work/issues/1350) | sdlc: the tests of tickets.py stand in their own folder | chore | L2 | P2 | none | 🔵 ready |
-| T-1677 | [1677-skill-report-card-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1352) | dev-tools: skill-report-card is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1679 | [1679-port-zombie-sweep-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1354) | dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1680 | [1680-grill-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1355) | sdlc: charter, grill and open-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1681 | [1681-system-atlas-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1356) | context: system-atlas is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1682 | [1682-evaluation-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1357) | context: evaluation-system and decision-questions are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1683 | [1683-classify-and-resolve-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1358) | context: classify-and-resolve is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1684 | [1684-ui-style-frames-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1359) | design: ui-style-frames is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1685 | [1685-make-brand-stack-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1360) | brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1686 | [1686-two-web-sources-say-what-we-cite](https://github.com/kimgranlund/nonoun-work/issues/1374) | design: two statements about the web say what their sources say today | bug | L1 | P2 | none | 🔵 ready |
-| T-1687 | [1687-agent-contracts-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1375) | context: agent-contracts is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1688 | [1688-context-fog-of-war-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1376) | context: context-fog-of-war is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1689 | [1689-onboard-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1377) | sdlc: onboard is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1690 | [1690-ticket-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1378) | sdlc: ticket, clarify and decompose are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1691 | [1691-checks-that-bite-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1379) | sdlc: checks-that-bite, checking-rules and plan-verification are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1692 | [1692-fleet-doctor-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1380) | sdlc: fleet-doctor, fleet-retro and review-traces are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1693 | [1693-repo-organization-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1381) | dev-tools: repo-organization is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1694 | [1694-input-request-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1382) | dev-tools: input-request and find-input-requests are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1695 | [1695-claude-code-projects-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1383) | dev-tools: claude-code-projects is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1696 | [1696-model-gateway-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1384) | dev-tools: model-gateway is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1697 | [1697-explore-variants-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1385) | design: explore-variants and fill-worksheet are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1698 | [1698-ui-content-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1386) | design: ui-content and ui-anatomy are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1699 | [1699-ui-geometry-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1387) | design: ui-geometry and ui-colors are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1700 | [1700-authoring-voice-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1388) | brand-design: authoring-voice is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1701 | [1701-ended-process-group-on-a-mac](https://github.com/kimgranlund/nonoun-work/issues/1405) | all: a program that ended by itself a moment ago does not turn its stop into an error on a Mac | bug | L2 | P2 | none | 🔵 ready |
-| T-1702 | [1702-component-variants-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1406) | design: component-variants and wireframe-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1703 | [1703-ui-materials-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1407) | design: ui-materials is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1704 | [1704-svg-figure-authoring-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1408) | design: svg-figure-authoring and ship-digest are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1705 | [1705-ui-docs-site-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1409) | design: ui-docs-site and ui-kit-inspector are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1706 | [1706-ui-iconographer-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1410) | design: ui-iconographer and ui-showcase-bento are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1707 | [1707-creative-team-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1411) | design: creative-team and brand-system are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1708 | [1708-ui-interaction-dev-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1412) | design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1709 | [1709-ui-design-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1413) | design: ui-design-system is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1710 | [1710-make-brand-guidelines-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1414) | brand-design: make-brand-guidelines and brand-expression are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1711 | [1711-council-rules-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1415) | brand-design: council-rules, brand-methodology-rules, make-critic and make-council are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1712 | [1712-chrome-extension-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1416) | dev-tools: chrome-extension and browser-extension-verify are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1713 | [1713-figma-plugin-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1417) | dev-tools: figma-plugin and google-analytics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1714 | [1714-release-reconciliation-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1418) | dev-tools: release-reconciliation, outside-activity and git-bare-repo-setup are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1715 | [1715-handoff-format-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1419) | sdlc: handoff-format, handoff and plan are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1716 | [1716-report-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1420) | sdlc: report, board and fleet-status are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1717 | [1717-fanout-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1421) | sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1718 | [1718-linked-control-geometry](1718-linked-control-geometry/handoff.md) | feat: ui-geometry: derive spacing from control height | feature | L3 | P1 | none | ⏳ proposed |
-| T-1719 | [1719-control-part-regions](1719-control-part-regions/handoff.md) | feat: ui-anatomy: separate part position from content | feature | L2 | P1 | none | ⏳ proposed |
-| T-1720 | [1720-linked-kit-parity](1720-linked-kit-parity/handoff.md) | chore: ui-geometry: check linked spacing against published kits | chore | L3 | P1 | T-1718 | ⏳ proposed |
-| T-1721 | [1721-linked-framework-controls](1721-linked-framework-controls/handoff.md) | feat: ui-frameworks: generate controls with linked spacing | feature | L3 | P1 | T-1718, T-1719 | ⏳ proposed |
-| T-1722 | [1722-inspect-linked-spacing](1722-inspect-linked-spacing/handoff.md) | feat: ui-kit-inspector: explain linked spacing and overrides | feature | L3 | P2 | T-1718 | ⏳ proposed |
-| T-1723 | [1723-linked-docs-examples](1723-linked-docs-examples/handoff.md) | chore: ui-docs-site: compare linked and current controls | chore | L2 | P2 | none | ⏳ proposed |
-| T-1724 | [1724-linked-design-system-drift](1724-linked-design-system-drift/handoff.md) | chore: ui-design-system: detect broken spacing relationships | chore | L3 | P2 | T-1718, T-1719 | ⏳ proposed |
-| T-1725 | [1725-refresh-linked-builds](https://github.com/kimgranlund/nonoun-work/issues/1452) | chore: ui-geometry: refresh the reconciled kit measurements | chore | L3 | P1 | none | ⏳ proposed |
 | T-1726 | [1726-verify-shipped-spacing](https://github.com/kimgranlund/nonoun-work/issues/1453) | chore: design: verify linked spacing after deployment | chore | L3 | P1 | T-1725 | ⏳ proposed |
-| T-1727 | [1727-publish-sizing-guide](https://github.com/kimgranlund/nonoun-work/issues/1454) | chore: ui-docs-site: update the interactive Sizing in steps guide | chore | L3 | P2 | T-1726 | ⏳ proposed |
-| T-1728 | [1728-brand-foundation-draft](https://github.com/kimgranlund/nonoun-work/issues/1465) | feat: make-brand: draft a foundation that guides real choices | feature | L2 | P2 | none | 🔵 ready |
-| T-1729 | [1729-brand-project-archaeology](https://github.com/kimgranlund/nonoun-work/issues/1466) | feat: brand-design: recover a foundation from project evidence | feature | L2 | P2 | none | 🔵 ready |
-| T-1730 | [1730-brand-system-foundation-route](https://github.com/kimgranlund/nonoun-work/issues/1467) | feat: brand-system: include a foundation by default on creation | feature | L2 | P2 | T-1728, T-1729 | 🔵 ready |
 | T-1731 | [1731-brand-foundation-in-ui-guides](https://github.com/kimgranlund/nonoun-work/issues/1468) | feat: ui-design-system: show the brand behind product decisions | feature | L2 | P2 | T-1730 | 🔵 ready |
 | T-1732 | [1732-lanes-selftest-takes-half-the-time](https://github.com/kimgranlund/nonoun-work/issues/1474) | sdlc: the tests of the work folders take half the time | chore | L3 | P2 | none | 🔵 ready |
-| T-1733 | [1733-context-system-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1475) | context: context-system and cross-repo-review are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1734 | [1734-brand-guidelines-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1476) | brand-design: brand-guidelines and the four fact guides of the critics are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1735 | [1735-make-figma-agent-connector-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1477) | design: make-figma-agent-connector is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1736 | [1736-council-protocol-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1478) | rsi: council-protocol and stance-catalog are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1737 | [1737-scout-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1479) | sdlc: scout, dig, research and architect are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1738 | [1738-build-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1480) | sdlc: build, verify, fix and file are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1739 | [1739-chain-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1481) | sdlc: chain, agent and ask are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
-| T-1740 | [1740-level-rubric-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1482) | sdlc: level-rubric, anchors and bench are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1741 | [1741-icon-gap-rule-stays-pending](https://github.com/kimgranlund/nonoun-work/issues/1494) | ui-iconographer: the smallest gap between two parts is measured in an authored icon | bug | L2 | P2 | none | 🔵 ready |
 | T-1742 | [1742-icon-modifier-rules-are-kept](https://github.com/kimgranlund/nonoun-work/issues/1495) | ui-iconographer: a badge follows the placement rules that its text names | bug | L3 | P2 | none | 🔵 ready |
 | T-1743 | [1743-icon-part-users-are-found](https://github.com/kimgranlund/nonoun-work/issues/1496) | ui-iconographer: every icon that uses a shared part is found, not listed by hand | bug | L2 | P2 | none | 🔵 ready |
@@ -103,8 +41,6 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1748 | [1748-review-of-the-repaired-sdlc-guides](https://github.com/kimgranlund/nonoun-work/issues/1501) | review: the repaired guides of sdlc agree with each other and with the programs | chore | L2 | P2 | none | 🔵 ready |
 | T-1749 | [1749-review-of-the-repaired-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1502) | review: the repaired guides of design and brand-design agree with each other | chore | L2 | P2 | none | 🔵 ready |
 | T-1750 | [1750-review-the-next-release-on-linux](https://github.com/kimgranlund/nonoun-work/issues/1503) | review: the whole release check runs on Linux before the next release | chore | L2 | P2 | none | 🔵 ready |
-| T-1751 | [1751-plugins-installed-in-a-real-codex](https://github.com/kimgranlund/nonoun-work/issues/1504) | review: all seven plugins are installed and opened in a real Codex | chore | L2 | P2 | none | 🔵 ready |
-| T-1752 | [1752-app-as-cli-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1505) | dev-tools: app-as-cli is tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1753 | [1753-from-one-sentence-to-a-branded-page](https://github.com/kimgranlund/nonoun-work/issues/1506) | journey: one sentence becomes a brand, a design system and a page | chore | L3 | P2 | none | 🔵 ready |
 | T-1754 | [1754-from-an-empty-project-to-a-closed-ticket](https://github.com/kimgranlund/nonoun-work/issues/1507) | journey: an empty project gets sdlc, a ticket, a change and a report | chore | L3 | P2 | none | 🔵 ready |
 | T-1755 | [1755-from-a-messy-repository-to-a-clear-one](https://github.com/kimgranlund/nonoun-work/issues/1508) | journey: a messy repository gets an order that a new agent can follow | chore | L3 | P2 | none | 🔵 ready |
@@ -116,11 +52,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1761 | [1761-sdlc-says-wsl-2-on-windows](https://github.com/kimgranlund/nonoun-work/issues/1529) | sdlc: on plain Windows every command stops with one clear line that names WSL 2 | feature | L2 | P2 | none | 🔵 ready |
 | T-1762 | [1762-filer-close-checks-the-verdict](https://github.com/kimgranlund/nonoun-work/issues/1531) | sdlc: a ticket whose check failed cannot be closed through the filer either | bug | L2 | P2 | none | 🔵 ready |
 
-Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1673 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
-- proposed: 26
+- proposed: 17
   - T-1335 sdlc: working side by side, reading, writing, planning and releasing at once (open for comments) (1335-sdlc-side-by-side)
   - T-1341 dev-tools: a skill that reviews a project's testing ceremony (open for comments) (1341-testing-review)
   - T-1342 dev-tools: a skill for building your own gateway to several model providers (open for comments) (1342-model-gateway)
@@ -137,78 +73,16 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1395 design: brand-system P4 — touchpoint adapters and product-native generative artwork (1395-brand-system-applications)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
-  - T-1718 feat: ui-geometry: derive spacing from control height (1718-linked-control-geometry)
-  - T-1719 feat: ui-anatomy: separate part position from content (1719-control-part-regions)
-  - T-1720 chore: ui-geometry: check linked spacing against published kits (1720-linked-kit-parity)
-  - T-1721 feat: ui-frameworks: generate controls with linked spacing (1721-linked-framework-controls)
-  - T-1722 feat: ui-kit-inspector: explain linked spacing and overrides (1722-inspect-linked-spacing)
-  - T-1723 chore: ui-docs-site: compare linked and current controls (1723-linked-docs-examples)
-  - T-1724 chore: ui-design-system: detect broken spacing relationships (1724-linked-design-system-drift)
-  - T-1725 chore: ui-geometry: refresh the reconciled kit measurements (1725-refresh-linked-builds)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
-  - T-1727 chore: ui-docs-site: update the interactive Sizing in steps guide (1727-publish-sizing-guide)
-- ready: 83
+- ready: 28
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1653 repository: no script uses a part of Python that is about to go (1653-no-python-parts-about-to-go)
-  - T-1669 brand-design: file-brand is tried from start to end on a small sample (1669-file-brand-tried-from-start-to-end)
-  - T-1673 repository: links that moved for good name their new home (1673-moved-links-name-their-new-home)
-  - T-1674 sdlc: the tests of dispatch.py stand in their own folder (1674-dispatch-tests-in-their-own-folder)
-  - T-1675 sdlc: the tests of tickets.py stand in their own folder (1675-tickets-tests-in-their-own-folder)
-  - T-1677 dev-tools: skill-report-card is tried from start to end on a small sample (1677-skill-report-card-tried-from-start-to-end)
-  - T-1679 dev-tools: port-zombie-sweep and flaky-gates are tried from start to end on a small sample (1679-port-zombie-sweep-tried-from-start-to-end)
-  - T-1680 sdlc: charter, grill and open-questions are tried from start to end on a small sample (1680-grill-tried-from-start-to-end)
-  - T-1681 context: system-atlas is tried from start to end on a small sample (1681-system-atlas-tried-from-start-to-end)
-  - T-1682 context: evaluation-system and decision-questions are tried from start to end on a small sample (1682-evaluation-system-tried-from-start-to-end)
-  - T-1683 context: classify-and-resolve is tried from start to end on a small sample (1683-classify-and-resolve-tried-from-start-to-end)
-  - T-1684 design: ui-style-frames is tried from start to end on a small sample (1684-ui-style-frames-tried-from-start-to-end)
-  - T-1685 brand-design: check-brand-orientation, make-brand-stack and make-brand-muse are tried from start to end on a small sample (1685-make-brand-stack-tried-from-start-to-end)
   - T-1686 design: two statements about the web say what their sources say today (1686-two-web-sources-say-what-we-cite)
-  - T-1687 context: agent-contracts is tried from start to end on a small sample (1687-agent-contracts-tried-from-start-to-end)
-  - T-1688 context: context-fog-of-war is tried from start to end on a small sample (1688-context-fog-of-war-tried-from-start-to-end)
-  - T-1689 sdlc: onboard is tried from start to end on a small sample (1689-onboard-tried-from-start-to-end)
-  - T-1690 sdlc: ticket, clarify and decompose are tried from start to end on a small sample (1690-ticket-tried-from-start-to-end)
-  - T-1691 sdlc: checks-that-bite, checking-rules and plan-verification are tried from start to end on a small sample (1691-checks-that-bite-tried-from-start-to-end)
-  - T-1692 sdlc: fleet-doctor, fleet-retro and review-traces are tried from start to end on a small sample (1692-fleet-doctor-tried-from-start-to-end)
-  - T-1693 dev-tools: repo-organization is tried from start to end on a small sample (1693-repo-organization-tried-from-start-to-end)
-  - T-1694 dev-tools: input-request and find-input-requests are tried from start to end on a small sample (1694-input-request-tried-from-start-to-end)
-  - T-1695 dev-tools: claude-code-projects is tried from start to end on a small sample (1695-claude-code-projects-tried-from-start-to-end)
-  - T-1696 dev-tools: model-gateway is tried from start to end on a small sample (1696-model-gateway-tried-from-start-to-end)
-  - T-1697 design: explore-variants and fill-worksheet are tried from start to end on a small sample (1697-explore-variants-tried-from-start-to-end)
-  - T-1698 design: ui-content and ui-anatomy are tried from start to end on a small sample (1698-ui-content-tried-from-start-to-end)
-  - T-1699 design: ui-geometry and ui-colors are tried from start to end on a small sample (1699-ui-geometry-tried-from-start-to-end)
-  - T-1700 brand-design: authoring-voice is tried from start to end on a small sample (1700-authoring-voice-tried-from-start-to-end)
-  - T-1701 all: a program that ended by itself a moment ago does not turn its stop into an error on a Mac (1701-ended-process-group-on-a-mac)
-  - T-1702 design: component-variants and wireframe-review are tried from start to end on a small sample (1702-component-variants-tried-from-start-to-end)
-  - T-1703 design: ui-materials is tried from start to end on a small sample (1703-ui-materials-tried-from-start-to-end)
-  - T-1704 design: svg-figure-authoring and ship-digest are tried from start to end on a small sample (1704-svg-figure-authoring-tried-from-start-to-end)
-  - T-1705 design: ui-docs-site and ui-kit-inspector are tried from start to end on a small sample (1705-ui-docs-site-tried-from-start-to-end)
-  - T-1706 design: ui-iconographer and ui-showcase-bento are tried from start to end on a small sample (1706-ui-iconographer-tried-from-start-to-end)
-  - T-1707 design: creative-team and brand-system are tried from start to end on a small sample (1707-creative-team-tried-from-start-to-end)
   - T-1708 design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample (1708-ui-interaction-dev-tried-from-start-to-end)
-  - T-1709 design: ui-design-system is tried from start to end on a small sample (1709-ui-design-system-tried-from-start-to-end)
-  - T-1710 brand-design: make-brand-guidelines and brand-expression are tried from start to end on a small sample (1710-make-brand-guidelines-tried-from-start-to-end)
-  - T-1711 brand-design: council-rules, brand-methodology-rules, make-critic and make-council are tried from start to end on a small sample (1711-council-rules-tried-from-start-to-end)
-  - T-1712 dev-tools: chrome-extension and browser-extension-verify are tried from start to end on a small sample (1712-chrome-extension-tried-from-start-to-end)
-  - T-1713 dev-tools: figma-plugin and google-analytics are tried from start to end on a small sample (1713-figma-plugin-tried-from-start-to-end)
-  - T-1714 dev-tools: release-reconciliation, outside-activity and git-bare-repo-setup are tried from start to end on a small sample (1714-release-reconciliation-tried-from-start-to-end)
-  - T-1715 sdlc: handoff-format, handoff and plan are tried from start to end on a small sample (1715-handoff-format-tried-from-start-to-end)
-  - T-1716 sdlc: report, board and fleet-status are tried from start to end on a small sample (1716-report-tried-from-start-to-end)
-  - T-1717 sdlc: fanout, run-plan and plan-loop are tried from start to end on a small sample (1717-fanout-tried-from-start-to-end)
-  - T-1728 feat: make-brand: draft a foundation that guides real choices (1728-brand-foundation-draft)
-  - T-1729 feat: brand-design: recover a foundation from project evidence (1729-brand-project-archaeology)
-  - T-1730 feat: brand-system: include a foundation by default on creation (1730-brand-system-foundation-route)
   - T-1731 feat: ui-design-system: show the brand behind product decisions (1731-brand-foundation-in-ui-guides)
   - T-1732 sdlc: the tests of the work folders take half the time (1732-lanes-selftest-takes-half-the-time)
-  - T-1733 context: context-system and cross-repo-review are tried from start to end on a small sample (1733-context-system-tried-from-start-to-end)
-  - T-1734 brand-design: brand-guidelines and the four fact guides of the critics are tried from start to end on a small sample (1734-brand-guidelines-tried-from-start-to-end)
-  - T-1735 design: make-figma-agent-connector is tried from start to end on a small sample (1735-make-figma-agent-connector-tried-from-start-to-end)
-  - T-1736 rsi: council-protocol and stance-catalog are tried from start to end on a small sample (1736-council-protocol-tried-from-start-to-end)
-  - T-1737 sdlc: scout, dig, research and architect are tried from start to end on a small sample (1737-scout-tried-from-start-to-end)
-  - T-1738 sdlc: build, verify, fix and file are tried from start to end on a small sample (1738-build-tried-from-start-to-end)
-  - T-1739 sdlc: chain, agent and ask are tried from start to end on a small sample (1739-chain-tried-from-start-to-end)
-  - T-1740 sdlc: level-rubric, anchors and bench are tried from start to end on a small sample (1740-level-rubric-tried-from-start-to-end)
   - T-1741 ui-iconographer: the smallest gap between two parts is measured in an authored icon (1741-icon-gap-rule-stays-pending)
   - T-1742 ui-iconographer: a badge follows the placement rules that its text names (1742-icon-modifier-rules-are-kept)
   - T-1743 ui-iconographer: every icon that uses a shared part is found, not listed by hand (1743-icon-part-users-are-found)
@@ -219,8 +93,6 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1748 review: the repaired guides of sdlc agree with each other and with the programs (1748-review-of-the-repaired-sdlc-guides)
   - T-1749 review: the repaired guides of design and brand-design agree with each other (1749-review-of-the-repaired-design-guides)
   - T-1750 review: the whole release check runs on Linux before the next release (1750-review-the-next-release-on-linux)
-  - T-1751 review: all seven plugins are installed and opened in a real Codex (1751-plugins-installed-in-a-real-codex)
-  - T-1752 dev-tools: app-as-cli is tried from start to end on a small sample (1752-app-as-cli-tried-from-start-to-end)
   - T-1753 journey: one sentence becomes a brand, a design system and a page (1753-from-one-sentence-to-a-branded-page)
   - T-1754 journey: an empty project gets sdlc, a ticket, a change and a report (1754-from-an-empty-project-to-a-closed-ticket)
   - T-1755 journey: a messy repository gets an order that a new agent can follow (1755-from-a-messy-repository-to-a-clear-one)
@@ -235,7 +107,7 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1609
+- done: 1673
 - dropped: 35
 
 ## Open follow-ups
