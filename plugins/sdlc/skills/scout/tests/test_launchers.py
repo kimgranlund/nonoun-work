@@ -13,6 +13,10 @@ class Launchers(unittest.TestCase):
                             ('research', 'researcher'), ('architect', 'architect')):
             with self.subTest(skill=skill):
                 guide = (skills / skill / 'SKILL.md').read_text(encoding='utf-8')
+                if skill == 'dig':
+                    # Double quotes let the shell expand $7 in a price question.
+                    self.assertIn("dig ['<path>'] [--question '<question>']", guide)
+                self.assertIn("--routing-reason '<why>'", guide)
                 commands = re.findall(r'`([^`\n]*/scripts/(?:dispatch\.py|run\.sh)[^`\n]*)`', guide)
                 level = 'L2' if skill == 'research' else 'L1'
                 values = {'<level>': level, '<why>': 'one question',
