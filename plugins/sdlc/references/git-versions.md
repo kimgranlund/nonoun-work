@@ -20,7 +20,7 @@ and run `python3 scripts/lanes.py selftest --case git_versions` from the plugin 
 
 | Git feature | Since | Scripts | Behavior on older Git |
 | --- | --- | --- | --- |
-| `GIT_CONFIG_GLOBAL` | 2.32 | `docs_check.py`, `changelog.py`, `gate_lock.py`, `lanes_tests/__init__.py`, `migrate-worktrees.sh`, `release-fixture-selftest.py`, `settings_check.py`, `tickets.py` | Git can read the user's settings. |
+| `GIT_CONFIG_GLOBAL` | 2.32 | `docs_check.py`, `changelog.py`, `gate_lock.py`, `lanes_tests/__init__.py`, `migrate-worktrees.sh`, `release-fixture-selftest.py`, `settings_check.py`, `tickets_tests/batch.py`, `tickets_tests/installation.py`, `tickets_tests/private_notes.py` | Git can read the user's settings. |
 | `GIT_CONFIG_SYSTEM` | 2.32 | `changelog.py` | Git can read system settings in the fixture. |
 | `worktree list -z` | 2.36 | None | SDLC uses line-based porcelain output. |
 | `merge-tree --write-tree` | 2.38 | `lane_view.py`, `lane_landing.py` | Status reports unknown. Finish stops when it needs the merge. |
