@@ -6,6 +6,7 @@ test_every_skill_is_exposed fails each time.
 """
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 
@@ -15,11 +16,36 @@ SKILLS_DIR = ROOT / 'skills'  # where the repository's skills live; None if only
 LINK_DIRS = [ROOT / '.claude' / 'skills', ROOT / '.agents' / 'skills']
 
 
+def imports_agents(text):
+    """Look for a root entry import outside fenced blocks and inline code."""
+    prose = []
+    fence = None
+    for line in text.splitlines():
+        if fence:
+            if line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening.group(1)
+        else:
+            prose.append(line)
+    # A code span ends at a run of exactly as many backticks as opened it.
+    span = r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)'
+    active = re.sub(span, ' ', '\n'.join(prose), flags=re.S)
+    return any(re.fullmatch(r'@(?:\./)*AGENTS\.md', token) for token in active.split())
+
+
 class CloudSetupTests(unittest.TestCase):
     def test_claude_md_imports_agents_md(self):
-        if not (ROOT / 'AGENTS.md').is_file():
+        entry = ROOT / 'AGENTS.md'
+        claude = (ROOT / 'CLAUDE.md').read_text().strip()
+        self.assertTrue(claude, 'CLAUDE.md is empty')
+        if not entry.is_file():
+            self.assertFalse(imports_agents(claude), 'CLAUDE.md imports a missing AGENTS.md')
             self.skipTest('no AGENTS.md; CLAUDE.md is canonical')
-        lines = (ROOT / 'CLAUDE.md').read_text().strip().splitlines()
+        self.assertTrue(entry.read_text().strip(), 'AGENTS.md is empty')
+        lines = claude.splitlines()
         self.assertEqual(['@AGENTS.md'], lines, 'CLAUDE.md must import AGENTS.md so Claude Code loads it')
 
     def test_every_skill_is_exposed(self):
@@ -43,7 +69,6 @@ class CloudSetupTests(unittest.TestCase):
                                      f'{name} must link to its own skill, not {target}')
 
     def test_skill_names_follow_the_strictest_harness(self):
-        import re
         for skill in SKILLS_DIR.iterdir() if SKILLS_DIR else []:
             md = skill / 'SKILL.md'
             if not md.is_file():
