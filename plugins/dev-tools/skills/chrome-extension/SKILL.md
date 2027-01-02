@@ -11,7 +11,7 @@ Start with the observable result. “Select a card, import it and edit the total
 
 | Request | Start here | Evidence to return |
 | --- | --- | --- |
-| Plan or build an MV3 extension | [Architecture and permissions](references/architecture.md) with a [runnable popup](references/architecture.md#start-a-small-extension) | One complete workflow, ownership, access and failure behavior |
+| Plan or build an MV3 extension | [Architecture and permissions](references/architecture.md) with [Heading Count](references/architecture.md#start-a-small-extension) or [Word Count](references/architecture.md#word-count) | One complete workflow, ownership, access and failure behavior |
 | Inject controls or fix interactions on a page | [On-page UI](references/on-page-ui.md) | Keyboard and pointer paths, layout and teardown on a difficult host |
 | Capture pixels, export data or hand off to another app | [Capture and export](references/capture.md) and the [Element Capture case](references/element-capture.md) | Decoded output or the action completed in its destination |
 | Verify a built extension or diagnose a browser-only failure | [Installed verification](references/verification.md) and [evidence fields](references/evidence-record.md) | The actual installed build, controls exercised, failure control and limits |

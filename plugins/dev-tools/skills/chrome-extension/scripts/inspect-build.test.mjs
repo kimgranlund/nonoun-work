@@ -1,10 +1,11 @@
 // CLI controls on throwaway builds. No browser, network or third-party packages.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { fileURLToPath } from 'node:url'
 import { inspectBuild } from './inspect-build.mjs'
 
@@ -133,4 +134,52 @@ test('names OS metadata that makes a working tree differ from the ZIP', t => {
   const changed = inspectBuild(dir)
   assert.notEqual(changed.treeSha256, original.treeSha256)
   assert.match(changed.warnings.join(' '), /icons\/\.DS_Store/)
+})
+
+test('Word Count recipe checks its copied build and counts only after invocation', async t => {
+  const guide = readFileSync(new URL('../references/architecture.md', import.meta.url), 'utf8')
+  const blocks = [...guide.split('## Word Count')[1]?.matchAll(/```bash\n([\s\S]*?)```/g) ?? []]
+  assert.equal(blocks.length, 2, 'expected build and permission check in the guide')
+  const scratch = mkdtempSync(join(tmpdir(), 'word count-'))
+  t.after(() => rmSync(scratch, { recursive: true, force: true }))
+  const shell = (index, env = {}) => spawnSync('bash', ['-ec', blocks[index][1]], {
+    cwd: new URL('../', import.meta.url), encoding: 'utf8', timeout: 10000,
+    env: { ...process.env, TMPDIR: scratch, ...env },
+  })
+  const made = shell(0)
+  assert.equal(made.status, 0, made.stderr)
+  const dir = made.stdout.trim()
+  assert.equal(dirname(dir), scratch)
+  const check = () => shell(1, { BUILD: dir })
+  const good = check()
+  assert.equal(good.status, 0, good.stderr)
+  const path = join(dir, 'manifest.json')
+  const manifest = JSON.parse(readFileSync(path))
+  assert.equal(manifest.name, 'Word Count')
+  for (const extra of [{ permissions: [...manifest.permissions, 'history'] },
+    { optional_permissions: ['tabs'] }, { host_permissions: ['<all_urls>'] },
+    { optional_host_permissions: ['https://example.org/*'] },
+    { content_scripts: [{ matches: ['<all_urls>'], js: ['popup.js'] }] }]) {
+    writeFileSync(path, JSON.stringify({ ...manifest, ...extra }))
+    const bad = check()
+    assert.equal(bad.status, 1)
+    assert.match(bad.stderr, /AssertionError/)
+  }
+  writeFileSync(path, JSON.stringify(manifest))
+
+  const popup = readFileSync(join(dir, 'popup.js'), 'utf8')
+  for (const [innerText, expected] of [['one  two\nthree', '3 words'], ['solo', '1 word'],
+    [' \t', '0 words'], [null, 'Couldn’t read this page']]) {
+    const output = {}
+    const chrome = {
+      tabs: { query: async options => options.active && options.currentWindow ? [{ id: 42 }] : [] },
+      scripting: { executeScript: async ({ target, func }) => {
+        assert.equal(JSON.stringify(target), '{"tabId":42}')
+        if (innerText === null) throw new Error('restricted')
+        return [{ result: runInNewContext('(' + func + ')()', { document: { body: { innerText } } }) }]
+      } },
+    }
+    await runInNewContext(popup, { chrome, document: { querySelector: s => s === 'output' && output } })
+    assert.ok(output.textContent.startsWith(expected), output.textContent)
+  }
 })
