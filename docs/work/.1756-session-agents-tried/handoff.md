@@ -3,7 +3,7 @@ id: T-1756
 issue: 1509
 title: "sdlc: the three session agents are tried from start to end"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The guides have been tried, the texts of the agents that read them have not. The
 ## Constraints
 - Files: `plugins/sdlc/agents/factory.md`, `plugins/sdlc/agents/live.md`, `plugins/sdlc/agents/hybrid.md`
 - Shared: `changelog.d/**`, `plugins/sdlc/adapters/**`
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1756: Factory corrects tiny things at once, and all three modes answer questions without edits and ask before publishing. Commit 2d10042105b77dd276aaf4065479624d6f31ac7d is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

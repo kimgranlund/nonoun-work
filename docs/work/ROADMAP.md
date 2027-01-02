@@ -29,10 +29,7 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1686 | [1686-two-web-sources-say-what-we-cite](https://github.com/kimgranlund/nonoun-work/issues/1374) | design: two statements about the web say what their sources say today | bug | L1 | P2 | none | 🔵 ready |
 | T-1708 | [1708-ui-interaction-dev-tried-from-start-to-end](https://github.com/kimgranlund/nonoun-work/issues/1412) | design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample | chore | L2 | P2 | none | 🔵 ready |
 | T-1726 | [1726-verify-shipped-spacing](https://github.com/kimgranlund/nonoun-work/issues/1453) | chore: design: verify linked spacing after deployment | chore | L3 | P1 | T-1725 | ⏳ proposed |
-| T-1732 | [1732-lanes-selftest-takes-half-the-time](https://github.com/kimgranlund/nonoun-work/issues/1474) | sdlc: the tests of the work folders take half the time | chore | L3 | P2 | none | 🔵 ready |
 | T-1747 | [1747-open-port-check-does-not-wait-for-a-drive](https://github.com/kimgranlund/nonoun-work/issues/1500) | sdlc and dev-tools: looking for a program on a port does not wait for a sleeping network drive | bug | L2 | P2 | none | 🔵 ready |
-| T-1749 | [1749-review-of-the-repaired-design-guides](https://github.com/kimgranlund/nonoun-work/issues/1502) | review: the repaired guides of design and brand-design agree with each other | chore | L2 | P2 | none | 🔵 ready |
-| T-1756 | [1756-session-agents-tried](https://github.com/kimgranlund/nonoun-work/issues/1509) | sdlc: the three session agents are tried from start to end | chore | L2 | P2 | none | 🔵 ready |
 | T-1757 | [1757-long-dash-found-before-the-long-check](https://github.com/kimgranlund/nonoun-work/issues/1523) | A long dash in an added line is found before the long check, not after it | bug | L2 | P2 | none | 🔵 ready |
 | T-1759 | [1759-batch-check-goes-on-after-a-repair](https://github.com/kimgranlund/nonoun-work/issues/1525) | The long check of a joined batch goes on after a repair, without repeating what is green | feature | L3 | P2 | none | 🔵 ready |
 | T-1760 | [1760-test-repositories-do-not-tidy-in-the-background](https://github.com/kimgranlund/nonoun-work/issues/1526) | Test repositories do not tidy themselves in the background while a test writes to them | bug | L2 | P2 | none | 🔵 ready |
@@ -41,10 +38,10 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1763 | [1763-lanes-land-through-the-checked-command](https://github.com/kimgranlund/nonoun-work/issues/1537) | sdlc: the ticket guide lands a lane through the command that checks it | bug | L2 | P2 | none | 🔵 ready |
 | T-1764 | [1764-sdlc-guides-match-their-programs](https://github.com/kimgranlund/nonoun-work/issues/1538) | sdlc: fourteen places where a guide and its program disagree are repaired | bug | L2 | P2 | none | 🔵 ready |
 | T-1765 | [1765-wireframe-sheets-and-demonstrations-run](https://github.com/kimgranlund/nonoun-work/issues/1541) | design: wireframe-review builds its reference sheets and explains each demonstration again | bug | L2 | P2 | none | 🔵 ready |
-| T-1766 | [1766-one-css-rule-for-a-linked-kit](1766-one-css-rule-for-a-linked-kit/handoff.md) | design: the CSS contract of ui-frameworks states one rule for lengths, and its old checks are marked as history | bug | L2 | P2 | none | 🔵 ready |
-| T-1767 | [1767-brand-corpus-serves-only-what-it-shows](1767-brand-corpus-serves-only-what-it-shows/handoff.md) | brand-design: a shared brand corpus contains only the approved pages | bug | L2 | P2 | none | 🔵 ready |
+| T-1766 | [1766-one-css-rule-for-a-linked-kit](https://github.com/kimgranlund/nonoun-work/issues/1542) | design: the CSS contract of ui-frameworks states one rule for lengths, and its old checks are marked as history | bug | L2 | P2 | none | 🔵 ready |
+| T-1767 | [1767-brand-corpus-serves-only-what-it-shows](https://github.com/kimgranlund/nonoun-work/issues/1543) | brand-design: a shared brand corpus contains only the approved pages | bug | L2 | P2 | none | 🔵 ready |
 
-Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
+Closed: 1689 done, 35 dropped (git log or .NNNN-* folders)
 
 ## Stages
 
@@ -66,17 +63,14 @@ Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
-- ready: 20
+- ready: 17
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
   - T-1653 repository: no script uses a part of Python that is about to go (1653-no-python-parts-about-to-go)
   - T-1686 design: two statements about the web say what their sources say today (1686-two-web-sources-say-what-we-cite)
   - T-1708 design: ui-interaction-dev and ui-frameworks are tried from start to end on a small sample (1708-ui-interaction-dev-tried-from-start-to-end)
-  - T-1732 sdlc: the tests of the work folders take half the time (1732-lanes-selftest-takes-half-the-time)
   - T-1747 sdlc and dev-tools: looking for a program on a port does not wait for a sleeping network drive (1747-open-port-check-does-not-wait-for-a-drive)
-  - T-1749 review: the repaired guides of design and brand-design agree with each other (1749-review-of-the-repaired-design-guides)
-  - T-1756 sdlc: the three session agents are tried from start to end (1756-session-agents-tried)
   - T-1757 A long dash in an added line is found before the long check, not after it (1757-long-dash-found-before-the-long-check)
   - T-1759 The long check of a joined batch goes on after a repair, without repeating what is green (1759-batch-check-goes-on-after-a-repair)
   - T-1760 Test repositories do not tidy themselves in the background while a test writes to them (1760-test-repositories-do-not-tidy-in-the-background)
@@ -91,7 +85,7 @@ Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
 - blocked: 0
-- done: 1686
+- done: 1689
 - dropped: 35
 
 ## Open follow-ups

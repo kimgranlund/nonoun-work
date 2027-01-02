@@ -3,7 +3,7 @@ id: T-1732
 issue: 1474
 title: "sdlc: the tests of the work folders take half the time"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L3             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -32,3 +32,9 @@ In the long check of 1 January on a Mac with 20 cores the ten parts `lanes-1` to
 ## Constraints
 - Files: `plugins/sdlc/scripts/lanes_tests/**`, `plugins/sdlc/scripts/shards.py`
 - Shared: `changelog.d/**`
+
+## Outcome
+
+2027-01-02 · lane: full L3 · verdict: closed by reason (T-1732: The quieter Git calls and the reused folder layouts are in main. All lane tests ran on a Mac in the batch check. Commit f7e87f72c4e56743c1411d8740ab45580ca677a0 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none

@@ -3,7 +3,7 @@ id: T-1749
 issue: 1502
 title: "review: the repaired guides of design and brand-design agree with each other"
 type: chore           # feature | bug | chore | spike | idea
-status: ready     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
+status: done     # proposed | ready | claimed | paused | blocked | done | dropped (build progress lives in /board)
 size: L2             # L1 | L2 | L3 | L4 (L5 reserved)
 priority: P2         # P1 | P2 | P3
 depends: []          # T-NNNN, file:<path>, cap:<name>; e.g. [T-0002]
@@ -31,3 +31,9 @@ The linked spacing (#1448, #1472, #1473), the icons (#1469, #1470), the brand fo
 ## Constraints
 - Files: `docs/reports/**`
 - Shared: none
+
+## Outcome
+
+2027-01-02 · lane: full L2 · verdict: closed by reason (T-1749: The review of the design and brand guides is recorded. I reproduced both wireframe faults. They are T-1765 (#1541), the two contract findings are T-1766 (#1542), and sharing a corpus is T-1767 (#1543). Commit d17d3780d9be76ad2393fc88228a6dd17c4c7a31 is in main.) · verifier: none · base: none
+- Changed: see commits
+- Commits: none
