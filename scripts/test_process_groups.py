@@ -46,15 +46,40 @@ attempt = load(ROOT / 'plugins/design/skills/wireframe-review/scripts/run-eval-a
 
 
 class FolderTests(unittest.TestCase):
-    def test_sleeping_drive(self):
-        """On a Mac the lookup of open folders does not wait for a drive that does not answer."""
-        def lsof(cmd, cwd, timeout):
-            if '-b' not in cmd:
-                return None  # the time limit, as with a sleeping network drive
+    def look(self, platform, mac, folder='/shop'):
+        """The answer for a folder on a host without /proc, and the programs it ran."""
+        ran = []
+
+        def run(cmd, cwd, timeout):
+            ran.append(Path(cmd[0]).name if cmd[0] == 'lsof' else 'mac')
+            if cmd[0] != 'lsof':
+                return mac
             return subprocess.CompletedProcess(cmd, 0, 'p451\nfcwd\nn/shop/cart\n', '')
-        with patch.object(lane_closing.os.path, 'isdir', return_value=False), patch.object(lane_closing, 'run', lsof):
-            self.assertEqual(lane_closing.cwd_user('/shop'), 451)
-            self.assertIsNone(lane_closing.cwd_user('/bakery'))
+        with patch.object(lane_closing.os.path, 'isdir', return_value=False), \
+                patch.object(lane_closing.sys, 'platform', platform), patch.object(lane_closing, 'run', run):
+            return lane_closing.cwd_user(folder), ran
+
+    def test_lookup(self):
+        """A Mac never asks lsof, which waits for a sleeping drive, unless its own lookup fails."""
+        answer = subprocess.CompletedProcess([], 0, '[[77, "/shop/till"]]', '')
+        failed = subprocess.CompletedProcess([], 1, '', '')
+        self.assertEqual(self.look('darwin', answer), (77, ['mac']))
+        self.assertEqual(self.look('darwin', answer, '/bakery'), (None, ['mac']))
+        self.assertEqual(self.look('darwin', None), ('?', ['mac']))
+        self.assertEqual(self.look('darwin', failed), (451, ['mac', 'lsof']))
+        self.assertEqual(self.look('freebsd', None), (451, ['lsof']))
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'asks macOS itself')
+    def test_real_program(self):
+        """macOS names the folder of a real program, with spaces, other letters and a line break in it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ('plain', 'two words', 'caf\u00e9', 'line\nbreak'):
+                folder = Path(tmp).resolve() / name
+                folder.mkdir()
+                self.assertIsNone(lane_closing.cwd_user(folder))
+                with subprocess.Popen(['/bin/cat'], cwd=folder, stdin=subprocess.PIPE) as child:
+                    self.assertEqual(lane_closing.cwd_user(folder), child.pid)
+                    child.stdin.close()
 
 
 class StopTests(unittest.TestCase):

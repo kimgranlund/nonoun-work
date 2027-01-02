@@ -1,7 +1,7 @@
 """lane_closing.py: how lanes.py ends a lane: the landed test, the reasons to keep one, close, sweep, archive and orphans.
 
 A part of lanes.py (T-1305), which is the command and passes these names on. USAGE and HELP are its parts of `lanes.py --help`."""
-import contextlib, datetime, fcntl, fnmatch, json, os, pathlib, re, shlex, shutil, time
+import contextlib, datetime, fcntl, fnmatch, json, os, pathlib, re, shlex, shutil, sys, time
 import tickets  # same scripts/ dir: the only front matter parser
 import order  # same scripts/ dir: newest-result ordering
 import iso_dates
@@ -295,6 +295,47 @@ def tip_age(top, ref):
     return time.time() - int(ct) if ct and ct.isdigit() else None
 
 
+# Prints [pid, working folder] pairs. 9 is PROC_PIDVNODEPATHINFO. Its answer holds two records of 152 bytes and a path
+# of 1024: the working folder, then the root. As with lsof, processes of other users are left out.
+MAC_CWDS = """
+import ctypes, json, os, sys
+lib = ctypes.CDLL('/usr/lib/libproc.dylib')
+pids = (ctypes.c_int * (lib.proc_listallpids(None, 0) + 1024))()
+count = lib.proc_listallpids(pids, ctypes.sizeof(pids))
+info = ctypes.create_string_buffer(2352)
+found = []
+for pid in pids[:max(count, 0)]:
+    if lib.proc_pidinfo(pid, 9, ctypes.c_uint64(0), info, len(info)) == len(info):
+        found.append([pid, os.fsdecode(info.raw[152:1176].split(bytes(1), 1)[0])])
+if os.getpid() not in dict(found):
+    sys.exit('this process is missing')
+print(json.dumps(found))
+"""
+
+
+def cwds():
+    """[(pid, working folder)] of the running processes, or None when the host cannot say.
+
+    lsof inspects every open file, with -b too, and waits when one lies on a mounted drive whose computer sleeps. macOS
+    itself names just the working folders. A time limit stays unknown: only a failed lookup falls back to lsof."""
+    if sys.platform == 'darwin':
+        r = run([sys.executable, '-I', '-c', MAC_CWDS], '/', timeout=30)
+        if r is None:
+            return None
+        if not r.returncode:
+            return json.loads(r.stdout)
+    r = run(['lsof', '-b', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
+    if r is None or not r.stdout.strip():
+        return None
+    found, pid = [], None
+    for line in r.stdout.splitlines():
+        if line.startswith('p'):
+            pid = int(line[1:])
+        elif line.startswith('n'):
+            found.append((pid, line[1:]))
+    return found
+
+
 def cwd_user(path):
     """The pid of another process whose working directory is path or lies in it, None for none, or '?' when the host
     cannot say (T-1254): a shell or an agent sitting in a tree is not named by its command line."""
@@ -306,17 +347,10 @@ def cwd_user(path):
                     if plain_under(os.readlink(p / 'cwd'), real):
                         return int(p.name)
         return None
-    # -b: never wait for a mounted drive whose computer sleeps. macOS names the folders without it.
-    r = run(['lsof', '-b', '-w', '-a', '-d', 'cwd', '-Fpn'], '/', timeout=30)
-    if r is None or not r.stdout.strip():
+    found = cwds()
+    if found is None:
         return '?'
-    pid = None
-    for line in r.stdout.splitlines():
-        if line.startswith('p'):
-            pid = line[1:]
-        elif line.startswith('n') and pid != me and plain_under(line[1:], real):
-            return int(pid)
-    return None
+    return next((pid for pid, folder in found if str(pid) != me and plain_under(folder, real)), None)
 
 
 def ignored_files(path):
