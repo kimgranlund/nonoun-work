@@ -1,6 +1,6 @@
 // Offline test of start-bridge.sh and of the skill's session gate (T-1201). Run: node --test bridge.test.mjs
 // The script runs with a temporary HOME, a dummy bridge package and a PATH that holds only stubs and links to the
-// text tools it needs, so a missing stub fails instead of reaching a real ngrok, npm, curl or server.
+// local tools it needs, so a missing stub fails instead of reaching a real ngrok, npm, curl or server.
 // Paths come from this file, so a scratch copy of the skill folder tests that copy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SCRIPT = fileURLToPath(new URL('./start-bridge.sh', import.meta.url));
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SKILL = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
 const EVALS = JSON.parse(readFileSync(new URL('../evals/evals.json', import.meta.url), 'utf8'));
 
@@ -22,14 +22,20 @@ const SIGNUP = /dashboard\.ngrok\.com|sign up/i;
 const BLOCK = /Figma custom connector|MCP server URL|Bearer/;
 
 const REAL = ['mkdir', 'grep', 'tail', 'awk', 'seq', 'cat', 'tr', 'sed', 'dirname', 'bash', 'env'];
+const HOLD = `if [ "$HOLD" = 1 ]; then
+  echo $$ >>"$T/pids"
+  exec /bin/sleep 10
+fi`;
 const STUBS = {
   // Diagnostics go to stderr and the exit code is the case's.
-  ngrok: 'if [ "$1 $2" = "config check" ]; then printf "%s\\n" "${NGROK_MSG:-}" >&2; exit "${NGROK_RC:-0}"; fi\necho "ngrok $*" >>"$T/launches"',
+  ngrok: 'if [ "$1 $2" = "config check" ]; then printf "%s\\n" "${NGROK_MSG:-}" >&2; exit "${NGROK_RC:-0}"; fi\necho "ngrok $*" >>"$T/launches"\n' + HOLD,
   npm: `echo "npm $*" >>"$T/npm"
 case "$*" in
   *setup-tls*) [ "\${TLS_RC:-0}" = 0 ] && mkdir -p certs && : >certs/cert.pem && : >certs/key.pem; exit "\${TLS_RC:-0}" ;;
   *ci*) [ "\${CI_RC:-0}" = 0 ] && mkdir -p node_modules; exit "\${CI_RC:-0}" ;;
-esac`,
+  *start*) echo "AUTH TOKEN (required on every request): ${TOKEN}" ;;
+esac
+${HOLD}`,
   mkcert: ':',
   git: ':',
   sleep: ':',
@@ -42,6 +48,7 @@ case "$1" in npm) echo "AUTH TOKEN (required on every request): ${TOKEN}" ;; esa
   curl: `case "$*" in
   *api/tunnels*)
     echo read >>"$T/reads"; n=$(grep -c read "$T/reads")
+    if [ "$HOLD" = 1 ] && [ "$(grep -c . "$T/pids")" != 2 ]; then n=1; fi
     while [ ! -f "$T/tunnels.$n" ]; do n=$((n - 1)); done
     cat "$T/tunnels.$n" ;;
   *) echo "$*" >>"$T/probes"; printf %s "\${PROBE:-401}" ;;
@@ -63,23 +70,72 @@ function run({ env = {}, tunnels = [[PREFERRED]], certs = true, deps = true, wit
     if (deps) mkdirSync(join(bridge, 'node_modules'));
     symlinkSync(process.execPath, join(bin, 'node'));
     for (const name of REAL) symlinkSync(execFileSync('/bin/sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim(), join(bin, name));
+    const plugin = join(T, 'plugin root');
+    mkdirSync(join(plugin, 'skills'), { recursive: true });
+    symlinkSync(ROOT, join(plugin, 'skills/make-figma-agent-connector'));
     for (const [name, body] of Object.entries(STUBS)) {
       if (without.includes(name)) continue;
+      if (env.HOLD && ['perl', 'sleep'].includes(name)) {
+        symlinkSync(name === 'perl' ? '/usr/bin/perl' : '/bin/sleep', join(bin, name));
+        continue;
+      }
       writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(join(bin, name), 0o755);
     }
     tunnels.forEach((list, i) => writeFileSync(join(T, `tunnels.${i + 1}`), typeof list === 'string' ? list : JSON.stringify({ tunnels: list })));
-    const r = spawnSync('/bin/bash', [SCRIPT], {
+    const command = /`(bash "\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/make-figma-agent-connector\/scripts\/start-bridge\.sh")`/.exec(SKILL)?.[1];
+    assert.ok(command, 'launch command in SKILL.md');
+    const r = spawnSync('/bin/bash', ['-c', command], {
       encoding: 'utf8', timeout: 60000,
-      env: { HOME: home, PATH: bin, T, FIGMA_BRIDGE_DIR: bridge, FIGMA_BRIDGE_PORT: PORT, FIGMA_BRIDGE_TOKEN: TOKEN, ...env },
+      env: { CLAUDE_PLUGIN_ROOT: plugin, HOME: home, PATH: bin, T, FIGMA_BRIDGE_DIR: bridge, FIGMA_BRIDGE_PORT: PORT, FIGMA_BRIDGE_TOKEN: TOKEN, ...env },
     });
     const lines = (f) => (existsSync(join(T, f)) ? readFileSync(join(T, f), 'utf8').trim().split('\n') : []);
-    return { code: r.status, out: r.stdout, err: r.stderr, all: r.stdout + r.stderr, launches: lines('launches'), reads: lines('reads').length, probes: lines('probes'), npm: lines('npm') };
+    const pids = lines('pids').map(Number).filter(pid => Number.isSafeInteger(pid) && pid > 1);
+    const survivors = pids.filter(pid => {
+      try { process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') return false; throw e; }
+      process.kill(pid, 'SIGKILL');
+      return true;
+    });
+    return { pids, survivors, code: r.status, out: r.stdout, err: r.stderr, all: r.stdout + r.stderr, launches: lines('launches'), reads: lines('reads').length, probes: lines('probes'), npm: lines('npm') };
   } finally { rmSync(T, { recursive: true, force: true }); }
 }
 
 const DOMAIN = { FIGMA_BRIDGE_TUNNEL_DOMAIN: 'preferred.invalid' };
 const urlOf = (r) => /MCP server URL:\s+(\S+)/.exec(r.out)?.[1];
+
+test('the documented command works under a spaced plugin root and prints the form and feed together', () => {
+  const r = run();
+  assert.equal(r.code, 0, r.all);
+  const header = /`(=== Figma custom connector[^`]+)`/.exec(SKILL)?.[1];
+  assert.ok(header && r.out.split('\n').includes(header));
+  assert.match(r.out, /Additional header: +Authorization\nHeader value: +Bearer /);
+  assert.ok(r.out.includes(`Monitor({ ws: { url: "wss://127.0.0.1:${PORT}/events", protocols: ["bridge-token.${TOKEN}"] } })`));
+});
+
+test('outside Git without an explicit bridge, explain how to locate it', () => {
+  const r = run({ env: { FIGMA_BRIDGE_DIR: '' } });
+  assert.equal(r.code, 3);
+  assert.match(r.err, /Git root.*FIGMA_BRIDGE_DIR/);
+  assert.deepEqual(r.launches, []);
+});
+
+test('a failed probe stops both detached processes and withholds the URL', () => {
+  const r = run({ env: { SERVER_UP: '0', HOLD: '1', PROBE: '502' }, tunnels: [[], [OTHER]] });
+  assert.equal(r.code, 4, r.all);
+  assert.equal(r.pids.length, 2);
+  assert.deepEqual(r.survivors, []);
+  assert.match(r.err, /expected 401.*502/);
+  assert.doesNotMatch(r.all, /other\.invalid|Bearer/);
+});
+
+for (const tool of ['curl', 'lsof', 'perl']) {
+  test(`missing ${tool} stops a fresh launch before starting anything`, () => {
+    const r = run({ without: [tool], env: { SERVER_UP: '0' } });
+    assert.equal(r.code, 3, r.all);
+    assert.ok(r.err.includes(tool));
+    assert.deepEqual(r.launches, []);
+  });
+}
 
 // ---- #442 tunnel selection
 
@@ -243,7 +299,7 @@ function statusTable(text) {
 function workflowProblems(text, scenarios) {
   const problems = [];
   const guard = text.search(/^## Session preflight$/m);
-  const launch = text.search(/bash \$\{CLAUDE_PLUGIN_ROOT\}\S*start-bridge\.sh/);
+  const launch = text.search(/bash "\$\{CLAUDE_PLUGIN_ROOT\}\S*start-bridge\.sh"/);
   if (launch < 0) problems.push('no launch step');
   if (guard < 0) problems.push('no session preflight');
   else {
