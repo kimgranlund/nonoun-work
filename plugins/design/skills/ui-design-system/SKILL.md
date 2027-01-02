@@ -45,7 +45,7 @@ For a combined brand and UI system, follow [the brand foundation](references/fou
 - **Document or extract** from existing authorities. Generate the reference and agent index. Flag conflicts. Preserve deliberate host differences.
 - **Audit or migrate** at named revisions. Compare the spec, computed appearance, behavior, downloads and shipped build where available. For read-only work, report the smallest upstream fix and how to verify it. When migrating, retain aliases and document removals.
 
-For creation and audits, [ask what is missing](references/outside-list.md). Ask once about a project list. If none, offer Radix primitives and the twelve Radix color steps. For small projects say this is probably too much and stick to parts in use. Report a table (part, present, missing on purpose with a reason, open). Create nothing without a yes.
+For creation and audits, [ask what is missing](references/outside-list.md). Ask about a project list only if unanswered. If none, offer Radix primitives and the twelve Radix color steps. For small projects say this is probably too much and stick to parts in use. Report a table (part, present, missing on purpose with a reason, open). Create nothing without a yes.
 
 In create, put the scales in order before any component: raw values with the sizes first, then roles, then parts. Each layer reads only the one below. To calculate the sizes use `ui-geometry` if it is installed; [the order of work](references/outside-list.md#order-of-work-when-you-create) says what to do without it.
 
@@ -77,7 +77,7 @@ In create, put the scales in order before any component: raw values with the siz
 | Finding which parts and color jobs are missing, and the order to build them in | [Ask what is missing](references/outside-list.md) |
 | Comparing the guide with peer guides and planning what to build | [Peer comparison](references/comparison.md) |
 
-Use the project's specialist skills when available for deep work on colors, geometry, materials, icons, content or implementation. Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
+When using specialists for colors, geometry, materials, icons, content or implementation, [carry decisions between steps](references/foundations.md#carry-decisions-between-steps). Keep the design system responsible for relationships, consistency and the release boundary. Each reference works independently.
 
 ## Compare the guide with the running product
 
