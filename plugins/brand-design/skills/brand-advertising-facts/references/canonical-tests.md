@@ -60,3 +60,7 @@ poster opening.
 Pair A against pair B shows which cue moves the reading: with the same line, handles on a finished
 result in an editor point to editing an outcome, while a browser selection points to starting from
 the page. Pair A against pair C holds the image fixed and changes only the line.
+
+## Missing offer in a sales ad
+
+[inferred] Apply test 6 to an ad meant to get orders. What can the viewer order, judging by words or pictures? “Sunrise!” over a sun leaves no identifiable offer. “Reserve a rye loaf for pickup at six” supplies one even without a discount. Report the gap in the ad alone. An awareness brief need not ask for orders.

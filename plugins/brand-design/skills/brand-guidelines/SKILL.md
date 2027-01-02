@@ -14,22 +14,22 @@ user-invocable: true
 
 # Brand Guidelines — the guided 2×2 elicitation loop
 
-**Codex host:** `${CLAUDE_PLUGIN_ROOT}` below is this plugin's root, two folders above this file. Claude Code expands it itself.
+**Codex host:** Set `${CLAUDE_PLUGIN_ROOT}` to the absolute plugin root (two levels above the skill folder). Claude Code expands it. Run Python 3 commands from the project root. Without the plugin scripts, keep a written ledger and report validation and assembly as unverified.
 
-Most brand-guidelines docs are written by one person guessing, then policed. This skill **builds them by guided choice**: for each brand domain the system proposes a **2×2 of concrete options**, you pick a quadrant and comment, and the choices **accumulate** into a coherent, evidence-traced guidelines section in the corpus. The model proposes the options; **you supply the taste**; code owns the accumulating state and (later) the assembly.
+This reference explains how `make-brand-guidelines` builds guidelines. The designer chooses and corrects concrete options. The ledger keeps those decisions for assembly.
 
-2 declared axes — below pack-writing-rules' 3-7 floor. This SKILL.md carries a summary of the
-mechanism (the loop, the seven axes, the ledger shape); `references/the-loop.md` carries the full
-version, and `references/exemplars.md` the per-domain grounding — the retrieval surface stays thin
-because there are only two files to point at. Flat consult table below, no
-`references/INDEX.md`.
+For existing work, cite each fault once with its page detail and test from the relevant guide’s `references/canonical-tests.md`. Without that guide, describe the symptom and leave attribution open.
+- `brand-voice-facts` for a promise in a headline, `brand-identity-facts` for a mark in use.
+- `brand-advertising-facts` for the offer in an ad, `brand-strategy-facts` for the position.
+
+A finding alone never authorizes a pick. If the foundation is undecided, ask for the brand idea before framing cards.
 
 ## Consult table
 
 | Ask | Load |
 |---|---|
 | The full loop mechanism: the 2×2 recipe, the design-move card, drill-down, the coherence graph, assembly, the brand-decomposer seam; mark variants with the knockout alpha check, and palette proofing on identical artwork | `references/the-loop.md` |
-| Which real-brand exemplar grounds a given domain/axis quadrant | `references/exemplars.md` |
+| How to choose a real brand to illustrate a quadrant | `references/exemplars.md` |
 
 This file is the table of contents; the full mechanism is in [`references/the-loop.md`](references/the-loop.md).
 
@@ -53,17 +53,17 @@ pairs, the design-move card shape, and drill-down: [`references/the-loop.md`](re
 
 ## The choice-ledger (mechanized state)
 
-Each pick appends a typed entry to a **choice-ledger** (the cumulative knowledge), kept in the corpus and **validated by `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py"`** (well-formed by construction — the score-record/assess-record discipline). Append-only with `supersedes` for revisions (never rewrite a decision). → the entry shape + enums: `guidelines_ledger.py schema`, and [`references/the-loop.md`](references/the-loop.md).
+Start with the [empty ledger and first choice](references/the-loop.md#capture--the-choice-ledger). Append confirmed choices to `entries`. For revisions use `supersedes` and retain the original. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" validate` after each write. Use `schema` in place of `validate` for field values.
 
 ## Assembly + scoring (the loop closes)
 
-Check progress with **`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" coverage`** (per domain: absent, direction chosen, in development, specified or verified, with its open decisions, deferrals listed apart, and the frontier). One choice sets a direction only; a domain is specified when every capture-spec decision is resolved or deferred with a reason, and verified only with linked evidence of an application (the-loop.md § Drill-down). When the domains are specified, **`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" assemble [--out <corpus>] [--apply]`** (defaults to **`./brand-corpus`**, like `file-brand-corpus`) compiles the live ledger into corpus docs in their layers (dry-run by default; matches the corpus's flat/folder convention; refuses a mixed corpus; **non-destructive**, never clobbers a hand-authored layer doc, writing a flagged `.elicited.md` sibling instead, `--force` to replace, exit 1 with nothing written when that sibling is hand-authored too, re-assembly idempotent), each choice a typed rule (`must/should/may`), carrying **`sources:`** + **`contributors:`** frontmatter, so **`corpus_provenance.py` gates the trace** and **`brand-rubrics` scores** the result. The build loop closes into the provenance + evaluate loops.
+Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" coverage`. A pick sets direction only. Resolve or explicitly defer every decision to specify a domain. Verification also needs linked application evidence. Preview with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" assemble` even for partial work. Check coverage before adding `--apply`. See [assembly](references/the-loop.md#assembly--scoring-the-loop-closes) for destinations, conflicts and provenance.
 
-**The brand-decomposer seam:** `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" card <ledger> --idea "<from 01-foundation>" -o card.json` projects a `*.brand.json` card that `design-skills:brand-decomposer` (the `nonoun-skills` marketplace) can GRADE + operability-check (`brand-spec-check.py lint card.json`) when installed — the optional make→grade handoff (verified: a projected card clears brand-decomposer's operability gate). brand-design stays self-contained.
+Optional handoff to an installed `design-skills:brand-decomposer`: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py" card --idea "Bread ready at shift change" -o card.brand.json` with your own foundation idea, then `brand-spec-check.py lint card.brand.json` in that system.
 
 ## Relationship to brand-decomposer (parallel, not a dependency)
 
-`design-skills:brand-decomposer` (the `nonoun-skills` marketplace) is the **grader/operability lens** for a brand spec — the 100-pt rubric, the typed schema, the WCAG/provenance checker, the six domains + seven axes this skill mirrors. The split is **by verb: brand-decomposer GRADES/decomposes/critiques; brand-guidelines MAKES.** They are **parallel** (brand-design is self-contained; brand-decomposer is a different marketplace) joined by an **optional seam**: the assembler can project a `*.brand.json` card that brand-decomposer grades when installed. We mirror its vocabulary; we do not depend on it.
+The optional grader checks the projected spec. It lives in the `nonoun-skills` marketplace. The six domains and seven axes share its vocabulary.
 
 ## Provenance
 
@@ -73,7 +73,7 @@ keep its own copy.
 
 ## Boundaries
 
-- **Makes, doesn't grade** — scoring is `brand-rubrics` (in-plugin) + `brand-decomposer` (when installed).
+- **Makes, does not grade**. Use `brand-rubrics` or an installed `brand-decomposer` for scoring.
 - **Guidelines, not strategy** — the position/POV is `brand-methodology-rules` (this loop *descends from* `01-foundation`, it doesn't decide it).
 - **Structure, not copy** — voice *behavior* here; the actual words are the `brand-writer` agent.
 - → Full mechanism, the design-move card, drill-down, coherence graph, assembly, the seam: [`references/the-loop.md`](references/the-loop.md).

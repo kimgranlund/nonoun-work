@@ -21,11 +21,8 @@ written voice — copy, house style, individual sentences. This is `make-critic`
 corpus for minting a new voice-family critic; it is not a procedure and does not itself run a
 review.
 
-For the declared-axes framing, retrieval discipline, and Ask/Load table shape, see `council-
-rules`' `references/role-pack-scaffolding.md` (the single home; not repeated here). Locally: this
-family covers **3** lenses over `lenses.md`/`failure-modes.md`/`canonical-tests.md`/
-`vocabulary.md`/`sources.md`. Worked example: "an adjective with no supplied fact behind it fails
-David A.'s underline test ([verified], `references/canonical-tests.md`)."
+For a headline promising a result, check the claim itself with the legally-true test (3), even when no adjective signals hype.
+Read [canonical tests](references/canonical-tests.md) for the diagnostic, `references/failure-modes.md` for symptoms and `references/lenses.md` for the 3 lenses. `references/vocabulary.md` and `references/sources.md` cover terms and evidence. For shared retrieval conventions see `council-rules` if available.
 
 ## The clustering evidence (why these three sit together)
 

@@ -21,12 +21,8 @@ creative execution built for reach and impact — a campaign, an applied piece o
 psychologically-savvy brand move. This is `make-critic`'s grounding corpus for minting a new
 advertising-creative-family critic; it is not a procedure and does not itself run a review.
 
-This pack's declared-axes framing, retrieval discipline, and Ask/Load table follow the shared
-template at `council-rules`' `references/role-pack-scaffolding.md` (cited, never restated); look
-there for the mechanics and turn here only for this family's own **3** lenses across
-`lenses.md`/`failure-modes.md`/`canonical-tests.md`/`vocabulary.md`/`sources.md`. Worked example:
-"a campaign needing three slides of setup fails George L.'s one-sentence-no-deck test ([verified],
-`references/canonical-tests.md`)."
+For a sales ad, start with the strip-the-styling test (6) and the missing offer example. Judge what the ad offers the audience. Leave the truth of a headline to voice.
+Read [canonical tests](references/canonical-tests.md) for the diagnostic, `references/failure-modes.md` for symptoms and `references/lenses.md` for the 3 lenses. `references/vocabulary.md` and `references/sources.md` cover terms and evidence. For shared retrieval conventions see `council-rules` if available.
 
 ## The clustering evidence (why these three sit together)
 

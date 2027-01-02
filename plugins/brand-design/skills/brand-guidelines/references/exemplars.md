@@ -47,4 +47,4 @@ Illustrative, not exhaustive — pick the one whose *mechanism* fits the card, a
 
 ## Using this in the loop
 
-Per card: pick the exemplar whose quadrant matches, state the mechanism (`Like X — which does Y`), and check it traces to `01-foundation`. The exemplar goes into the choice's `move.exemplar_evidence` (brand · what · why_cited), so the assembled rule and the projected brand-spec card both carry the citation.
+Record the brand, mechanism and reason in `move.exemplar_evidence` (`brand`, `what`, `why_cited`). The assembled rule includes the citation. The projected card points back to the ledger entry by id.

@@ -3,6 +3,8 @@
 Each test is [verified] as a specific, repeatable prompt drawn from a persona file
 (`check-brand-council/references/critics/`, dated 2026-08-20).
 
+[inferred] Use test 1 to check the brief before judging the design. Route a replaceable position to strategy once. An identity finding needs visual evidence, such as a mark that disappears against a photograph in test 12.
+
 1. **The category-swap test** (Jessica W.) — cover the logo, read the strategy, and ask if
    three competitors' names could be substituted in with no loss of truth [verified].
 2. **The focus-group-flinch test** (Jessica W.) — find the one element a focus group would

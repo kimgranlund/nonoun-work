@@ -6,7 +6,7 @@ against that critic's own persona file, quoted or closely paraphrased, dated 202
 
 ## Find the weird, then the human signature (Jessica W.)
 
-Identity work is judged first on specificity: could three competitors' names be swapped into the
+Before judging the visual work, refer a generic position to strategy. Jessica W. asks: could three competitors' names be swapped into the
 same strategy and have it still read true? If so, the work "describes a category, not a brand"
 [verified, critic-jessica-w.md]. The lens then moves to execution, demanding the **human
 signature** — in the AI era, an identity a model could generate in thirty seconds is a failure

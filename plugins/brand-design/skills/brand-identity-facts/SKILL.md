@@ -21,11 +21,8 @@ identity system — the questions they ask, the defects they catch, the concrete
 and the vocabulary they share. This is `make-critic`'s grounding corpus for minting a new
 identity-family critic; it is not a procedure and does not itself run a review.
 
-The declared-axes framing, retrieval discipline, and Ask/Load table format come from `council-
-rules`' shared `references/role-pack-scaffolding.md` (cited, never restated in this pack). What's
-specific here: **4** lenses, over the family's own `lenses.md`/`failure-modes.md`/
-`canonical-tests.md`/`vocabulary.md`/`sources.md` set. Worked example: "a mark that shatters at
-16px fails Paula S.'s liquidity stress test ([verified], `references/canonical-tests.md`)."
+For a mark lost on a busy background, apply the liquidity stress test (12). A generic position belongs to strategy even when category-swap (1) reveals it.
+Read [canonical tests](references/canonical-tests.md) for the diagnostic, `references/failure-modes.md` for symptoms and `references/lenses.md` for the 4 lenses. `references/vocabulary.md` and `references/sources.md` cover terms and evidence. For shared retrieval conventions see `council-rules` if available.
 
 ## The clustering evidence (why these four sit together)
 
