@@ -297,7 +297,7 @@ function draw(h, size, start, gap, end, radius) {
   const marker = (x, width, label, value) => `<rect x="${x}" y="-8" width="${width}" height="16"/>
     <path d="M${x + width / 2} -8V${baseline + 9}"/>
     <text x="${x + width / 2}" y="${baseline - 19}">${label}</text>
-    <text x="${x + width / 2}" y="${baseline}">${+value.toFixed(2)}px</text>`
+    <text x="${x + width / 2}" y="${baseline}" font-size="14">${px(value)}</text>`
   el('diagram').innerHTML = `<svg viewBox="-57 ${baseline - 42} ${w + 110} ${H + 99}" width="100%" height="100%">
     <rect x="${border / 2}" y="${top + border / 2}" rx="${Math.max(0,radius * scale - border / 2)}" width="${w - border}" height="${H - border}" class="frame"/>
     <path d="M-8 ${top}h-8v${H}h8"/>
@@ -367,12 +367,19 @@ function restore() {
   if (location.hash === '#code') el('code').open = true
   render()
 }
+const feedback = new WeakMap()
 async function copy(text, trigger) {
-  const label = trigger.textContent
   try {
     await navigator.clipboard.writeText(text)
+    const prior = feedback.get(trigger)
+    const label = prior?.label ?? trigger.textContent
+    clearTimeout(prior?.timer)
     trigger.textContent = 'Copied'
-    setTimeout(() => { trigger.textContent = label }, 1800)
+    const timer = setTimeout(() => {
+      trigger.textContent = label
+      feedback.delete(trigger)
+    }, 1800)
+    feedback.set(trigger, { label, timer })
   } catch {
     window.prompt('Copy this text', text)
   }

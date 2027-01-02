@@ -74,9 +74,16 @@ try {
     await choose('padding', 1)
     await choose('gap', 1)
     await measure(24.5, 3.0625, 3.0625, 3.0625, 7)
-    const chart = await page.locator('#diagram text').evaluateAll(nodes =>
-      nodes.slice(2).map(node => node.getBoundingClientRect()))
-    for (let i = 2; i < chart.length; i++) assert.ok(chart[i].left > chart[i - 2].right)
+    const checkChart = async (padding, gap) => {
+      const chart = await page.locator('#diagram text').evaluateAll(nodes =>
+        nodes.slice(2).map(node => ({ text: node.textContent, box: node.getBoundingClientRect() })))
+      assert.deepEqual(chart.map(node => node.text), ['Start', padding, 'Gap', gap, 'End', padding])
+      for (let i = 2; i < chart.length; i++) assert.ok(chart[i].box.left > chart[i - 2].box.right)
+    }
+    await checkChart('3.0625px', '3.0625px')
+    await choose('steps', 10)
+    await choose('gap', 3)
+    await checkChart('4.375px', '13.125px')
     await choose('padding', 2)
     await choose('gap', 2)
     await choose('size', 16)
@@ -110,7 +117,13 @@ try {
       return [svg.width, field.getBoundingClientRect().right - prefix.right - 1, prefix.left - main.right,
         square.offsetWidth, square.firstElementChild.getBoundingClientRect().left - square.getBoundingClientRect().left]
     }), [0, 16, 8, 32, 6])
+    await page.clock.install()
     await page.click('#share')
+    await page.clock.fastForward(250)
+    await page.click('#share')
+    assert.equal(await page.textContent('#share'), 'Copied')
+    await page.clock.fastForward(2000)
+    assert.equal(await page.textContent('#share'), 'Copy link')
     await page.goto(await page.evaluate(() => window.copied))
     await measure(32, 8, 8, 16, 8)
     assert.ok(await page.isChecked('[name=hide]'))
