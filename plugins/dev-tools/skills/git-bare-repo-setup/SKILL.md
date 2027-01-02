@@ -102,20 +102,20 @@ does not transfer later edits. Never delete the only copy of any work.
 - Remove: only after the branch is proven to be in the integration branch as it is now. Name
   that branch first (here `main` on `origin`; if you are not sure which one it is, stop and
   ask, see pitfall 5). Check with `git worktree list` that the path holds the branch you mean,
-  and with `git status --ignored` in it that nothing ignored is lost (pitfall 2). Then, from an
-  up-to-date `main` sibling, as one chain so that any failure stops it:
+  then run this chain from an up-to-date `main` sibling. Any status output stops removal, even ignored files.
 
   ```sh
   git fetch origin +refs/heads/main:refs/remotes/origin/main &&
     git merge-base --is-ancestor feature origin/main &&
-    git worktree remove ../feature &&
+    changes=$(git -C ../feature status --porcelain --ignored --untracked-files=all) &&
+    test -z "$changes" && git worktree remove ../feature &&
     git branch -d feature
   ```
 
   The explicit refspec makes the fetch fail when `main` is gone from `origin`; a plain
   `git fetch origin` succeeds and leaves the old `origin/main` to be tested. `merge-base` exits
-  1 when the branch is not merged and 128 when a ref is missing. Squash or rebase can
-  also give 1. In each case keep the worktree and the branch and ask. If `git worktree remove` or
+  1 for unmerged work (also possible after squash or rebase), 128 for a missing ref.
+  On failure keep both, inspect `git status --ignored` in feature and ask. If `git worktree remove` or
   `git branch -d` refuses, report the refusal and stop: no `--force`, no `-D`.
 - Dev servers: one per worktree, foreground, each on its own port. A "live view of main"
   is the `main` sibling running dev on its reserved port; feature worktrees pick other

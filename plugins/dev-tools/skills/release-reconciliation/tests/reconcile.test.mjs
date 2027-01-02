@@ -36,7 +36,7 @@ test('nothing read: every row is unverified, with who and the exact step', () =>
 
 ## Shop | one
 
-Public: unverified. A source version, a receipt, a dashboard or another channel does not prove it.
+Public: unknown. A source version, a receipt, a dashboard or another channel does not prove it.
 
 | What | Value | Read at | Read on |
 |---|---|---|---|
@@ -127,7 +127,7 @@ test('a source version never proves a publication', () => {
   assert.equal(judged.live, null)
   assert.equal(judged.version, undefined)
   assert.equal(pages[0].verdict, 'blocked, store is not shown to be public')
-  assert.match(text, /Public: unverified\. A source version/)
+  assert.match(text, /Public: unknown\. A source version/)
   assert.equal(judge(store({ dashboard: at({ version: '1.5.0', state: 'published' }) }, [page()])).pages[0].verdict, 'blocked, store is not shown to be public')
 })
 
@@ -540,4 +540,31 @@ test('the example in the skill is the one its text describes', () => {
   assert.deepEqual(channels.map((c) => c.live), [true, null])
   assert.deepEqual(pages.filter((p) => p.next), [])
   assert.ok(text.endsWith('Discrepancies: 1. Unverified: 4.'))
+})
+
+test('the printed command separates three sources and leaves unread listings unknown', () => {
+  const guide = readFileSync(here('../SKILL.md'), 'utf8')
+  const command = guide.match(/^ *node scripts\/reconcile\.mjs .+$/m)[0]
+  const record = join(dir, 'trial record.json')
+  const compare = (listing) => {
+    writeFileSync(record, JSON.stringify(store({
+      source: at({ version: '3.0', revision: 'aaaaaaa1', from: 'manifest' }),
+      receipts: [at({ version: '2.0', from: 'publisher note' })],
+      public: at({ from: 'listing', ...listing }),
+    })))
+    return spawnSync('bash', ['-c', command], {
+      cwd: here('../'), env: { ...process.env, record }, encoding: 'utf8',
+    })
+  }
+  const shown = compare({ status: 200, version: '1.0', installable: true })
+  assert.equal(shown.status, 1, shown.stderr)
+  assert.match(shown.stdout, /Source revision \| 3\.0, aaaaaaa1 \| manifest \| 2026-06-10/)
+  assert.match(shown.stdout, /Submission receipt \| 2\.0, no digest \| publisher note \| 2026-06-10/)
+  assert.match(shown.stdout, /Public installability \| 1\.0, answered 200, offers the install \| listing \| 2026-06-10/)
+  for (const listing of [{ status: 403 }, { status: 200 }, {}]) {
+    const unread = compare(listing)
+    assert.equal(unread.status, 0, unread.stderr)
+    assert.match(unread.stdout, /^Public: unknown\./m)
+    assert.match(unread.stdout, /Public installability \| unverified:/)
+  }
 })

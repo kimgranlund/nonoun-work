@@ -1,6 +1,7 @@
 """Synthetic GitHub answers. Never invoke a real gh."""
 import io
 import json
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -88,6 +89,27 @@ class Activity(unittest.TestCase):
 
     def report(self, *args, status=0):
         return json.loads(self.invoke(REPO, "--json", *args, status=status))
+
+    def test_printed_alternatives(self):
+        guide = Path(__file__).resolve().parents[1].joinpath("SKILL.md").read_text()
+        with tempfile.TemporaryDirectory() as folder:
+            repos = Path(folder, "my repos.txt")
+            repos.write_text("# sample\nexample/project\n", encoding="utf-8")
+            commands = [line for line in guide.splitlines() if line.startswith("python3 ")]
+            self.assertEqual(len(commands), 2)
+            for line in commands:
+                command = shlex.split(line.replace("$repos", str(repos)))
+                self.assertEqual(command[:2], ["python3", "scripts/activity.py"])
+                args = command[2:]
+                if "--file" in args:
+                    self.assertEqual(args[args.index("--file") + 1], str(repos))
+                with patch("sys.argv", ["activity.py", *args]), patch("subprocess.run", self.gh), \
+                        redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(activity.main(), 0)
+                if "--json" in args:
+                    self.assertEqual(json.loads(output.getvalue()), {"items": [], "errors": []})
+                else:
+                    self.assertEqual(output.getvalue(), "No outside activity.\n")
 
     def test_digest(self):
         self.gh.rest.update({

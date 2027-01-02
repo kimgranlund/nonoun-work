@@ -36,6 +36,11 @@ git commit -m base""", root)
     run(checkout, fresh)
     main = fresh / "project/main"
     run("git rev-parse --verify origin/main && git worktree add ../feature -b feature", main)
+    ignored = main.parent / "feature/cache"
+    ignored.write_text("needed")
+    run(remove, main, success=False)
+    assert ignored.read_text() == "needed"
+    ignored.unlink()
     run(remove, main)
     assert not run("git branch --list feature", main)
     run("git worktree add ../feature -b feature && git -C ../feature commit --allow-empty -m local", main)

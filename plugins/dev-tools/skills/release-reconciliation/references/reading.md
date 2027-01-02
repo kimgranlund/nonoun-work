@@ -1,6 +1,6 @@
 # What each source proves, and how to read it
 
-Read a page once, signed out, and note the day. The commands were run on 2026-12-29. Stores change their pages, so what you see on the page wins over this text.
+Read a page once, signed out, and note the day. Use Bash with curl, Git, OpenSSL and Node 22+. Replace each `<...>` including brackets with the corresponding value before running. Use a fresh empty folder for downloads and the fresh clone for Git. The store observations are from 2026-12-29. The current page wins.
 
 | Source | Proves | Does not prove |
 |---|---|---|
@@ -17,7 +17,7 @@ Read a page once, signed out, and note the day. The commands were run on 2026-12
 Open the listing in a private window. Under Details it names the version and the day of the last update. The answer that browsers ask for when they look for updates has the version too:
 
 ```
-curl "https://clients2.google.com/service/update2/crx?response=updatecheck&acceptformat=crx3&prodversion=148.0.0.0&x=id%3D<ITEM_ID>%26uc"
+curl -q "https://clients2.google.com/service/update2/crx?response=updatecheck&acceptformat=crx3&prodversion=148.0.0.0&x=id%3D<ITEM_ID>%26uc"
 ```
 
 It names `version`, `size` and `hash_sha256`. That hash belongs to the file the store serves. The store adds a header and a `_metadata/` folder to the upload, so the hash never matches the hash of your ZIP. Leave it out of the record. To compare the two, unpack both and compare them file by file without `_metadata/`.
@@ -33,21 +33,21 @@ An `id` in `manifest.json` proves nothing about a listing.
 ## GitHub release
 
 ```
-curl https://api.github.com/repos/<owner>/<repo>/releases/latest
-git rev-parse "<tag>^{commit}"
+curl -q "https://api.github.com/repos/<owner>/<repo>/releases/latest"
+git rev-parse "refs/tags/<tag>^{commit}"
 ```
 
-The release and the commit of its tag are the receipt, `published_at` its day. Each file of the release has a `digest`, a SHA-256: compare it with your archive. A release without files has no artifact to compare. A private repository answers 404, the same as one that does not exist.
+Use `tag_name` for `<tag>`. The release and the commit of its tag are the receipt, `published_at` its day. Compare a file’s SHA-256 `digest`, if present, with your archive. A release without files has no artifact to compare. A private repository answers 404, the same as one that does not exist.
 
 ## npm
 
 ```
-curl https://registry.npmjs.org/<package>
-curl -O https://registry.npmjs.org/<package>/-/<name>-<version>.tgz
-openssl dgst -sha512 <name>-<version>.tgz
+curl -q "https://registry.npmjs.org/<package>"
+curl -q -fS -o public.tgz "https://registry.npmjs.org/<package>/-/<name>-<version>.tgz" &&
+  openssl dgst -sha512 public.tgz
 ```
 
-`dist-tags.latest` is the public version. `versions[<version>]` has the receipt: `gitHead` is the revision, and `dist.integrity` is the hash in base64. In the record write it in hex:
+Use the full package name for `<package>`, the name without scope for `<name>` and `dist-tags.latest` for the public `<version>`. `versions[<version>]` has the receipt: `gitHead` is the revision, and `dist.integrity` is the hash in base64. For a `sha512-` integrity value, convert it to hex for the record:
 
 ```
 node -p '"sha512:" + Buffer.from(process.argv[1].slice(7), "base64").toString("hex")' "<integrity>"
@@ -61,7 +61,7 @@ The deployment is the receipt. For GitHub Pages, `https://api.github.com/repos/<
 
 ## Links, pictures and support pages
 
-Follow every address signed out: `curl -sS -L -o /dev/null -w "%{http_code}\n" <address>`. 404 and 410 mean broken. Any other answer than 200 means that you do not know. Then read the page, because an answer of 200 can come from a page about something else. Look also at old release texts and at what one store's listing says about another product.
+Follow every address signed out: `curl -q -sS -L -o /dev/null -w "%{http_code}\n" "<address>"`. 404 and 410 mean broken. Any other answer than 200 means that you do not know. Then read the page, because an answer of 200 can come from a page about something else. Look also at old release texts and at what one store's listing says about another product.
 
 ## A timeline
 
