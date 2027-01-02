@@ -302,7 +302,20 @@ if [ "$rc" -ne 0 ]; then
     done
     echo 'processes with the checkout as working directory (pid and command name):'
     if command -v lsof >/dev/null; then
-        lsof -nP -a -d cwd -Fpc . || echo 'no process information available'
+        if [ "$(uname)" = Darwin ]; then
+            # Match the physical directory ourselves: -b skips the stat needed for a path operand.
+            # lsof doubles literal backslashes in name fields.
+            folder=$(pwd -P | sed 's/\\/\\\\/g')
+            lsof -b -w -nP -a -d cwd -Fpcn | checkout="$folder" awk '
+                /^p/ { pid = $0; cmd = "" }
+                /^c/ { cmd = $0 }
+                /^n/ && substr($0, 2) == ENVIRON["checkout"] { print pid; print cmd; found = 1 }
+                END { exit !found }
+            ' || echo 'no process information available'
+        else
+            # Linux lsof -b with "." loses every match, even in a local checkout.
+            lsof -nP -a -d cwd -Fpc . || echo 'no process information available'
+        fi
     else
         echo 'lsof unavailable'
     fi

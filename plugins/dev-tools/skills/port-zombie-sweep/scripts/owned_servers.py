@@ -53,7 +53,7 @@ def wait_ready(addr, marker):
 def listening(port):
     """lsof evidence for one port this run created; a refused connect is the fallback."""
     with contextlib.suppress(FileNotFoundError):
-        out = subprocess.run(["lsof", "-nP", f"-iTCP@127.0.0.1:{port}", "-sTCP:LISTEN", "-t"],
+        out = subprocess.run(["lsof", "-b", "-w", "-nP", f"-iTCP@127.0.0.1:{port}", "-sTCP:LISTEN", "-t"],
                              capture_output=True, text=True, timeout=WAIT).stdout
         return bool(out.strip())
     with socket.socket() as s:

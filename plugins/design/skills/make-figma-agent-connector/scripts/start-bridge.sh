@@ -56,7 +56,7 @@ fi
 CERTS="" DEPS="" SERVER=""
 [ -f "$FIGMA_BRIDGE_DIR/certs/cert.pem" ] && [ -f "$FIGMA_BRIDGE_DIR/certs/key.pem" ] && CERTS=1
 [ -d "$FIGMA_BRIDGE_DIR/node_modules" ] && DEPS=1
-lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && SERVER=1
+lsof -b -w -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && SERVER=1
 if [ -z "$CERTS" ] || [ -z "$DEPS" ] || [ -z "$SERVER" ]; then
   command -v npm >/dev/null || fail 3 "npm is not on PATH (it ships with Node.js; reinstall Node.js or fix PATH), needed to prepare or start the bridge"
 fi
