@@ -1252,6 +1252,33 @@
    "request": "Which arrow keys should move through our tree view, and where does focus go after an item is deleted?"
   },
   {
+   "id": "design.ui-agent-chat.p1",
+   "set": "positive",
+   "skill": "design:ui-agent-chat",
+   "expected": [
+    "design:ui-agent-chat"
+   ],
+   "request": "Review the chat panel in our editor: the agent edits the same document as the user, and Stop does not seem to do anything."
+  },
+  {
+   "id": "design.ui-agent-chat.p2",
+   "set": "positive",
+   "skill": "design:ui-agent-chat",
+   "expected": [
+    "design:ui-agent-chat"
+   ],
+   "request": "Our in-app assistant says it updated the file even when nothing changed. How should the chat report what it did?"
+  },
+  {
+   "id": "design.ui-agent-chat.n1",
+   "set": "near-miss",
+   "skill": "design:ui-agent-chat",
+   "expected": [
+    "dev-tools:model-gateway"
+   ],
+   "request": "Add a fallback provider for when our streaming model call fails."
+  },
+  {
    "id": "design.component-variants.p1",
    "set": "positive",
    "skill": "design:component-variants",
