@@ -20,56 +20,56 @@ It can also guide a new property and a first dashboard: [setting up](references/
 
 ## What it needs
 
-Node 22 or newer (tried with 24). The consent test also needs a folder with Playwright and its Chromium, and Google's own library, saved once. Ask before you install anything. Without Playwright, do the audit, and report the consent test as "unverified".
+Use Node 22+. For live consent checks set PW_PROJECT to a Playwright folder with Chromium and LIBRARY to a fresh file outside the project. Download once with network access. Ask before installing. Without either prerequisite, audit locally and mark consent unverified.
 
 ```
-curl -o <folder outside the project>/gtag.js "https://www.googletagmanager.com/gtag/js?id=G-0000000000"
+curl -f -o "$LIBRARY" "https://www.googletagmanager.com/gtag/js?id=G-0000000000"
 ```
 
-The ID is made up, so this counts no visit. The test puts the site's ID in its place. It uses Google's file because cookies and requests come from there, and a copy written by hand would only show what its writer believed.
+The test replaces the made-up ID with the site's. For an offline rehearsal skip curl, use Playwright with Chromium and set LIBRARY to `tests/fixtures/library.js`. This cannot prove Google's cookie or request behavior.
 
 ## Steps
 
-Run the commands from this skill's folder. Take a fresh copy of the project, not the folder somebody works in.
+Run from the skill folder. Set COPY to a fresh project copy and PLAN to a JSON file outside it. Use absolute paths. In a git copy record `git status --porcelain --ignored` now.
 
-1. **List what is there**, in the code and on the public page. They can differ: a release may be old, or a tag may come from the host.
+1. **List what is there.** Run the second command only for a public check with SITE set to the live URL. Hosted tags may differ.
 
    ```
-   node scripts/audit.mjs <folder>
-   node scripts/audit.mjs https://site.example/app/
+   node scripts/audit.mjs "$COPY"
+   node scripts/audit.mjs "$SITE"
    ```
 
-   You get the tags, the consent commands and controls, and every event with its trigger, its conditions and its parameters. With or without a plan, a `FOUND` line names repeated loads of the same literal GA4 ID and their locations. A loader and its matching config count once. The audit counts each HTML page with its directly linked scripts, and each app page with its parent layouts. It flags uncertain combinations separately when it cannot tell which files run together. Look up each trigger it could not work out.
+   The audit lists detected tags, consent commands, controls, events, triggers, conditions and parameters. With or without a plan, a `FOUND` line names repeated loads of the same literal GA4 ID and their locations. A loader and its matching config count once. The audit counts each HTML page with its directly linked scripts, and each app page with its parent layouts. It flags uncertain combinations separately when it cannot tell which files run together. Look up each trigger it could not work out.
 
 2. **Write the plan.** Copy [the example](examples/site/plan.json) and change it with [the plan's rules](references/plan.md). Start from the questions. An event that answers none of them should go, and a question without an event is a gap. Ask the user what they would do differently after a high or a low number. If they do not know yet, propose an answer and mark it "proposed".
 
 3. **Compare the plan with the code.**
 
    ```
-   node scripts/audit.mjs <folder> <plan.json>
+   node scripts/audit.mjs "$COPY" "$PLAN"
    ```
 
 4. **Test consent and events in a browser.** Read [what the test does and cannot see](references/consent-test.md) before you explain a finding.
 
    ```
-   node scripts/consent.mjs <plan.json> --playwright <folder> --library <gtag.js>
+   node scripts/consent.mjs "$PLAN" --playwright "$PW_PROJECT" --library "$LIBRARY" --from "$COPY"
    ```
 
-   It also names each event that is wired but has no control on any page. The audit alone cannot tell that, because it does not run the page.
+   It also names planned events with no control on any page. The audit alone cannot run the page.
 
-   It opens the public pages. Add `--from <folder>` to take the site from a copy instead, for example to test a fix.
+   Use a built site with index.html at the copy root. Omit `--from "$COPY"` only for a public check with the real library.
 
 5. **Compare the privacy text.** Read it on the site and hold it against what steps 1 and 4 showed: which events, which cookies, who gets the data, how to take a yes back. How long a cookie lives is `cookie_expires` in the audit's `config` or `set` line. Without it, Google's default is [two years](https://developers.google.com/analytics/devguides/collection/ga4/reference/config). This is reading, not a script. You are not giving legal advice, so report differences and not whether the text is enough.
 
 6. **List what is behind the login** with [these steps](references/behind-a-login.md).
 
-7. **Show that nothing changed.** Run step 1 again. The same fingerprint means the same files were read. For a copy with git, `git status --porcelain --ignored` before and after must match too.
+7. **Show that nothing changed.** Run step 1 again. The same fingerprint means the same files were read. Repeat the git check inside the copy and compare.
 
 Both scripts end with 0 for no finding, 1 for findings and 2 when they could not judge. Never report a 2 as a pass.
 
 ## A site without a tag
 
-"No tag" is a full answer. Write the plan with `"measurementId": null` and `"consent": null`, and with the events that the questions would need. The audit then names each event that is not wired yet: that is the list of gaps. The consent test still runs. It shows whether the page sends anything and whether each planned control is there. Its states around a choice are "not applicable", which is not a pass.
+"No tag" is a full answer. Write the plan with `"measurementId": null` and `"consent": null`, and with the events that the questions would need. The audit then names each event that is not wired yet: that is the list of gaps. For a local trial use `"site": "https://shop.invalid/"` and `"pages": ["./"]`. Check the controls with step 4. Its states around a choice are "not applicable", which is not a pass.
 
 ## After the report
 

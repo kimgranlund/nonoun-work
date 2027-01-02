@@ -18,9 +18,37 @@ For an offline tool declare `networkAccess.allowedDomains` as `["none"]`. For co
 ## Start from Editable Label
 
 1. Copy the entire [starter directory](../templates/editable-label/) to a fresh development folder. It contains a [development manifest](../templates/editable-label/manifest.json), [main code](../templates/editable-label/code.js) and a [self-contained UI](../templates/editable-label/ui.html). No build command, network request or existing Community ID is needed for this example.
-2. Inspect the copied manifest. An unassigned ID is expected for this template. Import its manifest from Figma Desktop's development plugins menu. If creating through [Figma's new-plugin flow](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/), retain the ID Figma assigns and point the generated manifest to the copied files. Never copy another product's ID.
+2. Inspect the copied manifest. An unassigned ID is expected for this template. For a command without UI, skip to [Rename selected rectangles](#rename-selected-rectangles). Native checks need Figma Desktop, an account and a disposable Design file. Import the manifest from the development plugins menu. If creating through [Figma's new-plugin flow](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/), retain the ID Figma assigns and point the generated manifest to the copied files. Never copy another product's ID.
 3. In a disposable Design file, run the plugin, enter a short label and choose **Create label**. Expect one selected horizontal Auto Layout frame with editable Inter text, 12 px horizontal and 8 px vertical padding. Try a longer label. Verify its frame hugs the text. Check Undo immediately after a fresh creation, before editing it. Closing the UI without creating must leave no layers.
 4. Replace the sample behavior with the smallest complete user task. The example adds new nodes. It intentionally does not implement a general-purpose rollback for existing nodes, a rich text importer or persistent deduplication across restarts.
+
+## Rename selected rectangles
+
+In the copy, change the manifest name to `Rename tiles`, remove the `ui` field and replace all of `code.js` with this block. Keep `main` and the offline network policy. This command numbers unlocked rectangles in selection array order, without changing text or opening a panel.
+
+```js
+function rename() {
+  const nodes = figma.currentPage.selection
+  if (!nodes.length || nodes.some(n => n.removed || n.locked || n.type !== 'RECTANGLE')) {
+    return figma.closePlugin('Select unlocked rectangles')
+  }
+  const names = nodes.map(n => n.name)
+  let i = 0
+  try {
+    for (; i < nodes.length; i++) nodes[i].name = 'Tile ' + (i + 1)
+  } catch (error) {
+    let restored = true
+    for (; i >= 0; i--) {
+      try { nodes[i].name = names[i] } catch (failure) { restored = false }
+    }
+    return figma.closePlugin(restored ? 'Restored original names' : 'Check layers for partial changes')
+  }
+  figma.closePlugin('Renamed ' + nodes.length)
+}
+rename()
+```
+
+Run [the offline checks](verification.md#run-the-examples) from the skill folder. The rename test runs this block against mock nodes. Inspect the copied manifest separately and expect only manifest and main entries. In Desktop, register as above, select two rectangles and run once. Expect Tile 1 and Tile 2, an unchanged unselected layer and one Undo restoring both names. Include a text layer in the selection and expect no changes.
 
 ## Make the build reproducible
 

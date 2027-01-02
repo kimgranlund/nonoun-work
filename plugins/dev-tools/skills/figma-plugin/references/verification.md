@@ -4,7 +4,7 @@ Record the artifact, environment, action, expected result, observed result and a
 
 ## Run the examples
 
-Use a recent Node.js with built-in test support. Start in this skill's folder. Use an existing trusted Playwright project with full Chromium, or create a separate disposable project.
+Start in the skill folder with Node.js 22+. The first two commands work offline. For UI checks set PW_PROJECT to a trusted Playwright folder with its matching full Chromium and skip the setup pair, or use the pair with npm and network access.
 
 ```sh
 node scripts/inspect-plugin.mjs templates/editable-label/manifest.json
@@ -14,7 +14,7 @@ PW_PROJECT="$(mktemp -d)"
 node scripts/verify-ui.mjs "$PW_PROJECT"
 ```
 
-Remove only scratch files you created. If prerequisites are unavailable, name the unverified command. The inspector is read-only. The offline runtime checks execute only the trusted starter in a Node VM with a small test double. A VM is not a security boundary. The browser check serves synthetic editor HTML through request interception. It tests the actual starter UI with direct and nested frames and synthetic replies. It never installs in Figma.
+Remove only scratch files you created. If prerequisites are unavailable, name the unverified command. A substitute system browser can fail to advance the sandbox clock at `No reply yet.`. Check the Playwright browser version before diagnosing the plugin. The inspector is read-only. The offline runtime checks execute the trusted starter and [rename example](architecture.md#rename-selected-rectangles) in a Node VM with a small test double. A VM is not a security boundary. The browser check serves synthetic editor HTML through request interception. It tests the actual starter UI with direct and nested frames and synthetic replies. It never installs in Figma.
 
 ## Verify the actual plugin
 

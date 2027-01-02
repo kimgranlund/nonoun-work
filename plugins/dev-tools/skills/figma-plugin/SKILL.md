@@ -28,9 +28,9 @@ Identify the editor, command, document scope, intended change and current build.
 
 ## Run the tools
 
-Use Node.js 22 or newer for the bundled scripts.
+Use Node.js 22 or newer.
 
-From this skill's directory, use absolute paths to the actual manifest and a trusted project with Playwright and full Chromium. See [verification](references/verification.md) for setup and the limits of each command.
+From the skill folder set MANIFEST to the absolute manifest path. Only the last check needs PW_PROJECT and Chromium. See [setup](references/verification.md).
 
 ```sh
 node scripts/inspect-plugin.mjs "$MANIFEST"
@@ -38,7 +38,7 @@ node --test scripts/*.test.mjs
 node scripts/verify-ui.mjs "$PW_PROJECT"
 ```
 
-Only the first inspects the supplied plugin. The other commands cover this skill's inspector and [Editable Label starter](templates/editable-label/manifest.json). Adapt checks to the requested product. Report exact build, command, observed result and any remaining native check. Keep private file content, document identifiers and credentials out of shared evidence.
+Only the first inspects the supplied plugin. Tests cover the inspector, [rename example](references/architecture.md#rename-selected-rectangles) and [starter](templates/editable-label/manifest.json). The browser checks only the starter. Adapt checks to the requested product. Report exact build, command, observed result and any remaining native check. Keep private file content, document identifiers and credentials out of shared evidence.
 
 ## Route neighboring work
 
