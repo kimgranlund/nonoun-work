@@ -149,7 +149,7 @@ QUESTION = 'How do you want to work in this repository?'
 MODE_TEXT = (
     ('live', 'You and the session do the work together, one thing after the other.'),
     ('hybrid', 'Small things you do together at once; big ones run in the background.'),
-    ('factory', 'Every change gets a ticket; other agents build it and check it for you.'),
+    ('factory', 'Factory makes tiny corrections at once and uses a ticket for every other change.'),
 )
 # T-1401: the rules of the suggestion, the only ones: the first row whose test holds for the Facts wins. mode None is the mode of the text.
 RECENT_DAYS = 90

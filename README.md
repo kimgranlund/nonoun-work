@@ -58,7 +58,7 @@ Start a fresh chat after installation. In Codex, type the full `$plugin:skill` n
 
 - **Live**: you and the session do the work together, one thing after the other.
 - **Hybrid**: small things you do together at once; big ones run in the background.
-- **Factory**: every change gets a ticket; other agents build it and check it for you.
+- **Factory**: the session makes tiny corrections at once. Every other change gets a ticket for other agents to build and check.
 
 It suggests one of them and says why. In Claude Code, Live starts with three files, `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`; your first ticket, or a switch to another mode, adds the rest.
 
