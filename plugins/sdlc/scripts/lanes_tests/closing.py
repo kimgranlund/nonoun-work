@@ -1520,23 +1520,23 @@ RESERVED_MUTANTS = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(16)
+    @cases(19)
     def reserved():
         need('reserved', case_reserved(script, base), 'sweep keeps claimed files and refusals show the named close (T-1532)')
 
-    @cases(22)
+    @cases(24)
     def reserved_mutants():
         each_mutant(RESERVED_MUTANTS)
 
-    @cases(3)
+    @cases(4)
     def reserved_empty():
         need('reserved empty', case_reserved_empty(script, base), 'only a clean empty lane on a done ticket gets close advice (T-1532)')
 
-    @cases(8)
+    @cases(11)
     def reserved_finish():
         need('reserved finish', case_reserved_finish(script, base), 'finish releases the files (T-1532)')
 
-    @cases(28)
+    @cases(22)
     def truth_table():
         rows = (('row 1', case_row1, 'a manual tree refuses with exit 2'), ('row 2', case_row2, 'no lane <name>'),
                 ('row 3', case_row3, 'a branch checked out in another worktree refuses'),
@@ -1569,7 +1569,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('ignored disposable', case_ignored_disposable(script, base),
              'an ignored folder named in DISPOSABLE is not walked or listed, at the top or deeper; everything else is listed as before (T-1317)')
 
-    @cases(59)
+    @cases(67)
     def close_checks():
         need('close check', case_close_check(script, base),
              'close stops on an ignored file and on a process in the tree, dry run and --discard too, with no archive ref; --force '

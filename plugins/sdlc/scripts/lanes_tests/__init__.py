@@ -17,6 +17,8 @@ AREAS = [importlib.import_module(f'lanes_tests.{p.stem}') for p in sorted(Path(_
 def run_tests(spec=None, listing=False):
     script = HERE / 'lanes.py'
     src = {p.name: p.read_text() for p in (script, *sorted(HERE.glob('lane_*.py')))}
+    # T-1732: weights estimate seconds from each isolated case's Python and other program starts,
+    # calibrated against two runs of all ten shards. Machine load varied during the individual runs.
     cases = shards.Cases('lanes', spec)  # T-0860: check.sh runs them as `selftest --shard i/n` pool jobs
     if listing:
         run_selftest(script, src, None, cases)
@@ -32,7 +34,8 @@ def run_tests(spec=None, listing=False):
                       'if [ -f "$LANES_STUB_GH/$b.${s%%&*}" ]; then cat "$LANES_STUB_GH/$b.${s%%&*}"; exit; fi\n'
                       'if [ -n "$LANES_STUB_GH" ] && [ -f "$LANES_STUB_GH" ]; then cat "$LANES_STUB_GH"; else echo "[]"; fi\n')
         gh.chmod(0o755)
-        (base / 'gitconfig').write_text('')
+        # Short-lived repositories never need background maintenance after commits and merges.
+        (base / 'gitconfig').write_text('[maintenance]\n\tauto = false\n')
         for k in list(os.environ):
             if k.startswith('GIT_') or k in ('SDLC_RUN_ID', 'LANES_STUB_GH'):
                 del os.environ[k]
@@ -107,6 +110,41 @@ def in_a_ring(texts):
         for m in free:
             del uses[m]
     return sorted(uses)
+
+
+def case_layout(script, base):
+    """The command fixture must reuse only stable layout answers, never refs or failures."""
+    from lanes_tests.fixtures import Fixture, reuse_layout
+    import wtroot
+    t, seen, fails = Fixture(base, script, 'layout'), [], []
+
+    def probe(cwd, *args):
+        seen.append(args)
+        return wtroot._git(cwd, *args)
+
+    read = reuse_layout(probe, t.top)
+    bare = ('config', '--bool', 'core.bare')
+    if [read(t.top, *bare) for _ in range(2)] != ['false', 'false'] or seen != [bare]:
+        fails.append(f'repeated layout query: {seen}')
+    os.environ['GIT_DIR'] = str(t.dir / 'origin.git')
+    try:
+        if read(t.top, *bare) != 'true':
+            fails.append('stale layout after a Git environment change')
+    finally:
+        del os.environ['GIT_DIR']
+    t.g('config', 'core.bare', 'true')
+    if read(t.top, *bare) != 'true':
+        fails.append('stale config after core.bare changed')
+    t.g('config', 'core.bare', 'false')
+    before = read(t.top, 'rev-parse', 'refs/heads/main')
+    t.commit('move')
+    if not before or read(t.top, 'rev-parse', 'refs/heads/main') == before:
+        fails.append('stale branch after a commit')
+    replies = iter(('', 'false'))
+    retry = reuse_layout(lambda *_: next(replies), t.top)
+    if retry(t.top, *bare) or retry(t.top, *bare) != 'false':
+        fails.append('failed layout query was not retried')
+    return fails
 
 
 def case_modules(src):
@@ -205,21 +243,22 @@ def run_selftest(script, src, base, cases):
     # an area without rows for one of the three has no such table
     MUTANTS, MUTANTS_2, MUTANTS_3 = ([row for area in AREAS for row in getattr(area, name, ())] for name in ('MUTANTS', 'MUTANTS_2', 'MUTANTS_3'))
 
-    @cases(2)
+    @cases(1)
     def modules():
+        need('layout', case_layout(script, base), 'only successful, stable repository layout queries are reused within one command')
         need('modules', case_modules(src), 'the lane_*.py modules import one way; lanes.py loads each, passes on the names other scripts take and shows every '
              'part of the usage text (T-1305)')
         need('reach', case_reach(script, src), 'a case_* function that no registered case calls stops the selftest (T-1315)')
 
-    @cases(166)
+    @cases(204)
     def mutants_1():
         each_mutant(MUTANTS)
 
-    @cases(163)
+    @cases(210)
     def mutants_2():
         each_mutant(MUTANTS_2)
 
-    @cases(157)
+    @cases(194)
     def mutants_3():
         each_mutant(MUTANTS_3)
 

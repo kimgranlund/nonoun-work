@@ -1171,21 +1171,21 @@ BARE_MUTANTS = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(2)
+    @cases(3)
     def bare_refs():
         need('bare refs', case_bare_refs(script, base), 'a tag cannot shadow the base, and a detached or switched lane still owns its branch')
 
-    @cases(4)
+    @cases(8)
     def bare_target():
         need('bare target', case_bare_target(script, base), 'both lanes start from and land in main in either worktree order')
         need('bare direct', case_bare_direct(script, base), 'a ticketless lane opens before the first checkout')
         need('bare unknown', case_bare_unknown(script, base), 'an unknown target needs an explicit choice, normal clones use the primary checkout')
 
-    @cases(21)
+    @cases(26)
     def bare_mutants():
         each_mutant(BARE_MUTANTS)
 
-    @cases(36)
+    @cases(33)
     def checks_c1_to_c13():
         need('C1', case_c1_nested(script, base) + case_c1_outside(script, base),
              'a stray nested tree, a record outside the lanes root and a lane really under the checkout fail')
@@ -1247,7 +1247,7 @@ def register_selftest(script, base, cases, need, each_mutant):
              'a repo that does not ignore .claude/settings.local.json: git add -A in a lane never stages it (T-0724)')
         need('sibling root', case_sibling_root(script, base), 'the default lanes root is <parent>/<name>.wt, outside the main checkout (T-0563)')
 
-    @cases(72)
+    @cases(95)
     def worktree_lifecycle():
         need('onboard codex', case_onboard_codex(script, base),
              'probe and open: a new task opens codex/fix-picker, a fresh session reuses it, an app-owned detached checkout is '

@@ -463,26 +463,26 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(2)
+    @cases(3)
     def together_locations():
         need('together locations', case_together_locations(script, base), 'same ticket store and reasons from every checkout')
         need('together planned', case_together_planned(script, base), 'a planned writer has not landed')
 
-    @cases(15)
+    @cases(12)
     def together_view():
         need('together', case_together(script, base), 'list --together prints the groups, what keeps tickets apart, the order, the shared files and what it cannot know (T-1390)')
         need('together open', case_together_open(script, base), 'open lets in what the first group holds and refuses the others with the same lines (T-1390)')
         need('together off', case_together_off(script, base), 'without write_areas: on the lists are compared all the same (T-1390)')
 
-    @cases(11)
+    @cases(7)
     def together_location_mutants():
         each_mutant(LOCATION_MUTANTS)
 
-    @cases(41)
+    @cases(31)
     def together_mutants():
         each_mutant(TOGETHER_MUTANTS)
 
-    @cases(2)
+    @cases(4)
     def status_view():
         need('status', case_status(script, base),
              'status shows ahead/behind, merges clean or conflict, uncommitted count, the gate row by cwd and overlaps on both rows (T-0873)')

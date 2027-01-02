@@ -4,7 +4,40 @@ import tickets, order, wtroot
 from lanes import HERE, LaneError, Path, READY_REFS, utcnow
 
 
-def run_cli(script, args, cwd, env, out, err):
+def reuse_layout(query, top):
+    """Reuse only successful wtroot probes for the original primary checkout of a fixture.
+    The selftest owns its Git environment and configuration. Each CLI child gets a new cache.
+    Refs, worktree lists, linked trees, bare clones and failed probes always go to Git.
+    """
+    git = top / '.git'
+    probes = {('rev-parse', '--path-format=absolute', '--git-common-dir'): str(git),
+              ('rev-parse', '--absolute-git-dir'): str(git), ('config', '--bool', 'core.bare'): 'false'}
+    answers = {}
+
+    def layout():
+        try:
+            if git.is_symlink() or (git / 'commondir').exists() or not (git / 'objects').is_dir() or not (git / 'refs').is_dir():
+                return None
+            env = {k: v for k, v in os.environ.items() if k.startswith('GIT_') or k == 'PATH'}
+            return git.stat().st_ino, (git / 'config').read_bytes(), (git / 'HEAD').read_bytes(), env
+        except OSError:
+            return None
+
+    original = layout()
+
+    def lookup(cwd, *args):
+        if args not in probes or os.fspath(cwd) != str(top) or layout() != original:
+            return query(cwd, *args)
+        if args in answers:
+            return answers[args]
+        value = query(cwd, *args)
+        if value == probes[args]:
+            answers[args] = value
+        return value
+    return lookup if original else query
+
+
+def run_cli(script, args, cwd, env, out, err, top):
     """One command per child. Redirect the descriptors too: lane_setup and other subprocesses inherit them."""
     os.chdir(cwd)
     os.environ.clear()
@@ -19,28 +52,36 @@ def run_cli(script, args, cwd, env, out, err):
                 del sys.modules[name]
         sys.path.insert(0, str(script.parent))
     import lanes
+    wtroot._git = reuse_layout(wtroot._git, top)
     sys.exit(lanes.main())
 
 
-def cli(script, args, cwd, env):
+def cli(script, args, cwd, env, top, timeout=300, raw=False):
     """Reuse imports, never a running command. On macOS fork only from Python's clean, single-threaded server."""
     # Redirecting descriptors cannot capture Python writes to substituted streams.
     if sys.stdout is not sys.__stdout__ or sys.stderr is not sys.__stderr__:
         return None
+    # A mutant can bring its own wtroot. Let the interpreter load that version unmodified.
+    helper = script.with_name('wtroot.py')
+    if helper.exists() and helper.resolve() != Path(wtroot.__file__).resolve():
+        return None
     method = 'fork' if sys.platform == 'linux' and threading.active_count() == 1 else 'forkserver'
     if method not in multiprocessing.get_all_start_methods():
         return None
-    with tempfile.NamedTemporaryFile(mode='r') as out, tempfile.NamedTemporaryFile(mode='r') as err:
-        child = multiprocessing.get_context(method).Process(target=run_cli, args=(script, args, cwd, env, out.name, err.name))
+    mode = 'rb' if raw else 'r'
+    with tempfile.NamedTemporaryFile(mode=mode) as out, tempfile.NamedTemporaryFile(mode=mode) as err:
+        child = multiprocessing.get_context(method).Process(target=run_cli, args=(script, args, cwd, env, out.name, err.name, top))
         try:
             child.start()
         except OSError:  # e.g. the forkserver socket name exceeds the local limit under a long TMPDIR
             child.close()
             return None
         try:
-            child.join(300)
+            child.join(timeout)
             if child.exitcode is None:
-                raise subprocess.TimeoutExpired([sys.executable, str(script), *args], 300)
+                raise subprocess.TimeoutExpired([sys.executable, str(script), *args], timeout)
+            if raw:
+                return child.exitcode, out.read(), err.read()
             return child.exitcode, (out.read() + err.read()).strip()
         finally:
             if child.is_alive():
@@ -109,8 +150,9 @@ class Fixture:
         e.update(env or {})
         # A copied installation can change other modules too. Start its own interpreter as before.
         # An explicit TMPDIR must also start without the parent's cached tempfile.gettempdir().
-        if 'TMPDIR' not in (env or {}) and (self.script.parent == HERE or self.script.parent.name.startswith('mutant-')):
-            result = cli(self.script, a, cwd or self.top, e)
+        if not any(k == 'TMPDIR' or k.startswith('GIT_') for k in env or {}) and (
+                self.script.parent == HERE or self.script.parent.name.startswith('mutant-')):
+            result = cli(self.script, a, cwd or self.top, e, self.top)
             if result is not None:
                 return result
         r = subprocess.run([sys.executable, str(self.script), *a], cwd=str(cwd or self.top), capture_output=True,

@@ -276,7 +276,7 @@ MUTANTS_3 = (
 
 def register_selftest(script, base, cases, need, each_mutant):
     """Register the cases of this area on cases."""
-    @cases(26)
+    @cases(23)
     def host_lanes_and_ready():
         need('host record', case_host_record(script, base), 'every field written under the lanes.lock port pick, and discover reads it')
         need('host-owned', case_host_owned(script, base),
@@ -305,7 +305,7 @@ def register_selftest(script, base, cases, need, each_mutant):
         need('sweep merge.lock', case_sweep_mergelock(script, base),
              'a held merge.lock keeps a landed lane as merging; once released sweep closes it')
 
-    @cases(131)
+    @cases(82)
     def verdict_pin():
         need('pin review', case_pin_review(script, base),
              'a verifier pins the lane with its uncommitted work, again after an edit, from the main checkout too; not without the setting (T-1287)')
