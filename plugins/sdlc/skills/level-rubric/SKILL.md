@@ -10,14 +10,14 @@ The tables below describe the Claude backend. For Codex, model and effort are de
 
 The Claude model and effort per level live in `${CLAUDE_PLUGIN_ROOT}/adapters/claude/levels.json`, which `scripts/claude_roles.py` turns into one agent definition per row (`sdlc:<role>-L<n>`); the definition fixes the effort. This file says how to pick a level. Keep the two in sync: `check.py` compares them.
 
-On Claude, a role at a level is dispatched as a sub-agent: `dispatch.py prepare <role> <level> <handoff.md>` runs the gates and prints the dispatch JSON, the factory passes its `subagent_type`, `name`, `model`, `prompt`, and `run_in_background` to the `Agent` tool unchanged, and `dispatch.py record` validates the result and writes its header. `model` is a per-call parameter and `prepare` chooses it, so a verifier or plan-reviewer stays off the producer's model family; `effort` comes from the definition, so the factory never passes an `effort` argument. A Codex role runs through the Codex runner with the rows of `adapters/codex/models.json`.
+On Claude, a role at a level is dispatched as a sub-agent: `dispatch.py prepare <role> <level> <handoff.md>` runs the gates and prints the dispatch JSON, the factory passes its `subagent_type`, `name`, `description`, `model`, `prompt`, and `run_in_background` to the `Agent` tool unchanged, and `dispatch.py record` validates the result and writes its header. `model` is a per-call parameter and `prepare` chooses it, so a verifier or plan-reviewer stays off the producer's model family; `effort` comes from the definition, so the factory never passes an `effort` argument. A Codex role runs through the Codex runner with the rows of `adapters/codex/models.json`.
 
 ## How to resolve a level
 
-Use the first source that gives one:
+For the initial run of a role, use the first source that gives its level:
 1. A level in the user's arguments.
-2. A `level: Lx` line in the handoff (set by the planner, per step).
-3. The role's rule below. Pick the **lowest** level whose row fits every signal, then state the level and a one-line reason before running.
+2. For a builder, the planner's `level: Lx` in the step handoff.
+3. The role's rule below. Pick the **lowest** level that covers every signal. State the level and a one-line reason before running.
 
 ## One level scale
 
@@ -34,7 +34,7 @@ SDLC has one level scale, L1 to L5, for every sized thing: a role run, a ticket 
 The solo level is the ticket level, and a solo L3 runs when someone starts it for a large ticket, or when `steps.py lane` sends it there: under `profile: inner-loop` in the project settings (the block in the root `AGENTS.md`, else `.sdlc/config`), a size L3 ticket with no merge in its title and no security word in its handoff takes the solo lane (T-0512). The Claude solo rows live in `adapters/claude/levels.json` (row `solo`), the Codex ones in `adapters/codex/models.json`. A ticket or a launcher written for an older plugin version may still use the one-letter names; the scripts read each as its level (`tickets.py migrate-size` rewrites ticket front matter).
 
 ## builder (L1 to L5)
-
+Rate one step at a time. A mechanical edit stays L1 even with tests. A new feature in one module fits L3 unless a higher risk applies, such as concurrency even in one file (L4). An earlier failed repair in the task history is an L5 signal. For retries within this step, use the bump rules below.
 | Level | Model / effort | Fits when |
 |---|---|---|
 | L1 | Opus low | Mechanical: rename, boilerplate, config, one file, spec fully given |
@@ -53,7 +53,7 @@ The `/fix` fast lane runs builder L1 or L2 (never higher) and verifier L1. A fai
 
 ## verifier (L1 to L3)
 
-Follows the newest build level in the step dir: builder L1 or L2 → L1, L3 → L2, L4 or L5 → L3. `dispatch.py prepare` (on Codex, the runner) never lets a verifier run on the build's model family: after a Fable or Sonnet build, a verifier on that family becomes Opus at the same effort; after an Opus build, an Opus verifier (the L1 row) becomes Sonnet at the same effort. The dispatch carries the changed `model`.
+For a chain step, use the newest build level in the step dir, even if the criteria alone suggest another row: builder L1 or L2 → L1, L3 → L2, L4 or L5 → L3. On Claude, `dispatch.py prepare` never lets a verifier run on the build's model family: after a Fable or Sonnet build, a verifier on that family becomes Opus at the same effort; after an Opus build, an Opus verifier (the L1 row) becomes Sonnet at the same effort. The dispatch carries the changed `model`.
 
 | Level | Model / effort | Fits when |
 |---|---|---|
@@ -112,7 +112,7 @@ The mode comes from the handoff's `mode:` line (`plan`, `review`, or `generate`)
 
 ## Session agents (not pipeline roles)
 
-The `factory`, its `live` and `hybrid` modes, the `solo` operator, and the `messenger` are session agents. The messenger is not a pipeline role. Its Claude model `sonnet` at effort low is pinned in its own front matter, as is the `opus` at effort medium of the factory, direct, and hybrid, and the messenger's Codex agent `sdlc-messenger-l1` comes from `adapters/codex/models.json`. `dispatch.py prepare` takes pipeline rows only, and the Codex runner has no messenger case. The messenger is never a prepared dispatch, so `record` does not queue it: when its parent is done with it, run `dispatch.py prune --add <name> --role messenger`, then `dispatch.py prune`.
+The `factory`, its `live` and `hybrid` modes, the `solo` operator, and the `messenger` are session agents. The messenger is not a pipeline role. Its Claude model `sonnet` at effort low is pinned in its own front matter, as is the `opus` at effort medium of the factory, live, and hybrid, and the messenger's Codex agent `sdlc-messenger-l1` comes from `adapters/codex/models.json`. `dispatch.py prepare` takes pipeline rows only, and the Codex runner has no messenger case. The messenger is never a prepared dispatch, so `record` does not queue it: when its parent is done with it, run `dispatch.py prune --add <name> --role messenger`, then `dispatch.py prune`.
 
 ## Agent-tool spawns (outside a dispatch)
 
