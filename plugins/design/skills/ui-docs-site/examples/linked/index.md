@@ -39,7 +39,7 @@ These opt-in candidates agree at the same type size and height. The last pair us
 
 ## Try one region
 
-Affine’s inline text action keeps flush ends. In the Affine candidate, new designs start linked. Older designs without a profile stay classic. Nowind’s explicit spacing utilities take precedence over linked defaults. In both kits, treat height as a minimum for wrapping text.
+Affine’s inline text action keeps flush ends. In the Affine candidate, new designs start linked. Older designs without a profile stay classic. In Nowind at 16px, choosing Roomy (1.25×) increases the control gap from 8px to 10px. The fixed gap-2 utility stays at 8px. A 12px form gap leaves 4px between label and field, even in a wrapper. Setting row-gap directly to 12px leaves 16px below a direct label. In both kits, treat height as a minimum for wrapping text.
 
 Use `class="scope"` with `data-profile="linked"` in Affine or `data-spacing="linked"` in Nowind. Set `--control-height-steps: 10` at 16px for a 40px control. [Copy either example](index.html#code).
 
