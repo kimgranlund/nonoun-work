@@ -79,3 +79,19 @@ test('the bundled calculator and its adapter load in a browser', async () => {
     assert.doesNotMatch(await readFile(new URL(file, import.meta.url), 'utf8'), /from ['"]node:/, `${file} must load in a browser`);
   }
 });
+
+import { linkedInspection } from '../panel-geometry.js';
+test('toolbar ratios stay scoped, reset resumes inheritance, and layout belongs to the row', () => {
+  const theme = {heightSteps: 10, layoutFactor: 1.25};
+  const edit = {sidePaddingUnits: 3};
+  const row = (name, parent, overrides) => linkedInspection(parent, overrides).rows.find(r => r.symbol === name);
+  assert.equal(row('partGap', theme, edit).px, 10);
+  assert.equal(row('controlGap', theme, edit).px, 10);
+  assert.equal(row('controlGap', {...theme, layoutFactor: 1}, edit).px, 8);
+  assert.equal(row('textEnd', theme, edit).px, 15);
+  assert.equal(row('textEnd', theme, edit).source, 'Toolbar');
+  assert.equal(row('textEnd', theme).px, 10);
+  assert.equal(row('textEnd', {...theme, sidePaddingUnits: 4}).px, 20);
+  assert.deepEqual(linkedInspection(theme).edit.overrides, {});
+  assert.throws(() => linkedInspection({}, {heightSteps: 10}), /Unsupported/);
+});

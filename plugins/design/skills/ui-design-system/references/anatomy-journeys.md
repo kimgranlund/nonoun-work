@@ -31,3 +31,7 @@ Take expected values from a known reference. A URL can change before the compone
 To repeat a journey on a running site, put its steps in a file and run `node scripts/run-journey.mjs <project with Playwright> <plan.json> [chromium|firefox|webkit]` from this skill folder. The plan has `url`, `steps` as above without `check`, and optional `widths`. It runs both input modes and refuses to leave the site's origin. Run it only where you are allowed to test.
 
 Use `ready` for a destination selector when navigation is asynchronous. Focus plus Enter (or `key`) checks activation. Test sequential Tab order separately. List routes and engines actually run, missing or omitted paths and any new failures. For a negative control, remove the edition from just one return link. Confirm that step fails and passes after repair.
+
+## Change one relationship at a time
+
+Hold the label and icon constant. Compare the same button at two heights, then change layout density alone. Measure the inline distance from the icon box to the label and the distance to the next button separately. Check both reading directions. Clear a local override and change the parent again to prove inheritance.

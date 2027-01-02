@@ -1,0 +1,90 @@
+{
+  "engine": "chromium",
+  "version": "159.0.8154.6",
+  "affine": {
+    "packages": [
+      {
+        "name": "@affine-ui/kit",
+        "version": "0.56.0",
+        "source": "npm @affine-ui/kit@0.56.0",
+        "sha256": "2b9fbbbfd2721179a1f94286e1cb39f4784e841ccad4648ddf373143d6e61836"
+      },
+      {
+        "name": "@affine-ui/tokens",
+        "version": "0.56.0",
+        "source": "npm @affine-ui/tokens@0.56.0",
+        "sha256": "ab1cab3a763943e6b74963021318a23b0e451ba73d76f538b4668629ce90616b"
+      }
+    ],
+    "rows": {
+      "standard-14": {
+        "buttonHeight": 30,
+        "buttonStart": 5.5,
+        "buttonGap": 5.5,
+        "buttonEnd": 9,
+        "labelPx": 14,
+        "iconBox": 17,
+        "border": 1,
+        "radius": 8,
+        "fieldHeight": 30,
+        "fieldStart": 5.5,
+        "fieldGap": 5.5,
+        "fieldEnd": 9
+      },
+      "standard": {
+        "buttonHeight": 38,
+        "buttonStart": 8,
+        "buttonGap": 8,
+        "buttonEnd": 13,
+        "labelPx": 16,
+        "iconBox": 20,
+        "border": 1,
+        "radius": 10,
+        "fieldHeight": 38,
+        "fieldStart": 8,
+        "fieldGap": 8,
+        "fieldEnd": 13
+      }
+    }
+  },
+  "nowind": {
+    "packages": [
+      {
+        "name": "@nowind-ui/core",
+        "version": "1.12.0",
+        "source": "npm @nowind-ui/core@1.12.0",
+        "sha256": "68098351e6363739ab3da2875f8489b6b9bc3bdbf28c424f41d9435b47631c8f"
+      }
+    ],
+    "rows": {
+      "standard-14": {
+        "buttonHeight": 28,
+        "buttonStart": 14,
+        "buttonGap": 3.5,
+        "buttonEnd": 14,
+        "labelPx": 14,
+        "iconBox": 17.5,
+        "border": 1,
+        "radius": 14,
+        "fieldHeight": 28,
+        "fieldStart": 0,
+        "fieldGap": 2.5,
+        "fieldEnd": 0
+      },
+      "standard": {
+        "buttonHeight": 32,
+        "buttonStart": 16,
+        "buttonGap": 4,
+        "buttonEnd": 16,
+        "labelPx": 16,
+        "iconBox": 20,
+        "border": 1,
+        "radius": 16,
+        "fieldHeight": 32,
+        "fieldStart": 0,
+        "fieldGap": 3,
+        "fieldEnd": 0
+      }
+    }
+  }
+}

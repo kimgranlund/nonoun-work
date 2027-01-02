@@ -65,7 +65,7 @@ export function wayTo(side, state) {
 export function themeOf(side, name) {
   const theme = side.themes[name] ?? (DEFAULTS.themes.includes(name) ? {} : undefined);
   if (!theme) throw Error(`no way to set the theme "${name}": say it under "themes"`);
-  return { colorScheme: theme.colorScheme ?? (name === 'dark' ? 'dark' : 'light'), set: theme.set ?? {} };
+  return { colorScheme: theme.colorScheme ?? (name === 'dark' ? 'dark' : 'light'), set: theme.set ?? {}, ...(theme.rendered && { rendered: theme.rendered }) };
 }
 
 /** Every control in every state, theme and viewport, with what each side needs to open it, or why it cannot. */
@@ -93,7 +93,7 @@ export async function plan(list, folder) {
         const selector = way.selector ?? merged.selector;
         if (!selector) throw Error('the list gives no selector');
         const url = new URL(own.at ?? '', new URL(all.at, base)).href;
-        return { url, selector, before: merged, way, theme: themeOf(merged, theme) };
+        return { url, selector, before: merged, way, theme: themeOf(merged, theme), ...(control.traceGap && { traceGap: true }) };
       } catch (error) {
         return { notOpened: error.message };
       }
@@ -128,7 +128,10 @@ export function compare(guide, product) {
       const [p, q] = [guide.pixels[property], product.pixels[property]];
       return !(p && p === q && notation(a) !== notation(b)); // one color in two notations
     })
-    .map((d) => ({ property: d.property, guide: text(d.guide), product: text(d.product) }));
+    .map((d) => ({
+      property: d.property, guide: text(d.guide), product: text(d.product),
+      ...(d.property === 'column-gap' && product.gapSource && { declaration: product.gapSource }),
+    }));
 }
 
 const placeOf = (run) => Object.fromEntries(PLACE.map((key) => [key, run[key]]));
@@ -178,7 +181,7 @@ export const exitCode = (result) =>
   result.differences.length || result.noLongerApplies.length || result.notOpened.length ? 1 : 0;
 
 const place = (d) => `${d.control}, ${d.state}, ${d.theme}, ${d.viewport} px`;
-const values = (d) => `${place(d)}: ${d.property}: guide ${d.guide}, product ${d.product}`;
+const values = (d) => `${place(d)}: ${d.property}: guide ${d.guide}, product ${d.product}` + (d.declaration ? ` (${d.declaration})` : '');
 /** The report as lines of text. */
 export function report(runs, result, copies) {
   const lines = [];

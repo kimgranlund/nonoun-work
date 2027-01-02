@@ -10,7 +10,7 @@ import './node-version.mjs';
 // Playwright's cache), with no Playwright import. Each property is resolved through a registered <length> (--probe:
 // var(--x) on an element with font-size n), so the browser computes every calc(), round(), mod(), max(), min() and
 // clamp(); a declaration Chrome cannot parse reads as the probe's initial value and fails.
-import { existsSync, mkdtempSync, readdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
+import { readFileSync, existsSync, mkdtempSync, readdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -55,7 +55,7 @@ export function emitted(name, space) {
 
 /** One page: per preset and n, an element with font-size n that resolves each property through --probe. */
 function page(sets) {
-  const style = sets.map((s) => `.${s.key} {\n${s.decls.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`).join('\n')
+  const style = sets.map((s) => s.css ?? `.${s.key} {\n${s.decls.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`).join('\n')
   const data = sets.map((s) => ({ key: s.key, ns: s.ns, names: s.decls.map(([k]) => k) }))
   return `<!doctype html><html><meta charset="utf-8"><style>
 @property --probe { syntax: "<length>"; inherits: false; initial-value: ${SENTINEL}px; }
@@ -68,6 +68,7 @@ for (const s of data) {
     const scope = document.createElement('div'); scope.className = s.key; scope.style.fontSize = n + 'px'
     const probe = document.createElement('div'); scope.append(probe); host.append(scope)
     const row = out[s.key][n] = {}
+    probe.style.fontSize = s.key.startsWith('linked-') ? '9px' : 'inherit'
     for (const name of s.names) { probe.style.setProperty('--probe', 'var(' + name + ')'); row[name] = parseFloat(getComputedStyle(probe).getPropertyValue('--probe')) }
     scope.remove()
   }
@@ -89,10 +90,10 @@ export function check(chrome, sets) {
     const got = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))
     const faults = {}
     for (const s of sets) {
-      const ids = new Map(emit({ preset: s.preset }).map((e) => [e.name, e.alias ?? e.id]))
+      const ids = new Map(emit(s.options ?? { preset: s.preset }).map((e) => [e.name, e.alias ?? e.id]))
       faults[s.key] = []
       for (const n of s.ns) {
-        const px = new Map(derive({ preset: s.preset, n }).map((r) => [r.id, r.px]))
+        const px = s.expected ? new Map(Object.entries(s.expected).map(([k, v]) => ['linked.' + k, v])) : new Map(derive({ preset: s.preset, n }).map((r) => [r.id, r.px]))
         for (const [name, value] of s.decls) {
           const id = ids.get(name), want = px.get(id), v = got[s.key][n][name]
           if (want === undefined) { faults[s.key].push(`${name} at n ${n}: no derive() row`); continue }
@@ -111,11 +112,22 @@ export const sets = (names = ['standard', 'ladder', 'affine', 'affine-content', 
   return { key, preset, ns, decls: emitted(name, space) }
 })
 
+// Real scoped CLI output. A differently sized descendant must still read the local body size.
+export function linkedSets() {
+  const { cases } = JSON.parse(readFileSync(join(here, '../references/linked-spacing-cases.json'), 'utf8'))
+  return cases.map(({ id, inputs, expectedPx }) => {
+    const key = 'linked-' + id, options = { profile: 'linked', linked: inputs, scope: 'F' }
+    const css = execFileSync(process.execPath, [join(here, 'derive.mjs'), '--preset', 'linked', '--linked', JSON.stringify(inputs),
+      '--emit', 'css', '--scope', 'F', '--scope-selector', '.' + key], { encoding: 'utf8' })
+    return { key, options, css, ns: [inputs.bodyPx], expected: expectedPx, decls: emit(options).map((r) => [r.name, r.css]) }
+  })
+}
+
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
 if (isMain()) {
   const chrome = findChrome()
   if (!chrome) { console.log('skip: no chrome (set GEOMETRY_CHROME to a Chrome or Chromium binary)'); process.exit(0) }
-  const S = sets(), faults = check(chrome, S)
+  const S = [...sets(), ...linkedSets()], faults = check(chrome, S)
   let bad = 0
   for (const s of S) {
     const f = faults[s.key]; bad += f.length

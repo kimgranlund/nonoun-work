@@ -67,3 +67,7 @@ Sort what you found.
 - A per-component wish exports under `overrides`, never under `changes`.
 - The panel root carries `data-jig="component"`, and `node scripts/check-jig.mjs <page>` exits 0 with no `skip` line. At least one constant is a number field, so the `edit` check runs.
 - The exported change set passes `node scripts/validate-changeset.mjs <file.json>`.
+
+## Linked spacing
+
+Put an icon and a label side by side. Change height from eight to ten steps. Increase only the toolbar’s text-end padding. Compare the part gap and the icon end with the unchanged theme. See the [working example](../examples/inspector-panel/examples/linked.html) served over HTTP.

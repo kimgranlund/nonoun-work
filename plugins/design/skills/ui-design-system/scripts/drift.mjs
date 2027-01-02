@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { one, launch, steps, within } from './drift-browser.mjs';
+import { journey } from './journey.mjs';
 import { copies } from './drift-copies.mjs';
 import { exitCode, fromPairs, judge, plan, Refused, report } from './drift-core.mjs';
 
@@ -106,6 +107,48 @@ function look(el, { properties, holds, set, before }) {
   };
 }
 
+// Only on request, in a disposable browser context. Let the browser resolve layers,
+// specificity, importance and media conditions. Restore each candidate in the same task.
+function gapSource(el) {
+  const property = 'column-gap';
+  const read = () => getComputedStyle(el).getPropertyValue(property);
+  const marker = read() === '971px' ? '972px' : '971px';
+  function test(style, origin) {
+    const value = style.getPropertyValue(property);
+    if (!value && !style.gap) return;
+    const original = value ? property + ': ' + value : 'gap: ' + style.gap;
+    const saved = style.cssText;
+    const priority = style.getPropertyPriority(property);
+    try {
+      style.setProperty(property, marker, priority);
+      if (read() === marker) return origin + ' { ' + original + (priority ? ' !important' : '') + ' }';
+    } finally {
+      style.cssText = saved;
+    }
+  }
+  function scan(parent) {
+    let rules;
+    try { rules = parent.cssRules; } catch { return; } // cross-origin sheet
+    for (const rule of rules ?? []) {
+      // matches() would resolve :scope against the target and miss scoped or nested rules.
+      if (rule.selectorText && rule.style) {
+        const found = test(rule.style, rule.selectorText);
+        if (found) return found;
+      }
+      const found = scan(rule.styleSheet ?? rule);
+      if (found) return found;
+    }
+  }
+  const inline = test(el.style, 'inline');
+  if (inline) return inline;
+  const root = el.getRootNode();
+  for (const sheet of [...root.styleSheets, ...root.adoptedStyleSheets]) {
+    const found = scan(sheet);
+    if (found) return found;
+  }
+  return 'source unavailable';
+}
+
 // Reads until two readings in a row are equal, so that a script or a transition has come to its end.
 async function settled(page, control, wanted, timeout) {
   const end = Date.now() + timeout;
@@ -146,6 +189,8 @@ async function reach(page, side, timeout) {
   await steps(page, side.before);
   await page.evaluate(() => document.activeElement.blur());
   await steps(page, side.way);
+  if (side.theme.rendered)
+    await journey(page, 'pointer', [{ name: 'theme paint', rendered: side.theme.rendered, timeout }]);
   const { act } = side.way;
   const control = await one(page, side.selector);
   let before;
@@ -157,10 +202,12 @@ async function reach(page, side, timeout) {
   if (act === 'pressed') await page.mouse.down();
   // As from the keyboard: after a click, Firefox and WebKit show no focus ring for a plain focus().
   if (act === 'focus') await control.evaluate((el) => el.focus({ focusVisible: true }));
-  const wanted = { properties: PROPERTIES, holds: HOLDS[act] ?? '*', set: side.theme.set, before };
+  const properties = side.traceGap ? [...PROPERTIES, 'column-gap'] : PROPERTIES;
+  const wanted = { properties, holds: HOLDS[act] ?? '*', set: side.theme.set, before };
   const { text, problem, ...reading } = await settled(page, control, wanted, timeout);
   if (problem) throw Error(problem);
   const [named] = (await control.ariaSnapshot()).split('\n');
+  if (side.traceGap) reading.gapSource = await control.evaluate(gapSource);
   return { ...reading, content: { text, 'role and name': named.replace('- ', '') } };
 }
 

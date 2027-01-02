@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Control spacing at two sizes</title>
+<style>
+  section { display: flex; align-items: center; width: 360px; column-gap: 8px }
+  button { display: flex; width: 120px; height: 32px; align-items: center; column-gap: 8px }
+  .large { height: 40px }
+  .guide .large, .painted .product .large { column-gap: 10px }
+  .guide.roomy, .painted .product.roomy { column-gap: 10px }
+  /* override */
+</style>
+<template><button><span>+</span><span>Add</span></button><button class="large"><span>+</span><span>Add</span></button></template>
+<section class="guide"></section>
+<section class="product"></section>
+<section class="guide roomy"></section>
+<section class="product roomy"></section>
+<script>
+  for (const section of document.querySelectorAll('section'))
+    section.append(document.querySelector('template').content.cloneNode(true));
+  setTimeout(() => document.documentElement.classList.add('painted'), 180);
+</script>

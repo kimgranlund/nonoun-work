@@ -40,10 +40,10 @@ export function problems(record) {
     if (part.at?.startsWith('after ')) known(`${name}.at`, [part.at.slice(6)])
     state(`${name}.when`, part.when)
     for (const [relation, { to, when }] of Object.entries(part.relations ?? {})) { known(`${name}.${relation}`, [to]); state(`${name}.${relation}`, when) }
-    if (name === 'root') for (const field of ['in', 'at', 'count', 'when', 'lazy', 'tree']) if (field in part) wrong.push(`root has "${field}": the root is where the component starts, on every page`)
+    if (name === 'root') for (const field of ['in', 'at', 'region', 'count', 'when', 'lazy', 'tree']) if (field in part) wrong.push(`root has "${field}": the root is where the component starts, on every page`)
     if (part.lazy && part.owner === 'page') wrong.push(`${name} is lazy and owned by the page: only a component makes a part when it is first needed`)
     if (!isDrawn(part)) continue
-    for (const field of ['at', 'tree', 'attrs', 'relations']) if (field in part) wrong.push(`${name} has "${field}": a pseudo-element has none`)
+    for (const field of ['at', 'region', 'tree', 'attrs', 'relations']) if (field in part) wrong.push(`${name} has "${field}": a pseudo-element has none`)
     if (part.role !== null || part.name !== 'none' || part.content !== 'none') wrong.push(`${name} is a pseudo-element: its role is null, its name and content are "none"`)
   }
   return wrong
@@ -98,7 +98,7 @@ export function renamed(record, map = {}) {
 }
 
 // ---- two records ----
-const FIELDS = ['in', 'at', 'count', 'when', 'lazy', 'tree', 'element', 'owner', 'role', 'name', 'content']
+const FIELDS = ['in', 'at', 'region', 'count', 'when', 'lazy', 'tree', 'element', 'owner', 'role', 'name', 'content']
 /** A record's part as one flat list of comparable values. */
 function flat(part) {
   const sorted = (names) => names?.split(' ').sort().join(' ')
@@ -158,6 +158,13 @@ function compareRoot(record, seen) {
       if (decided && !within(n, wanted) && !(part.lazy && n === 0)) add(place, name, 'count', holder, `${n === 0 ? 'missing' : `${n} there`}`, `${wanted}${part.when ? ` ${holds(part.when) ? 'while' : 'while not'} ${part.when}` : ''}`)
     }
     for (const el of found) {
+      // Logical order is the same in RTL. An absent optional predecessor must not
+      // hide a main part that has moved past the end region.
+      if (part.region) {
+        const order = ['start', 'main', 'end']
+        const later = el.before.flat().find((key) => order.indexOf(record.parts[key]?.region) > order.indexOf(part.region))
+        if (later) add(place, name, 'region', el, `after ${later}`, `in ${part.region} before ${record.parts[later].region}`)
+      }
       const edge = (side, at) => side.every((names) => names.some((n) => record.parts[n].at === at))
       if (part.at === 'start' && !edge(el.before, 'start')) add(place, name, 'at', el, 'something comes before it', 'at the start')
       if (part.at === 'end' && !edge(el.behind, 'end')) add(place, name, 'at', el, 'something comes after it', 'at the end')

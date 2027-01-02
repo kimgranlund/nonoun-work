@@ -260,3 +260,16 @@ Not checked yet: T2's comparison with ui-materials' token catalogue. The rewrite
 - **Font size and curvature at run time.** T5 covers density. A different font size or curvature for part of a page would need its own generated block.
 - **The size of the colour section.** A default ui-colors system is about 300 KB of CSS. Which request a kit should use is a question for ui-colors.
 - **`reset.css`.** Its contents are not specified. The spike writes the smallest one the four components need.
+
+## Linked control profile
+
+For a new linked kit, set `"profile":"linked"` in `kit/styles/kit.config.json` and run `node scripts/tokens.mjs`. An existing kit keeps its original recipes when this field is absent. During migration set `"linkedRegion":true` too. Only a `data-spacing="linked"` region then activates the new rules. Removing the attribute restores the original appearance. Delete the two settings and `linked`, then regenerate to remove the extra CSS entirely.
+
+In this profile the generated stylesheet adds the linked geometry in the tokens layer and the scoped geometry rules of `scripts/linked-recipes.css` in the recipes layer. These read the same component overrides for Web Components, React and Svelte. The original recipes still own painting, state, focus and the expanded pointer target. The kit draws inset rings. It reserves the configured border width in addition to the padding measured inside the ring.
+
+- The geometry calculator shipped in `scripts/peers/` provides the live expressions. Run `SKILLS_DIR=/path/to/skills node scripts/tokens.mjs --check` to compare them with a sibling build.
+- Every button and text field reads the graph at its own height. `--button-height` or `--text-field-height` picks the nominal minimum. `--button-gap` or `--text-field-gap` takes precedence over the calculated part gap. Ghost buttons keep their host geometry.
+- One flex gap separates parts. An icon in a separate box contributes no extra margin. Wrap a mixed button's text in a span so CSS can identify each edge in thirds mode. Mark a square action with `data-icon-only` and give it an accessible name with `aria-label` or `aria-labelledby`. A named button with bare text keeps its text padding because CSS counts only elements when testing `:only-child`.
+- `--toolbar-gap` overrides spacing within one group. Remove the override to restore inheritance. The field label uses `--field-label-gap` and aligns to the outer edge.
+
+Run `PW=/path/to/project python3 scripts/verify-kit.py geometry`. The linked cases measure start and end distances in both directions, the icon box, a height override, toolbar layout, an unaffected sibling and rollback. The browser tolerance is 0.02 CSS px. Set `SKILLS_DIR` for a byte comparison with installed siblings as well.

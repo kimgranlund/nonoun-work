@@ -1,0 +1,133 @@
+{
+  "published": [
+    {
+      "name": "@affine-ui/kit",
+      "version": "0.56.0",
+      "source": "npm @affine-ui/kit@0.56.0",
+      "sha256": "2b9fbbbfd2721179a1f94286e1cb39f4784e841ccad4648ddf373143d6e61836"
+    },
+    {
+      "name": "@affine-ui/tokens",
+      "version": "0.56.0",
+      "source": "npm @affine-ui/tokens@0.56.0",
+      "sha256": "ab1cab3a763943e6b74963021318a23b0e451ba73d76f538b4668629ce90616b"
+    }
+  ],
+  "candidate": [
+    {
+      "name": "@affine-ui/kit",
+      "version": "0.56.0",
+      "source": "local candidate build",
+      "sha256": "7d1de99fb2fd0ea2bdb8447a7bf48eda0af0048407113a37c7106637b7bea107"
+    },
+    {
+      "name": "@affine-ui/tokens",
+      "version": "0.56.0",
+      "source": "local candidate build",
+      "sha256": "b6a88386f8df1b2df8c66c32517c13d178f963bc3ab4d420f33d8e5476adfb13"
+    }
+  ],
+  "defaults": [
+    {
+      "id": "standard-14",
+      "labelPx": 14,
+      "border": 1,
+      "radius": 8,
+      "iconBox": 17,
+      "buttonHeight": 30,
+      "buttonStart": 5.5,
+      "buttonGap": 5.5,
+      "buttonEnd": 9
+    },
+    {
+      "id": "standard",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 10,
+      "iconBox": 20,
+      "buttonHeight": 38,
+      "buttonStart": 8,
+      "buttonGap": 8,
+      "buttonEnd": 13
+    }
+  ],
+  "linked": [
+    {
+      "id": "standard-14",
+      "labelPx": 14,
+      "border": 1,
+      "radius": 5.25,
+      "iconBox": 17.5,
+      "buttonHeight": 28,
+      "buttonStart": 7,
+      "buttonGap": 7,
+      "buttonEnd": 7
+    },
+    {
+      "id": "small",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 5.25,
+      "iconBox": 20,
+      "buttonHeight": 28,
+      "buttonStart": 7,
+      "buttonGap": 7,
+      "buttonEnd": 7
+    },
+    {
+      "id": "standard",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 6,
+      "iconBox": 20,
+      "buttonHeight": 32,
+      "buttonStart": 8,
+      "buttonGap": 8,
+      "buttonEnd": 8
+    },
+    {
+      "id": "large",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 6.75,
+      "iconBox": 20,
+      "buttonHeight": 36,
+      "buttonStart": 9,
+      "buttonGap": 9,
+      "buttonEnd": 9
+    },
+    {
+      "id": "extra-large",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 7.5,
+      "iconBox": 20,
+      "buttonHeight": 40,
+      "buttonStart": 10,
+      "buttonGap": 10,
+      "buttonEnd": 10
+    },
+    {
+      "id": "spacious",
+      "labelPx": 16,
+      "border": 1,
+      "radius": 9,
+      "iconBox": 20,
+      "buttonHeight": 48,
+      "buttonStart": 12,
+      "buttonGap": 12,
+      "buttonEnd": 12
+    },
+    {
+      "id": "pill-thirds",
+      "labelPx": 16,
+      "border": 2,
+      "radius": 16,
+      "iconBox": 20,
+      "buttonHeight": 32,
+      "buttonStart": 8,
+      "buttonGap": 8,
+      "buttonEnd": 16
+    }
+  ]
+}

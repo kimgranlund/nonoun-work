@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linked spacing • Inspector panel</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../inspector-panel.css">
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; color: CanvasText; background: Canvas }
+  body { margin: 0 }
+  main { min-width: 0; padding: clamp(12px,4vw,48px) }
+  h1 { margin: 0; letter-spacing: -.04em }
+  h2 { font-size: 16px }
+  .previews { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: 16px }
+  section { padding: 16px; border-radius: 14px; background: color-mix(in srgb, CanvasText 5%, Canvas) }
+  section:last-child { background: color-mix(in srgb, #7276ff 15%, Canvas) }
+  .row { min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-gap) }
+  .sample { box-sizing: border-box; display: inline-flex; align-items: center; min-height: var(--control-height);
+    padding-inline: var(--control-side-padding); gap: var(--control-part-gap); font-weight: 550; line-height: 1.25;
+    border: 1px solid transparent; border-radius: var(--control-radius); color: Canvas; background: CanvasText }
+  .sample:has(svg) { padding-inline-start: var(--control-icon-padding) }
+  .sample svg { width: var(--icon-medium); height: var(--icon-medium); stroke: currentColor; stroke-width: 2 }
+  table { margin-block: 24px; width: 100%; text-align: left; border-collapse: collapse; font-size: 14px }
+  th,td { border-bottom: 1px solid color-mix(in srgb,CanvasText 20%,Canvas); padding: 10px 6px; overflow-wrap: anywhere }
+  td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap }
+  code,pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
+  @media (max-width:600px) { table {table-layout: fixed; font-size:12px} th,td{padding:6px 3px} }
+</style>
+<div class="ip-layout">
+  <aside class="ip-mount" id="panel"></aside>
+  <main>
+    <h1>Linked spacing</h1>
+    <p>Change height to resize the space inside each button. Change layout to move the buttons apart.
+       Override the toolbar’s text padding, then choose Inherit and change theme padding again.</p>
+    <div id="out"></div>
+    <p>These are inspector settings. The change records only toolbar edits. Translate them to your kit’s theme format before importing.</p>
+  </main>
+</div>
+<script type="module">
+import { createInspectorPanel } from '../inspector-panel.js';
+import { linkedInspection } from '../panel-geometry.js';
+const select = (key,label,options) => ({ type:'select', path:[key], label, options });
+const counts = [1,2,3,4].map(n => [String(n),n]);
+const defaults = { bodyPx:16, heightSteps:8, layoutFactor:1, sidePaddingUnits:2, partGapUnits:2, toolbar:0 };
+const schema = [
+  { group:'Theme', params:[
+    select('bodyPx','Text', [14,16,18].map(n => [n+'px',n])),
+    select('heightSteps','Height',[7,8,9,10,12].map(n => [n+' steps', n])),
+    select('layoutFactor','Layout',[['Compact',0.75],['Standard',1],['Roomy',1.25]]),
+    select('sidePaddingUnits','Text padding',counts),
+    select('partGapUnits','Part gap',counts),
+  ]},
+  { group:'Toolbar', params:[select('toolbar','Text padding',[['Inherit',0],...counts])] },
+];
+const descriptions = {
+  controlHeight:'Height', textEnd:'Text padding', iconEnd:'Icon padding', partGap:'Part gap',
+  controlRadius:'Radius', controlGap:'Control gap',
+};
+function render({ toolbar, ...parent }, { root }) {
+  const theme=linkedInspection(parent), local=linkedInspection(parent, toolbar ? {sidePaddingUnits:toolbar} : {});
+  root.innerHTML = '<div class="previews"></div><table><thead><tr><th>Toolbar</th><th>Source</th><th>Formula</th><th>Measured</th></tr></thead><tbody></tbody></table><pre></pre>';
+  for (const [name, model] of [['Theme',theme],['Toolbar',local]]) {
+    const section=document.createElement('section');
+    section.innerHTML='<h2>'+name+'</h2><div class="row"><span class="sample">Edit</span><span class="sample"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 10h16M10 2v16"/></svg>Add</span></div>';
+    const row=section.querySelector('.row');
+    row.style.fontSize=model.inputs.bodyPx+'px';
+    for (const token of model.rows) row.style.setProperty(token.name, token.css);
+    root.querySelector('.previews').append(section);
+  }
+  for (const token of local.rows.filter(t=>descriptions[t.symbol])) {
+    const tr=root.querySelector('tbody').insertRow();
+    tr.dataset.role=token.symbol;
+    tr.insertCell().textContent=descriptions[token.symbol];
+    tr.insertCell().textContent=token.source;
+    tr.insertCell().appendChild(document.createElement('code')).textContent=token.expr;
+    tr.insertCell();
+  }
+  root.querySelector('pre').textContent=JSON.stringify({profile:local.profile,...local.edit},null,2);
+}
+function measure(){
+  const row=document.querySelector('#out section:last-child .row');
+  const button=row.lastChild, style=getComputedStyle(button);
+  const values={controlHeight:button.getBoundingClientRect().height,textEnd:style.paddingInlineEnd,
+    iconEnd:style.paddingInlineStart,partGap:style.columnGap,controlRadius:style.borderTopLeftRadius,
+    controlGap:getComputedStyle(row).columnGap};
+  for(const [role,value] of Object.entries(values))
+    document.querySelector('[data-role="'+role+'"]').lastChild.textContent=parseFloat(value)+'px';
+}
+window.panel=createInspectorPanel({mount:document.querySelector('#panel'),outputRoot:document.querySelector('#out'),
+  title:'Spacing',defaults,schema,render,onChange:()=>requestAnimationFrame(measure)});
+</script>
+</html>

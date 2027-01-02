@@ -271,6 +271,26 @@
   "geometryTerms": {
     "concepts": [
       {
+        "id": "linked-step",
+        "term": "Text step"
+      },
+      {
+        "id": "linked-height",
+        "term": "Control unit"
+      },
+      {
+        "id": "linked-cell",
+        "term": "Cell clearance"
+      },
+      {
+        "id": "linked-parts",
+        "term": "Part gap"
+      },
+      {
+        "id": "linked-layout",
+        "term": "Layout unit"
+      },
+      {
         "id": "scope-size",
         "term": "n, F"
       },

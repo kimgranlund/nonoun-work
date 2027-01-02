@@ -73,9 +73,9 @@ test("an archetype's own medians score 0 against it, its dials rank it nearest a
 test('--archetype takes n, density and κ from the dials, a flag still overrides them, and an unknown name is refused', () => {
   const run = (...args) => execFileSync(process.execPath, [DERIVE, ...args], { encoding: 'utf8' })
   const d = A.archetypes.calm.dials
-  assert.match(run('--archetype', 'calm'), new RegExp(`^n = ${d.n}px  q = \\d+px  density ${d.density}  κ \\{"control":${d.kappa.control},`))
+  assert.match(run('--archetype', 'calm'), new RegExp(`^profile standard  n = ${d.n}px  q = \\d+px  density ${d.density}  κ \\{"control":${d.kappa.control},`))
   assert.match(run('--archetype', 'calm'), /## archetype calm/)
-  assert.match(run('--archetype', 'calm', '--n', '14', '--density', 'compact'), /^n = 14px  q = 4px  density compact/)
+  assert.match(run('--archetype', 'calm', '--n', '14', '--density', 'compact'), /^profile standard  n = 14px  q = 4px  density compact/)
   assert.match(archetypeReport('editorial', applyArchetype('editorial')), /\| measure \| measure\.ideal \|/)
   assert.throws(() => run('--archetype', 'baroque'), /Known: instrument/)
 })

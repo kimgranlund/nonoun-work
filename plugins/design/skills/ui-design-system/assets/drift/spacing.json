@@ -1,0 +1,16 @@
+{
+  "guide": "spacing.html",
+  "product": {
+    "at": "spacing.html",
+    "themes": { "dark": { "rendered": [{"selector": ".product.roomy", "property": "column-gap", "value": "10px"}] } }
+  },
+  "viewports": [600],
+  "states": ["rest"],
+  "themes": ["dark"],
+  "controls": [
+    {"name":"Add / standard","traceGap":true,"guide":{"selector":".guide.roomy button:first-child"},"product":{"selector":".product.roomy button:first-child"}},
+    {"name":"Add / icon to label","traceGap":true,"guide":{"selector":".guide.roomy .large"},"product":{"selector":".product.roomy .large"}},
+    {"name":"Standard toolbar","traceGap":true,"guide":{"selector":".guide:not(.roomy)"},"product":{"selector":".product:not(.roomy)"}},
+    {"name":"Roomy toolbar","traceGap":true,"guide":{"selector":".guide.roomy"},"product":{"selector":".product.roomy"}}
+  ]
+}

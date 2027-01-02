@@ -23,9 +23,11 @@ const scratch = mkdtempSync(join(tmpdir(), 'drift-probe-'));
 function run(folder, args) {
   return new Promise((done) => {
     const child = spawn(process.execPath, [command, ...args, ...common], { cwd: folder, timeout: 120000 });
-    let output = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data));
-    child.on('close', (code) => done({ code, output }));
+    // Playwright may write diagnostics before the report, including in JSON mode.
+    let output = '', diagnostics = '';
+    child.stdout.on('data', data => (output += data));
+    child.stderr.on('data', data => (diagnostics += data));
+    child.on('close', (code) => done({ code, output, diagnostics }));
   });
 }
 // The verdict lines, without the copies.
@@ -469,13 +471,28 @@ try {
       assert.equal(result.code, code);
     } catch (error) {
       failed++;
-      console.log(`FAIL ${name}: exit ${result.code}\n${result.output}\n${error.message}`);
+      console.log(`FAIL ${name}: exit ${result.code}\n${result.diagnostics}${result.output}\n${error.message}`);
       return result.output;
     }
     console.log(`ok  ${name}`);
     return result.output;
   };
-  // Four at once, each in a browser of its own.
+  // Keep a text-step exception specific to one control and height.
+  const spacing = ['spacing.json'];
+  await check('linked height and row changes', copy([]), spacing, [], 0);
+  const frozen = [['spacing.html', '/* override */', '.painted .product .large { column-gap: 8px }']];
+  const fault = 'DIFFERS     Add / icon to label, rest, dark, 600 px: column-gap: guide 10px, product 8px (.painted .product .large { column-gap: 8px })';
+  await check('frozen gap reports the winning declaration', copy(frozen), spacing, [fault], 1);
+  const scoped = [['spacing.html', '/* override */', '@scope (.painted .product) { :scope > button.large { column-gap: 8px !important } }']];
+  await check('a scoped gap reports its selector', copy(scoped), spacing,
+    [fault.replace('.painted .product .large { column-gap: 8px', ':scope > button.large { column-gap: 8px !important')], 1);
+  await check('declared text-step override', copy([...frozen, ['spacing.json', list => {
+    list.accepted = [{ control: 'Add / icon to label', state: 'rest', theme: 'dark', viewport: 600,
+      property: 'column-gap', guide: '10px', product: '8px', reason: 'two text steps on this toolbar' }];
+  }]]), spacing, [fault.replace('DIFFERS    ', 'accepted   ') + ' (two text steps on this toolbar)'], 0);
+  // Use fewer browser processes on shared hosts without changing any timeouts.
+  const jobs = Number(process.env.DRIFT_JOBS ?? 4);
+  assert(Number.isInteger(jobs) && jobs >= 1 && jobs <= 4, 'DRIFT_JOBS must be 1–4');
   const waiting = [...cases];
   const worker = async () => {
     for (let next; (next = waiting.shift()); ) {
@@ -489,7 +506,7 @@ try {
       assert.match(output, /^ {2}the elements inside Chip: 0 in the guide, 1 in the product$/m);
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: jobs }, worker));
   const pair = ['--pair', 'guide.html .save => product.html .app-save', '--states', 'rest,hover', '--themes', 'light', '--viewports', '600'];
   assert.match(await check('a pair on the command line, no list', copy([]), pair, [], 0), /Looked at: pair 1 \(\.save\)\n {2}in rest, hover; light; 600 px wide/);
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -510,7 +527,7 @@ try {
   assert.equal(json.copies.found.length, 2);
   assert.deepEqual({ ...json.differences[0], reason: 'agreed on Monday' }, pressed(1280));
   console.log('ok  a difference in --json is an accepted difference without its reason');
-  console.log(`${cases.length + 6 - failed} of ${cases.length + 6} cases passed in ${engine}`);
+  console.log(`${cases.length + 10 - failed} of ${cases.length + 10} cases passed in ${engine}`);
   process.exitCode = failed ? 1 : 0;
 } finally {
   server.closeAllConnections();

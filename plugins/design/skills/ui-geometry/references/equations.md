@@ -689,3 +689,24 @@ Whole px with nothing snapped, n = 10 to 24: 195 lengths checked, 169 whole at e
 The fractional rows all come from two places: the medium icon and mark, a blend halfway between the text size and the slot (1.5n − 4), whose half and quarter (its margin in the slot, a radio dot, a check box corner) land between px except at every second or fourth n; and I/2, the composite edge. A kit that needs them whole at every n changes the blend, not the rounding.
 
 **What a kit reads.** `node scripts/derive.mjs --emit css` prints one custom property per length that is a line, `calc(a * 1em + b px)`, or a line with a floor or a cap, `max()`, `min()` or `clamp()` around it (the affine row gap `max(4px, calc(2 * 1em - 18px))`), or, under crisp, a line plus each snapped constant it is built on (S, I, g_c, d_c, the icons, G, the flow) in CSS `round()`, half to even where crisp rounds half to even, or, for a nested corner (r_o, r_s, r_row and the hosted ring radius) that bends where none of those does, the inward step `clamp(r / 2, max(r - e, e), r)` read through `var()` of the rows it nests in (affine-editorial's 3px corner at 10 and 11px), so each property equals the calculator's px at every whole n from `unit.nMin` to 24; a length no such form gives keeps its line with an `approximate:` comment naming the n where it is off. Each is named by its row id, with its fallback at n = 16 as an exact ratio in em (`calc(19 / 8 * 1em)`, never truncated digits); `--emit json` prints the same as a manifest (id, name, line, px, declaration, fallback). An unregistered custom property keeps `1em` unresolved until a declaration uses it, so each line is read at the font size of the element that uses it and a scope is any element with its own font size. The cost: an element whose own font size is not its scope's (a heading, a label) reads the lines at its own size. `--emit css --scope F` removes it and is the default for a kit whose elements set their own font sizes: it registers `@property --F` as a `<length>`, sets `--F: 1em` on the scope selector (`:root, [data-scope]`, or `--scope-selector <sel>`), and declares every line there as `calc(a * var(--F) + b px)`, so `--F` computes to the scope's font size in px, each nested scope re-derives from its own n, and an element inside reads its scope's lengths. Keep the unregistered form for a kit whose elements never set their own font size.
+
+## 22. Linked control spacing v1
+
+The [examples](linked-spacing-cases.json) follow [Affine UI #190](https://github.com/kimgranlund/affine-ui/issues/190). Feedback belongs in [#741](https://github.com/kimgranlund/nonoun-work/issues/741). Apply these rules only to the explicit linked profile.
+
+| Role | Source |
+|---|---|
+| Text step | Local body size n ÷ 4 |
+| Label and reading lines | Unitless 1.25 and 1.5. Multiply by n for lengths |
+| Small, medium and large icon boxes | 4, 5 and 6 steps. Measure the box separately from the drawing |
+| Nominal border-box height | 7, 8, 9, 10 or 12 steps. Use 6 inside a control. Allow the rendered box to grow for text |
+| Control unit | Nominal height ÷ 8 |
+| Text end, separate icon end and part gap | Each defaults to two control units. Each has its own multiplier |
+| Control radius | Smaller of 1.5 control units and half the height. Square selects zero and pill selects half |
+| Layout unit | Text step × 0.75, 1 or 1.25 |
+| Control gap, field group gap, card and page content insets | Respectively 2, 4, 6 and 8 layout units |
+| Field label gap | One text step. Align an external label to the field box edge |
+
+Measure padding **inside** the border. In thirds mode use (height + capped radius) ÷ 3 at each exposed text end, including a prefix or suffix. Keep each exposed icon's own padding. Put one gap between adjacent parts, omitting absent parts. A centered icon in a square cell instead supplies (height − icon box) ÷ 2 from the outside edge and one border less inside. A 14px box in a 40px cell with 1px border leaves 13px outside and 12px inside. Never add the separate 10px gap to that clearance. Negative clearance flags a box that does not fit.
+
+At n = 16, heights 28/32/36/40/48 give part gaps 7/8/9/10/12, while the control gap stays 8. At height 32 the three layout choices give 6/8/10 between controls and 8 inside. Keep fractions until display. Run `node scripts/check-emit-browser.mjs` to resolve all 260 lengths in Chrome (0.01 CSS px tolerance), including a smaller descendant inheriting a scope's registered font size. A skipped browser gives no rendered evidence.

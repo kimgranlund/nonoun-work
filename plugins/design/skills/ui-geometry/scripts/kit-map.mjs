@@ -119,3 +119,27 @@ export const INTERNAL = {
 
 /** Tokens that differ from the preset (or have no row), with the plan's gap id, in the product tier. */
 export const GAPS = {}
+
+// The linked contract is shared. The CSS spellings and line units belong to each package.
+const common = {
+  controlHeight: 'control-height', controlUnit: 'control-unit', layoutUnit: 'layout-unit',
+  textEnd: 'control-side-padding', iconEnd: 'control-icon-padding', partGap: 'control-part-gap', controlGap: 'control-gap'
+}
+export const LINKED = {
+  affine: {
+    ...common, textStep: 'control-step', controlRadius: 'radius-control',
+    labelLine: 'type-line-label', bodyLine: 'type-line-body',
+    iconSmall: 'control-icon-sm', iconMedium: 'control-icon-md', iconLarge: 'control-icon-lg',
+    mediumIconOuterInset: 'control-icon-outer-inset', mediumIconClearance: 'control-icon-clearance',
+    fieldLabelGap: 'levels-field-gap', fieldGroupGap: 'levels-group-gap',
+    cardInset: 'levels-surface-padding', pageInset: 'page-margin'
+  },
+  nowind: {
+    ...common, textStep: 'step', controlRadius: 'control-radius',
+    labelLine: 'label-line', bodyLine: 'body-line',
+    iconSmall: 'icon-small', iconMedium: 'icon-medium', iconLarge: 'icon-large',
+    mediumIconOuterInset: 'medium-icon-outer-inset', mediumIconClearance: 'medium-icon-clearance',
+    fieldLabelGap: 'field-label-gap', fieldGroupGap: 'field-group-gap',
+    cardInset: 'card-content-inset', pageInset: 'page-content-inset'
+  }
+}

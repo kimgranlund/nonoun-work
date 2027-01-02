@@ -1,0 +1,64 @@
+/* Geometry only. Keep the component recipes responsible for states, paint, focus and hit areas.
+   The kit paints its boundary as an inset ring. Reserve that width before the inside padding. */
+@scope (:is(ui-button, [data-ui="button"]):not([variant="ghost"], [data-variant="ghost"])) {
+  :scope {
+    --control-height: var(--button-height, var(--linked-height));
+    --_height: auto;
+    --_gap: var(--button-gap, var(--control-part-gap));
+    --_space: var(--_gap);
+    --_inset: calc(var(--control-border) + var(--button-inset, var(--control-side-padding)));
+    --control-radius: clamp(0px, var(--button-radius, var(--linked-radius)), var(--control-height) / 2);
+    --_radius: var(--control-radius);
+    --_reach: max(0px, (var(--controls-target-t_hit-touch) - var(--control-height)) / 2);
+    --_icon-pull: initial;
+  }
+  :scope:not([hidden]) {
+    min-block-size: var(--control-height);
+    line-height: var(--label-line);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @media (pointer: coarse) {
+    :scope { --_hit-inline: min(0%, (100% - var(--controls-target-t_hit-touch)) / 2); }
+  }
+}
+@scope (:is(ui-text-field, [data-ui="text-field"])) {
+  :scope {
+    --control-height: var(--text-field-height, var(--linked-height));
+    --_height: var(--control-height);
+    --_text: var(--unit-scale-f);
+    --_gap: var(--text-field-gap, var(--control-part-gap));
+    --_inset: calc(var(--control-border) + var(--text-field-inset, var(--control-side-padding)));
+    --control-radius: clamp(0px, var(--text-field-radius, var(--linked-radius)), var(--control-height) / 2);
+    --_radius: var(--control-radius);
+    --_width: 0;
+    line-height: var(--label-line);
+  }
+}
+@scope (:is(ui-button, ui-text-field, [data-ui="button"], [data-ui="text-field"]):not([variant="ghost"], [data-variant="ghost"])) {
+  :scope { --_icon-edge: calc(var(--control-border) + var(--control-icon-padding)); }
+  /* Match visibility on the icon itself too, so toggling hidden invalidates the parent rule. */
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-child(1 of :not([hidden])):not(:only-child)) { padding-inline-start: var(--_icon-edge); }
+  :scope:has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-last-child(1 of :not([hidden])):not(:only-child)) { padding-inline-end: var(--_icon-edge); }
+  :scope > :is(ui-icon, [data-ui="icon"]) {
+    --_height: var(--icon-height, var(--icon-medium));
+    margin-inline: 0;
+  }
+  :scope > :is(ui-icon, [data-ui="icon"]):is([size="sm"], [data-size="sm"]) {
+    --_height: var(--icon-height, var(--icon-small));
+  }
+  :scope > :is(ui-icon, [data-ui="icon"]):is([size="lg"], [data-size="lg"]) {
+    --_height: var(--icon-height, var(--icon-large));
+  }
+  /* CSS ignores bare text when counting children. A name alone cannot imply a square. */
+  :scope:is(ui-button, [data-ui="button"])[data-icon-only]:is([aria-label], [aria-labelledby]):has(> :is(ui-icon, [data-ui="icon"]):not([hidden]):nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))) {
+    inline-size: var(--control-height);
+    padding-inline: 0;
+  }
+}
+@scope (:is(ui-toolbar, [data-ui="toolbar"])) {
+  :scope { --_gap: var(--toolbar-gap, var(--control-gap)); }
+}
+@scope (:is(ui-form-field, [data-ui="form-field"])) {
+  :scope { --_gap: var(--form-field-gap, var(--field-label-gap)); }
+}

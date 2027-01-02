@@ -83,3 +83,7 @@ The check finds each control by its place, then requires the browser's accessibl
 Report the three on separate lines. One never stands in for another. Never report a shared scale result as parity. A matched comparison covers its listed properties, one state and one environment, so name them.
 
 If the product cannot run, pass `{ host, unavailable: 'why' }` as its side: `matched` returns `result: 'unverified'`, not a pass. Write "unverified", the reason and what would let it run. Leave its checks `unknown` in the report. A guide-only measurement, a source reading or a simulation of the product does not replace the missing side.
+
+## Linked controls
+
+Use the [spacing comparison](drift.md#check-a-spacing-relationship) on both the main control and its row. Include the selected profile, render signal, affected part, expected and observed values, winning declaration or missing evidence, and the reason for any scoped exception. Keep a frozen-gap fault as a negative control.

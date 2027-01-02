@@ -11,7 +11,7 @@ import './node-version.mjs';
 import { readFileSync, writeFileSync, realpathSync } from 'node:fs'
 import { rank } from './archetypes.mjs'
 import { fileURLToPath } from 'node:url'
-import { PRESETS, STRATA, system, stratumUnit, crisp, pageLevel } from './derive.mjs'
+import { PRESETS, linkedGeometry, linkedInputs, STRATA, system, stratumUnit, crisp, pageLevel } from './derive.mjs'
 
 /** Roles a length can play. Each belongs to one stratum and is compared with one symbol. */
 export const ROLES = {
@@ -557,6 +557,26 @@ figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}figcaptio
 </style></head><body><header><h1>Geometry fit${R.source ? `: ${esc(R.source)}` : ''}</h1><p>n ${R.n}px · q ${f(R.q)}px · κ control ${f(R.kappa.control)}, frame ${f(R.kappa.frame)}, card ${f(R.kappa.card)}. Each specimen is drawn with the measured lengths, the project's own system made consistent, and ${esc(presetName)}.</p><ul class="findings">${R.notes.map((x) => `<li class="bad"><b>!</b><span>${esc(x)}</span></li>`).join('')}${R.checks.map((c) => `<li class="${c.ok ? 'ok' : 'bad'}"><b>${c.ok ? '✓' : c.review ? '?' : '✗'}</b><span>${esc(c.stratum)}: ${esc(c.name)}. ${esc(c.detail)}</span></li>`).join('')}</ul></header>${sections}</body></html>`
 }
 
+/** Evaluate a declared profile only. One height can agree by coincidence. */
+export function fitLinked({ n, linked, lengths }) {
+  const defaults = linkedInputs(linked)
+  if (!Array.isArray(lengths) || !lengths.length) throw new Error('linked fit needs lengths')
+  const checks = lengths.map((row) => {
+    if (!Number.isFinite(row.px)) throw new Error(`${row.id} needs finite px`)
+    linkedInputs(row.linked)
+    const local = linkedInputs({ ...defaults, ...row.linked, bodyPx: row.n ?? row.linked?.bodyPx ?? n ?? defaults.bodyPx })
+    const expected = linkedGeometry(local)
+    if (!Object.hasOwn(expected, row.role)) throw new Error(`unknown linked role "${row.role}"`)
+    return { id: row.id, role: row.role, inputs: local, px: row.px, expected: expected[row.role], error: row.px - expected[row.role] }
+  })
+  // Compare like parts. A sweep changes exactly one input and keeps the other inputs fixed.
+  const varied = (key, role) => checks.some((a) => a.role === role && checks.some((b) =>
+    b.role === role && a.inputs[key] !== b.inputs[key] &&
+    Object.keys(defaults).every((k) => k === key || a.inputs[k] === b.inputs[k])))
+  const heightSweep = varied('heightSteps', 'partGap'), layoutSweep = varied('layoutFactor', 'controlGap')
+  return { profile: 'linked', heightSweep, layoutSweep, checks }
+}
+
 const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } }
 if (isMain()) {
   const argv = process.argv.slice(2)
@@ -565,12 +585,21 @@ if (isMain()) {
   if (!file) { console.error('usage: node fit.mjs lengths.json [--preset standard|file.json] [--json] [--md out.md] [--preset-out fitted.json] [--html compare.html]'); process.exit(2) }
   // A row's group was its tier until it became its stratum: a row that still names tier is refused, as derive.mjs --tier
   // is, rather than counted under controls.
-  const old = (JSON.parse(readFileSync(file, 'utf8')).lengths ?? []).filter((l) => l && 'tier' in l)
+  const project = JSON.parse(readFileSync(file, 'utf8'))
+  const old = (project.lengths ?? []).filter((l) => l && 'tier' in l)
   if (old.length) { console.error(`${file}: ${old.length} row${old.length > 1 ? 's name' : ' names'} tier (${old.slice(0, 3).map((l) => l.id ?? '?').join(', ')}${old.length > 3 ? ', …' : ''}); the field is now stratum (controls, collections, containers or layout)`); process.exit(2) }
-  if (argv.includes('--lines')) { const F = fitLines(JSON.parse(readFileSync(file, 'utf8')).lengths); console.log(argv.includes('--json') ? JSON.stringify(F, null, 2) : linesReport(F)); process.exit(0) }
-  const pname = get('preset') ?? 'standard'
+  if (argv.includes('--lines')) { const F = fitLines(project.lengths); console.log(argv.includes('--json') ? JSON.stringify(F, null, 2) : linesReport(F)); process.exit(0) }
+  const pname = get('preset') ?? project.profile ?? (typeof project.preset === 'string' ? project.preset : 'standard')
+  if (pname === 'linked') {
+    const result = fitLinked(project)
+    const out = ['linked (declared)', ...result.checks.map((r) => `${r.id}: ${r.px}px, expected ${r.expected}px, error ${r.error}px`)]
+    if (!result.heightSweep || !result.layoutSweep) out.push('Incomplete evidence: vary height for partGap and layout for controlGap separately.')
+    if (get('md')) writeFileSync(get('md'), out.join('  \n'))
+    console.log(argv.includes('--json') ? JSON.stringify(result, null, 2) : out.join('\n'))
+    process.exit(0)
+  }
   const preset = pname in PRESETS ? PRESETS[pname] : { ...PRESETS.standard, ...JSON.parse(readFileSync(pname, 'utf8')) }
-  const R = fit(JSON.parse(readFileSync(file, 'utf8')), { preset })
+  const R = fit(project, { preset })
   const label = pname in PRESETS ? pname : 'reference'
   if (get('preset-out')) writeFileSync(get('preset-out'), JSON.stringify(R.preset, null, 2) + '\n')
   if (get('html')) writeFileSync(get('html'), compareHtml(R, label))

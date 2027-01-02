@@ -262,6 +262,104 @@ PRESETS['affine-editorial'] = affineTheme('affine-editorial', {
 /** The preset an answer uses when none is named. */
 export const DEFAULT_PRESET = 'affine'
 
+// Linked spacing v1 describes controls separately from the four-stratum presets.
+// peer-copies distributes this calculator unchanged to browsers and kits.
+export const LINKED_DEFAULTS = Object.freeze({
+  bodyPx: 16, heightSteps: 8, layoutFactor: 1, borderPx: 1, corner: 'linked', textPadding: 'linked',
+  partGapBasis: 'control', partGapUnits: 2, sidePaddingUnits: 2, iconPaddingUnits: 2, radiusUnits: 1.5,
+})
+const LINKED_CHOICES = {
+  heightSteps: [6, 7, 8, 9, 10, 12], layoutFactor: [0.75, 1, 1.25], borderPx: [0, 1, 2],
+  corner: ['linked', 'square', 'pill'], textPadding: ['linked', 'thirds'], partGapBasis: ['control', 'step'],
+}
+
+export function linkedInputs(inputs = {}) {
+  if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) throw new Error('linked inputs must be an object')
+  const values = { ...LINKED_DEFAULTS, ...inputs }
+  for (const [key, value] of Object.entries(values)) {
+    if (!Object.hasOwn(LINKED_DEFAULTS, key)) throw new Error(`unknown linked input "${key}"`)
+    const choices = LINKED_CHOICES[key]
+    if (choices) {
+      if (!choices.includes(value)) throw new Error(`${key} must be one of ${choices.join(', ')}`)
+    } else if (!Number.isFinite(value) || value < 0 || (key === 'bodyPx' && value === 0)) {
+      throw new Error(`${key} must be finite and ${key === 'bodyPx' ? 'positive' : 'nonnegative'}`)
+    }
+  }
+  return values
+}
+
+/** Each role has a measured length and a live CSS expression. Unitless line heights have a px probe. */
+function linkedRows(inputs, font = '1em') {
+  const p = linkedInputs(inputs), rows = []
+  let stratum = 'unit'
+  const add = (symbol, name, px, expr, css = `calc(${expr})`) => {
+    if (!Number.isFinite(px)) throw new Error(`${symbol} exceeded the range of finite lengths`)
+    const row = { profile: 'linked', id: `linked.${symbol}`, symbol, stratum, group: 'linked', name: '--' + name, px, expr, css }
+    rows.push(row)
+    return row
+  }
+  const scale = (key, name, base, factor, dial) =>
+    add(key, name, base.px * factor, `var(${base.name}) * ${dial ? `var(--${dial}, ${factor})` : factor}`)
+  const step = add('textStep', 'step', p.bodyPx / 4, `${font} / 4`)
+  for (const [key, role, ratio] of [['labelLine', 'label-line', 1.25], ['bodyLine', 'body-line', 1.5]]) {
+    add(key, role + '-height', p.bodyPx * ratio, `${font} * var(--${role}, ${ratio})`)
+  }
+  scale('iconSmall', 'icon-small', step, 4)
+  const icon = scale('iconMedium', 'icon-medium', step, 5)
+  scale('iconLarge', 'icon-large', step, 6)
+  stratum = 'controls'
+  const h = scale('controlHeight', 'control-height', step, p.heightSteps, 'control-height-steps')
+  const unit = add('controlUnit', 'control-unit', h.px / 8, 'var(--control-height) / 8')
+  const inset = add('mediumIconOuterInset', 'part-inset', (h.px - icon.px) / 2, '(var(--control-height) - var(--icon-medium)) / 2')
+  add('mediumIconClearance', 'part-clearance', inset.px - p.borderPx, `var(--part-inset) - var(--control-border, ${p.borderPx}px)`)
+  const radiusUnits = p.corner === 'square' ? 0 : p.corner === 'pill' ? 4 : p.radiusUnits
+  const cap = `min(var(--control-height) / 2, var(--control-unit) * var(--control-radius-units, ${radiusUnits}))`
+  const radius = add('controlRadius', 'control-radius', Math.min(h.px / 2, unit.px * radiusUnits), cap, cap)
+  if (p.textPadding === 'thirds') add('textEnd', 'control-side-padding', (h.px + radius.px) / 3, '(var(--control-height) + var(--control-radius)) / 3')
+  else scale('textEnd', 'control-side-padding', unit, p.sidePaddingUnits, 'control-side-padding-units')
+  scale('iconEnd', 'control-icon-padding', unit, p.iconPaddingUnits, 'control-icon-padding-units')
+  scale('partGap', 'control-part-gap', p.partGapBasis === 'step' ? step : unit, p.partGapUnits, 'control-part-gap-units')
+  stratum = 'layout'
+  const layout = scale('layoutUnit', 'layout-unit', step, p.layoutFactor, 'layout-factor')
+  scale('controlGap', 'control-gap', layout, 2)
+  scale('fieldLabelGap', 'field-label-gap', step, 1)
+  scale('fieldGroupGap', 'field-group-gap', layout, 4)
+  scale('cardInset', 'card-content-inset', layout, 6)
+  scale('pageInset', 'page-content-inset', layout, 8)
+  return rows.map((r) => ({ ...r, q: r.px / step.px }))
+}
+
+export function linkedGeometry(inputs = {}) {
+  return Object.fromEntries(linkedRows(inputs).map(({ symbol, px }) => [symbol, px]))
+}
+
+function linkedOptions({ n, linked, scope, stratum }) {
+  const inputs = linkedInputs(linked)
+  if (n !== undefined) inputs.bodyPx = n
+  const rows = linkedRows(inputs, scope ? `var(--${scope})` : '1em')
+  const reserved = ['label-line', 'body-line', 'nested-height', 'control-border', 'control-height-steps', 'control-radius-units',
+    'control-side-padding-units', 'control-icon-padding-units', 'control-part-gap-units', 'layout-factor']
+  if (scope && (reserved.includes(scope) || rows.some((r) => r.name === '--' + scope))) throw new Error(`scope collides with --${scope}`)
+  if (stratum && !['unit', 'controls', 'layout'].includes(stratum)) throw new Error('linked stratum must be unit, controls or layout')
+  return stratum ? rows.filter((r) => r.stratum === stratum || r.stratum === 'unit') : rows
+}
+
+/** Re-declare the graph wherever inputs change. Register a length to bind 1em at the scope root. */
+export function linkedCSS(options = {}) {
+  const { linked, scope, scopeSelector = ':root, [data-scope]' } = options
+  const rows = emit({ ...options, profile: 'linked' })
+  const registration = scope ? `@property --${scope} { syntax: "<length>"; inherits: true; initial-value: 16px; }\n` : ''
+  const font = scope ? `  --${scope}: 1em;\n` : ''
+  return `/* linked spacing v1 */
+${registration}${scopeSelector} {
+${font}  --label-line: 1.25;
+  --body-line: 1.5;
+  --nested-height: calc(6 * var(--step));
+  --control-border: ${linkedInputs(linked).borderPx}px;
+${rows.map((r) => `  ${r.name}: ${r.css}; /* ${r.id} */`).join('\n')}
+}`
+}
+
 /** The system for one preset. Every function returns q unless named px. */
 export function system(P = PRESETS.standard) {
   const q = (n) => P.unit.a * n + P.unit.b
@@ -475,7 +573,15 @@ export function lineGrid({ bodyLine }) {
   return { L, half, up: (v) => Math.ceil(v / half - 1e-6) * half, near: (v) => Math.max(half, Math.round(v / half) * half), heading: (size) => Math.round(size * 1.15) }
 }
 
-export function derive({ preset = PRESETS.standard, n = 14, density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text, space } = {}) {
+export function derive(options = {}) {
+  if (options.profile === 'linked') return linkedOptions(options)
+  if (options.linked !== undefined) throw new Error('linked inputs require the linked profile')
+  if (options.profile !== undefined) {
+    if (!Object.hasOwn(PRESETS, options.profile)) throw new Error(`unknown profile "${options.profile}"`)
+    options = { ...options, preset: PRESETS[options.profile] }
+  }
+  const { density = 'default', kappa = {}, width, columns, cardDepth, stratum: only, text, space } = options
+  let { preset = PRESETS.standard, n = 14 } = options
   // A space tier: its multipliers on the preset, its text step on n (n is the product text size, F the tier's).
   if (space !== undefined) { preset = applySpace(preset, space); n += preset.spaceTiers[space].text }
   const P = crisp(preset, n, density), X = system(P)
@@ -894,7 +1000,7 @@ export function checkIdentities(rows) {
  * a cap, a snap or a curvature bend makes it piecewise there). Sampled, not symbolic, so it holds for any preset.
  */
 export function lines(o = {}) {
-  const n = o.n ?? 14, at = (k) => new Map(derive({ ...o, n: n + k }).map((r) => [r.id, r.px]))
+  const n = o.n ?? (o.profile === 'linked' ? o.linked?.bodyPx ?? LINKED_DEFAULTS.bodyPx : 14), at = (k) => new Map(derive({ ...o, n: n + k }).map((r) => [r.id, r.px]))
   const p2 = at(2), p4 = at(4)
   return derive({ ...o, n }).map((r) => {
     const y0 = r.px, y2 = p2.get(r.id), y4 = p4.get(r.id)
@@ -942,10 +1048,18 @@ export function wholeness({ preset = PRESETS.standard, from, to = 24, ...o } = {
  * With o.scope = 'F' each declaration reads var(--F) in place of 1em: a registered length the scope sets to its own 1em (scopeCss).
  */
 export function emit(o = {}) {
+  if (o.profile !== undefined && o.profile !== 'linked') {
+    if (!Object.hasOwn(PRESETS, o.profile)) throw new Error(`unknown profile "${o.profile}"`)
+    o = { ...o, preset: PRESETS[o.profile], profile: undefined }
+  }
   // A space tier is written in its own font size: a tier scope sets 1em to its F, so the tier's multipliers apply and
   // its text step does not (n here is that F).
   if (o.space !== undefined) o = { ...o, preset: applySpace(o.preset ?? PRESETS.standard, o.space), space: undefined }
   if (o.scope !== undefined && !/^[a-zA-Z_][\w-]*$/.test(o.scope)) throw new Error('--scope is a custom property name without its leading --, such as F')
+  if (o.profile === 'linked') {
+    if (o.stratum) throw new Error('emit the full linked profile so every CSS dependency is present')
+    return lines(o).map((row) => ({ ...row, text: row.expr, fallback: row.px + 'px' }))
+  }
   const u = o.scope ? `var(--${o.scope})` : '1em'
   // lines() keeps a slope to 1e-9, so a third is 0.333333333: a ratio is found to 1e-6 and written exact.
   const frac = (x) => { for (let d = 1; d <= 256; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-6) return d === 1 ? `${Math.round(x)}` : `calc(${Math.round(x * d)} / ${d})`; return null }
@@ -1201,15 +1315,22 @@ export function validatePreset(p, where = 'preset') {
 const lev = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) m[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return m[a.length][b.length] }
 
 function loadPreset(name) {
-  if (!name || name in PRESETS) return PRESETS[name ?? DEFAULT_PRESET]
+  if (name === 'linked') return { profile: 'linked' }
+  if (!name || Object.hasOwn(PRESETS, name)) return PRESETS[name ?? DEFAULT_PRESET]
   let text
   try { text = readFileSync(name, 'utf8') } catch (e) {
     if (e.code !== 'ENOENT') throw e
-    const names = Object.keys(PRESETS), [near, dist] = names.map((x) => [x, lev(name.toLowerCase(), x.toLowerCase())]).sort((a, b) => a[1] - b[1])[0]
+    const names = [...Object.keys(PRESETS), 'linked'], [near, dist] = names.map((x) => [x, lev(name.toLowerCase(), x.toLowerCase())]).sort((a, b) => a[1] - b[1])[0]
     console.error(`unknown preset "${name}": use one of ${names.join(', ')} or a path to a preset JSON${dist <= 3 ? ` (did you mean "${near}"?)` : ''}`)
     process.exit(2)
   }
-  return { ...PRESETS.standard, ...validatePreset(JSON.parse(text), name) }
+  const project = JSON.parse(text)
+  if (Object.keys(project).length === 1 && Object.hasOwn(PRESETS, project.preset)) return PRESETS[project.preset]
+  if (project.profile === 'linked') {
+    if (Object.keys(project).some((k) => !['profile', 'linked'].includes(k))) throw new Error('a linked preset contains profile and linked')
+    return { profile: 'linked', linked: linkedInputs(project.linked) }
+  }
+  return { ...PRESETS.standard, ...validatePreset(project, name) }
 }
 
 /** An archetype's dials, read here so parse stays synchronous; scripts/archetypes.mjs holds the rest. */
@@ -1224,8 +1345,23 @@ function parse(argv) {
   // --tier is refused rather than read in the old sense.
   if (argv.includes('--tier')) { console.error('--tier is now --stratum (controls, collections, containers or layout); a tier is a space tier'); process.exit(2) }
   const get = (key) => { const at = argv.indexOf(`--${key}`); return at < 0 ? undefined : argv[at + 1] }
+  if (argv.includes('--preset') && (!get('preset') || get('preset').startsWith('--'))) throw new Error('--preset needs a name or file')
   // An archetype's dials were measured and tuned on the standard preset, so it starts there unless a preset is named.
   let preset = loadPreset(get('preset') ?? (get('archetype') ? 'standard' : undefined))
+  if (preset.profile === 'linked') {
+    const keys = ['preset', 'linked', 'n', 'json', 'lines', 'emit', 'scope', 'scope-selector', 'stratum']
+    for (const arg of argv.filter((x) => x.startsWith('--'))) {
+      const k = arg.slice(2)
+      if (!keys.includes(k)) throw new Error(`${arg} does not apply to linked spacing`)
+      if (!['lines', 'json'].includes(k) && (!get(k) || get(k).startsWith('--'))) throw new Error(`${arg} needs a value`)
+    }
+    const extra = JSON.parse(get('linked') ?? '{}')
+    linkedInputs(extra)
+    const linked = linkedInputs({ ...preset.linked, ...extra, ...(get('n') ? { bodyPx: Number(get('n')) } : {}) })
+    return { profile: 'linked', linked, n: linked.bodyPx, lines: argv.includes('--lines'), json: argv.includes('--json'),
+      emit: get('emit'), scope: get('scope'), scopeSelector: get('scope-selector'), stratum: get('stratum') }
+  }
+  if (argv.includes('--linked')) throw new Error('--linked requires --preset linked')
   // An archetype brings its constants and dial defaults (references/archetypes.json); flags still override them.
   const arch = get('archetype') ? archetypeDials(get('archetype')) : undefined
   if (arch) preset = { ...preset, ...(arch.constants ?? {}), dials: { ...(preset.dials ?? {}), density: arch.density, kappa: { ...arch.kappa } } }
@@ -1299,6 +1435,15 @@ const isMain = () => { try { return realpathSync(process.argv[1]) === fileURLToP
 // Async so the archetype report can import archetypes.mjs, which imports this module, after this module has loaded.
 if (isMain()) (async () => {
   const o = parse(process.argv.slice(2))
+  if (o.profile === 'linked') {
+    if (o.emit === 'css') return console.log(linkedCSS(o))
+    if (o.emit && o.emit !== 'json') throw new Error('--emit is css or json')
+    const rows = o.emit ? emit(o) : o.lines ? lines(o) : derive(o)
+    if (o.json || o.emit) return console.log(JSON.stringify(rows, null, 2))
+    console.log(`linked spacing v1 at ${o.n}px (q = one text step)\n`)
+    for (const r of rows) console.log(`${r.name}: ${r.px}px (${r.expr})${o.lines ? ' ' + lineText(r.line) : ''}`)
+    return
+  }
   if (!(o.density in o.preset.inset)) throw new Error(`density must be one of ${Object.keys(o.preset.inset).join(', ')}`)
   if (o.n < o.preset.unit.nMin) console.error(`warning: n = ${o.n} is under the preset's ${o.preset.unit.nMin}px minimum`)
   if (densityIsScope(o)) console.error(`note: --density ${o.density} has no effect under the ${o.preset.name ?? 'preset'} preset: its inset is one line for every density, so a denser or looser region is a scope with another n (--n)`)
@@ -1316,17 +1461,18 @@ if (isMain()) (async () => {
   }
   if (o.emit) {
     const E = emit(o)
-    if (o.emit === 'json') return console.log(JSON.stringify(E, null, 2))
+    if (o.emit === 'json') return console.log(JSON.stringify(E.map((row) => ({ ...row, profile: o.preset.name ?? 'standard' })), null, 2))
     if (o.emit !== 'css') throw new Error('--emit is css or json')
     if (o.scope) return console.log(scopeCss(E, o))
     return console.log(`/* ${o.preset.name ?? 'preset'}: every length as a line in the font size. An unregistered custom property keeps 1em unresolved, so each line is read at the font size of the element that uses it: a scope is any element with its own font size. */\n:root {\n${E.map((e) => `  ${e.name}: ${e.css}; /* ${e.text}; fallback ${e.fallback} */`).join('\n')}\n}`)
   }
-  const rows = o.lines ? lines(o) : derive(o)
+  const profile = o.preset.name ?? 'standard'
+  const rows = (o.lines ? lines(o) : derive(o)).map((r) => ({ ...r, profile }))
   if (o.containers) printContainers(o)
   else if (o.elevation) printElevation(o)
   else if (o.json) console.log(JSON.stringify(rows, null, 2))
   else {
-    console.log(`n = ${fmt(o.n)}px${o.viewport ? ` (fluid at W = ${o.viewport}px)` : ''}  q = ${fmt(system(o.preset).q(o.n))}px  density ${o.density}${densityIsScope(o) ? ' (no effect: a scope with another n)' : ''}  κ ${JSON.stringify(o.kappa)}  dpr ${o.dpr}\n`)
+    console.log(`profile ${profile}  n = ${fmt(o.n)}px${o.viewport ? ` (fluid at W = ${o.viewport}px)` : ''}  q = ${fmt(system(o.preset).q(o.n))}px  density ${o.density}${densityIsScope(o) ? ' (no effect: a scope with another n)' : ''}  κ ${JSON.stringify(o.kappa)}  dpr ${o.dpr}\n`)
     const off = rows.filter((r) => !Number.isNaN(r.px) && !onGrid(r.px, o.dpr) && !['type', 'text', 'measure', 'icon stroke'].includes(r.group))
     if (off.length) console.log(`off the ${o.dpr}x device grid (snap to ${1 / o.dpr}px), ${off.length} lengths: ${off.slice(0, 12).map((r) => `${r.symbol} ${fmt(r.px)}→${fmt(snap(r.px, o.dpr))}`).join('; ')}${off.length > 12 ? `; and ${off.length - 12} more (--json for all)` : ''}\n`)
     if (o.archetype) console.log((await import('./archetypes.mjs')).archetypeReport(o.archetype, o))
