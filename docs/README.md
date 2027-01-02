@@ -81,6 +81,7 @@
 - [Where can an owner answer once?](reports/2026-12-31-where-an-owner-answers-once.md): Seven places for an answer that counts in every session, what each costs, and why to keep asking in each session for now. (T-1634)
 - [Seven plugins in a fresh Codex](reports/2027-01-02-codex-install.md) lists the install, command, guide and host checks for T-1751.
 - [Linux fast tier for T-1750](reports/2027-01-02-linux-check-t1750.md) compares 201 jobs on two release snapshots.
+- [Design and brand guide review](reports/2027-01-02-design-review-t1749.md) covers six ownership decisions and two historical wireframe blockers.
 - [SDLC guide review, 2027-01-02 (T-1748)](reports/2027-01-02-sdlc-review-t1748.md)
 - [Release 1.0.103](reports/2027-01-02-release-1-0-103.md): Nearly every guide was tried from start to end and repaired, and SDLC gives clear answers on a Mac with network drives. `sdlc` 1.33.0, `design` 0.34.0, `context` 0.20.0, `dev-tools` 0.18.0, `brand-design` 0.27.0, `rsi` 0.4.0 and `code-projects` 0.6.0.
 - [Release 1.0.102](reports/2026-12-31-release-1-0-102.md): Builders keep their cache for one hour with agent teams on, two lanes can no longer claim the same file, and the last release steps are one command. `sdlc` 1.32.0, `design` 0.33.2 and `brand-design` 0.26.2.
