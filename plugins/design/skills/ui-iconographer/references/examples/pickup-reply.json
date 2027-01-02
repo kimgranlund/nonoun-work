@@ -1,0 +1,10 @@
+{
+  "familyRevision":"r1",
+  "sourceRevision":"pickup-1",
+  "operation":"replace",
+  "part":"cab",
+  "value":"after",
+  "rules":["outline","tyre","clearance","small","box","origin","grid","cap","join","wheelOpening","smallWheelOpening"],
+  "reason":"Move the cab post inward to clear the bolt while retaining the open bed, sloping windshield and short hood.",
+  "pending":["recognition","consumer"]
+}
