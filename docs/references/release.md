@@ -22,6 +22,10 @@ The steps this repository uses to cut a marketplace release `v1.0.N`. They come 
 
 A [joined batch](maintainer-guide.md#join-checked-pull-requests-for-one-trial) uses `release-check-local.py --changed <base>` for selected jobs and design checks, with the full commit that `join-prs.py` prints. A single-ticket landing runs only the fast jobs known to read what it changed ([what it leaves out](maintainer-guide.md#what-a-landing-leaves-to-the-release)), so steps 10 and 11 still cover jobs outside the fast tier. Run both whole, never with `--changed`.
 
+After a repair commit or interruption, repeat the queued command in the same clean trial with `python3 scripts/release-check-local.py --changed <base> --rerun`. Keep the same full base commit and tools. The last batch in this worktree supplies completed passes. Failed, unfinished and newly selected jobs run, as do jobs selected by the repair. The entire design selection runs each time. Omit `--rerun` to start fresh.
+
+Save one successful report outside the checkout. Its job count includes the passes taken over. Keep the trial's private Git directory through landing. `land-batch.py` compares the report with the stored selection and passes for that commit and base. Older reports without that evidence need a fresh batch check. Batch passes never count towards the release.
+
 10. After the codex run, start the Linux check on GitHub alongside the local check. Start no other heavy work on the local machine until the release check finishes. Wait for both checks before tagging.
 
     **Linux before the tag.** Fetch with `git fetch origin main`. Run `python3 scripts/prepare-release.py --same-as <commit>` with the full commit codex reported. It prints that commit and the fetched `origin/main`. On refusal, repeat from step 3 in a clean checkout. If only ticket handoffs, the roadmap or notes changed, keep the codex result. If the tip moved, replay the release commit on the printed tip in a clean checkout, review the diff again and use the new release SHA. If the replay conflicts, restart from step 3.

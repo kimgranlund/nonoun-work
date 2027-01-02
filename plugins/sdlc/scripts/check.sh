@@ -249,10 +249,19 @@ job fast plugin-validate claude plugin validate "$root"
 echo "git: $(command -v git)"
 # T-1455: observe skill jobs in this checkout only, never installed copies.
 audit="$root/../../scripts/check-skill-tests.py"
-if repo_script check-skill-tests "$audit"; then
+# A joined batch has its own private run, including observations from an
+# interrupted pool. Never pass its directory down to nested checks.
+batch=${SDLC_BATCH_DIR:-}
+unset SDLC_BATCH_DIR
+if repo_script check-skill-tests "$audit" && [ -z "$batch" ]; then
   trace="$(mktemp -d "${TMPDIR:-/tmp}/skill-tests.XXXXXX")" || exit 2
 fi
-if [ -n "$changed" ] && [ -z "$rerun" ]; then
+if [ -n "$batch" ]; then
+  [ -n "$changed" ] && [ -z "$rerun$fallback" ] && [ "$tier" = full ] && [ -f "$audit" ] || exit 2
+  python3 "$root/../../scripts/release-check-local.py" _batch_queue "$batch" "$list" || exit 2
+  trace="$batch/audit"
+  trap 'rm -rf "$list" "$results"' EXIT
+elif [ -n "$changed" ] && [ -z "$rerun" ]; then
   base_sha=$(git -C "$root" rev-parse --verify --end-of-options "$changed^{commit}" 2>/dev/null)
   landing=""
   [ "$tier" = fast ] && landing=--landing
@@ -278,12 +287,17 @@ if [ -n "$trace" ]; then
   python3 "$audit" prepare "$trace" --queue "$list" || exit 2
 fi
 state=""
-[ -z "$fallback" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
-python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} --results "$results"
+[ -z "$fallback$batch" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
+set -- --results "$results"
+if [ -n "$batch" ]; then set -- --results "$batch/results" --checkpoint "$batch/plan"; fi
+python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} "$@"
 rc=$?
 # Do not save a green run record for a tree with an unobserved test.
 if [ -n "$trace" ]; then python3 "$audit" report "$trace" || exit 1; fi
-if [ -n "$state" ] && [ -s "$results" ]; then
+if [ -n "$batch" ]; then
+  [ "$rc" = 0 ] && rc=$broken
+  exit "$rc"
+elif [ -n "$state" ] && [ -s "$results" ]; then
   set --
   if [ -n "$changed" ] && [ -z "$rerun" ]; then
     set -- --changed "$changed" "$base_sha"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check pool: run check.sh's jobs in parallel, keep each job's output whole, and name the failures.
 
-Usage: check_pool.py {run <dir> [--jobs N] [--results FILE] | selftest}
+Usage: check_pool.py {run <dir> [--jobs N] [--results FILE [--checkpoint PLAN]] | selftest}
   run       each file in <dir>, in name order, is one job: NUL-terminated fields, the job name and then its
             argv (check.sh writes them; no shell parses a command). Up to N jobs run at once (--jobs, else
             SDLC_CHECK_JOBS, else the core count), stdin /dev/null, stdout and stderr captured per job. A line
@@ -13,10 +13,13 @@ Usage: check_pool.py {run <dir> [--jobs N] [--results FILE] | selftest}
             The summary counts these separately. Each such result has a not_run field with the reason.
             On Linux the CLI collects orphaned descendants during the run and after the workers finish.
             --results FILE writes {"jobs": [{"name", "rc", "seconds"}]} in list order (check_select.py record reads it).
+            --checkpoint PLAN updates FILE atomically before each progress line. The rows carry a checksum
+            bound to the plan file. An interrupted run contains only the jobs that finished.
   selftest  planted jobs: three one-second sleeps overlap (each starts before any ends), --jobs 1 serializes, a planted failing job fails the
             run and is named first with its output kept, a missing command is a failure, not a crash.
 """
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -112,7 +115,18 @@ def failure_output(text, folder):
     return ''.join(f'  | {line}\n' for line in preview) + f'  full output: {location}\n'
 
 
-def run_one(job, out, folder):
+def checkpoint_id(plan, rows):
+    return hashlib.sha256(plan + json.dumps(rows, sort_keys=True).encode()).hexdigest()
+
+
+def load_checkpoint(path, plan):
+    record = json.loads(Path(path).read_bytes())
+    if record['checksum'] != checkpoint_id(plan, record['jobs']):
+        raise ValueError('job checkpoint or plan changed')
+    return record['jobs']
+
+
+def run_one(job, out, folder, save=None):
     name, argv = job
     t = time.monotonic()
     try:
@@ -128,26 +142,43 @@ def run_one(job, out, folder):
     elif marker := re.search(r'^NOT RUN: [ \t]*(\S[^\r\n]*)', text, re.M):
         reason = marker[1].strip()
         report = f'not run: {name} ({took:.0f}s): {reason}\n'
-    with REPORT_LOCK:  # Keep simultaneous reports together.
-        out.write(report)
-        out.flush()
     row = {'name': name, 'rc': rc, 'seconds': round(took, 1)}
     if reason:
         row['not_run'] = reason
+    with REPORT_LOCK:  # Keep simultaneous checkpoints and reports together.
+        if save:
+            save(row)
+        out.write(report)
+        out.flush()
     return row, text
 
 
-def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False):
+def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False, checkpoint=None):
     t = time.monotonic()
+    if checkpoint:
+        plan = Path(checkpoint).read_bytes()
+        finished = {}
+
+        def save(row=None):
+            if row:
+                finished[row['name']] = row
+            rows = [finished[name] for name, _ in jobs if name in finished]
+            temp = Path(str(results) + '.tmp')
+            temp.write_text(json.dumps(dict(jobs=rows, checksum=checkpoint_id(plan, rows))))
+            temp.replace(results)
+
+        save()  # Even an empty queue has a result.
+    else:
+        save = None
     with ThreadPoolExecutor(max(1, n)) as ex:
-        futures = [ex.submit(run_one, job, out, folder) for job in jobs]
+        futures = [ex.submit(run_one, job, out, folder, save) for job in jobs]
         if reap:
             pending = futures
             while pending:
                 _, pending = wait(pending, timeout=.05)
                 drain_orphans()
         res = [future.result() for future in futures]
-    if results:
+    if results and not checkpoint:
         with open(results, 'w', encoding='utf-8') as fh:
             json.dump({'jobs': [row for row, _ in res]}, fh)
     failed = []
@@ -309,19 +340,35 @@ def selftest():
         reason = 'mutant site found 0 times, want 1'
         output = reason + '\n' + 'ok: later\n' * 20
 
+        plan = Path(d) / 'plan'
+        plan.write_bytes(b'first run')
+        results = Path(d) / 'results'
+        partial = []
+
         class Watch(io.StringIO):
             def flush(self):
                 super().flush()
                 report = self.getvalue()
                 path = report.partition('  full output: ')[2].splitlines()
                 if path and f'  | {reason}\n' in report and Path(path[0]).read_text() == output:
+                    if not release.exists():
+                        partial.extend(load_checkpoint(results, plan.read_bytes()))
                     release.touch()
 
         slow = ['python3', '-c', 'import os, sys, time\nfor i in range(200):\n'
                 '    if os.path.exists(sys.argv[1]): sys.exit(0)\n    time.sleep(.025)\nsys.exit(5)', str(release)]
         early = ['python3', '-c', f'print({output!r}, end=""); raise SystemExit(1)']
         watch = Watch()
-        rc = run_jobs([('slow', slow), ('early', early)], 2, watch, folder=d)
+        rc = run_jobs([('slow', slow), ('early', early)], 2, watch, results, d, checkpoint=plan)
+        check('checkpoint precedes progress and keeps the final queue order',
+              [(j['name'], j['rc']) for j in partial] == [('early', 1)]
+              and [j['name'] for j in load_checkpoint(results, plan.read_bytes())] == ['slow', 'early'])
+        try:
+            load_checkpoint(results, b'changed run')
+        except ValueError:
+            check('wrong checkpoint plan refused', True)
+        else:
+            check('wrong checkpoint plan refused', False)
         report = watch.getvalue()
         check('the reason and readable log precede the slower job finishing',
               rc == 1 and release.exists() and 'ok: slow (' in report and report.startswith('FAIL: early ('))
@@ -344,17 +391,20 @@ def main(argv, reap=False):
     p.add_argument('dir', help='one job file per job, as check.sh writes them')
     p.add_argument('--jobs', type=int, default=0, help='jobs at once (default SDLC_CHECK_JOBS, else the core count)')
     p.add_argument('--results', help='write each job name, exit code and seconds here as JSON')
+    p.add_argument('--checkpoint', help='bind incremental results to this plan file')
     sub.add_parser('selftest', help='planted jobs, no repo state')
     a = ap.parse_args(argv)
     if a.cmd == 'selftest':
         return selftest()
+    if a.checkpoint and not a.results:
+        ap.error('--checkpoint needs --results')
     n = a.jobs or int(os.environ.get('SDLC_CHECK_JOBS') or 0) or os.cpu_count() or 1
     try:
         jobs = read_jobs(a.dir)
     except (OSError, ValueError) as e:
         print(f'check_pool.py: {e}', file=sys.stderr)
         return 2
-    return run_jobs(jobs, n, results=a.results, folder=log_directory(), reap=reap)
+    return run_jobs(jobs, n, results=a.results, folder=log_directory(), reap=reap, checkpoint=a.checkpoint)
 
 
 if __name__ == '__main__':
