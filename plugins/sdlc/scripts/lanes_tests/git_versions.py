@@ -83,7 +83,7 @@ def case_git_inventory():
 
 
 def register_selftest(script, base, cases, need, each_mutant):
-    @cases(8)
+    @cases(11)
     def git_versions():
         need('Git inventory', case_git_inventory(), 'the reference lists every script using each newer option')
         need('Git version', case_git_version(script, base), 'one query, with old Git refused before any claim or checkout')
