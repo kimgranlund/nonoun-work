@@ -5,11 +5,11 @@ description: "Set up a repo for Claude Code cloud sessions and local-cloud hando
 
 # Claude Code Projects (cloud sessions)
 
-A cloud session is a fresh Ubuntu 24.04 VM (x86_64, about 4 vCPU, 16 GB, 30 GB disk) with the selected repositories cloned and common toolchains preinstalled (Python with uv, Node 22/24, Go, Rust, Java, Docker, Postgres, Redis, Chrome for Testing, git, gh, jq, ripgrep). Nothing from `~/.claude` arrives. Everything it needs must be in the repo or installed by the repo; everything it makes must be pushed before it ends.
+A cloud session is a fresh Ubuntu 24.04 VM (x86_64, about 4 vCPU, 16 GB, 30 GB disk) with the selected repositories cloned and common toolchains preinstalled (Python with uv, Node 22/24, Go, Rust, Java, Docker, Postgres, Redis, Chrome for Testing, git, gh, jq, ripgrep). Nothing from `~/.claude` arrives. Everything it needs must be in the repo or installed by the repo; push only as authorized.
 
 Source of truth: the Claude Code docs, [cloud-environments](https://code.claude.com/docs/en/cloud-environments), [claude-code-on-the-web](https://code.claude.com/docs/en/claude-code-on-the-web), [claude-projects](https://code.claude.com/docs/en/claude-projects); quoted in [references/official-docs.md](references/official-docs.md) (checked 2026-12-13); re-read the page when a point is in doubt. The docs' own summary: to make your configuration available in cloud sessions, commit it to the repo.
 
-This skill ships in the `dev-tools` plugin, so a cloud session sees it only when that plugin is available there (enabled on claude.ai or installed by the repo). Use it locally to prepare a repo; the in-session rules it produces go into the repo's own entry file, where the cloud agent reads them either way.
+Use this skill locally. Put session rules in the repo entry so cloud agents read them even without `dev-tools` (enabled on claude.ai or installed by the repo).
 
 ## Route
 
@@ -24,7 +24,7 @@ This skill ships in the `dev-tools` plugin, so a cloud session sees it only when
 
 ## Prepare a repository
 
-Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`, setup docs, and what the user does locally. Then make these changes, each as a proposed diff the user approves. With nobody to ask (a scheduled or delegated run), make the changes, but write every user decision (private data in the cloud, push permission) as **undecided** in the entry and list it for the user; never record a permission nobody gave.
+Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`, setup docs, and what the user does locally. Keep prior decisions, including refusals. Propose each diff for approval. With nobody to ask, make only authorized changes. Mark only unanswered questions (private data, pushes) **undecided** in the entry and list them for the user.
 
 1. **Pre-flight audit.** List what lives only on this machine and decide, per item, to move it into the repo, install it in setup, or declare it local-only:
    - Machine paths: run the first grep in [references/scripts.md](references/scripts.md#pre-flight-checks-to-run-locally) (absolute paths, Homebrew, `~/.claude/skills/...` scripts, borrowed `node_modules`).
@@ -33,7 +33,7 @@ Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`,
    - Ignored or excluded data the workflow reads (`.gitignore`, `.git/info/exclude`, e.g. `.sdlc/`), sibling repos, large local captures.
    - Scripts that assume macOS (BSD tools, Homebrew paths, `open`, case-insensitive paths, unpinned interpreters): run the pre-flight greps in [references/scripts.md](references/scripts.md#pre-flight-checks-to-run-locally).
    - Local config: `core.hooksPath`, `.claude/settings.json` allow/deny paths (stale after script moves).
-2. **Entry file.** Claude Code reads `CLAUDE.md`; it reads `AGENTS.md` only when no `CLAUDE.md` exists. If `AGENTS.md` is canonical, make `CLAUDE.md` exactly `@AGENTS.md`.
+2. **Entry file.** Claude Code reads `CLAUDE.md`; it reads `AGENTS.md` only when no `CLAUDE.md` exists. If `AGENTS.md` is canonical, preserve any unique rules in the shared entry before replacing `CLAUDE.md` with `@AGENTS.md`. Ask only about unresolved conflicts before replacing it.
 3. **Skills.** Claude Code discovers only `.claude/skills/<name>/SKILL.md`. If skills live elsewhere in the repo, add relative symlinks (`../../skills/<name>`), not copies. Add `.agents/skills/` links too if Codex or Pi will work here ([cross-harness](references/cross-harness.md)). Repo `.claude/agents/*.md` also travel.
 4. **Provisioning, in two places** (the docs' split):
    - **Environment setup script** (set in the cloud environment's settings, by the user; start from [templates/environment-setup.sh](templates/environment-setup.sh)): installs what the VM lacks (apt packages, browsers, CLIs). Runs as root before the session, must finish within 5 minutes, sees no environment variables, and its result is snapshotted and reused for about two days. This is the only setup that runs in **project threads and multi-repo sessions**, which skip repository hooks. Give the user the exact lines to paste; append `|| true` to non-critical commands and debug with `set -x`. Keep it independent of the repo (the docs do not say whether the repo is cloned yet when it runs).
@@ -51,8 +51,8 @@ Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`,
 
 ## Hand off
 
-- **Into cloud:** the repo needs a GitHub remote (create it and install the Claude GitHub App first if there is none). Commit and push first; the VM clones the remote at the current branch, so local commits and plans must be pushed (the docs suggest planning locally, saving the plan in the repo and pushing it). Give the user the filled [handoff prompt](templates/handoff-prompt.md), with its Owned paths, Stop condition and Evidence to return. The first cloud message runs the entry file's start checks and reports what is missing.
-- **During cloud work:** each task works on its own branch from the default branch. The sandbox pauses between turns and can be reclaimed, losing uncommitted work: commit and push work in progress on long tasks, not only at the end. PRs come from the session's Create PR button or on request; be wary of PR auto-fix on repos where a comment can trigger deploys.
+- **Into cloud:** check the entry for data and push permission first. Stop before any unapproved transfer. The repo needs a GitHub remote (create it and install the Claude GitHub App first if there is none). Commit and push first; the VM clones the remote at the current branch, so local commits and plans must be pushed (the docs suggest planning locally, saving the plan in the repo and pushing it). Give the user the filled [handoff prompt](templates/handoff-prompt.md), with its Owned paths, Stop condition and Evidence to return. The first cloud message runs the entry file's start checks and reports what is missing.
+- **During cloud work:** each task works on its own branch from the default branch. The sandbox pauses between turns and can be reclaimed, losing uncommitted work: within the approved scope, commit and push work in progress on long tasks, not only at the end. PRs come from the session's Create PR button or on request; be wary of PR auto-fix on repos where a comment can trigger deploys.
 - **Out of cloud:** `claude --teleport <session-id>` pulls a cloud session into a local checkout of the same repo (its branch must be pushed); the local copy then diverges. Otherwise `git pull` and pull each companion repo before editing. Terminal-to-cloud is one-way: `claude --cloud` starts a new cloud task from the current repo, one repository at a time.
 - **One writer at a time** for append-only logs, hash-pinned artifacts and anything the user is filling in locally.
 
@@ -66,8 +66,8 @@ Read the repo first: entry files, `.claude/`, `.gitignore`, `.git/info/exclude`,
 - [ ] Every check reports a missing tool as a failure or "NOT RUN", never a pass.
 - [ ] Each companion repo has exactly one working copy (added to the project, or cloned by setup, not both), named in the entry; GitHub App installed on it.
 - [ ] Network domains, secrets and plugins needed are listed for the user.
-- [ ] Push rules stated in the entry as the user's standing permission: which repos the agent pushes, branch-only for the outer repo, never merge, never `--no-verify`.
-- [ ] Local-only inputs named in the entry so the cloud agent asks instead of guessing.
+- [ ] Record push refusals and permitted repos in the entry, branch-only for the outer repo, never merge, never `--no-verify`.
+- [ ] Local-only inputs named in the entry. Stop work that needs them.
 - [ ] Before the first cloud session, the full check has run on Linux with 4 cores, for example in Docker with `--cpus=4` ([why](references/gotchas.md#running-work)).
 - [ ] Before the first cloud session, the `deny` rules leave the session's own `claude/...` branch free to push ([why](references/gotchas.md#landing-work)).
 

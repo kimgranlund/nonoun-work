@@ -17,9 +17,15 @@ LINK_DIRS = [ROOT / '.claude' / 'skills', ROOT / '.agents' / 'skills']
 
 class CloudSetupTests(unittest.TestCase):
     def test_claude_md_imports_agents_md(self):
-        if not (ROOT / 'AGENTS.md').is_file():
+        entry = ROOT / 'AGENTS.md'
+        claude = (ROOT / 'CLAUDE.md').read_text().strip()
+        self.assertTrue(claude, 'CLAUDE.md is empty')
+        if not entry.is_file():
+            for target in ('@AGENTS.md', '@./AGENTS.md'):
+                self.assertNotIn(target, claude.split(), 'CLAUDE.md imports a missing AGENTS.md')
             self.skipTest('no AGENTS.md; CLAUDE.md is canonical')
-        lines = (ROOT / 'CLAUDE.md').read_text().strip().splitlines()
+        self.assertTrue(entry.read_text().strip(), 'AGENTS.md is empty')
+        lines = claude.splitlines()
         self.assertEqual(['@AGENTS.md'], lines, 'CLAUDE.md must import AGENTS.md so Claude Code loads it')
 
     def test_every_skill_is_exposed(self):

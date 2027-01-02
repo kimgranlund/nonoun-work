@@ -12,7 +12,7 @@ Stop condition: stop and report when [the task needs a change outside the owned 
 2. [Probe the capability the task needs, e.g. a browser launch or an MCP tool, and report plainly if it is absent.]
 3. Run [tests] and [freshness or build check].
 4. [The task, with its acceptance check. For document or visual work: inspect every affected output; never record a review that did not happen.]
-5. Before ending: commit [companion] changes with `git -C [dir] …` and push them; push this repository only as a `claude/...` branch [if asked]. Do not merge.
+5. Before ending, check the entry for each repository. Push only where authorized, on the permitted branch (`claude/...` here). Report unsent work and the risk of VM loss. Do not merge.
 
 Evidence to return, for each check: the full commit id it ran on, the command, its exit status, the lines of output that decide it, and a link to the full log somewhere that outlives this VM. List what you could not test as untested, never as passed.
 

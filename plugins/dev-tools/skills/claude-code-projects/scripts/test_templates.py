@@ -216,6 +216,27 @@ class LinkTests(TemplateCase):
         self.project.rename(moved)
         self.assert_passes(moved)
 
+    def test_import_requires_the_shared_entry(self):
+        entry = self.project / 'AGENTS.md'
+        entry.unlink()
+        for state in ('missing', 'relative', 'empty'):
+            with self.subTest(state=state):
+                if state == 'relative':
+                    write(self.project / 'CLAUDE.md', '@./AGENTS.md\n')
+                if state == 'empty':
+                    write(self.project / 'CLAUDE.md', '@AGENTS.md\n')
+                    write(entry, '  \n')
+                code, out = self.guard(self.project)
+                self.assertNotEqual(0, code, out)
+                self.assertIn('FAIL: test_claude_md_imports_agents_md', out)
+                self.assertIn('AGENTS.md', out)
+
+    def test_standalone_claude_entry_needs_no_import(self):
+        (self.project / 'AGENTS.md').unlink()
+        write(self.project / 'CLAUDE.md', '# Project\nRun the checks.\n')
+        code, out = self.guard(self.project)
+        self.assertEqual(0, code, out)
+
     def test_links_bad_link_fails_in_each_harness(self):
         cases = {
             'swapped': '../../skills/beta',
