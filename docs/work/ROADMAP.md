@@ -108,7 +108,11 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1753 | [1753-from-one-sentence-to-a-branded-page](https://github.com/kimgranlund/nonoun-work/issues/1506) | journey: one sentence becomes a brand, a design system and a page | chore | L3 | P2 | none | 🔵 ready |
 | T-1754 | [1754-from-an-empty-project-to-a-closed-ticket](https://github.com/kimgranlund/nonoun-work/issues/1507) | journey: an empty project gets sdlc, a ticket, a change and a report | chore | L3 | P2 | none | 🔵 ready |
 | T-1755 | [1755-from-a-messy-repository-to-a-clear-one](https://github.com/kimgranlund/nonoun-work/issues/1508) | journey: a messy repository gets an order that a new agent can follow | chore | L3 | P2 | none | 🔵 ready |
-| T-1756 | [1756-session-agents-tried](1756-session-agents-tried/handoff.md) | sdlc: the three session agents are tried from start to end | chore | L2 | P2 | none | 🔵 ready |
+| T-1756 | [1756-session-agents-tried](https://github.com/kimgranlund/nonoun-work/issues/1509) | sdlc: the three session agents are tried from start to end | chore | L2 | P2 | none | 🔵 ready |
+| T-1757 | [1757-long-dash-found-before-the-long-check](https://github.com/kimgranlund/nonoun-work/issues/1523) | A long dash in an added line is found before the long check, not after it | bug | L2 | P2 | none | 🔵 ready |
+| T-1758 | [1758-project-text-names-the-codex-command](https://github.com/kimgranlund/nonoun-work/issues/1524) | sdlc: the text that onboarding writes names the command for Codex too | bug | L2 | P2 | none | 🔵 ready |
+| T-1759 | [1759-batch-check-goes-on-after-a-repair](https://github.com/kimgranlund/nonoun-work/issues/1525) | The long check of a joined batch goes on after a repair, without repeating what is green | feature | L3 | P2 | none | 🔵 ready |
+| T-1760 | [1760-test-repositories-do-not-tidy-in-the-background](1760-test-repositories-do-not-tidy-in-the-background/handoff.md) | Test repositories do not tidy themselves in the background while a test writes to them | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -141,7 +145,7 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1725 chore: ui-geometry: refresh the reconciled kit measurements (1725-refresh-linked-builds)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
   - T-1727 chore: ui-docs-site: update the interactive Sizing in steps guide (1727-publish-sizing-guide)
-- ready: 77
+- ready: 81
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -219,6 +223,10 @@ Closed: 1609 done, 35 dropped (git log or .NNNN-* folders)
   - T-1754 journey: an empty project gets sdlc, a ticket, a change and a report (1754-from-an-empty-project-to-a-closed-ticket)
   - T-1755 journey: a messy repository gets an order that a new agent can follow (1755-from-a-messy-repository-to-a-clear-one)
   - T-1756 sdlc: the three session agents are tried from start to end (1756-session-agents-tried)
+  - T-1757 A long dash in an added line is found before the long check, not after it (1757-long-dash-found-before-the-long-check)
+  - T-1758 sdlc: the text that onboarding writes names the command for Codex too (1758-project-text-names-the-codex-command)
+  - T-1759 The long check of a joined batch goes on after a repair, without repeating what is green (1759-batch-check-goes-on-after-a-repair)
+  - T-1760 Test repositories do not tidy themselves in the background while a test writes to them (1760-test-repositories-do-not-tidy-in-the-background)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
