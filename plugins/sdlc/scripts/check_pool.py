@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check pool: run check.sh's jobs in parallel, keep each job's output whole, and name the failures.
 
-Usage: check_pool.py {run <dir> [--jobs N] [--results FILE [--checkpoint PLAN]] | selftest}
+Usage: check_pool.py {run <dir> [--jobs N] [--results FILE [--checkpoint PLAN PROGRESS]] | selftest}
   run       each file in <dir>, in name order, is one job: NUL-terminated fields, the job name and then its
             argv (check.sh writes them; no shell parses a command). Up to N jobs run at once (--jobs, else
             SDLC_CHECK_JOBS, else the core count), stdin /dev/null, stdout and stderr captured per job. A line
@@ -13,7 +13,7 @@ Usage: check_pool.py {run <dir> [--jobs N] [--results FILE [--checkpoint PLAN]] 
             The summary counts these separately. Each such result has a not_run field with the reason.
             On Linux the CLI collects orphaned descendants during the run and after the workers finish.
             --results FILE writes {"jobs": [{"name", "rc", "seconds"}]} in list order (check_select.py record reads it).
-            --checkpoint PLAN updates FILE atomically before each progress line. The rows carry a checksum
+            --checkpoint PLAN PROGRESS updates PROGRESS atomically before each progress line. The rows carry a checksum
             bound to the plan file. An interrupted run contains only the jobs that finished.
   selftest  planted jobs: three one-second sleeps overlap (each starts before any ends), --jobs 1 serializes, a planted failing job fails the
             run and is named first with its output kept, a missing command is a failure, not a crash.
@@ -156,16 +156,17 @@ def run_one(job, out, folder, save=None):
 def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False, checkpoint=None):
     t = time.monotonic()
     if checkpoint:
-        plan = Path(checkpoint).read_bytes()
+        plan = Path(checkpoint[0]).read_bytes()
+        progress = Path(checkpoint[1])
         finished = {}
 
         def save(row=None):
             if row:
                 finished[row['name']] = row
             rows = [finished[name] for name, _ in jobs if name in finished]
-            temp = Path(str(results) + '.tmp')
+            temp = Path(str(progress) + '.tmp')
             temp.write_text(json.dumps(dict(jobs=rows, checksum=checkpoint_id(plan, rows))))
-            temp.replace(results)
+            temp.replace(progress)
 
         save()  # Even an empty queue has a result.
     else:
@@ -178,7 +179,7 @@ def run_jobs(jobs, n, out=sys.stdout, results=None, folder=None, reap=False, che
                 _, pending = wait(pending, timeout=.05)
                 drain_orphans()
         res = [future.result() for future in futures]
-    if results and not checkpoint:
+    if results:
         with open(results, 'w', encoding='utf-8') as fh:
             json.dump({'jobs': [row for row, _ in res]}, fh)
     failed = []
@@ -359,10 +360,11 @@ def selftest():
                 '    if os.path.exists(sys.argv[1]): sys.exit(0)\n    time.sleep(.025)\nsys.exit(5)', str(release)]
         early = ['python3', '-c', f'print({output!r}, end=""); raise SystemExit(1)']
         watch = Watch()
-        rc = run_jobs([('slow', slow), ('early', early)], 2, watch, results, d, checkpoint=plan)
+        rc = run_jobs([('slow', slow), ('early', early)], 2, watch, Path(d) / 'final', d, checkpoint=(plan, results))
         check('checkpoint precedes progress and keeps the final queue order',
               [(j['name'], j['rc']) for j in partial] == [('early', 1)]
-              and [j['name'] for j in load_checkpoint(results, plan.read_bytes())] == ['slow', 'early'])
+              and [j['name'] for j in load_checkpoint(results, plan.read_bytes())] == ['slow', 'early']
+              and json.loads((Path(d) / 'final').read_text())['jobs'] == load_checkpoint(results, plan.read_bytes()))
         try:
             load_checkpoint(results, b'changed run')
         except ValueError:
@@ -391,7 +393,7 @@ def main(argv, reap=False):
     p.add_argument('dir', help='one job file per job, as check.sh writes them')
     p.add_argument('--jobs', type=int, default=0, help='jobs at once (default SDLC_CHECK_JOBS, else the core count)')
     p.add_argument('--results', help='write each job name, exit code and seconds here as JSON')
-    p.add_argument('--checkpoint', help='bind incremental results to this plan file')
+    p.add_argument('--checkpoint', nargs=2, metavar=('PLAN', 'PROGRESS'), help='save progress separately from final results')
     sub.add_parser('selftest', help='planted jobs, no repo state')
     a = ap.parse_args(argv)
     if a.cmd == 'selftest':

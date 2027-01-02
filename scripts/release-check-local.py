@@ -29,7 +29,6 @@ from datetime import datetime, timezone
 import json
 import os
 import re
-import runpy
 import shutil
 import signal
 import subprocess
@@ -616,6 +615,25 @@ def batch_queue(run, queue, excluded):
     print(f'{len(carried)} jobs taken over, {len(files) - len(carried)} to run')
 
 
+def job_checkpoint(data, rows):
+    # check_pool.py's progress format. Read the data without executing the
+    # pool or requiring a completed CLI invocation to support progress.
+    return dict(jobs=rows, checksum=digest(data + json.dumps(rows, sort_keys=True).encode()))
+
+
+def finish_jobs(run, data):
+    # The final --results file is the pool's ordinary interface. If it also
+    # saved progress, the last checkpoint must agree with the final rows.
+    rows = json.loads((run / 'final').read_bytes())['jobs']
+    finished = job_checkpoint(data, rows)
+    path = run / 'results'
+    if path.exists():
+        if json.loads(path.read_bytes()) != finished:
+            raise ValueError('pool results differ from the last checkpoint')
+    else:
+        write_json(path, finished)
+
+
 def batch_run(folder, name, partial=False):
     """Read direct passes only. Never count a carry as its own source."""
     if not re.fullmatch(r'batch-[a-zA-Z0-9_-]+', name):
@@ -627,10 +645,11 @@ def batch_run(folder, name, partial=False):
         raise ValueError('different batch plan')
     passed = set()
     if not partial or (run / 'results').exists():
-        # Landing must use the reader in main, never import from the trial.
-        pool = runpy.run_path(os.path.join(ROOT, 'plugins/sdlc/scripts/check_pool.py'))
+        record = json.loads((run / 'results').read_bytes())
+        if record['checksum'] != job_checkpoint(data, record['jobs'])['checksum']:
+            raise ValueError('job checkpoint or plan changed')
         remaining = plan['selected'].keys() - plan['carried'].keys()
-        for row in pool['load_checkpoint'](run / 'results', data):
+        for row in record['jobs']:
             if row['name'] not in remaining:
                 raise ValueError('unexpected batch job result')
             remaining.remove(row['name'])
@@ -704,7 +723,7 @@ def batch(node, base, rerun):
                     continue
                 try:
                     design = name == 'design gate'
-                    part_env = env if design else dict(env, SDLC_BATCH_DIR=str(run))
+                    part_env = env if design else dict(env, SDLC_BATCH_DIR=str(run), SDLC_BATCH_RETRY='1' if rerun else '')
                     rc, total, note, seconds = stream(cmd + ['--changed', target], count, part_env, red,
                                                       design_gate=design, release_part=True)
                 except OSError as exc:
@@ -726,6 +745,7 @@ def batch(node, base, rerun):
                     plan = json.loads(data)
                     taken = len(plan['carried'])
                     if not rc:
+                        finish_jobs(run, data)
                         passed = passed_jobs(run, plan)
                         if (any(plan[k] != v for k, v in inputs.items()) or set(plan['selected']) != set(passed)
                                 or int(total) + taken != len(passed) or note):
@@ -803,7 +823,7 @@ if [ "$1" = --changed ]; then
             cp "jobs/queue-${STAND_IN_FULL:-0}/"* "$SDLC_BATCH_DIR/queue/"
         fi
         python3 scripts/release-check-local.py _batch_queue "$SDLC_BATCH_DIR" "$SDLC_BATCH_DIR/queue" "" || exit 2
-        python3 jobs/check_pool.py run "$SDLC_BATCH_DIR/queue" --jobs 1 --results "$SDLC_BATCH_DIR/results" --checkpoint "$SDLC_BATCH_DIR/plan"
+        python3 jobs/check_pool.py run "$SDLC_BATCH_DIR/queue" --jobs 1 --results "$SDLC_BATCH_DIR/final" --checkpoint "$SDLC_BATCH_DIR/plan" "$SDLC_BATCH_DIR/results"
         if [ -n "${STAND_IN_AUDIT:-}" ]; then
             echo "FAIL skill-tests: unobserved script"
             echo "skill-tests: 1 scripts, 0 observed, 1 errors"

@@ -398,7 +398,7 @@ if name == os.getenv('RED'):
         # The driver probes an ordinary interpreter with local bytecode.
         # Keep the caller's sitecustomize out of this isolated toolchain.
         self.env.pop("PYTHONPATH", None)
-        self.env.update(GITHUB_ACTIONS="false", SDLC_CHECK_JOBS="1")
+        self.env.update(GITHUB_ACTIONS="false", SDLC_CHECK_JOBS="1", SDLC_CHECK_RECORD=str(self.folder / "check.json"))
         node = self.root.parent / "node"
         node.write_text("#!/bin/sh\necho v22.1.2\n")
         node.chmod(0o755)
@@ -422,9 +422,13 @@ if name == os.getenv('RED'):
         self.batch_fixture()
         self.assertEqual(self.batch_check(RED="report.py", status=1),
                          ["traces.py", "report.py", "check.py", "board.py", "footprint.py", "check-packaging.py", "design"])
+        ordinary = self.folder / "check.json.changed"
+        first = ordinary.read_bytes()
+        self.assertEqual(json.loads(first)["jobs"]["report"]["rc"], 1)
         head = self.commit(self.tree, SDLC + "board.py", self.job + "# repair\n")
         self.assertEqual(self.batch_check("--rerun"),
                          ["report.py", "check.py", "board.py", "check-packaging.py", "design"])
+        self.assertEqual(ordinary.read_bytes(), first)
         self.assertIn("6 jobs, 2 taken over", self.output)
         self.assertIn("1 checks, ran whole", self.output)
         check = runpy.run_path(str(self.tree / "scripts/land-batch.py"))["checked_commit"]

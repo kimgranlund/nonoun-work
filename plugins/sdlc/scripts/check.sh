@@ -256,13 +256,15 @@ audit="$root/../../scripts/check-skill-tests.py"
 # A joined batch has its own private run, including observations from an
 # interrupted pool. Never pass its directory down to nested checks.
 batch=${SDLC_BATCH_DIR:-}
-unset SDLC_BATCH_DIR
+batch_retry=${batch:+${SDLC_BATCH_RETRY:-}}
+unset SDLC_BATCH_DIR SDLC_BATCH_RETRY
 if repo_script check-skill-tests "$audit" && [ -z "$batch" ]; then
   trace="$(mktemp -d "${TMPDIR:-/tmp}/skill-tests.XXXXXX")" || exit 2
 fi
 if [ -n "$batch" ]; then
   [ -n "$changed" ] && [ -z "$rerun$fallback" ] && [ "$tier" = full ] && [ -f "$audit" ] || exit 2
   python3 "$root/../../scripts/release-check-local.py" _batch_queue "$batch" "$list" "$excluded" || exit 2
+  base_sha="$changed"
   trace="$batch/audit"
   trap 'rm -rf "$list" "$results"' EXIT
 elif [ -n "$changed" ] && [ -z "$rerun" ]; then
@@ -291,17 +293,20 @@ if [ -n "$trace" ]; then
   python3 "$audit" prepare "$trace" --queue "$list" || exit 2
 fi
 state=""
-[ -z "$fallback$batch" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
-set -- --results "$results"
-if [ -n "$batch" ]; then set -- --results "$batch/results" --checkpoint "$batch/plan"; fi
-python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} "$@"
+[ -z "$fallback$batch_retry" ] && state="$(python3 "$root/scripts/check_select.py" snapshot 2>/dev/null)"
+set --
+record="$results"
+if [ -n "$batch" ]; then
+  record="$batch/final"
+  set -- --checkpoint "$batch/plan" "$batch/results"
+fi
+python3 "$root/scripts/check_pool.py" run "$list" ${jobs:+--jobs "$jobs"} --results "$record" "$@"
 rc=$?
 # Do not save a green run record for a tree with an unobserved test.
 if [ -n "$trace" ]; then python3 "$audit" report "$trace" || exit 1; fi
-if [ -n "$batch" ]; then
-  [ "$rc" = 0 ] && rc=$broken
-  exit "$rc"
-elif [ -n "$state" ] && [ -s "$results" ]; then
+# A fresh batch still supplies the ordinary --changed record for check.sh
+# --rerun. A retry's shorter queue must never replace it.
+if [ -n "$state" ] && [ -s "$record" ]; then
   set --
   if [ -n "$changed" ] && [ -z "$rerun" ]; then
     set -- --changed "$changed" "$base_sha"
@@ -309,9 +314,9 @@ elif [ -n "$state" ] && [ -s "$results" ]; then
     set -- --merge
   fi
   # shellcheck disable=SC2086 # state is `<sha> <tree>`, two words by design
-  python3 "$root/scripts/check_select.py" record "$results" "$tier" $state "$@" ||
+  python3 "$root/scripts/check_select.py" record "$record" "$tier" $state "$@" ||
     echo "check: warning: the run record was not written" >&2
-elif [ -z "$state" ] && [ -z "$fallback" ]; then
+elif [ -z "$state" ] && [ -z "$fallback$batch_retry" ]; then
   echo "check: no run record (not a git checkout)"
 fi
 [ "$rc" = 0 ] && rc=$broken
