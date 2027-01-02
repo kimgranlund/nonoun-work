@@ -29,3 +29,27 @@ test('the published parts search finds raw values and skips selectors and fragme
   const result = execFileSync('sh', ['-c', command], { cwd, encoding: 'utf8' });
   assert.deepEqual(result.trimEnd().split('\n'), find.map((line, i) => (skip.length + i + 1) + ':' + line));
 });
+
+test('the source audit locates both colors and the component that reads the project token', (t) => {
+  const guide = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
+  const command = guide.match(/`(grep [^`\n]+)`/)?.[1];
+  assert.ok(command, 'missing source audit search');
+  const cwd = mkdtempSync(join(tmpdir(), 'color-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, 'tokens.css'), '/* Project policy: both buttons use --action */\n:root { --action: #163480; }\n');
+  const read = '.save { background: var(--action) }';
+  const copy = '.reset { background: #183480 }';
+  const search = (reset) => {
+    writeFileSync(join(cwd, 'parts.css'), [read, reset, ''].join('\n'));
+    return execFileSync('sh', ['-c', command], { cwd, encoding: 'utf8' });
+  };
+  const hits = search(copy);
+  assert.ok(hits.includes('parts.css:1:' + read));
+  for (const [source, value] of [['tokens.css:2', '#163480'], ['parts.css:2', '#183480']]) {
+    assert.ok(hits.split('\n').some(line => line.startsWith(source + ':') && line.includes(value)));
+    assert.ok(guide.includes(`\`${source}\` (\`${value}\`)`), 'check the reported source and value');
+  }
+  const fixed = search(copy.replace('#183480', 'var(--action)'));
+  assert.doesNotMatch(fixed, /#183480/);
+  assert.match(fixed, /parts.css:2:.*var\(--action\)/);
+});

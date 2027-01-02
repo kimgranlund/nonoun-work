@@ -38,12 +38,12 @@ Distinguish a **principle** (the outcome to protect), a **recommended default** 
 
 ## Choose the job
 
-- **Create** — Find representative product tasks, audiences, hosts and one brand application. Establish a small coherent example before expanding. Ask only about decisions with material consequences. Mark unresolved directions as proposals.
-- **Extend** — Find the closest existing family. Check whether a variant, composition or naming fix covers the request. Show the difference in a real task. Update the owning code, examples, contracts and consumers in scope.
-- **Document or extract** — Read existing authorities first. Generate the reference and agent index from them. Mark conflicting evidence. Preserve deliberate differences between hosts.
-- **Audit or migrate** — Compare the spec, computed appearance, actual behavior, downloads and shipped build at named revisions. For a read-only request, report the smallest upstream fix and the verification steps. For a migration, retain aliases and document removals.
+- **Create** from representative tasks, audiences, hosts and one brand application. Start with a small coherent example. Ask only about consequential decisions. Mark unresolved directions as proposals.
+- **Extend** the closest family. Try a variant, composition or naming fix first. Show the difference in a real task. Update owning code, examples, contracts and consumers in scope.
+- **Document or extract** from existing authorities. Generate the reference and agent index. Flag conflicts. Preserve deliberate host differences.
+- **Audit or migrate** at named revisions. Compare the spec, computed appearance, behavior, downloads and shipped build where available. For read-only work, report the smallest upstream fix and how to verify it. When migrating, retain aliases and document removals.
 
-Create and audit also [ask what is missing](references/outside-list.md) against a list from outside, because a project's own checks see only what it already has. Ask once whether the project has a list of its own. If not, offer the Radix primitives as the list of parts and the twelve Radix color steps as the jobs of a palette. For a small project say that this is probably too much, and stop at the parts the product uses. Answer with a table (part, present, missing on purpose with a reason, open), and create nothing without a yes.
+For creation and audits, [ask what is missing](references/outside-list.md). Ask once about a project list. If none, offer Radix primitives and the twelve Radix color steps. For small projects say this is probably too much and stick to parts in use. Report a table (part, present, missing on purpose with a reason, open). Create nothing without a yes.
 
 In create, put the scales in order before any component: raw values with the sizes first, then roles, then parts. Each layer reads only the one below. To calculate the sizes use `ui-geometry` if it is installed; [the order of work](references/outside-list.md#order-of-work-when-you-create) says what to do without it.
 
@@ -79,12 +79,12 @@ Use the project's specialist skills when available for deep work on colors, geom
 
 ## Compare the guide with the running product
 
-Use Node.js 22 or newer for the bundled scripts.
+Bundled scripts need Node.js 22+. Run both browser commands from a project with Playwright 1.49+ and its Chromium. Replace `<skill>` with this folder’s path and use your pages and selectors.
 
-Use `scripts/drift.mjs` when a guide and a product both run, and somebody asks whether they still match: after a change to tokens, themes or a component, before a release, or when a control looks wrong although every name is right. It opens named controls on both sides, at rest, hovered, focused and pressed, in each theme and width, and prints each value that differs. It needs no preparation for up to five pairs. Run it in the project, which supplies Playwright; `<skill>` is this folder:
+Use `scripts/drift.mjs` to compare a running guide and product after token, theme or component changes, before release or when a control looks wrong. For up to five pairs, give the addresses and selectors directly. It reports differences at rest, hovered, focused and pressed in each theme and width.
 
 ```sh
-node <skill>/scripts/drift.mjs --pair 'guide.html .save => http://localhost:5173/settings .app-save'
+node "<skill>/scripts/drift.mjs" --pair 'guide.html .save => http://localhost:5173/settings .app-save'
 ```
 
 For more controls it reads [a list, or the project's own list](references/drift.md#use-the-list-you-have). If the project already has a check that compares the two, run that one first and use this for what it leaves out.
@@ -93,10 +93,10 @@ It cannot see whether a control does anything ([the next command](#press-every-c
 
 ## Press every control of the guide
 
-Use `scripts/press.mjs` before a guide is published or after its examples change, and when somebody reports a control that does nothing. It finds the controls of a page without a list, activates each by pointer and by keyboard on a fresh page, and names those where nothing changed, those that look available but refuse, and those that the page marks as an illustration. Requests, downloads and links to other pages are stopped and count as a reaction.
+Before publishing a guide, after changing examples or when a control seems inert, run `scripts/press.mjs`. It finds controls, activates each by pointer and keyboard on fresh pages and lists inert controls, refusals and marked illustrations. Blocked requests, downloads and links to other pages count as reactions.
 
 ```sh
-node <skill>/scripts/press.mjs guide.html
+node "<skill>/scripts/press.mjs" guide.html
 ```
 
 A reaction is no proof of the right reaction: read what each control did. If the project already tests its controls, run that first. The command also reads [the list for the comparison](references/press.md#use-the-list-you-have), and ends with what it did not look at; repeat that in your report.
@@ -109,9 +109,9 @@ For a live specimen, changing customer identity, export or multi-page guide, fol
 
 1. Inventory app, website, docs, embeds, exports and host adapters. Record each surface’s entry point and owner. Check package exports, existing tests, CSS, design files and product copy. Name the source of each observed fact.
 2. For each applicable area, identify what's reused, missing, in conflict or explicitly unnecessary. Give missing pieces a priority based on user impact, recurrence and dependency. Never invent brand decisions, capabilities or passing checks to fill a template.
-3. Prove one real workflow end to end. For instance, change a setting, wait for persistence, recover from failure and see the updated value. Include narrow, keyboard and motion-reduced cases. Use the installed implementation when possible. Label simulations visibly.
-4. Make each decision once. Point examples, tests and machine-readable outputs back to that authority. Start with one manifest and a few records. Split by task when retrieval or ownership benefits. Keep internal provenance out of public bundles.
-5. Verify the generated result against the product. Give a person a live guide with deep links and an agent an entry path, lookup example and repeatable checks. Distinguish what was proposed, approved, built, verified or released on each surface. Report untested combinations and the next decision.
+3. When auditing sources, trace each shared role through aliases to every use in the same host, theme and state. For example, adapt `grep -nE -- '--action|#[[:xdigit:]]' tokens.css parts.css` to find token references and possible hex literals. Inspect other color forms by hand. Cite both values at file:line and the rule that decides. If project policy requires both buttons to use `--action`, `tokens.css:2` (`#163480`) governs. Propose replacing Reset’s copy at `parts.css:2` (`#183480`) with `var(--action)` like Save and rechecking both. Without clear authority leave the decision open. For source-only audits, report runtime checks as unverified and stop.
+4. Prove one workflow end to end with the installed implementation when possible. Check persistence, recovery, narrow layouts, keyboard and reduced motion. Label simulations visibly.
+5. Link examples, tests and outputs to each decision’s owner. Start with one manifest and a few records. Split for retrieval or ownership. Keep internal provenance private. Verify against the product. Provide guide deep links, agent entry point, lookup example and repeatable checks. Report proposed, approved, built, verified and released work by surface, gaps and next decision.
 
 A product-specific rule stays with its product. Import the method, then derive values from context. When designing the guide, lead with a working example and the decision it illustrates. Put experiments, editors and long comparisons on separately linked pages.
 
@@ -121,4 +121,4 @@ Start with [the component generator](references/sheets.md#generate-a-local-refer
 
 ### Optional token and action fixture
 
-For a runnable example use a disposable copy of this folder with npm. Run `npm ci --ignore-scripts`, `npm test` and `npm run check` there. Open [the example](assets/example/index.html) directly for a small selection workflow. The [agent contracts](references/contracts.md) explain lookup and CSS generation. Use the project's own tools in production.
+In a disposable copy of this folder with npm and `NODE_PATH` unset, run `npm ci --ignore-scripts`, `npm test` and `npm run check`. Open [the example](assets/example/index.html) directly. See [agent contracts](references/contracts.md) for lookup and CSS generation. Use project tools in production.
