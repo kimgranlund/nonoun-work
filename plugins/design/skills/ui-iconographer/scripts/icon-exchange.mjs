@@ -31,19 +31,26 @@ function gapResult({target,vector}, paths, rule) {
   const {id,unit,value:minimum,tolerance=0,enforcement} = rule
   const result = {id,unit,minimum,tolerance,enforcement,value:null,status:'unmeasured'}
   if (!target.probes.length) return {...result,reason:'No gap probes for this master.'}
+  const reasons = []
+  let smallest
   for (const {id,parts,from,to} of target.probes) {
     const axis = from[0]===to[0] ? 1 : 0
-    for (const [i,point] of [from,to].entries()) {
+    const missed = [from,to].findIndex((point,i)=>{
       const path = paths.find(p=>p.id===parts[i])
       const {shapes} = geometry({paths:[path]},target.tolerance)
-      if (!slice(shapes,point[1-axis],axis).some(([a,b])=>a<=point[axis] && point[axis]<=b))
-        return {...result,parts,reason:'Gap probe '+id+' misses '+parts[i]+'.'}
-    }
-    if (vector.gaps[id]===null) return {...result,parts,reason:'No single gap at probe '+id+'.'}
+      return !slice(shapes,point[1-axis],axis).some(([a,b])=>a<=point[axis] && point[axis]<=b)
+    })
+    const value = vector.gaps[id]
+    if (missed!==-1) reasons.push('Gap probe '+id+' misses '+parts[missed]+'.')
+    else if (value===null) reasons.push('No single gap at probe '+id+'.')
+    else if (!smallest || value<smallest.value) smallest = {parts,probe:id,value}
   }
-  const {parts,id:probe} = target.probes.find(p=>vector.gaps[p.id]===vector.minGap)
-  const status = vector.minGap < minimum-tolerance ? 'broken' : 'kept'
-  return {...result,parts,probe,value:vector.minGap,status}
+  // A single measured breach is conclusive. A pass needs every probe.
+  if (reasons.length) result.reason = reasons.join(' ')
+  if (smallest && smallest.value < minimum-tolerance)
+    return {...result,...smallest,status:'broken'}
+  if (reasons.length) return result
+  return {...result,...smallest,status:'kept'}
 }
 
 function measureRows(brief,rows) {

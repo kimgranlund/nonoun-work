@@ -32,7 +32,7 @@ For each slot, list the openings to measure in `probes`. For example, the small 
 
 Give each probe a unique ID. Place its endpoints on the two named parts in order, on one row or column in source coordinates. Check both drawings. Omit intentional joins. The minimum covers only the declared openings. Inspect the surrounding ink at actual size too.
 
-The applied `minGap` rule uses the vector measurement in source units with its tolerance. Raster gaps vary with device density. A merged opening measures zero. Missing probes, a missed part or multiple spaces on a probe give `unmeasured` with a reason. A changed drawing must keep a required minimum before you can accept it. A `kept` gap still leaves recognition and consumer checks open.
+The applied `minGap` rule uses the vector measurement in source units with its tolerance. Raster gaps vary with device density. A merged opening measures zero. If any measured gap breaks the rule, the review reports the smallest valid measurement as `broken` and explains any missed probes. Otherwise missing probes, a missed part or multiple spaces on a probe give `unmeasured` with a reason. A changed drawing must keep a required minimum before you can accept it. A `kept` gap still leaves recognition and consumer checks open.
 
 ## Prepare another family
 

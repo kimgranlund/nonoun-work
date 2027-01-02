@@ -52,6 +52,17 @@ test('The original wider crescent breaks the rule and cannot be accepted',t=>{
   assert.ok(gap.value>0.80 && gap.value<0.85)
   assert.equal(regular.after.minGap.status,'kept')
   assert.throws(()=>review({},prepare(source,intent),reply,18,'accept'),/Invalid drawing selection/)
+
+  const probes = source.authoring.slots[0].probes
+  probes.find(p=>p.id==='roof').from=[16,23]
+  probes.reverse()
+  const [partial] = propose(prepare(source,intent),reply)
+  assert.equal(partial.after.minGap.status,'broken')
+  assert.deepEqual(partial.after.minGap.parts,gap.parts)
+  assert.equal(partial.after.minGap.value,gap.value)
+  assert.match(partial.after.minGap.reason,/roof misses fly/)
+  assert.equal(partial.before.minGap.status,'unmeasured')
+  assert.equal(partial.decision.candidate,'revise')
 })
 
 test('One part leaves no measurable opening and no clearance claim',()=>{
