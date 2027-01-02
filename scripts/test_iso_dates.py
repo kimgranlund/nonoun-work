@@ -65,10 +65,10 @@ class Dates(unittest.TestCase):
         discover = load(FOG / 'scripts/discover.py')
         for read in (iso_dates.timestamp, discover.session_time, lambda s: gate_lock.quiet_when(s, 0)):
             for suffix in ('', 'T12', ' 12:34', 'T12:34:56.123', 'T12:34:56.123456',
-                           'T12:34:56+00:00', 'T12:34:56-05:30:30.123456', 'X12:34.123'):
+                           'T12:34:56+00:00', 'T12:34:56-05:30:30.123456'):
                 with self.subTest(read=read, suffix=suffix):
                     self.assertIsNotNone(read(DAY + suffix))
-            for suffix in ('T1234', 'T12:34:56,123', 'T12:34:56.1234', 'T12:34:56+05'):
+            for suffix in ('X12:34.123', 'X12:34:56', '\t12:34', 'T1234', 'T12:34:56,123', 'T12:34:56.1234', 'T12:34:56+05'):
                 with self.subTest(read=read, suffix=suffix), self.assertRaises(ValueError):
                     read(DAY + suffix)
 

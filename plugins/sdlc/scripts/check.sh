@@ -244,6 +244,7 @@ job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py
 job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
 job fast check-handover python3 -B "$root/../../scripts/test_check_handover.py"
 job fast process-groups python3 -B "$root/../../scripts/test_process_groups.py"
+job fast python-warnings python3 "$root/../../scripts/check-python-warnings.py" --quick
 # Name the standalone skill folders and shared parser so --changed selects the date cases.
 job fast iso-dates python3 -B "$root/../../scripts/test_iso_dates.py" --inputs "$root/../context/skills/classify-and-resolve" "$root/../context/skills/evaluation-system" "$root/../context/skills/context-fog-of-war" "$root/../dev-tools/skills/product-metadata" "$root/scripts/iso_dates.py" "$root/scripts/gate_lock.py"
 job fast coordination-look python3 -B "$root/../../scripts/test_coordination_look.py"

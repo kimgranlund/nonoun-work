@@ -1343,8 +1343,8 @@ def quiet_rows(view):
 # This file runs alone. Keep the common Python 3.9 ISO forms, without
 # the record-only Z suffix, for quiet booking arguments.
 _QUIET_ISO = re.compile(
-    r'\d{4}-\d{2}-\d{2}(?:.\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
-    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII | re.DOTALL)
+    r'\d{4}-\d{2}-\d{2}(?:[T ]\d{2}(?::\d{2}){0,2}(?:\.\d{3}(?:\d{3})?)?'
+    r'(?:[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d{6})?)?)?)?', re.ASCII)
 
 
 def quiet_when(text, after):

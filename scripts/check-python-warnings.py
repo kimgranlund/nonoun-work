@@ -7,6 +7,7 @@ can also mean our caller needs changing. As in the plugin gate, install
 PyYAML and Pillow with FreeType. Explicit picture runs fail on missing Pillow.
 """
 import argparse
+import ast
 import os
 from pathlib import Path
 import re
@@ -59,11 +60,71 @@ def jobs():
     return result
 
 
-def sources():
-    # Bytecode caches can hide compile-time warnings (e.g. invalid escapes).
+def source_paths():
     files = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z',
                                      '--', 'plugins/*.py', 'scripts/*.py'], cwd=ROOT)
-    paths = sorted(set(os.fsdecode(files).split('\0')) - {''})
+    return sorted(set(os.fsdecode(files).split('\0')) - {''})
+
+
+LIMITS = {'split': (2, 'maxsplit'), 'sub': (3, 'count'), 'subn': (3, 'count')}
+
+
+def needs_walk(source):
+    # A whole-tree walk is expensive. Skip only calls we can parse directly
+    # and prove safe. Fall back to the whole file for any ambiguous match.
+    # Parenthesized expressions allow comments on either side of the dot.
+    gap = rb'(?:[)\s\\]|#[^\n]*\n)*'
+    for match in re.finditer(rb'\bre' + gap + rb'\.' + gap + rb'(split|subn?)\b', source):
+        limit, _ = LIMITS[match[1].decode()]
+        start = match.start()
+        for close in re.compile(rb'\)').finditer(source, start, start + 512):
+            try:
+                call = ast.parse(source[start:close.end()], mode='eval').body
+            except SyntaxError:
+                continue
+            if not isinstance(call, ast.Call) or len(call.args) > limit:
+                return True
+            break
+        else:
+            return True
+    return False
+
+
+def outdated_calls(path, source):
+    if not needs_walk(source):
+        return
+    for node in ast.walk(ast.parse(source, filename=path)):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        owner, name = node.func.value, node.func.attr
+        if isinstance(owner, ast.Name) and owner.id == 're' and name in LIMITS:
+            limit, keyword = LIMITS[name]
+            if len(node.args) > limit:
+                yield f'{path}:{node.lineno}: pass {keyword} and flags by name to re.{name}'
+
+
+def check_calls():
+    for source, expected in (
+        (b"re.split('a,b', text, 1)", True),
+        (b"result = (re  # use split\n          .split('x', 'xx', 1))", True),
+        (b"result = (re.  # use split\n          split('x', 'xx', 1))", True),
+        (b"@decorate((re.split)('a,b', text, 1))\ndef sample(): pass", True),
+        (b"re.sub('a', '', text, 2)", True),
+        (b"re.subn('a', '', text, 2)", True),
+        (b"re.split('a,b', text, maxsplit=1)", False),
+        (b"re.sub('a', '', text, count=2)", False),
+    ):
+        if any(outdated_calls('control.py', source)) != expected:
+            raise SystemExit(f'positional argument control failed: {source!r}')
+    errors = [error for path in source_paths()
+              for error in outdated_calls(path, (ROOT / path).read_bytes())]
+    if errors:
+        raise SystemExit('\n'.join(errors))
+
+
+def sources():
+    # Bytecode caches can hide compile-time warnings (e.g. invalid escapes).
+    paths = source_paths()
     with warnings.catch_warnings():
         for category in (*CATEGORIES, SyntaxWarning):
             warnings.simplefilter('error', category)
@@ -102,11 +163,30 @@ def selftest(env):
     print('Warning controls passed, including -I and -E', flush=True)
 
 
+def checked_environment(tmp):
+    env = environment(Path(tmp).resolve() / 'env')
+    selftest(env)
+    return env
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--quick', action='store_true', help='run warning controls and check re calls only')
     parser.add_argument('--list', action='store_true')
     parser.add_argument('names', nargs='*', help='job names or selftest (default: all)')
     args = parser.parse_args()
+    if args.quick:
+        if args.names or args.list:
+            parser.error('use --quick alone')
+        check_calls()
+        with tempfile.TemporaryDirectory() as tmp:
+            # Exercise a linked temporary directory even on hosts without one.
+            link = Path(tmp) / 'link'
+            link.symlink_to(Path(tmp).absolute(), target_is_directory=True)
+            env = checked_environment(link)
+            if Path(env['PICTURE_PYTHONS']).parents[2] != Path(tmp).resolve():
+                raise SystemExit('expected a resolved temporary directory')
+        return 0
     tests = jobs()
     print(f'Python {sys.version.split()[0]}, {len(tests)} jobs, no third-party warning exemptions')
     if args.list:
@@ -119,8 +199,7 @@ def main():
     sources()
     failed = []
     with tempfile.TemporaryDirectory() as tmp:
-        env = environment(Path(tmp) / 'env')
-        selftest(env)
+        env = checked_environment(tmp)
         for name in args.names or tests:
             if name == 'selftest':
                 continue
