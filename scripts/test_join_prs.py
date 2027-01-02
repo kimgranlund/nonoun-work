@@ -50,6 +50,9 @@ class Trial(unittest.TestCase):
         self.root = Path(folder.name).resolve()
         self.tree = self.root / ".worktrees/trial"
         self.git("init", "-q", "-b", "main")
+        # Git would repack in the background and remove folders while a test still adds files.
+        self.git("config", "maintenance.auto", "false")
+        self.git("config", "gc.auto", "0")
         self.git("config", "user.email", "test@example.invalid")
         self.git("config", "user.name", "Test")
         self.git("remote", "add", "origin", str(self.root))
