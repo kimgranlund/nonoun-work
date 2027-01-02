@@ -40,6 +40,9 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1762 | [1762-filer-close-checks-the-verdict](https://github.com/kimgranlund/nonoun-work/issues/1531) | sdlc: a ticket whose check failed cannot be closed through the filer either | bug | L2 | P2 | none | 🔵 ready |
 | T-1763 | [1763-lanes-land-through-the-checked-command](https://github.com/kimgranlund/nonoun-work/issues/1537) | sdlc: the ticket guide lands a lane through the command that checks it | bug | L2 | P2 | none | 🔵 ready |
 | T-1764 | [1764-sdlc-guides-match-their-programs](https://github.com/kimgranlund/nonoun-work/issues/1538) | sdlc: fourteen places where a guide and its program disagree are repaired | bug | L2 | P2 | none | 🔵 ready |
+| T-1765 | [1765-wireframe-sheets-and-demonstrations-run](https://github.com/kimgranlund/nonoun-work/issues/1541) | design: wireframe-review builds its reference sheets and explains each demonstration again | bug | L2 | P2 | none | 🔵 ready |
+| T-1766 | [1766-one-css-rule-for-a-linked-kit](1766-one-css-rule-for-a-linked-kit/handoff.md) | design: the CSS contract of ui-frameworks states one rule for lengths, and its old checks are marked as history | bug | L2 | P2 | none | 🔵 ready |
+| T-1767 | [1767-brand-corpus-serves-only-what-it-shows](1767-brand-corpus-serves-only-what-it-shows/handoff.md) | brand-design: a shared brand corpus contains only the approved pages | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -63,7 +66,7 @@ Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
-- ready: 17
+- ready: 20
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -81,6 +84,9 @@ Closed: 1686 done, 35 dropped (git log or .NNNN-* folders)
   - T-1762 sdlc: a ticket whose check failed cannot be closed through the filer either (1762-filer-close-checks-the-verdict)
   - T-1763 sdlc: the ticket guide lands a lane through the command that checks it (1763-lanes-land-through-the-checked-command)
   - T-1764 sdlc: fourteen places where a guide and its program disagree are repaired (1764-sdlc-guides-match-their-programs)
+  - T-1765 design: wireframe-review builds its reference sheets and explains each demonstration again (1765-wireframe-sheets-and-demonstrations-run)
+  - T-1766 design: the CSS contract of ui-frameworks states one rule for lengths, and its old checks are marked as history (1766-one-css-rule-for-a-linked-kit)
+  - T-1767 brand-design: a shared brand corpus contains only the approved pages (1767-brand-corpus-serves-only-what-it-shows)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
