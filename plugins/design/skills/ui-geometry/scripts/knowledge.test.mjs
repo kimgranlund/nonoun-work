@@ -1,5 +1,6 @@
 // The skill's knowledge layer: ids, presets, labels, roles, terms, generated blocks and named checks.
 // Every check has a negative control: a mutated input that must fail.
+import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -31,6 +32,29 @@ test('presets: known keys pass, a typo is refused with a suggestion, and the fit
   assert.throws(() => validatePreset({ framDepth: 1 }), /unknown key "framDepth" \(did you mean "frameDepth"\?\)/)
   const lengths = [{ id: 'b.height', component: 'b', role: 'height', px: 32 }, { id: 'b.label-inset', component: 'b', role: 'label-inset', px: 12 }, { id: 'b.radius', component: 'b', role: 'radius', px: 12 }]
   assert.doesNotThrow(() => validatePreset(fit({ n: 14, lengths }).preset))
+})
+
+test('the first container example matches the CLI with preset defaults', () => {
+  const skill = read('SKILL.md')
+  const example = skill.match(/`node scripts\/derive\.mjs --n (\d+) --containers` (?:.*?\.) ([^.]+)\./)
+  assert.ok(example, 'give a runnable example with its dimensions')
+  const run = (...flags) => JSON.parse(execFileSync(process.execPath, ['scripts/derive.mjs', '--n', example[1], ...flags, '--json'], { cwd: ROOT }))
+  const rows = run('--containers'), full = run()
+  const row = (name) => rows.find((r) => r.container.startsWith(name))
+  const button = row('Button'), card = row('Card'), table = row('Table')
+  const expected = [button.height[0], button.radius[0], card.pad[0], card.radius[0], table.height[0], table.height[1]].map((x) => x.q)
+  const values = (text) => [...text.matchAll(/= (\d+)q/g)].map((m) => Number(m[1]))
+  assert.deepEqual(values(example[2]), expected)
+  const ends = skill.match(/text edge T = (\d+)q.*`button end` = (\d+)q/)
+  assert.ok(ends, 'separate button ends from text control padding')
+  const end = full.find((r) => r.id === 'controls.control.button-end')
+  assert.deepEqual(ends.slice(1).map(Number), [table.pad[2].q, end.q])
+  assert.notEqual(end.q, button.pad[1].q, 'the shared text edge is not the affine button end')
+  const depths = skill.match(/Affine uses I and h \((\d+)q and (\d+)q at (\d+)px\)/)
+  assert.equal(depths?.[3], example[1])
+  assert.deepEqual(depths.slice(1, 3).map(Number), [row('Popover').pad[0].q, row('Dialog').pad[0].q])
+  const concentric = example[2].replace(/R = \d+q/, `R = ${card.pad[0].q + button.radius[0].q}q`)
+  assert.notDeepEqual(values(concentric), expected, 'concentric instead of affine')
 })
 
 test('printed expressions match their values: item rows read h − 2d_c, menu text T − d_c', () => {

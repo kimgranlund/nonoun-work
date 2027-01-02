@@ -37,11 +37,10 @@ Words that mean the system generator: *theme*, *light and dark*, *modes*, *roles
 
 ## Commands
 
-Run `node /absolute/path/to/ui-colors/scripts/check.mjs` after changing `scripts/system.mjs`, `scripts/named.mjs`, `scripts/system/`, this file, a reference or `terms.json`. Done means it exits 0. It regenerates systems and named colors in a temporary directory, checks them and the invariants above, and runs negative controls that must fail ([system.md › Checks](references/system.md#checks)).
+Use Node.js 22+. Replace `/absolute/path/to/ui-colors` with this folder and `NEW_OUTPUT_DIRECTORY` with a fresh path. After changing the system or named generator, this file or a reference, run `node /absolute/path/to/ui-colors/scripts/check.mjs` (expect exit 0, [checks](references/system.md#checks)).
 
 ## Vocabulary
-
-[terms.json](references/terms.json) is the vocabulary as data: each concept (source palette, family, step, role, scheme, mode, anchor and the rest) with its definition, intent, what it is not (including the sibling skills' meanings of shared words), accepted aliases, phrases to avoid and the names it owns, plus a catalogue of every role the system emits. Use its terms in reports and when reading a user's request.
+Use [terms.json](references/terms.json) for definitions, aliases, phrases to avoid, owned names and the role catalogue when interpreting requests and reporting results.
 
 ## Gamut
 
@@ -49,7 +48,7 @@ Display P3 is the default for every generator: the color system targets `display
 
 ## Color system (`scripts/system.mjs`)
 
-Write a request JSON per [the system contract](references/system.md) (`{}` is the default system), then run:
+Write `request.json` per [the system contract](references/system.md). For one primary color use `{"anchors":[{"role":"primary","value":"#9C4527"}]}`. Add `"brandExact":true` at the top level only to keep it across schemes. For defaults use `{}`.
 
 ```sh
 node /absolute/path/to/ui-colors/scripts/system.mjs --request request.json --out NEW_OUTPUT_DIRECTORY
@@ -76,21 +75,22 @@ Deliver `preview.html`, `system.css`, `system.json`, `tokens.dtcg.json` (plus th
 
 Token reference page: one row per declared token, none undeclared, values true in every theme, copy text exactly `var(--name)`, and a component said to use a token changes when it does ([rules](references/system.md#token-reference-page)).
 
-Before you report, read:
+Before reporting, check the following.
 
 1. The CLI's summary line, per mode: weakest solid's APCA Lc, contrast pairs under their APCA threshold, the series' smallest CVD ΔE, and any `WARNING`.
-2. In `system.json`, each mode's `apca` thresholds and anchor report (`inOrder`, `inRange`, `gamut.clipDE`).
-3. `solidLabels` (each family's light or dark label — white first —, `moved`, `hoverRoom`, `cusp`, `whiteRejected`) and `solidLabelContrast` (APCA Lc against that label, ≥ `apca.solid`: 45, 60 in contrast modes). Text on a role's solid uses `--colors-<role>-on-solid`. Yellow, amber and lime (the `brightHues` window) always take dark text on a cusp-bright solid.
-4. `keyRun` (9–12 evenly spaced in Lc, and any `deviations`), `contrast.summary.failures`, `hover.summary.failures`, `seriesCvd`, the series' `lcOnSurface` and contrast modes' `targetLift`.
+2. In `system.json`, read each mode under `modes.<id>`. Check `apca` and `anchorReport` (`inOrder`, `inRange`, `gamut.clipDE` if clipped).
+3. Read `solidLabels` and `solidLabelContrast` by family (`roles.primary` for primary). Check the label, `moved`, any `hoverRoom`, `cusp` or `whiteRejected`, and Lc against `apca.solid`. Use `--colors-<role>-on-solid` even on bright solids that take dark text.
+4. Check `keyRun.<family>.deviations` (steps 9 to 12), `contrast.summary.failures`, `hover.summary.failures`, `seriesCvd`, `series[].lcOnSurface` and contrast modes' `targetLift`.
 5. With `neutrals`: each mode's `neutralSources` and `separation` (surface 1 vs ground 1, OKLab ΔE ≥ 2).
 
+Examples: button `primary-on-solid` on `primary-solid`, card `fg` on `bg-subtle`, table `fg` on `bg-muted`. Add `--colors-` in CSS. Match `fg` and `bg` without the prefix in each mode's `contrast.pairs`. Compare `lc` (sRGB) and `lcP3` (when present) to `threshold`. Report these pair values even if rounding differs from `solidLabelContrast`. Request missing pairs with `contrastPairs`.
 Then report modes, generator, hue set, gamut, roles as resolved (an anchor can move a role), any anchor that broke contrast order or was clipped, and the contrast and CVD misses as found. They are reported, never fixed, so don't claim a pair passes because the steps are APCA-placed; raise `apca` for body text.
 
 Panel embedded in a host page: check it on light and dark hosts ([Host contrast](references/system.md#host-contrast)).
 
 ## Source palettes (`scripts/generate.cjs`)
 
-Use the bundled offline generator; do not estimate swatches, translate hue angles between color spaces, or recreate the math in prose. It carries the source project's color core and Prime scheduler ([engine](references/engine.md)). Node.js 22+ is the only runtime requirement; no repository, network or npm installation is needed.
+Use the bundled offline generator with its [color core and Prime scheduler](references/engine.md). Never estimate swatches, translate hue angles between spaces or recreate the math in prose. No checkout, network or npm install is needed.
 
 ### Understand the request
 
@@ -112,7 +112,7 @@ Read [the request contract](references/requests.md) to construct the input JSON.
 node /absolute/path/to/ui-colors/scripts/generate.cjs --request request.json --out NEW_OUTPUT_DIRECTORY
 ```
 
-Resolve the skill directory from this SKILL.md's location; do not assume the project checkout exists. The output directory must be new. If Node is unavailable, report that blocker; do not fabricate generated results or silently install a runtime.
+If Node is unavailable, report the blocker. Never invent results or silently install a runtime.
 
 Deliver `preview.html`, `palettes.css`, `palettes.json`, and `sources.json`. Open the preview when a local browser is available. Check output counts, requested Base/Prime groups, tone-order diagnostics and any Prime center limiting before describing the result. Preserve float64 JSON/CSS values; hex may be an additional rounded sRGB presentation only. Do not reinterpret Display P3 values as sRGB hex.
 

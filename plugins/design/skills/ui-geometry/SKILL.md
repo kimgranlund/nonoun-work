@@ -11,14 +11,14 @@ Contents: [Route](#route) · [Axioms](#axioms) · [Presets](#presets) · [Proced
 
 ## Route
 
-Use Node.js 22 or newer for the bundled scripts.
+Use Node.js 22 or newer. Run commands here, replacing placeholders in angle brackets.
 
-Read the row whose question is open. Paths are relative to this file.
+Read the relevant row. Paths are relative to this file.
 
 | Question | Read | Load when |
 |---|---|---|
 | What is a length (h, r, a gap, a card corner) at n, density or κ? | `scripts/derive.mjs` (Procedure step 3), then `references/equations.md` at its section | Always for a number; read the section only to explain or extend it |
-| What do a container's padding, gap and radius come to, inside out? | `node scripts/derive.mjs --containers`; `references/equations.md` › 19 | Laying out a card, menu, list, table, form, dialog or page |
+| What do a container's padding, gap and radius come to, inside out? | `node scripts/derive.mjs --n <n> --containers`, then Procedure step 2 for button ends. See `references/equations.md` › 19 | Laying out a card, menu, list, table, form, dialog or page |
 | What does a symbol or term mean here? | `references/terms.json` | A symbol or word could be read two ways, or a sibling skill uses it |
 | Which system does an existing project follow? | `references/fit.md` | Fitting, auditing or comparing a project's lengths |
 | What must a showcase show, and at which lengths? | `references/showcase.md` | Asked for a showcase; the canvas, packing and checks belong to ui-showcase-bento |
@@ -36,9 +36,9 @@ Read the row whose question is open. Paths are relative to this file.
 1. **Line and unit.** F = n. A length is a line a·n + b: a multiple of q = a_q·n + b_q, or its own line in an exact preset. A nested scope with its own n′ restarts the whole system.
 2. **Inset.** I_δ is one value per density. Density reaches spacing only through I.
 3. **Control.** g_c is the fixed gutter, m_c = I − g_c the margin, S the slot, h = S + 2I the height.
-4. **Frames.** A card's depth d moves `spacing.depthStep`·ΔI per density step (one q in standard: 3q, 4q, 5q), so cards grow with their contents; popover and dialog follow at ¾d and 1½d. A panel of controls is a card at d = 2I. A page section shares the page edge and pads only above and below. Segmented hosts and control frames (menu, listbox) both pad d_c = ¾q around items h − 2d_c, so one item plus its padding is exactly h.
+4. **Frames.** A card's depth d moves `spacing.depthStep`·ΔI per density step (one q in standard: 3q, 4q, 5q), so cards grow with their contents. Use the padding column for popovers and dialogs. Their ¾d and 1½d captions describe standard. Affine uses I and h (7q and 38q at 16px). A panel of controls is a card at d = 2I. A page section shares the page edge and pads only above and below. Segmented hosts and control frames (menu, listbox) both pad d_c (affine m_c, standard ¾q before snapping) around items h − 2d_c, so one item plus its padding is exactly h.
 5. **Curvature.** κ ∈ [0, 1] is set per dial: control, frame, card and panel (the `--kappa-*` flags). Layout has no curvature. Radii are concentric within a stratum, and the chain restarts at a stratum boundary.
-6. **Spacing.** Every gap is a row of the gap table (`references/equations.md` › 7). The main ones: the full padding p (the depth d in a card) between groups, under a header and before actions, half of it (p/2) between blocks inside a group, the label inset 2I between form fields and table columns, I under a group caption, g_c under a field label and between parts that belong together, or 0 between joined parts. Three label levels, three gaps. Text sits at T = 2I from the edge of every control, menu, list and table, so text in a stack lines up.
+6. **Spacing.** Use the gap table (`references/equations.md` › 7). In a card use the full padding d between groups, under a header and before actions, d/2 between blocks in a group. Use 2I between table columns, I under a group caption, 0 between joined parts. Read the Form row for field and label gaps.
 7. **Floors.** Hit targets, the focus ring width (2px) and the reading measure are set in px and characters, not q. The geometry is checked against them, never scaled to fit them.
 8. **Elevation.** A shadow is L layers in a geometric series. A level scales their lengths, never their alpha, so a higher level casts a wider halo, not a darker one. A recess takes the inset series, with its own L_i and B_i.
 9. **Strata.** Controls, collections, containers and layout each own their constants. A stratum reads only the values its row of the Strata table names, all from strata below it, so each can be fitted, tuned or adopted alone.
@@ -53,19 +53,19 @@ To define another system, write a JSON file with any of the keys from `PRESETS.s
 
 ## Procedure
 
-1. Fix the preset, n, δ, κ for each stratum and d. The default is affine (`--preset ladder` or `standard` for the 30 and 32px unit systems; an `--archetype` starts from standard). Dial defaults: in the unit presets δ = default, κ = κ_s (½ for cards, so R = d + 2q) and d = 4; in affine r = n − 6 and d = S.
-2. Compute q, I, m_c and h. Then compute the stratum that is asked for, from `references/equations.md`.
-3. For a full table, run `node scripts/derive.mjs --n <n> --density <δ> --kappa <κ>`. Add `--kappa-<stratum>` (control, frame, card, panel) to split strata. Use `--card <d>`, `--width <px> --columns <N>` for a grid, `--preset <file.json>` for another system, `--archetype <name>` to start from an archetype's dials and print its bands, and `--json` for data. `--space product|content|brand` reads an affine space tier (n stays the product text size). `--viewport <px>` takes n from the fluid scale; `--dpr <x>` lists lengths off the device grid. For every container's padding, gap and radius run `--containers [--card 4 --nest 0.5]` (section 19; `--popover`/`--dialog` fix those depths). For shadows run `--elevation <level|s|all> [--layers 5] [--scheme dark]` (`inset-<level>` or `inset` for recesses). Its header lists every flag.
-4. Check that the identities below hold. A value that breaks one is wrong.
+1. With just n, keep the defaults (affine, default density, κ = 0.75, d = S). At 16px run `node scripts/derive.mjs --n 16 --containers` (q = 1px). Button h = 38q, r = 10q, card d = 24q, R = 19q, table row h = 38q, cell control = 24q.
+2. Omit `--containers` for q, I, m_c, h and button ends. At 16px the shared text edge T = 14q applies to inputs and table edges. Override it on both sides of a text-only affine button with the full table's `button end` = 19q (h/2). Affine ignores density changes. Ladder and standard default to κ_card = ½ and d = 4q at default density.
+3. Full table: `node scripts/derive.mjs --n <n>` (px). Options: `--preset <name-or-file.json>`, `--density <δ>`, `--kappa <κ>` (all strata) or `--kappa-<stratum> <κ>` (control, frame, card, panel), `--card <d>` in q, `--width <px> --columns <N>` for a grid, `--json` for data. Affine `--space product|content|brand` keeps n as product text size. `--viewport <px>` sets n from the fluid scale. `--dpr <x>` flags off-grid lengths. Add `--containers` for padding, gaps and radii (› 19). Use `--elevation all` for shadows or `--elevation inset` for recesses. See the script header for other flags.
+4. Check that the identities below hold. Use only identities for the chosen preset.
 5. Report a table with the columns symbol, expression, q, px. Flag any px that falls off the whole-pixel grid.
 
 ## Identities
 
-- h = S + 2I. m_c + g_c = I. The inline height is h_o = h − 2m_c = S + 2g_c. Menu rows and segments are items of h − 2d_c (26 at 14px with d_c = ¾q), so one item padded d_c is h. Checked: `checkIdentities()` in "identities hold at every density", with a mutated table that must fail.
-- Text sits at T = 2I in a control, a menu row (d_c + (T − d_c)), a list row and a table's edge cell. One left edge: headings, captions, loose text, shapes and unframed marks (checkbox, radio, switch) all start on the content edge. Text inside a shape sits at T; a field label sits at T over its control's value, and so does a group caption over shapes that hold text (a wrapper padded T, `references/equations.md` › 4b). Checked: "one left edge" and "menu and listbox text sits at T".
-- An icon of size a sits I + (S − a)/2 from the control edge. A label sits 2I in, or 2I + S after a leading icon. Built without wrappers: padding 2I at a text edge and I at an icon edge, an S-square icon box, a gap I. Checked: "controls pad by edge". A native select's caret: one `--caret-inset` for the slot and `padding-inline-end` (› 4).
+- h = S + 2I. m_c + g_c = I. The inline height is h_o = h − 2m_c = S + 2g_c. Menu rows and segments are items of h − 2d_c (standard: 26 at 14px with d_c = ¾q), so one item padded d_c is h. Checked: `checkIdentities()` in "identities hold at every density", with a mutated table that must fail.
+- Text sits at T = 2I in a text field, a menu row (d_c + (T − d_c)), a list row and a table's edge cell. One left edge: headings, captions, loose text, shapes and unframed marks (checkbox, radio, switch) all start on the content edge. A field label sits at T over its control's value, and so does a group caption over shapes that hold text (a wrapper padded T, `references/equations.md` › 4b). Checked: "one left edge" and "menu and listbox text sits at T".
+- Use `button end` for an empty button end and `end cell` for an icon or chevron when listed (› 3). Otherwise pad a text edge 2I and an icon edge I, with an S-square icon box and gap I. The glyph starts at I + (S − a)/2 and the label follows at 2I + S. Checked: "controls pad by edge". A native select uses `--caret-inset` for both slot and `padding-inline-end` (› 4).
 - r(0) = 0, r(κ_s) = soft, r(1) = h/2. r is continuous and monotonic. Checked: "curvature passes through square, soft and pill" and "curvature is continuous, monotonic and never above h/2".
-- For a card at d > 0 and κ_card > 0, R − d = min(r(κ_card), soft) (at κ_card 0 the card is square, R = 0): 2q at the standard preset's κ_card ½, so every card's content corner is 2q. Checked: "standard cards default to κ ½".
+- Affine card R = h/2 regardless of d. For a concentric card (standard or ladder) at d > 0 and κ_card > 0, R − d = min(r(κ_card), soft) (at κ_card 0 the card is square, R = 0): 2q at the standard preset's κ_card ½, so its content corner is 2q. Checked: "standard cards default to κ ½".
 - Nesting at f: depth (1 − f)·d, inset e = f·d. A corner nested e in: 0 at e = 0, else clamp(R/2, max(R − e, e), R). Checked: "nesting keeps the parent curve", "nested corners floor at half".
 - No radius is negative or larger than half its box. Checked: "chains never go negative at square".
 - Mixed corners stay at or under h/2, or CSS scales them all and a small one goes square (`references/equations.md` › 5; runs › 7).
@@ -87,9 +87,9 @@ Four strata, each with its own constants and κ, read as axiom 9 says. Checked: 
 | Stratum | Members | Owns | Reads | Concentric chain |
 |---|---|---|---|---|
 | 1 controls | button, input, select, chip, marks, icons | q, I, S, h, κ_control | — | r → r − m_c → r − I |
-| 2 collections | listbox, menu, segmented, flush list, table, inset list, toolbar | items h − 2d_c (menus, segments) in a d_c = ¾q inset; rows h with an r outline (lists, tables); κ_frame | h, r(κ), T | r_f = min(r, soft) → item r_f − d_c |
-| 3 containers | card, dialog (1½d), popover (¾d), panel (a card at 2I) | d by density, κ_card, nesting, elevation | r(κ), content edge | R = d + min(r(κ_card), soft) → R − f·d |
-| 4 layout | page, grid, region, section | M = 4I, G = M/2, columns, breakpoints; the flow gaps and section padding, in F | I, F, minimum card width | — |
+| 2 collections | listbox, menu, segmented, flush list, table, inset list, toolbar | items h − 2d_c (menus, segments) in a d_c inset; rows h with an r outline (lists, tables); κ_frame | h, r(κ), T | r_f = min(r, soft) → item r_f − d_c |
+| 3 containers | card, dialog, popover, panel (a card at 2I) | d by density, κ_card, nesting, elevation | h, I, r(κ), content edge | affine R = h/2, concentric cards as in Identities |
+| 4 layout | page, grid, region, section | margin M, gutter G, columns, breakpoints; the flow gaps and section padding, in F | I, F, minimum card width | none |
 
 A control in a card reads κ_control, never the card's R. Two strata share one chain only when their κ are equal. `derive.mjs` tags every length with its stratum; `--stratum <name>` prints one.
 
@@ -101,7 +101,7 @@ Check a token reference page for the fitted system against its stylesheet, not b
 
 ## Commands
 
-Run from this folder. Done means all five are green.
+After editing the skill, run all five checks here.
 
 - `node --test`: the identities, calculator, fitter, terms and generated blocks.
 - `node scripts/docs.mjs --check`: the generated tables in `references/` match their sources (`docs.mjs` rewrites them).
@@ -111,7 +111,7 @@ Run from this folder. Done means all five are green.
 
 ## Files
 
-Paths are relative to this file's folder. Run the calculator by its full path from any folder.
+The calculator also works by full path.
 
 - `references/equations.md`: every equation, sections 1 to 21, worked at n = 14 in the standard preset (19 container ladder, 20 archetypes, 21 lines and exact presets). `references/lines.md`: every row as a line.
 - `references/fit.md`: the strata, the lengths.json roles (a generated table), how the unit and κ are inferred, the report template, the canvas, and compact controls on a fixed page grid.

@@ -818,6 +818,22 @@ function checkNames(files) {
   for (const [path, text] of files) for (const w of FORBIDDEN) { const i = text.toLowerCase().indexOf(w); if (i >= 0) f.push(`${path}: contains a host-project name at offset ${i}`); }
   return f;
 }
+// Resolve the example against the generated contract, including both gamuts.
+function checkExamplePairs(doc, system) {
+  const problems = [];
+  for (const part of ['button', 'card', 'table']) {
+    const match = doc.match(new RegExp(part + ' `([a-z-]+)` on `([a-z-]+)`'));
+    if (!match) { problems.push('missing contrast example for ' + part); continue; }
+    const [, fg, bg] = match;
+    for (const [id, mode] of Object.entries(system.modes)) {
+      const row = mode.contrast.pairs.find(p => p.fg === fg && p.bg === bg);
+      if (row?.intent !== (part === 'button' ? 'label' : 'text') || ![row.lc, row.lcP3, row.threshold].every(Number.isFinite))
+        problems.push(`${id}: no measured ${part} pair ${fg} on ${bg}`);
+    }
+  }
+  return problems;
+}
+
 // 15b. Entry files: every relative Markdown link in SKILL.md and references/*.md resolves to a file the skill ships, and
 // SKILL.md stays under the host's 18,000-character limit. `files` is [path, text] pairs; `exists` takes a skill-relative path.
 function checkEntry(files, exists) {
@@ -1510,6 +1526,7 @@ try {
     'terms: concepts complete and linked, roles catalogued both ways (default, light-dark, cross, tinted)': () => checkTerms(TERMS, [j1, j2, j6, j7]),
     'terms: every concept used under its term or alias, no avoided phrase, every concrete name emitted': () => checkTermsInDocs(TERMS, DOCS, REFS, [j1, j2, j6, j7]),
     'invariants: no host-project name anywhere in the skill': () => checkNames(SKILL_FILES),
+    'entry: the component examples have measured pairs in every mode': () => checkExamplePairs(DOCS[0], j1),
     'entry: every relative link in SKILL.md and the references resolves; SKILL.md under 18,000 characters': () => checkEntry(REF_MD.map((r) => [r, readText(r)]), (p) => existsSync(skillRoot + p)),
     'invariants: Display P3 by default (system and palette preset)': () => checkTargets(j1, presetJson),
     'closure: request keys in system.mjs and system.md match; preset.mjs keys documented': () => checkKeyClosure(KEYS_SRC, DOCS[1], ALLOWED_SRC, readText('references/requests.md')),
@@ -1657,6 +1674,7 @@ try {
   control('a concept naming a variable no run emits', () => { const x = clone(TERMS); x.concepts.find((c) => c.id === 'backdrop').names.push('--colors-bg-veil'); return checkTermsInDocs(x, DOCS, REFS, [j1, j2, j6, j7]); });
   control('a host-project name in a reference', () => checkNames([['references/x.md', 'Made for ' + FORBIDDEN[0].toUpperCase() + ' UI.']]));
   control('a link to a file the skill does not ship', () => checkEntry([['references/x.md', 'See [the contract](../recipes/NOPE.md).']], (p) => existsSync(skillRoot + p)));
+  control('an unmeasured card pair', () => checkExamplePairs(DOCS[0].replace('card `fg`', 'card `missing`'), j1));
   control('a SKILL.md of 18,000 characters', () => checkEntry([['SKILL.md', 'x'.repeat(18000)]], (p) => existsSync(skillRoot + p)));
   control('a description that is not a plain YAML scalar', () => checkEntry([['SKILL.md', '---\nname: x\ndescription: Generate HCT color: source palettes\n---\n']], (p) => existsSync(skillRoot + p)));
   control('a default system targeting sRGB', () => { const x = clone(j1); x.target = 'srgb'; return checkTargets(x, presetJson); });
