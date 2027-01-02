@@ -1,8 +1,12 @@
 """Offline land-batch integration cases, including a bare file-only origin."""
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import os
 import py_compile
+import re
+import runpy
+import time
 from pathlib import Path
 import shlex
 import shutil
@@ -70,7 +74,7 @@ class Landing(unittest.TestCase):
         self.git("config", "user.email", "test@example.invalid")
         self.git("init", "--bare", "-q", str(self.origin))
         self.git("remote", "add", "origin", str(self.origin))
-        for file in ("land-batch.py", "join-prs.py", "finish-release.py", "fill-release-report.py",
+        for file in ("land-batch.py", "release-check-local.py", "../plugins/sdlc/scripts/check_pool.py", "join-prs.py", "finish-release.py", "fill-release-report.py",
                      "read-release-back.py", "../plugins/sdlc/scripts/iso_dates.py"):
             dest = self.root / "scripts" / file
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -122,9 +126,36 @@ print('no sign')
         self.draft.write_text(json.dumps([dict(pr=123, head=self.checked)]))
         (self.folder / "join-prs.json").write_text(json.dumps(dict(path=str(self.tree), remaining=[],
             joined=[["123", self.checked]], tip=self.checked, base=self.base)))
-        self.log.write_text(f"batch report: commit {self.checked}, base {self.base} ({self.base})\n"
-                            "batch report: selected jobs ok, 17 jobs, 4.1s\n"
-                            "batch report: design gate ok, 3 checks, 1.0s\n")
+        self.report(self.checked)
+
+    def report(self, head, old_head=None, **changes):
+        names = [f"job-{i}" for i in range(17)]
+        rows = {"selected jobs": "ok, 17 jobs, 1 taken over, 4.1s",
+                "design gate": "ok, 3 checks, ran whole, 1.0s"}
+        def save(run, commit, selected, carried, jobs):
+            folder = self.folder / run
+            folder.mkdir(exist_ok=True)
+            plan = dict(run=run, head=commit, base=self.base, tools=[], selected=dict.fromkeys(selected), carried=carried)
+            data = json.dumps(plan).encode()
+            (folder / "plan").write_bytes(data)
+            results = [dict(name=n, rc=0) for n in jobs]
+            checksum = hashlib.sha256(data + json.dumps(results, sort_keys=True).encode()).hexdigest()
+            (folder / "results").write_text(json.dumps(dict(jobs=results, checksum=checksum)))
+
+        carried = {names[-1]: "batch-earlier"}
+        save("batch-earlier", old_head or self.base, names[-1:], {}, names[-1:])
+        save("batch-current", head, names, carried, names[:-1])
+        proof = dict(run="batch-current", head=head, base=self.base, selected=sorted(names), ran=names[:-1],
+                     carried=carried, rows=rows)
+        proof.update(changes)
+        raw = json.dumps(proof).encode()
+        key = hashlib.sha256(raw).hexdigest()
+        path = self.folder / f"batch-{key}.json"
+        path.write_bytes(raw)
+        self.log.write_text(f"batch report: commit {head}, base {self.base} ({self.base})\n"
+                            f"batch report: selected jobs {rows['selected jobs']}, proof {key}\n"
+                            f"batch report: design gate {rows['design gate']}\n")
+        return path
 
     def land(self, go=True, error=None, approved=None, signs=(), **env):
         command = [sys.executable, "scripts/land-batch.py", "trial", "--local", self.log, "--draft", self.draft]
@@ -188,7 +219,7 @@ print('no sign')
         self.commit(self.tree, "test_old.py", "@skip\ndef test_one(): pass\n")
         self.main = self.commit(self.root, "docs/work/test_main.py", "def test_main(): pass\n")
         self.git("push", "-q", "origin", "main")
-        self.log.write_text(self.log.read_text().replace(self.checked, self.git("rev-parse", "trial")))
+        self.report(self.git("rev-parse", "trial"))
         before = self.snapshot()
         for go in (False, True):
             output = self.land(go=go, error="require --approved")
@@ -279,7 +310,7 @@ print('no sign')
             self.git("commit", "-qm", "linked rule", tree=tree)
         self.main = self.git("rev-parse", "main")
         self.git("push", "-q", "origin", "main")
-        self.log.write_text(self.log.read_text().replace(self.checked, self.git("rev-parse", "trial")))
+        self.report(self.git("rev-parse", "trial"))
         self.land(error="not a regular judge module")
         self.unlanded()
 
@@ -329,11 +360,174 @@ print('no sign')
         self.land(error="long dash in added line")
         self.unlanded()
 
+    def batch_fixture(self):
+        # Keep the real check.sh, selector, pool and batch driver. Only
+        # the payloads, skill audit and design check are stand-ins.
+        for name in ("check.sh", "check_select.py", "check_pool.py"):
+            shutil.copyfile(HERE.parent / SDLC / name, self.tree / SDLC / name)
+        (self.tree / "plugins/sdlc/skills").mkdir()
+        shell = (self.tree / SDLC / "check.sh").read_text()
+        scripts = self.tree / "scripts"
+        for file in re.findall(r'"\$root/../../scripts/([\w.-]+)"', shell):
+            (scripts / file).touch()
+        shutil.copyfile(HERE / "release-check-local.py", scripts / "release-check-local.py")
+        (scripts / "plugin-tests.py").write_text("""
+def names(top): return []
+def pick(top, paths): return set()
+if __name__ == '__main__': print(0)
+""")
+        (scripts / "check-design.sh").write_text('echo design >> "$TRACE"\necho "design gate: 1 checks, 0 failed, 0s"\n')
+        (scripts / "check-skill-tests.py").write_text("""
+import os, sys
+if sys.argv[1] == 'report' and os.getenv('BAD_AUDIT'):
+    sys.exit('FAIL skill-tests: missing observation')
+""")
+        self.job = """
+import os, sys, time
+from pathlib import Path
+name = Path(__file__).name
+with open(os.environ['TRACE'], 'a') as stream:
+    print(name, file=stream)
+if name == os.getenv('BLOCK'):
+    time.sleep(25)
+if name == os.getenv('RED'):
+    sys.exit(1)
+"""
+        (scripts / "check-packaging.py").write_text(self.job)
+        (self.tree / SDLC / "check.py").write_text(self.job)
+        # The driver probes an ordinary interpreter with local bytecode.
+        # Keep the caller's sitecustomize out of this isolated toolchain.
+        self.env.pop("PYTHONPATH", None)
+        self.env.update(GITHUB_ACTIONS="false", SDLC_CHECK_JOBS="1", SDLC_CHECK_RECORD=str(self.folder / "check.json"))
+        node = self.root.parent / "node"
+        node.write_text("#!/bin/sh\necho v22.1.2\n")
+        node.chmod(0o755)
+        self.env["PATH"] = str(node.parent) + os.pathsep + self.env["PATH"]
+        self.start = self.commit(self.tree, ".github/workflows/release-check.yml", "node-version: 22\n")
+        for name in ("traces.py", "report.py", "footprint.py"):
+            (self.tree / SDLC / name).write_text(self.job)
+        self.commit(self.tree, SDLC + "board.py", self.job)
+        self.long = [sys.executable, "scripts/release-check-local.py", "--changed", self.start]
+        self.trace.write_text("")
+
+    def batch_check(self, *args, status=0, **env):
+        self.trace.write_text("")
+        result = subprocess.run(self.long + list(args), cwd=self.tree, env=dict(self.env, **env),
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=35)
+        self.assertEqual(result.returncode, status, result.stdout)
+        self.output = result.stdout
+        return self.trace.read_text().splitlines()
+
+    def test_repair(self):
+        self.batch_fixture()
+        self.assertEqual(self.batch_check(RED="report.py", status=1),
+                         ["traces.py", "report.py", "check.py", "board.py", "footprint.py", "check-packaging.py", "design"])
+        ordinary = self.folder / "check.json.changed"
+        first = ordinary.read_bytes()
+        self.assertEqual(json.loads(first)["jobs"]["report"]["rc"], 1)
+        head = self.commit(self.tree, SDLC + "board.py", self.job + "# repair\n")
+        self.assertEqual(self.batch_check("--rerun"),
+                         ["report.py", "check.py", "board.py", "check-packaging.py", "design"])
+        self.assertEqual(ordinary.read_bytes(), first)
+        self.assertIn("6 jobs, 2 taken over", self.output)
+        self.assertIn("1 checks, ran whole", self.output)
+        check = runpy.run_path(str(self.tree / "scripts/land-batch.py"))["checked_commit"]
+        self.assertEqual(check(self.output.encode(), self.start, self.folder), head)
+        self.assertEqual(self.batch_check("--rerun"), ["design"])
+        self.assertIn("6 jobs, 6 taken over", self.output)
+        self.assertEqual(check(self.output.encode(), self.start, self.folder), head)
+        self.assertEqual(self.batch_check("--rerun", BAD_AUDIT="1", status=1), ["design"])
+        self.assertNotIn(", proof ", self.output)
+        latest = json.loads((self.folder / "batch-last.json").read_bytes())
+        results = self.folder / latest["run"] / "results"
+        record = json.loads(results.read_bytes())
+        record["jobs"].append(dict(name="report", rc=0))
+        results.write_text(json.dumps(record))
+        self.batch_check("--rerun", status=2)
+        self.assertIn("checkpoint or plan changed", self.output)
+        self.long[-1] = head
+        self.batch_check("--rerun", status=2)
+        self.assertIn("different batch base", self.output)
+
+    def test_missing_retry_tool(self):
+        self.batch_fixture()
+        self.long[-1] = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.commit(self.tree, SDLC + "run-selftest.sh", 'echo run >> "$TRACE"\n')
+        # Hide any installed shellcheck so removing the stand-in is conclusive.
+        tools = self.root.parent
+        for name in ("bash", "dirname", "git", "mktemp", "python3", "rm", "uname"):
+            (tools / name).symlink_to(shutil.which(name))
+        self.env["PATH"] = str(tools)
+        shellcheck = tools / "shellcheck"
+        shellcheck.write_text('#!/bin/sh\necho shellcheck >> "$TRACE"\nexit 1\n')
+        shellcheck.chmod(0o755)
+        self.assertIn("shellcheck", self.batch_check(status=1))
+        shellcheck.unlink()
+        self.batch_check("--rerun", status=2)
+        self.assertIn("selected jobs missing from queue: shellcheck", self.output)
+        self.assertNotIn(", proof ", self.output)
+        shellcheck.write_text('#!/bin/sh\necho shellcheck >> "$TRACE"\n')
+        shellcheck.chmod(0o755)
+        self.assertEqual(self.batch_check("--rerun"), ["shellcheck", "design"])
+        self.assertIn("4 jobs, 3 taken over", self.output)
+
+    def test_missing_selected_job(self):
+        self.batch_fixture()
+        # The fixture has no docs layout, so docs-repo is legitimately absent.
+        self.long[-1] = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.commit(self.tree, "docs/test.md", "note")
+        self.assertEqual(self.batch_check(), ["check.py", "check-packaging.py", "design"])
+        file = SDLC + "check.sh"
+        shell = (self.tree / file).read_text()
+        job = 'job full traces python3 "$root/scripts/traces.py" selftest'
+        self.long[-1] = self.commit(self.tree, file, shell.replace(job, f"if false; then {job}; fi"))
+        self.commit(self.tree, SDLC + "traces.py", self.job + "# change\n")
+        self.batch_check(RED="traces.py", status=2)
+        self.assertIn("selected jobs missing from queue: traces", self.output)
+        self.assertNotIn(", proof ", self.output)
+
+    def test_interrupted_batch(self):
+        self.batch_fixture()
+        with subprocess.Popen(self.long, cwd=self.tree, env=dict(self.env, BLOCK="board.py"),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as child:
+            deadline = time.monotonic() + 30
+            while child.poll() is None and time.monotonic() < deadline:
+                if "board.py" in self.trace.read_text():
+                    break
+                time.sleep(.05)
+            child.terminate()
+            output, _ = child.communicate(timeout=10)
+            self.assertIn("board.py", self.trace.read_text(), output)
+            self.assertNotEqual(child.returncode, 0, output)
+        self.assertEqual(self.batch_check("--rerun"), ["board.py", "footprint.py", "check-packaging.py", "design"])
+        self.assertIn("6 jobs, 3 taken over", self.output)
+
+    def test_uncovered_job(self):
+        self.report(self.checked, ran=[f"job-{i}" for i in range(15)])
+        self.land(go=False, error="incomplete batch jobs")
+        self.report(self.checked, carried={"job-0": self.base})
+        self.land(go=False, error="incomplete batch jobs")
+        self.report(self.checked, old_head=self.main)
+        self.land(go=False, error="unrelated batch pass")
+        invented = [f"made-up-{i}" for i in range(16)]
+        self.report(self.checked, ran=invented, selected=sorted(invented + ["job-16"]))
+        self.land(go=False, error="batch report differs from recorded jobs")
+        self.report(self.checked)
+        (self.folder / "batch-earlier/results").unlink()
+        self.land(go=False, error="No such file")
+        self.report(self.checked)
+        (self.folder / "batch-current/results").write_text("{}")
+        self.land(go=False, error="checksum")
+        path = self.report(self.checked)
+        path.write_bytes(path.read_bytes() + b" ")
+        self.land(go=False, error="changed batch proof")
+        self.unlanded()
+
     def test_wrong_evidence(self):
         log = self.log.read_text()
         for old, new, reason in (("gate ok", "gate FAILED", "design gate"),
                                  (self.base, self.checked, "wrong long check base"),
-                                 (self.checked, self.base, "missing joined head")):
+                                 (self.checked, self.base, "different batch proof")):
             self.log.write_text(log.replace(old, new))
             self.land(error=reason)
         self.log.write_text(log)

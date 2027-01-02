@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Run the release check here the way release CI does (T-1352): its Node version and a Python that writes __pycache__.
 
-Usage: python3 scripts/release-check-local.py [--node <folder>] [--changed BASE]
+Usage: python3 scripts/release-check-local.py [--node <folder>] [--changed BASE [--rerun]]
        python3 scripts/release-check-local.py [--node <folder>] (--project PROJECT | --resume PROJECT) --results DIR (--reuse PREVIOUS | --fresh)
        python3 scripts/release-check-local.py selftest
 
 For a joined batch, --changed BASE runs the selected jobs and then the changed design gate even after a failure.
+After a repair or interruption add --rerun with the same base to keep unaffected passes.
 Use a clean checkout and set DESIGN_PLAYWRIGHT to the Playwright project for affected skills.
 With --project or --resume it reports the full check, design gate and browser suite, returning the first failure.
 Without a project it stops at the first failure of the full check or design gate. Before that:
@@ -21,6 +22,8 @@ its `run:` is one line that COVERED names.
 The machine-wide queue is not used here: docs/references/release.md starts this script through it.
 """
 import argparse
+import hashlib
+from pathlib import Path
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
@@ -536,7 +539,155 @@ def run(node, project=None, results=None, reuse=None, resume=False):
     return 0
 
 
-def batch(node, base):
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def write_json(path, value):
+    raw = json.dumps(value, sort_keys=True).encode()
+    temp = path.with_suffix(f'.{os.getpid()}.tmp')
+    temp.write_bytes(raw)
+    temp.replace(path)
+    return digest(raw)
+
+
+def batch_queue(run, queue, excluded):
+    """Select from the actual check.sh queue, before the skill audit instruments it."""
+    sys.path.insert(0, os.path.join(ROOT, 'plugins/sdlc/scripts'))
+    import check_select
+
+    inputs = json.loads((run / 'inputs').read_bytes())
+    wanted, paths, _ = check_select.selected_for(inputs['base'])
+    wanted = set(wanted)
+    carry = {}
+    latest = run.parent / 'batch-last.json'
+    if inputs['rerun']:
+        if not latest.exists():
+            raise Refused('no previous batch in this worktree, repeat without --rerun')
+        pointer = json.loads(latest.read_bytes())
+        old = run.parent / pointer['run']
+        data = (old / 'plan').read_bytes()
+        if digest(data) != pointer['digest']:
+            raise Refused('changed batch plan, repeat without --rerun')
+        prior = json.loads(data)
+        if any(prior[k] != inputs[k] for k in ('base', 'tools')) or subprocess.run(
+                ['git', 'merge-base', '--is-ancestor', prior['head'], inputs['head']], cwd=ROOT).returncode:
+            raise Refused('different batch base, tools or history, repeat without --rerun')
+        affected, edits, _ = check_select.selected_for(prior['head'])
+        paths = set(paths).union(edits)
+        wanted.update(affected)
+        wanted.update(prior['selected'])
+        # A disappearing tool must not erase a job from the previous queue.
+        excluded.difference_update(prior['selected'])
+        carry = passed_jobs(old, prior, partial=True)
+        for name in affected:
+            carry.pop(name, None)
+
+    files = {}
+    for path in sorted(queue.iterdir()):
+        name = path.read_bytes().split(b'\0', 1)[0].decode()
+        if name in files:
+            raise Refused('duplicate batch job: ' + name)
+        if name in wanted:
+            files[name] = path
+        else:
+            path.unlink()
+    missing = wanted - files.keys() - excluded
+    if missing:
+        raise Refused('selected jobs missing from queue: ' + ', '.join(sorted(missing)))
+    trace = run / 'audit'
+    trace.mkdir()
+    (trace / 'selected').write_text(''.join(p + '\n' for p in sorted(paths)))
+    carried = {}
+    for name, path in files.items():
+        if name not in carry:
+            continue
+        # An interrupted pool has not passed its audit. Replay only observations
+        # from the individual jobs whose passes we are keeping.
+        for suffix in ('.seen', '.name'):
+            src = old / 'audit' / (prior['selected'][name] + suffix)
+            if src.exists():
+                shutil.copyfile(src, trace / (path.name + suffix))
+        carried[name] = carry[name]
+        path.unlink()
+
+    plan = dict(inputs, selected={n: p.name for n, p in files.items()}, carried=carried)
+    key = write_json(run / 'plan', plan)
+    write_json(latest, dict(run=run.name, digest=key))
+    print(f'changed: {" ".join(files)}')
+    print(f'{len(carried)} jobs taken over, {len(files) - len(carried)} to run')
+
+
+def job_checkpoint(data, rows):
+    # check_pool.py's progress format. Read the data without executing the
+    # pool or requiring a completed CLI invocation to support progress.
+    return dict(jobs=rows, checksum=digest(data + json.dumps(rows, sort_keys=True).encode()))
+
+
+def finish_jobs(run, data):
+    # The final --results file is the pool's ordinary interface. If it also
+    # saved progress, the last checkpoint must agree with the final rows.
+    rows = json.loads((run / 'final').read_bytes())['jobs']
+    finished = job_checkpoint(data, rows)
+    path = run / 'results'
+    if path.exists():
+        if json.loads(path.read_bytes()) != finished:
+            raise ValueError('pool results differ from the last checkpoint')
+    else:
+        write_json(path, finished)
+
+
+def batch_run(folder, name, partial=False):
+    """Read direct passes only. Never count a carry as its own source."""
+    if not re.fullmatch(r'batch-[a-zA-Z0-9_-]+', name):
+        raise ValueError('invalid batch run name')
+    run = folder / name
+    data = (run / 'plan').read_bytes()
+    plan = json.loads(data)
+    if plan['run'] != name or not isinstance(plan['selected'], dict) or not isinstance(plan['carried'], dict):
+        raise ValueError('different batch plan')
+    passed = set()
+    if not partial or (run / 'results').exists():
+        record = json.loads((run / 'results').read_bytes())
+        if record['checksum'] != job_checkpoint(data, record['jobs'])['checksum']:
+            raise ValueError('job checkpoint or plan changed')
+        remaining = plan['selected'].keys() - plan['carried'].keys()
+        for row in record['jobs']:
+            if row['name'] not in remaining:
+                raise ValueError('unexpected batch job result')
+            remaining.remove(row['name'])
+            if type(row['rc']) is int and row['rc'] == 0 and 'not_run' not in row:
+                passed.add(row['name'])
+    return plan, passed
+
+
+def passed_jobs(run, plan, partial=False):
+    saved, ran = batch_run(run.parent, run.name, partial)
+    if saved != plan:
+        raise ValueError('batch plan changed while reading passes')
+    verify_sources(run.parent, plan)
+    passed = dict(plan['carried'])
+    passed.update(dict.fromkeys(ran, run.name))
+    return passed
+
+
+def verify_sources(folder, plan):
+    # Link every carried job directly to the pool that ran it, even after
+    # several interrupted retries. A summary from a retry is insufficient.
+    passed = plan['carried']
+    for source in set(passed.values()):
+        old, direct = batch_run(folder, source)
+        if (old['base'] != plan['base'] or old['tools'] != plan['tools']
+                or not re.fullmatch(r'[a-f0-9]{40}', old['head'])
+                or any(n not in direct for n, origin in passed.items() if origin == source)
+                or subprocess.run(['git', 'merge-base', '--is-ancestor', plan['base'], old['head']], cwd=ROOT).returncode
+                or subprocess.run(['git', 'merge-base', '--is-ancestor', old['head'], plan['head']], cwd=ROOT).returncode):
+            raise ValueError('unrelated batch pass or missing result')
+
+
+def batch(node, base, rerun):
+    proof = None
+    taken = 0
     head, target = '?', '?'
     rows = {'selected jobs': 'not run', 'design gate': 'not run'}
     failures = []
@@ -555,11 +706,18 @@ def batch(node, base):
         if subprocess.run(['git', 'merge-base', '--is-ancestor', target, head], cwd=ROOT).returncode:
             raise Refused(f'base {base} is not an ancestor of {head}')
         result = 0
-        with prepared(node) as (env, _, _):
+        with prepared(node) as (env, _, version):
             if env.get('GITHUB_ACTIONS') == 'true':
                 raise Refused('run the batch locally: GitHub Actions skips design browser checks')
             if env.get('DESIGN_PLAYWRIGHT'):
                 env['DESIGN_PLAYWRIGHT'] = os.path.abspath(env['DESIGN_PLAYWRIGHT'])
+            folder = Path(git('rev-parse', '--absolute-git-dir'))
+            run = Path(tempfile.mkdtemp(prefix='batch-', dir=folder))
+            tools = [version, shutil.which('node', path=env['PATH']), shutil.which('python3', path=os.environ['PATH']),
+                     env.get('PICTURE_PYTHONS')]
+            inputs = dict(head=head, base=target, tools=tools, rerun=rerun, run=run.name)
+            write_json(run / 'inputs', inputs)
+            env.pop('SDLC_BATCH_DIR', None)
             for name, (_, cmd, count), unit in zip(rows, CHECKS, ('jobs', 'checks')):
                 red = []
                 if not os.path.isfile(os.path.join(ROOT, cmd[1])):
@@ -567,8 +725,10 @@ def batch(node, base):
                     result = result or 2
                     continue
                 try:
-                    rc, total, note, seconds = stream(cmd + ['--changed', target], count, env, red,
-                                                design_gate=name == 'design gate')
+                    design = name == 'design gate'
+                    part_env = env if design else dict(env, SDLC_BATCH_DIR=str(run), SDLC_BATCH_RETRY='1' if rerun else '')
+                    rc, total, note, seconds = stream(cmd + ['--changed', target], count, part_env, red,
+                                                      design_gate=design, release_part=True)
                 except OSError as exc:
                     failures.append(f'{name}: {exc}')
                     result = result or 2
@@ -580,13 +740,43 @@ def batch(node, base):
                 if any(line.startswith(('skip design browser checks:', 'changed: selecting the jobs failed'))
                        for line in red):
                     rc = rc or 2
+                if not design and (run / 'plan').is_file():
+                    data = (run / 'plan').read_bytes()
+                    pointer = json.loads((folder / 'batch-last.json').read_bytes())
+                    if pointer != dict(run=run.name, digest=digest(data)):
+                        raise Refused('batch plan changed during checks')
+                    plan = json.loads(data)
+                    taken = len(plan['carried'])
+                    if not rc:
+                        finish_jobs(run, data)
+                        passed = passed_jobs(run, plan)
+                        if (any(plan[k] != v for k, v in inputs.items()) or set(plan['selected']) != set(passed)
+                                or int(total) + taken != len(passed) or note):
+                            red.append('batch: missing or unverified selected job')
+                            rc = 2
+                        else:
+                            proof = dict(head=head, base=target, run=run.name, selected=sorted(passed),
+                                         ran=sorted(set(passed) - plan['carried'].keys()), carried=plan['carried'])
+                    if total != '?':
+                        total = str(int(total) + taken)
+                elif not design and not rc:
+                    red.append('batch: missing job plan')
+                    rc = 2
                 if rc:
                     failures.extend(red)
                 status = f'FAILED (exit {rc})' if rc else 'ok' + note
                 if total == '0' and not rc:
                     status = 'not run (none selected)'
-                rows[name] = f'{status}, {total} {unit}, {seconds:.1f}s'
+                reuse = 'ran whole' if design else f'{taken} taken over'
+                rows[name] = f'{status}, {total} {unit}, {reuse}, {seconds:.1f}s'
                 result = result or rc
+        if git('rev-parse', 'HEAD') != head or git('status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'):
+            (run / 'plan').unlink(missing_ok=True)
+            raise Refused('batch commit or tree changed during checks')
+        if not result and proof:
+            key = write_json(run / 'proof', dict(proof, rows=rows))
+            (run / 'proof').replace(folder / f'batch-{key}.json')
+            rows['selected jobs'] += f', proof {key}'
         return result
     finally:
         print(f'batch report: commit {head}, base {base} ({target})')
@@ -626,14 +816,17 @@ STAND_IN_CHECK = '''echo "full stand-in args [$*]"
 echo "python variables [${PYTHONDONTWRITEBYTECODE-}${PYTHONPYCACHEPREFIX-}]"
 if [ "$1" = --changed ]; then
     [ -z "${STAND_IN_FALLBACK:-}" ] || echo "changed: selecting the jobs failed (exit 1), so every fast job runs"
-    if [ -n "${STAND_IN_EMPTY:-}" ]; then
-        echo "nothing to check (base $2)"
-    elif [ -n "${STAND_IN_OPTIONAL:-}" ]; then
-        python3 jobs/check_pool.py run jobs/queue-optional --jobs 1
-    elif [ "$STAND_IN_FULL" = 2 ]; then
+    if [ "$STAND_IN_FULL" = 2 ]; then
         echo "mktemp: permission denied" >&2
     else
-        python3 jobs/check_pool.py run "jobs/queue-${STAND_IN_FULL:-0}" --jobs 1
+        mkdir "$SDLC_BATCH_DIR/queue"
+        if [ -n "${STAND_IN_OPTIONAL:-}" ]; then
+            cp jobs/queue-optional/* "$SDLC_BATCH_DIR/queue/"
+        elif [ -z "${STAND_IN_EMPTY:-}" ]; then
+            cp "jobs/queue-${STAND_IN_FULL:-0}/"* "$SDLC_BATCH_DIR/queue/"
+        fi
+        python3 scripts/release-check-local.py _batch_queue "$SDLC_BATCH_DIR" "$SDLC_BATCH_DIR/queue" "" || exit 2
+        python3 jobs/check_pool.py run "$SDLC_BATCH_DIR/queue" --jobs 1 --results "$SDLC_BATCH_DIR/final" --checkpoint "$SDLC_BATCH_DIR/plan" "$SDLC_BATCH_DIR/results"
         if [ -n "${STAND_IN_AUDIT:-}" ]; then
             echo "FAIL skill-tests: unobserved script"
             echo "skill-tests: 1 scripts, 0 observed, 1 errors"
@@ -720,10 +913,17 @@ def selftest():
         workflow = os.path.join(repo, WORKFLOW)
         put(workflow, STAND_IN_WORKFLOW)
         put(os.path.join(repo, 'plugins/sdlc/scripts/check.sh'), STAND_IN_CHECK)
+        put(os.path.join(repo, 'plugins/sdlc/scripts/check_select.py'),
+            '''import os
+def selected_for(base):
+    names = ["a"] if os.getenv("STAND_IN_OPTIONAL") else ["a", "b", "passing"]
+    return [] if os.getenv("STAND_IN_EMPTY") else names, [], None
+''')
         put(os.path.join(repo, 'scripts/check-design.sh'), STAND_IN_DESIGN)
         # Run the real pool inside the disposable checkout, including its failure logs.
         os.makedirs(os.path.join(repo, 'jobs'))
         shutil.copy(os.path.join(ROOT, 'plugins/sdlc/scripts/check_pool.py'), os.path.join(repo, 'jobs'))
+        shutil.copy(os.path.join(repo, 'jobs/check_pool.py'), os.path.join(repo, 'plugins/sdlc/scripts'))
         put(os.path.join(repo, 'jobs/queue-optional/first'), 'a\0echo\0NOT RUN: missing library\0')
         for code, failed in [('0', ''), ('1', 'a'), ('3', 'ab')]:
             for name in ('a', 'passing', 'b'):
@@ -806,7 +1006,7 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
                   len(rows) >= 3 and rows[0] == f'commit {tip}, base HEAD^ ({sha})'
                   and rows[1].startswith(f'batch report: selected jobs {status}, {total} jobs, ')
                   and rows[2].startswith(f'batch report: design gate {gate}, 5 checks, ')
-                  and all(re.search(r', \d+\.\d+s$', row) for row in rows[1:3])
+                  and all(re.search(r', \d+\.\d+s(?:, proof [0-9a-f]{64})?$', row) for row in rows[1:3])
                   and details.count('FAIL skill: browser') == int(design == '4')
                   and ('     | missing button' in details) == (design == '4'), out)
             if full == '2':
@@ -839,8 +1039,8 @@ with open(os.environ.get("PYTHONEXECUTABLE", sys.executable), "rb") as interpret
         rc, out = go(*args, first=n22, STAND_IN_SKIP='1')
         check('skipped browsers cannot pass', rc == 2 and 'skip design browser checks:' in out.splitlines()[-1], out)
         rc, out = go(*args, first=n22, STAND_IN_OPTIONAL='1')
-        check('batch says when its only job did not run', rc == 0 and
-              'batch report: selected jobs ok (1 not run), 1 jobs,' in out, out)
+        check('batch refuses when its only job did not run', rc == 2 and
+              'batch report: selected jobs FAILED (exit 2), 1 jobs,' in out and '1 not run' in out, out)
         rc, out = go(*args, first=n22, STAND_IN_EMPTY='1')
         check('empty selection reports zero jobs and still runs design', rc == 0 and
               'not run (none selected), 0 jobs' in out and 'design gate ok, 5 checks' in out, out)
@@ -1185,7 +1385,7 @@ class Selector:
         with open(os.path.join(ROOT, 'plugins/sdlc/scripts/check.sh'), encoding='utf-8') as fh:
             shell = fh.read()
         setup, _ = re.split(r'^job (?:full|fast) ', shell, maxsplit=1, flags=re.M)
-        wiring = ''.join(ln for ln in shell.splitlines(True) if 'release-check-local.py' in ln and not ln.startswith('#'))
+        wiring = ''.join(ln for ln in shell.splitlines(True) if 'release-check-local.py' in ln and ln.startswith('job '))
 
         def queued(top):
             script = os.path.join(top, 'plugins/sdlc/scripts/check.sh')
@@ -1219,6 +1419,7 @@ def main(argv):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', nargs='?', choices=['selftest'], help='run the cases with stand-ins instead of the checks')
     ap.add_argument('--node', metavar='FOLDER', help='the folder that holds the node to use')
+    ap.add_argument('--rerun', action='store_true', help='continue the previous batch on this base')
     ap.add_argument('--changed', metavar='BASE', help='check a joined batch against an ancestor')
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument('--project', metavar='PROJECT', help='run the full release check with this Playwright project')
@@ -1228,6 +1429,8 @@ def main(argv):
     source.add_argument('--reuse', metavar='PREVIOUS', help='previous browser results')
     source.add_argument('--fresh', action='store_true', help='run every browser check')
     a = ap.parse_args(argv)
+    if a.rerun and a.changed is None:
+        ap.error('--rerun needs --changed BASE')
     if a.changed is not None:
         if a.command:
             ap.error('--changed cannot be combined with selftest')
@@ -1244,7 +1447,10 @@ def main(argv):
         return selftest()
     try:
         if a.changed is not None:
-            return batch(a.node, a.changed)
+            try:
+                return batch(a.node, a.changed, a.rerun)
+            except (ValueError, KeyError, TypeError) as exc:
+                raise Refused(f'invalid batch evidence: {exc}') from exc
         return run(a.node, project, a.results, a.reuse, resume=bool(a.resume))
     except (Refused, OSError, subprocess.CalledProcessError) as e:
         print(f'release-check-local: {e}', file=sys.stderr)
@@ -1252,4 +1458,10 @@ def main(argv):
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    if sys.argv[1:2] == ['_batch_queue']:
+        try:
+            batch_queue(Path(sys.argv[2]), Path(sys.argv[3]), set(sys.argv[4].split()))
+        except (OSError, ValueError, KeyError, TypeError, Refused, subprocess.CalledProcessError) as exc:
+            sys.exit(f'batch queue: {exc}')
+    else:
+        sys.exit(main(sys.argv[1:]))

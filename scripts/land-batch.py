@@ -10,6 +10,7 @@ After a repair run the long check again and supply the new report.
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -34,15 +35,35 @@ SDLC = "plugins/sdlc/scripts/"
 SHA = r"[0-9a-f]{40}"
 
 
-def checked_commit(log, base):
+def checked_commit(log, base, folder):
     rows = [line for line in log.decode(errors="replace").splitlines() if line.startswith("batch report: ")]
     require(len(rows) == 3, "expected one complete batch report")
     match = re.fullmatch(rf"batch report: commit ({SHA}), base .+ \(({SHA})\)", rows[0])
     require(match and match[2] == base, "wrong long check base")
-    jobs = re.fullmatch(r"batch report: selected jobs ok(?: \((\d+) not run\))?, (\d+) jobs, \d+\.\d+s", rows[1])
-    require(jobs and int(jobs[2]) > int(jobs[1] or 0), "no successful selected jobs")
-    require(re.fullmatch(r"batch report: design gate (?:ok, [1-9]\d*|not run \(none selected\), 0) checks, \d+\.\d+s",
+    jobs = re.fullmatch(r"batch report: selected jobs ok, ([1-9]\d*) jobs, (\d+) taken over, \d+\.\d+s, proof ([a-f0-9]{64})",
+                        rows[1])
+    require(jobs, "no successful selected jobs")
+    require(re.fullmatch(r"batch report: design gate (?:ok, [1-9]\d*|not run \(none selected\), 0) checks, ran whole, \d+\.\d+s",
                          rows[2]), "missing or failed design gate")
+    # The log and the trial's private evidence must agree, including the
+    # queue before pruning. A count alone cannot show which jobs passed.
+    raw = (folder / f"batch-{jobs[3]}.json").read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == jobs[3], "changed batch proof")
+    proof = json.loads(raw)
+    require(proof["base"] == base and proof["head"] == match[1], "different batch proof")
+    require(proof["rows"] == {"selected jobs": rows[1].split(", proof ")[0].removeprefix("batch report: selected jobs "),
+                              "design gate": rows[2].removeprefix("batch report: design gate ")}, "different batch report")
+    ran, carried = proof["ran"], proof["carried"]
+    require(isinstance(ran, list) and isinstance(carried, dict)
+            and len(carried) == int(jobs[2]) and len(proof["selected"]) == int(jobs[1])
+            and len(set(ran) | set(carried)) == len(ran) + len(carried)
+            and proof["selected"] == sorted(ran + list(carried)), "incomplete batch jobs")
+    reader = runpy.run_path(str(HERE / "release-check-local.py"))
+    plan, direct = reader["batch_run"](folder, proof["run"])
+    require(plan["head"] == match[1] and plan["base"] == base
+            and sorted(plan["selected"]) == proof["selected"] and set(ran) == direct
+            and plan["carried"] == carried, "batch report differs from recorded jobs")
+    reader["verify_sources"](folder, plan)
     return match[1]
 
 
@@ -160,7 +181,7 @@ class Batch:
         state = json.loads(self.inputs[path])
         require(state["path"] == str(self.tree) and state["remaining"] == [] and state["joined"],
                 "expected a finished join")
-        self.checked = checked_commit(self.inputs[args.local], state["base"])
+        self.checked = checked_commit(self.inputs[args.local], state["base"], path.parent)
         rows = json.loads(self.inputs[args.draft])
         require([[str(row["pr"]), row["head"]] for row in rows] == state["joined"], "draft differs from join")
         for sha in [state["tip"], *(row["head"] for row in rows)]:
