@@ -35,15 +35,15 @@ Allowed artifacts and the gate to leave each stage are in [growth.md](growth.md)
 
 ## Procedure
 
-1. Look for an existing `vocabulary.json` (or a glossary, terms file or wiki page that plays its role). There is one per corpus. If several exist, merging them is the first change. If none exists, Stage 0 starts from `templates/vocabulary.json` once step 2 finds evidence.
-2. Name the term, where it is used (`path:line`, at least two places) or where it was disputed (a review comment, a question, two docs that contradict). No evidence, no change: say what evidence would justify one and stop.
-3. Run the validator; its last line prints the inferred stage. Check which entry criterion the evidence meets. Make only the change that stage allows. If the evidence meets a later stage's criterion, still finish the earlier stage's cleanup first.
+1. Look for an existing `vocabulary.json` (or a glossary, terms file or wiki page that plays its role). There is one per corpus. If several exist, merging them is the first change. For an approved repair without a vocabulary, start from `templates/vocabulary.json` after step 2 finds evidence.
+2. Name the term, where it is used (`path:line`, at least two places) or where it was disputed (a review comment, a question, two docs that contradict). Without evidence, say what is missing and stop. For review only, compare definitions and cite each name with repository, file and line. If no JSON vocabulary exists, that answers the naming question. Otherwise run step 5 and report without editing.
+3. For an existing JSON vocabulary run the validator in step 5. Its last line prints the inferred stage. Check which entry criterion the evidence meets. Make only the change that stage allows. If the evidence meets a later stage's criterion, still finish the earlier stage's cleanup first.
 4. Make the change the stage allows:
    - New concept: `id`, `prefLabel`, a `definition` in words other than the label, `scheme`, `evidence`.
    - Drift: choose the `prefLabel` (prefer, in order: the label in the published contract readers already depend on, such as an API field or UI text; the label with more uses in the evidence; the label no other concept already uses; record the reason in `evidence`); record the other form as `altLabel` (still acceptable) or `hiddenLabel` (must stop), then rewrite the docs that use a hidden form in the same change.
    - Rename: change `prefLabel`, keep `id`, move the old label to `hiddenLabel`, rewrite the corpus.
    - Merge or retire: `deprecated: true` and `replacedBy`; keep the entry.
-5. Run `python3 scripts/validate_kos.py vocabulary.json --corpus <corpus root>`. Fix every error. Fix or explain every warning.
+5. Run `python3 scripts/validate_kos.py CORPUS/vocabulary.json --corpus CORPUS` from the skill root. Replace `CORPUS` with the corpus path and use the actual vocabulary path if different. Fix every error. Fix or explain every warning.
 6. Report the concepts and labels changed, the evidence for each, the docs rewritten, and the validator's last line.
 
 ## Rules

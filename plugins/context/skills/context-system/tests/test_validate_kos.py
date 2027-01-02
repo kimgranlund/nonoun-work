@@ -43,6 +43,18 @@ def rules(stdout):
 
 
 class ValidateKosTests(unittest.TestCase):
+    def test_guide_checks_the_corpus_vocabulary(self):
+        guide = (ROOT / 'references/vocabulary/guide.md').read_text()
+        args = re.search(r'`python3 scripts/validate_kos.py ([^`]+)`', guide).group(1)
+        with tempfile.TemporaryDirectory() as folder:
+            corpus = Path(folder)
+            write(corpus / 'vocabulary.json', [SCHEME], [concept('batch', 'Parcels in one van.')])
+            (corpus / 'README.md').write_text('One batch per van.')
+            result = run(*(arg.replace('CORPUS', folder) for arg in args.replace('<corpus root>', 'CORPUS').split()))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(str(corpus / 'vocabulary.json'), result.stdout)
+            self.assertIn('0 warning(s)', result.stdout)
+
     def test_template_is_clean(self):
         result = run('templates/vocabulary.json')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
