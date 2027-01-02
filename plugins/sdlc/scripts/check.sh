@@ -75,6 +75,7 @@ repo_script() {
   return 1
 }
 
+excluded=""  # Only explicit platform and repository guards can omit a selected batch job.
 n=0
 job() { # job <fast|full> <name> <command...>: queue one job; --fast leaves out the full ones
   local t=$1
@@ -207,11 +208,13 @@ if [ -f "$root/../dev-tools/.claude-plugin/plugin.json" ]; then
   # All tests of the skill, also later ones (T-1347). --changed picks the job by the skill folder it names. Without a
   # test it fails here, because `node --test` calls that a success.
   job fast model_gateway bash -c '[ -n "$(find "$1" -name "*.test.ts")" ] || { echo "no *.test.ts in $1" >&2; exit 1; }; node --test "$1/**/*.test.ts"' model_gateway "$root/../dev-tools/skills/model-gateway"
+else
+  excluded="recording_proof stale_target_proof halfway_save_proof app_as_cli_checker input_request model_gateway"
 fi
 # The repository gate: docs/ conforms to docs/layout.md (this repository only; a consumer install has no docs/layout.md beside it).
-if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; fi
+if [ -f "$root/../../docs/layout.md" ] && [ -e "$root/../../.git" ]; then job fast docs-repo python3 "$root/scripts/docs_check.py" --root "$root/../.."; else excluded="$excluded docs-repo"; fi
 # The repository's own changelog.d/ entries: well formed, none left over from a release (T-1272; this repository only, as above).
-if [ -f "$root/../../CHANGELOG.md" ] && [ -e "$root/../../.git" ]; then job fast changelog-repo python3 "$root/scripts/changelog.py" check --root "$root/../.."; fi
+if [ -f "$root/../../CHANGELOG.md" ] && [ -e "$root/../../.git" ]; then job fast changelog-repo python3 "$root/scripts/changelog.py" check --root "$root/../.."; else excluded="$excluded changelog-repo"; fi
 # The context-review probe gate (T-1174): every model-invocable skill has 2 positive and 1 near-miss probe in
 # scripts/context_review_probes.json (this repository only; an installed sdlc plugin has no repo-level scripts/ beside it).
 job fast context_review python3 "$root/../../scripts/context_review.py" selftest
@@ -243,6 +246,7 @@ job fast release-fixture python3 "$root/scripts/release-fixture-selftest.py" arc
 if command -v shellcheck >/dev/null; then
   job fast shellcheck shellcheck --severity=warning "$root"/scripts/*.sh "$root"/hooks/*.sh
 else
+  excluded="$excluded shellcheck"
   echo "skip: shellcheck not installed"
 fi
 job fast plugin-validate claude plugin validate "$root"
@@ -258,7 +262,7 @@ if repo_script check-skill-tests "$audit" && [ -z "$batch" ]; then
 fi
 if [ -n "$batch" ]; then
   [ -n "$changed" ] && [ -z "$rerun$fallback" ] && [ "$tier" = full ] && [ -f "$audit" ] || exit 2
-  python3 "$root/../../scripts/release-check-local.py" _batch_queue "$batch" "$list" || exit 2
+  python3 "$root/../../scripts/release-check-local.py" _batch_queue "$batch" "$list" "$excluded" || exit 2
   trace="$batch/audit"
   trap 'rm -rf "$list" "$results"' EXIT
 elif [ -n "$changed" ] && [ -z "$rerun" ]; then

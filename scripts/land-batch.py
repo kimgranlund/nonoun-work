@@ -58,9 +58,12 @@ def checked_commit(log, base, folder):
             and len(carried) == int(jobs[2]) and len(proof["selected"]) == int(jobs[1])
             and len(set(ran) | set(carried)) == len(ran) + len(carried)
             and proof["selected"] == sorted(ran + list(carried)), "incomplete batch jobs")
-    for source in set(carried.values()):
-        require(re.fullmatch(SHA, source) and ancestor(ROOT, base, source) and ancestor(ROOT, source, match[1]),
-                "unrelated batch pass")
+    reader = runpy.run_path(str(HERE / "release-check-local.py"))
+    plan, direct = reader["batch_run"](folder, proof["run"])
+    require(plan["head"] == match[1] and plan["base"] == base
+            and sorted(plan["selected"]) == proof["selected"] and set(ran) == direct
+            and plan["carried"] == carried, "batch report differs from recorded jobs")
+    reader["verify_sources"](folder, plan)
     return match[1]
 
 

@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 import json
 import os
 import re
+import runpy
 import shutil
 import signal
 import subprocess
@@ -548,7 +549,7 @@ def write_json(path, value):
     return digest(raw)
 
 
-def batch_queue(run, queue):
+def batch_queue(run, queue, excluded):
     """Select from the actual check.sh queue, before the skill audit instruments it."""
     sys.path.insert(0, os.path.join(ROOT, 'plugins/sdlc/scripts'))
     import check_select
@@ -574,7 +575,7 @@ def batch_queue(run, queue):
         paths = set(paths).union(edits)
         wanted.update(affected)
         wanted.update(prior['selected'])
-        carry = passed_jobs(old, prior)
+        carry = passed_jobs(old, prior, partial=True)
         for name in affected:
             carry.pop(name, None)
 
@@ -587,8 +588,9 @@ def batch_queue(run, queue):
             files[name] = path
         else:
             path.unlink()
-    if inputs['rerun'] and prior['selected'].keys() - files.keys():
-        raise Refused('previous batch job no longer queued, repeat without --rerun')
+    missing = wanted - files.keys() - excluded
+    if missing:
+        raise Refused('selected jobs missing from queue: ' + ', '.join(sorted(missing)))
     trace = run / 'audit'
     trace.mkdir()
     (trace / 'selected').write_text(''.join(p + '\n' for p in sorted(paths)))
@@ -612,23 +614,54 @@ def batch_queue(run, queue):
     print(f'{len(carried)} jobs taken over, {len(files) - len(carried)} to run')
 
 
-def passed_jobs(run, plan):
-    import check_pool
+def batch_run(folder, name, partial=False):
+    """Read direct passes only. Never count a carry as its own source."""
+    if not re.fullmatch(r'batch-[a-zA-Z0-9_-]+', name):
+        raise ValueError('invalid batch run name')
+    run = folder / name
     data = (run / 'plan').read_bytes()
-    if json.loads(data) != plan:
-        raise Refused('batch plan changed while reading passes')
-    passed = dict(plan['carried'])
-    if (run / 'results').exists():
-        for row in check_pool.load_checkpoint(run / 'results', data):
-            if row['name'] not in plan['selected'] or row['name'] in passed:
-                raise Refused('unexpected batch job result')
+    plan = json.loads(data)
+    if plan['run'] != name or not isinstance(plan['selected'], dict) or not isinstance(plan['carried'], dict):
+        raise ValueError('different batch plan')
+    passed = set()
+    if not partial or (run / 'results').exists():
+        # Landing must use the reader in main, never import from the trial.
+        pool = runpy.run_path(os.path.join(ROOT, 'plugins/sdlc/scripts/check_pool.py'))
+        remaining = plan['selected'].keys() - plan['carried'].keys()
+        for row in pool['load_checkpoint'](run / 'results', data):
+            if row['name'] not in remaining:
+                raise ValueError('unexpected batch job result')
+            remaining.remove(row['name'])
             if type(row['rc']) is int and row['rc'] == 0 and 'not_run' not in row:
-                passed[row['name']] = plan['head']
+                passed.add(row['name'])
+    return plan, passed
+
+
+def passed_jobs(run, plan, partial=False):
+    saved, ran = batch_run(run.parent, run.name, partial)
+    if saved != plan:
+        raise ValueError('batch plan changed while reading passes')
+    verify_sources(run.parent, plan)
+    passed = dict(plan['carried'])
+    passed.update(dict.fromkeys(ran, run.name))
     return passed
 
 
+def verify_sources(folder, plan):
+    # Link every carried job directly to the pool that ran it, even after
+    # several interrupted retries. A summary from a retry is insufficient.
+    passed = plan['carried']
+    for source in set(passed.values()):
+        old, direct = batch_run(folder, source)
+        if (old['base'] != plan['base'] or old['tools'] != plan['tools']
+                or not re.fullmatch(r'[a-f0-9]{40}', old['head'])
+                or any(n not in direct for n, origin in passed.items() if origin == source)
+                or subprocess.run(['git', 'merge-base', '--is-ancestor', plan['base'], old['head']], cwd=ROOT).returncode
+                or subprocess.run(['git', 'merge-base', '--is-ancestor', old['head'], plan['head']], cwd=ROOT).returncode):
+            raise ValueError('unrelated batch pass or missing result')
+
+
 def batch(node, base, rerun):
-    sys.path.insert(0, os.path.join(ROOT, 'plugins/sdlc/scripts'))
     proof = None
     taken = 0
     head, target = '?', '?'
@@ -697,7 +730,7 @@ def batch(node, base, rerun):
                             red.append('batch: missing or unverified selected job')
                             rc = 2
                         else:
-                            proof = dict(head=head, base=target, selected=sorted(passed),
+                            proof = dict(head=head, base=target, run=run.name, selected=sorted(passed),
                                          ran=sorted(set(passed) - plan['carried'].keys()), carried=plan['carried'])
                     if total != '?':
                         total = str(int(total) + taken)
@@ -767,7 +800,7 @@ if [ "$1" = --changed ]; then
         elif [ -z "${STAND_IN_EMPTY:-}" ]; then
             cp "jobs/queue-${STAND_IN_FULL:-0}/"* "$SDLC_BATCH_DIR/queue/"
         fi
-        python3 scripts/release-check-local.py _batch_queue "$SDLC_BATCH_DIR" "$SDLC_BATCH_DIR/queue" || exit 2
+        python3 scripts/release-check-local.py _batch_queue "$SDLC_BATCH_DIR" "$SDLC_BATCH_DIR/queue" "" || exit 2
         python3 jobs/check_pool.py run "$SDLC_BATCH_DIR/queue" --jobs 1 --results "$SDLC_BATCH_DIR/results" --checkpoint "$SDLC_BATCH_DIR/plan"
         if [ -n "${STAND_IN_AUDIT:-}" ]; then
             echo "FAIL skill-tests: unobserved script"
@@ -856,7 +889,11 @@ def selftest():
         put(workflow, STAND_IN_WORKFLOW)
         put(os.path.join(repo, 'plugins/sdlc/scripts/check.sh'), STAND_IN_CHECK)
         put(os.path.join(repo, 'plugins/sdlc/scripts/check_select.py'),
-            'def selected_for(base): return ["a", "b", "passing"], [], None\n')
+            '''import os
+def selected_for(base):
+    names = ["a"] if os.getenv("STAND_IN_OPTIONAL") else ["a", "b", "passing"]
+    return [] if os.getenv("STAND_IN_EMPTY") else names, [], None
+''')
         put(os.path.join(repo, 'scripts/check-design.sh'), STAND_IN_DESIGN)
         # Run the real pool inside the disposable checkout, including its failure logs.
         os.makedirs(os.path.join(repo, 'jobs'))
@@ -1398,7 +1435,7 @@ def main(argv):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['_batch_queue']:
         try:
-            batch_queue(Path(sys.argv[2]), Path(sys.argv[3]))
+            batch_queue(Path(sys.argv[2]), Path(sys.argv[3]), set(sys.argv[4].split()))
         except (OSError, ValueError, KeyError, TypeError, Refused, subprocess.CalledProcessError) as exc:
             sys.exit(f'batch queue: {exc}')
     else:

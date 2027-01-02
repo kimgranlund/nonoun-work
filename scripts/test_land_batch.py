@@ -74,7 +74,7 @@ class Landing(unittest.TestCase):
         self.git("config", "user.email", "test@example.invalid")
         self.git("init", "--bare", "-q", str(self.origin))
         self.git("remote", "add", "origin", str(self.origin))
-        for file in ("land-batch.py", "join-prs.py", "finish-release.py", "fill-release-report.py",
+        for file in ("land-batch.py", "release-check-local.py", "../plugins/sdlc/scripts/check_pool.py", "join-prs.py", "finish-release.py", "fill-release-report.py",
                      "read-release-back.py", "../plugins/sdlc/scripts/iso_dates.py"):
             dest = self.root / "scripts" / file
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -128,12 +128,25 @@ print('no sign')
             joined=[["123", self.checked]], tip=self.checked, base=self.base)))
         self.report(self.checked)
 
-    def report(self, head, **changes):
+    def report(self, head, old_head=None, **changes):
         names = [f"job-{i}" for i in range(17)]
         rows = {"selected jobs": "ok, 17 jobs, 1 taken over, 4.1s",
                 "design gate": "ok, 3 checks, ran whole, 1.0s"}
-        proof = dict(head=head, base=self.base, selected=sorted(names), ran=names[:-1],
-                     carried={names[-1]: self.base}, rows=rows)
+        def save(run, commit, selected, carried, jobs):
+            folder = self.folder / run
+            folder.mkdir(exist_ok=True)
+            plan = dict(run=run, head=commit, base=self.base, tools=[], selected=dict.fromkeys(selected), carried=carried)
+            data = json.dumps(plan).encode()
+            (folder / "plan").write_bytes(data)
+            results = [dict(name=n, rc=0) for n in jobs]
+            checksum = hashlib.sha256(data + json.dumps(results, sort_keys=True).encode()).hexdigest()
+            (folder / "results").write_text(json.dumps(dict(jobs=results, checksum=checksum)))
+
+        carried = {names[-1]: "batch-earlier"}
+        save("batch-earlier", old_head or self.base, names[-1:], {}, names[-1:])
+        save("batch-current", head, names, carried, names[:-1])
+        proof = dict(run="batch-current", head=head, base=self.base, selected=sorted(names), ran=names[:-1],
+                     carried=carried, rows=rows)
         proof.update(changes)
         raw = json.dumps(proof).encode()
         key = hashlib.sha256(raw).hexdigest()
@@ -418,6 +431,7 @@ if name == os.getenv('RED'):
         self.assertEqual(check(self.output.encode(), self.start, self.folder), head)
         self.assertEqual(self.batch_check("--rerun"), ["design"])
         self.assertIn("6 jobs, 6 taken over", self.output)
+        self.assertEqual(check(self.output.encode(), self.start, self.folder), head)
         self.assertEqual(self.batch_check("--rerun", BAD_AUDIT="1", status=1), ["design"])
         self.assertNotIn(", proof ", self.output)
         latest = json.loads((self.folder / "batch-last.json").read_bytes())
@@ -430,6 +444,21 @@ if name == os.getenv('RED'):
         self.long[-1] = head
         self.batch_check("--rerun", status=2)
         self.assertIn("different batch base", self.output)
+
+    def test_missing_selected_job(self):
+        self.batch_fixture()
+        # The fixture has no docs layout, so docs-repo is legitimately absent.
+        self.long[-1] = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.commit(self.tree, "docs/test.md", "note")
+        self.assertEqual(self.batch_check(), ["check.py", "check-packaging.py", "design"])
+        file = SDLC + "check.sh"
+        shell = (self.tree / file).read_text()
+        job = 'job full traces python3 "$root/scripts/traces.py" selftest'
+        self.long[-1] = self.commit(self.tree, file, shell.replace(job, f"if false; then {job}; fi"))
+        self.commit(self.tree, SDLC + "traces.py", self.job + "# change\n")
+        self.batch_check(RED="traces.py", status=2)
+        self.assertIn("selected jobs missing from queue: traces", self.output)
+        self.assertNotIn(", proof ", self.output)
 
     def test_interrupted_batch(self):
         self.batch_fixture()
@@ -452,8 +481,17 @@ if name == os.getenv('RED'):
         self.land(go=False, error="incomplete batch jobs")
         self.report(self.checked, carried={"job-0": self.base})
         self.land(go=False, error="incomplete batch jobs")
-        self.report(self.checked, carried={"job-16": self.main})
+        self.report(self.checked, old_head=self.main)
         self.land(go=False, error="unrelated batch pass")
+        invented = [f"made-up-{i}" for i in range(16)]
+        self.report(self.checked, ran=invented, selected=sorted(invented + ["job-16"]))
+        self.land(go=False, error="batch report differs from recorded jobs")
+        self.report(self.checked)
+        (self.folder / "batch-earlier/results").unlink()
+        self.land(go=False, error="No such file")
+        self.report(self.checked)
+        (self.folder / "batch-current/results").write_text("{}")
+        self.land(go=False, error="checksum")
         path = self.report(self.checked)
         path.write_bytes(path.read_bytes() + b" ")
         self.land(go=False, error="changed batch proof")
