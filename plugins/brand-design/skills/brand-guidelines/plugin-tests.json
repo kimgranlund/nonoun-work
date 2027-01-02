@@ -1,0 +1,7 @@
+{
+  "tests": [{
+    "name": "brand-guidelines-example",
+    "run": ["python3", "-B", "tests/test_ledger_example.py"],
+    "files": [".", "../../scripts/guidelines_ledger.py"]
+  }]
+}

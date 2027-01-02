@@ -6,7 +6,7 @@ identity-family lens.
 
 | Failure mode | Symptom | Critic who catches it |
 |---|---|---|
-| Category-swap identity | Three competitors' names could be swapped in and the work would still read true | Jessica W. — "you've described a category, not a brand" [verified] |
+| Category-swap warning (refer the brief to strategy) | Three competitors' names fit the same position | Jessica W. "you've described a category, not a brand" [verified] |
 | Machine-generatable identity | An identity a model could produce in thirty seconds, with no human "wrongness" or signature decision | Jessica W. — "in the AI era, the generic is the failure state" [verified] |
 | Skipped excavation | Typography/color chosen before the brand's own fears and beliefs were ever examined | Jessica W. — "you've decorated a personality you never bothered to know" [verified] |
 | Optimized for inoffensiveness | No element exists that a focus group would flinch at | Jessica W. — "optimizing for inoffensiveness... is the same as optimizing for invisibility" [verified] |

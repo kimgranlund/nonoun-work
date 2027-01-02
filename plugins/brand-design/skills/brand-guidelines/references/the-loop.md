@@ -10,6 +10,8 @@ The loop walks `mark · voice · color · type · expression · governance` (bra
 
 Order: `mark → voice → color → type → expression → governance` (governance last — it codifies what the others decided). The designer can jump to any domain; the ledger tracks coverage either way.
 
+Before the first round, create the empty ledger under [Capture](#capture--the-choice-ledger). Run commands from the project root. For the installed plugin, prefix each bare script name with `python3` and use its absolute path under the plugin’s `scripts/` folder. Substitute actual values for angle brackets and omit square brackets around optional arguments. Without scripts, read prior choices by hand and keep the JSON for later validation and assembly.
+
 ## The 2×2 recipe
 
 For a domain, cross **two of the seven axes** into a 2×2:
@@ -71,9 +73,9 @@ A written card can hide what only a drawing shows: a counter that pinches at too
 
 The designer picks "B, but open the inner curve so it survives 16 px". That amendment is a revision: render `mark-r1-B-v2` at the same sizes and grounds, show it beside `mark-r1-B-v1`, and append only once the designer confirms it. A blend works the same way ("B's curve with C's stroke weight" renders `mark-r1-B-v2` with `from: ["mark-r1-B-v1", "mark-r1-C-v1"]`).
 
-**Record.** The chosen entry carries an optional `proof` (`guidelines_ledger.py schema` prints `proof_fields`):
+**Record.** The following field goes inside the chosen entry as an optional `proof` (`guidelines_ledger.py schema` prints `proof_fields`):
 
-```json
+```text
 "proof": { "id": "mark-r1-B-v2", "revision": 2, "from": ["mark-r1-B-v1"],
            "artifact": "00-sources/proofs/mark-r1-B-v2.svg",
            "text": "Fiddlehead with the inner curve opened; the counter stays open at 16 px on all three grounds" }
@@ -102,9 +104,10 @@ Keep one editable master per approved drawing (vector, layered, never flattened)
 
 **Previews are not exports.** Render each variant on light, dark, saturated (the signature ink) and checkerboard grounds as a preview sheet kept with the proofs (`00-sources/proofs/mark-r1-B-v2-variants.svg`). The checkerboard is the one that shows transparency to the eye. The grounds exist only in the preview: an exported file carries no background rectangle and no matte.
 
-**The alpha check.** Open each exported SVG and PNG on its own, on a transparent surface, and sample alpha at three interior points chosen away from antialiased edges: one on the tile only, one inside the symbol, one outside the tile. Points are fractions of the artwork, so one set serves both formats at any export size. Expected alpha at `[tile, symbol, outside]`: solid `[1, 1, 0]`, knockout and reverse knockout `[1, 0, 0]`, standalone `[0, 1, 0]`. The knockout and standalone are complementary: their alphas at the symbol point sum to 1. `scripts/mark_alpha.py` (`selftest` covers every case below) runs it; `mark_alpha.py example <dir>` writes these Fernwork files to reproduce it:
+**The alpha check.** Open each exported SVG and PNG on its own, on a transparent surface, and sample alpha at three interior points chosen away from antialiased edges: one on the tile only, one inside the symbol, one outside the tile. Points are fractions of the artwork, so one set serves both formats at any export size. Expected alpha at `[tile, symbol, outside]`: solid `[1, 1, 0]`, knockout and reverse knockout `[1, 0, 0]`, standalone `[0, 1, 0]`. The knockout and standalone are complementary: their alphas at the symbol point sum to 1. To try the example in a new empty directory, run these commands there. Return to the project root for ledger commands.
 
 ```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/mark_alpha.py" example .
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/mark_alpha.py" check \
   knockout=fernwork-mark-knockout.svg standalone=fernwork-mark-standalone.svg \
   knockout=fernwork-mark-knockout@4x.png standalone=fernwork-mark-standalone@4x.png \
@@ -167,14 +170,20 @@ Illustration accents keep the signature; controls take the action color.
 
 ## Capture → the choice-ledger
 
-Append a typed **choice** to the ledger (validated by `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guidelines_ledger.py"`):
+For a new ledger only, create `brand-corpus/00-sources/` and save this object as `guidelines-elicitation.json` there with your brand and creation date. Resume an existing ledger in place. The example confidence is illustrative. Record your own estimate from 0 to 1.
+
+```json
+{"brand":"Fernwork","created":"2026-06-20","entries":[]}
+```
+
+Append each confirmed choice inside `entries`. This example assumes a saved proof. Omit `proof` for a written round.
 
 ```json
 { "id": "color-r1", "domain": "color", "round": 1,
   "axes": ["functional-expressive", "restraint-loudness"],
   "presented": ["A","B","C","D"], "chosen": "B",
-  "comment": "warmer — terracotta not blue",
-  "move": { "move": "...", "rationale": "...", "expected_effect": "...",
+  "comment": "Use terracotta instead of blue",
+  "move": { "move": "Use one terracotta accent on a neutral base", "rationale": "Keep the quiet character of the brand", "expected_effect": "One recognizable color cue",
             "exemplar_evidence": [{"brand":"Stripe","what":"accent on white","why_cited":"restrained-expressive at scale"}],
             "confidence": 0.8 },
   "proof": { "id": "color-r1-B-v2", "revision": 2, "from": ["color-r1-B-v1"],
@@ -185,11 +194,11 @@ Append a typed **choice** to the ledger (validated by `python3 "${CLAUDE_PLUGIN_
   "supersedes": null }
 ```
 
-**Location:** the ledger lives in the corpus so the assembled docs can `sources:`-cite it — **`00-sources/guidelines-elicitation.json` under the default corpus root `./brand-corpus`** (the same default `file-brand-corpus` + `make-brand-stack` use; pass a path to override). It is evidence — the choices that produced the guidelines. `proof` is optional (§ Rendered comparison mode); a text-mode entry has none. Append-only; a revision sets `supersedes` to the earlier entry id (never rewrite a decision — the corpus write-discipline). Validate after every write: `guidelines_ledger.py validate` (no arg → the default ledger).
+Validate after each write with `guidelines_ledger.py validate`. To use another ledger, put its path immediately after the subcommand. Append revisions with `supersedes` set to the earlier id. Keep the earlier entry.
 
 ## Drill-down
 
-A domain isn't done at one 2×2. Its **capture spec** (the sub-decisions a complete treatment resolves) is the drill-down map: a chosen quadrant spawns a **finer 2×2** within it (e.g. after B "signature accent": warm↔cool × single↔family). Earlier (coarser) choices constrain the finer ones. The capture specs (`guidelines_ledger.py schema` prints the same keys):
+Drill into the chosen direction with a finer 2×2. Use the capture spec below (`guidelines_ledger.py schema`) to pick the next decision. Keep two distinct schema axes in `axes` and describe narrower options in the move. For example, vary the accent's role and prominence within B. Both restraint labels above use `restraint-loudness` in JSON.
 
 | Domain | Capture spec |
 |---|---|
@@ -223,13 +232,16 @@ When resuming a round, coverage prints each started domain's open decisions: dri
 
 ## Coherence — earlier choices constrain later domains
 
-Choices aren't independent: a loud-expressive color should inform the type + expression options offered next. Each accepted choice can write **coherence edges** into the ledger's `graph` (brand-decomposer's relationship vocabulary — `constrains · supports · contradicts · …`; edge ends are validated to be a real domain or entry id). Before framing a domain's 2×2, run **`guidelines_ledger.py coherence --domain <d>`** — it reports (mechanized) the **prior commitments** the new domain should cohere with, the **edges** touching it, and any **`contradicts`** edges to resolve. Frame the cards to honor the commitments, and **flag** (don't silently forbid) a contradiction. Coherence *informs*; it doesn't railroad — the computation is code, the resolution is judgment. (`--strict` exits non-zero on any unresolved contradiction, if you want it gated.)
+Before framing each grid run `guidelines_ledger.py coherence --domain color` (substitute the current domain). Honor prior commitments and flag contradictions for resolution. For example, record how color limits expression by appending `{"from":"color-r1","relationship":"constrains","to":"expression"}` to the top-level `graph` list. Use existing entry ids or domains as endpoints. Add `--strict` to fail on contradictions.
 
 ## Assembly + scoring (the loop closes)
 
-**Coverage:** `guidelines_ledger.py coverage` reports, per domain, its progress state, open decisions and verification, the deferrals apart, and the frontier (the domains not yet specified). **Assembly:** `guidelines_ledger.py assemble [--out <corpus>] [--apply]` (defaults to `./brand-corpus`) compiles the **live** ledger (supersessions applied) → corpus docs deterministically (no inference in the compile): each domain's choices → its mapped layer doc (`mark`→`03-identity`, `color`/`type`/`expression`→`04-expression`, `voice`→`05-voice`, `governance`→`07-guidelines`), every choice rendered as a typed rule (`must/should/may`, default `should`) with its rationale · effect · exemplar · ledger-trace, each doc carrying `sources:` + `contributors:` frontmatter. It **matches the corpus's flat/folder convention, refuses a mixed corpus**, is **dry-run until `--apply`**, and is **non-destructive**: a hand-authored layer doc is never clobbered, the elicited version goes to a flagged `<name>.elicited.md` sibling (reconcile by hand, or `--force` to replace); when that sibling is hand-authored too, the preview and `--apply` both name the conflict, exit 1 and write nothing; re-assembling our *own* prior output is idempotent. Then **`corpus_provenance.py` gates the trace** (verified end-to-end: an assembled corpus passes clean) and **`brand-rubrics`** scores the result. The build loop closes into the provenance + evaluate loops.
+Use `guidelines_ledger.py coverage` to check what remains open. `guidelines_ledger.py assemble [--out <corpus>] [--apply]` (defaults to `./brand-corpus`) compiles the **live** ledger (supersessions applied) → corpus docs deterministically (no inference in the compile): each domain's choices → its mapped layer doc (`mark`→`03-identity`, `color`/`type`/`expression`→`04-expression`, `voice`→`05-voice`, `governance`→`07-guidelines`), every choice rendered as a typed rule (`must/should/may`, set `move.severity`, default `should`) with its rationale · effect · exemplar · ledger-trace, each doc carrying `sources:` + `contributors:` frontmatter.
+The assembler matches a flat or folder corpus and refuses a mixed one. Preview first. Only `--apply` writes. It updates generated files in place and uses a `<name>.elicited.md` sibling for a hand-authored document. If both are hand-authored, preview and apply exit 1 without writing. Reconcile by hand. Adding `--force` to apply replaces the original. Check source links after applying with `corpus_provenance.py ./brand-corpus` for the default output. Ask `brand-rubrics` for scoring separately.
 
-**The brand-decomposer seam:** `guidelines_ledger.py card <ledger> [--idea "<brand idea>"] [-o card.json]` projects the live ledger into a `*.brand.json` card matching brand-decomposer's documented shape — each chosen design-move a typed `rule` (truth `proposed`; evidence pointing back at the ledger entry, so it's traced). Grade it with `design-skills:brand-decomposer` (the `nonoun-skills` marketplace) when installed: `brand-spec-check.py lint card.json`. [verified] end to end: a projected card **clears brand-decomposer's operability gate** (well-formed · traced · accessible · complete), with an honest `surfaces[]` incompleteness warn (the elicitation captures directional rules, not surface enumeration). Best-effort to brand-decomposer's shape, not a hard contract; brand-design stays self-contained.
+For a custom output, keep its ledger inside that corpus. For example, preview with `guidelines_ledger.py assemble alt/00-sources/guidelines-elicitation.json --out alt`, then repeat with `--apply` and check `corpus_provenance.py ./alt`. A flat corpus uses `alt/00-sources--guidelines-elicitation.json`. Checking the default folder would miss broken links in `alt`.
+
+**Optional projection.** `guidelines_ledger.py card --idea "Bread ready at shift change" -o card.brand.json` embeds your supplied idea and maps each live choice to a proposed rule with a ledger id. Replace the example idea with the one in `01-foundation`. The card leaves surfaces empty. Use `brand-spec-check.py lint card.brand.json` only with `design-skills:brand-decomposer` installed.
 
 ## Relationship to brand-decomposer (parallel, not a dependency)
 

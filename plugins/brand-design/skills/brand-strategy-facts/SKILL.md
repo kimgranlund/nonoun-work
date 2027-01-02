@@ -20,11 +20,8 @@ ask, the defects they catch, the concrete tests they run, and the vocabulary the
 `make-critic`'s grounding corpus for minting a new strategy-family critic; it is not a procedure
 and does not itself run a review.
 
-Retrieval mechanics (declared-axes framing, the search-first discipline, the Ask/Load shape) live
-once at `council-rules`' `references/role-pack-scaffolding.md`; this file only supplies the
-strategy family's own numbers — **4** lenses over `lenses.md`/`failure-modes.md`/
-`canonical-tests.md`/`vocabulary.md`/`sources.md`. Worked example: "a positioning that a rival
-could also claim fails John H.'s zag test ([verified], `references/canonical-tests.md`)."
+For a position any rival could claim, use the rival-substitution test (4). Judge the position even if it appears in a headline.
+Read [canonical tests](references/canonical-tests.md) for the diagnostic, `references/failure-modes.md` for symptoms and `references/lenses.md` for the 4 lenses. `references/vocabulary.md` and `references/sources.md` cover terms and evidence. For shared retrieval conventions see `council-rules` if available.
 
 ## The clustering evidence (why these four sit together)
 
