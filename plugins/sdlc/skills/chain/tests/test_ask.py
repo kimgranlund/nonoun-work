@@ -56,6 +56,20 @@ class Shop(unittest.TestCase):
             self.assertIn('Pat: Box size?', remaining)
             self.assertIn('look again: 2027-02-01', remaining)
 
+            self.assertIn('only the hash after ` at `', ask)
+            item = Path(shop, 'checkout.txt')
+            item.write_text('first', encoding='utf-8')
+            review = ticket('review', '- waits for you: Approve checkout?\n  - version of: checkout.txt')
+            version = re.search(r'checkout.txt at ([0-9a-f]{40})', waits('review'))[1]
+            approval = (answer.replace('YYYY-MM-DD', '2027-01-01')
+                        .replace('<the question as the list prints it>', 'Approve checkout?')
+                        .replace("<the person's words>", 'yes').replace('<version>', version))
+            with review.open('a', encoding='utf-8') as file:
+                file.write('\n## Answers\n\n' + approval + '\n')
+            self.assertIn('## Waits for you: 0', waits('review'))
+            item.write_text('second', encoding='utf-8')
+            self.assertIn('old answer, not used', waits('review'))
+
 
 if __name__ == '__main__':
     unittest.main()
