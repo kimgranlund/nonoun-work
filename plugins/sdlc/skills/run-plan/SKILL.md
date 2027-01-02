@@ -7,7 +7,7 @@ disable-model-invocation: true
 user-invocable: true
 ---
 
-**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. The sub-agent dispatch below (`fanout.py prep`, an `Agent` spawn, `dispatch.py record`) has no Codex counterpart: use the Codex runner line and native exchange there, and say that the plan run on Codex is unverified. Claude Code follows the workflow below directly.
+**Codex host:** Before following this workflow, read the Codex adapter at `${CLAUDE_PLUGIN_ROOT}/skills/sdlc/SKILL.md` and apply its tool, argument, path, and process translations. The sub-agent dispatch below (`fanout.py prep`, an `Agent` spawn, `dispatch.py advance`) has no Codex counterpart: use the Codex runner line and native exchange there, and say that the plan run on Codex is unverified. Claude Code follows the workflow below directly.
 
 Arguments: `$ARGUMENTS` (the path of the plan doc).
 
@@ -19,11 +19,11 @@ Arguments: `$ARGUMENTS` (the path of the plan doc).
 
 You are the driver. You route by exit codes and run printed commands; you do not judge, grade or improvise. Read the plan doc, then read [the run rules](references/run-rules.md) in full and follow them step by step. Nothing else is read by default.
 
-1. Print `SDLC_ROLE` and `SDLC_HEADLESS` (`printenv SDLC_ROLE SDLC_HEADLESS`). Unattended means never `AskUserQuestion`. If `SDLC_ROLE` is empty, say once that the publish hook does not guard this session and treat every command outside the plan's Authorization as a stop.
-2. Preflight, once per session: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py plan --file <plan-doc.md> --run` must exit 0, then `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc check`, then `dispatch.py recover` and `status` for each step folder that exists (run-rules, Preflight).
-3. Loop: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_done.py <plan-doc.md>` and print its output as it is. Exit 0 or 4: stop and report. Exit 2: stop, plan defect. Exit 1: take the first open item and work it with the run rules, then loop.
-4. When a script says stop (exit 2, 4 or 5 of `dispatch.py prepare`, a second replan, a spend limit, a merge conflict, inherited red), run `plan_done.py stop <plan-doc.md> --reason "<the script's words>"` and end. Never retry, never guess, never invent a budget ack.
+1. From the project root with SDLC installed, print `SDLC_ROLE` and `SDLC_HEADLESS` (`printenv SDLC_ROLE SDLC_HEADLESS`, exit 1 if unset). Unattended means never `AskUserQuestion`. If `SDLC_ROLE` is empty, say once that the publish hook does not guard this session and treat every command outside the plan's Authorization as a stop.
+2. Follow Preflight in order, including `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_check.py plan --file <plan-doc.md> --run`, ticket checks and recovery. Never duplicate a live attempt.
+3. Print `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_done.py <plan-doc.md>` output unchanged. Follow the routing table for every exit, including a recorded stop (4).
+4. On a new stop (refusal, limit, merge conflict or inherited red) unless already recorded, run `plan_done.py stop <plan-doc.md> --reason "<the script's words>"` and end. Never retry, never guess, never invent a budget ack.
 
-Interactive driver turn (a session that is not headless, watching a plan while roles run): run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_done.py <plan-doc.md>`; exit 1: dispatch the first open item in the background and end the turn; exit 0, 2 or 4: stop and report. The turn has no interval and no `/loop`: the role's completion notification is the only wake, and `/board` prints once per wake, after `dispatch.py record`.
+Interactive Claude driver turn only (no interval or `/loop`): apply the same preflight and routing. With a live role wait for its completion notification. On waking, record it once via `dispatch.py advance`, print `/board` once and follow the result before selecting more work. Dispatch in the background only in this mode. End the turn while it runs.
 
 You edit no product file. A verifier is a separate sub-agent started only by the printed dispatch; you never choose its model or level and never grade a step yourself.
