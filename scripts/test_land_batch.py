@@ -445,6 +445,28 @@ if name == os.getenv('RED'):
         self.batch_check("--rerun", status=2)
         self.assertIn("different batch base", self.output)
 
+    def test_missing_retry_tool(self):
+        self.batch_fixture()
+        self.long[-1] = self.git("rev-parse", "HEAD", tree=self.tree)
+        self.commit(self.tree, SDLC + "run-selftest.sh", 'echo run >> "$TRACE"\n')
+        # Hide any installed shellcheck so removing the stand-in is conclusive.
+        tools = self.root.parent
+        for name in ("bash", "dirname", "git", "mktemp", "python3", "rm", "uname"):
+            (tools / name).symlink_to(shutil.which(name))
+        self.env["PATH"] = str(tools)
+        shellcheck = tools / "shellcheck"
+        shellcheck.write_text('#!/bin/sh\necho shellcheck >> "$TRACE"\nexit 1\n')
+        shellcheck.chmod(0o755)
+        self.assertIn("shellcheck", self.batch_check(status=1))
+        shellcheck.unlink()
+        self.batch_check("--rerun", status=2)
+        self.assertIn("selected jobs missing from queue: shellcheck", self.output)
+        self.assertNotIn(", proof ", self.output)
+        shellcheck.write_text('#!/bin/sh\necho shellcheck >> "$TRACE"\n')
+        shellcheck.chmod(0o755)
+        self.assertEqual(self.batch_check("--rerun"), ["shellcheck", "design"])
+        self.assertIn("4 jobs, 3 taken over", self.output)
+
     def test_missing_selected_job(self):
         self.batch_fixture()
         # The fixture has no docs layout, so docs-repo is legitimately absent.

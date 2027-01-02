@@ -575,6 +575,8 @@ def batch_queue(run, queue, excluded):
         paths = set(paths).union(edits)
         wanted.update(affected)
         wanted.update(prior['selected'])
+        # A disappearing tool must not erase a job from the previous queue.
+        excluded.difference_update(prior['selected'])
         carry = passed_jobs(old, prior, partial=True)
         for name in affected:
             carry.pop(name, None)
