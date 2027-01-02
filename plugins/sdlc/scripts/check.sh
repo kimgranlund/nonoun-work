@@ -204,6 +204,12 @@ job fast review-traces-example bash -c 'cd "$1" && python3 -B -m doctest tests/r
 job fast clarify-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' clarify-example "$root/skills/clarify"
 job fast decompose-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' decompose-example "$root/skills/decompose"
 job fast ticket-example bash -c 'cd "$1" && python3 -B -m doctest tests/shop.md' ticket-example "$root/skills/ticket"
+job fast handoff-format-example bash -c 'cd "$1" && python3 -B -m doctest tests/steps.md' handoff-format-example "$root/skills/handoff-format"
+job fast report-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' report-example "$root/skills/report"
+job fast board-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' board-example "$root/skills/board"
+job fast fleet-status-example bash -c 'cd "$1" && python3 -B -m doctest tests/records.md' fleet-status-example "$root/skills/fleet-status"
+job fast fanout-example bash -c 'cd "$1" && python3 -B -m doctest tests/lanes.md' fanout-example "$root/skills/fanout"
+job fast run-plan-example bash -c 'cd "$1" && python3 -B -m doctest tests/resume.md' run-plan-example "$root/skills/run-plan"
 # The dev-tools app-as-cli proofs (T-1140): this repository only; an installed sdlc plugin has no dev-tools beside it.
 # The guard is the sibling's manifest, not the proof files (T-1146): a deleted proof keeps its job, which then fails
 # naming the missing path, instead of silently dropping out of the list.
@@ -237,6 +243,7 @@ job fast release-check-local python3 "$root/../../scripts/release-check-local.py
 job fast prepare-release python3 -B "$root/../../scripts/test_prepare_release.py"
 job fast join-prs python3 -B "$root/../../scripts/test_join_prs.py"
 job fast check-handover python3 -B "$root/../../scripts/test_check_handover.py"
+job fast process-groups python3 -B "$root/../../scripts/test_process_groups.py"
 # Name the standalone skill folders and shared parser so --changed selects the date cases.
 job fast iso-dates python3 -B "$root/../../scripts/test_iso_dates.py" --inputs "$root/../context/skills/classify-and-resolve" "$root/../context/skills/evaluation-system" "$root/../context/skills/context-fog-of-war" "$root/../dev-tools/skills/product-metadata" "$root/scripts/iso_dates.py" "$root/scripts/gate_lock.py"
 job fast coordination-look python3 -B "$root/../../scripts/test_coordination_look.py"
