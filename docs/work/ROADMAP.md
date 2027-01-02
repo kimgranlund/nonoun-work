@@ -51,6 +51,8 @@ New ticket: `/ticket new <feature|bug|chore|spike|idea> <slug> "title"`. Build p
 | T-1760 | [1760-test-repositories-do-not-tidy-in-the-background](https://github.com/kimgranlund/nonoun-work/issues/1526) | Test repositories do not tidy themselves in the background while a test writes to them | bug | L2 | P2 | none | 🔵 ready |
 | T-1761 | [1761-sdlc-says-wsl-2-on-windows](https://github.com/kimgranlund/nonoun-work/issues/1529) | sdlc: on plain Windows every command stops with one clear line that names WSL 2 | feature | L2 | P2 | none | 🔵 ready |
 | T-1762 | [1762-filer-close-checks-the-verdict](https://github.com/kimgranlund/nonoun-work/issues/1531) | sdlc: a ticket whose check failed cannot be closed through the filer either | bug | L2 | P2 | none | 🔵 ready |
+| T-1763 | [1763-lanes-land-through-the-checked-command](https://github.com/kimgranlund/nonoun-work/issues/1537) | sdlc: the ticket guide lands a lane through the command that checks it | bug | L2 | P2 | none | 🔵 ready |
+| T-1764 | [1764-sdlc-guides-match-their-programs](1764-sdlc-guides-match-their-programs/handoff.md) | sdlc: fourteen places where a guide and its program disagree are repaired | bug | L2 | P2 | none | 🔵 ready |
 
 Closed: 1673 done, 35 dropped (git log or .NNNN-* folders)
 
@@ -74,7 +76,7 @@ Closed: 1673 done, 35 dropped (git log or .NNNN-* folders)
   - T-1396 design: brand-system P5 — drift detection, change impact and evidence ledger (1396-brand-system-stewardship)
   - T-1397 design and brand-design: brand-system P6 — portable integration and cross-project acceptance (1397-brand-system-interoperability)
   - T-1726 chore: design: verify linked spacing after deployment (1726-verify-shipped-spacing)
-- ready: 28
+- ready: 30
   - T-1430 dev-tools: Connect and migrate a custom domain managed in Cloudflare (1430-cloudflare-domain)
   - T-1431 dev-tools: Verify a domain migration and search discovery with a Nowind regression (1431-domain-discovery)
   - T-1542 sdlc: a builder that waits for a long check does not pay for its conversation again (1542-builders-keep-cache-one-hour)
@@ -103,6 +105,8 @@ Closed: 1673 done, 35 dropped (git log or .NNNN-* folders)
   - T-1760 Test repositories do not tidy themselves in the background while a test writes to them (1760-test-repositories-do-not-tidy-in-the-background)
   - T-1761 sdlc: on plain Windows every command stops with one clear line that names WSL 2 (1761-sdlc-says-wsl-2-on-windows)
   - T-1762 sdlc: a ticket whose check failed cannot be closed through the filer either (1762-filer-close-checks-the-verdict)
+  - T-1763 sdlc: the ticket guide lands a lane through the command that checks it (1763-lanes-land-through-the-checked-command)
+  - T-1764 sdlc: fourteen places where a guide and its program disagree are repaired (1764-sdlc-guides-match-their-programs)
 - claimed: 1
   - T-1398 SDLC: allow explicitly scoped temporary-directory access for Codex builder runs (1398-codex-scoped-temp-access), claimed by codex:dot-scoped-temp 2026-12-27
 - paused: 0
