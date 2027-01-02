@@ -56,7 +56,7 @@ def run_cli(script, args, cwd, env, out, err, top):
     sys.exit(lanes.main())
 
 
-def cli(script, args, cwd, env, top, timeout=300, raw=False):
+def cli(script, args, cwd, env, top):
     """Reuse imports, never a running command. On macOS fork only from Python's clean, single-threaded server."""
     # Redirecting descriptors cannot capture Python writes to substituted streams.
     if sys.stdout is not sys.__stdout__ or sys.stderr is not sys.__stderr__:
@@ -68,8 +68,7 @@ def cli(script, args, cwd, env, top, timeout=300, raw=False):
     method = 'fork' if sys.platform == 'linux' and threading.active_count() == 1 else 'forkserver'
     if method not in multiprocessing.get_all_start_methods():
         return None
-    mode = 'rb' if raw else 'r'
-    with tempfile.NamedTemporaryFile(mode=mode) as out, tempfile.NamedTemporaryFile(mode=mode) as err:
+    with tempfile.NamedTemporaryFile(mode='r') as out, tempfile.NamedTemporaryFile(mode='r') as err:
         child = multiprocessing.get_context(method).Process(target=run_cli, args=(script, args, cwd, env, out.name, err.name, top))
         try:
             child.start()
@@ -77,11 +76,9 @@ def cli(script, args, cwd, env, top, timeout=300, raw=False):
             child.close()
             return None
         try:
-            child.join(timeout)
+            child.join(300)
             if child.exitcode is None:
-                raise subprocess.TimeoutExpired([sys.executable, str(script), *args], timeout)
-            if raw:
-                return child.exitcode, out.read(), err.read()
+                raise subprocess.TimeoutExpired([sys.executable, str(script), *args], 300)
             return child.exitcode, (out.read() + err.read()).strip()
         finally:
             if child.is_alive():

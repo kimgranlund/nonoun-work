@@ -2,7 +2,7 @@
 import argparse, json, os, re, subprocess, sys
 import tickets
 from lanes import Path
-from lanes_tests.fixtures import FIN_ENV, Fixture, area_fixture, area_open, area_ticket, as_agent, cli, finish_fixture, fixed, load_script, replace, ticket_file
+from lanes_tests.fixtures import FIN_ENV, Fixture, area_fixture, area_open, area_ticket, as_agent, finish_fixture, fixed, load_script, replace, ticket_file
 
 
 def case_claims(script, base):
@@ -820,9 +820,7 @@ def case_list_bad_area(script, base):
     cfg = t.top / '.sdlc' / 'config'
 
     def run(*args):
-        result = cli(script, args, t.top, dict(os.environ), t.top, timeout=30, raw=True)
-        if result is not None:
-            return result
+        # Check the real entry point too: even a banner before main() would corrupt JSON.
         r = subprocess.run([sys.executable, str(script), *args], cwd=t.top, capture_output=True, timeout=30)
         return r.returncode, r.stdout, r.stderr
 
