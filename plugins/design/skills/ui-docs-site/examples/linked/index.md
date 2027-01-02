@@ -1,14 +1,22 @@
-# How much room does a button need?
+# Sizing in steps
 
-A taller button gives its contents more room. In the linked design, one control unit is an eighth of the height. Use two units for each side and for the gap between parts. At 40px tall, that gives you 10px in all three places.
+[Interactive guide](index.html) · [Print or save a PDF](index.html#print)
 
-Read from the inside of the border. Start runs to the icon box, gap runs from that box to the label, and end runs from the label to the other border. Both examples measure from the plus sign’s SVG box. In published Affine, part of that space comes from centering the icon in a square cell.
+Affine 0.56.0 and Nowind 1.12.0 are published npm baselines. Linked measurements use local candidates (Affine 0.56.0, Nowind 1.12.0). Nowind’s site has linked controls. The Affine site and npm packages still use earlier builds.
 
-Each cell gives the height, then start / gap / end.
+At 16px text, one text step is 4px. Raise a linked control from 32px to 40px and its default padding and part gap grow from 8px to 10px. The gap between controls stays at 8px.
+
+Divide type size by four for a text step. One control unit is height divided by eight. Use two control units for padding and each part gap. Multiply one text step by layout density for a layout unit. Two layout units separate controls.
+
+At 14px, a 1.25 label line is 17.5px. The small, medium and large icons measure 14 / 17.5 / 21px. The 28px height includes a 1px border. Centering the medium icon leaves 5.25px to the outside edge and 4.25px to the inside.
+
+Height includes both borders. Measure padding from the inside of the border to the first or last part. Measure the part gap from the SVG box to the label box, and the control gap between outside borders. Classic Affine centers the icon in a cell, so some of the measured space comes from that cell.
+
+Adaptive padding uses (height + radius) ÷ 3 only where text touches an end. Cap the radius at half the height. At 32px, square corners give 10.67px and a pill gives 16px. Icon ends and gaps keep their own settings.
 
 ## Published defaults
 
-Each kit chooses its own height. The plus sign sits inside the measured icon box.
+Both kits choose their own height and spacing. Read each example as height · start padding / part gap / end padding.
 
 | Setting | Affine | Nowind |
 |---|---|---|
@@ -17,7 +25,7 @@ Each kit chooses its own height. The plus sign sits inside the measured icon box
 
 ## Linked builds
 
-Both builds use the same text size, height and plus icon. The first row uses 14px text. With 16px text, the gap between separate controls stays at 8px throughout the height sweep. On the pill, only the text end uses thirds. Add the height and radius, then divide by three. The icon still gets 8px on its side.
+These opt-in candidates agree at the same type size and height. The last pair uses a 2px border and adaptive padding at the text end.
 
 | Setting | Affine | Nowind |
 |---|---|---|
@@ -29,6 +37,10 @@ Both builds use the same text size, height and plus icon. The first row uses 14p
 | 16px text · 48px tall | 48px tall · 12 / 12 / 12px | 48px tall · 12 / 12 / 12px |
 | 16px text · 32px tall · pill | 32px tall · 8 / 8 / 16px | 32px tall · 8 / 8 / 16px |
 
-Affine 0.56.0 and Nowind 1.12.0 are the npm releases. The linked builds are local candidates. These illustrations reproduce measurements with one typeface and color palette.
+## Try one region
 
-[Affine records](../affine/spacing.json) · [Nowind records](../nowind/spacing.json) · [Visual comparison](index.html)
+Affine’s inline text action keeps flush ends. In the Affine candidate, new designs start linked. Older designs without a profile stay classic. In Nowind at 16px, choosing Roomy (1.25×) increases the control gap from 8px to 10px. The fixed gap-2 utility stays at 8px. A 12px form gap leaves 4px between label and field, even in a wrapper. Setting row-gap directly to 12px leaves 16px below a direct label. In both kits, treat height as a minimum for wrapping text.
+
+Use `class="scope"` with `data-profile="linked"` in Affine or `data-spacing="linked"` in Nowind. Set `--control-height-steps: 10` at 16px for a 40px control. [Copy either example](index.html#code).
+
+[Affine records](../affine/spacing.json) · [Nowind records](../nowind/spacing.json)
