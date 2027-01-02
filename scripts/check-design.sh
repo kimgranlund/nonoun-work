@@ -90,7 +90,7 @@ ui-showcase-bento|.|node --test
 ui-docs-site|.|node scripts/test.mjs --no-browser
 ui-iconographer|.|node --test evals/proof.test.mjs
 ui-iconographer|.|node --test tests/decisions.test.mjs
-ui-iconographer|.|node --test --test-concurrency=1 tests/icon-axes.test.mjs tests/icon-curves.test.mjs tests/icon-drift.test.mjs tests/icon-geometry.test.mjs tests/icon-lifecycle.test.mjs tests/icon-lookup.test.mjs tests/icon-modifiers.test.mjs tests/icon-parts.test.mjs tests/icon-rules.test.mjs tests/pickup-art.test.mjs tests/pickup-exchange.test.mjs tests/pickup.test.mjs
+ui-iconographer|.|node --test --test-concurrency=1 tests/icon-author-gap.test.mjs tests/icon-axes.test.mjs tests/icon-badge-placement.test.mjs tests/icon-curve-limits.test.mjs tests/icon-curves.test.mjs tests/icon-drift.test.mjs tests/icon-family-blend.test.mjs tests/icon-geometry.test.mjs tests/icon-lifecycle.test.mjs tests/icon-lookup.test.mjs tests/icon-modifiers.test.mjs tests/icon-parts.test.mjs tests/icon-record-map.test.mjs tests/icon-rules.test.mjs tests/icon-shared-parts.test.mjs tests/pickup-art.test.mjs tests/pickup-exchange.test.mjs tests/pickup.test.mjs
 ui-iconographer|.|node --test tests/author.test.mjs
 ui-style-frames|.|node --test evals/boards.test.mjs
 ui-style-frames|.|node --test tests/tiles.test.mjs
