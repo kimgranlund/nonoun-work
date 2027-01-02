@@ -10,7 +10,7 @@ Deliver a reviewable design artifact. Default to three competing design hypothes
 
 Use Node.js 22 or newer for the bundled scripts.
 
-For every new build, read the [generation core](references/workflows/build-core.md) once before authoring. It owns the default build/context route. Generate with `scripts/generate.mjs MANIFEST NEW_OUTPUT_DIRECTORY PLAYWRIGHT` and inspect `generation.json`; draft compilation alone is not delivery. Use only applicable routes below, reusing unchanged reads. For a small correction read only the affected contract. Do not load the whole corpus.
+For new builds read the [generation core](references/workflows/build-core.md) once. From this folder run `node scripts/generate.mjs MANIFEST NEW_OUTPUT_DIRECTORY PLAYWRIGHT` and inspect `generation.json`. Drafts are incomplete. Open `artifact.html` for review. Read only applicable routes below and reuse unchanged reads. For corrections read the affected contract.
 
 | Task | Read next |
 | --- | --- |

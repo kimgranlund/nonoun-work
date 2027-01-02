@@ -1,13 +1,14 @@
 import './node-version.mjs';
+import {pathToFileURL} from 'node:url';
 // Dependency and preservation checks, plus optional Chromium cases for the review helper.
 //   node scripts/check-build.mjs                                   build guards only (no browser)
 //   node scripts/check-build.mjs <project-with-playwright> [case]  build guards, then the named cases (default: all)
-// Cases are the issue numbers 419 420 421 437. Each builds a review, serves it from an intercepted origin (no network)
+// Cases are the issue numbers 419 420 421 437 1406. Each builds a review, serves it from an intercepted origin (no network)
 // and must pass with the shipped helper, then fail with one behaviour edited out of the served copy (the control).
 // --helper <file> serves that review-support.mjs instead and skips the controls, to run a case on an older helper.
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {createRequire} from 'node:module';
 const args=process.argv.slice(2),helperAt=args.indexOf('--helper'),helperFile=helperAt<0?null:args.splice(helperAt,2)[1];
-const [project,...picked]=args,known=['419','420','421','437'];
+const [project,...picked]=args,known=['1406','419','420','421','437'];
 if((helperAt>=0&&(!helperFile||!project))||picked.some(c=>!known.includes(c))){console.error(`usage: node scripts/check-build.mjs [<project-with-playwright> [${known.join('|')}]... [--helper <file>]]`);process.exit(2)}
 const root=path.resolve(import.meta.dirname,'..'),work=fs.mkdtempSync(path.join(os.tmpdir(),'component-variants-build-check-'));
 const fixture=path.join(work,'component-variants'),source=path.join(work,'source');
@@ -28,6 +29,20 @@ assert.match(index,/<span class="select__root"><select id="theme">[\s\S]*?<\/sel
 const original=fs.readFileSync(path.join(work,'valid/index.html'));assert.notEqual(run('valid').status,0);assert(fs.readFileSync(path.join(work,'valid/index.html')).equals(original));
 fs.writeFileSync(path.join(source,'index.html'),'reserved');assert.notEqual(run('reserved').status,0);assert(!fs.existsSync(path.join(work,'reserved')));fs.unlinkSync(path.join(source,'index.html'));
 fs.writeFileSync(path.join(source,'bad.mjs'),"import {phosphorIcon} from '../review-support.mjs';");assert.match(run('bad-import').stderr,/Missing local asset/);assert(!fs.existsSync(path.join(work,'bad-import')));fs.writeFileSync(path.join(source,'bad.mjs'),"import {phosphorIcon} from './review-support.mjs';");assert.equal(run('supplied-import').status,0);fs.unlinkSync(path.join(source,'bad.mjs'));
+// Build the two examples together, exactly as the standalone contract instructs.
+const guide=fs.readFileSync(path.join(root,'references/template-contract.md'),'utf8');
+const config=guide.match(/```js\n(export default [^]*?)\n```/)[1];
+const previewHTML=guide.match(/```html\n([^]*?)\n```/)[1];
+const moduleFile=path.join(source,'review.mjs');
+fs.writeFileSync(moduleFile,config);
+const {default:review}=await import(pathToFileURL(moduleFile));
+assert.deepEqual(review.variants.map(v=>v.id),['A','B','C']);
+assert.equal(review.context().stateModel,'independent');
+for(const {id,name,src} of review.variants){
+  assert.equal(src,`./${id}.html`);
+  fs.writeFileSync(path.join(source,src),previewHTML.replace('<button>Order</button>',()=>`<button>${name}</button>`));
+}
+result=run('bakery');assert.equal(result.status,0,result.stderr);
 const shell=path.join(fixture,'assets/shell.css'),shellText=fs.readFileSync(shell,'utf8');fs.writeFileSync(shell,shellText+'\nbody{gap:var(--not-in-kit)}');result=run('unknown-token');assert.notEqual(result.status,0);assert.match(result.stderr,/Unknown shell tokens: \["--not-in-kit"\]/);assert(!fs.existsSync(path.join(work,'unknown-token')));fs.writeFileSync(shell,shellText);
 fs.unlinkSync(calculator);result=run('missing-geometry');assert.notEqual(result.status,0);assert.match(result.stderr,/Missing scripts\/derive\.mjs/);assert(!fs.existsSync(path.join(work,'missing-geometry')));fs.copyFileSync(path.join(root,'scripts/derive.mjs'),calculator);
 fs.rmSync(path.join(fixture,'assets/kit'),{recursive:true});result=run('missing-kit');assert.notEqual(result.status,0);assert.match(result.stderr,/Missing vendored kit/);assert(!fs.existsSync(path.join(work,'missing-kit')));
@@ -82,6 +97,26 @@ const line=(text,label)=>JSON.parse(text.split('\n').find(l=>l.startsWith(label+
 const current=(text,id)=>line(section(text,id),'Current context').state,noted=(text,id)=>line(section(text,id),'Context when note last edited').state;
 
 const cases={
+async 1406(helper){
+  const {context,page}=await open({bakery:path.join(work,'bakery')},helper);
+  await load(page,'bakery');
+  for(const {id,name} of review.variants){
+    await inside(page,id).getByRole('button',{name,exact:true}).click();
+    await write(page,id,'Keep '+id);
+    await article(page,id).locator('summary').click();
+  }
+  await article(page,'B').locator('[name=preferred]').check();
+  await page.locator('#combine').fill('Use A only');
+  await page.locator('#copy').click();
+  const text=await page.locator('#export').inputValue();
+  assert.match(text,/Preferred: B /);
+  assert.match(text,/Combine or other direction: Use A only/);
+  for(const {id} of review.variants){
+    assert(section(text,id).includes('Keep: Keep '+id),'missing note on '+id);
+    assert.deepEqual(noted(text,id),{orders:1});
+  }
+  await context.close();
+},
 async 419(helper){
   const files={'A.html':counter,'B.html':counter,'C.html':counter},variants=['A','B','C'];
   const dirs={r1:buildReview({id:'drafts',variants},files),r2:buildReview({id:'drafts',revision:2,variants},files)};
@@ -184,6 +219,7 @@ element.onclick=()=>{broken=true};registerPreview({element,readState:()=>{if(bro
 };
 // The behaviour each control edits out of the served helper; the text must still be there, so a control cannot go stale.
 const controls={
+  1406:[['dropping unselected notes',[['for(const e of entries.filter(e=>e.id===v.id&&e.input.value.trim()))','for(const e of entries.filter(e=>e.id===preferred?.id&&e.id===v.id&&e.input.value.trim()))']],/missing note on A/]],
   419:[['restoring each variant only as it mounts',[['const mounts=review.variants.map(restoreVariant);\n',''],['await mountVariant(v,mounts[i])','await mountVariant(v,restoreVariant(v))']],/after the second reload/]],
   420:[['reading state in a capture-phase microtask',[['()=>requestAnimationFrame(changed),true','()=>queueMicrotask(changed),true']],/click 1: open text/],
     ['ignoring reviewstatechange',[["doc.addEventListener('reviewstatechange',()=>queueMicrotask(changed),true);",'']],/reviewstatechange: open text/]],

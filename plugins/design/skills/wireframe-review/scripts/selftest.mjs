@@ -44,6 +44,29 @@ test('context snapshot cannot be silently replaced',()=>{const x=clone(r);x.cont
 test('decision feedback needs no vote and cannot carry an element anchor',()=>{const x=newReview(m),c=comment();c.target={scope:'decision',pageId:'home',unitId:'hero',variantId:null,elementId:null,viewport:'all',position:null};x.comments.push(c);validateReview(x,fs,m);assert.equal(x.choices.hero.selectedVariant,null);c.target.elementId='headline';invalid(()=>validateReview(x,fs,m),/invalid decision/);});
 const temp=mkdtempSync(join(tmpdir(),'wireframe-build-test-'));
 try{
+  test('documented commands launch with Node and check feedback against the build',()=>{
+    const command=(file,script)=>{
+      const line=readFileSync(join(root,file),'utf8').split('`').find(s=>s.includes('scripts/'+script+' '));
+      const [node,path,...args]=line.trim().split(/\s+/);
+      assert.equal(node,'node');
+      assert.equal(path,'scripts/'+script);
+      return {path,args};
+    };
+    const generate=command('SKILL.md','generate.mjs');
+    const usage=execFileSync(process.execPath,[generate.path,'--help'],{cwd:root,encoding:'utf8'});
+    assert(usage.startsWith('Usage: generate.mjs '+generate.args.join(' ')+' ['));
+    const validate=command('references/feedback-workflow.md','validate.mjs');
+    const feedback=join(temp,'review.json');
+    writeFileSync(join(temp,'manifest.json'),JSON.stringify(m));
+    const args=validate.args.map(arg=>arg.replace('FEEDBACK_JSON',feedback).replace('OUTPUT_DIRECTORY',temp));
+    const check=review=>{
+      writeFileSync(feedback,JSON.stringify(review));
+      return spawnSync(process.execPath,[validate.path,...args],{cwd:root,encoding:'utf8'});
+    };
+    assert.equal(check(r).status,0);
+    const stale=check({...r,revision:'other'});
+    assert.equal(stale.status,1);assert.match(stale.stderr,/revision/i);
+  });
   test('build preserves the manifest, feedback and controller through every output alias',()=>{
     const source=join(temp,'manifest.json'),review=join(temp,'feedback.json'),controller=join(temp,'controller.js');
     writeFileSync(source,JSON.stringify(m));
