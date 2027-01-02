@@ -22,7 +22,7 @@ Start with one route. Follow another link for a missing decision. For reviews, r
 | Draw an Apple app icon | [Platform canvas, masks, layers and delivery](references/apple-app-icons.md) | [Native Icon Composer exports](references/apple-app-icons.md#native-exports-from-icon-composer) |
 | Proof a new set or compare variants | [Start a catalogue](references/proof.md#catalogue-format-and-construction-guides) · [Proof commands](references/proof.md) | [Teaching drawings](references/noise-icons/catalogue.json) |
 | Judge icons beside real type, in a slot or selected | [Type specimen](references/proof.md#put-icons-beside-real-type) | [Worked examples](references/proof.md#worked-examples) |
-| Trace sources, check accessibility or ship | [Registry and release](references/registry.md) | Confirm adoption in each consumer |
+| Sketch to release | [Record map](references/icon-records.md) | [Registry and accessibility](references/registry.md) |
 | Study NOISE Markings | [Size decisions](references/noise-icons/study.md) · [History tangent](references/noise-icons/study.md#history-at-every-size) | Rotor belongs to the identity system. Look up its application manifest separately. |
 
 ## Retrieve a section or record

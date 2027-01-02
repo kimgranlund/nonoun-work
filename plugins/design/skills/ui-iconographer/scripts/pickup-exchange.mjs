@@ -16,7 +16,7 @@ export function pickupBrief(family, intent, revision='pickup-1') {
     return {size,resolution,before,related:referencesFor(family.revision,size)}
   })
   const matched=new Set(slots.flatMap(({related})=>Object.values(related).flat().map(r=>r.id)))
-  return {intent, pending:['recognition','consumer'],
+  return {format:'pickup', intent, pending:['recognition','consumer'],
     edits:[{operation:'replace',part:'cab',value:'after'}],sourceRevision:revision,familyRevision:family.revision,
     cues:['open bed','short hood','sloping windshield'],
     failure:'Losing an identity cue, moving the wheels or crowding the bolt requires revision.',
