@@ -1,6 +1,6 @@
 # Foundations and coverage
 
-Start with evidence from one frequent workflow, one edge case and one outward-facing surface where available. Ask which constraints define the product, where expression can expand, and who can approve a departure. Keep a coverage ledger with area, applicability, owner, existing evidence, gaps, next action and test. “Unknown” warrants investigation. “Out of scope” needs a reason.
+Start with evidence from one frequent workflow, one edge case and one outward-facing surface where available. Check existing answers before asking which constraints define the product, where expression can expand and who can approve a departure. Keep a coverage ledger with area, applicability, owner, existing evidence, gaps, next action and test. “Unknown” warrants investigation. “Out of scope” needs a reason.
 
 ## Brand minimum
 
@@ -14,6 +14,18 @@ Inventory the mark, wordmark, horizontal and stacked lockups, color and inverse 
 2. Beside the opening example, state the choice and link directly to the idea, audience, promise, pillars, creative territories, voice and unresolved decisions. Show status at the point of use. Use stable destinations in one project-owned source or generate those views from it. Keep private excerpts, locators and provenance out of public output. Link only shareable material there. If unavailable, flag the gap and keep the full trace internal. A draft grants no approval or permission to publish.
 3. Follow one task from evidence through each pillar to a component or copy decision. Show the primary action, review, failure and recovery, and an outward-facing application. Explain a tempting shortcut, its harm and the cost of refusing it. If direction is open, compare two expressions of the same principle across those moments. Vary visual devices and wording, hold the task and protections fixed, and say what evidence favors each. Logo variants alone count as one direction. If settled, test the chosen direction.
 4. Record which source revision informed the examples. In a disposable copy change a decision, then reload or rebuild and check the affected examples against it. If stale, report drift with the changed decision, affected uses and what to retest. Reconcile before claiming agreement. A working link alone cannot detect changed meaning.
+
+## Carry decisions between steps
+
+A palette cannot tell the next designer why a button says “Review estimate.” Pass the same brief alongside each result, even when the next step needs only numbers. Keep the source revision, settled choices, proposals and unanswered questions together. Ask only about a new gap that affects the task. If a constraint forces a change, flag the conflict and its cost before replacing a choice.
+
+For example, follow the [repair draft](repair-guide.md) through one page. The [review rule](repair-foundation.md#decision-7) is fixed. These applications are proposals.
+
+- **Color.** Reserve the primary action role for opening review on the card. Pass the role and its intended use along with the palette. A bright “Fix it now” would skip the decision.
+- **Geometry.** Keep the old and new amounts aligned in the [Ledger draft](repair-foundation.md#creative-territories). Pass the size rule and text edges with the color roles. At narrow widths wrap the description and keep both prices visible.
+- **Content.** Pass the action, its consequence and the [voice](repair-foundation.md#voice) even without a voice manifest. Check “Review estimate” against what opens. Try a price change and verify that the message still says work has not started.
+
+On the page, trace one phrase and one visible choice back to the idea. Repeat after changing the width or triggering an error.
 
 ## Separate independent axes
 

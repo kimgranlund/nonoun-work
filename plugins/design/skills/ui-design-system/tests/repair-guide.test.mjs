@@ -36,3 +36,17 @@ test('a changed source flags the static examples even when links still resolve',
   assert.equal(stale(source), false, 'Foundation drift: recheck repair-guide.md against repair-foundation.md');
   assert.equal(stale(source.replace('each revised estimate', 'only the first estimate')), true);
 });
+
+test('the specialist handoff leads back to the review rule, layout and voice', () => {
+  const route = 'references/foundations.md#carry-decisions-between-steps';
+  assert.ok(read('SKILL.md').includes('(' + route + ')'));
+  const handoff = read('references/foundations.md').split('## Carry decisions between steps\n')[1]?.split('\n## ')[0];
+  assert.ok(handoff);
+  assert.ok(handoff.includes('(repair-guide.md)'));
+  const source = read('references/repair-foundation.md');
+  for (const heading of ['Decision 7', 'Creative territories', 'Voice']) {
+    const anchor = heading.toLowerCase().replaceAll(' ', '-');
+    assert.ok(handoff.includes('(repair-foundation.md#' + anchor + ')'), heading);
+    assert.ok(source.includes('\n## ' + heading + '\n'), heading);
+  }
+});
