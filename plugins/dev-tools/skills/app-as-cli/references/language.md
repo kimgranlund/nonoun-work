@@ -67,7 +67,7 @@ Test each case with work still pending, seeding each document and node with its 
 
 - *Check:* after each rejected case, the digest of everything outside the target, the undo stack and the handle table equal their values before the call.
 - *Negative control:* a host that rebinds on a mismatch (it resolves the selector again and carries on) fails the same-selector case, because the op lands on the new node, and the replay case, because the recorded handle binds to whatever now matches. A host that skips the completion revision check fails the out-of-order case, because the old read overwrites the newer published result.
-- *Runnable example:* [`scripts/stale_target_proof.py`](../scripts/stale_target_proof.py) runs every case above against a simulated host and both faulty hosts, with explicit completion barriers instead of sleeps. Run `python3 -B plugins/dev-tools/skills/app-as-cli/scripts/stale_target_proof.py` from the repository root; it exits 0 when the correct host passes every assertion and each faulty host fails exactly its expected ones. It is a simulated host run: an installed browser and frame message transport stay unverified here.
+- *Runnable example:* [`scripts/stale_target_proof.py`](../scripts/stale_target_proof.py) runs every case above against a simulated host and both faulty hosts, with explicit completion barriers instead of sleeps. Run `python3 -B scripts/stale_target_proof.py` from the skill folder; it exits 0 when the correct host passes every assertion and each faulty host fails exactly its expected ones. It is a simulated host run: an installed browser and frame message transport stay unverified here.
 
 ## Caller-supplied ids are an option (C2)
 

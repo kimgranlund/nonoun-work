@@ -7,7 +7,7 @@ description: "Make app actions named commands in one kernel with thin clients (G
 
 Design the command language first and make every interface a client of it. A GUI turns gestures into commands, a chat turns sentences into commands through a model, a script is commands in a file, and a protocol adapter (MCP, WebMCP, HTTP) turns a wire format into commands. All of them end in the same `{ op, args }` values on one registry, so a new interface is a small adapter, not a second app.
 
-The approach rests on two rules. Everything else in this skill follows from them.
+Two rules guide the design.
 
 1. **Every change is a value, not a call.** An edit is plain data applied through one registry.
 2. **Every action has a text spelling.** A typed line and an agent's tool call are the same thing, parsed by the same declaration.
@@ -38,7 +38,7 @@ Seventeen parts in five groups. Each part has an **intent** (why it exists), **s
 **A2. One declaration per action**
 - *Intent:* the tool list, the CLI parser and the help text can't drift apart if they are generated from one source.
 - *Steps:* Declare each op once: the pure function, a JSON Schema for its arguments, effect hints (read-only, destructive, idempotent), the capabilities it needs (see D1), aliases, a recording policy per field (C1), and a version (a hash of its schema and aliases). Generate the model's tool list, the CLI parser, completion and `describe` from it.
-- *Check:* a test fails when an op lacks a schema or an effect hint. The proof of undo is to run the example of each op that undo covers, undo it and compare the digests ([the checker](references/checker.md)), not a declared inverse. The generated tool list and the CLI command list name the same ops.
+- *Check:* a test fails when an op lacks a schema or an effect hint. The proof of undo is to run the example of each op that undo covers, undo it and compare the digests ([the checker](references/checker.md)), not a declared inverse. Tools and CLI must reach the same ops where capabilities match (D1).
 - *Where it bends:* effect hints from your own code can be trusted; hints from third-party tools get pessimistic defaults.
 
 **A3. A text spelling for every action**
@@ -122,10 +122,10 @@ Surface manifest (D1), thin adapters (D2) with a shared case file, stateless doo
 ### Design (greenfield)
 
 1. Name the document, its addressable things and their ids (A4) before any screen.
-2. Write the first ten ops as declarations (A1, A2) with their one-line spellings (A3) and an example each.
+2. Declare up to ten initial ops (A1, A2), each with a line (A3) and an example.
 3. Decide the layers (B1) and which ops are L0.
 4. Write the caller table (B3) and the capability list (D1) as data, with defaults.
-5. Build the kernel and the session script (C1, C2) with a replay test, then the first door. Make the GUI a door, not the owner of the logic.
+5. Build the kernel and session script and test replay (C1, C2). Add thin doors (D2), GUI included. Test the same success and refusal through each.
 6. Add outcome evals (C3) with the first agent-facing tool.
 
 ### Retrofit (click-first app)

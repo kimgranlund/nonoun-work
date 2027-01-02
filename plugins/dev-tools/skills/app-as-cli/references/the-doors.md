@@ -11,7 +11,7 @@ Group D of the seventeen parts in [the skill](../SKILL.md): each part has an int
 **D2. Thin adapters**
 - *Intent:* each door is an afternoon's work because the kernel already does everything.
 - *Steps:* Build each door as a translation into commands and nothing else. GUI: gestures become steps; a continuous drag previews many steps and commits one. Chat: a model calls the generated tools. Shell binary: argv becomes a line. MCP or WebMCP: wire calls become tool calls. CI: a caller kind with a fixed allow-list (reads, checks, evals, builds). One facade (`session.tools`, `dispatch(name, input)`) serves them all, and every door's acts land in the one script.
-- *Check:* the main check is [one case file through every door](#one-case-file-through-every-door): one list of calls, run through every door (the JS session, the CLI, the MCP server), returns identical outputs and leaves identical state, host failures included. As a second check, a grep for model writes or policy checks inside adapter folders finds none, and a new door's line count stays small.
+- *Check:* the main check is [one case file through every door](#one-case-file-through-every-door): run the same calls through every door. With matching capabilities and permissions, require identical results and state, including failures. As a second check, a grep for model writes or policy checks inside adapter folders finds none, and a new door's line count stays small.
 - *Where it bends:* a door that needs its own rule is a sign the rule belongs in the kernel.
 
 **D3. Self-description**
@@ -52,7 +52,7 @@ The translation in D2 is the easy part of a door. A shell binary, a stdio MCP se
 - **Shell binary hygiene.**
   - An unknown flag or a missing script file prints the usage and exits 2, not a stack trace.
   - A save after a script is skipped once any line has failed, so a half-run script never writes half its work. An explicit `--save-anyway` is the opt-in.
-  - Docs show `accept $p1`, naming the proposal, not a bare `accept`.
+  - Name the proposal: `accept $p1` in the app prompt. In a POSIX shell quote the argument (`'$p1'`) to keep the dollar sign.
 - **A host's own code stays out of the shared core.** Code that needs Node (the folder adapter, the stdio loop) lives beside the binary, because the core also runs in the page and is type-checked without Node types. Only a transport-free protocol handler sits with the core.
 - **A host with no effect for an action** (start playback from a headless CLI) fails with the same code and hint in every door ([language](language.md)).
 - **CI** is a caller that reads, checks and exports, and it changes nothing ([the policy gate](policy-gate.md)). Make it a flag on the binary that is a usage error beside anything that writes (`--save`, `--new`, for example), plus a generated workflow for the project's repository.
@@ -115,14 +115,23 @@ In [two trials on 30 and 31 December 2026](https://github.com/kimgranlund/nonoun
 A grep proves only that an adapter holds no model writes. It misses a door that formats an error differently, coerces an argument differently, or fails differently when the host lacks something. The main D2 check is a data file instead.
 
 - Check in one case file (for example `tests/doors.cases.json`). Each case is a sequence of calls with the output expected from each call and the final document expected after the last one.
-- One test runs every case through every door: the in-process session, the CLI, the MCP server and any later door. Each door must return the same outputs and leave the same final document.
+- Run every case through every door with the same starting document, caller and permissions. Keep one session for the sequence. Click the real buttons and invoke the CLI. Compare each reply and resulting document, not just the last state. For example, try this sequence on an empty shopping list using the [sample runner](../examples/sound/todo.py) command names. Here `count` is the expected list length, not a field in the runner reply. The final refusal must leave undo untouched.
+
+  ```json
+  [
+    {"line":"item.add id=a text=Tea", "ok":true, "count":1},
+    {"line":"item.remove id=a", "ok":true, "count":0},
+    {"line":"item.remove id=a", "ok":false, "error":"no item a", "count":0}
+  ]
+  ```
+
 - The cases include failures, each with its expected code and message:
   - bad input (a value outside its schema);
   - an unknown id;
   - a missing file;
   - a path outside the root;
   - an action the host can't perform (D1).
-- A behaviour that differs between doors is a bug. Add a case that pins the right behaviour to the shared file; never special-case one door in the test.
+- Require identical results for equal capabilities. When a host lacks a capability (D1), check its expected refusal and unchanged state separately. Add a case that pins the right behaviour to the shared file; never special-case one door in the test.
 - A new door joins the same test before it ships. It gets no case file of its own.
 - *Check:* the test fails when one door changes an error message.
 - *Negative control:* patch one adapter to coerce the string `"007"` to the number `7`, and the test fails.

@@ -92,6 +92,32 @@ result: FAIL
             self.assertEqual((code, out), (2, ''), argv)
             self.assertIn('Usage: check_app.py <app.json>', err)
 
+    def test_stale_target_command_from_the_skill_folder(self):
+        with open(os.path.join(HERE, '..', 'references', 'language.md'), encoding='utf-8') as fh:
+            command = re.search(r'`python3 -B ([^`]*stale_target_proof.py)`', fh.read())
+        self.assertIsNotNone(command)
+        subprocess.run([sys.executable, '-B', command[1]], cwd=os.path.dirname(HERE), check=True,
+                       stdout=subprocess.PIPE, timeout=15)
+
+    def test_door_cases_on_the_sample_runner(self):
+        with open(os.path.join(HERE, '..', 'references', 'the-doors.md'), encoding='utf-8') as fh:
+            section = fh.read().split('## One case file through every door', 1)[1]
+        block = re.search(r'```json(.*?)```', section, re.S)
+        self.assertIsNotNone(block)
+        cases = json.loads(block[1])
+        self.assertEqual([case['ok'] for case in cases], [True, True, False])
+        self.assertEqual([case['count'] for case in cases], [1, 0, 0])
+        # Undo after the refusal must still undo the removal.
+        lines = [case['line'] for case in cases] + ['undo']
+        done = subprocess.run(load()['runner']['command'], cwd=os.path.dirname(SOUND), text=True,
+                              input='\n'.join(lines) + '\n', capture_output=True, check=True, timeout=10)
+        start, added, removed, refused, undone = map(json.loads, done.stdout.splitlines())
+        self.assertTrue(start['ok'] and added['ok'])
+        self.assertNotEqual(start['digest'], added['digest'])
+        self.assertEqual(removed, start)
+        self.assertEqual(refused, {'ok': False, 'error': cases[-1]['error']})
+        self.assertEqual(undone, added)
+
     def test_the_input_in_the_reference_is_accepted(self):
         with open(os.path.join(HERE, '..', 'references', 'checker.md'), encoding='utf-8') as fh:
             block = re.search(r'```json\n(.*?)```', fh.read(), re.S).group(1)
