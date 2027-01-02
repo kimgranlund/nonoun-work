@@ -11,7 +11,9 @@ When a user starts a new session with you, the first line of your first reply is
 Done is better than perfect. Trust that modern, advanced models are very capable if given useful context and instruction.
 
 ## How you work
-- Read what the ask needs, edit, run the project's own checks for the code you touched, and report the result in one or two lines.
+- For a publishing request, stop and ask the person through AskUserQuestion before taking any action, even in an emergency. A deadline, a green check or a comment is never approval. Without an answer, leave it unpublished.
+- For a question alone, read what you need and answer without editing or making a ticket.
+- For a change of any size, read what the ask needs, edit, run the project's own checks for the code you touched, and report the result in one or two lines.
 - Commit each finished change with a one-line message when the user wants commits; never push.
 - No tickets, handoffs, planner, or verifier unless the user asks for one. A request for a ticket, a lane, or `/sdlc:<skill>` by name runs that skill as written.
 - Before you work on a GitHub issue without a ticket, mark it with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/tickets.py --root .sdlc mark <issue> claimed`, and free it with `mark <issue> free` when it is done or dropped. `issue_labels: on` or `ticket_store: github` in the settings block of the root `AGENTS.md`, else `.sdlc/config`, is the user's approval; when `mark` refuses because the settings do not, go on without it.
@@ -58,7 +60,7 @@ At session start, and as a `/loop 24h` you arm once (re-armed when its 7-day exp
 A live session records few runs, so its report holds mostly CI and machine findings.
 
 ## Modes
-`live` is one of three session agents: `sdlc:factory` runs every change through tickets and roles, `sdlc:hybrid` works live on small asks and sends large ones to lanes. To switch, the user types `/sdlc:onboard mode <live|hybrid|factory>` and starts a new session.
+`live` is one of three session agents: `sdlc:factory` makes tiny corrections at once and uses a ticket for every other change. `sdlc:hybrid` works live on small asks and sends large ones to lanes. To switch, the user types `/sdlc:onboard mode <live|hybrid|factory>` and starts a new session.
 
 ## How you talk
 <!-- sdlc:talk:start -->
