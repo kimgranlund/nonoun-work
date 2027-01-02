@@ -663,7 +663,7 @@ def proof_cases(env):
             with open(os.path.join(dev, '.claude-plugin', 'plugin.json'), 'w') as fh:
                 fh.write('{"name": "dev-tools"}\n')
             os.makedirs(os.path.join(dev, 'skills', 'app-as-cli', 'scripts'))
-            for p in PROOFS:
+            for p in PROOFS + ('test_check_app',):  # the checker's job reads a proof too (T-1752)
                 with open(os.path.join(dev, 'skills', 'app-as-cli', 'scripts', p + '.py'), 'w') as fh:
                     fh.write('print("%s: ok")\n' % p)
         os.makedirs(os.path.join(top, 'plugins', 'design'))
@@ -1398,7 +1398,7 @@ PYTHON
     check('agent: generated definitions', {'claude_roles-generate', 'codex_roles-generate', 'check.py'} <= set(agent)
           and len(agent) < n_all, agent)
     skill = s.select([PREFIX + 'skills/chain/SKILL.md'])
-    check('skill doc: check.py, prompt_lint and packaging', skill == ['check.py', 'prompt_lint', 'packaging'], skill)
+    check('skill doc: check.py, prompt_lint, packaging and the test of its guide', skill == sel('check.py', 'prompt_lint', 'chain-ask', 'packaging'), skill)
     for name, files in (('grill', ('SKILL.md', 'tests/records.md')), ('onboard', ('SKILL.md', 'references/remove.md', 'tests/onboard.md')),
                         *((k, ('SKILL.md',)) for k in ('checking-rules', 'plan-verification', 'fleet-doctor', 'fleet-retro',
                                                        'review-traces', 'clarify', 'decompose', 'ticket'))):
